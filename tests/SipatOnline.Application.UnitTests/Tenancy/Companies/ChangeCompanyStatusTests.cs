@@ -37,20 +37,20 @@ public sealed class ChangeCompanyStatusTests
 
         var result = await Handle(scene, isActive: true);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(scene.Journal);
     }
 
     [Theory]
     [InlineData(false, "tenant.deactivated")]
     [InlineData(true, "tenant.reactivated")]
-    public async Task A_new_status_is_audited_before_it_is_saved_and_comes_back_as_asked(bool isActive, string action)
+    public async Task A_new_status_is_audited_before_it_is_saved(bool isActive, string action)
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = !isActive });
 
         var result = await Handle(scene, isActive);
 
-        Assert.Equal(isActive, result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal(isActive, scene.Store.Row(CompanyScene.CompanyId).IsActive);
         Assert.Equal(new[] { "audit:" + action, "save" }, scene.Journal);
     }
@@ -117,7 +117,7 @@ public sealed class ChangeCompanyStatusTests
     private readonly FakeSiteOrderStore orders = new();
     private readonly FakeSiteMailOutbox mails = new([], new FixedClock(CompanyScene.Now));
 
-    private Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
+    private Task<Result<Done>> Handle(CompanyScene scene, bool isActive) =>
         new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit,
                 new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Audit, scene.Clock), mails, new FakeMailDesk(),
                     new RenewalAccess(orders, orders, scene.Store, scene.Audit, scene.Clock), scene.Clock), scene.Clock)

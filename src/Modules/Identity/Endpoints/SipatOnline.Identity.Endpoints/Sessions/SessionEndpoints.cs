@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
@@ -39,7 +40,7 @@ public static class SessionEndpoints
         group.MapPost("/login", async (
                 LoginRequest request,
                 HttpContext context,
-                IUseCase<SignInCommand, bool> signIn,
+                IUseCase<SignInCommand, Done> signIn,
                 CancellationToken cancellationToken) =>
             {
                 var result = await signIn.HandleAsync(
@@ -51,7 +52,7 @@ public static class SessionEndpoints
             .RequireRateLimiting(SignInPolicy)
             .WithName("SignIn");
 
-        group.MapPost("/logout", async (IUseCase<SignOutCommand, bool> signOut, CancellationToken cancellationToken) =>
+        group.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
                 return Results.NoContent();

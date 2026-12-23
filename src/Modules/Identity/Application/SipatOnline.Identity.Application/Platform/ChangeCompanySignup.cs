@@ -9,12 +9,12 @@ namespace SipatOnline.Identity.Application.Platform;
 /// the company sees in its desk: what it asks stays as it was, who is waiting stays, and the links with a key go on working.
 /// </summary>
 public sealed class ChangeCompanySignup(PlatformOperatorCheck operation, IPlatformCompanyQueries companies, ISignupLinkStore links, IAuditTrail audit, TimeProvider clock)
-    : IUseCase<ChangeCompanySignupCommand, bool>
+    : IUseCase<ChangeCompanySignupCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanySignupCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanySignupCommand command, CancellationToken cancellationToken)
     {
-        if (!operation.Allowed) return Result<bool>.Failure(PlatformDirectoryErrors.CannotChangeSignup);
-        if (!await companies.ExistsAsync(command.CompanyId, cancellationToken)) return Result<bool>.Failure(PlatformDirectoryErrors.CompanyNotFound);
+        if (!operation.Allowed) return PlatformDirectoryErrors.CannotChangeSignup;
+        if (!await companies.ExistsAsync(command.CompanyId, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
 
         var now = clock.GetUtcNow();
         var door = await links.KeptDoorAsync(command.CompanyId, now, cancellationToken);
@@ -26,6 +26,6 @@ public sealed class ChangeCompanySignup(PlatformOperatorCheck operation, IPlatfo
             await links.SaveAsync(door with { IsOpen = command.Enabled }, cancellationToken);
         }
 
-        return Result<bool>.Success(command.Enabled);
+        return Done.Success;
     }
 }

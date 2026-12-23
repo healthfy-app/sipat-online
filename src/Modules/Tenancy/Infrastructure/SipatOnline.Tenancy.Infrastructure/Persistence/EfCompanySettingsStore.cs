@@ -24,7 +24,7 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
         return found;
     }
 
-    public Task<Result<bool>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
+    public Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
         PartnerDemoIndex.SaveAsync(() => SaveAsync(settings, cancellationToken));
 
     public async Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)

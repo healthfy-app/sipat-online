@@ -125,11 +125,11 @@ public sealed class DirectSaleTests
         new RegisterDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Finance, scene.Audit, scene.Clock)
             .HandleAsync(new RegisterDirectSaleCommand(companyId, terms), CancellationToken.None);
 
-    private static Task<Result<bool>> Change(FinanceScene scene, Guid id, DirectSaleTerms terms) =>
+    private static Task<Result<Done>> Change(FinanceScene scene, Guid id, DirectSaleTerms terms) =>
         new ChangeDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Audit, scene.Clock)
             .HandleAsync(new ChangeDirectSaleCommand(id, terms), CancellationToken.None);
 
-    private static Task<Result<bool>> Remove(FinanceScene scene, Guid id) =>
+    private static Task<Result<Done>> Remove(FinanceScene scene, Guid id) =>
         new RemoveDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Audit, scene.Clock)
             .HandleAsync(new RemoveDirectSaleCommand(id), CancellationToken.None);
 }

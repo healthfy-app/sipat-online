@@ -2,9 +2,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Engagement.Application.Help;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Requests;
+using SipatOnline.Engagement.Application.Help;
 
 namespace SipatOnline.Engagement.Endpoints.Help;
 
@@ -21,7 +22,7 @@ public static class HelpThreadEndpoints
         group.MapPost($"{path}/close", async (long id, IUseCase<CloseHelpCommand, HelpThread> close, CancellationToken token) =>
             EngagementHttp.Shown(await close.HandleAsync(new CloseHelpCommand(counter, id), token)));
         if (!marksRead) return;
-        group.MapPost($"{path}/read", async (long id, HelpRead read, IUseCase<ReadHelpCommand, bool> mark, CancellationToken token) =>
+        group.MapPost($"{path}/read", async (long id, HelpRead read, IUseCase<ReadHelpCommand, Done> mark, CancellationToken token) =>
             EngagementHttp.Done(await mark.HandleAsync(new ReadHelpCommand(counter, id, read.LastId), token)));
     }
 }

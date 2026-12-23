@@ -8,13 +8,13 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// it as a client.
 /// </summary>
 public sealed class ChangeCompanyDemo(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyDemoCommand, bool>
+    TimeProvider clock) : IUseCase<ChangeCompanyDemoCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanyDemoCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyDemoCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.DemoForbidden);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.DemoForbidden;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<bool>.Failure(TenancyErrors.DemoNotFound);
+            return TenancyErrors.DemoNotFound;
 
         if (company.IsDemo != command.IsDemo)
         {
@@ -24,6 +24,6 @@ public sealed class ChangeCompanyDemo(ICurrentActor actor, ITenantContext tenant
             if (!saved.IsSuccess) return saved;
         }
 
-        return Result<bool>.Success(command.IsDemo);
+        return Done.Success;
     }
 }

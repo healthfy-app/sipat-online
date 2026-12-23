@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Provisioning;
@@ -46,7 +47,7 @@ public static class PlatformCompanyEndpoints
         companies.MapPut("/{tenantId:guid}/people-limit", async (
                 Guid tenantId,
                 ChangePeopleLimitRequest request,
-                IUseCase<ChangeCompanyPeopleLimitCommand, bool> changePeopleLimit,
+                IUseCase<ChangeCompanyPeopleLimitCommand, Done> changePeopleLimit,
                 CancellationToken cancellationToken) =>
             (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
                 .ToHttp(_ => Results.Ok(new { request.MaxPeople })))
@@ -56,20 +57,20 @@ public static class PlatformCompanyEndpoints
         companies.MapPut("/{tenantId:guid}/avatar-3d", async (
                 Guid tenantId,
                 ChangeAvatar3dRequest request,
-                IUseCase<ChangeCompanyAvatar3dCommand, bool> changeAvatar3d,
+                IUseCase<ChangeCompanyAvatar3dCommand, Done> changeAvatar3d,
                 CancellationToken cancellationToken) =>
             (await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(enabled => Results.Ok(new { avatar3d = enabled })))
+                .ToHttp(_ => Results.Ok(new { avatar3d = request.Enabled })))
             .WithName("ChangeCompanyAvatar3d");
 
         // the prize draw at the end of each training: off, as every company starts, nobody of it sees one
         companies.MapPut("/{tenantId:guid}/draw", async (
                 Guid tenantId,
                 ChangeDrawRequest request,
-                IUseCase<ChangeCompanyDrawCommand, bool> changeDraw,
+                IUseCase<ChangeCompanyDrawCommand, Done> changeDraw,
                 CancellationToken cancellationToken) =>
             (await changeDraw.HandleAsync(new ChangeCompanyDrawCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(enabled => Results.Ok(new { draw = enabled })))
+                .ToHttp(_ => Results.Ok(new { draw = request.Enabled })))
             .WithName("ChangeCompanyDraw");
 
         // every switch of the company in one answer, for the operation's "Funcionalidades" page
@@ -84,10 +85,10 @@ public static class PlatformCompanyEndpoints
         companies.MapPut("/{tenantId:guid}/demo", async (
                 Guid tenantId,
                 ChangeDemoRequest request,
-                IUseCase<ChangeCompanyDemoCommand, bool> changeDemo,
+                IUseCase<ChangeCompanyDemoCommand, Done> changeDemo,
                 CancellationToken cancellationToken) =>
             (await changeDemo.HandleAsync(new ChangeCompanyDemoCommand(tenantId, request.IsDemo), cancellationToken))
-                .ToHttp(isDemo => Results.Ok(new { isDemo })))
+                .ToHttp(_ => Results.Ok(new { request.IsDemo })))
             .WithName("ChangeCompanyDemo");
 
         // where the company is, for the operation's map; null takes it off the map
@@ -104,10 +105,10 @@ public static class PlatformCompanyEndpoints
         companies.MapPut("/{tenantId:guid}/status", async (
                 Guid tenantId,
                 ChangeCompanyStatusRequest request,
-                IUseCase<ChangeCompanyStatusCommand, bool> changeStatus,
+                IUseCase<ChangeCompanyStatusCommand, Done> changeStatus,
                 CancellationToken cancellationToken) =>
             (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
-                .ToHttp(isActive => Results.Ok(new { isActive })))
+                .ToHttp(_ => Results.Ok(new { request.IsActive })))
             .WithName("ChangeCompanyStatus");
 
         // the last day the company is open; null is no term

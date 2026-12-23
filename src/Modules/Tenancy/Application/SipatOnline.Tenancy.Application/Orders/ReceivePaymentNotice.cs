@@ -4,15 +4,14 @@ using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
-/// <summary>A notice with the agreed secret settles the order of its charge; the answer is false for one without it.</summary>
+/// <summary>A notice with the agreed secret settles the order of its charge; one without it is refused.</summary>
 public sealed class ReceivePaymentNotice(IPaymentGateway gateway, IPaymentPulse pulse, IUseCase<SettlePaymentCommand, bool> settle)
-    : IUseCase<ReceivePaymentNoticeCommand, bool>
+    : IUseCase<ReceivePaymentNoticeCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ReceivePaymentNoticeCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ReceivePaymentNoticeCommand command, CancellationToken cancellationToken)
     {
-        if (!await gateway.IsAuthenticAsync(command.Token, cancellationToken)) return Result<bool>.Success(false);
+        if (!await gateway.IsAuthenticAsync(command.Token, cancellationToken)) return SiteOrderErrors.NoticeForged;
         await pulse.NoticedAsync(cancellationToken);
-        var settled = await settle.HandleAsync(new SettlePaymentCommand(command.ChargeId), cancellationToken);
-        return settled.IsSuccess ? Result<bool>.Success(true) : settled;
+        return (await settle.HandleAsync(new SettlePaymentCommand(command.ChargeId), cancellationToken)).AsDone();
     }
 }

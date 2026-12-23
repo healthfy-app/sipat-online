@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 
 namespace SipatOnline.Identity.Endpoints.Sessions;
@@ -17,7 +18,7 @@ public static class OperatorSessionEndpoints
         identity.MapPost("/login", async (
                 LoginRequest request,
                 HttpContext context,
-                IUseCase<SignInOperatorCommand, bool> signIn,
+                IUseCase<SignInOperatorCommand, Done> signIn,
                 CancellationToken cancellationToken) =>
             {
                 var result = await signIn.HandleAsync(
@@ -41,7 +42,7 @@ public static class OperatorSessionEndpoints
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformOperatorSession");
 
-        identity.MapPost("/logout", async (IUseCase<SignOutCommand, bool> signOut, CancellationToken cancellationToken) =>
+        identity.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
                 return Results.NoContent();

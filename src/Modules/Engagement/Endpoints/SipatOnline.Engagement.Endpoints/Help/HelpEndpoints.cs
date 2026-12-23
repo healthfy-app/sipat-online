@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Engagement.Application.Help;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
 using SipatOnline.Engagement.Application.Help.Lists;
 using SipatOnline.Engagement.Application.Help.Requests;
+using SipatOnline.Engagement.Application.Help;
 
 namespace SipatOnline.Engagement.Endpoints.Help;
 
@@ -56,11 +57,11 @@ public static class HelpEndpoints
             EngagementHttp.Fresh(context, await faq.HandleAsync(new FaqDeskQuery(), token)));
         platform.MapPost("/faq", async (HelpArticleDraft draft, IUseCase<SaveFaqCommand, HelpArticleRow> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveFaqCommand(null, draft), token)));
-        platform.MapPut("/faq/order", async (HelpOrder order, IUseCase<OrderFaqCommand, bool> reorder, CancellationToken token) =>
+        platform.MapPut("/faq/order", async (HelpOrder order, IUseCase<OrderFaqCommand, Done> reorder, CancellationToken token) =>
             EngagementHttp.Done(await reorder.HandleAsync(new OrderFaqCommand(order.Ids), token)));
         platform.MapPut("/faq/{id:guid}", async (Guid id, HelpArticleDraft draft, IUseCase<SaveFaqCommand, HelpArticleRow> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveFaqCommand(id, draft), token)));
-        platform.MapDelete("/faq/{id:guid}", async (Guid id, IUseCase<RemoveFaqCommand, bool> remove, CancellationToken token) =>
+        platform.MapDelete("/faq/{id:guid}", async (Guid id, IUseCase<RemoveFaqCommand, Done> remove, CancellationToken token) =>
             EngagementHttp.Done(await remove.HandleAsync(new RemoveFaqCommand(id), token)));
 
         return endpoints;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Credentials;
@@ -93,7 +94,7 @@ public static class UserAccountEndpoints
         group.MapPut("/{userId:guid}/password", async (
                 Guid userId,
                 ResetPasswordRequest request,
-                IUseCase<ResetEmployeePasswordCommand, bool> resetPassword,
+                IUseCase<ResetEmployeePasswordCommand, Done> resetPassword,
                 CancellationToken cancellationToken) =>
             (await resetPassword.HandleAsync(new ResetEmployeePasswordCommand(userId, request.NewPassword), cancellationToken))
                 .ToHttp(_ => Results.NoContent()))
@@ -102,7 +103,7 @@ public static class UserAccountEndpoints
         // a collaborator starts (or stops) administrating the company, with the same account
         group.MapPut("/{userId:guid}/administrator", async (
                 Guid userId,
-                IUseCase<PromoteToAdministratorCommand, bool> promote,
+                IUseCase<PromoteToAdministratorCommand, Done> promote,
                 CancellationToken cancellationToken) =>
             (await promote.HandleAsync(new PromoteToAdministratorCommand(userId), cancellationToken))
                 .ToHttp(_ => Results.NoContent()))
@@ -111,7 +112,7 @@ public static class UserAccountEndpoints
 
         group.MapDelete("/{userId:guid}/administrator", async (
                 Guid userId,
-                IUseCase<RemoveAdministratorCommand, bool> removeAdministrator,
+                IUseCase<RemoveAdministratorCommand, Done> removeAdministrator,
                 CancellationToken cancellationToken) =>
             (await removeAdministrator.HandleAsync(new RemoveAdministratorCommand(userId), cancellationToken))
                 .ToHttp(_ => Results.NoContent()))

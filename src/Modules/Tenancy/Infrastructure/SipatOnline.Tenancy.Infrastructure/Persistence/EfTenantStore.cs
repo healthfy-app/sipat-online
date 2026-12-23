@@ -132,7 +132,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             Cnpj = tenant.Cnpj?.Value
         };
 
-    public Task<Result<bool>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken) =>
+    public Task<Result<Done>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken) =>
         PartnerDemoIndex.SaveAsync(() => SaveAsync(tenant, cancellationToken));
 
     public async Task SaveAsync(Tenant tenant, CancellationToken cancellationToken)

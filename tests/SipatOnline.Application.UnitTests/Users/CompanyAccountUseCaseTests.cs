@@ -288,16 +288,16 @@ public sealed class CompanyAccountUseCaseTests
             return Task.CompletedTask;
         }
 
-        public Task<Result<bool>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
+        public Task<Result<Done>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
             Given.Add(userId);
-            return Task.FromResult(Result<bool>.Success(true));
+            return Task.FromResult(Done.Success);
         }
 
-        public Task<Result<bool>> TakeAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
+        public Task<Result<Done>> TakeAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
             Taken.Add(userId);
-            return Task.FromResult(Result<bool>.Success(true));
+            return Task.FromResult(Done.Success);
         }
     }
 
@@ -307,14 +307,14 @@ public sealed class CompanyAccountUseCaseTests
         public List<string> Logins { get; } = [];
         public List<Guid> Unlocked { get; } = [];
 
-        public Task<Result<bool>> ChangeLoginAsync(TenantId tenantId, Guid userId, LoginIdentifier login, CancellationToken cancellationToken)
+        public Task<Result<Done>> ChangeLoginAsync(TenantId tenantId, Guid userId, LoginIdentifier login, CancellationToken cancellationToken)
         {
             Logins.Add(login.Value);
-            return Task.FromResult(Taken ? Result<bool>.Failure(IdentityErrors.DuplicateLogin) : Result<bool>.Success(true));
+            return Task.FromResult(Taken ? IdentityErrors.DuplicateLogin : Done.Success);
         }
 
-        public Task<Result<bool>> ResetPasswordAsync(TenantId tenantId, Guid userId, string newPassword, CancellationToken cancellationToken) =>
-            Task.FromResult(Result<bool>.Success(true));
+        public Task<Result<Done>> ResetPasswordAsync(TenantId tenantId, Guid userId, string newPassword, CancellationToken cancellationToken) =>
+            Task.FromResult(Done.Success);
 
         public Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {

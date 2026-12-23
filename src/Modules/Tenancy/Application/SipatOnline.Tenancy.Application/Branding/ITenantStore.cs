@@ -19,9 +19,9 @@ public interface ITenantStore
     /// <see cref="SaveAsync"/> for a change the database may refuse: a company marked as a demonstration put under a partner
     /// that already has one is refused with <see cref="Partners.PartnerErrors.DemoExists"/>.
     /// </summary>
-    async Task<Result<bool>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken)
+    async Task<Result<Done>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken)
     {
         await SaveAsync(tenant, cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

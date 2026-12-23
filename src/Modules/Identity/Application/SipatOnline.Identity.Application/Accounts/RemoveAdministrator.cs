@@ -10,25 +10,25 @@ public sealed class RemoveAdministrator(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     ICompanyAccountStore accounts,
-    UserJournal journal) : IUseCase<RemoveAdministratorCommand, bool>
+    UserJournal journal) : IUseCase<RemoveAdministratorCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(RemoveAdministratorCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(RemoveAdministratorCommand command, CancellationToken cancellationToken)
     {
         var appointer = await people.AppointerAsync(cancellationToken);
-        if (!appointer.IsSuccess) return Result<bool>.Failure(appointer.Error);
+        if (!appointer.IsSuccess) return appointer.Error;
         var tenant = appointer.Value.Tenant;
 
         await using var transaction = await journal.BeginAsync(cancellationToken);
         await peopleStore.LockCompanyAsync(tenant, cancellationToken);
         if (!await accounts.IsAdministratorAsync(tenant, command.UserId, cancellationToken))
-            return Result<bool>.Failure(IdentityErrors.AdministratorNotFound);
+            return IdentityErrors.AdministratorNotFound;
         if (!await peopleStore.OthersAdministerAsync(tenant, [command.UserId], cancellationToken))
-            return Result<bool>.Failure(IdentityErrors.LastAdministrator);
+            return IdentityErrors.LastAdministrator;
 
         await journal.WriteAsync(UserAuditActions.AdministratorRemoved, command.UserId, cancellationToken);
         var taken = await accounts.TakeAdministrationAsync(tenant, command.UserId, cancellationToken);
         if (!taken.IsSuccess) return taken;
         await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

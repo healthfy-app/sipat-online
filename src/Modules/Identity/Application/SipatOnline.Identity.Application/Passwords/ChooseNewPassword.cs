@@ -10,13 +10,13 @@ namespace SipatOnline.Identity.Application.Passwords;
 /// opens once. The sessions opened with the old password end, and an account locked by wrong tries opens again.
 /// </summary>
 public sealed class ChooseNewPassword(UserAccess access, IPasswordRecoveryStore accounts, ICredentialStore credentials, UserJournal journal)
-    : IUseCase<ChooseNewPasswordCommand, bool>
+    : IUseCase<ChooseNewPasswordCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChooseNewPasswordCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChooseNewPasswordCommand command, CancellationToken cancellationToken)
     {
         var company = access.Company();
-        if (!company.IsSuccess || string.IsNullOrWhiteSpace(command.Key)) return Result<bool>.Failure(IdentityErrors.RecoveryLinkSpent);
-        if (string.IsNullOrEmpty(command.NewPassword)) return Result<bool>.Failure(IdentityErrors.PasswordRequired);
+        if (!company.IsSuccess || string.IsNullOrWhiteSpace(command.Key)) return IdentityErrors.RecoveryLinkSpent;
+        if (string.IsNullOrEmpty(command.NewPassword)) return IdentityErrors.PasswordRequired;
 
         var redeemed = await accounts.RedeemAsync(company.Value, command.UserId, command.Key, command.NewPassword, cancellationToken);
         if (!redeemed.IsSuccess) return redeemed;
@@ -24,6 +24,6 @@ public sealed class ChooseNewPassword(UserAccess access, IPasswordRecoveryStore 
         // saved with the next update of the account
         await journal.WriteAsync(UserAuditActions.PasswordRecovered, command.UserId, cancellationToken);
         await credentials.EndSessionsAndUnlockAsync(company.Value, command.UserId, cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

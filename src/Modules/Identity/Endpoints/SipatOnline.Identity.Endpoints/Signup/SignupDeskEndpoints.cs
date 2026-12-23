@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Signup.Desk;
 
@@ -43,7 +44,7 @@ public static class SignupDeskEndpoints
         // "não é da minha unidade": it stays with the administration only
         admin.MapPost("/requests/not-mine", async (SignupDecisionRequest decision, IUseCase<UnplaceSignupsCommand, SignupOutcome> unplace, CancellationToken cancellationToken) =>
             (await unplace.HandleAsync(new UnplaceSignupsCommand(decision.Ids), cancellationToken)).ToHttp(value => Results.Ok(value)));
-        admin.MapPut("/requests/{id:guid}", async (Guid id, SignupCorrectionRequest correction, IUseCase<CorrectSignupCommand, bool> correct,
+        admin.MapPut("/requests/{id:guid}", async (Guid id, SignupCorrectionRequest correction, IUseCase<CorrectSignupCommand, Done> correct,
                 CancellationToken cancellationToken) =>
             (await correct.HandleAsync(new CorrectSignupCommand(id, correction.Name, correction.Registration, correction.UnitId, correction.SectorId), cancellationToken))
             .ToHttp(_ => Results.NoContent()));

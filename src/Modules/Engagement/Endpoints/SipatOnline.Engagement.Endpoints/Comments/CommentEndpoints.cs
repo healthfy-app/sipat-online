@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Application.Comments.Threads;
+using SipatOnline.Engagement.Application.Comments;
 
 namespace SipatOnline.Engagement.Endpoints.Comments;
 
@@ -34,9 +35,9 @@ public static class CommentEndpoints
         participant.MapGet("/comments/{commentId:long}/replies", async (long commentId, long? after, HttpContext context,
             IUseCase<CommentRepliesQuery, IReadOnlyList<VideoComment>> replies, CancellationToken token) =>
             EngagementHttp.Fresh(context, await replies.HandleAsync(new CommentRepliesQuery(commentId, after), token)));
-        participant.MapPost("/comments/{commentId:long}/remove", async (long commentId, IUseCase<RemoveCommentCommand, bool> remove, CancellationToken token) =>
+        participant.MapPost("/comments/{commentId:long}/remove", async (long commentId, IUseCase<RemoveCommentCommand, Done> remove, CancellationToken token) =>
             EngagementHttp.Done(await remove.HandleAsync(new RemoveCommentCommand(commentId), token)));
-        participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, IUseCase<ReportCommentCommand, bool> report,
+        participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, IUseCase<ReportCommentCommand, Done> report,
             CancellationToken token) => EngagementHttp.Done(await report.HandleAsync(new ReportCommentCommand(commentId, request.Category), token)));
         participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, IUseCase<LikeCommentCommand, CommentLike> like,
             CancellationToken token) => EngagementHttp.Shown(await like.HandleAsync(new LikeCommentCommand(commentId, request.Liked), token)));
@@ -99,7 +100,7 @@ public static class CommentEndpoints
         admin.MapModeration("release", id => new ReleaseCommentCommand(id));
         admin.MapGet("/muted", async (HttpContext context, IUseCase<MutedPeopleQuery, IReadOnlyList<CommentMuted>> muted, CancellationToken token) =>
             EngagementHttp.Fresh(context, await muted.HandleAsync(new MutedPeopleQuery(), token)));
-        admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, IUseCase<MutePersonCommand, bool> mute, CancellationToken token) =>
+        admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, IUseCase<MutePersonCommand, Done> mute, CancellationToken token) =>
             EngagementHttp.Done(await mute.HandleAsync(new MutePersonCommand(userId, request.Muted), token)));
 
         return endpoints;
@@ -107,7 +108,7 @@ public static class CommentEndpoints
 
     /// <summary>One thing the moderation does to one comment.</summary>
     private static void MapModeration<TCommand>(this RouteGroupBuilder admin, string action, Func<long, TCommand> command) =>
-        admin.MapPost($"/{{commentId:long}}/{action}", async (long commentId, IUseCase<TCommand, bool> moderate, CancellationToken token) =>
+        admin.MapPost($"/{{commentId:long}}/{action}", async (long commentId, IUseCase<TCommand, Done> moderate, CancellationToken token) =>
             EngagementHttp.Done(await moderate.HandleAsync(command(commentId), token)));
 
     private static Guid? CompanyOf(string? value) => Guid.TryParse(value, out var id) ? id : null;

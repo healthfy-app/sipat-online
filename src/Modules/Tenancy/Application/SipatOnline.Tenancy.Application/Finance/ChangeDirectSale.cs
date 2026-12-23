@@ -9,13 +9,13 @@ namespace SipatOnline.Tenancy.Application.Finance;
 /// stays; a sale written for the wrong one is removed and written again.
 /// </summary>
 public sealed class ChangeDirectSale(ICurrentActor actor, ITenantContext tenantContext, IDirectSaleStore sales, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeDirectSaleCommand, bool>
+    TimeProvider clock) : IUseCase<ChangeDirectSaleCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeDirectSaleCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeDirectSaleCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(FinanceErrors.Forbidden);
-        if (DirectSaleRules.Refusal(command.Terms, FinanceCalendar.Today(clock)) is { } refusal) return Result<bool>.Failure(refusal);
-        if (await sales.FindAsync(command.Id, cancellationToken) is not { } sale) return Result<bool>.Failure(FinanceErrors.SaleNotFound);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return FinanceErrors.Forbidden;
+        if (DirectSaleRules.Refusal(command.Terms, FinanceCalendar.Today(clock)) is { } refusal) return refusal;
+        if (await sales.FindAsync(command.Id, cancellationToken) is not { } sale) return FinanceErrors.SaleNotFound;
 
         var changed = sale with
         {
@@ -31,6 +31,6 @@ public sealed class ChangeDirectSale(ICurrentActor actor, ITenantContext tenantC
             await sales.SaveAsync(changed, cancellationToken);
         }
 
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

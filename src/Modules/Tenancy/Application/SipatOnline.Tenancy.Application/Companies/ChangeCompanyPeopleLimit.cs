@@ -8,14 +8,14 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// takes nobody's access away; it only lets nobody else in.
 /// </summary>
 public sealed class ChangeCompanyPeopleLimit(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyPeopleLimitCommand, bool>
+    TimeProvider clock) : IUseCase<ChangeCompanyPeopleLimitCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanyPeopleLimitCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyPeopleLimitCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.PeopleLimitForbidden);
-        if (!CompanyPeopleLimit.IsValid(command.MaxPeople)) return Result<bool>.Failure(TenancyErrors.PeopleLimitInvalid);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.PeopleLimitForbidden;
+        if (!CompanyPeopleLimit.IsValid(command.MaxPeople)) return TenancyErrors.PeopleLimitInvalid;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<bool>.Failure(TenancyErrors.PeopleLimitNotFound);
+            return TenancyErrors.PeopleLimitNotFound;
 
         if (company.MaxPeople != command.MaxPeople)
         {
@@ -23,6 +23,6 @@ public sealed class ChangeCompanyPeopleLimit(ICurrentActor actor, ITenantContext
             await companies.SaveAsync(company with { MaxPeople = command.MaxPeople }, cancellationToken);
         }
 
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

@@ -16,16 +16,16 @@ public sealed class ProgramDeleting(
     ProgramChange change,
     TimeProvider clock)
 {
-    public async Task<Result<bool>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
+    public async Task<Result<Done>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
     {
         var found = justCreated ? await access.FindJustCreatedAsync(sipatId, cancellationToken) : await access.FindAsync(sipatId, changes: true, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var sipat = found.Value;
         var use = await trainings.UseAsync(sipatId, cancellationToken);
         if (!sipat.Cancelled && use.Delivered && sipat.Published && sipat.EndsAt <= clock.GetUtcNow())
-            return Result<bool>.Failure(ProgramErrors.Finished);
+            return ProgramErrors.Finished;
         if (!sipat.Cancelled && use.Started)
-            return Result<bool>.Failure(ProgramErrors.Started);
+            return ProgramErrors.Started;
 
         var deleted = await change.OnTrainingAsync("sipat.deleted", sipat,
             async token =>
@@ -34,6 +34,6 @@ public sealed class ProgramDeleting(
                 await trainings.DeleteAsync(sipat, token);
                 return Done.Success;
             }, cancellationToken);
-        return deleted.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(deleted.Error);
+        return deleted.AsDone();
     }
 }
