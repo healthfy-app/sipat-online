@@ -71,7 +71,6 @@ public static class IdentityModule
         services.AddScoped<IPlatformOperatorStore, EfPlatformOperatorStore>();
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
         services.AddScoped<IAccountAccessStore, EfAccountAccessStore>();
-        services.AddScoped<EmployeeLessonProgress>();
         services.AddScoped<EfInitialClientAdminProvisioner>();
         services.AddScoped<SipatOnline.Tenancy.Application.Provisioning.IInitialClientAdminProvisioner>(provider =>
             provider.GetRequiredService<EfInitialClientAdminProvisioner>());
