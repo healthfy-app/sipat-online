@@ -45,9 +45,8 @@ public sealed class AspNetUserSignInService(
             return false;
         }
 
-        var user = await dbContext.Users.SingleOrDefaultAsync(
-            account => account.TenantId == null &&
-                       account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
+        var user = await dbContext.Users.OfThePlatform().SingleOrDefaultAsync(
+            account => account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
         return user is { IsActive: true } && await userManager.IsInRoleAsync(user, PlatformRoles.PlatformOperator)
             ? await PasswordOpensAsync(user, password)
