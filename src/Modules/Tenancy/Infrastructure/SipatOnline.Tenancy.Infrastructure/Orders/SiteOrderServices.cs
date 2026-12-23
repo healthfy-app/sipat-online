@@ -12,9 +12,6 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// <summary>The purchases of the site: the order, the gateway that charges it and the company it opens once paid.</summary>
 internal static class SiteOrderServices
 {
-    /// <summary>A boleto is a page or two: an answer larger than this is not one.</summary>
-    private const int LargestBoletoFile = 10 * 1024 * 1024;
-
     public static IServiceCollection AddSiteOrders(this IServiceCollection services)
     {
         services.AddGateway();
@@ -28,19 +25,26 @@ internal static class SiteOrderServices
     private static void AddGateway(this IServiceCollection services)
     {
         services.AddOptions<AsaasOptions>().BindConfiguration(AsaasOptions.SectionName)
-            .Validate(options => options.Timeout > TimeSpan.Zero && options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero && options.CardDays > 0,
-                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.Timeout)}, {nameof(AsaasOptions.WatchEvery)}, {nameof(AsaasOptions.PixLifetime)} and " +
+            .Validate(options => options.HasAddresses,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.ApiUrl)} and {nameof(AsaasOptions.TestApiUrl)} must be https addresses.")
+            .Validate(options => options.HasChargeTerms,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.Timeout)}, {nameof(AsaasOptions.LargestAnswerBytes)}, {nameof(AsaasOptions.PixLifetime)} and " +
                 $"{nameof(AsaasOptions.CardDays)} must be greater than zero.")
-            .Validate(options => options.BoletoWatchEvery > TimeSpan.Zero && options.BoletoGraceDays >= 0,
-                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.BoletoWatchEvery)} must be greater than zero, and {nameof(AsaasOptions.BoletoGraceDays)} not less.")
-            .Validate(options => options.BoletoCeilingEach > 0 && options.BoletoCeiling >= options.BoletoCeilingEach && options.BoletoCeilingEvery > TimeSpan.Zero,
+            .Validate(options => options.HasWatch,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.WatchEvery)}, {nameof(AsaasOptions.WatchWindow)}, {nameof(AsaasOptions.WatchBatch)}, " +
+                $"{nameof(AsaasOptions.BoletoWatchEvery)} and {nameof(AsaasOptions.BoletoWatchWindow)} must be greater than zero.")
+            .Validate(options => options.HasBoletoTerms,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.BoletoGraceDays)}, {nameof(AsaasOptions.BoletoLineTries)} and " +
+                $"{nameof(AsaasOptions.BoletoLineEvery)} must not be less than zero.")
+            .Validate(options => options.HasBoletoCeiling,
                 $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.BoletoCeilingEach)} and {nameof(AsaasOptions.BoletoCeilingEvery)} must be greater " +
                 $"than zero, and {nameof(AsaasOptions.BoletoCeiling)} not less than {nameof(AsaasOptions.BoletoCeilingEach)}.")
             .ValidateOnStart();
         services.AddHttpClient<AsaasClient>((provider, client) =>
         {
-            client.Timeout = provider.GetRequiredService<IOptions<AsaasOptions>>().Value.Timeout;
-            client.MaxResponseContentBufferSize = LargestBoletoFile;
+            var asaas = provider.GetRequiredService<IOptions<AsaasOptions>>().Value;
+            client.Timeout = asaas.Timeout;
+            client.MaxResponseContentBufferSize = asaas.LargestAnswerBytes;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
         });
         services.AddScoped<IPaymentAccountDesk, AsaasAccountDesk>();

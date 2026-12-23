@@ -5,7 +5,7 @@ using SipatOnline.Identity.Domain.Signup;
 namespace SipatOnline.Identity.Application.Signup.Links;
 
 /// <summary>Gives a link what the company says it is, when it may be: a coordinator only of their units, and never to let people in by themselves.</summary>
-public sealed class SignupLinkEditor(ISignupPlaceChecks places, TimeProvider clock)
+public sealed class SignupLinkEditor(ISignupPlaceChecks places, SignupLimitOptions limits, TimeProvider clock)
 {
     public async Task<Result<SignupLinkRecord>> ApplyAsync(SignupLinkRecord link, SignupLinkSettings change, CompanyReach reach, CancellationToken cancellationToken)
     {
@@ -18,10 +18,10 @@ public sealed class SignupLinkEditor(ISignupPlaceChecks places, TimeProvider clo
 
         var name = string.Join(' ', (change.Name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (name.Length is 0 or > SignupLinkLimits.MaximumNameLength) return Fail(SignupLinkErrors.Name);
-        if (change.MaxPeople is < 1 or > SignupLinkLimits.MaximumPlaces) return Fail(SignupLinkErrors.Places);
+        if (change.MaxPeople < 1 || change.MaxPeople > limits.PlacesOfLink) return Fail(SignupLinkErrors.Places(limits.PlacesOfLink));
         var now = clock.GetUtcNow();
         // a link whose date is not being changed may be closed, or renamed, after it
-        if (change.ExpiresAt != link.ExpiresAt && (change.ExpiresAt <= now || change.ExpiresAt > now + SignupLinkLimits.LongestLife))
+        if (change.ExpiresAt != link.ExpiresAt && (change.ExpiresAt <= now || change.ExpiresAt > now.AddDays(SignupLinkLimits.LongestLifeDays)))
             return Fail(SignupLinkErrors.Expires);
         if (change.UnitId is { } unit && !await places.UnitIsActiveAsync(tenant, unit, cancellationToken)) return Fail(SignupLinkErrors.UnknownUnit);
         if (change.SectorId is { } sector && (change.UnitId is not { } sectorUnit || !await places.SectorOfUnitAsync(tenant, sectorUnit, sector, cancellationToken)))

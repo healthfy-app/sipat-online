@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,16 +20,17 @@ internal static class SignInServices
 {
     public static IServiceCollection AddSignIn(this IServiceCollection services)
     {
+        services.AddOptions<AccountSecurityOptions>().BindConfiguration(AccountSecurityOptions.SectionName)
+            .Validate(options => options.IsValid, $"{AccountSecurityOptions.SectionName}: the tries and every time must be greater than zero.")
+            .ValidateOnStart();
         services.AddPasswords();
         services.AddSession();
         services.AddPasswordRecovery();
+        services.AddLoginLimit();
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ISessionQueries, EfSessionQueries>();
         services.AddScoped<IVideoStorageOrigin, LearningVideoStorageOrigin>();
         services.AddScoped<ClosedTerm>();
-        services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
-        services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
-        services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
         return services;
     }
 
@@ -45,13 +47,14 @@ internal static class SignInServices
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequiredUniqueChars = 1;
                 options.Lockout.AllowedForNewUsers = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                // short: the per-login rate limit (LoginAttemptLimiter) already stops brute force, and a
-                // guessable registration number must not let anyone keep a colleague out for long
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddEntityFrameworkStores<PlatformDbContext>()
             .AddDefaultTokenProviders();
+        services.AddOptions<IdentityOptions>().Configure<IOptions<AccountSecurityOptions>>((identity, security) =>
+        {
+            identity.Lockout.MaxFailedAccessAttempts = security.Value.TriesBeforeLockout;
+            identity.Lockout.DefaultLockoutTimeSpan = security.Value.Lockout;
+        });
         // the session says which company it is of, and whether there are units
         services.AddScoped<IUserClaimsPrincipalFactory<PlatformIdentityUser>, TenantClaimsPrincipalFactory>();
         services.AddScoped<ICredentialStore, EfCredentialStore>();
@@ -60,8 +63,10 @@ internal static class SignInServices
 
     private static void AddSession(this IServiceCollection services)
     {
-        // how long a session outlives a deactivated account or a reset password (the framework's own 30 minutes is too long)
-        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
+        services.AddOptions<SecurityStampValidatorOptions>()
+            .Configure<IOptions<AccountSecurityOptions>>((stamp, security) => stamp.ValidationInterval = security.Value.SessionCheckedEvery);
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .Configure<IOptions<AccountSecurityOptions>>((cookie, security) => cookie.ExpireTimeSpan = security.Value.Session);
         services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.Name = "__Host-SipatOnline.Auth";
@@ -69,7 +74,6 @@ internal static class SignInServices
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
-            options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
             // the API answers with a status: the page to sign in is the portal's
             options.Events.OnRedirectToLogin = context =>
@@ -87,10 +91,23 @@ internal static class SignInServices
 
     private static void AddPasswordRecovery(this IServiceCollection services)
     {
-        services.AddOptions<PasswordRecoveryOptions>().BindConfiguration(PasswordRecoveryOptions.SectionName);
+        services.AddOptions<PasswordRecoveryOptions>().BindConfiguration(PasswordRecoveryOptions.SectionName)
+            .Validate(options => options.IsValid,
+                $"{PasswordRecoveryOptions.SectionName}: {nameof(PasswordRecoveryOptions.LinkLifetime)} must be greater than zero, and " +
+                $"{nameof(PasswordRecoveryOptions.MailRest)} not less.")
+            .ValidateOnStart();
         // the only token of this provider that travels; the e-mail says the same time
         services.AddOptions<DataProtectionTokenProviderOptions>()
             .Configure<IOptions<PasswordRecoveryOptions>>((tokens, recovery) => tokens.TokenLifespan = recovery.Value.LinkLifetime);
         services.AddScoped<IPasswordRecoveryStore, EfPasswordRecoveryStore>();
+    }
+
+    private static void AddLoginLimit(this IServiceCollection services)
+    {
+        services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName)
+            .Validate(options => options.IsValid, $"{LoginRateLimitOptions.SectionName}: every limit and the time the counts are kept must be greater than zero.")
+            .ValidateOnStart();
+        services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
+        services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
     }
 }

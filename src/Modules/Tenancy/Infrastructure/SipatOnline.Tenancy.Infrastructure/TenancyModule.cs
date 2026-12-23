@@ -44,8 +44,9 @@ public static class TenancyModule
     private static void AddAddresses(this IServiceCollection services)
     {
         services.AddOptions<TenancyOptions>().BindConfiguration(TenancyOptions.SectionName)
-            .Validate(options => options.HostCacheLifetime > TimeSpan.Zero && options.VisitWindow > TimeSpan.Zero,
-                $"{TenancyOptions.SectionName}: {nameof(TenancyOptions.HostCacheLifetime)} and {nameof(TenancyOptions.VisitWindow)} must be greater than zero.")
+            .Validate(options => options.HostCacheLifetime > TimeSpan.Zero, AboveZero(nameof(TenancyOptions.HostCacheLifetime)))
+            .Validate(options => options.HostCacheSize > 0, AboveZero(nameof(TenancyOptions.HostCacheSize)))
+            .Validate(options => options.VisitWindow > TimeSpan.Zero, AboveZero(nameof(TenancyOptions.VisitWindow)))
             .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
         services.AddScoped<ITenantAddresses, CachedTenantAddresses>();
@@ -107,10 +108,12 @@ public static class TenancyModule
         services.AddScoped<ActingPartner>();
         services.AddScoped<NewAddress>();
         services.AddOptions<PartnerApplicationOptions>().BindConfiguration(PartnerApplicationOptions.SectionName)
-            .Validate(options => options.Ceiling > 0 && options.CeilingEvery.Ticks > 0,
+            .Validate(options => options.Ceiling > 0 && options.CeilingEvery > TimeSpan.Zero,
                 $"{PartnerApplicationOptions.SectionName}: {nameof(PartnerApplicationOptions.Ceiling)} and " +
                 $"{nameof(PartnerApplicationOptions.CeilingEvery)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<IPartnerApplicationCeiling, PartnerApplicationCeiling>();
     }
+
+    private static string AboveZero(string setting) => $"{TenancyOptions.SectionName}:{setting} must be greater than zero.";
 }

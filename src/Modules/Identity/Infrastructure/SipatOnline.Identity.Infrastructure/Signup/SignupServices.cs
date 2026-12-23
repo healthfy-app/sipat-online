@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
@@ -15,7 +16,14 @@ internal static class SignupServices
 {
     public static IServiceCollection AddSignup(this IServiceCollection services)
     {
-        services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName);
+        services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName)
+            .Validate(options => options.AvailabilityKept > TimeSpan.Zero,
+                $"{SignupOptions.SectionName}:{nameof(SignupOptions.AvailabilityKept)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddOptions<SignupLimitOptions>().BindConfiguration(SignupLimitOptions.SectionName)
+            .Validate(options => options.IsValid, $"{SignupLimitOptions.SectionName}: every limit must be greater than zero.")
+            .ValidateOnStart();
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<SignupLimitOptions>>().Value);
         services.AddSignupEntry();
         services.AddSignupLinks();
         services.AddSignupDesk();

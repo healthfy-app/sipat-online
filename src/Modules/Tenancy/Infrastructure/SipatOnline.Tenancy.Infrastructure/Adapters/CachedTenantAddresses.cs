@@ -11,7 +11,7 @@ public sealed class CachedTenantAddresses(ITenantStore tenants, TenantHostCache 
     {
         var key = TenantKey.Create(subdomain);
         if (!key.IsSuccess) return null;
-        return await cache.GetActiveAsync(
+        return await cache.GetAsync(
             key.Value.Value,
             async token => await tenants.FindByKeyAsync(key.Value, token) is { IsActive: true } found
                 ? new HostTenant(found.Id, found.Kind)

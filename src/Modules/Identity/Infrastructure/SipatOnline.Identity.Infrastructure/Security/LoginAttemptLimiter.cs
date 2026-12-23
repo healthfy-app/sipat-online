@@ -16,8 +16,6 @@ public sealed class LoginAttemptLimiter(
     IOptions<LoginRateLimitOptions> options,
     TimeProvider timeProvider) : ILoginThrottle
 {
-    private const int PurgeOneIn = 100;
-
     public async Task<bool> TryAcquireAsync(string host, string? loginIdentifier, CancellationToken cancellationToken)
     {
         var address = host.TrimEnd('.').ToLowerInvariant();
@@ -27,7 +25,7 @@ public sealed class LoginAttemptLimiter(
         var windowStart = new DateTimeOffset(
             now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
         var count = await counter.IncrementAsync(key, windowStart, cancellationToken);
-        if (Random.Shared.Next(PurgeOneIn) == 0)
+        if (Random.Shared.Next(options.Value.SweepOneIn) == 0)
         {
             await counter.PurgeBeforeAsync(windowStart - options.Value.Retention, cancellationToken);
         }

@@ -18,12 +18,21 @@ internal static class SiteMailServices
 {
     public static IServiceCollection AddSiteMail(this IServiceCollection services)
     {
-        services.AddOptions<QuoteMailOptions>().BindConfiguration(QuoteMailOptions.SectionName);
+        services.AddOptions<QuoteMailOptions>().BindConfiguration(QuoteMailOptions.SectionName)
+            .Validate(options => options.IsValid,
+                $"{QuoteMailOptions.SectionName}: {nameof(QuoteMailOptions.Port)} must be a port, and {nameof(QuoteMailOptions.Timeout)} greater than zero.")
+            .ValidateOnStart();
         services.AddOptions<SiteMailOptions>().BindConfiguration(SiteMailOptions.SectionName)
-            .Validate(options => options.Interval > TimeSpan.Zero && options.Batch > 0,
-                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)} and {nameof(SiteMailOptions.Batch)} must be greater than zero.")
-            .Validate(options => options.RenewalTicketLifetime > TimeSpan.Zero,
-                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero.")
+            .Validate(options => options.HasPace,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)}, {nameof(SiteMailOptions.Batch)}, {nameof(SiteMailOptions.Hold)}, " +
+                $"{nameof(SiteMailOptions.FirstRetry)}, {nameof(SiteMailOptions.Attempts)} and {nameof(SiteMailOptions.Shelf)} must be greater than zero, " +
+                $"and {nameof(SiteMailOptions.LongestRetry)} not less than the first.")
+            .Validate(options => options.HasTimes,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero, and " +
+                $"{nameof(SiteMailOptions.WelcomeAfter)} not less.")
+            .Validate(options => options.HasAddresses,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Whatsapp)} and {nameof(SiteMailOptions.ChatAddress)} must be whole addresses, " +
+                $"and so must {nameof(SiteMailOptions.SiteUrl)} when there is one.")
             .ValidateOnStart();
         services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();
         services.AddSingleton<ISiteMailDesk, SiteMailDesk>();

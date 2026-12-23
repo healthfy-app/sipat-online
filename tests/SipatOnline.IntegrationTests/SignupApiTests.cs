@@ -25,6 +25,7 @@ namespace SipatOnline.IntegrationTests;
 public sealed class SignupApiTests
 {
     private const string Password = "galo7verde";
+    private static readonly SignupLimitOptions Limits = new();
 
     [DockerFact]
     public async Task TheLinkAlone_LetsNobodyIn_UntilSomeoneOfTheCompanyDecides()
@@ -201,7 +202,7 @@ public sealed class SignupApiTests
         // counted per minute: with the clock stopped, every attempt falls in the same one
         clock.Stop();
         var answers = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < SignupRefusalCounter.RefusalsPerMinute + 5; attempt++)
+        for (var attempt = 0; attempt < Limits.RefusalsPerMinute + 5; attempt++)
             answers.Add(await StatusOfAsync(visitor, "/api/signup/register", Worker(strict, "Outra Pessoa", $"4{attempt:000}")));
         Assert.Contains(HttpStatusCode.TooManyRequests, answers);
 
@@ -258,7 +259,7 @@ public sealed class SignupApiTests
             var (window, minute) = SignupRefusalCounter.Refusals(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
             await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {SignupRefusalCounter.RefusalsPerMinute})
+                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {Limits.RefusalsPerMinute})
                 ON CONFLICT ("Key", "WindowStart") DO UPDATE SET "Count" = EXCLUDED."Count"
                 """));
         }
@@ -324,7 +325,7 @@ public sealed class SignupApiTests
         // a link cannot be made without an end, without places, or for a place the company does not have
         foreach (var bad in new object[]
         {
-            new { name = " " }, new { maxPeople = 0 }, new { maxPeople = SignupLinkLimits.MaximumPlaces + 1 }, new { expiresAt = DateTimeOffset.UtcNow.AddMinutes(-5) },
+            new { name = " " }, new { maxPeople = 0 }, new { maxPeople = Limits.PlacesOfLink + 1 }, new { expiresAt = DateTimeOffset.UtcNow.AddMinutes(-5) },
             new { expiresAt = DateTimeOffset.UtcNow.AddDays(400) }, new { unitId = Guid.NewGuid() }, new { registration = "maybe" }
         })
             await scenario.Send(HttpMethod.Post, "/api/admin/signup/links", Link(bad), HttpStatusCode.BadRequest);
@@ -707,7 +708,7 @@ public sealed class SignupApiTests
             var (window, minute) = SignupDoor.Forms(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
             await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {SignupDoor.PerMinute})
+                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {Limits.DoorFormsPerMinute})
                 ON CONFLICT ("Key", "WindowStart") DO UPDATE SET "Count" = EXCLUDED."Count"
                 """));
         }

@@ -33,7 +33,7 @@ public sealed class SignupLinkTests
     public async Task The_fifty_first_link_is_refused()
     {
         var world = new LinkWorld(CompanyReach.Administrator);
-        for (var i = 0; i < SignupLinkLimits.MaximumLinks; i++) world.AddLink();
+        for (var i = 0; i < world.Limits.Links; i++) world.AddLink();
 
         var result = await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None);
 
