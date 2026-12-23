@@ -6,8 +6,8 @@ public sealed class MissingTranslations(ICaptionQueueStore queue, ICaptionJobs j
     /// <summary>Puts them all in the queue. How many went; what a person corrected is left alone.</summary>
     public async Task<int> QueueAsync(string language, CancellationToken cancellationToken)
     {
-        if (!CaptionLanguages.IsTranslation(language)) return 0;
         var videos = await queue.WithoutTranslationAsync(language, cancellationToken);
+        if (videos.Count == 0) return 0;
         await jobs.QueueTranslationsAsync(videos, language, clock.GetUtcNow(), cancellationToken);
         await jobs.SaveAsync(cancellationToken);
         return videos.Count;

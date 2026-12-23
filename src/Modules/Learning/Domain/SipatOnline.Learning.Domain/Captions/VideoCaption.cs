@@ -50,18 +50,17 @@ public sealed class VideoCaption(Guid videoId, string language)
     /// The translation to the queue again. Turned off, it stays as it is; corrected by a person, it stays too when
     /// <paramref name="keepRevised"/> (made again by itself, not asked for).
     /// </summary>
-    public void QueueTranslation(bool keepRevised, DateTimeOffset now)
+    /// <returns>False when it stayed.</returns>
+    public bool QueueTranslation(bool keepRevised, DateTimeOffset now)
     {
         if ((keepRevised && Revised) || Status == CaptionStatus.Disabled)
         {
-            return;
+            return false;
         }
 
-        Status = CaptionStatus.Queued;
-        Error = null;
-        Attempts = 0;
+        Ask(now);
         Revised = false;
-        UpdatedAt = now;
+        return true;
     }
 
     /// <summary>"Passar na frente". <see cref="UpdatedAt"/> stays: it is still when it was asked.</summary>

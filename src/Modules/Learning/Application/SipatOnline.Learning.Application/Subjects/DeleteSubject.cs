@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Subjects;
 
@@ -11,9 +12,14 @@ public sealed class DeleteSubject(CatalogAccess access, ISubjectStore subjects, 
     {
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
-        return await changes.RunAsync(
-            async token => await subjects.DeleteAsync(command.SubjectId, token) ? Done.Success : SubjectErrors.NotFound,
-            _ => access.Line("learning.video_subject.deleted", "video_subject", command.SubjectId),
+
+        var deleted = await changes.RunAsync(
+            async token => await subjects.DeleteAsync(command.SubjectId, token) is { } subject
+                ? Result<VideoSubject>.Success(subject)
+                : SubjectErrors.NotFound,
+            // its name is only here from now on
+            subject => access.Line("learning.video_subject.deleted", "video_subject", subject.Id, subject.Name),
             cancellationToken);
+        return deleted.AsDone();
     }
 }

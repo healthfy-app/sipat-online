@@ -27,7 +27,7 @@ public static class CompanyVideoErrors
         new("company_videos.link_taken", "Este vídeo já está cadastrado na plataforma e não pode ser adicionado de novo.", ErrorKind.Conflict);
 
     public static DomainError QuotaInvalid { get; } =
-        new("company_videos.quota_invalid", "O espaço deve ficar entre 1 e 2000 GB.");
+        new("company_videos.quota_invalid", $"O espaço deve ficar entre {CompanyVideoQuota.MinimumGigabytes} e {CompanyVideoQuota.MaximumGigabytes} GB.");
 
     public static DomainError CompanyNotFound { get; } =
         new("company_videos.company_not_found", "A empresa não foi encontrada.", ErrorKind.NotFound);

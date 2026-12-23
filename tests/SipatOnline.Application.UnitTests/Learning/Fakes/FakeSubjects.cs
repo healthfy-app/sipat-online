@@ -27,8 +27,12 @@ internal sealed class FakeSubjects(params VideoSubject[] listed) : ISubjectStore
         return Task.CompletedTask;
     }
 
-    public Task<bool> DeleteAsync(Guid subjectId, CancellationToken cancellationToken) =>
-        Task.FromResult(Listed.RemoveAll(subject => subject.Id == subjectId) > 0);
+    public Task<VideoSubject?> DeleteAsync(Guid subjectId, CancellationToken cancellationToken)
+    {
+        var subject = Listed.Find(item => item.Id == subjectId);
+        if (subject is not null) Listed.Remove(subject);
+        return Task.FromResult(subject);
+    }
 
     Task<IReadOnlyList<VideoSubjects>> IVideoSubjectStore.ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<VideoSubjects>>(

@@ -108,7 +108,7 @@ public sealed class ProgramTurnsTests
         }
     }
 
-    private ProgramChange Change => new(scene.Actor, scene.Changes, trainings, scene.Clock);
+    private ProgramChange Change => new(scene.Changes, scene.Lines, trainings);
 
     private ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
 

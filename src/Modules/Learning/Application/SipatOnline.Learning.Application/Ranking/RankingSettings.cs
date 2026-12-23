@@ -11,4 +11,15 @@ public sealed record RankingSettings(bool Visible, bool ShowGroups, bool FirstNa
         var prize = Prize?.Trim();
         return this with { Prize = string.IsNullOrEmpty(prize) ? null : prize.Length > MaximumPrizeLength ? prize[..MaximumPrizeLength] : prize };
     }
+
+    /// <summary>For the history: what is different from <paramref name="before"/>, and only that. Empty when nothing is.</summary>
+    public string Since(RankingSettings before)
+    {
+        List<string> changed = [];
+        if (Visible != before.Visible) changed.Add(Visible ? "aberto aos participantes" : "fechado aos participantes");
+        if (ShowGroups != before.ShowGroups) changed.Add(ShowGroups ? "com a disputa entre setores e unidades" : "sem a disputa entre setores e unidades");
+        if (FirstNameOnly != before.FirstNameOnly) changed.Add(FirstNameOnly ? "só o primeiro nome dos colegas" : "nome completo dos colegas");
+        if (Prize != before.Prize) changed.Add(Prize is null ? "sem prêmio" : $"prêmio: {Prize}");
+        return string.Join("; ", changed);
+    }
 }

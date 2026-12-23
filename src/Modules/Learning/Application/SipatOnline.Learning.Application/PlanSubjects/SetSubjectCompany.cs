@@ -10,7 +10,7 @@ namespace SipatOnline.Learning.Application.PlanSubjects;
 /// Diamante), or gives it back to everyone.
 /// </summary>
 public sealed class SetSubjectCompany(
-    CatalogAccess access, ICourseReads courses, ICompanyDirectory companies, IPlanSubjectStore subjects, AuditedChange changes)
+    CatalogAccess access, ICourseReads courses, ICompanyDirectory companies, IPlanSubjectStore subjects, AuditedChange changes, AuditLines lines)
     : IUseCase<SetSubjectCompanyCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(SetSubjectCompanyCommand command, CancellationToken cancellationToken)
@@ -26,14 +26,8 @@ public sealed class SetSubjectCompany(
                 await subjects.SetOwnerAsync(command.CourseId, command.CompanyId, token);
                 return Done.Success;
             },
-            _ => Line(command),
+            // it shows in the history of the company it is given to
+            _ => lines.In(command.CompanyId is { } owner ? new TenantId(owner) : null, "plan.subject.company.changed", "course", command.CourseId),
             cancellationToken);
-    }
-
-    /// <summary>The line shows in the history of the company it is given to.</summary>
-    private AuditRecord Line(SetSubjectCompanyCommand command)
-    {
-        var line = access.Line("plan.subject.company.changed", "course", command.CourseId);
-        return line with { TenantId = command.CompanyId is { } owner ? new TenantId(owner) : null };
     }
 }

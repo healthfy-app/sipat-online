@@ -88,12 +88,16 @@ public sealed class ChunkedVideoUploadTests
         var scene = new VideoScene();
         var opened = scene.Keep(VideoScene.Video(PlatformVideoStatus.Uploading));
 
-        var aborted = await new AbortChunkedUpload(scene.Chunked, scene.Bucket, scene.Library)
-            .HandleAsync(new AbortChunkedUploadCommand(opened.Id, "upload-1"), default);
+        var abort = new AbortChunkedUpload(scene.Chunked, scene.Bucket, scene.Library, scene.Access, scene.Changes);
+        Assert.True((await abort.HandleAsync(new AbortChunkedUploadCommand(opened.Id, "upload-1"), default)).IsSuccess);
 
-        Assert.True(aborted.IsSuccess);
-        Assert.Equal(["bucket:abort", "library:delete-uploading"], scene.Journal);
+        Assert.Equal(
+            ["bucket:abort", "begin", "library:delete-uploading", "audit:learning.platform_course.video_upload_given_up", "commit"], scene.Journal);
         Assert.Empty(scene.Library.Videos);
+
+        // one nobody saw in the library leaves nothing to tell
+        Assert.True((await abort.HandleAsync(new AbortChunkedUploadCommand(Guid.NewGuid(), "upload-2"), default)).IsSuccess);
+        Assert.Single(scene.Audit.Records);
     }
 
     private static Task<BuildingBlocks.Domain.Result<ChunkedUploadOpening>> StartAsync(VideoScene scene, StartChunkedVideoUploadCommand command) =>

@@ -78,6 +78,12 @@ public sealed class RankingDoorTests
         Assert.Equal(Closed with { Prize = "Vale-presente" }, saved.Value);
         Assert.Equal(["begin", "audit:learning.ranking.settings_changed", "commit"], scene.Journal);
         Assert.Equal(saved.Value, (await new GetRankingSettings(scene.Tenant, scene.Settings).HandleAsync(new(), default)).Value);
+        Assert.Equal(saved.Value.Since(new RankingSettings(Visible: true, ShowGroups: true, FirstNameOnly: false, Prize: null)), Assert.Single(scene.Audit.Records).Detail);
+        Assert.Contains("prêmio: Vale-presente", scene.Audit.Records[0].Detail, StringComparison.Ordinal);
+
+        // saved again as it was, there is nothing to tell
+        Assert.Equal(saved.Value, (await scene.Saving(scene.Tenant).HandleAsync(new(saved.Value), default)).Value);
+        Assert.Single(scene.Audit.Records);
     }
 
     private static void Refuse<T>(Result<T> result) where T : notnull => Refused.With(result, "learning.ranking.company_required", ErrorKind.Forbidden);
