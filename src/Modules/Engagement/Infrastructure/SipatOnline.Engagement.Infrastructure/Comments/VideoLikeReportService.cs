@@ -7,6 +7,7 @@ using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Domain.Catalog;
 
@@ -138,7 +139,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         // without a picture, a frame of the video itself: our own file, or the sample of the demonstration
         string? FrameOf(string reference) =>
             (VideoPictures.CatalogId(reference) is Guid id && library.GetValueOrDefault(id) is { } video ? VideoPictures.OwnFile(video.Id, video.Provider) : null)
-                ?? SipatOnline.Infrastructure.Learning.DevelopmentSampleVideoProvider.UrlOf(reference);
+                ?? SampleVideos.Find(reference)?.Url;
 
         var rows = perVideo.Select(item =>
         {

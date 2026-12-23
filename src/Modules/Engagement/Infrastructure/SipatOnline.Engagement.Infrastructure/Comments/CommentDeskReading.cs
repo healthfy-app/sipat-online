@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
@@ -8,12 +7,12 @@ using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>The moderation's desk: the comments it reaches, counted and listed by what waits for it, and who it silenced.</summary>
-public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach, CommentAuthors authors, TrainingReach trainingReach)
+public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach, CommentAuthors authors, ITrainingReach trainingReach)
 {
     public async Task<CommentDesk> DeskAsync(CommentViewer viewer, CommentDeskFilter filter, CancellationToken cancellationToken)
     {
@@ -61,9 +60,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
             : await db.Users.AsNoTracking().Where(user => removerIds.Contains(user.Id))
                 .ToDictionaryAsync(user => user.Id, user => user.TenantId == null ? SpeakerNames.Operation : user.DisplayName, cancellationToken);
         // the trainings there is something to read of: what the filter offers, and the name each comment shows
-        var trainings = await (await trainingReach.VisibleAsync(db.SipatEvents.AsNoTracking().Where(training =>
-                db.VideoComments.Any(item => item.SipatEventId == training.Id)), cancellationToken))
-            .OrderByDescending(training => training.StartsAt).Select(training => new CommentTraining(training.Id, training.Title)).ToListAsync(cancellationToken);
+        var trainings = await TrainingsAsync(cancellationToken);
         var titles = trainings.ToDictionary(training => training.Id, training => training.Title);
 
         ModeratedComment Shown(VideoCommentEntity item)
@@ -92,6 +89,19 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);
         return new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, page.Select(Shown).ToArray(),
             rows.Count > CommentLimits.ModerationPageSize, CompanyCapabilities.Of(company.Plan).Comments);
+    }
+
+    private async Task<List<CommentTraining>> TrainingsAsync(CancellationToken cancellationToken)
+    {
+        var trainings = db.SipatEvents.AsNoTracking().Where(training => db.VideoComments.Any(item => item.SipatEventId == training.Id));
+        if (await trainingReach.SeenAsync(cancellationToken) is { } seen)
+        {
+            var ids = seen.ToArray();
+            trainings = trainings.Where(training => ids.Contains(training.Id));
+        }
+
+        return await trainings.OrderByDescending(training => training.StartsAt)
+            .Select(training => new CommentTraining(training.Id, training.Title)).ToListAsync(cancellationToken);
     }
 
     public async Task<CommentAttention> AttentionAsync(CommentViewer viewer, CancellationToken cancellationToken)

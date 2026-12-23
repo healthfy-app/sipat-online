@@ -1,0 +1,23 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Programs;
+
+namespace SipatOnline.Application.UnitTests.Learning.Fakes;
+
+/// <summary>A company whose only training ends at <paramref name="endsAt"/>, whatever training is asked for.</summary>
+internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
+{
+    public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
+        Task.FromResult(Result<ProgramTraining>.Success(new ProgramTraining(sipatId, tenantId, Guid.NewGuid(), false, true, endsAt)));
+
+    public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public void Publish(Guid sipatId) => throw new NotSupportedException();
+
+    public void SetPeriod(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt) => throw new NotSupportedException();
+
+    public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+}

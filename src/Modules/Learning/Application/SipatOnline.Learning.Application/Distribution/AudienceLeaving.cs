@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Audiences;
+
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>Who leaves the audience of a training: was in it, and is not any more.</summary>

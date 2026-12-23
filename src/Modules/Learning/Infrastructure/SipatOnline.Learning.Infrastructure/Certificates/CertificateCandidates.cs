@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
@@ -12,7 +12,7 @@ namespace SipatOnline.Learning.Infrastructure.Certificates;
 /// The certificate a participant has, or would have now, of each training of theirs. Everything is read once, not once per
 /// day; what a training gives is decided by <see cref="CertificateRules"/>.
 /// </summary>
-public sealed class CertificateCandidates(PlatformDbContext db, ILearningStore learning, IHostEnvironment environment)
+public sealed class CertificateCandidates(PlatformDbContext db, IDeliveredDays delivered, IHostEnvironment environment)
 {
     public async Task<IReadOnlyList<CertificateCandidate>> ListAsync(Guid tenantId, Guid participantId, CancellationToken token)
     {
@@ -24,8 +24,8 @@ public sealed class CertificateCandidates(PlatformDbContext db, ILearningStore l
         var issued = await db.ParticipationCertificates.AsNoTracking()
             .OfCompany(tenantId).Where(item => item.ParticipantId == participantId).ToListAsync(token);
         var holder = await HolderAsync(tenantId, participantId, token);
-        var experiences = (await learning.ListAssignedExperiencesAsync(new TenantId(tenantId), participantId, TrainingFreeze.None, token))
-            .GroupBy(item => item.Track.Id)
+        var days = (await delivered.ListAsync(new TenantId(tenantId), participantId, TrainingFreeze.None, token))
+            .GroupBy(day => day.TrackId)
             .ToDictionary(group => group.Key, group => group.First());
         var lessons = await LessonsAsync(tenantId, tracks, token);
         var sipatIds = tracks.Select(item => item.SipatEventId).Distinct().ToArray();
@@ -40,7 +40,7 @@ public sealed class CertificateCandidates(PlatformDbContext db, ILearningStore l
             var existing = issued.SingleOrDefault(item => item.SipatEventId == sipat.Id);
             var published = sipat.Status == SipatEventStatus.Published;
             if (CertificateRules.HasNothingToCertify(existing is not null, published)) continue;
-            var summary = Summary([.. contents], experiences, lessons);
+            var summary = Summary([.. contents], days, lessons);
             var certificate = existing is null ? holder.Certificate(sipat, summary) : CertificateSnapshots.Read(existing.SnapshotJson);
             result.Add(new CertificateCandidate(certificate, summary.Total, summary.Completed,
                 CertificateRules.IsEligible(summary.Total, summary.Completed, summary.DurationMilliseconds, published)));
@@ -81,7 +81,7 @@ public sealed class CertificateCandidates(PlatformDbContext db, ILearningStore l
             .ToLookup(item => item.RevisionId);
     }
 
-    private CertifiedContents Summary(IReadOnlyList<LearningTrackEntity> contents, IReadOnlyDictionary<Guid, LearningExperience> experiences,
+    private CertifiedContents Summary(IReadOnlyList<LearningTrackEntity> contents, IReadOnlyDictionary<Guid, DeliveredDay> days,
         ILookup<Guid, CertifiedLesson> lessons)
     {
         var completed = 0;
@@ -92,7 +92,7 @@ public sealed class CertificateCandidates(PlatformDbContext db, ILearningStore l
             var videos = track.CurrentRevisionId is Guid revisionId ? lessons[revisionId].ToArray() : [];
             duration += CertificateRules.Duration(videos.Select(item => (item.IsBonus, item.DurationMilliseconds)));
             demonstration |= CertificateRules.IsDemonstration(videos.Select(item => item.ProviderAssetReference));
-            var watched = experiences.GetValueOrDefault(track.Id)?.Lessons.Select(item => (item.IsBonus, item.IsCompleted)) ?? [];
+            var watched = days.GetValueOrDefault(track.Id)?.Lessons.Select(item => (item.IsBonus, IsCompleted: item.Progress?.IsCompleted ?? false)) ?? [];
             if (CertificateRules.IsDone(watched)) completed++;
         }
 

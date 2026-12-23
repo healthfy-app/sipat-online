@@ -41,6 +41,36 @@ public sealed class ShortMemoryTests
         Assert.Equal("leitura 3", await Ask());
     }
 
+    [Fact]
+    public async Task What_was_not_found_is_not_looked_for_again()
+    {
+        var memory = new ShortMemory(new MemoryCache(new MemoryCacheOptions()));
+        var reads = 0;
+        Task<string?> Ask() => memory.KeptAsync<string>("sorteio", found => found is null ? 60_000 : 1, _ => Task.FromResult<string?>(++reads == 1 ? null : "achado"), default);
+
+        Assert.Null(await Ask());
+        Assert.Null(await Ask());
+        Assert.Equal(1, reads);
+    }
+
+    [Fact]
+    public async Task What_is_slow_in_one_memory_holds_nobody_in_another()
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var (ranking, draws, open) = (new ShortMemory(cache), new ShortMemory(cache), new TaskCompletionSource());
+        var slow = ranking.KeptAsync<string>("a mesma chave cai na mesma porta", _ => 60_000, async _ =>
+        {
+            await open.Task;
+            return "ranking";
+        }, default);
+
+        var drawn = await draws.KeptAsync<string>("a mesma chave cai na mesma porta", _ => 60_000, _ => Task.FromResult<string?>("sorteio"), default)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+        open.SetResult();
+
+        Assert.Equal(("sorteio", "ranking"), (drawn, await slow));
+    }
+
     private sealed class Clock : ISystemClock
     {
         public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UnixEpoch;

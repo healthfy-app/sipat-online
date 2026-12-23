@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.CompanyTrainings;
+using SipatOnline.Learning.Infrastructure.Reach;
 
 namespace SipatOnline.Learning.Infrastructure.CompanyTrainings;
 

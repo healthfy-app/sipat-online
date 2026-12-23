@@ -4,23 +4,21 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Participation;
 
 namespace SipatOnline.Learning.Infrastructure.Activities;
 
 /// <summary>The games of a day are read from what the day delivered (its snapshot), and the outcomes go in one row per game.</summary>
-public sealed class EfActivityStore(PlatformDbContext db, ILearningStore learning, TimeProvider clock) : IActivityStore
+public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, TimeProvider clock) : IActivityStore
 {
     public async Task<LearningActivities?> FindAsync(LearningParticipant participant, Guid trackId, CancellationToken token)
     {
         var tenantId = participant.Tenant.Value;
-        var experience = await learning.GetAssignedExperienceAsync(participant.Tenant, participant.Id, trackId, token);
-        if (experience is null) return null;
-        var track = await db.LearningTracks.AsNoTracking().SingleAsync(item => item.TenantId == tenantId && item.Id == trackId, token);
-        var revisionId = track.CurrentRevisionId!.Value;
-        var games = await ContentAsync(tenantId, revisionId, token) is { GamificationEnabled: true } content
-            ? ActivityList.Of(content, experience.Lessons, await CountingAsync(content, token), await OutcomesAsync(participant, revisionId, token))
+        if (await days.FindAsync(participant.Tenant, participant.Id, trackId, token) is not { } day) return null;
+        var games = await ContentAsync(tenantId, day.RevisionId, token) is { GamificationEnabled: true } content
+            ? ActivityList.Of(content, LearningExperience.Of(day).Lessons, await CountingAsync(content, token), await OutcomesAsync(participant, day.RevisionId, token))
             : [];
-        return new LearningActivities(revisionId, games, track.OpensOn, experience.Track.SipatEndsAt);
+        return new LearningActivities(day.RevisionId, games, day.Place.OpensOn, day.Training?.EndsAt);
     }
 
     /// <summary>

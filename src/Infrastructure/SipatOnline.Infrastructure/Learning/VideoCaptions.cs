@@ -1,14 +1,5 @@
-using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Captions;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -104,17 +95,4 @@ public sealed class CaptionQueueStateEntityConfiguration : IEntityTypeConfigurat
         builder.HasKey(state => state.Id);
         builder.Property(state => state.Id).ValueGeneratedNever();
     }
-}
-
-/// <summary>The name each subtitle language shows in the player's menu.</summary>
-public static class CaptionLabels
-{
-    public static string Of(string language) => language switch
-    {
-        "pt-BR" or "pt" => "Português",
-        "es" => "Español",
-        "en" => "English",
-        PlatformVideoCaptionEntity.SignLanguage => "Libras",
-        _ => language
-    };
 }

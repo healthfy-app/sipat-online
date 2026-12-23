@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Programs;

@@ -10,5 +10,6 @@ public sealed class RankingMemoryOptions
 
     public TimeSpan Kept { get; set; } = TimeSpan.FromSeconds(20);
 
-    public bool IsValid => Kept > TimeSpan.Zero && Kept <= Longest;
+    // the memory counts in whole milliseconds
+    public bool IsValid => Kept.TotalMilliseconds >= 1 && Kept <= Longest;
 }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.GameMetrics;
@@ -12,10 +13,12 @@ internal static class RankingServices
     public static IServiceCollection AddGameRanking(this IServiceCollection services)
     {
         services.AddOptions<RankingMemoryOptions>().BindConfiguration(RankingMemoryOptions.SectionName)
-            .Validate(options => options.IsValid, $"{RankingMemoryOptions.SectionName}: the time must be positive, and no longer than 10 minutes.")
+            .Validate(options => options.IsValid, $"{RankingMemoryOptions.SectionName}: the time must be from a millisecond to 10 minutes.")
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<RankingMemoryOptions>>().Value);
-        services.AddSingleton<RankingMemory>();
+        // a memory of its own: adding up a big company holds nobody who is watching a draw, nor the other way round
+        services.AddSingleton(provider => new RankingMemory(
+            new ShortMemory(provider.GetRequiredService<IMemoryCache>()), provider.GetRequiredService<RankingMemoryOptions>()));
 
         services.AddScoped<EfRankingBoards>();
         services.AddScoped<IRankingBoards, RememberedRankingBoards>();

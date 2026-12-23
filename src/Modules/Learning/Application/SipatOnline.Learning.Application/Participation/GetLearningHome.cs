@@ -10,7 +10,7 @@ namespace SipatOnline.Learning.Application.Participation;
 /// <see cref="ListAssignedTracks"/> and <see cref="GetAssignedTrack"/> tell (a day not open yet goes without videos, a
 /// training that ended leaves when the company has a term).
 /// </summary>
-public sealed class GetLearningHome(LearningActor actor, ILearningStore learningStore, ILateDays lateDays, TrainingWindow window,
+public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivered, ILateDays lateDays, TrainingWindow window,
     TimeProvider timeProvider) : IUseCase<LearningHomeQuery, LearningHome>
 {
     private const int DaysWithVideos = 100;
@@ -18,15 +18,12 @@ public sealed class GetLearningHome(LearningActor actor, ILearningStore learning
     public async Task<Result<LearningHome>> HandleAsync(LearningHomeQuery query, CancellationToken cancellationToken)
     {
         var participant = actor.Participant();
-        if (!participant.IsSuccess)
-        {
-            return Result<LearningHome>.Failure(participant.Error);
-        }
+        if (!participant.IsSuccess) return participant.Error;
 
-        var (tenant, participantId) = (participant.Value.Tenant, participant.Value.Id);
+        var (participantId, tenant) = participant.Value;
         await lateDays.GiveAsync(tenant, participantId, cancellationToken);
         var freeze = await window.FreezeAsync(cancellationToken);
-        var experiences = await learningStore.ListAssignedExperiencesAsync(tenant, participantId, freeze, cancellationToken);
+        var experiences = (await delivered.ListAsync(tenant, participantId, freeze, cancellationToken)).Select(LearningExperience.Of).ToArray();
         var tracks = experiences.Select(experience => DayTelling.Told(experience.Track, timeProvider)).ToArray();
         // the freeze already left out what ended; the check of each day stays, as opening it alone would ask it
         var days = experiences.Take(DaysWithVideos)

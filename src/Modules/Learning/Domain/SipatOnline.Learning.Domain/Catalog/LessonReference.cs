@@ -19,6 +19,13 @@ public static class LessonReference
     public static bool IsBonus(string reference) =>
         TryParseExternal(reference, out _, out _);
 
+    /// <summary>Whether a lesson plays one of our own videos, of the library.</summary>
+    public static bool IsLibrary(string reference) => reference.StartsWith(CatalogPrefix, StringComparison.Ordinal);
+
+    /// <summary>The video of the library a lesson plays; null when it plays another kind.</summary>
+    public static Guid? LibraryVideo(string reference) =>
+        IsLibrary(reference) && Guid.TryParse(reference[CatalogPrefix.Length..], out var id) ? id : null;
+
     public static bool TryParseExternal(string reference, out VideoProvider provider, out string externalId)
     {
         provider = VideoProvider.Sipat;
