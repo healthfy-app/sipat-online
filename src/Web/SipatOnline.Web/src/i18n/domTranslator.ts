@@ -5,6 +5,10 @@
  */
 const attributes = ['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-valuetext'];
 const skipped = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
+// what changes many times a second while a video plays (the player's clock, a countdown) has no words to translate:
+// the clock of the timeline ("1:02 de 5:00") is written the same in Spanish
+const hasLetters = /\p{L}/u;
+const clock = /^[\d:]+ de [\d:]+$/;
 
 export function translatePage(translate: (text: string) => string, root: HTMLElement = document.body): () => void {
   // what we wrote in each node, to tell our own change from a new text of the screen's
@@ -52,9 +56,12 @@ export function translatePage(translate: (text: string) => string, root: HTMLEle
 
   const observer = new MutationObserver(changes => {
     for (const change of changes) {
-      if (change.type === 'characterData') tree(change.target);
-      else if (change.type === 'attributes') element(change.target as Element);
-      else change.addedNodes.forEach(tree);
+      if (change.type === 'characterData') {
+        if (hasLetters.test(change.target.nodeValue ?? '')) tree(change.target);
+      } else if (change.type === 'attributes') {
+        if (change.attributeName === 'aria-valuetext' && clock.test((change.target as Element).getAttribute('aria-valuetext') ?? '')) continue;
+        element(change.target as Element);
+      } else change.addedNodes.forEach(tree);
     }
     title();
   });
