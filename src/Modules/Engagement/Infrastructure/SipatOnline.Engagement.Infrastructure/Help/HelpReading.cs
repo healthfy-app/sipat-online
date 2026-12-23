@@ -1,18 +1,11 @@
-using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Engagement.Application.Help;
-using SipatOnline.Engagement.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Engagement.Domain.Text;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Help;
 using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
@@ -28,7 +21,7 @@ public sealed class HelpReading(PlatformDbContext db)
             ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.Id == originId), token) : null;
         var support = reader.SeesTies && !request.ToOperation
             ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.OriginId == request.Id && item.ToOperation).OrderByDescending(item => item.Id).Take(1), token) : null;
-        var company = reader.Operation ? await db.Tenants.AsNoTracking().Where(item => item.Id == request.TenantId).Select(item => item.Name).SingleOrDefaultAsync(token) : null;
+        var company = reader.Operation ? (await CompanyNamesAsync([request.TenantId], token)).GetValueOrDefault(request.TenantId) : null;
         return new HelpThread(request.Id, request.Subject, HelpNames.Of(request.Status), request.ToOperation, reader.Asking, reader.CanAnswer, request.OpenedAt,
             request.WaitingSince, requester?.Name ?? HelpNames.Unknown, requester?.Picture, requester?.Unit, requester?.Sector, company, request.TenantId, request.Page, request.Device,
             origin, support, reader.Operation ? request.ArticleId : null, messages.Select(item =>
@@ -46,14 +39,19 @@ public sealed class HelpReading(PlatformDbContext db)
         var found = await requests.Skip(Math.Max(0, offset)).Take(HelpLimits.PageSize + 1).ToListAsync(token);
         var page = found.Take(HelpLimits.PageSize).ToArray();
         var people = await PeopleAsync(page.Select(item => item.RequesterId), token);
-        var tenants = page.Select(item => item.TenantId).Distinct().ToArray();
-        var names = companies ? await db.Tenants.AsNoTracking().Where(item => tenants.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.Name, token) : [];
+        var names = companies ? await CompanyNamesAsync(page.Select(item => item.TenantId), token) : [];
         return new HelpRows(page.Select(item =>
         {
             var requester = people.GetValueOrDefault(item.RequesterId);
             return new HelpRow(item.Id, item.Subject, HelpNames.Of(item.Status), item.Excerpt, requester?.Name ?? HelpNames.Unknown, requester?.Picture, requester?.Unit,
                 names.GetValueOrDefault(item.TenantId), item.TenantId, item.ToOperation, item.OpenedAt, item.LastMessageAt, item.WaitingSince, item.LastAnswerId > item.RequesterReadId);
         }).ToArray(), found.Count > HelpLimits.PageSize);
+    }
+
+    private Task<Dictionary<Guid, string>> CompanyNamesAsync(IEnumerable<Guid> ids, CancellationToken token)
+    {
+        var asked = ids.Distinct().ToArray();
+        return db.Tenants.Where(company => asked.Contains(company.Id)).NamesAsync(token);
     }
 
     private sealed record Person(string Name, string? Picture, string? Unit, string? Sector);

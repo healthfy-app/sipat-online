@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
@@ -15,8 +16,7 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
     {
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId).Select(item => new { item.Name, item.Key }).SingleOrDefaultAsync(cancellationToken);
         if (company is null) return null;
-        var units = await db.CompanyUnits.AsNoTracking().OfCompany(companyId).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken);
-        return new ChatArchiveCompany(company.Name, company.Key, units);
+        return new ChatArchiveCompany(company.Name, company.Key, await db.CompanyUnits.OfCompany(companyId).NamesAsync(cancellationToken));
     }
 
     public Task<int> CountAsync(ChatArchiveScope scope, CancellationToken cancellationToken) => Of(scope).CountAsync(cancellationToken);
@@ -31,7 +31,7 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
                 item.RemovalReason, item.HiddenAt, item.PreservedAt)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, ChatArchivePerson>> PeopleAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id))
+        await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.EmployeeIdentifier, user.TenantId })
             .ToDictionaryAsync(user => user.Id, user => new ChatArchivePerson(user.DisplayName, user.EmployeeIdentifier, user.TenantId), cancellationToken);
 
     public Task<int> ReleaseAsync(Guid companyId, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken) =>

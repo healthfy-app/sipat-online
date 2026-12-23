@@ -43,4 +43,3 @@ urls	src/Web/SipatVideoPlayer/src/react/avatarHome.ts	4
 urls	src/Web/SipatVideoPlayer/vite.libras-lab.config.ts	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentReach.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/EfHelpQueries.cs	1
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpReading.cs	1

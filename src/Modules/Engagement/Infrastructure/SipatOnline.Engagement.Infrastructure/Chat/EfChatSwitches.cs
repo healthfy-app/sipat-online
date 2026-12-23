@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Infrastructure;
@@ -31,7 +30,8 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
     }
 
     public async Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId, cancellationToken) is { } company
+        await db.Tenants.Where(item => item.Id == companyId).Select(item => new { item.IsActive, item.Plan, item.ChatEnabled, item.HelpDisabled })
+            .SingleOrDefaultAsync(cancellationToken) is { } company
             ? new ChatCompany(company.IsActive, EfChatDirectory.InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled) : null;
 
     public async Task SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>

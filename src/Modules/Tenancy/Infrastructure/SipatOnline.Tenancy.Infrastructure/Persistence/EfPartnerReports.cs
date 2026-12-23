@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
@@ -77,8 +78,7 @@ public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings p
             })
             .ToListAsync(cancellationToken);
         var unitIds = page.Where(item => item.UnitId != null).Select(item => item.UnitId!.Value).Distinct().ToArray();
-        var units = await db.CompanyUnits.AsNoTracking().Where(unit => unitIds.Contains(unit.Id))
-            .ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
+        var units = await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
 
         return new PartnerPeoplePage(total, query.Page, query.PageSize, page.Select(item => new PartnerPerson(item.Id, item.DisplayName,
             item.EmployeeIdentifier, item.Company, companies[item.Company].Name, item.UnitId is { } unit ? units.GetValueOrDefault(unit) : null,
