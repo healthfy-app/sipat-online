@@ -1,5 +1,10 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -12,8 +17,10 @@ public sealed class CancelDraw(DrawAccess access, IDrawStore store) : IUseCase<C
         if (!manager.IsSuccess) return Result<bool>.Failure(manager.Error);
         var found = await access.RunningAsync(manager.Value, command.DrawId, cancellationToken);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
-        await store.SetStatusAsync(manager.Value.Company.Value, found.Value.Id, DrawStatus.Cancelled, null, cancellationToken);
-        await access.AuditAsync(manager.Value, found.Value.Id, "cancelled", cancellationToken);
-        return Result<bool>.Success(true);
+        var cancelled = await access.ChangeAsync(
+            manager.Value, "cancelled",
+            async token => await store.TryEndAsync(found.Value.TenantId, found.Value.Id, DrawStatus.Cancelled, null, token) ? found : DrawErrors.Closed,
+            cancellationToken);
+        return cancelled.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(cancelled.Error);
     }
 }
