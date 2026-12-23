@@ -57,6 +57,9 @@ public static class IdentityErrors
     /// <summary>The link of a forgotten password was used already, is too old, or is not of an account of this company.</summary>
     public static DomainError RecoveryLinkSpent { get; } = new("identity.password.link_spent", "Este link já foi usado ou venceu. Peça outro.");
     public static DomainError CreateFailed { get; } = new("identity.user.create_failed", "Não foi possível criar a conta.");
+
+    /// <summary>A company, or a partner, was being opened without the password of who takes care of it.</summary>
+    public static DomainError OpeningIncomplete { get; } = new("identity.initial_admin.invalid", "Os dados do administrador inicial são obrigatórios.");
     public static DomainError UpdateFailed { get; } = new("identity.user.update_failed", "Não foi possível atualizar o usuário.");
 
     public static DomainError DeletionSize { get; } =

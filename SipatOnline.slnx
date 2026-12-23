@@ -32,6 +32,9 @@
   <Folder Name="/src/Modules/Identity/Application/">
     <Project Path="src/Modules/Identity/Application/SipatOnline.Identity.Application/SipatOnline.Identity.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/Contracts/">
+    <Project Path="src/Modules/Identity/Contracts/SipatOnline.Identity.Contracts/SipatOnline.Identity.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Identity/Domain/">
     <Project Path="src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj" />
   </Folder>

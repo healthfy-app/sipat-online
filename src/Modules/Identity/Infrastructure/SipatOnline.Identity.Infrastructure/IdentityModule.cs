@@ -18,6 +18,7 @@ using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Application.Signup.Roster;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Platform;
@@ -71,12 +72,9 @@ public static class IdentityModule
         services.AddScoped<IPlatformOperatorStore, EfPlatformOperatorStore>();
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
         services.AddScoped<IAccountAccessStore, EfAccountAccessStore>();
-        services.AddScoped<EfInitialClientAdminProvisioner>();
-        services.AddScoped<SipatOnline.Tenancy.Application.Provisioning.IInitialClientAdminProvisioner>(provider =>
-            provider.GetRequiredService<EfInitialClientAdminProvisioner>());
-        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerManagerProvisioner>(provider =>
-            provider.GetRequiredService<EfInitialClientAdminProvisioner>());
-        services.AddScoped<SipatOnline.Tenancy.Application.Payments.IOperatorPassword, IdentityOperatorPassword>();
+        // the accounts and the password another module asks for
+        services.AddScoped<ICompanyAccounts, CompanyAccounts>();
+        services.AddScoped<ISignedInPassword, SignedInPassword>();
         services.AddScoped<UnitCoordination>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
@@ -105,6 +103,7 @@ public static class IdentityModule
         services.AddScoped<UserJournal>();
         services.AddScoped<ManagedUsers>();
         services.AddScoped<AccountAccess>();
+        services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
         services.AddScoped<PersonalDataExport>();
         services.AddScoped<ImportLineUpdate>();

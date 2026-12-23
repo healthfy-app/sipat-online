@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Identity;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 
 /// <summary>The password of who is signed in, checked as the login checks it: wrong ones count, and too many of them lock the account.</summary>
-public sealed class IdentityOperatorPassword(UserManager<PlatformIdentityUser> users, SignInManager<PlatformIdentityUser> signIn) : IOperatorPassword
+public sealed class SignedInPassword(UserManager<PlatformIdentityUser> users, SignInManager<PlatformIdentityUser> signIn) : ISignedInPassword
 {
     public async Task<bool> IsRightAsync(string? userId, string? password, CancellationToken cancellationToken)
     {
