@@ -39,18 +39,19 @@ public sealed record TrainingGrid(IReadOnlyList<GridLesson> Lessons, IReadOnlyLi
         this with { Games = [.. games.Select((game, order) => new GridGame(game.ModuleId, game.AfterVideoCount, order))] };
 
     /// <summary>
-    /// The same for another training: Títulos of its own, which have no date yet, and the old videos that had none in an
-    /// "Aula 1" before the others.
+    /// The same for another training: Títulos of its own, which have no date yet, and the old videos that were in none of
+    /// them in an "Aula 1" before the others.
     /// </summary>
     public TrainingGrid Copied()
     {
-        var own = Lessons.ToDictionary(lesson => lesson.Id, lesson => new GridLesson(Guid.NewGuid(), lesson.Title, lesson.Description));
+        var own = Lessons.ToDictionary(lesson => lesson.Id, lesson => lesson with { Id = Guid.NewGuid(), Date = null });
         var first = new GridLesson(Guid.NewGuid(), FirstLesson);
-        GridLesson[] before = Videos.Any(video => video.LessonId is null) ? [first] : [];
-        return new TrainingGrid(
-            [.. before, .. Lessons.Select(lesson => own[lesson.Id])],
-            [.. Videos.Select(video => video with { LessonId = (video.LessonId is { } lesson ? own[lesson] : first).Id })],
-            Games);
+        PlacedVideo[] videos = [.. Videos.Select(video => video with
+        {
+            LessonId = (video.LessonId is { } lesson && own.TryGetValue(lesson, out var kept) ? kept : first).Id,
+        })];
+        GridLesson[] before = videos.Any(video => video.LessonId == first.Id) ? [first] : [];
+        return new TrainingGrid([.. before, .. Lessons.Select(lesson => own[lesson.Id])], videos, Games);
     }
 
     /// <summary>A training without Títulos gets its first one, which also takes in the old videos that had none.</summary>
