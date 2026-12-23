@@ -1,12 +1,22 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Learning.Draws;
+using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;
 
-/// <summary>The draws in their three tables: the draw, its urn and its picks. Only keeps and reads; the rules are in the use cases.</summary>
+/// <summary>The draws in their three tables: the draw, its urn and its picks (<see cref="DrawRows"/>).</summary>
 public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDrawStore
 {
     public async Task<PrizeDraw?> FindAsync(Guid tenantId, Guid drawId, CancellationToken cancellationToken) =>
@@ -33,45 +43,17 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
 
     public async Task<IReadOnlyDictionary<Guid, DrawEntry>> EntriesOfAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken) =>
         await db.PrizeDrawEntries.AsNoTracking().OfCompany(tenantId).Where(entry => entry.ParticipantId == personId)
-            .ToDictionaryAsync(entry => entry.DrawId, entry => new DrawEntry(entry.ParticipantId, entry.UnitId, entry.DaysDone, entry.Chances), cancellationToken);
+            .ToDictionaryAsync(entry => entry.DrawId, DrawRows.Read, cancellationToken);
 
     public async Task AddAsync(PrizeDraw draw, IReadOnlyList<DrawPhoto> photos, CancellationToken cancellationToken)
     {
-        db.PrizeDraws.Add(new PrizeDrawEntity
-        {
-            Id = draw.Id,
-            TenantId = draw.TenantId,
-            SipatEventId = draw.SipatEventId,
-            Mode = (int)draw.Mode,
-            Rule = (int)draw.Rule,
-            Chances = (int)draw.Chances,
-            Prizes = draw.Prizes,
-            UnitIds = string.Join(',', draw.UnitIds.Select(unit => unit.ToString("D"))),
-            Status = (int)draw.Status,
-            CreatedAt = draw.CreatedAt,
-            CreatedBy = draw.CreatedBy,
-            PublishedAt = draw.PublishedAt,
-            PrizeNames = string.Join('\n', draw.PrizeNames),
-            UrnCode = draw.UrnCode,
-            Name = draw.Name,
-        });
-        db.PrizeDrawEntries.AddRange(draw.Entries.Select(entry => new PrizeDrawEntryEntity
-        {
-            DrawId = draw.Id,
-            ParticipantId = entry.PersonId,
-            TenantId = draw.TenantId,
-            UnitId = entry.UnitId,
-            DaysDone = entry.DaysDone,
-            Chances = entry.Chances,
-        }));
-        db.PrizeDrawPhotos.AddRange(photos.Select(photo => new PrizeDrawPhotoEntity
-        {
-            DrawId = draw.Id,
-            Prize = photo.Prize,
-            TenantId = draw.TenantId,
-            Data = photo.Data,
-            ContentType = photo.ContentType,
-        }));
+        var row = DrawRows.New(draw);
+        row.Choose(draw);
+        row.PublishedAt = draw.PublishedAt;
+        row.UrnCode = draw.UrnCode;
+        db.PrizeDraws.Add(row);
+        db.PrizeDrawEntries.AddRange(DrawRows.Entries(draw.TenantId, draw.Id, draw.Entries));
+        db.PrizeDrawPhotos.AddRange(DrawRows.Photos(draw, photos));
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -81,26 +63,14 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
 
     public async Task<bool> TryAddPickAsync(Guid tenantId, Guid drawId, DrawPick pick, CancellationToken cancellationToken)
     {
-        var row = new PrizeDrawPickEntity
-        {
-            DrawId = drawId,
-            Order = pick.Order,
-            TenantId = tenantId,
-            Round = pick.Round,
-            ParticipantId = pick.PersonId,
-            Kind = (int)pick.Kind,
-            At = pick.At,
-            Ticket = pick.Ticket,
-            Tickets = pick.Tickets,
-            By = pick.By,
-        };
+        var row = DrawRows.Pick(tenantId, drawId, pick);
         db.PrizeDrawPicks.Add(row);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
             db.Entry(row).State = EntityState.Detached;
@@ -120,34 +90,18 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
     public async Task SaveScheduledAsync(PrizeDraw draw, IReadOnlyList<DrawPhoto> photos, CancellationToken cancellationToken)
     {
         var row = await db.PrizeDraws.OfCompany(draw.TenantId).SingleOrDefaultAsync(item => item.Id == draw.Id, cancellationToken);
-        if (row is null)
-        {
-            row = new PrizeDrawEntity { Id = draw.Id, TenantId = draw.TenantId, SipatEventId = draw.SipatEventId, CreatedAt = draw.CreatedAt, CreatedBy = draw.CreatedBy };
-            db.PrizeDraws.Add(row);
-        }
-
-        row.Mode = (int)draw.Mode;
-        row.Rule = (int)draw.Rule;
-        row.Chances = (int)draw.Chances;
-        row.Prizes = draw.Prizes;
-        row.UnitIds = string.Join(',', draw.UnitIds.Select(unit => unit.ToString("D")));
+        if (row is null) db.PrizeDraws.Add(row = DrawRows.New(draw));
+        row.Choose(draw);
         row.Status = (int)DrawStatus.Scheduled;
-        row.PrizeNames = string.Join('\n', draw.PrizeNames);
+        // the urn is made when it runs
         row.UrnCode = string.Empty;
-        row.Name = draw.Name;
         row.DayId = draw.DayId;
         row.Time = draw.Time;
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await db.PrizeDrawPhotos.OfCompany(draw.TenantId).Where(photo => photo.DrawId == draw.Id).ExecuteDeleteAsync(cancellationToken);
-        db.PrizeDrawPhotos.AddRange(photos.Select(photo => new PrizeDrawPhotoEntity
-        {
-            DrawId = draw.Id,
-            Prize = photo.Prize,
-            TenantId = draw.TenantId,
-            Data = photo.Data,
-            ContentType = photo.ContentType,
-        }));
+        db.PrizeDrawPhotos.AddRange(DrawRows.Photos(draw, photos));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -175,15 +129,7 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
 
     public async Task FixUrnAsync(Guid tenantId, Guid drawId, IReadOnlyList<DrawEntry> entries, string urnCode, CancellationToken cancellationToken)
     {
-        db.PrizeDrawEntries.AddRange(entries.Select(entry => new PrizeDrawEntryEntity
-        {
-            DrawId = drawId,
-            ParticipantId = entry.PersonId,
-            TenantId = tenantId,
-            UnitId = entry.UnitId,
-            DaysDone = entry.DaysDone,
-            Chances = entry.Chances,
-        }));
+        db.PrizeDrawEntries.AddRange(DrawRows.Entries(tenantId, drawId, entries));
         // a failed urn leaves nothing behind for the next draw of the turn to send again
         try { await db.SaveChangesAsync(cancellationToken); }
         catch { db.ChangeTracker.Clear(); throw; }
@@ -205,15 +151,7 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
         var photos = (await Of(db.PrizeDrawPhotos.AsNoTracking(), tenantId).Where(photo => ids.Contains(photo.DrawId))
                 .Select(photo => new { photo.DrawId, photo.Prize }).ToListAsync(cancellationToken))
             .ToLookup(photo => photo.DrawId, photo => photo.Prize);
-        return draws.Select(draw => new PrizeDraw(draw.Id, draw.TenantId, draw.SipatEventId, (DrawMode)draw.Mode, (DrawRule)draw.Rule,
-                (DrawChances)draw.Chances, draw.Prizes,
-                draw.UnitIds.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse).ToArray(),
-                (DrawStatus)draw.Status, draw.CreatedAt, draw.CreatedBy, draw.PublishedAt,
-                entries[draw.Id].Select(entry => new DrawEntry(entry.ParticipantId, entry.UnitId, entry.DaysDone, entry.Chances)).ToArray(),
-                picks[draw.Id].OrderBy(pick => pick.Order)
-                    .Select(pick => new DrawPick(pick.Order, pick.Round, pick.ParticipantId, (DrawPickKind)pick.Kind, pick.At, pick.Ticket, pick.Tickets, pick.By)).ToArray(),
-                draw.PrizeNames.Split('\n', StringSplitOptions.RemoveEmptyEntries), draw.UrnCode, photos[draw.Id].Order().ToArray(), draw.Name, draw.DayId, draw.Time))
-            .ToArray();
+        return draws.Select(draw => DrawRows.Read(draw, entries[draw.Id], picks[draw.Id], photos[draw.Id])).ToArray();
     }
 
     private static IQueryable<T> Of<T>(IQueryable<T> query, Guid? tenantId) where T : class => tenantId is { } company ? query.OfCompany(company) : query;
