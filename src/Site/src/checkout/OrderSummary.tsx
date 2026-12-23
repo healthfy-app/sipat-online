@@ -1,8 +1,9 @@
 import { Check, FileDown } from 'lucide-react';
 import { useState } from 'react';
-import { button, field, numberField } from '../components/ui';
+import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
+import { digitsOf } from '../lib/forms';
 import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import type { Client } from '../quote/quote';
@@ -36,8 +37,8 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = 
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="pedido-pessoas" className="text-sm font-bold">Pessoas</label>
-        <input id="pedido-pessoas" type="number" inputMode="numeric" min={1} value={people} disabled={locked} onChange={event => onPeople(event.target.value)}
-          className={cn(field, numberField, 'disabled:bg-canvas disabled:text-muted')} />
+        <input id="pedido-pessoas" type="text" inputMode="numeric" autoComplete="off" value={people} disabled={locked} onChange={event => onPeople(digitsOf(event.target.value))}
+          className={cn(field, 'disabled:bg-canvas disabled:text-muted')} />
         <p className="text-[13px] text-muted" aria-live="polite">
           {price.kind === 'proposal'
             ? <>Mais de {largest} pessoas: <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">fale com a gente</a>.</>

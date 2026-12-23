@@ -1,4 +1,5 @@
 import { Award, BookOpenCheck, CalendarClock, ChartColumn, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { digitsOf } from './lib/forms';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
@@ -165,5 +166,8 @@ export function bracketText(people: number): string {
   return top ? `até ${top.toLocaleString('pt-BR')} pessoas` : `mais de ${largest} pessoas`;
 }
 
-/** How many people a field says: at least one, and an empty field counts as one while it is typed. */
-export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number.parseInt(value, 10) || 1));
+/**
+ * How many people a field says: at least one, and an empty field counts as one while it is typed. Only the digits count,
+ * so "1.500" is fifteen hundred.
+ */
+export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number(digitsOf(value)) || 1));
