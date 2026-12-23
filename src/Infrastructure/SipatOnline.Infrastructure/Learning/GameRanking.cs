@@ -5,9 +5,8 @@ using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Ranking;
-using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Infrastructure.Learning;
 

@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Infrastructure.Learning;
 

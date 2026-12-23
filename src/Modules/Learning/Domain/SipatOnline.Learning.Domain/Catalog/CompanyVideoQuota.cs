@@ -1,4 +1,5 @@
-namespace SipatOnline.Learning.Application.Catalog;
+
+namespace SipatOnline.Learning.Domain.Catalog;
 
 /// <summary>
 /// The room a company has for the videos it sends itself (the plan with internal videos). Learning is the only module

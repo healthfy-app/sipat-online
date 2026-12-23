@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 

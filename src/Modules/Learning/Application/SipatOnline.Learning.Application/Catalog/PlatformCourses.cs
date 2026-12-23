@@ -1,5 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -101,7 +103,7 @@ public sealed class PlatformCourses(
 
         if (gameType is { } requestedType && !Enum.IsDefined(requestedType))
         {
-            return CatalogErrors.GameTypeInvalid;
+            return GameErrors.TypeInvalid;
         }
 
         var resolvedGameType = gameType ?? course.GameType;

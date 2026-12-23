@@ -1,3 +1,7 @@
+using SipatOnline.Learning.Application.Games;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Catalog;
+
 namespace SipatOnline.Learning.Application.Catalog;
 
 public interface IGameModuleStore

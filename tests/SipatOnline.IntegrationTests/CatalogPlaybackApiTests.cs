@@ -11,12 +11,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 using Testcontainers.Minio;
 using Testcontainers.PostgreSql;
 

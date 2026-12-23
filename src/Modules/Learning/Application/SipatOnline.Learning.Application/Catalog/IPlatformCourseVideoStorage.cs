@@ -1,4 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 

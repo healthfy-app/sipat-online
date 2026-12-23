@@ -6,6 +6,7 @@ using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Lessons;
 

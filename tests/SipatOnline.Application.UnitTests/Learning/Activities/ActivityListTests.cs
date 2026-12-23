@@ -1,7 +1,7 @@
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
 

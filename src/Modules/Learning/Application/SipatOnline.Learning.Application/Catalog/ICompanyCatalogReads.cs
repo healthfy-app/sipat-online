@@ -1,3 +1,6 @@
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Application.Videos;
+
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>

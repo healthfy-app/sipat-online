@@ -1,29 +1,9 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Catalog;
-
-/// <summary>
-/// One day of a SIPAT program, as in the "Seletor de módulos" sheet: a title or slogan, an optional date,
-/// a main subject, the videos picked for the day (in order) and the games, quizzes or forms.
-/// <paramref name="Id"/> is stable across edits, so applying the program again finds the same day.
-/// <paramref name="GamePlaces"/>: where each game opens in the day. Read from a training, as the participant gets it;
-/// written by the board, where it puts each one (null, or a game left out: it stays as far from the first video as it was).
-/// </summary>
-public sealed record ProgramDay(
-    Guid Id,
-    string Title,
-    DateOnly? Date,
-    string? Subject,
-    IReadOnlyList<Guid> VideoIds,
-    IReadOnlyList<Guid> GameIds,
-    IReadOnlyList<ProgramGamePlace>? GamePlaces = null);
-
-/// <summary>A game of a day and when the participant gets it: after how many of the day's videos (0: before the first).</summary>
-public sealed record ProgramGamePlace(Guid GameId, int AfterVideo);
-
-/// <summary>A SIPAT program built once by the operator and applied to any company's SIPAT.</summary>
-public sealed record SipatProgram(Guid Id, string Title, IReadOnlyList<ProgramDay> Days, DateTimeOffset CreatedAt);
 
 public interface ISipatProgramStore
 {
@@ -45,13 +25,6 @@ public sealed class SipatProgramService(
     IGameModuleStore gameStore,
     IApplicationUnitOfWork unitOfWork)
 {
-    public const int MaximumTitleLength = 200;
-    public const int MaximumDayTitleLength = 160;
-    public const int MaximumSubjectLength = 120;
-    public const int MaximumDays = 14;
-    public const int MaximumVideosPerDay = 10;
-    public const int MaximumGamesPerDay = 5;
-
     public async Task<Result<IReadOnlyList<SipatProgram>>> ListAsync(CancellationToken cancellationToken)
     {
         var permission = access.Operation();
@@ -110,7 +83,7 @@ public sealed class SipatProgramService(
         if (!permission.IsSuccess) return Result<(string, IReadOnlyList<ProgramDay>)>.Failure(permission.Error);
 
         var normalizedTitle = title?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
+        if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > ProgramLimits.MaximumTitleLength)
             return SipatProgramErrors.TitleInvalid;
 
         var cleaned = await ProgramDayRules.CleanAsync(days, catalogStore, gameStore, cancellationToken);
@@ -130,29 +103,29 @@ public static class ProgramDayRules
         IReadOnlyList<ProgramDay>? days, IPlatformCourseCatalogStore catalogStore, IGameModuleStore gameStore, CancellationToken cancellationToken,
         bool allowEmptyDays = false)
     {
-        if (days is null || days.Count is 0 or > SipatProgramService.MaximumDays)
+        if (days is null || days.Count is 0 or > ProgramLimits.MaximumDays)
             return SipatProgramErrors.DaysInvalid;
 
         // the videos and games of every day are read at once; a day that has too many is refused below before they are needed
         var videosOf = (await catalogStore.FindVideosAsync(days.Select(day => day.VideoIds ?? [])
-            .Where(ids => ids.Count <= SipatProgramService.MaximumVideosPerDay).SelectMany(ids => ids).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
-        var allGames = days.Select(day => day.GameIds ?? []).Where(ids => ids.Count <= SipatProgramService.MaximumGamesPerDay).SelectMany(ids => ids).ToHashSet();
+            .Where(ids => ids.Count <= ProgramLimits.MaximumVideosPerDay).SelectMany(ids => ids).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
+        var allGames = days.Select(day => day.GameIds ?? []).Where(ids => ids.Count <= ProgramLimits.MaximumGamesPerDay).SelectMany(ids => ids).ToHashSet();
         var gamesExist = await gameStore.AllExistAsync(allGames, cancellationToken);
 
         var cleaned = new List<ProgramDay>(days.Count);
         foreach (var day in days)
         {
             var dayTitle = day.Title?.Trim();
-            if (string.IsNullOrWhiteSpace(dayTitle) || dayTitle.Length > SipatProgramService.MaximumDayTitleLength)
+            if (string.IsNullOrWhiteSpace(dayTitle) || dayTitle.Length > ProgramLimits.MaximumDayTitleLength)
                 return SipatProgramErrors.DayTitleInvalid;
 
             var subject = string.IsNullOrWhiteSpace(day.Subject) ? null : day.Subject.Trim();
-            if (subject is { Length: > SipatProgramService.MaximumSubjectLength })
+            if (subject is { Length: > ProgramLimits.MaximumSubjectLength })
                 return SipatProgramErrors.SubjectInvalid(dayTitle);
 
             var videoIds = day.VideoIds ?? [];
             // a draft may keep a day empty (the video editor fills it); publishing checks again without this
-            if ((videoIds.Count == 0 && !allowEmptyDays) || videoIds.Count > SipatProgramService.MaximumVideosPerDay)
+            if ((videoIds.Count == 0 && !allowEmptyDays) || videoIds.Count > ProgramLimits.MaximumVideosPerDay)
                 return SipatProgramErrors.DayVideosInvalid(dayTitle);
             if (videoIds.Distinct().Count() != videoIds.Count)
                 return SipatProgramErrors.VideoRepeated(dayTitle);
@@ -165,7 +138,7 @@ public static class ProgramDayRules
             }
 
             var gameIds = day.GameIds ?? [];
-            if (gameIds.Count > SipatProgramService.MaximumGamesPerDay || gameIds.Distinct().Count() != gameIds.Count)
+            if (gameIds.Count > ProgramLimits.MaximumGamesPerDay || gameIds.Distinct().Count() != gameIds.Count)
                 return SipatProgramErrors.DayGamesInvalid(dayTitle);
             // all of them read at once; only when one is missing is each day asked again, to say which day it is
             if (!gamesExist && !await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))

@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 
-namespace SipatOnline.Learning.Application.Games;
+namespace SipatOnline.Learning.Domain.Games;
 
 /// <summary>What a game needs to be kept: a name, a known kind, valid questions for a quiz and valid content for the others.</summary>
 public static class GameRules
@@ -10,7 +9,7 @@ public static class GameRules
     {
         var title = game.Title?.Trim();
         if (string.IsNullOrWhiteSpace(title) || title.Length > GameLimits.MaximumTitleLength) return Result<CleanGame>.Failure(GameErrors.TitleInvalid);
-        if (!Enum.IsDefined(game.GameType)) return Result<CleanGame>.Failure(CatalogErrors.GameTypeInvalid);
+        if (!Enum.IsDefined(game.GameType)) return Result<CleanGame>.Failure(GameErrors.TypeInvalid);
 
         var cleaned = new List<GameQuestion>();
         foreach (var question in game.Questions ?? [])

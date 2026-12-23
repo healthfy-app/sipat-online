@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
 

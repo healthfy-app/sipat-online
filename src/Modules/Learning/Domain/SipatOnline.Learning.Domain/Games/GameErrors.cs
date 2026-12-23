@@ -1,12 +1,16 @@
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Learning.Application.Games;
+namespace SipatOnline.Learning.Domain.Games;
 
 /// <summary>The refusals of the game library, and of putting a game in a training or in the middle of a video.</summary>
 public static class GameErrors
 {
     public static DomainError ModuleNotFound { get; } =
         new("learning.game_module.not_found", "O módulo de jogo não foi encontrado.", ErrorKind.NotFound);
+
+    /// <summary>The kind is one of the training's too: the same refusal answers for both.</summary>
+    public static DomainError TypeInvalid { get; } =
+        new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
 
     public static DomainError SelectionInvalid { get; } = new("learning.game_module.selection_invalid", "Escolha de 1 a 1000 jogos.");
 

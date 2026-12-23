@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
 

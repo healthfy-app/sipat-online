@@ -1,10 +1,11 @@
-using SipatOnline.Learning.Endpoints.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Api.Endpoints;
 

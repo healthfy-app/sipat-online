@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Catalog;
+
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>

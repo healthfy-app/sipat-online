@@ -1,9 +1,8 @@
-using SipatOnline.Learning.Infrastructure.Videos;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Web;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Infrastructure.Videos;
 
 namespace SipatOnline.IntegrationTests;
 

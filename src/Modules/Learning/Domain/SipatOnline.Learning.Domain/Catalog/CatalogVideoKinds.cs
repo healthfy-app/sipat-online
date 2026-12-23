@@ -1,4 +1,5 @@
-namespace SipatOnline.Learning.Application.Catalog;
+
+namespace SipatOnline.Learning.Domain.Catalog;
 
 public static class CatalogVideoKinds
 {

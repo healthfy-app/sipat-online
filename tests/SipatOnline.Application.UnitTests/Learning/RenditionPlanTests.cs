@@ -1,5 +1,5 @@
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Conversion;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning;
 

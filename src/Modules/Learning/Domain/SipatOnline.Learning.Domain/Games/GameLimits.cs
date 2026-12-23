@@ -1,4 +1,5 @@
-namespace SipatOnline.Learning.Application.Games;
+
+namespace SipatOnline.Learning.Domain.Games;
 
 public static class GameLimits
 {
