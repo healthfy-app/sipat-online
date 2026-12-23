@@ -1,6 +1,6 @@
 import { TooltipArrow } from '@radix-ui/react-tooltip';
 import { ArrowRight, Check, ChevronDown, Heart, Lock, MessageCircle, Play } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
 import { commentTime } from '@/comments/commentText';
@@ -46,6 +46,9 @@ export default function WeekVideos({ days, allTracks, known }: {
   const [reactions, setReactions] = useState<ReadonlyMap<string, MyVideoReaction>>(new Map());
   useEffect(() => {
     let current = true;
+  // the days that came with the home need no call of their own
+  const hasHome = known !== undefined;
+  const notCome = useEffectEvent((ids: string) => ids.split(',').filter(id => id && !known?.[id]));
     listMyVideoReactions().then(
       found => { if (current) setReactions(new Map(found.map(item => [item.lessonId, item]))); },
       () => undefined);
@@ -54,16 +57,13 @@ export default function WeekVideos({ days, allTracks, known }: {
 
   useEffect(() => {
     let current = true;
-    for (const id of trackIds.split(',').filter(Boolean)) {
-      if (known?.[id]) continue;
+    for (const id of notCome(trackIds)) {
       getAssignedLearningTrack(id)
         .then(result => { if (current) setLessons(known => ({ ...known, [id]: result.lessons })); })
         .catch(() => { if (current) setLessons(known => ({ ...known, [id]: 'error' })); });
     }
     return () => { current = false; };
-    // the days that came with the home need no call of their own
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackIds, known === undefined]);
+  }, [trackIds, hasHome]);
 
   return <TooltipProvider delayDuration={200}><section aria-labelledby="week-videos-title" className="week-videos">
     <div className="week-videos-heading">
