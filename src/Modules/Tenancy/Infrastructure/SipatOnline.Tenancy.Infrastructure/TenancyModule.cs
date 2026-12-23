@@ -1,4 +1,3 @@
-using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
