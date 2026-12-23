@@ -31,14 +31,11 @@ public sealed class EfApplicationUnitOfWork(PlatformDbContext dbContext) : IAppl
 
         public async ValueTask DisposeAsync()
         {
-            if (!isCommitted)
-            {
-                await transaction.RollbackAsync(CancellationToken.None);
-                // what was taken back is gone: nothing tracked may claim it was saved
-                dbContext.ChangeTracker.Clear();
-            }
-
+            // one that ends without its commit is taken back here, and one whose connection fell does not fail again: what
+            // broke it is what the caller hears, and the next transaction of the same request starts clean
             await transaction.DisposeAsync();
+            // what was taken back is gone: nothing tracked may claim it was saved
+            if (!isCommitted) dbContext.ChangeTracker.Clear();
         }
     }
 
