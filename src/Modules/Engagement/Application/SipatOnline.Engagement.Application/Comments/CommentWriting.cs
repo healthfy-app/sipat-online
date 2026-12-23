@@ -19,7 +19,7 @@ public sealed class CommentWriting(IWritingPace pace, IBlockedWords words, Audit
         if (!body.IsSuccess) return body;
         if (viewer.Muted) return CommentErrors.Muted;
         if (!pace.MayWrite(viewer.User)) return CommentErrors.TooFast;
-        if (CommentWords.Refusal(body.Value, "os comentários não aceitam") is { } refusal)
+        if (CommentWords.Refusal(body.Value, CommentErrors.Unsafe) is { } refusal)
         {
             await changes.NoteAsync(lines.OnPerson(CommentAuditActions.Refused, viewer.User), cancellationToken);
             return refusal;
