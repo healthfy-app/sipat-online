@@ -1,41 +1,21 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Learning.Application.Audiences;
 
 /// <summary>
-/// Replaces the groups of a training. A unit or sector being brought in must be an active one of the company; one
-/// the training already named stays even if it was put away since. The audit goes in the same save as the change.
+/// Changes who a training is for. A live one follows its new audience at once: newcomers receive it, and those left out
+/// who never opened it lose it. The delivery comes after the groups are kept, so it never holds their save.
 /// </summary>
-public sealed class SaveTrainingAudience(
-    AudienceTraining training,
-    ITrainingAudiences audiences,
-    AudienceCheck check,
-    ICompanyReach companyReach,
-    IApplicationUnitOfWork unitOfWork,
-    AudienceAudit audit) : IUseCase<AudienceChange, AudienceSaved>
+public sealed class SaveTrainingAudience(AudienceSaving saving, AssignmentDelivery delivery) : IUseCase<SaveTrainingAudienceCommand, AudienceView>
 {
-    public async Task<Result<AudienceSaved>> HandleAsync(AudienceChange request, CancellationToken cancellationToken)
+    public async Task<Result<AudienceView>> HandleAsync(SaveTrainingAudienceCommand command, CancellationToken cancellationToken)
     {
-        // theirs, and not ended: one that ended is for whom it was
-        var company = await training.FindAsync(request.SipatId, changes: true, cancellationToken);
-        if (!company.IsSuccess) return Result<AudienceSaved>.Failure(company.Error);
+        var saved = await saving.SaveAsync(command.SipatId, command.Targets, cancellationToken);
+        if (!saved.IsSuccess) return saved.Error;
 
-        var wanted = AudienceRules.Tidy(request.Targets);
-        // no group at all is the whole company, which is not a coordinator's to choose
-        if (!(await companyReach.CurrentAsync(cancellationToken)).Owns(new TrainingAudience(wanted)))
-            return AudienceErrors.OutOfReach;
-        var before = (await audiences.OfAsync(company.Value, [request.SipatId], cancellationToken))[request.SipatId];
-        if (await check.RefuseAsync(company.Value, wanted, before, cancellationToken) is { } refused)
-            return Result<AudienceSaved>.Failure(refused);
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (await audiences.ReplaceAsync(company.Value, request.SipatId, wanted, cancellationToken))
-        {
-            await audit.WriteAsync(request.SipatId, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        return Result<AudienceSaved>.Success(new AudienceSaved(new AudienceView(wanted), before));
+        await delivery.AudienceChangedAsync(saved.Value.TenantId, command.SipatId, saved.Value.Before, cancellationToken);
+        return Result<AudienceView>.Success(saved.Value.Saved);
     }
 }

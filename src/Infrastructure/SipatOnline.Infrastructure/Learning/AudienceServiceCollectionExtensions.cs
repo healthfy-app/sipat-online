@@ -4,7 +4,7 @@ using SipatOnline.Learning.Application.Audiences;
 namespace SipatOnline.Infrastructure.Learning;
 
 /// <summary>
-/// Who each training is for: the decisions live in the Application (<see cref="SaveTrainingAudience"/>,
+/// Who each training is for: the decisions live in the Application (<see cref="AudienceSaving"/>,
 /// <see cref="AudienceCheck"/>), and here only what reads and writes the groups and the reach of whoever asks.
 /// </summary>
 public static class AudienceServiceCollectionExtensions
@@ -17,9 +17,7 @@ public static class AudienceServiceCollectionExtensions
         services.AddScoped<AudienceTraining>();
         services.AddScoped<AudienceCheck>();
         services.AddScoped<AudienceAudit>();
-        services.AddScoped<GetTrainingAudience>();
-        services.AddScoped<SaveTrainingAudience>();
-        services.AddScoped<CountTrainingAudience>();
+        services.AddScoped<AudienceSaving>();
         return services;
     }
 }
