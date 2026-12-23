@@ -131,6 +131,7 @@ jobs:
           # a link preview gets the whole address of its picture, and the pictures of public/ are kept for a day
           curl --fail --silent --show-error http://127.0.0.1:8090/ | grep -q 'content="https://127.0.0.1/videos/compartilhar.jpg"'
           curl --fail --silent --show-error --head http://127.0.0.1:8090/videos/compartilhar.jpg | grep -qi 'max-age=86400'
+          if curl --silent --show-error --head http://127.0.0.1:8090/videos/nao-existe.jpg | grep -qi 'max-age'; then exit 1; fi
 
       # Libras is a service of its own: built, started, and asked for the avatar and for one sign
       - name: Build and try the Libras image
