@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Quotes;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
+using SipatOnline.Tenancy.Infrastructure.Orders;
 
-namespace SipatOnline.Tenancy.Infrastructure.Orders;
+namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 
 /// <summary>The ceiling of the quotes by e-mail, as <see cref="QuoteCeilingOptions"/> sets it, kept in this server's memory like the boletos'.</summary>
 public sealed partial class QuoteMailCeiling(IOptions<QuoteCeilingOptions> options, TimeProvider clock, ILogger<QuoteMailCeiling> logger) : IQuoteMailCeiling
