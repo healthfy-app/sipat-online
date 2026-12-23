@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { cnpjKey } from '../lib/forms';
 import { atResale, isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AdminStep } from './AdminStep';
@@ -13,7 +13,7 @@ import { usePartnerPurchase } from './PartnerPurchase';
 import { RenewalOpening } from './RenewalOpening';
 import { StepList } from './StepList';
 import { useSubmitPurchase } from './submitPurchase';
-import { keepTicket, orderPage } from './ticket';
+import { keepTicket, linkTicket, orderPage } from './ticket';
 import { useCheckoutDetails } from './useCheckoutDetails';
 import { usePayments } from './usePayments';
 import { waysOf, type Way } from './ways';
@@ -27,6 +27,7 @@ type Step = 1 | 2 | 3;
 export default function CheckoutPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const fromHome = params.get('plano');
   const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : 'Ouro');
   const [people, setPeople] = useState(params.get('pessoas') ?? '120');
@@ -34,9 +35,9 @@ export default function CheckoutPage() {
   const [forward, setForward] = useState(true);
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
-  const renewalTicket = params.get('renovar');
+  const renewalTicket = linkTicket(location.search, location.hash, 'renovar');
   // a new company of a partner: the link of the partner's panel carries a ticket, and the prices are the partner's
-  const seller = usePartnerPurchase(renewalTicket ? null : params.get('parceiro'));
+  const seller = usePartnerPurchase(renewalTicket ? null : linkTicket(location.search, location.hash, 'parceiro'));
   const details = useCheckoutDetails(renewalTicket);
   const { setErrors, cnpj, company, address, name, email, phone, lookup, renewal, fixed } = details;
 
