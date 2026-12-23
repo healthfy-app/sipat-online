@@ -31,7 +31,7 @@ public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictio
         lines.AddRange(rows.Select(item => new[]
         {
             item.Id.ToString(CultureInfo.InvariantCulture), Moment(item.SentAt), item.SentAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-            item.UnitId is { } of ? company.Units.GetValueOrDefault(of, ChatGroups.UnitName) : ChatGroups.GeneralName, Person(item.AuthorId),
+            ChatGroups.NameOf(item.UnitId, company.Units), Person(item.AuthorId),
             item.FromOperation || !people.TryGetValue(item.AuthorId, out var author) ? string.Empty : author.Login ?? string.Empty, item.Body,
             item.RemovedAt is not null ? "Removida" : item.HiddenAt is not null ? "Oculta, em análise" : "Visível", Moment(item.RemovedAt), Person(item.RemovedBy),
             item.RemovalReason ?? string.Empty, Moment(item.PreservedAt)
@@ -39,8 +39,8 @@ public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictio
         return new ChatSheet("Mensagens", [8, 21, 25, 20, 30, 20, 80, 20, 21, 30, 30, 21], lines);
     }
 
-    private string Person(Guid? id) => id is { } value && people.TryGetValue(value, out var person)
-        ? person.TenantId is null ? SpeakerNames.Operation : person.Name : string.Empty;
+    private string Person(Guid? id) =>
+        id is { } value && people.TryGetValue(value, out var person) ? SpeakerNames.Of(person.Name, operation: person.TenantId is null) : string.Empty;
 
     private string Moment(DateTimeOffset? at) => at?.ToOffset(Brasilia.Offset).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty;
 }

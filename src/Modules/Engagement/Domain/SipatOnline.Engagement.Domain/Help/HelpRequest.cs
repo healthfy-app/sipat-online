@@ -38,6 +38,9 @@ public sealed class HelpRequest
 
     public bool IsClosed => Status == HelpStatus.Closed;
 
+    /// <summary>There is an answer the side that asked has not read.</summary>
+    public bool HasUnreadAnswer => LastAnswerId > RequesterReadId;
+
     /// <summary>A new request, waiting for who answers. It has its number once it is kept (<see cref="Numbered"/>).</summary>
     public static HelpRequest Open(Guid tenant, Guid requester, bool toOperation, long? originId, string subject, string body, string? page, string? device,
         DateTimeOffset now) => new(0, tenant, requester, toOperation, originId, subject, HelpWords.ExcerptOf(body), HelpStatus.Waiting, now, now, now,

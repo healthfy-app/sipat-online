@@ -20,12 +20,13 @@ internal static class HelpServices
 
         services.AddScoped<HelpReach>();
         services.AddScoped<HelpReading>();
-        services.AddScoped<HelpChannelReading>();
+        services.AddScoped<HelpNewsReading>();
         services.AddScoped<IHelpRequestStore, EfHelpRequestStore>();
         services.AddScoped<IHelpEntryStore, EfHelpEntryStore>();
         services.AddScoped<IHelpQueries, EfHelpQueries>();
         services.AddScoped<IHelpDirectory, EfHelpDirectory>();
         services.AddScoped<HelpAccess>();
+        services.AddScoped<HelpChannel>();
         services.AddScoped<HelpWriting>();
         services.AddScoped<HelpChanges>();
         services.AddScoped<HelpOpening>();

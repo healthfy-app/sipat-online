@@ -39,6 +39,7 @@ public sealed class EfFaqStore(PlatformDbContext db, IMemoryCache cache, HelpOpt
         if (row is null) db.HelpArticles.Add(row = new HelpArticleEntity { Id = entry.Id, CreatedAt = entry.CreatedAt, Position = entry.Position });
         (row.Question, row.Answer, row.Subject, row.Audience, row.Published) = (entry.Question, entry.Answer, entry.Subject, entry.Audience, entry.Published);
         (row.UpdatedAt, row.UpdatedBy) = (entry.UpdatedAt, entry.UpdatedBy);
+        // written now, not with the rest of the step: the request it came out of points to it, by a foreign key, right after
         await db.SaveChangesAsync(cancellationToken);
         ReadAgain();
     }

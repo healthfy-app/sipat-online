@@ -8,7 +8,7 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
 /// <summary>How the help is read from the database.</summary>
-public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpReading reading, HelpChannelReading channel) : IHelpQueries
+public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpReading reading, HelpNewsReading news) : IHelpQueries
 {
     public Task<HelpThread> ThreadAsync(HelpRequest request, HelpReader reader, CancellationToken cancellationToken) =>
         reading.ThreadAsync(request, reader, cancellationToken);
@@ -39,7 +39,7 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
         await db.HelpRequests.AsNoTracking().Where(item => item.OpenedAt >= since).GroupBy(item => new { item.Subject, item.ToOperation })
             .Select(group => new HelpAsked(group.Key.Subject, group.Key.ToOperation, group.Count())).ToListAsync(cancellationToken);
 
-    public Task<ChatHelp> ChannelAsync(HelpViewer viewer, CancellationToken cancellationToken) => channel.ReadAsync(viewer, cancellationToken);
+    public Task<HelpNews> NewsAsync(HelpScope? answering, HelpScope? asking, CancellationToken cancellationToken) => news.ReadAsync(answering, asking, cancellationToken);
 
     /// <summary>The scope; of one company only when the operation picks one.</summary>
     private IQueryable<HelpRequestEntity> Reached(HelpScope scope, Guid? company)

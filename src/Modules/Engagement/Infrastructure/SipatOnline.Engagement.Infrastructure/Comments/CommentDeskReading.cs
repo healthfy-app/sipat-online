@@ -63,7 +63,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var removerIds = listed.Where(item => item.RemovedBy != null).Select(item => item.RemovedBy!.Value).Distinct().ToArray();
         var removers = removerIds.Length == 0 ? new Dictionary<Guid, string>()
             : await db.Users.AsNoTracking().Where(user => removerIds.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
-                .ToDictionaryAsync(user => user.Id, user => user.TenantId == null ? SpeakerNames.Operation : user.DisplayName, cancellationToken);
+                .ToDictionaryAsync(user => user.Id, user => SpeakerNames.Of(user.DisplayName, operation: user.TenantId is null), cancellationToken);
         // the trainings there is something to read of: what the filter offers, and the name each comment shows
         var trainings = await TrainingsAsync(cancellationToken);
         var titles = trainings.ToDictionary(training => training.Id, training => training.Title);
@@ -83,11 +83,11 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
                 CommentDeskView.MayModerate(viewer, item.AuthorId, item.FromOperation, author.UnitId));
         }
 
-        bool Veiled(VideoCommentEntity item) =>
-            CommentDeskView.Veiled(viewer, item.FromCompany, item.AuthorId, CommentAuthors.Of(item, names).UnitId);
+        CommentAuthor Known(VideoCommentEntity item) => CommentAuthor.Of(names.GetValueOrDefault(item.AuthorId), item.FromOperation);
 
-        CommentAuthor AuthorOf(VideoCommentEntity item) =>
-            Veiled(item) ? new CommentAuthor(SpeakerNames.Company, null, null) : CommentAuthors.Of(item, names);
+        bool Veiled(VideoCommentEntity item) => CommentDeskView.Veiled(viewer, item.FromCompany, item.AuthorId, Known(item).UnitId);
+
+        CommentAuthor AuthorOf(VideoCommentEntity item) => Veiled(item) ? CommentAuthor.Company : Known(item);
 
         var counts = await CountsAsync(standing, cancellationToken);
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);

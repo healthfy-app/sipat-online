@@ -1,17 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
+using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
 public sealed class EfChatExportLog(PlatformDbContext db) : IChatExportLog
 {
-    private const string Operation = "Operação";
-
     public Task AddAsync(ChatExportRecord record, CancellationToken cancellationToken)
     {
         db.ChatExports.Add(new ChatExportEntity
@@ -34,10 +32,11 @@ public sealed class EfChatExportLog(PlatformDbContext db) : IChatExportLog
 
     public async Task<IReadOnlyList<ChatExportLine>> ListAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        var rows = await db.ChatExports.AsNoTracking().OfCompany(companyId).OrderByDescending(item => item.ExportedAt).Take(SipatOnline.Engagement.Domain.Chat.ChatLimits.ExportsShown).ToListAsync(cancellationToken);
-        var ids = rows.Select(item => item.ExportedBy).Distinct().ToArray();
+        var records = await db.ChatExports.AsNoTracking().OfCompany(companyId).OrderByDescending(item => item.ExportedAt).Take(ChatLimits.ExportsShown)
+            .Select(item => new ChatExportRecord(item.Id, item.TenantId, item.UnitId, item.AllGroups, item.FromDate, item.ToDate, item.RequestedBy, item.Reason,
+                item.MessageCount, item.Sha256, item.ExportedBy, item.ExportedAt)).ToListAsync(cancellationToken);
+        var ids = records.Select(record => record.ExportedBy).Distinct().ToArray();
         var names = await db.Users.Where(user => ids.Contains(user.Id)).NamesAsync(cancellationToken);
-        return rows.Select(item => new ChatExportLine(item.FromDate, item.ToDate, item.RequestedBy, item.Reason,
-            item.MessageCount, item.Sha256, names.GetValueOrDefault(item.ExportedBy, Operation), item.ExportedAt)).ToArray();
+        return records.Select(record => ChatExportView.Of(record, names.GetValueOrDefault(record.ExportedBy))).ToArray();
     }
 }
