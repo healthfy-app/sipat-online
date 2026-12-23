@@ -60,7 +60,7 @@ public sealed class ConversionQueueTests
         public World(DateTimeOffset now)
         {
             this.now = now;
-            Queue = new ConversionQueue(this, null!, this, this, this);
+            Queue = new ConversionQueue(this, null!, this, new ConversionSettings(true, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)), this, this);
         }
 
         public ConversionQueue Queue { get; }

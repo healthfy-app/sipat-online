@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Certificates;
@@ -6,6 +7,10 @@ namespace SipatOnline.Learning.Application.Certificates;
 public static class CertificateTemplateErrors
 {
     public static DomainError NotFound { get; } = new("tenant.certificate_template.not_found", "Não encontrado.", ErrorKind.NotFound);
+
+    /// <summary>The personalized certificate is not in the company's plan.</summary>
+    public static PlanRefusal NotInPlan { get; } = new(PlanFeature.Certificate,
+        $"O certificado personalizado está disponível a partir do plano {PlanFeatures.From(PlanFeature.Certificate)}.", "tenant.certificate.unavailable");
 
     public static DomainError Both(string picture) =>
         new("tenant.certificate_template.both", $"{picture}: escolha entre enviar uma imagem ou remover a atual.");

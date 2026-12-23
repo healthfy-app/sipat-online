@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Learning.Application.Captions;
 
@@ -8,15 +9,14 @@ namespace SipatOnline.Learning.Application.Captions;
 /// someone asks.
 /// </summary>
 public sealed class UploadCaptions(
-    ICaptionJobs jobs, ICaptionFileFormat format, IVideoCaptionReads captions, CaptionQueueSettings settings, TimeProvider clock)
+    ICaptionJobs jobs, CaptionStates states, CaptionQueueSettings settings, TimeProvider clock)
     : IUseCase<UploadCaptionsCommand, VideoCaptionState>
 {
     public async Task<Result<VideoCaptionState>> HandleAsync(UploadCaptionsCommand command, CancellationToken cancellationToken)
     {
         if (command.Language != CaptionLanguages.Portuguese && !CaptionLanguages.IsTranslation(command.Language)) return CaptionErrors.LanguageUnknown;
         using var reader = new StreamReader(command.Content);
-        // written again by us: the file is the player's, whatever the sender's editor did to its lines
-        if (format.Normalize(await reader.ReadToEndAsync(cancellationToken)) is not { } vtt || !await jobs.IsOwnVideoAsync(command.VideoId, cancellationToken))
+        if (WebVtt.Normalize(await reader.ReadToEndAsync(cancellationToken)) is not { } vtt || !await jobs.IsOwnVideoAsync(command.VideoId, cancellationToken))
             return CaptionErrors.FileInvalid;
 
         var caption = await jobs.FindOrAddAsync(command.VideoId, command.Language, cancellationToken);
@@ -29,6 +29,6 @@ public sealed class UploadCaptions(
         }
 
         await jobs.SaveAsync(cancellationToken);
-        return Result<VideoCaptionState>.Success(await captions.StateAsync(command.VideoId, cancellationToken));
+        return Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken));
     }
 }

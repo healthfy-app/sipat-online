@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Endpoints.Certificates;
@@ -39,8 +38,8 @@ public static class CertificateTemplateEndpoints
         group.MapGet("/{templateId:guid}/{slot}", async (Guid templateId, string slot, ITenantContext tenant,
             IUseCase<CertificatePictureQuery, CertificateLogo> picture, HttpContext context, CancellationToken token) =>
         {
-            if (tenant.CurrentTenantId is null) return Results.Forbid();
-            var found = await picture.HandleAsync(new CertificatePictureQuery(templateId, slot), token);
+            if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
+            var found = await picture.HandleAsync(new CertificatePictureQuery(companyId.Value, templateId, slot), token);
             if (!found.IsSuccess) return Results.NotFound();
             // a template row never changes, so its pictures can be kept by the browser
             context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
@@ -55,11 +54,9 @@ public static class CertificateTemplateEndpoints
             return Results.File((await preview.HandleAsync(new CertificatePreviewQuery(companyId.Value), token)).Value, "application/pdf");
         });
 
-        group.MapPut("", async (CertificateTemplateRequest request, ITenantContext tenant, ICurrentActor actor, ICompanyPlans plans,
+        group.MapPut("", async (CertificateTemplateRequest request, ITenantContext tenant, ICurrentActor actor,
             IUseCase<SaveCertificateTemplateCommand, CertificateTemplateView> save, CancellationToken token) =>
         {
-            if (!(await plans.CapabilitiesAsync(token)).CustomCertificate)
-                return PlanGate.Refused(PlanFeature.Certificate, $"O certificado personalizado está disponível a partir do plano {PlanFeatures.From(PlanFeature.Certificate)}.", "tenant.certificate.unavailable");
             if (tenant.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return Results.Forbid();
 
             var result = await save.HandleAsync(new SaveCertificateTemplateCommand(companyId.Value, actor.UserId,
@@ -72,11 +69,12 @@ public static class CertificateTemplateEndpoints
         return endpoints;
     }
 
-    /// <summary>The refusals as this route always gave them: the message alone, with its status.</summary>
-    private static IResult Refused(DomainError error) => error.Kind switch
+    /// <summary>The refusals as this route always gave them: the plan with its offer, the others with the message alone.</summary>
+    private static IResult Refused(DomainError error) => error switch
     {
-        ErrorKind.NotFound => Results.NotFound(),
-        ErrorKind.TooLarge => Results.Problem(statusCode: 413, detail: error.Message),
+        PlanRefusal plan => PlanGate.Refused(plan),
+        { Kind: ErrorKind.NotFound } => Results.NotFound(),
+        { Kind: ErrorKind.TooLarge } => Results.Problem(statusCode: 413, detail: error.Message),
         _ => Results.Problem(statusCode: 400, detail: error.Message),
     };
 

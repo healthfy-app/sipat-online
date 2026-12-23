@@ -27,11 +27,11 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
         .ToArray();
 
     public async Task<IReadOnlySet<Guid>> CompanyCoursesAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().AcrossCompanies().Where(course => course.TenantId != null).Select(course => course.Id)
+        (await db.PlatformCourses.AsNoTracking().AcrossCompanies().OfAnyCompany().Select(course => course.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
 
     public async Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().Where(course => course.TenantId == null)
+        (await db.PlatformCourses.AsNoTracking().OfThePlatform()
             .Select(course => new { course.Id, course.Status, Videos = course.VideoLinks.Select(link => link.VideoId).ToList() })
             .ToListAsync(cancellationToken))
         .Select(course => new SubjectVideos(course.Id, (PlatformCourseStatus)course.Status, course.Videos)).ToArray();

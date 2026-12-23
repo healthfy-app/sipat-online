@@ -16,8 +16,6 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
     public const string Translated = "vlibras";
     public const string WordByWord = "vlibras-word-by-word";
 
-    private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(250);
-
     /// <summary>What made the last answer: the translator, or the words themselves when it was out.</summary>
     public string Engine { get; private set; } = Translated;
 
@@ -34,7 +32,7 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
                 try
                 {
                     gloss = await AskAsync(sentence, cancellationToken);
-                    await Task.Delay(Pace, cancellationToken);
+                    await Task.Delay(options.LibrasPace, cancellationToken);
                 }
                 catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
                 {

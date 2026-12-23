@@ -46,8 +46,8 @@ public static class VideoLibraryEndpoints
         // ?quality= offers the versions a participant gets; ?via=server: the player did not reach the storage (see VideoRelay)
         catalog.MapGet("/videos/{videoId:guid}/file", async (
             Guid videoId, string? quality, string? via, IUseCase<GetVideoFileQuery, VideoDelivery> file,
-            IPlatformCourseVideoStorage storage, CancellationToken cancellationToken) =>
-            (await file.HandleAsync(new GetVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer(storage))
+            CancellationToken cancellationToken) =>
+            (await file.HandleAsync(new GetVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer())
             .WithName("StreamPlatformCourseVideo");
 
         catalog.MapDelete("/videos/{videoId:guid}", async (Guid videoId, IUseCase<DeleteVideoCommand, Done> delete, CancellationToken cancellationToken) =>
