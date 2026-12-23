@@ -31,6 +31,9 @@ public sealed class EfUserAccountStore(
             return Result<User>.Failure(full);
         }
 
+        // said before the password is weighed: another login is what whoever fills the form has to find first
+        if (await LoginTakenAsync(user, cancellationToken)) return Result<User>.Failure(IdentityErrors.DuplicateLogin);
+
         var identityUser = NewAccountRow.Of(user.Id.Value, user.TenantId.Value, user.LoginIdentifier.Value,
             user.LoginIdentifier.NormalizedValue, user.DisplayName.Value, user.CreatedAt, user.IsActive);
 
@@ -64,6 +67,10 @@ public sealed class EfUserAccountStore(
 
         return Result<User>.Success(user);
     }
+
+    private Task<bool> LoginTakenAsync(User user, CancellationToken cancellationToken) =>
+        dbContext.Users.OfCompany(user.TenantId.Value)
+            .AnyAsync(account => account.NormalizedEmployeeIdentifier == user.LoginIdentifier.NormalizedValue, cancellationToken);
 
     public async Task<User?> FindAsync(
         TenantId tenantId,
