@@ -25,7 +25,7 @@ public static class QuoteRequestEndpoints
                 RegisterQuoteRequestCommand command,
                 IUseCase<RegisterQuoteRequestCommand, Guid> register,
                 CancellationToken cancellationToken) =>
-            (await register.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new { id })))
+            (await register.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new IdAnswer(id))))
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
@@ -35,21 +35,7 @@ public static class QuoteRequestEndpoints
         endpoints.MapGet("/api/platform/quote-requests", async (
                 IUseCase<ListQuoteRequestsQuery, IReadOnlyList<QuoteRequest>> list,
                 CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListQuoteRequestsQuery(), cancellationToken)).ToHttp(requests => Results.Ok(requests.Select(request => new
-            {
-                request.Id,
-                request.RequestedAt,
-                request.Name,
-                request.Email,
-                request.Company,
-                request.Cnpj,
-                Plan = request.Plan.ToString(),
-                request.People,
-                request.Value,
-                request.Number,
-                request.Delivery,
-                request.Origin,
-            }))))
+            (await list.HandleAsync(new ListQuoteRequestsQuery(), cancellationToken)).ToHttp(requests => Results.Ok(requests.Select(QuoteRequestAnswer.Of))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListQuoteRequests");

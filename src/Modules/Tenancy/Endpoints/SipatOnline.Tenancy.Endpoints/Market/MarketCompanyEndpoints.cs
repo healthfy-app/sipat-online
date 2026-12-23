@@ -28,32 +28,12 @@ public static class MarketCompanyEndpoints
                 int? state, int? city, string? search, int? skip, string? order, [AsParameters] MarketFilterRequest filter,
                 IUseCase<ListMarketCompaniesQuery, MarketCompanyPage> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListMarketCompaniesQuery(state, city, search, skip ?? 0, filter.Filter(),
-                MarketFilterRequest.Word<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(new
-                {
-                    page.Total,
-                    Items = page.Items.Select(company => new
-                    {
-                        company.Id,
-                        company.RegisteredAt,
-                        company.Name,
-                        company.CityCode,
-                        Size = company.Size.ToString().ToLowerInvariant(),
-                        company.Contact,
-                        company.Source,
-                        company.SourceUrl,
-                        company.Note,
-                        company.Address,
-                        company.Figures?.Activity,
-                        company.Figures?.Capital,
-                        company.Figures?.OpenedIn,
-                        company.Figures?.Employees,
-                    }),
-                })))
+                MarketFilterRequest.Word<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(MarketPageAnswer.Of(page))))
             .WithName("ListMarketCompanies");
 
         market.MapPost("/market-companies", async (
                 MarketCompanyRequest request, IUseCase<RegisterMarketCompanyCommand, Guid> register, CancellationToken cancellationToken) =>
-            (await register.HandleAsync(request.Command(), cancellationToken)).ToHttp(id => Results.Ok(new { id })))
+            (await register.HandleAsync(request.Command(), cancellationToken)).ToHttp(id => Results.Ok(new IdAnswer(id))))
             .WithName("RegisterMarketCompany");
 
         // many at once; the ones on the map already only gain the figures they lacked

@@ -19,13 +19,13 @@ public static class FinanceEndpoints
         var platform = endpoints.MapGroup("/api/platform").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
         platform.MapGet("/finance", async (int? year, IUseCase<GetFinanceReportQuery, FinanceReport> read, CancellationToken cancellationToken) =>
-            (await read.HandleAsync(new GetFinanceReportQuery(year), cancellationToken)).ToHttp(FinanceAnswer.Of))
+            (await read.HandleAsync(new GetFinanceReportQuery(year), cancellationToken)).ToHttp(report => Results.Ok(FinanceAnswer.Of(report))))
             .WithName("GetFinanceReport");
 
         platform.MapPost("/finance/sales", async (
                 DirectSaleRequest request, IUseCase<RegisterDirectSaleCommand, Guid> register, CancellationToken cancellationToken) =>
             (await register.HandleAsync(new RegisterDirectSaleCommand(request.CompanyId, Terms(request)), cancellationToken))
-                .ToHttp(id => Results.Ok(new { id })))
+                .ToHttp(id => Results.Ok(new IdAnswer(id))))
             .WithName("RegisterDirectSale");
 
         platform.MapPut("/finance/sales/{id:guid}", async (

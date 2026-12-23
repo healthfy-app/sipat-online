@@ -32,22 +32,22 @@ public static class SiteOrderEndpoints
     {
         var site = endpoints.MapGroup(SitePath).AllowAnonymous().WithTags("Site");
 
-        site.MapGet("/payments", async (IPaymentGateway gateway, CancellationToken cancellationToken) =>
-            SiteOrderAnswer.Of(await gateway.StateAsync(cancellationToken)))
+        site.MapGet("/payments", async (IUseCase<GetPaymentsStateQuery, PaymentsState> read, CancellationToken cancellationToken) =>
+            (await read.HandleAsync(new GetPaymentsStateQuery(), cancellationToken)).ToHttp(state => Results.Ok(PaymentsStateAnswer.Of(state))))
             .RequireRateLimiting(ReadPolicy)
             .WithName("SitePaymentsState");
 
         site.MapPost("/orders", async (
                 SiteOrderRequest command, HttpContext context, IUseCase<PlaceSiteOrderCommand, SiteOrderView> place, TimeProvider clock,
                 CancellationToken cancellationToken) =>
-            (await place.HandleAsync(command.From(Address(context)), cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
+            (await place.HandleAsync(command.From(Address(context)), cancellationToken)).ToHttp(order => Shown(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("PlaceSiteOrder");
 
         site.MapPost("/orders/status", async (
                 GetSiteOrderQuery query, IUseCase<GetSiteOrderQuery, SiteOrderView> find, TimeProvider clock, CancellationToken cancellationToken) =>
-            (await find.HandleAsync(query, cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(order => Shown(order, clock)))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteOrderStatus");
@@ -56,7 +56,7 @@ public static class SiteOrderEndpoints
                 PaymentMethodRequest command, HttpContext context, IUseCase<ChangePaymentMethodCommand, SiteOrderView> change, TimeProvider clock,
                 CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangePaymentMethodCommand(command.Ticket, command.Method, Address(context)), cancellationToken))
-                .ToHttp(order => SiteOrderAnswer.Of(order, clock)))
+                .ToHttp(order => Shown(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ChangeSiteOrderMethod");
@@ -76,7 +76,7 @@ public static class SiteOrderEndpoints
         site.MapPost("/orders/activate", async (
                 ActivateSiteOrderCommand command, IUseCase<ActivateSiteOrderCommand, SiteOrderView> activate, TimeProvider clock,
                 CancellationToken cancellationToken) =>
-            (await activate.HandleAsync(command, cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
+            (await activate.HandleAsync(command, cancellationToken)).ToHttp(order => Shown(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
@@ -84,16 +84,7 @@ public static class SiteOrderEndpoints
         // the checkout of another SIPAT reads, by the ticket the panel gave, the company and who bought last; nothing else of it
         site.MapPost("/orders/renewal", async (
                 GetRenewalQuery query, IUseCase<GetRenewalQuery, RenewalCheckout> find, CancellationToken cancellationToken) =>
-            (await find.HandleAsync(query, cancellationToken)).ToHttp(renewal => Results.Ok(new
-            {
-                renewal.Company,
-                renewal.Key,
-                renewal.Cnpj,
-                renewal.Name,
-                renewal.Email,
-                // a company of a partner is charged at the partner's table, which the site does not have
-                Prices = renewal.Resale ? PlanPrices.Resale : null,
-            })))
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(renewal => Results.Ok(RenewalCheckoutAnswer.Of(renewal))))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteRenewal");
@@ -101,7 +92,7 @@ public static class SiteOrderEndpoints
         // the checkout of a partner's new company reads, by the ticket the partner's panel gave, whose purchase it is: its name and the resale table
         site.MapPost("/orders/partner", async (
                 GetPartnerPurchaseQuery query, IUseCase<GetPartnerPurchaseQuery, string> find, CancellationToken cancellationToken) =>
-            (await find.HandleAsync(query, cancellationToken)).ToHttp(partner => Results.Ok(new { partner, prices = PlanPrices.Resale })))
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(partner => Results.Ok(new PartnerCheckoutAnswer(partner, PlanPrices.Resale))))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SitePartnerPurchase");
@@ -110,7 +101,7 @@ public static class SiteOrderEndpoints
         // and the purchase goes on; joining it to the company is the operation's
         site.MapPost("/orders/known-company", async (
                 KnownCompanyQuery query, IUseCase<KnownCompanyQuery, bool> check, CancellationToken cancellationToken) =>
-            (await check.HandleAsync(query, cancellationToken)).ToHttp(known => Results.Ok(new { known })))
+            (await check.HandleAsync(query, cancellationToken)).ToHttp(known => Results.Ok(new KnownBuyerAnswer(known))))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteKnownCompany");
@@ -127,7 +118,7 @@ public static class SiteOrderEndpoints
 
         endpoints.MapGet("/api/platform/site-orders", async (
                 IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(Sale))))
+            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(OrderLineAnswer.Of))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
@@ -135,7 +126,7 @@ public static class SiteOrderEndpoints
         // "Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it
         endpoints.MapPost("/api/admin/renewals", async (
                 IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
-            (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
+            (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new CheckoutAnswer(url))))
             .RequireAuthorization("ManageCompany")
             .WhenCompanyCloses(StillAnswers.Administrators)
             .WithTags("Company renewal")
@@ -144,37 +135,7 @@ public static class SiteOrderEndpoints
         return endpoints;
     }
 
-    /// <summary>A sale as the operation's list reads it, with the company of the customer whose CNPJ bought before it.</summary>
-    private static object Sale(EntryLine line)
-    {
-        var order = line.Order;
-        return new
-        {
-            order.Id,
-            order.Number,
-            order.CreatedAt,
-            Status = order.Status.ToString(),
-            Plan = order.Plan.ToString(),
-            order.People,
-            order.Value,
-            order.Buyer.Company,
-            order.Buyer.Cnpj,
-            order.Buyer.Key,
-            order.Buyer.Name,
-            order.Buyer.Email,
-            order.Buyer.Phone,
-            Method = order.Method.ToString(),
-            order.PaidAt,
-            order.CompanyId,
-            Renewal = order.IsRenewal,
-            // a company let in before its boleto was paid owes it, by this day
-            LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
-            KeptOut = !order.IsLetIn,
-            DueOn = order.Charge?.Boleto?.DueOn,
-            // "CNPJ de cliente: {empresa}": the operation may join the order to it, as in Pendentes
-            KnownCompany = line.Known is { } known ? new { known.Id, known.Name } : null,
-        };
-    }
+    private static IResult Shown(SiteOrderView order, TimeProvider clock) => Results.Ok(SiteOrderAnswer.Of(order, clock.GetUtcNow()));
 
     /// <summary>
     /// The address the request came from, as the proxy in front tells it (UseForwardedHeaders): the ceiling of the boletos
