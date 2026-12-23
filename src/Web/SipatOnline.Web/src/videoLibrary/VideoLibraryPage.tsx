@@ -82,6 +82,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   // a removal may leave the page asked for past the end
   const currentPage = Math.min(page, Math.max(0, Math.ceil(shown.length / size) - 1));
   const onPage = useMemo(() => shown.slice(currentPage * size, (currentPage + 1) * size), [shown, currentPage, size]);
+  const onPageIds = useMemo(() => onPage.map(item => item.video.id), [onPage]);
 
   const names = useMemo(() => ({
     subjects: new Map(subjects.map(item => [item.id, item.title])),
@@ -128,7 +129,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   }
 
   const { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, putInFront, uploadCaptions, downloadCaptions } = useCaptionActions({ all, setError, setNotice, setBusy });
-  const { selected, setSelected, toggle, remove, removeSelected } = useVideoSelection({ all, company, load, setError, setNotice, setBusy });
+  const { selected, setSelected, toggle, remove, removeSelected } = useVideoSelection({ all, shownIds: onPageIds, listKeys: [query, subjectFilter, currentPage, size], company, load, setError, setNotice, setBusy });
 
   if ((!items && !error) || (company && !plan.settled)) return <LoadingState>Carregando os vídeos...</LoadingState>;
 
@@ -166,7 +167,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       query={query} shown={shown.length} subjectFilter={subjectFilter} subjects={subjects} total={all.length} totalBytes={totalBytes} />}
 
     {shown.length > 0 && <SelectionBar busy={busy} company={company} onAssociate={() => setAssociating([...selected])} onCaption={() => void caption([...selected])}
-      onRemove={() => void removeSelected()} onSelect={setSelected} selected={selected} shownIds={shown.map(item => item.video.id)} />}
+      onRemove={() => void removeSelected()} onSelect={setSelected} selected={selected} shownIds={onPageIds} />}
 
     {all.length > 0 && shown.length === 0 && <EmptyState description="Tente outro nome ou outro assunto." title="Nenhum vídeo encontrado." />}
 
