@@ -1,4 +1,4 @@
-import type { HelpArticle, HelpRow, HelpStatus } from '@/api';
+import type { HelpRow, HelpStatus } from '@/api';
 
 /** The longest message the server keeps (HelpRules.MaximumLength). */
 export const MAXIMUM = 2000;
@@ -60,11 +60,3 @@ export function deviceOf(agent: string, screen: { width: number; height: number 
 
 export const thisDevice = (): string => deviceOf(navigator.userAgent, { width: window.innerWidth, height: window.innerHeight },
   ((import.meta.env.VITE_APP_VERSION as string | undefined) ?? '').trim());
-
-const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
-
-/** The questions whose words are all there, whatever the accents. Nothing searched: all of them. */
-export function searchFaq<T extends Pick<HelpArticle, 'question' | 'answer'>>(items: T[], search: string): T[] {
-  const words = plain(search).split(/\s+/).filter(Boolean);
-  return words.length === 0 ? items : items.filter(item => { const text = plain(`${item.question} ${item.answer}`); return words.every(word => text.includes(word)); });
-}
