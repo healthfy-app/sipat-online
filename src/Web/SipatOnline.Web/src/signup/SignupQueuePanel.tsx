@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import SelectCheck from '@/components/ui/select-check';
 import { pluralize } from '@/courseEditor/courseFormat';
+import { brasiliaExact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
@@ -188,7 +189,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
               <span className="text-[0.8125rem] leading-snug text-foreground wrap-anywhere">{item.registration ? `Matrícula ${item.registration}` : `Sem matrícula · login ${item.login}`}</span>
               {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
               {(item.email || item.phone) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.email, item.phone].filter(Boolean).join(' · ')}</span>}
-              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('pt-BR')}>{ago(item.createdAt)}</time> · {item.link}</span>
+              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · {item.link}</span>
             </div>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button aria-label={`Opções de ${item.name}`} className="-mt-1 -mr-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
