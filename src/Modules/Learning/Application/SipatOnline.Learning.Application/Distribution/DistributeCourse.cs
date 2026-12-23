@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Application.Distribution;
 /// Gives a company's published training a course from the catalog, and answers with the track made of it; given before, only
 /// its extras follow.
 /// </summary>
-public sealed class DistributeCourse(CompanyLearningAccess companies, IPlatformCourseCatalogStore catalog, ITrackExtras extras,
+public sealed class DistributeCourse(CompanyLearningAccess companies, ICourseReads courses, ITrackExtras extras,
     TrackCreation creation, DistributionAudit audit, IApplicationUnitOfWork unitOfWork) : IUseCase<DistributeCourseCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(DistributeCourseCommand command, CancellationToken cancellationToken)
@@ -19,7 +19,7 @@ public sealed class DistributeCourse(CompanyLearningAccess companies, IPlatformC
         if (!access.IsSuccess) return access.Error;
         if (!access.Value.Events.Any(item => item.Id == sipatId)) return DistributionErrors.TrainingNotPublished;
 
-        var course = await catalog.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         // extras never count, so a course made only of extras would have nothing to complete
         var deliverable = course is not null && course.Status == PlatformCourseStatus.Published && CourseSnapshots.HasHouseVideo(course.Videos);
         if (access.Value.Courses.SingleOrDefault(item => item.SipatEventId == sipatId && item.SourceCourseId == courseId) is { } existing)

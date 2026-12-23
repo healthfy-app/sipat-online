@@ -1,99 +1,59 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>
-/// What every uploaded video goes through, however it was sent: the title, duration, course and operator checks, and
-/// its entry in the library (with its place in the conversion queue and its audit line) in one transaction.
+/// What every uploaded video goes through, however it was sent: who may send it, its title, duration and course, and its
+/// entry in the library (with its place in the conversion queue and its audit line) in one transaction.
 /// </summary>
 public sealed class NewVideos(
     CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
-    IApplicationUnitOfWork unitOfWork,
-    IVideoConversionQueue conversionQueue)
+    ICourseReads courses,
+    IVideoLibraryStore library,
+    IVideoConversionQueue conversion,
+    IApplicationUnitOfWork unitOfWork)
 {
-    private const int MaximumTitleLength = 200;
-    private const long MaximumDurationMilliseconds = 86_400_000;
-
     /// <summary>With conversion on, the upload waits in the work folder and only the converted files reach the storage.</summary>
-    public bool Converts => conversionQueue.IsEnabled;
+    public bool Converts => conversion.IsEnabled;
 
-    /// <summary>The title, duration, course and operator checks every new uploaded video goes through.</summary>
-    public async Task<Result<(string Title, Guid ActorId)>> ValidateAsync(
-        Guid? courseId,
-        string? title,
-        long durationMilliseconds,
-        CancellationToken cancellationToken)
+    /// <summary>The checks before the file is looked at. A video straight into a training is the operation's to send.</summary>
+    public async Task<Result<AcceptedVideo>> AcceptAsync(NewVideoDetails video, CancellationToken cancellationToken)
     {
-        if (courseId is { } requestedCourseId &&
-            await catalogStore.FindCourseAsync(requestedCourseId, cancellationToken) is null)
-        {
+        var permission = video.CourseId is null ? access.Allowed(CatalogPermission.SendVideos, video.OwnerId) : access.Operation();
+        if (!permission.IsSuccess) return permission.Error;
+        if (video.CourseId is { } courseId && await courses.FindAsync(courseId, cancellationToken) is null)
             return CatalogErrors.CourseNotFound;
-        }
-
-        var normalizedTitle = title?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
-        {
-            return VideoErrors.TitleInvalid;
-        }
-
-        if (durationMilliseconds is < 1 or > MaximumDurationMilliseconds)
-        {
-            return VideoErrors.DurationInvalid;
-        }
-
-        if (!Guid.TryParse(access.UserId, out var actorId))
-        {
-            return CatalogErrors.ActorRequired;
-        }
-
-        return Result<(string Title, Guid ActorId)>.Success((normalizedTitle, actorId));
+        if (VideoTitle.Of(video.Title) is not { } title) return VideoErrors.TitleInvalid;
+        if (!VideoUploadRules.IsDurationValid(video.DurationMilliseconds)) return VideoErrors.DurationInvalid;
+        return Guid.TryParse(access.UserId, out var sentBy)
+            ? Result<AcceptedVideo>.Success(new AcceptedVideo(title, video.DurationMilliseconds, video.CourseId, video.OwnerId, sentBy))
+            : CatalogErrors.ActorRequired;
     }
 
     /// <summary>
     /// The video in the library (in place of the "Uploading" entry when <paramref name="replacesUploading"/>), in the
     /// conversion queue when it converts, and its audit line; all or nothing.
     /// </summary>
-    public async Task RegisterAsync(
-        PlatformCourseVideo video,
-        Guid? courseId,
-        Guid actorId,
-        bool replacesUploading,
-        CancellationToken cancellationToken)
+    public async Task<PlatformCourseVideo> RegisterAsync(
+        Guid videoId, AcceptedVideo accepted, StoredPlatformVideo file, bool replacesUploading, CancellationToken cancellationToken)
     {
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (replacesUploading)
+        var video = new PlatformCourseVideo(
+            videoId, accepted.Title, file.ContentType, file.SizeBytes, accepted.DurationMilliseconds, access.Now, [],
+            Status: Converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready, OwnerTenantId: accepted.OwnerId);
+        await using (var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken))
         {
-            await catalogStore.DeleteUploadingVideoAsync(video.Id, cancellationToken);
+            if (replacesUploading) await library.DeleteUploadingAsync(videoId, cancellationToken);
+            await library.AddAsync(video, accepted.CourseId, cancellationToken);
+            if (Converts) await conversion.EnqueueAsync(videoId, cancellationToken);
+            await access.WriteAsync(
+                accepted.SentBy.ToString("D"), "learning.platform_course.video_uploaded", "platform_course_video", videoId, access.Now, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
-        await catalogStore.AddVideoAsync(video, courseId, cancellationToken);
-        if (video.Status == PlatformVideoStatus.Processing)
-        {
-            await conversionQueue.EnqueueAsync(video.Id, cancellationToken);
-        }
-
-        await access.WriteAsync(
-            actorId.ToString("D"), "learning.platform_course.video_uploaded", "platform_course_video", video.Id, access.Now, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
-
-    public Task<PlatformCourseVideo?> FindAsync(Guid videoId, CancellationToken cancellationToken) =>
-        catalogStore.FindVideoAsync(videoId, cancellationToken);
-
-    /// <summary>Whether the video made it to the library; after a failure, a lookup that fails too says no (orphaned upload).</summary>
-    public async Task<bool> IsRegisteredAsync(Guid videoId)
-    {
-        try
-        {
-            return await catalogStore.FindVideoAsync(videoId, CancellationToken.None) is not null;
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            // Cleanup after a failure: when the lookup fails too, the upload is treated as orphaned.
-            return false;
-        }
+        if (Converts) conversion.Wake();
+        return video;
     }
 }

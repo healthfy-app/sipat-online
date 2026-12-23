@@ -11,7 +11,4 @@ public interface ILessonMediaStore
     /// </summary>
     Task<LessonMedia?> FindAssignedCatalogMediaAsync(
         Guid tenantId, Guid participantId, Guid lessonId, TrainingFreeze freeze, CancellationToken cancellationToken);
-
-    /// <summary>The picture of the catalog video; null when it has none.</summary>
-    Task<LessonThumbnail?> FindThumbnailAsync(Guid videoId, CancellationToken cancellationToken);
 }

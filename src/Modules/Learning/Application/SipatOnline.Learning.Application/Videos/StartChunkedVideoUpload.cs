@@ -1,184 +1,46 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>
-/// A video the browser sends in parts straight to the storage: after a lost connection or a reload it resumes from the
-/// parts the bucket already holds. <see cref="DirectVideoUpload.CompleteAsync"/> then checks it and registers the video.
+/// Opens an upload in parts straight to the bucket: after a lost connection or a reload it resumes from the parts already
+/// there. Without a ticket, direct upload is off and the browser uses the multipart form.
 /// </summary>
-public sealed class ChunkedVideoUpload(
-    CatalogAccess access,
-    NewVideos newVideos,
-    IDirectVideoUploadStore directUploads,
-    IPlatformCourseCatalogStore catalogStore)
+public sealed class StartChunkedVideoUpload(
+    CatalogAccess access, NewVideos newVideos, IChunkedVideoUploadStore bucket, IVideoLibraryStore library)
+    : IUseCase<StartChunkedVideoUploadCommand, ChunkedUploadOpening>
 {
-    /// <summary>
-    /// Part of a chunked upload: a dropped connection costs at most this much. R2 wants every part but the last
-    /// the same size and at least 5 MiB; 2 GB is 128 parts.
-    /// </summary>
-    public const long PartSizeBytes = 16L * 1024 * 1024;
-
-    /// <summary>How many part links one call signs.</summary>
-    public const int MaximumSignedPartsPerCall = 32;
-
-    private const int MaximumUploadIdLength = 1024;
-
-    /// <summary>
-    /// Opens a chunked upload. A null ticket means direct upload is off: use the multipart form.
-    /// </summary>
-    /// <remarks>
-    /// With a <paramref name="title"/>, the video shows up in the library as "Uploading" right away, so other
-    /// operators see it is coming; <see cref="DirectVideoUpload.CompleteAsync"/> turns it into the real video.
-    /// </remarks>
-    public async Task<Result<ChunkedUploadOpening>> StartAsync(
-        string? contentType,
-        long sizeBytes,
-        CancellationToken cancellationToken,
-        string? title = null,
-        long? durationMilliseconds = null)
+    public async Task<Result<ChunkedUploadOpening>> HandleAsync(StartChunkedVideoUploadCommand command, CancellationToken cancellationToken)
     {
-        var permission = access.Allowed(CatalogPermission.SendVideos, access.CurrentCompanyId);
-        if (!permission.IsSuccess)
-        {
-            return Result<ChunkedUploadOpening>.Failure(permission.Error);
-        }
-
-        if (!VideoUploadRules.IsVideoContentType(contentType))
-        {
-            return VideoErrors.TypeInvalid;
-        }
-
-        if (sizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
-        {
-            return VideoErrors.SizeInvalid;
-        }
-
-        if (!directUploads.IsEnabled)
-        {
-            return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(null));
-        }
+        var permission = access.Allowed(CatalogPermission.SendVideos, command.OwnerId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (VideoFileCheck.Refuse(command.ContentType, command.SizeBytes) is { } refused) return refused;
+        if (!bucket.IsEnabled) return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(null));
 
         var videoId = Guid.NewGuid();
-        var uploadId = await directUploads.StartMultipartAsync(videoId, contentType!, cancellationToken);
-        var partCount = (int)((sizeBytes + PartSizeBytes - 1) / PartSizeBytes);
-        if (!string.IsNullOrWhiteSpace(title))
-        {
-            var details = await newVideos.ValidateAsync(null, title, Math.Max(durationMilliseconds ?? 1, 1), cancellationToken);
-            if (details.IsSuccess)
-            {
-                await catalogStore.AddVideoAsync(
-                    new PlatformCourseVideo(
-                        videoId,
-                        details.Value.Title,
-                        contentType!,
-                        sizeBytes,
-                        Math.Max(durationMilliseconds ?? 1, 1),
-                        access.Now,
-                        [],
-                        Status: PlatformVideoStatus.Uploading),
-                    null,
-                    cancellationToken);
-            }
-        }
-
-        return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(
-            new ChunkedUploadStart(videoId, uploadId, PartSizeBytes, partCount)));
-    }
-
-    public Result<IReadOnlyList<SignedUploadPart>> SignParts(
-        Guid videoId,
-        string? uploadId,
-        IReadOnlyList<int>? partNumbers)
-    {
-        var check = Check(videoId, uploadId);
-        if (!check.IsSuccess)
-        {
-            return Result<IReadOnlyList<SignedUploadPart>>.Failure(check.Error);
-        }
-
-        var lastPart = (int)((VideoUploadRules.MaximumSizeBytes + PartSizeBytes - 1) / PartSizeBytes);
-        if (partNumbers is null || partNumbers.Count is < 1 or > MaximumSignedPartsPerCall
-            || partNumbers.Any(number => number < 1 || number > lastPart))
-        {
-            return VideoErrors.UploadPartsInvalid;
-        }
-
-        return Result<IReadOnlyList<SignedUploadPart>>.Success(
-            directUploads.SignParts(videoId, uploadId!, partNumbers.Distinct().ToArray(), CatalogLinkLifetimes.UploadPart));
-    }
-
-    public async Task<Result<IReadOnlyList<StoredUploadPart>>> ListPartsAsync(
-        Guid videoId,
-        string? uploadId,
-        CancellationToken cancellationToken)
-    {
-        var check = Check(videoId, uploadId);
-        if (!check.IsSuccess)
-        {
-            return Result<IReadOnlyList<StoredUploadPart>>.Failure(check.Error);
-        }
-
-        var parts = await directUploads.ListPartsAsync(videoId, uploadId!, cancellationToken);
-        return parts is null
-            ? VideoErrors.UploadNotFound
-            : Result<IReadOnlyList<StoredUploadPart>>.Success(parts);
+        var uploadId = await bucket.StartAsync(videoId, command.ContentType!, cancellationToken);
+        await AnnounceAsync(videoId, command, cancellationToken);
+        return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(new ChunkedUploadStart(
+            videoId, uploadId, VideoUploadParts.SizeBytes, VideoUploadParts.CountFor(command.SizeBytes))));
     }
 
     /// <summary>
-    /// Joins the parts into the original. Asked again after a lost answer, it succeeds when the original is already
-    /// there; <see cref="DirectVideoUpload.CompleteAsync"/> then checks it and registers the video.
+    /// With a title, the video shows in the library as "Uploading" until <see cref="CompleteVideoUpload"/> puts the real one
+    /// in its place. A title or a duration that will be refused then only leaves it out of the list now.
     /// </summary>
-    public async Task<Result<bool>> FinishAsync(
-        Guid videoId,
-        string? uploadId,
-        CancellationToken cancellationToken)
+    private async Task AnnounceAsync(Guid videoId, StartChunkedVideoUploadCommand command, CancellationToken cancellationToken)
     {
-        var check = Check(videoId, uploadId);
-        if (!check.IsSuccess)
-        {
-            return check;
-        }
-
-        if (await directUploads.FinishMultipartAsync(videoId, uploadId!, cancellationToken)
-            || await directUploads.InspectAsync(videoId, cancellationToken) is not null)
-        {
-            return Result<bool>.Success(true);
-        }
-
-        return VideoErrors.UploadNotFound;
-    }
-
-    public async Task<Result<bool>> AbortAsync(
-        Guid videoId,
-        string? uploadId,
-        CancellationToken cancellationToken)
-    {
-        var check = Check(videoId, uploadId);
-        if (!check.IsSuccess)
-        {
-            return check;
-        }
-
-        await directUploads.AbortMultipartAsync(videoId, uploadId!, cancellationToken);
-        await catalogStore.DeleteUploadingVideoAsync(videoId, cancellationToken);
-        return Result<bool>.Success(true);
-    }
-
-    private Result<bool> Check(Guid videoId, string? uploadId)
-    {
-        var permission = access.Allowed(CatalogPermission.SendVideos, access.CurrentCompanyId);
-        if (!permission.IsSuccess)
-        {
-            return Result<bool>.Failure(permission.Error);
-        }
-
-        if (!directUploads.IsEnabled || videoId == Guid.Empty || string.IsNullOrWhiteSpace(uploadId)
-            || uploadId.Length > MaximumUploadIdLength)
-        {
-            return VideoErrors.UploadNotFound;
-        }
-
-        return Result<bool>.Success(true);
+        if (string.IsNullOrWhiteSpace(command.Title)) return;
+        var details = new NewVideoDetails(command.Title, Math.Max(command.DurationMilliseconds ?? 1, 1), OwnerId: command.OwnerId);
+        var accepted = await newVideos.AcceptAsync(details, cancellationToken);
+        if (!accepted.IsSuccess) return;
+        await library.AddAsync(
+            new PlatformCourseVideo(
+                videoId, accepted.Value.Title, command.ContentType!, command.SizeBytes, accepted.Value.DurationMilliseconds, access.Now, [],
+                Status: PlatformVideoStatus.Uploading, OwnerTenantId: command.OwnerId),
+            courseId: null, cancellationToken);
     }
 }

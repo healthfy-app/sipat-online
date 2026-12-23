@@ -197,7 +197,7 @@ if (args.Contains("--copy-videos-to-r2", StringComparer.Ordinal))
     var copier = new SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopier(
         scope.ServiceProvider.GetRequiredService<PlatformDbContext>(),
         source,
-        scope.ServiceProvider.GetRequiredService<SipatOnline.Learning.Application.Catalog.IPlatformCourseVideoStorage>());
+        scope.ServiceProvider.GetRequiredService<SipatOnline.Learning.Application.Videos.IPlatformCourseVideoStorage>());
     var lines = await copier.CopyAllAsync(CancellationToken.None);
     foreach (var line in lines)
     {
@@ -277,8 +277,6 @@ app.MapTenancyEndpoints();
 app.MapSipatsEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();
-app.MapCompanyVideoEndpoints();
-app.MapVideoDetailsEndpoints();
 app.MapGameExtrasEndpoints();
 app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();

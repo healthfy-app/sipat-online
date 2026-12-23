@@ -13,7 +13,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;

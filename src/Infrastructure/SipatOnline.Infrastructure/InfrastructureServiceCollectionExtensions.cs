@@ -168,12 +168,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        // the uploads a company sends straight to the bucket: whose each one is, and its room checked at the end
-        services.AddScoped<ICompanyVideoUploadStore, SipatOnline.Infrastructure.Tenancy.EfCompanyVideoUploadStore>();
-        services.AddScoped<CompanyVideoUploads>();
-        services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
-        services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
-        services.AddScoped<CatalogAccessGrant>();
         ValidatePlaybackProviderSetting(configuration);
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));

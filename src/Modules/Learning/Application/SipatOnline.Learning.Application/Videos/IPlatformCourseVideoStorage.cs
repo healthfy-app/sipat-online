@@ -1,8 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 public interface IPlatformCourseVideoStorage
 {
@@ -46,26 +45,4 @@ public interface IPlatformCourseVideoStorage
 
     /// <summary>Deletes every version of the video.</summary>
     Task DeleteAsync(Guid videoId, CancellationToken cancellationToken);
-}
-
-/// <summary>The stretch asked for starts at or beyond the end of the file. <see cref="TotalLength"/> is the size of the file, when the storage tells it.</summary>
-public sealed class VideoRangeNotSatisfiableException(long? totalLength)
-    : Exception("A faixa pedida começa depois do fim do arquivo.")
-{
-    public long? TotalLength { get; } = totalLength;
-}
-
-/// <summary>A stretch of a video file. <paramref name="To"/> is inclusive. Disposing it ends the read at the storage.</summary>
-public sealed record VideoByteRange(Stream Content, long From, long To, long TotalLength, IDisposable? Owner = null) : IAsyncDisposable
-{
-    public long Length => To - From + 1;
-
-    /// <summary>True when it comes from the copy this machine keeps of the storage, not from the storage itself.</summary>
-    public bool FromLocalCopy { get; init; }
-
-    public async ValueTask DisposeAsync()
-    {
-        await Content.DisposeAsync();
-        Owner?.Dispose();
-    }
 }

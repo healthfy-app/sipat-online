@@ -1,78 +1,37 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>A video sent through the API in one form: stored (or left for the conversion) and put in the library.</summary>
-public sealed class VideoUpload(
-    CatalogAccess access,
-    NewVideos newVideos,
-    IVideoConversionQueue conversionQueue,
-    IPlatformCourseVideoStorage videoStorage)
+public sealed class UploadVideo(NewVideos newVideos, IVideoConversionQueue conversion, IPlatformCourseVideoStorage storage)
+    : IUseCase<UploadVideoCommand, PlatformCourseVideo>
 {
-    public async Task<Result<PlatformCourseVideo>> AddAsync(
-        Guid? courseId,
-        string? title,
-        long durationMilliseconds,
-        Stream content,
-        string contentType,
-        long declaredSize,
-        CancellationToken cancellationToken, Guid? ownerTenantId = null)
+    public async Task<Result<PlatformCourseVideo>> HandleAsync(UploadVideoCommand command, CancellationToken cancellationToken)
     {
-        var permission = courseId is null ? access.Allowed(CatalogPermission.SendVideos, ownerTenantId) : access.Operation();
-        if (!permission.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(permission.Error);
-        }
+        var accepted = await newVideos.AcceptAsync(command.Details, cancellationToken);
+        if (!accepted.IsSuccess) return accepted.Error;
 
-        var details = await newVideos.ValidateAsync(courseId, title, durationMilliseconds, cancellationToken);
-        if (!details.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(details.Error);
-        }
-
-        var (normalizedTitle, actorId) = details.Value;
         var videoId = Guid.NewGuid();
-        var converts = newVideos.Converts;
-        var storageResult = converts
-            ? await conversionQueue.SaveSourceAsync(videoId, content, contentType, declaredSize, cancellationToken)
-            : await videoStorage.SaveAsync(videoId, content, contentType, declaredSize, cancellationToken);
-        if (!storageResult.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(storageResult.Error);
-        }
+        var (content, contentType, size) = command.File;
+        var stored = newVideos.Converts
+            ? await conversion.SaveSourceAsync(videoId, content, contentType, size, cancellationToken)
+            : await storage.SaveAsync(videoId, content, contentType, size, cancellationToken);
+        if (!stored.IsSuccess) return stored.Error;
 
-        var video = new PlatformCourseVideo(
-            videoId,
-            normalizedTitle,
-            storageResult.Value.ContentType,
-            storageResult.Value.SizeBytes,
-            durationMilliseconds,
-            access.Now,
-            [],
-            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready, OwnerTenantId: ownerTenantId);
-
-        var metadataPersisted = false;
         try
         {
-            await newVideos.RegisterAsync(video, courseId, actorId, replacesUploading: false, cancellationToken);
-            metadataPersisted = true;
+            return Result<PlatformCourseVideo>.Success(
+                await newVideos.RegisterAsync(videoId, accepted.Value, stored.Value, replacesUploading: false, cancellationToken));
         }
-        finally
+        catch
         {
-            if (!metadataPersisted)
-            {
-                if (converts)
-                {
-                    await conversionQueue.DiscardSourceAsync(videoId, CancellationToken.None);
-                }
-                else
-                {
-                    await videoStorage.DeleteAsync(videoId, CancellationToken.None);
-                }
-            }
+            // the file of a video that did not reach the library is nobody's
+            await (newVideos.Converts
+                ? conversion.DiscardSourceAsync(videoId, CancellationToken.None)
+                : storage.DeleteAsync(videoId, CancellationToken.None));
+            throw;
         }
-
-        return Result<PlatformCourseVideo>.Success(video);
     }
 }

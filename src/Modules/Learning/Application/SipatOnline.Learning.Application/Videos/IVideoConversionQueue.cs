@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Videos;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>Background conversion of uploaded videos to the library formats (720p and 480p).</summary>
 public interface IVideoConversionQueue
@@ -18,6 +17,9 @@ public interface IVideoConversionQueue
 
     /// <summary>Writes the queue row; it is committed by the caller's transaction.</summary>
     Task EnqueueAsync(Guid videoId, CancellationToken cancellationToken);
+
+    /// <summary>To call once the queue row is committed: the worker starts on it now, not at its next look at the queue.</summary>
+    void Wake();
 
     Task DiscardSourceAsync(Guid videoId, CancellationToken cancellationToken);
 }

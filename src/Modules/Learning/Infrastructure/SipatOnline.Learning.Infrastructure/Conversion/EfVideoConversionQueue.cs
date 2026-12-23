@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Conversion;
@@ -9,6 +8,7 @@ public sealed class EfVideoConversionQueue(
     PlatformDbContext db,
     VideoConversionOptions options,
     IVideoSourceStore sourceStore,
+    VideoConversionSignal signal,
     TimeProvider clock) : IVideoConversionQueue
 {
     public bool IsEnabled => options.Enabled;
@@ -32,6 +32,8 @@ public sealed class EfVideoConversionQueue(
         });
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public void Wake() => signal.Notify();
 
     public Task DiscardSourceAsync(Guid videoId, CancellationToken cancellationToken) =>
         sourceStore.DeleteAsync(videoId, cancellationToken);

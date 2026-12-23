@@ -6,7 +6,7 @@ using SipatOnline.Learning.Application.Covers;
 namespace SipatOnline.Learning.Infrastructure.Covers;
 
 /// <summary>The cover of a day is kept with what the day delivered; the training's own, with its course.</summary>
-public sealed class EfTrainingCovers(PlatformDbContext db, IPlatformCourseCatalogStore courses) : ITrainingCovers
+public sealed class EfTrainingCovers(PlatformDbContext db, ICourseCoverStore covers) : ITrainingCovers
 {
     public async Task<PlatformCourseCover?> OfDayAsync(TenantId tenantId, Guid trackId, CancellationToken token)
     {
@@ -24,6 +24,6 @@ public sealed class EfTrainingCovers(PlatformDbContext db, IPlatformCourseCatalo
             .OfCompany(tenantId.Value).Where(sipat => sipat.Id == sipatId)
             .Select(sipat => (Guid?)sipat.CourseId)
             .SingleOrDefaultAsync(token);
-        return courseId is { } id ? await courses.GetCoverAsync(id, token) : null;
+        return courseId is { } id ? await covers.FindAsync(id, token) : null;
     }
 }

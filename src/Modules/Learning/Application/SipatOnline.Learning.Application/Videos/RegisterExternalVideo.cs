@@ -1,78 +1,45 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>A YouTube or Vimeo link as a library item; the same link twice returns the first one.</summary>
-public sealed class ExternalVideoRegistration(
-    CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
-    IApplicationUnitOfWork unitOfWork)
+public sealed class RegisterExternalVideo(
+    CatalogAccess access, IVideoLibraryReads library, IVideoLibraryStore store, IApplicationUnitOfWork unitOfWork)
+    : IUseCase<RegisterExternalVideoCommand, PlatformCourseVideo>
 {
-    private const int MaximumTitleLength = 200;
-    private const int MaximumExternalIdLength = ExternalVideoLink.MaximumIdLength;
-
-    public async Task<Result<PlatformCourseVideo>> CreateAsync(
-        string? provider,
-        string? url,
-        string? title,
-        long? durationMilliseconds,
-        CancellationToken cancellationToken, Guid? ownerTenantId = null)
+    public async Task<Result<PlatformCourseVideo>> HandleAsync(RegisterExternalVideoCommand command, CancellationToken cancellationToken)
     {
-        var permission = access.Allowed(CatalogPermission.SendVideos, ownerTenantId);
-        if (!permission.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(permission.Error);
-        }
-
-        if (!Enum.TryParse<VideoProvider>(provider?.Trim(), true, out var parsedProvider)
-            || parsedProvider == VideoProvider.Sipat
-            || !Enum.IsDefined(parsedProvider))
-        {
-            return VideoErrors.ExternalProviderInvalid;
-        }
-
-        if (!ExternalVideoLink.TryParse(parsedProvider, url, out var externalId) || externalId.Length > MaximumExternalIdLength)
-        {
+        var permission = access.Allowed(CatalogPermission.SendVideos, command.OwnerId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (ProviderOf(command.Provider) is not { } provider) return VideoErrors.ExternalProviderInvalid;
+        if (!ExternalVideoLink.TryParse(provider, command.Url, out var externalId) || externalId.Length > ExternalVideoLink.MaximumIdLength)
             return VideoErrors.ExternalLinkInvalid;
-        }
-
-        var normalizedTitle = title?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
-        {
-            return VideoErrors.TitleInvalid;
-        }
-
-        if (!Guid.TryParse(access.UserId, out var actorId))
-        {
-            return CatalogErrors.ActorRequired;
-        }
-
-        var existing = await catalogStore.FindExternalVideoAsync(parsedProvider, externalId, cancellationToken);
-        if (existing is not null)
-        {
+        if (VideoTitle.Of(command.Title) is not { } title) return VideoErrors.TitleInvalid;
+        if (!Guid.TryParse(access.UserId, out var actorId)) return CatalogErrors.ActorRequired;
+        if (await library.FindExternalAsync(provider, externalId, cancellationToken) is { } existing)
             return Result<PlatformCourseVideo>.Success(existing);
-        }
 
-        var now = access.Now;
-        var video = await catalogStore.AddExternalVideoAsync(
-            parsedProvider,
-            externalId,
-            normalizedTitle,
-            durationMilliseconds is > 0 ? durationMilliseconds.Value : 0,
-            now, ownerTenantId,
-            cancellationToken);
+        var asked = new PlatformCourseVideo(
+            Guid.NewGuid(), title, "external", SizeBytes: 0, command.DurationMilliseconds is > 0 ? command.DurationMilliseconds.Value : 0, access.Now, [],
+            Provider: provider, ExternalId: externalId, OwnerTenantId: command.OwnerId);
+        var video = await store.AddExternalAsync(asked, cancellationToken);
 
-        // A concurrent request may have registered the same link first; only the creator audits it.
-        if (video.CreatedAt == now)
+        // a concurrent request may have registered the same link first; only the creator audits it
+        if (video.Id == asked.Id)
         {
             await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
             await access.WriteAsync(
-                actorId.ToString("D"), "learning.catalog.external_video_created", "platform_course_video", video.Id, now, cancellationToken);
+                actorId.ToString("D"), "learning.catalog.external_video_created", "platform_course_video", video.Id, asked.CreatedAt, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
         return Result<PlatformCourseVideo>.Success(video);
     }
+
+    private static VideoProvider? ProviderOf(string? name) =>
+        Enum.TryParse<VideoProvider>(name?.Trim(), true, out var provider) && Enum.IsDefined(provider) && provider != VideoProvider.Sipat
+            ? provider : null;
 }

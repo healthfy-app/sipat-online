@@ -8,7 +8,8 @@ namespace SipatOnline.Learning.Application.Catalog;
 /// <summary>The operation's trainings (themes): list, create, change the details, duplicate and delete.</summary>
 public sealed class PlatformCourses(
     CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
+    ICourseReads courses,
+    ICourseStore store,
     IApplicationUnitOfWork unitOfWork)
 {
     public const int MaximumTitleLength = 200;
@@ -20,7 +21,7 @@ public sealed class PlatformCourses(
         var permission = access.Operation();
         return permission.IsSuccess
             ? Result<IReadOnlyList<PlatformCourse>>.Success(
-                await catalogStore.ListAsync(cancellationToken))
+                await courses.ListAsync(cancellationToken))
             : Result<IReadOnlyList<PlatformCourse>>.Failure(permission.Error);
     }
 
@@ -58,12 +59,7 @@ public sealed class PlatformCourses(
             []);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var addResult = await catalogStore.AddCourseAsync(course, cancellationToken);
-        if (!addResult.IsSuccess)
-        {
-            return Result<PlatformCourse>.Failure(addResult.Error);
-        }
-
+        await store.AddAsync(course, cancellationToken);
         await access.WriteAsync("learning.platform_course.created", "platform_course", course.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<PlatformCourse>.Success(course);
@@ -90,7 +86,7 @@ public sealed class PlatformCourses(
             return Result<PlatformCourse>.Failure(details.Error);
         }
 
-        var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         if (course is null)
         {
             return CatalogErrors.CourseNotFound;
@@ -113,13 +109,9 @@ public sealed class PlatformCourses(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var updated = await catalogStore.UpdateCourseAsync(
+        var updated = await store.UpdateAsync(
             courseId,
-            details.Value.Title,
-            details.Value.Description,
-            status,
-            gamificationEnabled,
-            resolvedGameType,
+            new CourseDetails(details.Value.Title, details.Value.Description, status, gamificationEnabled, resolvedGameType),
             cancellationToken);
         if (!updated)
         {
@@ -148,7 +140,7 @@ public sealed class PlatformCourses(
             return Result<PlatformCourse>.Failure(permission.Error);
         }
 
-        var source = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var source = await courses.FindAsync(courseId, cancellationToken);
         if (source is null)
         {
             return CatalogErrors.CourseNotFound;
@@ -167,10 +159,10 @@ public sealed class PlatformCourses(
         };
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await catalogStore.DuplicateCourseAsync(courseId, copy, cancellationToken);
+        await store.DuplicateAsync(courseId, copy, cancellationToken);
         await access.WriteAsync("learning.platform_course.duplicated", "platform_course", copy.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<PlatformCourse>.Success(await catalogStore.FindCourseAsync(copy.Id, cancellationToken) ?? copy);
+        return Result<PlatformCourse>.Success(await courses.FindAsync(copy.Id, cancellationToken) ?? copy);
     }
 
     /// <summary>Deletes a theme. Companies that already received it keep their copy.</summary>
@@ -183,7 +175,7 @@ public sealed class PlatformCourses(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await catalogStore.DeleteCourseAsync(courseId, cancellationToken))
+        if (!await store.DeleteAsync(courseId, cancellationToken))
         {
             return CatalogErrors.CourseNotFound;
         }

@@ -1,61 +1,22 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
-/// <summary>The library of videos: what is in it (and still on its way), and taking one out.</summary>
-public sealed class VideoLibrary(
-    CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
-    IPlatformCourseVideoStorage videoStorage,
-    IApplicationUnitOfWork unitOfWork)
+/// <summary>The library of videos: what another operator is still sending first, then what is in it.</summary>
+public sealed class ListLibraryVideos(CatalogAccess access, IVideoLibraryReads library, VideoLinkOptions options)
+    : IUseCase<ListLibraryVideosQuery, IReadOnlyList<PlatformLibraryVideo>>
 {
-    public async Task<Result<IReadOnlyList<PlatformLibraryVideo>>> ListAsync(
-        CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<PlatformLibraryVideo>>> HandleAsync(ListLibraryVideosQuery query, CancellationToken cancellationToken)
     {
         var permission = access.Operation();
-        if (!permission.IsSuccess)
-        {
-            return Result<IReadOnlyList<PlatformLibraryVideo>>.Failure(permission.Error);
-        }
+        if (!permission.IsSuccess) return permission.Error;
 
-        // what another operator is still sending shows up too; past the bucket's window it was given up
-        var uploading = await catalogStore.ListUploadingVideosAsync(
-            access.Now - CatalogLinkLifetimes.UnfinishedUpload, cancellationToken);
-        var library = await catalogStore.ListVideosAsync(cancellationToken);
+        // past the bucket's window an upload was given up
+        var uploading = await library.ListUploadingAsync(access.Now - options.UnfinishedUpload, cancellationToken);
+        var videos = await library.ListAsync(cancellationToken);
         return Result<IReadOnlyList<PlatformLibraryVideo>>.Success(
-            uploading.Select(video => new PlatformLibraryVideo(video, 0)).Concat(library).ToArray());
-    }
-
-    /// <summary>Deletes a video only when no theme, no saved SIPAT and no delivered lesson uses it.</summary>
-    public async Task<Result<bool>> DeleteAsync(Guid videoId, CancellationToken cancellationToken)
-    {
-        var permission = access.Allowed(CatalogPermission.DeleteVideo, videoId);
-        if (!permission.IsSuccess)
-        {
-            return permission;
-        }
-
-        var usage = await catalogStore.GetVideoUsageAsync(videoId, cancellationToken);
-        if (usage.IsInUse)
-        {
-            var where = new List<string>();
-            if (usage.Themes > 0) where.Add(usage.Themes == 1 ? "1 tema" : $"{usage.Themes} temas");
-            if (usage.Programs > 0) where.Add(usage.Programs == 1 ? "1 treinamento pronto" : $"{usage.Programs} treinamentos prontos");
-            if (usage.DeliveredLessons > 0) where.Add("treinamentos já entregues a empresas");
-            return VideoErrors.InUse(string.Join(", ", where));
-        }
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await catalogStore.DeleteVideoAsync(videoId, cancellationToken))
-        {
-            return VideoErrors.NotFound;
-        }
-
-        await access.WriteAsync("learning.platform_course.video_deleted", "platform_course_video", videoId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        await videoStorage.DeleteAsync(videoId, cancellationToken);
-        return Result<bool>.Success(true);
+            uploading.Select(video => new PlatformLibraryVideo(video, 0)).Concat(videos).ToArray());
     }
 }

@@ -1,0 +1,33 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SipatOnline.Learning.Application.CompanyVideos;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Infrastructure.CompanyVideos;
+
+namespace SipatOnline.Learning.Infrastructure.Videos;
+
+/// <summary>The library of videos: the operation's, and what each company sends itself.</summary>
+internal static class VideoLibraryServices
+{
+    public static IServiceCollection AddVideoLibrary(this IServiceCollection services)
+    {
+        services.AddOptions<VideoLinkOptions>().BindConfiguration(VideoLinkOptions.SectionName)
+            .Validate(options => options.IsValid, $"{VideoLinkOptions.SectionName}: every time must be positive, and no link may last more than 7 days.")
+            .ValidateOnStart();
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<VideoLinkOptions>>().Value);
+
+        services.AddScoped<IVideoLibraryReads, EfVideoLibraryReads>();
+        services.AddScoped<IVideoLibraryStore, EfVideoLibraryStore>();
+        services.AddScoped<IVideoPictureStore, EfVideoPictureStore>();
+        services.AddScoped<NewVideos>();
+        services.AddScoped<ChunkedUploads>();
+        services.AddScoped<ChangeableVideos>();
+
+        services.AddScoped<ICompanyVideoReads, EfCompanyVideoReads>();
+        services.AddScoped<ICompanyVideoAccounts, EfCompanyVideoAccounts>();
+        services.AddScoped<ICompanyVideoUploadStore, EfCompanyVideoUploadStore>();
+        services.AddScoped<CompanyVideoUploads>();
+        services.AddScoped<CompanyVideoSending>();
+        return services;
+    }
+}

@@ -29,7 +29,6 @@
     <Using Include="SipatOnline.BuildingBlocks.Endpoints" />
     <Using Include="SipatOnline.Learning.Application.Games" />
     <Using Include="SipatOnline.Learning.Domain.Catalog" />
-    <Using Include="SipatOnline.Learning.Application.Captions" />
   </ItemGroup>
 
   <ItemGroup>

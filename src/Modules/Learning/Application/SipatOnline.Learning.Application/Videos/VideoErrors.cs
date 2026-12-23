@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>The refusals of the library's videos: sending, registering, watching and deleting one.</summary>
 public static class VideoErrors
@@ -58,6 +58,19 @@ public static class VideoErrors
 
     public static DomainError ExternalLinkInvalid { get; } =
         new("learning.catalog.external_link_invalid", "Não reconhecemos este link. Cole o endereço do vídeo no YouTube ou no Vimeo.");
+
+    /// <summary>A new name for a video already in the library, from its card.</summary>
+    public static DomainError NameInvalid { get; } =
+        new("company_videos.title_invalid", "O nome do vídeo deve ter entre 1 e 200 caracteres.");
+
+    public static DomainError PictureSizeInvalid { get; } =
+        new("video.thumbnail_size_invalid", "Escolha uma imagem de até 2 MB.");
+
+    public static DomainError PictureContentInvalid { get; } =
+        new("video.thumbnail_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");
+
+    public static DomainError PictureNotFound { get; } =
+        new("video.thumbnail_not_found", "Este vídeo não tem imagem.", ErrorKind.NotFound);
 
     /// <summary>A version, subtitles or a dub the video does not have: whoever plays it goes on without that file.</summary>
     public static DomainError FileNotMade { get; } =

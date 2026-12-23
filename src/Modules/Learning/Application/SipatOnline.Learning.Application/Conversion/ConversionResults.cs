@@ -1,5 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Application.Conversion;
 

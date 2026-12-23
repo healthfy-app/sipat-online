@@ -32,6 +32,10 @@ public sealed class CatalogAccess(
 
     public DateTimeOffset Now => timeProvider.GetUtcNow();
 
+    /// <summary>The audit line of a change by the current actor, now, under the company the request runs in.</summary>
+    public AuditRecord Line(string action, string entityType, Guid entityId) =>
+        new(currentActor.UserId!, tenantContext.CurrentTenantId, action, entityType, entityId.ToString("D"), timeProvider.GetUtcNow());
+
     /// <summary>The audit line of a change, by the current actor, now.</summary>
     public Task WriteAsync(string action, string entityType, Guid entityId, CancellationToken cancellationToken) =>
         WriteAsync(currentActor.UserId!, action, entityType, entityId, timeProvider.GetUtcNow(), cancellationToken);

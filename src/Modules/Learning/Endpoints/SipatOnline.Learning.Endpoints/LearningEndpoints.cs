@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Learning.Endpoints.Activities;
 using SipatOnline.Learning.Endpoints.Audiences;
+using SipatOnline.Learning.Endpoints.Captions;
 using SipatOnline.Learning.Endpoints.Certificates;
+using SipatOnline.Learning.Endpoints.CompanyVideos;
 using SipatOnline.Learning.Endpoints.Covers;
 using SipatOnline.Learning.Endpoints.Distribution;
 using SipatOnline.Learning.Endpoints.Draws;
@@ -11,6 +13,7 @@ using SipatOnline.Learning.Endpoints.Programs;
 using SipatOnline.Learning.Endpoints.Quality;
 using SipatOnline.Learning.Endpoints.Reports;
 using SipatOnline.Learning.Endpoints.Tracks;
+using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Learning.Endpoints;
 
@@ -18,6 +21,14 @@ namespace SipatOnline.Learning.Endpoints;
 public static class LearningEndpoints
 {
     public static IEndpointRouteBuilder MapLearningEndpoints(this IEndpointRouteBuilder endpoints) => endpoints
+        .MapVideoLibraryEndpoints()
+        .MapVideoUploadEndpoints()
+        .MapVideoDetailsEndpoints()
+        .MapVideoCaptionEndpoints()
+        .MapCaptionQueueEndpoints()
+        .MapCompanyVideoEndpoints()
+        .MapCompanyUploadEndpoints()
+        .MapUsableVideoEndpoints()
         .MapTrackEndpoints()
         .MapSipatPlanEndpoints()
         .MapTemplateDaysEndpoints()

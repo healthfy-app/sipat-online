@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>
 /// How a file of a video reaches who watches: the signed <paramref name="Link"/> to follow or, without one, this version

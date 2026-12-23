@@ -1,144 +1,66 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>
-/// A video the browser sends straight to the storage: a presigned PUT to start, and the check of what arrived before it
-/// joins the library.
+/// Registers what the browser sent straight to the bucket, after checking that it exists, fits the size limit and starts
+/// like the declared format. An object that fails the checks is deleted.
 /// </summary>
-public sealed class DirectVideoUpload(
-    CatalogAccess access,
-    NewVideos newVideos,
-    IDirectVideoUploadStore directUploads,
-    IPlatformCourseVideoStorage videoStorage)
+public sealed class CompleteVideoUpload(
+    NewVideos newVideos, IVideoLibraryReads library, IDirectVideoUploadStore bucket, IPlatformCourseVideoStorage storage)
+    : IUseCase<CompleteVideoUploadCommand, PlatformCourseVideo>
 {
-    /// <summary>
-    /// Says how the operator sends a video. With direct upload on, issues a new video id and a presigned PUT for it;
-    /// nothing is stored until <see cref="CompleteAsync"/> verifies what the browser sent.
-    /// </summary>
-    public async Task<Result<DirectUploadStart>> StartAsync(
-        string? contentType,
-        long sizeBytes,
-        CancellationToken cancellationToken)
+    public async Task<Result<PlatformCourseVideo>> HandleAsync(CompleteVideoUploadCommand command, CancellationToken cancellationToken)
     {
-        var permission = access.Allowed(CatalogPermission.SendVideos, access.CurrentCompanyId);
-        if (!permission.IsSuccess)
-        {
-            return Result<DirectUploadStart>.Failure(permission.Error);
-        }
+        var accepted = await newVideos.AcceptAsync(command.Details, cancellationToken);
+        if (!accepted.IsSuccess) return accepted.Error;
+        if (!bucket.IsEnabled || command.VideoId == Guid.Empty) return VideoErrors.UploadNotFound;
 
-        if (!VideoUploadRules.IsVideoContentType(contentType))
-        {
-            return VideoErrors.TypeInvalid;
-        }
-
-        if (sizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
-        {
-            return VideoErrors.SizeInvalid;
-        }
-
-        if (!directUploads.IsEnabled)
-        {
-            return Result<DirectUploadStart>.Success(new DirectUploadStart(DirectUploadStart.Multipart, null));
-        }
-
-        var ticket = await directUploads.CreateAsync(Guid.NewGuid(), contentType!, CatalogLinkLifetimes.DirectUpload, cancellationToken);
-        return Result<DirectUploadStart>.Success(new DirectUploadStart(DirectUploadStart.Direct, ticket));
-    }
-
-    /// <summary>
-    /// Registers what the browser uploaded for <paramref name="videoId"/> after checking that it exists, fits the size
-    /// limit and starts like the declared format. An object that fails the checks is deleted.
-    /// </summary>
-    public async Task<Result<PlatformCourseVideo>> CompleteAsync(
-        Guid videoId,
-        Guid? courseId,
-        string? title,
-        long durationMilliseconds,
-        CancellationToken cancellationToken, Guid? ownerTenantId = null)
-    {
-        var permission = courseId is null ? access.Allowed(CatalogPermission.SendVideos, ownerTenantId) : access.Operation();
-        if (!permission.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(permission.Error);
-        }
-
-        var details = await newVideos.ValidateAsync(courseId, title, durationMilliseconds, cancellationToken);
-        if (!details.IsSuccess)
-        {
-            return Result<PlatformCourseVideo>.Failure(details.Error);
-        }
-
-        if (!directUploads.IsEnabled || videoId == Guid.Empty)
-        {
-            return VideoErrors.UploadNotFound;
-        }
-
-        // Checked before the bucket: without conversion the first complete already moved the upload away.
+        // checked before the bucket: without conversion the first complete already moved the upload away.
         // the "Uploading" entry opened with the upload is replaced below; anything else means it was completed
-        var opened = await newVideos.FindAsync(videoId, cancellationToken);
-        if (opened is not null && opened.Status != PlatformVideoStatus.Uploading)
+        var opened = await library.FindAsync(command.VideoId, cancellationToken);
+        if (opened is not null && opened.Status != PlatformVideoStatus.Uploading) return VideoErrors.UploadAlreadyCompleted;
+        if (await bucket.InspectAsync(command.VideoId, cancellationToken) is not { } uploaded) return VideoErrors.UploadNotFound;
+        if (VideoFileCheck.Refuse(uploaded) is { } refused)
         {
-            return VideoErrors.UploadAlreadyCompleted;
+            await bucket.DeleteAsync(command.VideoId, CancellationToken.None);
+            return refused;
         }
 
-        var uploaded = await directUploads.InspectAsync(videoId, cancellationToken);
-        if (uploaded is null)
-        {
-            return VideoErrors.UploadNotFound;
-        }
-
-        if (uploaded.SizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
-        {
-            await directUploads.DeleteAsync(videoId, CancellationToken.None);
-            return VideoErrors.SizeInvalid;
-        }
-
-        if (!VideoUploadRules.IsVideoContentType(uploaded.ContentType)
-            || !VideoUploadRules.HasSignature(uploaded.Header, uploaded.ContentType))
-        {
-            await directUploads.DeleteAsync(videoId, CancellationToken.None);
-            return VideoErrors.ContentInvalid;
-        }
-
-        var (normalizedTitle, actorId) = details.Value;
-        // With conversion on, the upload already sits where the conversion reads the original from.
-        var converts = newVideos.Converts;
-        var video = new PlatformCourseVideo(
-            videoId,
-            normalizedTitle,
-            uploaded.ContentType,
-            uploaded.SizeBytes,
-            durationMilliseconds,
-            access.Now,
-            [],
-            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready, OwnerTenantId: ownerTenantId);
-
-        var metadataPersisted = false;
         try
         {
-            if (!converts)
-            {
-                await directUploads.PromoteAsync(videoId, uploaded.ContentType, cancellationToken);
-            }
-
-            await newVideos.RegisterAsync(video, courseId, actorId, replacesUploading: opened is not null, cancellationToken);
-            metadataPersisted = true;
+            // with conversion on, the upload already sits where the conversion reads the original from
+            if (!newVideos.Converts) await bucket.PromoteAsync(command.VideoId, uploaded.ContentType, cancellationToken);
+            return Result<PlatformCourseVideo>.Success(await newVideos.RegisterAsync(
+                command.VideoId, accepted.Value, new StoredPlatformVideo(uploaded.ContentType, uploaded.SizeBytes), opened is not null, cancellationToken));
         }
-        finally
+        catch
         {
-            // A concurrent complete of the same id may have registered it meanwhile: its files must stay.
-            if (!metadataPersisted && !await newVideos.IsRegisteredAsync(videoId))
-            {
-                await directUploads.DeleteAsync(videoId, CancellationToken.None);
-                if (!converts)
-                {
-                    await videoStorage.DeleteAsync(videoId, CancellationToken.None);
-                }
-            }
+            await DiscardAsync(command.VideoId);
+            throw;
         }
+    }
 
-        return Result<PlatformCourseVideo>.Success(video);
+    /// <summary>The files of a video that did not reach the library. A concurrent complete of the same id may have registered it meanwhile: its files stay.</summary>
+    private async Task DiscardAsync(Guid videoId)
+    {
+        if (await IsRegisteredAsync(videoId)) return;
+        await bucket.DeleteAsync(videoId, CancellationToken.None);
+        if (!newVideos.Converts) await storage.DeleteAsync(videoId, CancellationToken.None);
+    }
+
+    private async Task<bool> IsRegisteredAsync(Guid videoId)
+    {
+        try
+        {
+            return await library.FindAsync(videoId, CancellationToken.None) is not null;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // cleanup after a failure: when the lookup fails too, the upload is treated as orphaned
+            return false;
+        }
     }
 }

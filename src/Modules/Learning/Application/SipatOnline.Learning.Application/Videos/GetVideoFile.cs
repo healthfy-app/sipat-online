@@ -1,54 +1,40 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Videos;
 
-/// <summary>The operator's preview of a library video, and the company's in its training editor.</summary>
-public sealed class VideoPreview(
-    CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
-    IPlatformCourseVideoStorage videoStorage)
+/// <summary>
+/// The preview of a library video, for the operation and for a company in its training editor: a signed link when the
+/// storage gives one; without it the API hands the file over itself. A version the video does not have comes as its 720p,
+/// which every video has.
+/// </summary>
+public sealed class GetVideoFile(CatalogAccess access, IVideoLibraryReads library, IPlatformCourseVideoStorage storage, VideoLinkOptions options)
+    : IUseCase<GetVideoFileQuery, VideoDelivery>
 {
-    /// <summary>A signed link when the storage gives one; without it the API hands the file over itself.</summary>
-    /// <param name="rendition">The version asked for; one the video does not have comes as its 720p, which every video has.</param>
-    /// <param name="throughServer">The player could not reach the storage and asks for the file through the API: no link is given.</param>
-    public async Task<Result<VideoDelivery>> GetFileAsync(
-        Guid videoId,
-        CancellationToken cancellationToken,
-        VideoRendition rendition = VideoRendition.Hd720,
-        bool throughServer = false)
+    public async Task<Result<VideoDelivery>> HandleAsync(GetVideoFileQuery query, CancellationToken cancellationToken)
     {
-        var permission = access.Allowed(CatalogPermission.WatchVideo, videoId);
-        if (!permission.IsSuccess)
-        {
-            return Result<VideoDelivery>.Failure(permission.Error);
-        }
-
-        var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
-        if (video is null || video.Provider != VideoProvider.Sipat)
-        {
-            return VideoErrors.NotFound;
-        }
-
-        switch (video.Status)
-        {
-            case PlatformVideoStatus.Processing:
-                return VideoErrors.Processing;
-            case PlatformVideoStatus.Failed:
-                return VideoErrors.Failed;
-            case PlatformVideoStatus.Uploading:
-                return VideoErrors.Uploading;
-        }
+        if (VideoRenditions.FromQuality(query.Quality) is not { } asked) return VideoErrors.FileNotMade;
+        var permission = access.Allowed(CatalogPermission.WatchVideo, query.VideoId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (await library.FindAsync(query.VideoId, cancellationToken) is not { Provider: VideoProvider.Sipat } video) return VideoErrors.NotFound;
+        if (RefuseUnready(video.Status) is { } refused) return refused;
 
         // a version is only there once made (R2 signs a link even for a missing object)
-        if ((rendition == VideoRendition.Fhd1080 && !video.HasFhd1080) || (rendition == VideoRendition.Sd480 && !video.HasSd480))
-        {
-            rendition = VideoRendition.Hd720;
-        }
-
-        var link = throughServer
+        var missing = (asked == VideoRendition.Fhd1080 && !video.HasFhd1080) || (asked == VideoRendition.Sd480 && !video.HasSd480);
+        var rendition = missing ? VideoRendition.Hd720 : asked;
+        var link = query.ThroughServer
             ? null
-            : await videoStorage.GetPlaybackUrlAsync(videoId, rendition, CatalogLinkLifetimes.Preview, cancellationToken);
-        return Result<VideoDelivery>.Success(new VideoDelivery(videoId, rendition, video.ContentType, link, throughServer));
+            : await storage.GetPlaybackUrlAsync(video.Id, rendition, options.Preview, cancellationToken);
+        return Result<VideoDelivery>.Success(new VideoDelivery(video.Id, rendition, video.ContentType, link, query.ThroughServer));
     }
+
+    private static DomainError? RefuseUnready(PlatformVideoStatus status) => status switch
+    {
+        PlatformVideoStatus.Processing => VideoErrors.Processing,
+        PlatformVideoStatus.Failed => VideoErrors.Failed,
+        PlatformVideoStatus.Uploading => VideoErrors.Uploading,
+        _ => null,
+    };
 }

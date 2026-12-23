@@ -1,14 +1,19 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>A storage that only signs links, and says how long each was asked to last; without links it is one that serves through the API.</summary>
-internal sealed class FakeVideoStorage(bool givesLinks = true) : IPlatformCourseVideoStorage
+/// <summary>
+/// A storage that keeps every link it signs and how long each was asked to last; without links it is one that serves
+/// through the API. The files saved and deleted go to the journal.
+/// </summary>
+internal sealed class FakeVideoStorage(bool givesLinks = true, List<string>? journal = null) : IPlatformCourseVideoStorage
 {
     public List<(Guid VideoId, VideoRendition Rendition, TimeSpan ValidFor)> Links { get; } = [];
+
+    /// <summary>What a file sent here is refused with, when it is.</summary>
+    public DomainError? Refuses { get; init; }
 
     public Uri? PlaybackOrigin => null;
 
@@ -19,7 +24,18 @@ internal sealed class FakeVideoStorage(bool givesLinks = true) : IPlatformCourse
     }
 
     public Task<Result<StoredPlatformVideo>> SaveAsync(
-        Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken) => throw new NotSupportedException();
+        Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)
+    {
+        if (Refuses is { } error) return Task.FromResult(Result<StoredPlatformVideo>.Failure(error));
+        journal?.Add("storage:save");
+        return Task.FromResult(Result<StoredPlatformVideo>.Success(new StoredPlatformVideo(contentType, declaredSize)));
+    }
+
+    public Task DeleteAsync(Guid videoId, CancellationToken cancellationToken)
+    {
+        journal?.Add("storage:delete");
+        return Task.CompletedTask;
+    }
 
     public Task SaveRenditionAsync(Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
@@ -28,6 +44,4 @@ internal sealed class FakeVideoStorage(bool givesLinks = true) : IPlatformCourse
 
     public Task<VideoByteRange?> OpenRangeAsync(
         Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task DeleteAsync(Guid videoId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

@@ -7,14 +7,14 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games in the middle of a video, in one training: the same video elsewhere keeps its own.</summary>
-public sealed class PlaceVideoCheckpoints(GameLibraryAccess access, IGameModuleStore store, IPlatformCourseCatalogStore catalog, IApplicationUnitOfWork unitOfWork)
+public sealed class PlaceVideoCheckpoints(GameLibraryAccess access, IGameModuleStore store, ICourseReads courses, IApplicationUnitOfWork unitOfWork)
     : IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(PlaceVideoCheckpointsCommand command, CancellationToken cancellationToken)
     {
         var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
         if (!allowed.IsSuccess) return Result<PlatformCourseVideo>.Failure(allowed.Error);
-        var course = await catalog.FindCourseAsync(command.CourseId, cancellationToken);
+        var course = await courses.FindAsync(command.CourseId, cancellationToken);
         var video = course?.Videos.FirstOrDefault(item => item.Id == command.VideoId);
         if (video is null) return Result<PlatformCourseVideo>.Failure(GameErrors.VideoNotInTraining);
         if (video.Provider != VideoProvider.Sipat) return Result<PlatformCourseVideo>.Failure(GameErrors.ExternalNoCheckpoints);

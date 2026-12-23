@@ -1,4 +1,3 @@
-using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -9,7 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Infrastructure.Conversion;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

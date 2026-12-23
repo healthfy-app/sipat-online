@@ -1,6 +1,6 @@
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.CompanyVideos;
 
-/// <summary>Which company opened each upload it sends straight to the bucket, and the room the company has.</summary>
+/// <summary>Which company opened each upload it sends straight to the bucket.</summary>
 public interface ICompanyVideoUploadStore
 {
     Task RecordAsync(Guid videoId, Guid companyId, DateTimeOffset startedAt, CancellationToken ct);
@@ -9,7 +9,4 @@ public interface ICompanyVideoUploadStore
     Task<bool> IsOfAsync(Guid videoId, Guid companyId, CancellationToken ct);
 
     Task ForgetAsync(Guid videoId, CancellationToken ct);
-
-    /// <summary>The company's own videos, without <paramref name="except"/>, and its room.</summary>
-    Task<CompanyVideoRoom> RoomAsync(Guid companyId, Guid except, CancellationToken ct);
 }

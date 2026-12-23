@@ -14,7 +14,7 @@ public sealed partial class ReadyCatalog(
     ProgramAccess access,
     IProgramPlan plan,
     BlockedVideos blockedVideos,
-    IPlatformCourseCatalogStore catalog,
+    ICourseReads catalog,
     IProgramDays programDays)
 {
     public async Task<Result<IReadOnlyList<ReadyTraining>>> ListAsync(CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public sealed partial class ReadyCatalog(
         var offered = await ListAsync(cancellationToken);
         if (!offered.IsSuccess) return Result<ReadyTraining>.Failure(offered.Error);
         if (offered.Value.FirstOrDefault(item => item.CourseId == courseId) is not { } ready
-            || await catalog.FindCourseAsync(courseId, cancellationToken) is not { } course)
+            || await catalog.FindAsync(courseId, cancellationToken) is not { } course)
             return Result<ReadyTraining>.Failure(ProgramErrors.ReadyGone);
 
         var date = startsOn;

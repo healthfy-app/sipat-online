@@ -1,12 +1,12 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Lessons;
 
 /// <summary>The video file of the lesson, in the version the player asks for.</summary>
-public sealed class GetLessonVideo(LessonAccess access, IPlatformCourseVideoStorage storage) : IUseCase<LessonVideoQuery, VideoDelivery>
+public sealed class GetLessonVideo(LessonAccess access, IPlatformCourseVideoStorage storage, VideoLinkOptions options) : IUseCase<LessonVideoQuery, VideoDelivery>
 {
     public async Task<Result<VideoDelivery>> HandleAsync(LessonVideoQuery query, CancellationToken cancellationToken)
     {
@@ -21,7 +21,7 @@ public sealed class GetLessonVideo(LessonAccess access, IPlatformCourseVideoStor
         // the player did not reach the storage (a blocked or filtered network): the same file, after the same checks, comes through the API
         var link = query.ThroughServer
             ? null
-            : await storage.GetPlaybackUrlAsync(media.VideoId, rendition, CatalogLinkLifetimes.Lesson, cancellationToken);
+            : await storage.GetPlaybackUrlAsync(media.VideoId, rendition, options.Lesson, cancellationToken);
         return Result<VideoDelivery>.Success(new VideoDelivery(media.VideoId, rendition, media.ContentType, link, query.ThroughServer));
     }
 }

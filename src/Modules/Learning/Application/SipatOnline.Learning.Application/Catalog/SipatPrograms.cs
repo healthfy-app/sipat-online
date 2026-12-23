@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 
@@ -21,7 +22,7 @@ public interface ISipatProgramStore
 public sealed class SipatProgramService(
     CatalogAccess access,
     ISipatProgramStore programStore,
-    IPlatformCourseCatalogStore catalogStore,
+    IVideoLibraryReads library,
     IGameModuleStore gameStore,
     IApplicationUnitOfWork unitOfWork)
 {
@@ -86,7 +87,7 @@ public sealed class SipatProgramService(
         if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > ProgramLimits.MaximumTitleLength)
             return SipatProgramErrors.TitleInvalid;
 
-        var cleaned = await ProgramDayRules.CleanAsync(days, catalogStore, gameStore, cancellationToken);
+        var cleaned = await ProgramDayRules.CleanAsync(days, library, gameStore, cancellationToken);
         if (!cleaned.IsSuccess) return Result<(string, IReadOnlyList<ProgramDay>)>.Failure(cleaned.Error);
 
         return Result<(string, IReadOnlyList<ProgramDay>)>.Success((normalizedTitle, cleaned.Value));
@@ -100,14 +101,14 @@ public sealed class SipatProgramService(
 public static class ProgramDayRules
 {
     public static async Task<Result<IReadOnlyList<ProgramDay>>> CleanAsync(
-        IReadOnlyList<ProgramDay>? days, IPlatformCourseCatalogStore catalogStore, IGameModuleStore gameStore, CancellationToken cancellationToken,
+        IReadOnlyList<ProgramDay>? days, IVideoLibraryReads library, IGameModuleStore gameStore, CancellationToken cancellationToken,
         bool allowEmptyDays = false)
     {
         if (days is null || days.Count is 0 or > ProgramLimits.MaximumDays)
             return SipatProgramErrors.DaysInvalid;
 
         // the videos and games of every day are read at once; a day that has too many is refused below before they are needed
-        var videosOf = (await catalogStore.FindVideosAsync(days.Select(day => day.VideoIds ?? [])
+        var videosOf = (await library.FindManyAsync(days.Select(day => day.VideoIds ?? [])
             .Where(ids => ids.Count <= ProgramLimits.MaximumVideosPerDay).SelectMany(ids => ids).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
         var allGames = days.Select(day => day.GameIds ?? []).Where(ids => ids.Count <= ProgramLimits.MaximumGamesPerDay).SelectMany(ids => ids).ToHashSet();
         var gamesExist = await gameStore.AllExistAsync(allGames, cancellationToken);
