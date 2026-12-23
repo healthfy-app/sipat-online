@@ -6,21 +6,19 @@ namespace SipatOnline.Learning.Application.Conversion;
 /// </summary>
 public sealed class ConversionRun(IConversionBench bench, ConversionResults results)
 {
-    public const string OriginalGone = "O arquivo enviado não foi encontrado para a conversão. Envie o vídeo de novo.";
 
     public async Task<ConversionOutcome> ConvertAsync(ClaimedConversionJob job, ConversionLease lease, CancellationToken cancellationToken)
     {
         // open from the start: what an earlier try left of this job is taken out however this one ends
         using var work = bench.Open(job);
         if (await results.IsReadyAsync(job.VideoId, cancellationToken) is not { } isReady)
-            return ConversionOutcome.Failure(ConversionResults.DeletedBefore);
-        if (!await work.BringOriginalAsync(cancellationToken)) return ConversionOutcome.Failure(OriginalGone);
+            return ConversionOutcome.Failure(ConversionErrors.DeletedBefore);
+        if (!await work.BringOriginalAsync(cancellationToken)) return ConversionOutcome.Failure(ConversionErrors.OriginalGone);
 
         var plan = isReady ? RenditionPlan.ForReadyVideo() : RenditionPlan.ForUpload(await work.OriginalLinesAsync(cancellationToken));
         foreach (var rendition in plan.Renditions)
         {
-            if (await work.MakeAsync(rendition, cancellationToken) is { } error)
-                return ConversionOutcome.Failure($"Não foi possível converter o vídeo: {error}");
+            if (await work.MakeAsync(rendition, cancellationToken) is { } error) return ConversionOutcome.Failure(error);
         }
 
         var made = plan.AddsSd480Only ? null : await work.InspectAsync(cancellationToken);
@@ -35,7 +33,7 @@ public sealed class ConversionRun(IConversionBench bench, ConversionResults resu
         return await results.RecordAsync(job, plan, converted, made?.Picture, cancellationToken) switch
         {
             ConversionEnd.Lost => ConversionOutcome.Lost,
-            ConversionEnd.Deleted => ConversionOutcome.Failure(ConversionResults.DeletedDuring),
+            ConversionEnd.Deleted => ConversionOutcome.Failure(ConversionErrors.DeletedDuring),
             _ => ConversionOutcome.Converted(plan)
         };
     }
