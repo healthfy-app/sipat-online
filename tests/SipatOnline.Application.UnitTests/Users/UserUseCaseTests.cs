@@ -360,12 +360,11 @@ public sealed class UserUseCaseTests
         var access = new UserAccess(tenantContext, actor, reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach));
         auditTrail ??= new FakeAuditTrail();
         arrival ??= new FakeArrival();
-        var journal = new UserJournal(new FakeUnitOfWork(), auditTrail, tenantContext, actor, clock);
         var people = new CompanyPeopleAccess(access, store);
         var (audited, lines) = (new AuditedChange(new FakeUnitOfWork(), auditTrail), new AuditLines(actor, tenantContext, clock));
         return new UserUseCases(
             new ListParticipants(access, store),
-            new ProvisionUser(access, store, journal, arrival, clock),
+            new ProvisionUser(access, new AccountProvisioning(store, arrival, audited, lines, clock)),
             new RenameUser(people, store, audited, lines),
             new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination(), arrival), audited, lines));
     }

@@ -1,10 +1,11 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Platform;
 
@@ -13,7 +14,8 @@ public sealed class ProvisionPlatformUserTests
 {
     private static readonly Guid Company = Guid.NewGuid();
     private static readonly string Operator = Guid.NewGuid().ToString("D");
-    private readonly Accounts accounts = new();
+    private readonly FakeNewAccounts accounts = new();
+    private readonly FakeArrival arrival = new();
 
     [Fact]
     public async Task Makes_a_collaborator_and_tells_which_company_they_are_of()
@@ -29,6 +31,8 @@ public sealed class ProvisionPlatformUserTests
         Assert.Equal("a senha", accounts.Password);
         var record = Assert.Single(world.Audit);
         Assert.Equal(("identity.platform_user.provisioned", Operator, new TenantId(Company)), (record.Action, record.ActorId, record.TenantId));
+        // the trainings already live reach whoever the operation makes, as they reach whoever the company does
+        Assert.Equal([made.Value.Id], Assert.Single(arrival.Told).Select(user => user.Value));
         Assert.True(world.Committed);
     }
 
@@ -71,6 +75,7 @@ public sealed class ProvisionPlatformUserTests
 
         Assert.Equal(IdentityErrors.DuplicateLogin, made.Error);
         Assert.Empty(world.Audit);
+        Assert.Empty(arrival.Told);
         Assert.False(world.Committed);
     }
 
@@ -86,29 +91,8 @@ public sealed class ProvisionPlatformUserTests
     private Task<Result<PlatformUserSummary>> MakeAsync(PlatformDirectoryWorld world, string role)
     {
         var clock = new FixedClock(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
-        var journal = new UserJournal(world, world, world, world, clock);
-        return new ProvisionPlatformUser(new PlatformOperatorCheck(world, world), world, accounts, journal, clock)
+        var provisioning = new AccountProvisioning(accounts, arrival, new AuditedChange(world, world), new AuditLines(world, world, clock), clock);
+        return new ProvisionPlatformUser(new PlatformOperatorCheck(world, world), world, provisioning)
             .HandleAsync(new ProvisionPlatformUserCommand(Company, new ProvisionUserRequest("MAT-1", "Ana Silva", "a senha", role)), default);
-    }
-
-    /// <summary>Makes the account asked for, or refuses it.</summary>
-    private sealed class Accounts : IUserAccountStore
-    {
-        public string? Password { get; private set; }
-
-        public DomainError? Refusal { get; set; }
-
-        public Task<Result<User>> CreateAsync(User user, string initialPassword, string role, CancellationToken cancellationToken)
-        {
-            Password = initialPassword;
-            return Task.FromResult(Refusal is { } refusal ? Result<User>.Failure(refusal) : Result<User>.Success(user));
-        }
-
-        public Task<User?> FindAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<Page<ListedAccount>> ListParticipantsAsync(TenantId tenantId, PageRequest page, PeopleScope scope, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

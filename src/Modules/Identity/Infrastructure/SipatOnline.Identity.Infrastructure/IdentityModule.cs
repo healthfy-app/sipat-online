@@ -49,6 +49,7 @@ public static class IdentityModule
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
         services.AddScoped<AccountAccess>();
+        services.AddScoped<AccountProvisioning>();
         services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
         // the accounts and the password another module asks for

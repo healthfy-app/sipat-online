@@ -10,7 +10,6 @@ namespace SipatOnline.Identity.Application;
 public static class IdentityErrors
 {
     public static DomainError CompanyRequired { get; } = new("tenant.context.required", "Não foi possível identificar a empresa.");
-    public static DomainError ActorRequired { get; } = new("identity.actor.required", "Não foi possível identificar o administrador.");
     public static DomainError CannotListParticipants { get; } = Forbidden("Você não tem permissão para consultar participantes.");
     public static DomainError CannotProvision { get; } = Forbidden("Você não tem permissão para cadastrar usuários.");
     public static DomainError CannotChangeUsers { get; } = Forbidden("Você não tem permissão para alterar usuários.");
