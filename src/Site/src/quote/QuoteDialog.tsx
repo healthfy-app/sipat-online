@@ -36,6 +36,8 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   const [data, setData] = useState<Client>(client);
   const companyTyped = useRef(false);
   const written = useRef(new Set<keyof Client>());
+  // what the one who opens the dialog knew the time before
+  const known = useRef(noClient);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState<'pdf' | 'mail' | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -51,10 +53,11 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      const shown = reopened(data, client);
+      const shown = reopened(data, client, known.current);
+      known.current = client;
       setData(shown);
       // a name given or written by hand stays; one the Receita filled gives way to another CNPJ
-      companyTyped.current = client.company.trim() !== '' || (written.current.has('company') && shown.company.trim() !== '');
+      companyTyped.current = shown.company.trim() !== '' && (shown.company === client.company || written.current.has('company'));
       setErrors({});
       setResult(null);
       dialog.showModal();
