@@ -30,15 +30,17 @@ public sealed class CatalogAccess(
     /// <summary>The actor as written in the request (null when nobody is signed in).</summary>
     public string? UserId => currentActor.UserId;
 
+    /// <summary>The actor as whoever made something is kept (null when nobody is signed in).</summary>
+    public Guid? AuthorId => Guid.TryParse(currentActor.UserId, out var author) ? author : null;
+
     public DateTimeOffset Now => timeProvider.GetUtcNow();
 
     /// <summary>The audit line of a change by the current actor, now, under the company the request runs in.</summary>
-    public AuditRecord Line(string action, string entityType, Guid entityId) =>
-        new(currentActor.UserId!, tenantContext.CurrentTenantId, action, entityType, entityId.ToString("D"), timeProvider.GetUtcNow());
+    public AuditRecord Line(string action, string entityType, Guid entityId) => Line(action, entityType, entityId.ToString("D"));
 
-    /// <summary>The audit line of a change, by the current actor, now.</summary>
-    public Task WriteAsync(string action, string entityType, Guid entityId, CancellationToken cancellationToken) =>
-        WriteAsync(currentActor.UserId!, action, entityType, entityId, timeProvider.GetUtcNow(), cancellationToken);
+    /// <summary>The same, for what has no id of its own: a plan, or many games at once.</summary>
+    public AuditRecord Line(string action, string entityType, string entity) =>
+        new(currentActor.UserId!, tenantContext.CurrentTenantId, action, entityType, entity, timeProvider.GetUtcNow());
 
     /// <summary>
     /// The audit line of a change by <paramref name="actorId"/> at <paramref name="at"/>, under the company the request runs in

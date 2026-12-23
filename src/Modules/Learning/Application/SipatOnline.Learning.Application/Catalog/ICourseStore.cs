@@ -13,6 +13,9 @@ public interface ICourseStore
     /// <summary>Puts it in a category, or in none. False when there is no such training.</summary>
     Task<bool> SetCategoryAsync(Guid courseId, Guid? categoryId, CancellationToken cancellationToken);
 
+    /// <summary>Offers it whole as a ready SIPAT, or stops offering it. False when there is no such training.</summary>
+    Task<bool> SetReadySipatAsync(Guid courseId, bool ready, CancellationToken cancellationToken);
+
     /// <summary>
     /// Adds <paramref name="copy"/> with everything the source holds: its lessons, videos, games (between the videos and
     /// in the middle of them) and picture.

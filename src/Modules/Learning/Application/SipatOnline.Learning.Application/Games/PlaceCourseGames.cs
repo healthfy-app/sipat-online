@@ -7,27 +7,25 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games between the videos of a training.</summary>
-public sealed class PlaceCourseGames(GameLibraryAccess access, IGameModuleStore store, ICourseReads courses, IApplicationUnitOfWork unitOfWork)
+public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses, IGameReads games, IGamePlacements places, CourseChanges changes)
     : IUseCase<PlaceCourseGamesCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(PlaceCourseGamesCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
-        if (!allowed.IsSuccess) return Result<PlatformCourse>.Failure(allowed.Error);
-        var course = await courses.FindAsync(command.CourseId, cancellationToken);
-        if (course is null) return Result<PlatformCourse>.Failure(CatalogErrors.CourseNotFound);
-        var placements = command.Placements;
-        if (placements is null || placements.Count > GameLimits.MaximumItems ||
+        var permission = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
+        if (command.Placements is not { Count: <= GameLimits.MaximumItems } placements ||
             placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count))
-            return Result<PlatformCourse>.Failure(GameErrors.PlacementInvalid);
-        if (!await store.AllExistAsync(placements.Select(item => item.ModuleId).Distinct().ToArray(), cancellationToken))
-            return Result<PlatformCourse>.Failure(GameErrors.ModuleNotFound);
+            return GameErrors.PlacementInvalid;
+        if (!await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.SetCoursePlacementsAsync(command.CourseId, placements, cancellationToken);
-        await access.WriteAsync("learning.platform_course.modules_changed", "platform_course", command.CourseId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        var refreshed = await courses.FindAsync(command.CourseId, cancellationToken);
-        return refreshed is null ? Result<PlatformCourse>.Failure(CatalogErrors.CourseNotFound) : Result<PlatformCourse>.Success(refreshed);
+        return await changes.RunAsync(command.CourseId, "learning.platform_course.modules_changed",
+            async token =>
+            {
+                await places.SetBetweenVideosAsync(command.CourseId, placements, token);
+                return true;
+            },
+            CatalogErrors.CourseNotFound, cancellationToken);
     }
 }

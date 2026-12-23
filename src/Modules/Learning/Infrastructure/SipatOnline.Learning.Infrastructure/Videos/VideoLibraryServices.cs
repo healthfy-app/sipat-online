@@ -24,6 +24,7 @@ internal static class VideoLibraryServices
         services.AddScoped<ChangeableVideos>();
 
         services.AddScoped<IVideoCompanyStore, EfVideoCompanyStore>();
+        services.AddScoped<IPrivateVideos, EfPrivateVideos>();
         services.AddScoped<ICompanyVideoReads, EfCompanyVideoReads>();
         services.AddScoped<ICompanyVideoAccounts, EfCompanyVideoAccounts>();
         services.AddScoped<ICompanyVideoUploadStore, EfCompanyVideoUploadStore>();

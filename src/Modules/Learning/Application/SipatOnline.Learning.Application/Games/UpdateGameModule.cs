@@ -5,17 +5,17 @@ using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Games;
 
-public sealed class UpdateGameModule(GameLibraryAccess access, IGameModuleStore store, IApplicationUnitOfWork unitOfWork)
+/// <summary>Changes a game wherever it is used: the operation's, or a company's own when its route let it in.</summary>
+public sealed class UpdateGameModule(CatalogAccess access, IGameReads games, IGameStore store, AuditedChange changes)
     : IUseCase<UpdateGameModuleCommand, GameModule>
 {
     public async Task<Result<GameModule>> HandleAsync(UpdateGameModuleCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed(CatalogPermission.ChangeGame, command.ModuleId);
-        if (!allowed.IsSuccess) return Result<GameModule>.Failure(allowed.Error);
+        var permission = access.Allowed(CatalogPermission.ChangeGame, command.ModuleId);
+        if (!permission.IsSuccess) return permission.Error;
         var clean = GameRules.Clean(command.Game);
-        if (!clean.IsSuccess) return Result<GameModule>.Failure(clean.Error);
-        var existing = await store.FindAsync(command.ModuleId, cancellationToken);
-        if (existing is null) return Result<GameModule>.Failure(GameErrors.ModuleNotFound);
+        if (!clean.IsSuccess) return clean.Error;
+        if (await games.FindAsync(command.ModuleId, cancellationToken) is not { } existing) return GameErrors.ModuleNotFound;
 
         var module = existing with
         {
@@ -26,10 +26,9 @@ public sealed class UpdateGameModule(GameLibraryAccess access, IGameModuleStore 
             CountsForRanking = command.CountsForRanking ?? existing.CountsForRanking,
             Difficulty = command.Difficulty ?? existing.Difficulty
         };
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.UpdateAsync(module, cancellationToken);
-        await access.WriteAsync("learning.game_module.updated", "game_module", command.ModuleId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<GameModule>.Success(module);
+        return await changes.RunAsync(
+            async token => await store.UpdateAsync(module, token) ? Result<GameModule>.Success(module) : GameErrors.ModuleNotFound,
+            _ => access.Line("learning.game_module.updated", "game_module", module.Id),
+            cancellationToken);
     }
 }

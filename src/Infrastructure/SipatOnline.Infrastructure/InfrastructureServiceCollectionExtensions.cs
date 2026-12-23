@@ -12,7 +12,6 @@ using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Tenancy.Domain.Tenants;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure;
 
@@ -163,7 +162,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<GameRankingService>();
         services.AddLearningDistribution();
         services.AddTrainingAudiences();
-        services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
@@ -171,9 +169,6 @@ public static class InfrastructureServiceCollectionExtensions
         ValidatePlaybackProviderSetting(configuration);
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));
-        services.AddScoped<IGameModuleStore, EfGameModuleStore>();
-        services.AddScoped<ISipatProgramStore, EfSipatProgramStore>();
-        services.AddScoped<SipatProgramService>();
         services.AddScoped<DevelopmentLearningSampleInitializer>();
         services.AddScoped<DevelopmentDemoPresentationInitializer>();
         services.AddScoped<DevelopmentEngagementInitializer>();

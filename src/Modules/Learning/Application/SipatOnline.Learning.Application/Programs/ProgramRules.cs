@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Programs;
 
@@ -11,7 +10,7 @@ namespace SipatOnline.Learning.Application.Programs;
 /// (the assuntos that belong to it). Who builds the grid is decided at the door (PlanGate): the company from Prata on,
 /// and the operation for any. On Bronze every training is the operation's, built for the company or taken ready and whole.
 /// </summary>
-public sealed class ProgramRules(IProgramPlan plan, IVideoLibraryReads library, IGameModuleStore games, BlockedVideos blockedVideos)
+public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IVideoLibraryReads library, BlockedVideos blockedVideos)
 {
     /// <summary>The days as the plan has them: without games where it has none (they stay with the training, for when it does).</summary>
     public async Task<IReadOnlyList<ProgramDay>> InPlanAsync(IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken) =>
@@ -24,7 +23,7 @@ public sealed class ProgramRules(IProgramPlan plan, IVideoLibraryReads library, 
         if (days is not null && !await plan.HasGamesAsync(cancellationToken))
             days = days.Select(day => day with { GameIds = [], GamePlaces = [] }).ToArray();
 
-        var cleaned = AsInvalidDays(await ProgramDayRules.CleanAsync(days, library, games, cancellationToken, allowEmptyDays));
+        var cleaned = AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays));
         if (!cleaned.IsSuccess) return cleaned;
 
         var blocked = await blockedVideos.ListAsync(cancellationToken);
@@ -49,7 +48,7 @@ public sealed class ProgramRules(IProgramPlan plan, IVideoLibraryReads library, 
             : days.Select(day => before.TryGetValue(day.Id, out var same) ? day with { GameIds = same.GameIds, GamePlaces = same.GamePlaces } : day).ToArray();
 
     public async Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken) =>
-        AsInvalidDays(await ProgramDayRules.CleanAsync(days, library, games, cancellationToken, allowEmptyDays: true));
+        AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays: true));
 
     /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
     public static Result<bool> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)

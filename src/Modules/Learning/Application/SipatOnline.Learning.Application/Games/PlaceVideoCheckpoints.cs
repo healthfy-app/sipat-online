@@ -7,29 +7,29 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games in the middle of a video, in one training: the same video elsewhere keeps its own.</summary>
-public sealed class PlaceVideoCheckpoints(GameLibraryAccess access, IGameModuleStore store, ICourseReads courses, IApplicationUnitOfWork unitOfWork)
+public sealed class PlaceVideoCheckpoints(CatalogAccess access, ICourseReads courses, IGameReads games, IGamePlacements places, AuditedChange changes)
     : IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(PlaceVideoCheckpointsCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
-        if (!allowed.IsSuccess) return Result<PlatformCourseVideo>.Failure(allowed.Error);
+        var permission = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
+        if (!permission.IsSuccess) return permission.Error;
         var course = await courses.FindAsync(command.CourseId, cancellationToken);
-        var video = course?.Videos.FirstOrDefault(item => item.Id == command.VideoId);
-        if (video is null) return Result<PlatformCourseVideo>.Failure(GameErrors.VideoNotInTraining);
-        if (video.Provider != VideoProvider.Sipat) return Result<PlatformCourseVideo>.Failure(GameErrors.ExternalNoCheckpoints);
-        var checkpoints = command.Checkpoints;
-        if (checkpoints is null || checkpoints.Count > GameLimits.MaximumItems ||
+        if (course?.Videos.FirstOrDefault(item => item.Id == command.VideoId) is not { } video) return GameErrors.VideoNotInTraining;
+        if (video.Provider != VideoProvider.Sipat) return GameErrors.ExternalNoCheckpoints;
+        if (command.Checkpoints is not { Count: <= GameLimits.MaximumItems } checkpoints ||
             checkpoints.Any(item => item.TimeMilliseconds < 1 || item.TimeMilliseconds > video.DurationMilliseconds))
-            return Result<PlatformCourseVideo>.Failure(GameErrors.CheckpointInvalid);
-        if (!await store.AllExistAsync(checkpoints.Select(item => item.ModuleId).Distinct().ToArray(), cancellationToken))
-            return Result<PlatformCourseVideo>.Failure(GameErrors.ModuleNotFound);
+            return GameErrors.CheckpointInvalid;
+        if (!await games.AllExistAsync(checkpoints.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
 
         var ordered = checkpoints.OrderBy(item => item.TimeMilliseconds).ToArray();
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.SetVideoCheckpointsAsync(command.CourseId, command.VideoId, ordered, cancellationToken);
-        await access.WriteAsync("learning.platform_course.video_checkpoints_changed", "platform_course_video", command.VideoId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<PlatformCourseVideo>.Success(video with { Checkpoints = ordered });
+        return await changes.RunAsync(
+            async token =>
+            {
+                await places.SetInTheMiddleAsync(command.CourseId, command.VideoId, ordered, token);
+                return Result<PlatformCourseVideo>.Success(video with { Checkpoints = ordered });
+            },
+            _ => access.Line("learning.platform_course.video_checkpoints_changed", "platform_course_video", command.VideoId),
+            cancellationToken);
     }
 }

@@ -55,6 +55,14 @@ public static class CatalogErrors
     public static DomainError CoverNotFound { get; } =
         new("learning.platform_course.cover_not_found", "O curso não tem foto.", ErrorKind.NotFound);
 
+    /// <summary>A company's training is its content: it leaves only with the training, from the company's own list.</summary>
+    public static DomainError OfACompany { get; } =
+        new("learning.platform_course.company_training",
+            "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.", ErrorKind.Conflict);
+
+    public static DomainError OnlyAModelIsOffered { get; } =
+        new("learning.platform_course.company_training", "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.", ErrorKind.Conflict);
+
     public static DomainError VideoNotReady(string video) =>
         new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num curso.");
 }

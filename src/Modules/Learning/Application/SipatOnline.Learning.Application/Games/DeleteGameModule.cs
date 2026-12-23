@@ -5,18 +5,16 @@ using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Games;
 
-public sealed class DeleteGameModule(GameLibraryAccess access, IGameModuleStore store, IApplicationUnitOfWork unitOfWork)
-    : IUseCase<DeleteGameModuleCommand, bool>
+/// <summary>Deletes a game, which leaves the trainings it is in. What was already played stays.</summary>
+public sealed class DeleteGameModule(CatalogAccess access, IGameStore store, AuditedChange changes) : IUseCase<DeleteGameModuleCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(DeleteGameModuleCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(DeleteGameModuleCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed(CatalogPermission.ChangeGame, command.ModuleId);
-        if (!allowed.IsSuccess) return allowed;
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await store.DeleteAsync(command.ModuleId, cancellationToken)) return Result<bool>.Failure(GameErrors.ModuleNotFound);
-        await access.WriteAsync("learning.game_module.deleted", "game_module", command.ModuleId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        var permission = access.Allowed(CatalogPermission.ChangeGame, command.ModuleId);
+        if (!permission.IsSuccess) return permission.Error;
+        return await changes.RunAsync(
+            async token => await store.DeleteAsync(command.ModuleId, token) ? Done.Success : GameErrors.ModuleNotFound,
+            _ => access.Line("learning.game_module.deleted", "game_module", command.ModuleId),
+            cancellationToken);
     }
 }

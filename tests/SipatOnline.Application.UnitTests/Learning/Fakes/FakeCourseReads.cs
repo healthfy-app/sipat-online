@@ -9,4 +9,7 @@ internal sealed class FakeCourseReads(params PlatformCourse[] courses) : ICourse
 
     public Task<PlatformCourse?> FindAsync(Guid courseId, CancellationToken cancellationToken) =>
         Task.FromResult(courses.SingleOrDefault(course => course.Id == courseId));
+
+    public Task<bool> ExistsAsync(Guid courseId, CancellationToken cancellationToken) =>
+        Task.FromResult(courses.Any(course => course.Id == courseId));
 }
