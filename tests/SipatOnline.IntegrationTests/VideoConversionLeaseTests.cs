@@ -50,10 +50,10 @@ public sealed class VideoConversionLeaseTests : IDisposable
         var loops = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
         {
             await using var scope = factory.Services.CreateAsyncScope();
-            var processor = scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>();
+            var queue = scope.ServiceProvider.GetRequiredService<ConversionQueue>();
             var claimed = new List<Guid>();
             await start.Task;
-            while (await processor.ClaimNextAsync(CancellationToken.None) is { } job)
+            while (await queue.ClaimNextAsync(CancellationToken.None) is { } job)
             {
                 claimed.Add(job.JobId);
             }
@@ -113,7 +113,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
     {
         await using var postgres = await StartPostgres();
         await using var factory = await StartFactory(postgres.GetConnectionString());
-        var job = RunningJob(attempts: VideoConversionProcessor.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
+        var job = RunningJob(attempts: ConversionQueue.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -152,18 +152,12 @@ public sealed class VideoConversionLeaseTests : IDisposable
         ClaimedConversionJob claimed;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            claimed = (await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>().ClaimNextAsync(CancellationToken.None))!;
+            claimed = (await scope.ServiceProvider.GetRequiredService<ConversionQueue>().ClaimNextAsync(CancellationToken.None))!;
             Assert.NotNull(claimed);
         }
 
         var instance = factory.Services.GetRequiredService<VideoConversionInstance>();
-        await using var lease = VideoConversionLease.Start(
-            factory.Services.GetRequiredService<IServiceScopeFactory>(),
-            claimed.JobId,
-            instance.Id,
-            factory.Services.GetRequiredService<VideoConversionOptions>(),
-            TimeProvider.System,
-            NullLogger.Instance);
+        await using var lease = factory.Services.GetRequiredService<ConversionLeases>().Start(claimed.JobId);
 
         await Task.Delay(TimeSpan.FromSeconds(1));
         var renewed = (await Jobs(factory)).Single();
@@ -234,7 +228,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
     {
         await using var postgres = await StartPostgres();
         await using var factory = await StartFactory(postgres.GetConnectionString());
-        var job = RunningJob(attempts: VideoConversionProcessor.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
+        var job = RunningJob(attempts: ConversionQueue.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
         await InsertJobs(factory, [job]);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -255,7 +249,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
 
         var row = (await Jobs(factory)).Single();
         Assert.Equal(VideoConversionJobEntity.Running, row.Status);
-        Assert.Equal(VideoConversionProcessor.MaximumAttempts, row.Attempts);
+        Assert.Equal(ConversionQueue.MaximumAttempts, row.Attempts);
         Assert.False(await ConvertNext(factory));
     }
 
@@ -336,7 +330,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
         var videoId = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo($"taken-{seconds}.mp4", seconds)));
         await using var scope = factory.Services.CreateAsyncScope();
         var processor = scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>();
-        var claimed = await processor.ClaimNextAsync(CancellationToken.None);
+        var claimed = await scope.ServiceProvider.GetRequiredService<ConversionQueue>().ClaimNextAsync(CancellationToken.None);
         Assert.NotNull(claimed);
         Assert.Equal(videoId, claimed!.VideoId);
         await TakeOver(factory);
@@ -407,7 +401,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
     private static async Task<int> Requeue(WebApplicationFactory<Program> factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>().RequeueInterruptedAsync(CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<ConversionQueue>().RequeueInterruptedAsync(CancellationToken.None);
     }
 
     private static async Task<bool> ConvertNext(WebApplicationFactory<Program> factory)

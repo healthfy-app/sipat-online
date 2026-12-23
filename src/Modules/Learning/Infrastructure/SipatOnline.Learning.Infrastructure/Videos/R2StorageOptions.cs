@@ -1,4 +1,6 @@
-namespace SipatOnline.Infrastructure.Learning;
+using Microsoft.Extensions.Configuration;
+
+namespace SipatOnline.Learning.Infrastructure.Videos;
 
 /// <summary>Section "SipatOnline:VideoStorage:R2". ServiceUrl in production: https://ACCOUNT_ID.r2.cloudflarestorage.com</summary>
 public sealed class R2StorageOptions
@@ -41,4 +43,24 @@ public sealed class R2StorageOptions
 
     /// <summary>True for the plain-HTTP MinIO of the tests; R2 itself is always HTTPS.</summary>
     public bool UsesHttp => ServiceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What is configured, or a refusal to start that names what is missing (never what it holds).</summary>
+    public static R2StorageOptions From(IConfiguration configuration)
+    {
+        var section = configuration.GetSection(SectionName);
+        var options = section.Get<R2StorageOptions>() ?? new R2StorageOptions();
+        Require(options.ServiceUrl, nameof(ServiceUrl));
+        Require(options.AccessKeyId, nameof(AccessKeyId));
+        Require(options.SecretAccessKey, nameof(SecretAccessKey));
+        Require(options.Bucket, nameof(Bucket));
+        options.PublicBaseUrl = options.PublicBaseUrl.Trim().TrimEnd('/');
+        options.LocalCopyPath = options.LocalCopyPath.Trim();
+        if (section.GetValue<int?>("LocalCopyMinFreeGb") is { } gigabytes and >= 0) options.LocalCopyMinFreeBytes = gigabytes * 1024L * 1024 * 1024;
+        return options;
+    }
+
+    private static void Require(string value, string field)
+    {
+        if (string.IsNullOrWhiteSpace(value)) throw new InvalidOperationException($"Configure {SectionName}:{field}.");
+    }
 }

@@ -1,4 +1,12 @@
-namespace SipatOnline.Learning.Infrastructure.Conversion;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
+
+namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>
 /// Whether this process is converting a video right now, for <c>GET /health/conversion</c>: the Cloudflare Worker
@@ -23,10 +31,7 @@ public sealed class VideoConversionActivity
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref disposed, 1) == 0)
-            {
-                Interlocked.Decrement(ref activity.running);
-            }
+            if (Interlocked.Exchange(ref disposed, 1) == 0) Interlocked.Decrement(ref activity.running);
         }
     }
 }

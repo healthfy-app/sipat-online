@@ -15,14 +15,22 @@ namespace SipatOnline.Learning.Infrastructure.Conversion;
 /// <summary>A folder for the files of one piece of work; leaving it removes the folder with everything in it.</summary>
 internal sealed class WorkFolder : IDisposable
 {
-    private WorkFolder(string path) => Path = path;
+    private readonly Action<Exception>? stayed;
+
+    private WorkFolder(string path, Action<Exception>? stayed)
+    {
+        Path = path;
+        this.stayed = stayed;
+    }
 
     public string Path { get; }
 
-    public static WorkFolder Create(string path)
+    /// <param name="stayed">Told when the folder could not be removed: a file still held by a process that is ending. Never a
+    /// reason to undo the work.</param>
+    public static WorkFolder Create(string path, Action<Exception>? stayed = null)
     {
         Directory.CreateDirectory(path);
-        return new WorkFolder(path);
+        return new WorkFolder(path, stayed);
     }
 
     public void Dispose()
@@ -31,9 +39,9 @@ internal sealed class WorkFolder : IDisposable
         {
             ConversionWorkspace.DeleteFolder(Path);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // a file still held by a process that is ending: the next piece of work with this folder writes over it
+            stayed?.Invoke(exception);
         }
     }
 }

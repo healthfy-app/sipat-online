@@ -19,9 +19,9 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 /// <summary>Makes the sound of a dub: each sentence an mp3 of the voice engine, laid over the original with ffmpeg and stored beside the video.</summary>
 public sealed class DubStudio(
     ISpeechSynthesizer voice,
-    FfmpegVideoTranscoder transcoder,
+    FfmpegProbe probe,
+    FfmpegSound ffmpeg,
     VideoSound sound,
-    IPlatformCourseVideoStorage storage,
     VideoCaptionOptions options,
     VideoConversionOptions conversion) : IDubStudio
 {
@@ -34,7 +34,7 @@ public sealed class DubStudio(
     private async Task<double> SpeakAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken)
     {
         await voice.SynthesizeAsync(text, language, speaker, path, cancellationToken);
-        var milliseconds = await transcoder.ProbeDurationMillisecondsAsync(path, cancellationToken)
+        var milliseconds = await probe.DurationMillisecondsAsync(path, cancellationToken)
             ?? throw new InvalidOperationException("Não foi possível ler o áudio de uma das falas.");
         return milliseconds / 1000.0;
     }
@@ -43,10 +43,10 @@ public sealed class DubStudio(
     {
         var original = await sound.InputAsync(videoId, folder, cancellationToken);
         var output = Path.Combine(folder, "dub.m4a");
-        var error = await transcoder.MixDubAsync(original, clips, output, options.DubOriginalVolume, cancellationToken);
+        var error = await ffmpeg.MixDubAsync(original, clips, output, options.DubOriginalVolume, cancellationToken);
         if (error is not null) throw new InvalidOperationException($"Não foi possível montar a faixa de áudio: {error}");
 
-        await storage.SaveRenditionAsync(videoId, rendition, output, cancellationToken);
+        await sound.KeepAsync(videoId, rendition, output, cancellationToken);
     }
 
     private sealed class Recording(DubStudio studio, Guid videoId, WorkFolder folder) : IDubRecording

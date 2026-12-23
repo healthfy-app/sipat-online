@@ -138,7 +138,7 @@ public sealed class VideoConversionApiTests : IDisposable
         Assert.False(await ConvertNext(factory));
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<ConversionQueue>()
                 .RequeueInterruptedAsync(CancellationToken.None));
         }
 
@@ -195,7 +195,7 @@ public sealed class VideoConversionApiTests : IDisposable
         Assert.False(File.Exists(Path.Combine(SourceFolder(videoId), "720p.mp4")));
         await using (var scope = restarted.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>().RequeueInterruptedAsync(CancellationToken.None);
+            await scope.ServiceProvider.GetRequiredService<ConversionQueue>().RequeueInterruptedAsync(CancellationToken.None);
         }
 
         Assert.True(await ConvertNext(restarted));
@@ -278,10 +278,10 @@ public sealed class VideoConversionApiTests : IDisposable
             await db.SaveChangesAsync();
             Assert.Empty(await queue.WithoutSd480Async(DateTimeOffset.UtcNow.AddDays(-1), default));
             Assert.Equal([videoId], await queue.WithoutSd480Async(DateTimeOffset.UtcNow.AddDays(1), default));
-            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<ConversionQueue>()
                 .EnqueueMissingSd480Async(CancellationToken.None));
             // Asking again does not queue the same video twice.
-            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
+            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ConversionQueue>()
                 .EnqueueMissingSd480Async(CancellationToken.None));
         }
 

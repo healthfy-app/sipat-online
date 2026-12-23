@@ -33,7 +33,7 @@ public sealed class HealthCheckTests
     [Fact]
     public void Conversion_activity_is_busy_while_a_conversion_runs()
     {
-        var activity = new SipatOnline.Learning.Infrastructure.Conversion.VideoConversionActivity();
+        var activity = new SipatOnline.Learning.Application.Conversion.VideoConversionActivity();
 
         var first = activity.Begin();
         var second = activity.Begin();

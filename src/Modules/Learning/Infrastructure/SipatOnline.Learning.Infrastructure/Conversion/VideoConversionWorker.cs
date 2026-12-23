@@ -1,23 +1,28 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Conversion;
 
-/// <summary>The conversion worker of this instance: one video at a time, at low priority. Other instances may run their own.</summary>
+/// <summary>
+/// The conversion worker of this instance: one video at a time, at low priority, while there is something to do (see
+/// <see cref="ConversionTurn"/>). Other instances may run their own.
+/// </summary>
 public sealed class VideoConversionWorker(
-    IServiceScopeFactory scopes,
-    VideoConversionSignal signal,
-    TimeProvider clock,
-    ILogger<VideoConversionWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, VideoConversionSignal signal, ConversionSettings settings, ILogger<VideoConversionWorker> logger)
+    : BackgroundService
 {
-    public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
-
-    /// <summary>The videos without a 480p already tried tonight (the date in Brasília): each one once a night.</summary>
-    private readonly HashSet<Guid> triedTonight = [];
-    private DateOnly triedOn;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
@@ -25,18 +30,8 @@ public sealed class VideoConversionWorker(
         {
             try
             {
-                // Every round, not only at start: the worker that left a job behind may have been another instance.
-                await using (var scope = scopes.CreateAsyncScope())
-                {
-                    var count = await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
-                        .RequeueInterruptedAsync(stoppingToken);
-                    if (count > 0)
-                    {
-                        logger.LogInformation("{Count} interrupted video conversions returned to the queue", count);
-                    }
-                }
-
-                while (await ProcessNextAsync(stoppingToken) || await QueueOneMissingSd480Async(stoppingToken))
+                await RequeueInterruptedAsync(stoppingToken);
+                while (await TurnAsync(stoppingToken))
                 {
                 }
             }
@@ -46,13 +41,13 @@ public sealed class VideoConversionWorker(
             }
             catch (Exception exception)
             {
-                // Usually the database is unreachable; try again at the next signal or poll.
+                // Usually the database is unreachable; try again at the next signal or look.
                 logger.LogError(exception, "The video conversion worker could not read the queue");
             }
 
             try
             {
-                await signal.WaitAsync(PollInterval, stoppingToken);
+                await signal.WaitAsync(settings.LookEvery, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -61,28 +56,18 @@ public sealed class VideoConversionWorker(
         }
     }
 
-    /// <summary>
-    /// With the queue empty, at night, the next video online without a 480p gains it: one at a time, so what is left at 5h
-    /// waits for the next night.
-    /// </summary>
-    private async Task<bool> QueueOneMissingSd480Async(CancellationToken stoppingToken)
+    /// <summary>Every round, not only at start: the worker that left a job behind may have been another instance.</summary>
+    private async Task RequeueInterruptedAsync(CancellationToken stoppingToken)
     {
-        var today = Brasilia.Today(clock);
-        if (triedOn != today)
-        {
-            triedOn = today;
-            triedTonight.Clear();
-        }
-
         await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
-            .EnqueueOneMissingSd480Async(triedTonight, stoppingToken);
+        var count = await scope.ServiceProvider.GetRequiredService<ConversionQueue>().RequeueInterruptedAsync(stoppingToken);
+        if (count > 0) logger.LogInformation("{Count} interrupted video conversions returned to the queue", count);
     }
 
-    private async Task<bool> ProcessNextAsync(CancellationToken stoppingToken)
+    /// <summary>A fresh scope (and DbContext) per turn.</summary>
+    private async Task<bool> TurnAsync(CancellationToken stoppingToken)
     {
-        // A fresh scope (and DbContext) per job.
         await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>().ProcessNextAsync(stoppingToken);
+        return await scope.ServiceProvider.GetRequiredService<ConversionTurn>().RunAsync(stoppingToken);
     }
 }

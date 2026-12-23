@@ -231,7 +231,7 @@ if (args.Contains("--convert-catalog-videos", StringComparer.Ordinal))
     // Only queues: the running API converts them in the background, one at a time.
     await using var scope = app.Services.CreateAsyncScope();
     var queued = await scope.ServiceProvider
-        .GetRequiredService<SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor>()
+        .GetRequiredService<SipatOnline.Learning.Application.Conversion.ConversionQueue>()
         .EnqueueMissingSd480Async(CancellationToken.None);
     Console.WriteLine($"{queued} vídeos na fila de conversão.");
     return;
@@ -265,7 +265,7 @@ app.UseMiddleware<ApiAntiforgeryMiddleware>();
 
 app.MapSipatHealthChecks();
 // Anonymous like /health: the Cloudflare Worker keeps the converter awake while this says busy.
-app.MapGet("/health/conversion", (SipatOnline.Learning.Infrastructure.Conversion.VideoConversionActivity activity) =>
+app.MapGet("/health/conversion", (SipatOnline.Learning.Application.Conversion.VideoConversionActivity activity) =>
     Results.Ok(new { busy = activity.IsBusy }))
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
