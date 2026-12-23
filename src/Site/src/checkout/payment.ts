@@ -116,8 +116,8 @@ async function send<T>(address: string, body?: unknown): Promise<T> {
   throw new OrderError('empty', unanswered);
 }
 
-/** A platform that does not answer cannot charge either. */
-export const paymentsState = () => send<PaymentsState>('/payments').catch((): PaymentsState => ({ on: false, pix: false, boleto: false, card: false, test: false }));
+/** What the platform can charge by now; it throws when the question does not get there, which is not the same as "off". */
+export const paymentsState = () => send<PaymentsState>('/payments');
 /** An id for a new purchase. Safari before 15.4 has no randomUUID, and its buyers pay too. */
 export const newRequest = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, digit =>
   (Number(digit) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));

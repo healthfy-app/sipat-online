@@ -30,7 +30,8 @@ export async function applyAsPartner(request: PartnerRequest): Promise<void> {
   if (response.ok) return;
   const refusal = await response.json().catch(() => null) as { code?: string; detail?: string } | null;
   const code = refusal?.code ?? '';
-  if (response.status === 429) throw new PartnerRefusal(null, 'Muitas tentativas seguidas. Espere um minuto e tente de novo.');
+  // the site's own ceiling says how long to wait; the limit of the route answers with no words
+  if (response.status === 429) throw new PartnerRefusal(null, refusal?.detail ?? 'Muitas tentativas seguidas. Espere um minuto e tente de novo.');
   if (code.includes('key')) throw new PartnerRefusal('key', 'Esse endereço já está em uso. Escolha outro.');
   if (code.includes('cnpj')) throw new PartnerRefusal('cnpj', 'Confira o CNPJ.');
   if (code.includes('login') || code.includes('email')) throw new PartnerRefusal('email', 'Confira o e-mail.');

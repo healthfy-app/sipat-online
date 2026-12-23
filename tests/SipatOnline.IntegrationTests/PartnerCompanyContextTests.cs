@@ -70,7 +70,7 @@ public sealed class PartnerCompanyContextTests
 
         var (status, text) = await PartnerScenario.AnswerOf(manager, HttpMethod.Post, "/api/admin/renewals", new { }, company: scenario.CompanyOfA.TenantId);
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains("/contratar?renovar=", text, StringComparison.Ordinal);
+        Assert.Contains("/contratar#renovar=", text, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound,
             await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/renewals", new { }, company: scenario.CompanyOfB.TenantId));
     }

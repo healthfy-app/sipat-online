@@ -1,4 +1,5 @@
 import { Award, BookOpenCheck, CalendarClock, ChartColumn, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { digitsOf } from './lib/forms';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
@@ -87,14 +88,6 @@ export const shortcuts: Bracket[] = [50, 100, 300, 500, 1000, 2000];
 
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
-/** Where a number of people falls, as the field under it says: "de 101 a 150 pessoas", "até 50 pessoas", or null above the last bracket. */
-export function rangeText(people: number): string | null {
-  const index = brackets.findIndex(top => people <= top);
-  if (index < 0) return null;
-  const top = brackets[index].toLocaleString('pt-BR');
-  return index === 0 ? `até ${top} pessoas` : `de ${(brackets[index - 1] + 1).toLocaleString('pt-BR')} a ${top} pessoas`;
-}
-
 /**
  * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: the "Preço Cliente"
  * (final customer) tab of the owners' sheet "Tabela de Preços SIPAT Online_V2", sent on 18/12/2026. Each plan has a
@@ -102,9 +95,8 @@ export function rangeText(people: number): string | null {
  * R$ 11,25 to R$ 3,00; Diamante R$ 13,60 to R$ 3,38), and the price is the top of the bracket times it. The values are
  * the sheet's, copied as it rounds them, the bracket of 50 included. The sheet's "Preço Revenda" tab, the table the
  * site had before, is not on the page.
- * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
-export const prices: Record<PlanName, Record<Bracket, number | null>> = {
+export const prices: Record<PlanName, Record<Bracket, number>> = {
   Bronze: {
     50: 512, 100: 815, 150: 1070, 200: 1298, 250: 1508, 300: 1704, 350: 1890, 400: 2068, 450: 2237, 500: 2400,
     600: 2712, 700: 3010, 800: 3288, 900: 3564, 1000: 3820,
@@ -127,7 +119,7 @@ export const prices: Record<PlanName, Record<Bracket, number | null>> = {
   },
 };
 
-export type Price = { kind: 'value'; value: number } | { kind: 'pending' } | { kind: 'proposal' };
+export type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
 
 /** Which table a price is read from: the page's, or the partner's, which only the server has. */
 export type PriceTable = 'cliente' | 'revenda';
@@ -149,18 +141,24 @@ export function priceOf(plan: PlanName, people: number, table: PriceTable = sell
   const top = bracketOf(people);
   if (!top) return { kind: 'proposal' };
   const value = table === 'revenda' && resale ? resale[plan][top] : prices[plan][top];
-  return value == null ? { kind: 'pending' } : { kind: 'value', value };
+  return { kind: 'value', value };
 }
+
+/** Whether the prices on screen are the partner's: whatever puts them on paper for the company's eyes must not. */
+export const atResale = () => selling === 'revenda';
 
 /** "R$ 1.490": the prices are whole reais, so no cents. */
 export const priceText = (price: Price) =>
   price.kind === 'value' ? price.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
-    : price.kind === 'pending' ? 'R$ [preço]' : 'Sob proposta';
+    : 'Sob proposta';
 
 export function bracketText(people: number): string {
   const top = bracketOf(people);
   return top ? `até ${top.toLocaleString('pt-BR')} pessoas` : `mais de ${largest} pessoas`;
 }
 
-/** How many people a field says: at least one, and an empty field counts as one while it is typed. */
-export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number.parseInt(value, 10) || 1));
+/**
+ * How many people a field says: at least one, and an empty field counts as one while it is typed. Only the digits count,
+ * so "1.500" is fifteen hundred.
+ */
+export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number(digitsOf(value)) || 1));
