@@ -13,6 +13,7 @@ import { saveFile } from '@/lib/saveFile';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
 import SelectCheck from '@/components/ui/select-check';
 import { formatBytes, formatDuration, getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import InlineText from '@/courseEditor/InlineText';
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils';
 import VideoThumbnail from './VideoThumbnail';
 import { SipatVideoPlayer } from '@sipat/video-player';
 import { videoVersions } from '@/videoVersions';
+import { keepUnchanged, type LibraryItem } from './libraryItem';
 import {
   cancelUpload, checkVideoFile, enqueueUploads, isActive, onVideoUploaded, retryUpload, titleFromFileName, useUploadQueue,
   type UploadItem,
@@ -34,9 +36,6 @@ import DropZone from './DropZone';
 import CaptionsPanel from './CaptionsPanel';
 import AssociateVideosDialog, { type Choice } from './AssociateVideosDialog';
 import SampleVideos from './SampleVideos';
-
-/** A video on the page: the video, and where it is used (the names, for a company; how many, for the operation). */
-interface LibraryItem { video: PlatformCourseVideo; trainings: string[]; uses: number }
 
 /**
  * The videos, one page for both: the platform's library, for the operation, and a company's own videos (`company`),
@@ -67,6 +66,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const [captionsAsked, setCaptionsAsked] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [page, setPage] = useState(0);
+  const [size, setSize] = usePageSize();
   const queue = useUploadQueue();
   const plan = usePlan();
 
@@ -114,7 +115,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const preparing = items?.some(item => item.video.status === 'Processing' || item.video.status === 'Uploading') ?? false;
   useEffect(() => {
     if (!preparing) return;
-    const timer = window.setInterval(() => { if (!document.hidden) loadVideos().then(setItems, () => undefined); }, 15_000);
+    // only what changed is replaced: a round with nothing new redraws nothing
+    const timer = window.setInterval(() => { if (!document.hidden) loadVideos().then(next => setItems(current => keepUnchanged(current, next)), () => undefined); }, 15_000);
     return () => window.clearInterval(timer);
   }, [preparing, loadVideos]);
 
@@ -125,11 +127,11 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const setParam = (key: string, value: string) => setParams(current => {
+  const setParam = (key: string, value: string) => { setPage(0); setParams(current => {
     const next = new URLSearchParams(current);
     if (value) next.set(key, value); else next.delete(key);
     return next;
-  }, { replace: true });
+  }, { replace: true }); };
 
   // what this browser is sending already shows in its own progress card above
   const sendingHere = useMemo(() => new Set(queue.items.map(item => item.videoId).filter(Boolean)), [queue.items]);
@@ -143,6 +145,10 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       return subjectFilter === 'none' ? ids.length === 0 : ids.includes(subjectFilter);
     });
   }, [all, query, subjectFilter, videoSubjects]);
+
+  // a removal may leave the page asked for past the end
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(shown.length / size) - 1));
+  const onPage = useMemo(() => shown.slice(currentPage * size, (currentPage + 1) * size), [shown, currentPage, size]);
 
   const names = useMemo(() => ({
     subjects: new Map(subjects.map(item => [item.id, item.title])),
@@ -369,7 +375,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <option value="none">Sem assunto</option>
         {subjects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </NativeSelect>}
-      {narrowed && <Button onClick={() => setParams(new URLSearchParams(), { replace: true })} size="sm" variant="ghost">Limpar</Button>}
+      {narrowed && <Button onClick={() => { setPage(0); setParams(new URLSearchParams(), { replace: true }); }} size="sm" variant="ghost">Limpar</Button>}
       <span aria-live="polite" className="ml-auto text-sm tabular-nums text-muted-foreground max-sm:ml-0">
         {narrowed ? `${shown.length} de ${all.length}` : pluralize(all.length, 'vídeo', 'vídeos')}
         {!company && totalBytes > 0 && <> · <span title="Soma do tamanho de todos os vídeos da biblioteca">{formatBytes(totalBytes)} no total</span></>}
@@ -396,7 +402,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       // on a phone the one column is bounded too: left to its content, a card playing its video (1920 px wide by nature) stretched the whole page
       'm-0 grid list-none grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 p-0 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))]', cascade)}>
       {sending.map(item => <li className="min-w-0" key={item.id}><SendingCard item={item} /></li>)}
-      {shown.map(item => <li className="min-w-0" key={item.video.id}>
+      {onPage.map(item => <li className="min-w-0" key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
           onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
           onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : (language?: string) => void downloadCaptions(item, language)}
@@ -406,6 +412,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />
       </li>)}
     </ul>}
+
+    {shown.length > size && <Pagination label="Paginação dos vídeos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {company && room?.canSend && <footer aria-label="Espaço usado" className="grid max-w-[14rem] gap-1.5">
       <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
