@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { cnpjKey } from '../lib/forms';
 import { atResale, isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AdminStep } from './AdminStep';
 import { CheckoutHeader } from './CheckoutHeader';
-import { checkAdmin, checkCompany, fieldOrder } from './checks';
+import { checkAdmin, checkCompany, fieldOrder, missing } from './checks';
 import { CompanyStep } from './CompanyStep';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
@@ -25,12 +25,11 @@ import { waysOf, type Way } from './ways';
  */
 export default function CheckoutPage() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const fromHome = params.get('plano');
   const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : 'Ouro');
   const [people, setPeople] = useState(params.get('pessoas') ?? '120');
-  const { step, forward, go: moveTo } = useCheckoutSteps();
+  const { step, forward, go: moveTo, finish } = useCheckoutSteps();
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
   const renewalTicket = linkTicket(location.search, location.hash, 'renovar');
@@ -67,6 +66,14 @@ export default function CheckoutPage() {
 
   const go = (next: Step) => { setErrors({}); setRefusal(null); moveTo(next); };
 
+  // the browser's "forward" reaches a step without the checks of the ones before
+  useEffect(() => {
+    const short = missing(step, { cnpj, company, address }, fixed !== null, details);
+    if (!short) return;
+    go(short.step);
+    setErrors(short.errors);
+  }, [step]);
+
   const next = (event: FormEvent) => {
     event.preventDefault();
     const found = step === 1 ? checkCompany({ cnpj, company, address }, fixed !== null) : checkAdmin(details);
@@ -87,7 +94,7 @@ export default function CheckoutPage() {
       const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, ...(fixed && renewalTicket ? { renewalTicket } : {}), ...(seller.ticket ? { partnerTicket: seller.ticket } : {}) };
       const order = await submit(purchase, way);
       keepTicket(order.ticket);
-      navigate(orderPage);
+      finish(orderPage);
     } catch (problem) {
       setPlacing(false);
       const message = problem instanceof Error ? problem.message : 'Não foi possível gerar a cobrança. Tente de novo.';

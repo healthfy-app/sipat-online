@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { missing } from './checks';
 import { checkAdmin, checkCompany } from './checks';
 import { OrderError } from './payment';
 import { isExpiredPartnerLink } from './PartnerPurchase';
@@ -41,5 +42,18 @@ describe('the steps of the checkout', () => {
     expect(Object.keys(checkCompany({ cnpj: '', company: ' ', address: 'www' }, false))).toEqual(['cnpj', 'company', 'key']);
     expect(checkCompany({ cnpj: '11.222.333/0001-81', company: '', address: '' }, true)).toEqual({});
     expect(Object.keys(checkAdmin({ name: 'A', email: 'a', phone: '1', terms: false }))).toEqual(['name', 'email', 'phone', 'terms']);
+  });
+});
+
+describe('a step reached with something missing before it', () => {
+  const company = { cnpj: '11.222.333/0001-81', company: 'Boa Safra', address: 'boa-safra' };
+  const admin = { name: 'Ana', email: 'ana@empresa.test', phone: '(31) 99999-0000', terms: true };
+
+  it('leads back to the step that is missing', () => {
+    expect(missing(3, company, false, admin)).toBeNull();
+    expect(missing(3, company, false, { ...admin, terms: false })?.step).toBe(2);
+    expect(missing(3, { ...company, company: '' }, false, admin)?.step).toBe(1);
+    expect(missing(2, { ...company, cnpj: '' }, false, admin)?.step).toBe(1);
+    expect(missing(1, { ...company, cnpj: '' }, false, admin)).toBeNull();
   });
 });

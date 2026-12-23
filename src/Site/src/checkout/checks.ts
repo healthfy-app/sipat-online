@@ -27,3 +27,14 @@ export function checkAdmin({ name, email, phone, terms }: AdminFields): Errors {
   if (!terms) found.terms = 'Para continuar, aceite a política de privacidade.';
   return found;
 }
+
+/**
+ * What is missing before a step that was reached, as by the browser's "forward" after a field was cleared or the policy
+ * unticked: the step to go back to, and what is wrong there.
+ */
+export function missing(step: 1 | 2 | 3, company: CompanyFields, renewal: boolean, admin: AdminFields): { step: 1 | 2; errors: Errors } | null {
+  const first = step > 1 ? checkCompany(company, renewal) : {};
+  if (Object.keys(first).length) return { step: 1, errors: first };
+  const second = step > 2 ? checkAdmin(admin) : {};
+  return Object.keys(second).length ? { step: 2, errors: second } : null;
+}
