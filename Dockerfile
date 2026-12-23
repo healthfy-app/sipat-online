@@ -8,10 +8,12 @@ COPY src/BuildingBlocks/Application/SipatOnline.BuildingBlocks.Application/Sipat
 COPY src/BuildingBlocks/Domain/SipatOnline.BuildingBlocks.Domain/SipatOnline.BuildingBlocks.Domain.csproj src/BuildingBlocks/Domain/SipatOnline.BuildingBlocks.Domain/
 COPY src/BuildingBlocks/Endpoints/SipatOnline.BuildingBlocks.Endpoints/SipatOnline.BuildingBlocks.Endpoints.csproj src/BuildingBlocks/Endpoints/SipatOnline.BuildingBlocks.Endpoints/
 COPY src/Modules/Engagement/Application/SipatOnline.Engagement.Application/SipatOnline.Engagement.Application.csproj src/Modules/Engagement/Application/SipatOnline.Engagement.Application/
+COPY src/Modules/Engagement/Contracts/SipatOnline.Engagement.Contracts/SipatOnline.Engagement.Contracts.csproj src/Modules/Engagement/Contracts/SipatOnline.Engagement.Contracts/
 COPY src/Modules/Engagement/Domain/SipatOnline.Engagement.Domain/SipatOnline.Engagement.Domain.csproj src/Modules/Engagement/Domain/SipatOnline.Engagement.Domain/
 COPY src/Modules/Engagement/Endpoints/SipatOnline.Engagement.Endpoints/SipatOnline.Engagement.Endpoints.csproj src/Modules/Engagement/Endpoints/SipatOnline.Engagement.Endpoints/
 COPY src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/SipatOnline.Engagement.Infrastructure.csproj src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/
 COPY src/Modules/Identity/Application/SipatOnline.Identity.Application/SipatOnline.Identity.Application.csproj src/Modules/Identity/Application/SipatOnline.Identity.Application/
+COPY src/Modules/Identity/Contracts/SipatOnline.Identity.Contracts/SipatOnline.Identity.Contracts.csproj src/Modules/Identity/Contracts/SipatOnline.Identity.Contracts/
 COPY src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj src/Modules/Identity/Domain/SipatOnline.Identity.Domain/
 COPY src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/SipatOnline.Identity.Endpoints.csproj src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/
 COPY src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/SipatOnline.Identity.Infrastructure.csproj src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/
@@ -23,6 +25,7 @@ COPY src/Modules/Learning/Domain/SipatOnline.Learning.Domain/SipatOnline.Learnin
 COPY src/Modules/Learning/Endpoints/SipatOnline.Learning.Endpoints/SipatOnline.Learning.Endpoints.csproj src/Modules/Learning/Endpoints/SipatOnline.Learning.Endpoints/
 COPY src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/SipatOnline.Learning.Infrastructure.csproj src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/
 COPY src/Modules/Sipats/Application/SipatOnline.Sipats.Application/SipatOnline.Sipats.Application.csproj src/Modules/Sipats/Application/SipatOnline.Sipats.Application/
+COPY src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/SipatOnline.Sipats.Contracts.csproj src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/
 COPY src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/
 COPY src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/
 COPY src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/

@@ -6,11 +6,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Tenancy.Application.Provisioning;
@@ -575,7 +577,7 @@ public sealed class SignupApiTests
 
         // what nobody decided does not stay for ever
         await WriteAsync(factory, db => db.SignupRequests.ExecuteUpdateAsync(set => set.SetProperty(item => item.CreatedAt, DateTimeOffset.UtcNow.AddDays(-61))));
-        await ReadAsync(factory, async db => Assert.Equal(1, await SignupRetention.PurgeAsync(db, DateTimeOffset.UtcNow, CancellationToken.None)));
+        await ReadAsync(factory, async db => Assert.Equal(1, await new SignupRetention(db, Options.Create(new SignupOptions())).PurgeAsync(DateTimeOffset.UtcNow, CancellationToken.None)));
     }
 
     [DockerFact]

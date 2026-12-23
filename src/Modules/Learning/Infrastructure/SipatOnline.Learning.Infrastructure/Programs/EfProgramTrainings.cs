@@ -1,14 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Infrastructure.Reach;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Programs;
 
-public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach) : IProgramTrainings
+/// <summary>The company's trainings and what the days left under them. The record itself is the Sipats module's (<see cref="ITrainingRecords"/>).</summary>
+public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach, ITrainingRecords records) : IProgramTrainings
 {
     public async Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken)
     {
@@ -19,14 +20,10 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
     public async Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
         (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, cancellationToken)).CourseId;
 
-    public void Publish(Guid sipatId) => Tracked(sipatId).Status = SipatEventStatus.Published;
+    public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => records.PublishAsync(sipatId, cancellationToken);
 
-    public void SetPeriod(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt)
-    {
-        var sipat = Tracked(sipatId);
-        sipat.StartsAt = startsAt;
-        sipat.EndsAt = endsAt;
-    }
+    public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) =>
+        records.SetPeriodAsync(sipatId, startsAt, endsAt, cancellationToken);
 
     public async Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken)
     {
@@ -55,7 +52,6 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             await db.LearningTracks.Where(item => trackIds.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        await CommentRetention.OfTrainingAsync(db, training.TenantId, training.Id, cancellationToken);
         // the draws of its end go with it, their urns and picks too
         var draws = db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).Select(item => item.Id);
         await db.PrizeDrawPicks.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
@@ -63,8 +59,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
         await db.PrizeDrawEntries.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).ExecuteDeleteAsync(cancellationToken);
         var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == training.CourseId, cancellationToken);
-        db.SipatEvents.Remove(Tracked(training.Id));
-        await db.SaveChangesAsync(cancellationToken);
+        await records.DeleteAsync(training.Id, cancellationToken);
         if (course is not null)
         {
             db.PlatformCourses.Remove(course);
@@ -81,11 +76,6 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
 
     private Task<List<Guid>> RevisionIdsAsync(List<Guid> trackIds, CancellationToken cancellationToken) =>
         db.LearningTrackRevisions.Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id).ToListAsync(cancellationToken);
-
-    /// <summary>The training found to change, still tracked.</summary>
-    private SipatEventEntity Tracked(Guid sipatId) =>
-        db.SipatEvents.Local.FirstOrDefault(item => item.Id == sipatId)
-            ?? throw new InvalidOperationException("The training is changed only after it is found to change.");
 
     private static ProgramTraining Of(SipatEventEntity sipat) =>
         new(sipat.Id, sipat.TenantId, sipat.CourseId, sipat.Status == SipatEventStatus.Cancelled, sipat.Status == SipatEventStatus.Published, sipat.EndsAt);

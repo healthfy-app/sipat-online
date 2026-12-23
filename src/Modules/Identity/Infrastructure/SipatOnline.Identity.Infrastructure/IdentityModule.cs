@@ -8,6 +8,7 @@ using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Platform;
@@ -17,9 +18,6 @@ using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Identity.Infrastructure.Seeds;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
-using SipatOnline.Tenancy.Application.Partners;
-using SipatOnline.Tenancy.Application.Payments;
-using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Identity.Infrastructure;
 
@@ -55,15 +53,14 @@ public static class IdentityModule
         services.AddScoped<UserJournal>();
         services.AddScoped<ManagedUsers>();
         services.AddScoped<AccountAccess>();
+        services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
         services.AddScoped<IValidator<ListParticipantsRequest>, ListParticipantsRequestValidator>();
-        // the first account of a company or of a partner, and the password of who is signed in: the Tenancy module asks for them
-        services.AddScoped<EfInitialClientAdminProvisioner>();
-        services.AddScoped<IInitialClientAdminProvisioner>(provider => provider.GetRequiredService<EfInitialClientAdminProvisioner>());
-        services.AddScoped<IPartnerManagerProvisioner>(provider => provider.GetRequiredService<EfInitialClientAdminProvisioner>());
-        services.AddScoped<IOperatorPassword, IdentityOperatorPassword>();
+        // the accounts and the password another module asks for
+        services.AddScoped<ICompanyAccounts, CompanyAccounts>();
+        services.AddScoped<ISignedInPassword, SignedInPassword>();
     }
 
     /// <summary>The units and sectors of a company, what its people must fill in, and the sheet that brings them all at once.</summary>

@@ -5,12 +5,16 @@ using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Application.Help;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
+using SipatOnline.Engagement.Contracts;
 using SipatOnline.Infrastructure;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
+using SipatOnline.Engagement.Infrastructure.People;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure;
 
@@ -19,7 +23,9 @@ public static class EngagementModule
 {
     public static IServiceCollection AddEngagementModule(this IServiceCollection services)
     {
-        services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.SectionName);
+        services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.SectionName)
+            .Validate(options => options.Kept > TimeSpan.Zero, $"{ChatOptions.SectionName}:{nameof(ChatOptions.Kept)} must be greater than zero.")
+            .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<ChatOptions>>().Value);
         services.AddScoped<ChatModeration>();
         services.AddScoped<ChatPageReading>();
@@ -41,7 +47,7 @@ public static class EngagementModule
         services.AddScoped<ChatWriting>();
         services.AddScoped<ChatPosting>();
         services.AddScoped<ChatExportFiling>();
-        services.AddHostedService<ChatRetentionWorker>();
+        services.AddScoped<IRetention, ChatRetention>();
         services.AddOptions<CommentOptions>().BindConfiguration(CommentOptions.SectionName);
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<CommentOptions>>().Value);
         services.AddScoped<CommentReach>();
@@ -69,7 +75,13 @@ public static class EngagementModule
         services.AddScoped<CommentPosting>();
         services.AddScoped<CommentRemoval>();
         services.AddScoped<VideoLikePlace>();
-        services.AddOptions<HelpOptions>().BindConfiguration(HelpOptions.SectionName);
+        // a training that is deleted takes what was said and liked under its videos
+        services.AddScoped<ITrainingTraces, TrainingTraces>();
+        services.AddScoped<IRetention, CommentRetention>();
+        services.AddOptions<HelpOptions>().BindConfiguration(HelpOptions.SectionName)
+            .Validate(options => options.Kept > TimeSpan.Zero && options.Quiet > TimeSpan.Zero,
+                $"{HelpOptions.SectionName}: {nameof(HelpOptions.Kept)} and {nameof(HelpOptions.Quiet)} must be greater than zero.")
+            .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<HelpOptions>>().Value);
         services.AddScoped<HelpReach>();
         services.AddScoped<HelpReading>();
@@ -93,6 +105,9 @@ public static class EngagementModule
         services.AddScoped<IHelpCounter, SupportCounter>();
         services.AddScoped<IHelpCounter, OperationCounter>();
         services.AddScoped<HelpCounters>();
+        services.AddScoped<IRetention, HelpRetention>();
+        // the copy of one's own data takes what they said here
+        services.AddScoped<IPersonWritings, EfPersonWritings>();
         services.AddUseCases(typeof(HelpCounters).Assembly);
         return services;
     }

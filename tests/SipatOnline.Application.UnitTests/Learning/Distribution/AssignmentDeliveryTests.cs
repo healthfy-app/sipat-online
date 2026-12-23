@@ -32,7 +32,7 @@ public sealed class AssignmentDeliveryTests
     {
         days.Missing.AddRange([monday, tuesday]);
 
-        Assert.Equal(2, await Delivery.EnsureAssignmentsAsync(Company, Ana, default));
+        Assert.Equal(2, await Delivery.EnsureAssignmentsAsync(Company, [Ana], default));
         Assert.Equal(2, await Delivery.EnsureAssignmentsAsync(Company, [Ana, Bruno], default));
         Assert.Equal(2, await Delivery.CatchUpAsync(Company, default));
         Assert.Equal(0, await Delivery.EnsureAssignmentsAsync(Company, [], default));

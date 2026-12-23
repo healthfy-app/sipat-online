@@ -1,4 +1,5 @@
 using System.Reflection;
+using SipatOnline.ArchitectureTests.Scoreboard;
 
 namespace SipatOnline.ArchitectureTests;
 
@@ -7,20 +8,13 @@ public sealed class ModuleDependencyTests
     private static readonly string[] Modules = ["Identity", "Tenancy", "Sipats", "Engagement", "Learning"];
 
     /// <summary>
-    /// What still reaches the inside of another module. A line leaves with the crossing, and a new one is a new line here, at
-    /// the reviewer's sight: what a module needs of another goes in the other's contracts.
+    /// The inside of another module that one is allowed to know, and why. What a module needs of another goes in the other's
+    /// contracts (P8): a new line here is a decision of its own, at the reviewer's sight.
     /// </summary>
     private static readonly string[] Crossings =
     [
-        // the comments and the likes read the days and the videos they are about
-        "Engagement.Infrastructure → Learning.Application",
-        "Engagement.Infrastructure → Learning.Domain",
-        // who arrives in a company, or moves in it, is given its trainings; a person's data is given or erased whole
-        "Identity.Infrastructure → Engagement.Domain",
-        "Identity.Infrastructure → Learning.Application",
-        "Identity.Infrastructure → Tenancy.Application",
-        // a ready training is made through the Sipats module, which keeps the trainings' own record (ADR 0002)
-        "Learning.Infrastructure → Sipats.Application",
+        // the training's row is one for the two modules, kept by the shared Infrastructure (ADR 0002), and it holds the
+        // status as the Sipats' aggregate names it: the queries of Learning ask it which trainings are out
         "Learning.Infrastructure → Sipats.Domain",
     ];
 
@@ -84,7 +78,10 @@ public sealed class ModuleDependencyTests
             "SipatOnline.Api", $"SipatOnline.{module}.Endpoints");
     }
 
-    /// <summary>A module meets another only through its contracts (P8).</summary>
+    /// <summary>
+    /// A module meets another only through its contracts (P8). This sees the types each side uses, not a query: the modules
+    /// share one database context, and a report may read through it what another module keeps (ADR 0001).
+    /// </summary>
     [Fact]
     public void Modules_meet_only_through_contracts()
     {
@@ -101,10 +98,18 @@ public sealed class ModuleDependencyTests
 
     /// <summary>Whoever uses a module's contracts gets nothing else of it with them.</summary>
     [Fact]
-    public void Contracts_reference_only_the_shared_domain() =>
-        Assert.All(
-            References("SipatOnline.Learning.Contracts").Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)),
-            name => Assert.Equal("SipatOnline.BuildingBlocks.Domain", name));
+    public void Contracts_reference_only_the_shared_domain()
+    {
+        var contracts = RepositoryFiles.Source(".csproj")
+            .Select(path => Path.GetFileNameWithoutExtension(path))
+            .Where(name => name.EndsWith(".Contracts", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(contracts);
+        Assert.All(contracts, contract => Assert.All(
+            References(contract).Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)),
+            name => Assert.Equal("SipatOnline.BuildingBlocks.Domain", name)));
+    }
 
     /// <summary>What every module uses knows no module, no database and no host.</summary>
     [Fact]

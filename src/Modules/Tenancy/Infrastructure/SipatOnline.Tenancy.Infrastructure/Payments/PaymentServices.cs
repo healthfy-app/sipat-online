@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 
 namespace SipatOnline.Tenancy.Infrastructure.Payments;
@@ -13,6 +14,7 @@ internal static class PaymentServices
         services.AddOptions<PaymentVaultOptions>().BindConfiguration(PaymentVaultOptions.SectionName);
         services.AddSingleton<PaymentVault>();
         services.AddScoped<IPaymentAccountStore, EfPaymentAccountStore>();
+        services.AddScoped<IOperatorPassword, IdentityOperatorPassword>();
         services.AddScoped<PaymentAccountDoor>();
         services.AddScoped<IPaymentPulse, EfPaymentPulse>();
         services.AddScoped<PaymentCheckup>();

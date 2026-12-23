@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Endpoints.Videos;

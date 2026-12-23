@@ -1,15 +1,16 @@
-using SipatOnline.Engagement.Domain.Help;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Help;
-using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;
@@ -436,11 +437,11 @@ public sealed class HelpApiTests
         Assert.DoesNotContain(audit, item => item.SubjectId.Contains("sigilos", StringComparison.Ordinal));
 
         // answered and quiet for ten days, it is over; what waits for an answer goes on waiting
-        Assert.Equal(0, await HelpRetention.PurgeAsync(db, DateTimeOffset.UtcNow.AddDays(11), CancellationToken.None));
+        Assert.Equal(0, await new HelpRetention(db, new HelpOptions()).PurgeAsync(DateTimeOffset.UtcNow.AddDays(11), CancellationToken.None));
         Assert.Equal("closed", (await GetAsync(ana, $"{Mine}/{answered}")).GetProperty("status").GetString());
         Assert.Equal("waiting", (await GetAsync(ana, $"{Mine}/{waiting}")).GetProperty("status").GetString());
         // a year after the last word it is deleted, with all that was said; the question that came out of it stays
-        Assert.Equal(3, await HelpRetention.PurgeAsync(db, DateTimeOffset.UtcNow.AddDays(366), CancellationToken.None));
+        Assert.Equal(3, await new HelpRetention(db, new HelpOptions()).PurgeAsync(DateTimeOffset.UtcNow.AddDays(366), CancellationToken.None));
         Assert.Empty(await db.HelpRequests.AsNoTracking().ToListAsync());
         Assert.Empty(await db.HelpMessages.AsNoTracking().ToListAsync());
         Assert.Single(await db.HelpArticles.AsNoTracking().ToListAsync());

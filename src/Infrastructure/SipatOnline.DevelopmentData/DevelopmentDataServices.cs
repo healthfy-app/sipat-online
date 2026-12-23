@@ -6,6 +6,7 @@ using SipatOnline.DevelopmentData.LearningSample;
 using SipatOnline.DevelopmentData.Videos;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Application.Playback;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.DevelopmentData;

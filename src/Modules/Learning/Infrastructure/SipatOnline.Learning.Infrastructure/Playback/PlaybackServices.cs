@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Playback;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Playback;
@@ -25,6 +27,7 @@ internal static class PlaybackServices
 
         services.AddScoped<IPlayableVideos, EfPlayableVideos>();
         services.AddScoped<IPlaybackGrants, EfPlaybackGrants>();
+        services.AddScoped<IRetention, PlaybackRetention>();
         services.AddScoped<PlaybackSources>();
         services.AddScoped<CatalogPlayback>();
         services.AddScoped<IVideoPlaybackProvider>(provider => provider.GetRequiredService<CatalogPlayback>());

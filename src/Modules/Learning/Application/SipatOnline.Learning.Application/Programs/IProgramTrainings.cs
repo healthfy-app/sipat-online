@@ -2,7 +2,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Programs;
 
-/// <summary>The company's trainings, as the days change them. A training found to change stays tracked until saved.</summary>
+/// <summary>The company's trainings, as the days change them.</summary>
 public interface IProgramTrainings
 {
     /// <summary>The training, when whoever asks sees it; to change it, when it is theirs.</summary>
@@ -10,9 +10,11 @@ public interface IProgramTrainings
 
     Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken);
 
-    void Publish(Guid sipatId);
+    /// <summary>The training, found to change, goes out with the next save. Why not, or null.</summary>
+    Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken);
 
-    void SetPeriod(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt);
+    /// <summary>The training, found to change, takes these dates with the next save. Why not, or null.</summary>
+    Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken);
 
     Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken);
 

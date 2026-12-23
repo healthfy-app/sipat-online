@@ -2,13 +2,14 @@ import { Lock, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
+  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { trainingEnded } from '@/access/dates';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
@@ -16,6 +17,7 @@ import { talkLink } from '@/plans/offers';
 import { usePlan } from '@/plans/PlanContext';
 import { PlanTag } from '@/plans/PlanPieces';
 import PlanStrip from '@/plans/PlanStrip';
+import { listAllSipatEvents } from './listAllSipatEvents';
 import ReadyShelf from './ReadyShelf';
 import { phaseGroup, phaseGroups, phaseLabel, preparing, sipatPhase, type PhaseGroup } from './sipatPhase';
 import AudienceFilter from '@/trainings/AudienceFilter';
@@ -69,12 +71,14 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const [phase, setPhase] = useState<PhaseGroup | 'all'>('all');
   // the units and sectors marked in "Para quem" (none: everyone's)
   const [audience, setAudience] = useState(() => new Map<string, Set<string>>());
+  const [page, setPage] = useState(0);
+  const [size, setSize] = usePageSize();
 
   useEffect(() => {
     let current = true;
     getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
-    Promise.all([listSipatEvents(0, 100), listSipatPlans()])
-      .then(([page, summaries]) => { if (current) { setEvents(page.items); setPlans(summaries); } })
+    Promise.all([listAllSipatEvents(), listSipatPlans()])
+      .then(([loaded, summaries]) => { if (current) { setEvents(loaded); setPlans(summaries); } })
       .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, []);
@@ -87,33 +91,33 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
     return () => { current = false; };
   }, [held, unitScope.mine]);
 
-  const summaryOf = (event: SipatEvent) => plans.find(item => item.sipatEventId === event.id);
+  const summaries = useMemo(() => new Map(plans.map(item => [item.sipatEventId, item])), [plans]);
+  const summaryOf = (event: SipatEvent) => summaries.get(event.id);
   const phaseOf = (event: SipatEvent) => sipatPhase(event, summaryOf(event)?.days ?? 0);
   /** Theirs to change; the others, for a coordinator, are the company's: only to be seen. */
   const theirs = (event: SipatEvent) => summaryOf(event)?.own !== false;
 
   // with a unit chosen at the top: its trainings and the ones of the whole company
   const inScope = useMemo(
-    () => (events ?? []).filter(event => trainingInPlace(plans.find(item => item.sipatEventId === event.id), unitScope.place)),
-    [events, plans, unitScope.place],
+    () => (events ?? []).filter(event => trainingInPlace(summaries.get(event.id), unitScope.place)),
+    [events, summaries, unitScope.place],
   );
   const shown = useMemo(() => {
     const text = plain(query.trim());
-    return inScope.filter(event => (phase === 'all' || phaseGroup(phaseOf(event)) === phase)
-      && inChoice(plans.find(item => item.sipatEventId === event.id)?.targets ?? [], audience)
+    return inScope.filter(event => (phase === 'all' || phaseGroup(sipatPhase(event, summaries.get(event.id)?.days ?? 0)) === phase)
+      && inChoice(summaries.get(event.id)?.targets ?? [], audience)
       && (!text || plain(event.title).includes(text)));
-    // phaseOf reads the summaries
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inScope, plans, query, phase, audience]);
+  }, [inScope, summaries, query, phase, audience]);
 
+  // what was filtered out may leave the page asked for past the end
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(shown.length / size) - 1));
   const years = useMemo(() => {
+    const yearOf = (event: SipatEvent) => new Date(event.startsAt).getUTCFullYear();
+    const onPage = [...shown].sort((a, b) => yearOf(b) - yearOf(a)).slice(currentPage * size, (currentPage + 1) * size);
     const byYear = new Map<number, SipatEvent[]>();
-    for (const event of shown) {
-      const year = new Date(event.startsAt).getUTCFullYear();
-      byYear.set(year, [...(byYear.get(year) ?? []), event]);
-    }
-    return [...byYear.entries()].sort((a, b) => b[0] - a[0]);
-  }, [shown]);
+    for (const event of onPage) byYear.set(yearOf(event), [...(byYear.get(yearOf(event)) ?? []), event]);
+    return [...byYear.entries()];
+  }, [shown, currentPage, size]);
 
   async function run(event: SipatEvent, action: () => Promise<void>) {
     setWorking(event.id); setError(''); setNotice('');
@@ -187,7 +191,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
 
   const total = inScope.length;
   const filtered = query.trim() !== '' || phase !== 'all' || audience.size > 0;
-  const showAll = () => { setQuery(''); setPhase('all'); setAudience(new Map()); };
+  const showAll = () => { setQuery(''); setPhase('all'); setAudience(new Map()); setPage(0); };
   // building one is another plan's: the button opens the board to be tried
   const create = !(held && unitScope.mine) && (closed
     ? <Button className="opacity-70" onClick={() => plan.explain('closed')} variant="outline"><Lock /> Novo treinamento</Button>
@@ -209,13 +213,13 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
     {total > 0 && <div className="flex flex-wrap items-center gap-2.5" role="search">
       <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-md">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
-        <Input aria-label="Buscar treinamento" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome" type="search" value={query} />
+        <Input aria-label="Buscar treinamento" className="pl-9" onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Buscar por nome" type="search" value={query} />
       </label>
-      <NativeSelect aria-label="Fase" className="w-auto max-sm:w-full" onChange={event => setPhase(event.target.value as PhaseGroup | 'all')} value={phase}>
+      <NativeSelect aria-label="Fase" className="w-auto max-sm:w-full" onChange={event => { setPhase(event.target.value as PhaseGroup | 'all'); setPage(0); }} value={phase}>
         <option value="all">Todas as fases</option>
         {phaseGroups.map(item => <option key={item.value} value={item.value}>{held && item.value === 'draft' ? preparing.text : item.text}</option>)}
       </NativeSelect>
-      {registry && <AudienceFilter choice={audience} onChange={setAudience} registry={registry} />}
+      {registry && <AudienceFilter choice={audience} onChange={choice => { setAudience(choice); setPage(0); }} registry={registry} />}
       {filtered && <Button onClick={showAll} size="sm" variant="ghost">Ver todos</Button>}
       <span aria-live="polite" className="ml-auto text-sm tabular-nums text-muted-foreground">
         {filtered ? `${shown.length} de ${pluralize(total, 'treinamento', 'treinamentos')}` : pluralize(total, 'treinamento', 'treinamentos')}
@@ -267,6 +271,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
         })}
       </ul>
     </section>)}
+    {shown.length > size && <Pagination label="Paginação dos treinamentos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {held && ready && ready.length > 0 && <ReadyShelf basePath={basePath} items={ready} />}
     {publishing && <PublishDialog onClose={() => setPublishing(null)} onPublish={() => publish(publishing)} opensByDay={summaryOf(publishing)?.opensByDay}

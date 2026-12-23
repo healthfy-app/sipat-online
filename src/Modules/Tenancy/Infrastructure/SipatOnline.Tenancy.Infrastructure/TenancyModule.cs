@@ -11,6 +11,7 @@ using SipatOnline.Tenancy.Application.Letters;
 using SipatOnline.Tenancy.Application.Market;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Provisioning;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Application.Visits;
 using SipatOnline.Tenancy.Contracts;
@@ -72,6 +73,8 @@ public static class TenancyModule
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
         services.AddScoped<ICompanyAudience, CompanyAudience>();
+        // who takes care of a company: the accounts are the Identity module's
+        services.AddScoped<IInitialClientAdminProvisioner, IdentityCompanyAdministrators>();
     }
 
     /// <summary>The name, the colours and the pictures of a company.</summary>
@@ -103,6 +106,7 @@ public static class TenancyModule
         services.AddScoped<IPartnerDirectory, EfPartnerDirectory>();
         services.AddScoped<IPartnerQueries, EfPartnerQueries>();
         services.AddScoped<IPartnerReports, EfPartnerReports>();
+        services.AddScoped<IPartnerManagerProvisioner, IdentityPartnerManagers>();
         services.AddScoped<PartnerDesk>();
         services.AddScoped<PartnerReach>();
         services.AddScoped<ActingPartner>();

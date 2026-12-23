@@ -18,6 +18,9 @@
   <Folder Name="/src/Modules/Engagement/Application/">
     <Project Path="src/Modules/Engagement/Application/SipatOnline.Engagement.Application/SipatOnline.Engagement.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Engagement/Contracts/">
+    <Project Path="src/Modules/Engagement/Contracts/SipatOnline.Engagement.Contracts/SipatOnline.Engagement.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Engagement/Domain/">
     <Project Path="src/Modules/Engagement/Domain/SipatOnline.Engagement.Domain/SipatOnline.Engagement.Domain.csproj" />
   </Folder>
@@ -29,6 +32,9 @@
   </Folder>
   <Folder Name="/src/Modules/Identity/Application/">
     <Project Path="src/Modules/Identity/Application/SipatOnline.Identity.Application/SipatOnline.Identity.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/Contracts/">
+    <Project Path="src/Modules/Identity/Contracts/SipatOnline.Identity.Contracts/SipatOnline.Identity.Contracts.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Identity/Domain/">
     <Project Path="src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj" />
@@ -56,6 +62,9 @@
   </Folder>
   <Folder Name="/src/Modules/Sipats/Application/">
     <Project Path="src/Modules/Sipats/Application/SipatOnline.Sipats.Application/SipatOnline.Sipats.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Sipats/Contracts/">
+    <Project Path="src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/SipatOnline.Sipats.Contracts.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sipats/Domain/">
     <Project Path="src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj" />

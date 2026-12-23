@@ -3,6 +3,7 @@ using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Infrastructure.Context;
 using SipatOnline.Infrastructure.Paces;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Retention;
 using SipatOnline.Infrastructure.Security;
 
 namespace SipatOnline.Infrastructure;
@@ -18,6 +19,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddRequestContext();
         services.AddAuthorization(AccessPolicies.Add);
         services.AddWritingPace();
+        services.AddRetention();
         return services;
     }
 }

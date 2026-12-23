@@ -13,7 +13,6 @@ internal static class PlatformDirectoryServices
         services.AddScoped<IPlatformUserQueries, EfPlatformUserQueries>();
         services.AddScoped<IPlatformOperatorStore, EfPlatformOperatorStore>();
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
-        services.AddScoped<EmployeeLessonProgress>();
         services.AddScoped<PlatformOperatorCheck>();
         return services;
     }

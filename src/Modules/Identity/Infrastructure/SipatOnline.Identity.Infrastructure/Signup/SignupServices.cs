@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
@@ -19,6 +20,8 @@ internal static class SignupServices
         services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName)
             .Validate(options => options.AvailabilityKept > TimeSpan.Zero,
                 $"{SignupOptions.SectionName}:{nameof(SignupOptions.AvailabilityKept)} must be greater than zero.")
+            .Validate(options => options.PendingKept > TimeSpan.Zero && options.RefusedKept > TimeSpan.Zero,
+                $"{SignupOptions.SectionName}: {nameof(SignupOptions.PendingKept)} and {nameof(SignupOptions.RefusedKept)} must be greater than zero.")
             .ValidateOnStart();
         services.AddOptions<SignupLimitOptions>().BindConfiguration(SignupLimitOptions.SectionName)
             .Validate(options => options.IsValid, $"{SignupLimitOptions.SectionName}: every limit must be greater than zero.")
@@ -78,5 +81,6 @@ internal static class SignupServices
         services.AddScoped<SignupAlerts>();
         services.AddScoped<SignupDeskHistory>();
         services.AddScoped<SignupApproval>();
+        services.AddScoped<IRetention, SignupRetention>();
     }
 }

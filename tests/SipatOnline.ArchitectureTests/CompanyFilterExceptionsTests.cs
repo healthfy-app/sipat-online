@@ -36,6 +36,8 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerQueries.cs"] = 1,
         // the pages of a partner read its companies' trainings and people, kept to their ids
         ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerReports.cs"] = 2,
+        // how the videos look and who watched them, for the pages of many companies, kept to the companies they are asked for
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/VideoCards.cs"] = 2,
         // the likes, comments and chat of many companies (every one for the operation, a partner's for the partner), kept to the
         // companies of who asks (ICompanyAudience) query by query
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs"] = 2,
