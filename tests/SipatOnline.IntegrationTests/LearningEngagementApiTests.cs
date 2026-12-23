@@ -14,8 +14,9 @@ using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Infrastructure.Certificates;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

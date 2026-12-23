@@ -5,7 +5,7 @@ namespace SipatOnline.Infrastructure.Learning;
 
 /// <summary>
 /// The pieces that deliver a company's trainings to its people, one per job: the decisions live in the Application
-/// (<see cref="CourseDistribution"/>, <see cref="ProgramApplying"/>, <see cref="DayDelivery"/>, <see cref="TrackCreation"/>),
+/// (<see cref="DistributeCourse"/>, <see cref="ApplyProgram"/>, <see cref="DayDelivery"/>, <see cref="TrackCreation"/>),
 /// and here only what reads and writes the rows.
 /// </summary>
 public static class DistributionServiceCollectionExtensions
@@ -16,8 +16,6 @@ public static class DistributionServiceCollectionExtensions
         services.AddScoped<CourseSnapshots>();
         services.AddScoped<DistributionAudit>();
         services.AddScoped<TrackCreation>();
-        services.AddScoped<CourseDistribution>();
-        services.AddScoped<ProgramApplying>();
         services.AddScoped<DayPreparation>();
         services.AddScoped<DayDelivery>();
 

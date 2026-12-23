@@ -15,7 +15,7 @@ public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConf
     public async Task InitializeAsync(CancellationToken token)
     {
         if (!environment.IsDevelopment() || !configuration.GetValue<bool>("SipatOnline:DemoPresentation:Enabled")) return;
-        var json = EfLearningEngagementStore.JsonOptions;
+        var json = SnapshotJson.Options;
         var definitions = new (GamificationGameType Type, string Title, GameQuestion[] Questions, GameContent? Content)[]
         {
             (GamificationGameType.Quiz, "Quiz: proteção no trabalho",

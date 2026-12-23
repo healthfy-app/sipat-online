@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Dubs;
+using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
 namespace SipatOnline.Learning.Infrastructure;
 

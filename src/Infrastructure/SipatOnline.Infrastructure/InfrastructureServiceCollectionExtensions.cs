@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -157,11 +156,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
         services.AddScoped<ILearningStore, EfLearningStore>();
-        services.AddScoped<ILearningEngagementStore, EfLearningEngagementStore>();
         services.AddScoped<SipatOnline.Learning.Application.Lessons.ILessonMediaStore, EfLessonMediaStore>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityStore, EfPlaybackQualityStore>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityDashboardStore, EfPlaybackQualityDashboardStore>();
-        services.AddScoped<LearningEngagementService>();
         services.AddMemoryCache();
         services.AddScoped<GameRankingService>();
         services.AddLearningDistribution();
@@ -174,13 +171,6 @@ public static class InfrastructureServiceCollectionExtensions
         // the uploads a company sends straight to the bucket: whose each one is, and its room checked at the end
         services.AddScoped<ICompanyVideoUploadStore, SipatOnline.Infrastructure.Tenancy.EfCompanyVideoUploadStore>();
         services.AddScoped<CompanyVideoUploads>();
-        services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
-        // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
-        services.AddSingleton<CertificateArchiveSignal>();
-        services.AddScoped<CertificateArchiver>();
-        services.AddScoped<CertificateAutoIssuer>();
-        services.AddHostedService<CertificateArchiveWorker>();
-        services.AddSingleton<SipatOnline.Learning.Application.Quality.IPlaybackQualityPdfRenderer, PlaybackQualityPdfRenderer>();
         services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
         services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
         services.AddScoped<CatalogAccessGrant>();

@@ -282,7 +282,6 @@ app.MapVideoDetailsEndpoints();
 app.MapGameExtrasEndpoints();
 app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();
-app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
 app.MapEngagementEndpoints();
 

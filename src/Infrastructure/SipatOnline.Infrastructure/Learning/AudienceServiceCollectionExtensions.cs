@@ -13,7 +13,6 @@ public static class AudienceServiceCollectionExtensions
     {
         services.AddScoped<TrainingReach>();
         services.AddScoped<ITrainingAudiences, EfTrainingAudiences>();
-        services.AddScoped<IReachedTrainings, ReachedTrainings>();
         services.AddScoped<AudienceTraining>();
         services.AddScoped<AudienceCheck>();
         services.AddScoped<AudienceAudit>();

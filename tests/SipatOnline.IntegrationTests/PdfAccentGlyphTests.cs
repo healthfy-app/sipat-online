@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Quality;
-using Xunit;
+using SipatOnline.Learning.Infrastructure.Certificates;
+using SipatOnline.Learning.Infrastructure.Quality;
 
 namespace SipatOnline.IntegrationTests;
 
