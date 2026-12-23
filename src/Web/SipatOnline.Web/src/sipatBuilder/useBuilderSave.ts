@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { launchSipat, listSipatEvents, saveSipatPlan, saveTemplateDays, updateSipatEvent, type createSipatEvent } from '@/api';
+import { launchSipat, saveSipatPlan, saveTemplateDays, updateSipatEvent, type createSipatEvent } from '@/api';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { overNote } from '@/trainings/deliverOnLeaving';
 import { partWord } from '@/trainings/partWord';
 import type { PlanLock } from '@/plans/offers';
 import { endsOnOf, withPeriod } from './builderDays';
+import { listAllSipatEvents } from './listAllSipatEvents';
 import { addDays, fromProgramDay, isValidDate, toProgramDay, withDayWord } from './model';
 import type { BuilderState } from './useBuilderState';
 
@@ -73,9 +74,9 @@ export function useBuilderSave(state: BuilderState, { isNew, template, templateI
             : 'Salvo e atualizado para os participantes.');
       setUndelivered(false);
       setSipat(current => current && { ...current, status: 'Published' });
-      listSipatEvents(0, 100).then(events => {
-        setOthers(events.items);
-        setSipat(current => events.items.find(item => item.id === id) ?? current);
+      listAllSipatEvents().then(events => {
+        setOthers(events);
+        setSipat(current => events.find(item => item.id === id) ?? current);
       }, () => undefined);
       return !result.over;
     } catch (failure) {

@@ -1,6 +1,8 @@
 import { useCallback, useEffect } from 'react';
-import { getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listPlatformCourses, listSipatEvents, listSipatPlans } from '@/api';
+import { getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listPlatformCourses, listSipatPlans } from '@/api';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { findSipatEvent } from './findSipatEvent';
+import { listAllSipatEvents } from './listAllSipatEvents';
 import { addDays, fromProgramDay } from './model';
 import type { BuilderContent } from './useBuilderContent';
 import type { BuilderState } from './useBuilderState';
@@ -28,13 +30,14 @@ export function useBuilderLoad(state: BuilderState, { isNew, sipatId, template, 
         setOpensByDay(schedule?.opensByDay ?? false);
         return;
       }
-      const [content, events, summaries, allowed] = await Promise.all([getSipatCatalog(), listSipatEvents(0, 100), listSipatPlans(), getCompanyCapabilities().catch(() => null)]);
+      // the one of the address is asked by itself; all of them come for the days to be copied from
+      const [content, events, summaries, allowed, found] = await Promise.all([
+        getSipatCatalog(), listAllSipatEvents(), listSipatPlans(), getCompanyCapabilities().catch(() => null), !isNew && sipatId ? findSipatEvent(sipatId) : null]);
       setCapabilities(allowed);
       applyContent(content);
       setPlans(summaries);
-      setOthers(events.items);
+      setOthers(events);
       if (!isNew && sipatId) {
-        const found = events.items.find(item => item.id === sipatId);
         setMissing(!found);
         if (!found) return;
         setSipat(found); setName(found.title);

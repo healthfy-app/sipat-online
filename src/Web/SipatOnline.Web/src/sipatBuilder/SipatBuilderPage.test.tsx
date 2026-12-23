@@ -13,6 +13,8 @@ vi.mock('@/api', async (importOriginal) => ({
   getSipatCatalog: vi.fn(), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), getSipatPlan: vi.fn(), saveSipatPlan: vi.fn(), listReadyTrainings: vi.fn(), takeReadyTraining: vi.fn(), launchSipat: vi.fn(), cancelSipatEvent: vi.fn(), getCompanyCapabilities: vi.fn(),
   getCompanyRegistry: vi.fn(), createSipatEvent: vi.fn(), countAudience: vi.fn(),
 }));
+// the one of the address comes from the same trainings the list answers
+vi.mock('./findSipatEvent', () => ({ findSipatEvent: async (id: string) => (await api.listSipatEvents(0, 100)).items.find(item => item.id === id) ?? null }));
 afterEach(cleanup);
 
 beforeEach(() => {
