@@ -1,22 +1,8 @@
 import { reportFailedRequest } from '../telemetry';
+import { currentAntiforgeryToken, isAntiforgeryRejection, renewedAntiforgeryToken } from './antiforgery';
+import { companyClosedCode, readError } from './apiError';
 import type { CompanyPlan } from './companies';
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly code?: string,
-    /** Refused by the company's plan: the first plan that has it, and what it is. */
-    public readonly plan?: CompanyPlan,
-    public readonly feature?: string,
-    /** Refused because the company's SIPAT is over: its last open day (yyyy-MM-dd) and its name. */
-    public readonly accessUntil?: string,
-    public readonly company?: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
+import { sayWritten } from './written';
 
 export let companyAdministrationId: string | null = null;
 
@@ -92,35 +78,6 @@ export function inCompany<T>(companyId: string, action: () => Promise<T>): Promi
   try { return action(); } finally { companyAdministrationId = previous; }
 }
 
-export const companyClosedCode = 'sipat.company_closed';
-export const trainingEndedCode = 'sipat.training_ended';
-const inAdministration = (): boolean => typeof window !== 'undefined' && /^\/(admin|platform)(\/|$)/.test(window.location.pathname);
-
-export async function readError(response: Response): Promise<ApiError> {
-  let message = `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
-
-  let code: string | undefined;
-  let plan: CompanyPlan | undefined;
-  let feature: string | undefined;
-  let accessUntil: string | undefined;
-  let company: string | undefined;
-  try {
-    const problem = (await response.json()) as { detail?: string; title?: string; code?: string; plan?: CompanyPlan; feature?: string; accessUntil?: string; company?: string };
-    message = problem.detail ?? problem.title ?? message;
-    code = problem.code;
-    if (response.status === 403) ({ plan, feature } = problem);
-    if (code === companyClosedCode) ({ accessUntil, company } = problem);
-    // the server's words for an ended training are for administrators (they mention Duplicar); who is only taking it reads its own
-    if (code === trainingEndedCode && !inAdministration()) message = 'Este treinamento já terminou.';
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) {
-      throw error;
-    }
-  }
-
-  return new ApiError(message, response.status, code, plan, feature, accessUntil, company);
-}
-
 /** Said on the window when the server refuses a change because of the company's plan (see plans/PlanContext). */
 export const planRequired = 'sipat:plan-required';
 export interface PlanRefusal { plan: CompanyPlan; feature?: string }
@@ -128,64 +85,6 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 /** Said on the window when the server refuses because the company's SIPAT is over (see access/ClosedCompanyScreen). */
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
-
-/** A token asked on a stuck mobile network gives up, so the writes waiting for it fail and retry instead of hanging. */
-const ANTIFORGERY_TIMEOUT_MS = 15_000;
-
-async function getAntiforgeryToken(): Promise<string> {
-  const response = await fetch('/api/identity/antiforgery', {
-    credentials: 'include',
-    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ANTIFORGERY_TIMEOUT_MS) : undefined,
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw await readError(response);
-  }
-
-  const payload = (await response.json()) as { requestToken?: string };
-  if (!payload.requestToken) {
-    throw new Error('A API não retornou o token antifalsificação.');
-  }
-
-  return payload.requestToken;
-}
-
-/** Reused across writes: one GET /antiforgery per session instead of one per save. */
-let cachedAntiforgeryToken: string | null = null;
-/** The one being asked: a write that comes while it is on its way waits for it instead of asking again. */
-let pendingAntiforgeryToken: Promise<string> | null = null;
-
-/** The next write fetches a fresh token (the signed-in person changed or the session ended). */
-export function forgetAntiforgeryToken(): void {
-  cachedAntiforgeryToken = null;
-  pendingAntiforgeryToken = null;
-}
-
-export async function currentAntiforgeryToken(): Promise<string> {
-  if (cachedAntiforgeryToken) return cachedAntiforgeryToken;
-  const pending = pendingAntiforgeryToken ??= getAntiforgeryToken();
-  try {
-    const token = await pending;
-    // forgotten while it came: it is handed to who asked, and not kept
-    if (pendingAntiforgeryToken === pending) cachedAntiforgeryToken = token;
-    return token;
-  } finally {
-    if (pendingAntiforgeryToken === pending) pendingAntiforgeryToken = null;
-  }
-}
-
-const antiforgeryRejectionTitle = 'Token antifalsificação inválido.';
-
-async function isAntiforgeryRejection(response: Response): Promise<boolean> {
-  if (response.status !== 400 || typeof response.clone !== 'function') return false;
-  try {
-    const problem = (await response.clone().json()) as { title?: string };
-    return problem?.title === antiforgeryRejectionTitle;
-  } catch {
-    return false;
-  }
-}
 
 export async function request(
   path: string,
@@ -226,14 +125,15 @@ export async function request(
       throw error;
     }
   };
-  let response = await send();
+  // before and after: a read made while the change was on its way may have the old answer
+  if (writes) sayWritten();
+  let response = await send().finally(() => { if (writes) sayWritten(); });
 
   // The token is tied to the signed-in person: after a login, logout or expired session it is stale.
   // Fetch a fresh one and send once more.
   if (writes && await isAntiforgeryRejection(response)) {
-    cachedAntiforgeryToken = null;
-    headers.set('X-CSRF-TOKEN', await currentAntiforgeryToken());
-    response = await send();
+    headers.set('X-CSRF-TOKEN', await renewedAntiforgeryToken());
+    response = await send().finally(sayWritten);
   }
 
   if (response.status >= 500) reportFailedRequest(method, path, response.status);
@@ -275,14 +175,6 @@ export function companyEditorLinks<T>(value: T): T {
 export function operationCatalogLinks<T>(value: T): T {
   if (!adminCompany() || partnerActing()) return value;
   return JSON.parse(JSON.stringify(value).replaceAll(`${trainingEditor}/videos/`, `${platformCatalog}/videos/`)) as T;
-}
-
-export async function primeAntiforgeryToken(): Promise<void> {
-  try {
-    await currentAntiforgeryToken();
-  } catch {
-    // The measurement must never disturb the video.
-  }
 }
 
 /**

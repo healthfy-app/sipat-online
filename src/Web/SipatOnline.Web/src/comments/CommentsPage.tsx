@@ -1,24 +1,22 @@
-import { Archive, Check, EyeOff, Flag, ImageOff, MoreHorizontal, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  keepComment, listCommentMuted, listComments, partnerActing, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
+  keepComment, listCommentMuted, listComments, partnerActing, releaseComment, removeComment, removePictureOf, replyToComment, setCommentMuted,
   type CommentDesk, type CommentMuted, type CommentView, type ModeratedComment,
 } from '@/api';
-import { Avatar } from '@/profile/Avatar';
-import { kindName } from '@/chat/reportKinds';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Field, Switch } from '@/components/ui/field';
-import { Input, NativeSelect, Textarea } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import { useUnitScope } from '@/trainings/unitScope';
+import CommentRow from './CommentRow';
 import { commentsChanged } from './CommentsBadge';
-import { commentTime, MAXIMUM, sayError } from './commentText';
+import Enabled from './CommentsEnabled';
+import { commentTime, sayError } from './commentText';
 import { sampleDesk, sampleMuted } from './sampleComments';
 
 const views: { id: CommentView; label: string; empty: string; hint: string }[] = [
@@ -110,7 +108,7 @@ export default function CommentsPage() {
   };
 
   const row = (item: ModeratedComment) => (
-    <Row item={item} key={item.id} operation={desk?.operation ?? false} tasting={tasting} view={view === 'muted' ? 'all' : view}
+    <CommentRow item={item} key={item.id} operation={desk?.operation ?? false} tasting={tasting} view={view === 'muted' ? 'all' : view}
       onKeep={target => act(() => keepComment(target.id), target.removed ? 'Denúncia encerrada.' : 'Comentário mantido. Ele está de volta para os participantes.', without(target.id))}
       onMute={(target, on) => act(() => setCommentMuted(target.authorId, on), on ? `${target.author} não escreve mais nos comentários nem no chat.` : `${target.author} voltou a poder escrever.`, ofPerson(target.authorId, { muted: on }))}
       onPicture={target => act(() => removePictureOf(target.authorId), `A foto de ${target.author} foi removida.`, ofPerson(target.authorId, { picture: null }))}
@@ -192,144 +190,4 @@ export default function CommentsPage() {
       </Tabs>}
     </Page>
   </div>;
-}
-
-/** The company's switch: off, the participants neither see nor write; on again, everything is where it was. */
-function Enabled({ enabled, onChanged, onTry }: { enabled: boolean; onChanged: (enabled: boolean) => void; /** A demonstration: nothing is turned on or off. */ onTry?: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const change = async (next: boolean) => {
-    setBusy(true);
-    setError('');
-    try { onChanged((await saveCommentSettings(next)).enabled); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
-  };
-  return <div className="grid gap-1.5">
-    <Switch checked={enabled} disabled={busy} id="comments-enabled" label={enabled ? 'Comentários ligados' : 'Comentários desligados'}
-      description={enabled ? 'Os participantes leem e escrevem embaixo de cada vídeo.' : 'Os participantes não veem nem escrevem. O que já foi escrito volta quando você ligar.'}
-      onChange={event => (onTry ? onTry() : void change(event.target.checked))} />
-    {error && <p className="m-0 text-sm font-medium text-destructive" role="alert">{error}</p>}
-  </div>;
-}
-
-interface RowActions {
-  onKeep: (item: ModeratedComment) => Promise<void>;
-  onMute: (item: ModeratedComment, muted: boolean) => Promise<void>;
-  onPicture: (item: ModeratedComment) => Promise<void>;
-  onRelease: (item: ModeratedComment) => Promise<void>;
-  onRemove: (item: ModeratedComment) => Promise<void>;
-  /** A demonstration: nothing is asked before doing, since nothing is done. */
-  tasting?: boolean;
-}
-
-/** A comment with its answers (a conversation), or one comment alone with what it answered (a report, a removal). */
-function Row({ item, view, operation, onReply, ...actions }: RowActions & {
-  item: ModeratedComment;
-  view: CommentView;
-  operation: boolean;
-  onReply: (item: ModeratedComment, text: string) => Promise<void>;
-}) {
-  const id = useId();
-  const [answering, setAnswering] = useState(false);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const conversation = view === 'all' || view === 'questions';
-  const send = async () => {
-    setBusy(true);
-    setError('');
-    try { await onReply(item, text.trim()); setText(''); setAnswering(false); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
-  };
-  return (
-    <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card">
-      <Entry item={item} operation={operation} place view={view} {...actions}>
-        {conversation && !partnerActing() && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
-      </Entry>
-      {conversation && (item.replies.length > 0 || answering) && (
-        <div className="ml-12 grid gap-3 border-l-2 border-border pl-4 max-sm:ml-3">
-          {item.replies.map(reply => <Entry item={reply} key={reply.id} operation={operation} view={view} {...actions} />)}
-          {answering && <form className="grid gap-2" onSubmit={event => { event.preventDefault(); if (text.trim() && !busy) void send(); }}>
-            <label className="sr-only" htmlFor={id}>Responder a {item.author}</label>
-            <Textarea autoFocus id={id} maxLength={MAXIMUM} onChange={event => setText(event.target.value)} placeholder={`Responder a ${item.author}`} value={text} />
-            {error && <p className="m-0 text-sm font-medium text-destructive" role="alert">{error}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button disabled={busy || text.trim().length === 0} type="submit">{busy ? 'Publicando...' : 'Publicar resposta'}</Button>
-              <Button disabled={busy} onClick={() => { setAnswering(false); setText(''); setError(''); }} variant="ghost">Cancelar</Button>
-              <span className="text-xs text-muted-foreground">{operation ? 'Aparece como Equipe SIPAT Online.' : 'Aparece com o seu nome e a marca “Administração”.'}</span>
-            </div>
-          </form>}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function Entry({ item, view, operation, place = false, children, tasting = false, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
-  item: ModeratedComment;
-  view: CommentView;
-  operation: boolean;
-  place?: boolean;
-  children?: ReactNode;
-}) {
-  const [busy, setBusy] = useState(false);
-  const run = async (work: Promise<void>) => { setBusy(true); try { await work; } finally { setBusy(false); } };
-  const reported = view === 'reported';
-  const person = item.mayMute ?? (!item.fromOperation && !item.mine);
-  const removable = !item.removed && !reported && (item.mayModerate ?? true);
-  // who was reported does not decide about it
-  const decides = !(reported && item.mine);
-  const remove = () => {
-    if (reported || tasting || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
-  };
-  const release = operation && item.removed && item.preserved;
-  const menu = !partnerActing() && decides && (person || removable || release);
-  return (
-    <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-      <Avatar className={place ? undefined : 'size-7 text-[0.625rem]'} name={item.author} operation={item.fromOperation} picture={item.picture} />
-      <div className="grid min-w-0 gap-1.5">
-        <div className="flex items-start gap-2">
-        <div className="grid min-w-0 flex-1 gap-0.5">
-          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <strong className="font-semibold wrap-anywhere">{item.author}</strong>
-            {item.fromCompany && <Badge><ShieldCheck aria-hidden="true" />Administração</Badge>}
-            {item.muted && <Badge variant="neutral"><VolumeX aria-hidden="true" />Silenciado</Badge>}
-            <span className="text-xs text-muted-foreground">
-              {item.unit && `${item.unit} · `}<time dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
-            </span>
-          </p>
-          {place && <p className="m-0 text-xs text-muted-foreground wrap-anywhere">No vídeo <strong className="font-semibold text-foreground">{item.video}</strong> · {item.training}</p>}
-        </div>
-        {menu && <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button aria-label={`Opções do comentário de ${item.mine ? 'você' : item.author}`} className="-my-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {removable && <DropdownMenuItem onSelect={remove} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
-            {person && <DropdownMenuItem onSelect={() => void run(onMute(item, !item.muted))}>
-              {item.muted ? <><Volume2 aria-hidden="true" />Liberar para escrever</> : <><VolumeX aria-hidden="true" />Silenciar a pessoa</>}
-            </DropdownMenuItem>}
-            {person && item.picture && <DropdownMenuItem onSelect={() => { if (window.confirm(`Remover a foto de perfil de ${item.author}? A pessoa pode escolher outra.`)) void run(onPicture(item)); }}><ImageOff aria-hidden="true" />Remover a foto</DropdownMenuItem>}
-            {release && <DropdownMenuItem onSelect={() => void run(onRelease(item))}><Archive aria-hidden="true" />Encerrar o caso</DropdownMenuItem>}
-          </DropdownMenuContent>
-        </DropdownMenu>}
-        </div>
-        {item.parent && <p className="m-0 line-clamp-2 border-l-2 border-border pl-2.5 text-[0.8125rem] text-muted-foreground wrap-anywhere">Resposta a {item.parent.author}: “{item.parent.body}”</p>}
-        <p className="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-wrap wrap-anywhere">{item.body}</p>
-        {(item.reports.length > 0 || item.hidden || item.removed || (item.preserved && item.removed)) && <p className="m-0 flex flex-wrap gap-1.5">
-          {[...new Set(item.reports)].map(kind => {
-            const count = item.reports.filter(other => other === kind).length;
-            return <Badge key={kind} variant="warning"><Flag aria-hidden="true" />{kindName(kind)}{count > 1 && ` (${count})`}</Badge>;
-          })}
-          {item.hidden && !item.removed && <Badge variant="destructive"><EyeOff aria-hidden="true" />Oculto até a decisão</Badge>}
-          {item.removed && <Badge variant="neutral"><Trash2 aria-hidden="true" />{item.removedBy === null ? 'Apagado pela própria pessoa' : `Removido por ${item.removedBy}`}</Badge>}
-          {item.preserved && item.removed && <Badge variant="outline"><Archive aria-hidden="true" />Guardado como prova</Badge>}
-        </p>}
-        {!decides && <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>}
-        {decides && !partnerActing() && (reported || children) && <div className="flex flex-wrap gap-1.5">
-          {children}
-          {reported && <Button disabled={busy} onClick={() => void run(onKeep(item))} size="sm" variant="outline"><Check aria-hidden="true" />{item.removed ? 'Encerrar denúncia' : 'Manter'}</Button>}
-          {reported && !item.removed && <Button disabled={busy} onClick={remove} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>}
-        </div>}
-      </div>
-    </article>
-  );
 }

@@ -46,7 +46,8 @@ export default function FinancePage() {
       loaded => { if (turn === asking.current) setReport(loaded); },
       (failure: unknown) => { if (turn === asking.current) setError(getErrorMessage(failure)); });
   }, [year]);
-  useEffect(() => { load(); return () => { asking.current++; }; }, [load]);
+  // a counter, not an element: what the cleanup moves is the same object
+  useEffect(() => { const turns = asking; load(); return () => { turns.current++; }; }, [load]);
 
   // read with the page, since a gateway that stopped has to be seen from any tab, and again when its own tab opens
   const atAccount = tab === 'recebimento';

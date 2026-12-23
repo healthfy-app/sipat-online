@@ -6,7 +6,8 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { saveFile } from '@/lib/saveFile';
 import { floor } from '@/signup/formPieces';
-import { cardFileName, drawPromoteCard, printCard, type PromotedCompany } from './promoteCard';
+import { cardFileName, type PromotedCompany } from './cardContent';
+import { drawPromoteCard, printCard } from './promoteCard';
 
 const say = (failed: unknown) => (failed instanceof Error && failed.message ? failed.message : 'Não foi possível concluir. Tente de novo.');
 
