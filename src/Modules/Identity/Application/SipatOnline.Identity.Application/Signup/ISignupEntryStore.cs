@@ -26,7 +26,8 @@ public interface ISignupEntryStore
 
     /// <summary>
     /// Saves the request and, of who is let in, the account, as a participant and nothing else. Neither is saved when the
-    /// receipt or the login were taken at the same moment.
+    /// receipt (<see cref="SignupErrors.ReceiptTaken"/>) or the login (<see cref="SignupErrors.LoginTaken"/>) were taken at
+    /// the same moment.
     /// </summary>
-    Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken);
+    Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken);
 }

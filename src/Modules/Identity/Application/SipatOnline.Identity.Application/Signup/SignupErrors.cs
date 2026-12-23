@@ -44,6 +44,11 @@ public static class SignupErrors
     public static DomainError ReceiptUnknown { get; } = new("signup.receipt.not_found",
         "Não encontramos esse pedido de cadastro.", ErrorKind.NotFound);
 
+    /// <summary>Nobody sees these two: the device gets the answer of the send that got in, and another login is drawn.</summary>
+    public static DomainError ReceiptTaken { get; } = new("signup.receipt.taken", "Esse pedido de cadastro já foi recebido.", ErrorKind.Conflict);
+
+    public static DomainError LoginTaken { get; } = new("signup.login.taken", "Esse login acabou de ser usado por outra pessoa.", ErrorKind.Conflict);
+
     public static DomainError Failed { get; } = new("signup.failed", "Não foi possível concluir. Tente de novo.");
 
     public static DomainError NameInvalid { get; } = Invalid("name", "Escreva o seu nome completo, só com letras.");

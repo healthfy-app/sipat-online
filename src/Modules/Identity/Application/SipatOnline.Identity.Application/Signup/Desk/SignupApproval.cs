@@ -26,7 +26,7 @@ public sealed class SignupApproval(ISignupDecisionStore store, SignupFreeLogins 
 
             // a login made from the name gives way to whoever took it meanwhile: the person's own screen shows the new one
             var login = request.LoginGenerated && taken.Logins.Contains(request.NormalizedLogin)
-                ? await freeLogins.ForAsync(tenant, request.Name, cancellationToken) : LoginIdentifier.Create(request.Login).Value;
+                ? await freeLogins.ForAsync(tenant, request.Name, taken.Logins, cancellationToken) : LoginIdentifier.Create(request.Login).Value;
             var account = User.Create(tenant, login.Value, request.Name, now);
             if (!account.IsSuccess)
             {

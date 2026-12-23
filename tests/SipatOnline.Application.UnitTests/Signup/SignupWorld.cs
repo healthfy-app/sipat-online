@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
@@ -15,7 +16,7 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// password; what is saved stays only when the transaction commits.
 /// </summary>
 internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ISignupLinks, ISignupDirectory,
-    ISignupRequestQueries, ISignupEntryStore, ISignupArrival, IPasswordRules, ILoginAttemptCounter
+    ISignupRequestQueries, ISignupEntryStore, IParticipantArrival, IPasswordRules, ILoginAttemptCounter
 {
     public const string Key = "ABCDE-FGHJK-MNPQR";
     public const string Receipt = "recibo-do-aparelho-com-quarenta-caracteres-ou-mais";
@@ -38,7 +39,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         var people = new SignupPersonCheck(this);
         var receipts = new SignupReceipts(this);
         var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
-        var enrollment = new SignupEnrollment(this, finder, new SignupEntryWriter(this, this, finder, new SignupFreeLogins(this), this, clock), people, this, receipts);
+        var enrollment = new SignupEnrollment(this, finder, new SignupEntryWriter(new AuditedChange(this, this), this, finder, new SignupFreeLogins(this), this, clock), people, receipts);
         Register = new RegisterSignup(this, receipts, finder, refusals, screening, enrollment);
         Open = new OpenSignup(finder, this);
         Availability = new GetSignupAvailability(this, this, clock);
@@ -73,7 +74,8 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public int CountedMisses { get; private set; }
     public bool HasSeat { get; set; } = true;
     public bool ClaimWorks { get; set; } = true;
-    public Queue<SignupSaveOutcome> Outcomes { get; } = new();
+    /// <summary>Why each of the next saves is refused; without any left, they are saved.</summary>
+    public Queue<DomainError> SaveRefusals { get; } = new();
     /// <summary>The request the same device got in with at the same moment, when a save finds its receipt taken.</summary>
     public SignupRequestFacts? Twin { get; set; }
     public Dictionary<(string Key, DateTimeOffset Window), int> Attempts { get; } = [];
@@ -245,21 +247,25 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         return Task.FromResult(ClaimWorks);
     }
 
-    public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
+    public Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
     {
-        var outcome = Outcomes.Count > 0 ? Outcomes.Dequeue() : SignupSaveOutcome.Saved;
-        Steps.Add($"save:{outcome}");
-        if (outcome == SignupSaveOutcome.ReceiptTaken && Twin is { } twin) Requests[request.ReceiptHash] = twin;
-        if (outcome == SignupSaveOutcome.Saved) (stagedRequest, stagedAccount) = (request, account);
-        else Discard();
-        return Task.FromResult(outcome);
+        if (SaveRefusals.TryDequeue(out var refusal))
+        {
+            Steps.Add("save:refused");
+            if (refusal == SignupErrors.ReceiptTaken && Twin is { } twin) Requests[request.ReceiptHash] = twin;
+            return Task.FromResult<Result<Done>>(refusal);
+        }
+
+        Steps.Add("save");
+        (stagedRequest, stagedAccount) = (request, account);
+        return Task.FromResult(Done.Success);
     }
 
-    // ISignupArrival
-    public Task ArrivedAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken)
+    // IParticipantArrival
+    public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
     {
         Steps.Add("arrived");
-        Arrived.Add(userId);
+        Arrived.AddRange(userIds.Select(userId => userId.Value));
         return Task.CompletedTask;
     }
 

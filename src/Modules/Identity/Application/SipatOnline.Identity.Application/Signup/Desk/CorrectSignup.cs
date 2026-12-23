@@ -35,7 +35,7 @@ public sealed class CorrectSignup(CompanyPeopleAccess people, ISignupCorrectionS
             }
             else
             {
-                var login = await freeLogins.ForAsync(tenant, name, cancellationToken);
+                var login = await freeLogins.ForAsync(tenant, name, [], cancellationToken);
                 request = request with { Login = login.Value, NormalizedLogin = login.NormalizedValue, LoginGenerated = true };
             }
 

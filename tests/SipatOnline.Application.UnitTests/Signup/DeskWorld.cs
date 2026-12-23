@@ -277,7 +277,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

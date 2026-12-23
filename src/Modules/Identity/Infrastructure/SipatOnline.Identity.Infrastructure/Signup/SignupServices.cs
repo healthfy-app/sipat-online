@@ -42,7 +42,6 @@ internal static class SignupServices
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
-        services.AddScoped<ISignupArrival, LearningSignupArrival>();
         services.AddScoped<SignupAccounts>();
         services.AddScoped<SignupLinkFinder>();
         services.AddScoped<SignupRefusalCounter>();

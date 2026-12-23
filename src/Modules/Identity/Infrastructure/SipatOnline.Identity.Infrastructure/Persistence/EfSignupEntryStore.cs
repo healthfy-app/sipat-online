@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
@@ -49,7 +48,7 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
         await db.SignupRoster.Where(item => item.Id == rosterLineId && item.UserId == null)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.UserId, accountId).SetProperty(item => item.ClaimedAt, now), cancellationToken) == 1;
 
-    public async Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
+    public async Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
     {
         if (account is not null) accounts.Add(account, await accounts.ParticipantRoleAsync(cancellationToken));
         db.SignupRequests.Add(Entity(request));
@@ -57,14 +56,14 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation)
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
-            db.ChangeTracker.Clear();
-            return violation.ConstraintName == SignupRequestEntityConfiguration.ReceiptIndex ? SignupSaveOutcome.ReceiptTaken : SignupSaveOutcome.LoginTaken;
+            return exception.IsUniqueViolation(SignupRequestEntityConfiguration.ReceiptIndex) ? SignupErrors.ReceiptTaken : SignupErrors.LoginTaken;
         }
 
-        db.ChangeTracker.Clear();
-        return SignupSaveOutcome.Saved;
+        // wherever someone is, their sector is one of their unit's
+        if (account is not null) await PlacedSectorLinks.LinkPlacedAsync(db, request.TenantId.Value, cancellationToken);
+        return Done.Success;
     }
 
     private static SignupRequestEntity Entity(SignupRequestRecord request)
