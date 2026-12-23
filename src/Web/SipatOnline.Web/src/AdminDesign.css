@@ -151,8 +151,7 @@
   line-height: 1.45;
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.form-card, .list-section, .settings-section,
-.tenant-dashboard-panel, .participant-directory, .platform-company-selector) {
+.portal-layout:not(.portal-layout-learner) :is(.form-card, .settings-section) {
   min-width: 0;
   padding: var(--admin-space-5);
   border: 1px solid var(--admin-border);
@@ -166,8 +165,7 @@
   margin-bottom: var(--admin-space-3);
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.section-heading h2, .section-heading h3,
-.tenant-dashboard-panel-heading h2, .platform-user-directory h2) {
+.portal-layout:not(.portal-layout-learner) :is(.section-heading h2, .section-heading h3) {
   margin: 0;
   color: var(--admin-ink);
   font-size: 18px;
@@ -175,7 +173,7 @@
   line-height: 1.4;
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.muted-copy, .field-hint, .draft-note) {
+.portal-layout:not(.portal-layout-learner) :is(.muted-copy, .field-hint) {
   color: var(--admin-muted);
   font-size: 14px;
 }
@@ -212,13 +210,13 @@
   box-shadow: inset 0 1px 2px rgb(15 42 32 / 3%);
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.button-primary, .course-primary) {
+.portal-layout:not(.portal-layout-learner) .button-primary {
   border-color: var(--admin-primary);
   color: var(--admin-on-primary);
   background: var(--admin-primary);
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.button-primary, .course-primary):hover:not(:disabled) {
+.portal-layout:not(.portal-layout-learner) .button-primary:hover:not(:disabled) {
   border-color: var(--admin-primary-hover);
   background: var(--admin-primary-hover);
 }
@@ -239,7 +237,7 @@
   outline-offset: 2px;
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.form-error, .page-error) {
+.portal-layout:not(.portal-layout-learner) .form-error {
   color: var(--admin-danger);
 }
 
@@ -296,24 +294,11 @@
   height: calc(100vh - 104px);
 }
 
-.portal-layout:not(.portal-layout-learner) :is(
-  .platform-summary-card,
-  .platform-company-card,
-  .platform-user-directory,
-  .settings-section,
-  .platform-course-detail,
-  .company-summary-card
-) {
+.portal-layout:not(.portal-layout-learner) .settings-section {
   border-color: var(--admin-border);
   border-radius: var(--admin-radius-card);
   box-shadow: var(--admin-shadow-card);
-}
-
-.portal-layout:not(.portal-layout-learner) :is(.platform-summary-card, .settings-section, .platform-user-directory) {
   background: var(--admin-surface);
-}
-
-.portal-layout:not(.portal-layout-learner) .settings-section {
   padding: var(--admin-space-6);
 }
 
@@ -334,25 +319,6 @@
   color: var(--admin-muted);
   background: var(--admin-table-head);
   font-size: 14px;
-}
-
-.portal-layout:not(.portal-layout-learner) :is(.admin-link, .admin-link-button) {
-  font-size: 14px;
-}
-
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--admin-space-3);
-  margin-top: var(--admin-space-4);
-  color: var(--admin-muted);
-  font-size: 13px;
-}
-
-.pagination > div {
-  display: flex;
-  gap: var(--admin-space-2);
 }
 
 .course-dialog-backdrop.course-dialog-backdrop-drawer {
@@ -454,11 +420,6 @@
 
   .company-context-return {
     white-space: nowrap;
-  }
-
-  .pagination {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 
