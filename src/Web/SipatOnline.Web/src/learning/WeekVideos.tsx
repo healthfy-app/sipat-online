@@ -13,9 +13,6 @@ import { partWord } from '@/trainings/partWord';
 import ProgressBar from './ProgressBar';
 import './WeekVideos.css';
 
-// the builder's preview still reads it from here
-export { formatDayDate } from './learningHelpers';
-
 type LessonsByTrack = Record<string, LearningLessonProgress[] | 'error'>;
 
 /** The videos of the SIPAT week, grouped by day. Each video opens the day at that video. */

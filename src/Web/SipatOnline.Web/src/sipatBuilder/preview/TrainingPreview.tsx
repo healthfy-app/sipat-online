@@ -7,7 +7,7 @@ import GamePlayer from '@/games/LazyGamePlayer';
 import DayActivities from '@/learning/day/DayActivities';
 import { DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from '@/learning/day/DayParts';
 import UpNextCard from '@/learning/UpNextCard';
-import { formatDayDate } from '@/learning/WeekVideos';
+import { formatDayDate } from '@/learning/learningHelpers';
 import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
 import { cn } from '@/lib/utils';
 import { opensWhen } from '@/trainings/dayOpening';
