@@ -68,7 +68,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       if (turn !== asked.current) return;
       if (!quiet) setError(say(failed));
       // the pulse does not tell twice about the same change
-      retry.again(() => void read(quiet));
+      retry.again(() => void read(quiet), failed);
     }
   }, [place, search, offset, retry]);
   useEffect(() => { void load(); }, [load]);

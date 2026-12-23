@@ -16,10 +16,10 @@ export function SignupBadge() {
     const load = (): Promise<void> => {
       asked = Date.now();
       giveUp?.();
-      return getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, () => {
+      return getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, (failed: unknown) => {
         if (!current) return;
         giveUp?.();
-        giveUp = retryLater(() => void load());
+        giveUp = retryLater(() => void load(), failed);
       });
     };
     const look = () => { if (!document.hidden) void load(); };

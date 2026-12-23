@@ -37,7 +37,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
     try { setDesk(await getSignupDesk()); setError(''); } catch (failed) {
       setError(say(failed));
       // the pulse does not tell twice about the same change
-      retry.again(() => void read());
+      retry.again(() => void read(), failed);
     }
   }, [retry]);
   useEffect(() => { void load(); }, [load]);
