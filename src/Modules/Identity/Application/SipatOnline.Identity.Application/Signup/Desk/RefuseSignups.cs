@@ -13,13 +13,13 @@ public sealed class RefuseSignups(CompanyPeopleAccess people, IApplicationUnitOf
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupOutcome>.Failure(manager.Error);
-        var (tenantId, reach, me) = manager.Value;
+        var (tenant, reach, me) = manager.Value;
         var ids = SignupDeskErrors.Chosen(command.Ids);
         if (!ids.IsSuccess) return Result<SignupOutcome>.Failure(ids.Error);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.LockAsync(tenantId.Value, ids.Value, cancellationToken);
-        var waiting = await store.PendingAsync(tenantId.Value, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken);
+        await store.LockAsync(tenant, ids.Value, cancellationToken);
+        var waiting = await store.PendingAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken);
         var now = clock.GetUtcNow();
         foreach (var request in waiting)
         {

@@ -13,8 +13,7 @@ public sealed class CorrectSignup(CompanyPeopleAccess people, ISignupCorrectionS
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return manager.Error;
-        var (tenantId, reach, _) = manager.Value;
-        var tenant = tenantId.Value;
+        var (tenant, reach, _) = manager.Value;
         var request = await store.FindPendingAsync(tenant, reach.Narrow(PeopleScope.Everyone), command.Id, cancellationToken);
         if (request is null) return SignupDeskErrors.Decided;
         if (SignupName.Clean(command.Name) is not { } name) return SignupDeskErrors.Name;

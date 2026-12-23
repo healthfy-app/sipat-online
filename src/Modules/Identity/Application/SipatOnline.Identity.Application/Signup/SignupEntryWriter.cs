@@ -45,7 +45,7 @@ public sealed class SignupEntryWriter(
         NewSignupAccount? account = null;
         if (enters)
         {
-            var made = Account(new TenantId(tenant), candidate, login, passwordHash, now);
+            var made = Account(tenant, candidate, login, passwordHash, now);
             if (!made.IsSuccess) return made.Error;
             // somebody else may take the line of the list first: then who came later waits with the others
             if (known is null || await store.ClaimAsync(known.Id, made.Value.Person.Account.Id.Value, now, cancellationToken)) account = made.Value;
@@ -55,7 +55,7 @@ public sealed class SignupEntryWriter(
         var userId = account?.Person.Account.Id.Value;
         var request = new SignupRequestRecord(Guid.NewGuid(), tenant, link.Id, link.Name, enters ? SignupStatus.Approved : SignupStatus.Pending, receipt,
             now, enters ? now : null, userId, enters ? null : Waiting(person, login, candidate.Login is null, passwordHash));
-        await audit.WriteAsync(new AuditRecord(Actor, new TenantId(tenant),
+        await audit.WriteAsync(new AuditRecord(Actor, tenant,
             !enters ? SignupAuditActions.Received : known is null ? SignupAuditActions.EnteredByLink : SignupAuditActions.EnteredByList,
             "signup_request", request.Id.ToString("D"), now), cancellationToken);
         var outcome = await store.SaveAsync(request, account, cancellationToken);

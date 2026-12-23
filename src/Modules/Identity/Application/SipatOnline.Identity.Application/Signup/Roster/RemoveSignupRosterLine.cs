@@ -11,7 +11,7 @@ public sealed class RemoveSignupRosterLine(CompanyPeopleAccess people, ISignupRo
     {
         var administrator = await people.AdministratorAsync(cancellationToken);
         if (!administrator.IsSuccess) return administrator.Error;
-        if (!await store.RemoveLineAsync(administrator.Value.Tenant.Value, command.Id, cancellationToken)) return SignupRosterErrors.NotFound;
+        if (!await store.RemoveLineAsync(administrator.Value.Tenant, command.Id, cancellationToken)) return SignupRosterErrors.NotFound;
         await history.RosterAsync("signup.roster.line_removed", command.Id.ToString("D"), cancellationToken);
         return await store.SaveAsync(cancellationToken) ? Done.Success : SignupRosterErrors.Failed;
     }

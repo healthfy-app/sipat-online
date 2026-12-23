@@ -42,7 +42,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
 
     public CompanyReach Reach { get; }
     public TenantId? CurrentTenantId { get; set; }
-    public Guid Tenant => CurrentTenantId!.Value.Value;
+    public TenantId Tenant => CurrentTenantId!.Value;
     public Guid Me { get; } = Guid.NewGuid();
     public string? UserId => Me.ToString();
     public GetSignupPulse Pulse { get; }
@@ -145,13 +145,13 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     private IEnumerable<SignupDeskRequest> Pending(PeopleScope scope) =>
         Waiting.Where(item => !Decided.ContainsKey(item.Id) && scope.Includes(item.UnitId)).OrderBy(item => item.CreatedAt);
 
-    public Task<SignupPulse> PulseAsync(Guid tenant, PeopleScope scope, CancellationToken cancellationToken)
+    public Task<SignupPulse> PulseAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken)
     {
         var all = Pending(scope).ToArray();
         return Task.FromResult(new SignupPulse(all.Length, all.Length == 0 ? null : all.Max(item => item.CreatedAt)));
     }
 
-    public Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
+    public Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
         CancellationToken cancellationToken)
     {
         var all = Pending(scope).Where(item => linkId is null || item.LinkId == linkId)
@@ -161,34 +161,34 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.FromResult<(int, IReadOnlyList<SignupQueueRow>)>((all.Length, all.Skip(offset).Take(take ?? int.MaxValue).ToArray()));
     }
 
-    public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
+    public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
 
-    public Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
+    public Task<Guid?> DoorIdAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
 
-    public Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
+    public Task<SignupPlaceNames> PlaceNamesAsync(TenantId tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
         Task.FromResult(new SignupPlaceNames(ActiveUnits.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
             ActiveSectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
 
-    public Guid? PictureAskedOf { get; private set; }
+    public TenantId? PictureAskedOf { get; private set; }
 
-    public Task<byte[]?> PictureAsync(Guid requestId, Guid? tenant, PeopleScope scope, CancellationToken cancellationToken)
+    public Task<byte[]?> PictureAsync(Guid requestId, TenantId? tenant, PeopleScope scope, CancellationToken cancellationToken)
     {
         PictureAskedOf = tenant;
         return Task.FromResult(Pending(scope).SingleOrDefault(item => item.Id == requestId)?.Picture);
     }
 
-    public Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SignupKnownPerson>>(People);
+    public Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SignupKnownPerson>>(People);
 
-    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(Guid tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<string, SignupRosterMatch>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
 
     // ISignupDecisionStore
-    public Task LockAsync(Guid tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task LockAsync(TenantId tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(Guid tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupDeskRequest>>(Pending(scope).Where(item => ids.Contains(item.Id)).ToArray());
 
-    public Task<SignupTaken> TakenAsync(Guid tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+    public Task<SignupTaken> TakenAsync(TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
             People.Select(person => person.Registration).OfType<string>().Where(registrations.Contains).ToHashSet(StringComparer.Ordinal)));
 
@@ -225,15 +225,15 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     }
 
     // ISignupCorrectionStore
-    public Task<SignupDeskRequest?> FindPendingAsync(Guid tenant, PeopleScope scope, Guid requestId, CancellationToken cancellationToken) =>
+    public Task<SignupDeskRequest?> FindPendingAsync(TenantId tenant, PeopleScope scope, Guid requestId, CancellationToken cancellationToken) =>
         Task.FromResult(Pending(scope).SingleOrDefault(item => item.Id == requestId));
 
-    public Task<bool> UnitIsActiveAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
+    public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
 
-    public Task<bool> SectorAllowedAsync(Guid tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
+    public Task<bool> SectorAllowedAsync(TenantId tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
         Task.FromResult(ActiveSectors.Contains(sectorId) && (wholeCompany || UnitSectors.Contains((unitId, sectorId))));
 
-    public Task<bool> RegistrationTakenAsync(Guid tenant, Guid exceptRequestId, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
+    public Task<bool> RegistrationTakenAsync(TenantId tenant, Guid exceptRequestId, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(People.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration) ||
             Pending(PeopleScope.Everyone).Any(item => item.Id != exceptRequestId && item.NormalizedLogin == normalizedLogin));
 
@@ -252,13 +252,13 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     }
 
     // ISignupSeats, ISignupAdmissions
-    public Task<DomainError?> RefusalAsync(Guid tenant, int adding, bool told, CancellationToken cancellationToken)
+    public Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken)
     {
         SeatsToldTheNumbers = told;
         return Task.FromResult(SeatsFull);
     }
 
-    public Task AdmittedAsync(Guid tenant, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
+    public Task AdmittedAsync(TenantId tenant, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
     {
         Admitted.AddRange(userIds);
         return Task.CompletedTask;
@@ -269,13 +269,13 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     {
         public HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
 
-        public Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken) =>
+        public Task<ISet<string>> LoginsTakenAsync(TenantId tenant, string prefix, CancellationToken cancellationToken) =>
             Task.FromResult<ISet<string>>(Taken.Where(login => login.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal));
 
         public Task<bool> TakePlaceAsync(Guid linkId, string keyHash, bool missed, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
@@ -257,7 +258,7 @@ public sealed class SignupApiTests
         key = (await DeskAsync()).GetProperty("key").GetString()!;
         foreach (var ahead in new[] { 0, 1 })
         {
-            var (window, minute) = SignupRefusalCounter.Refusals(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
+            var (window, minute) = SignupRefusalCounter.Refusals(new TenantId(SipatOnlineApiFactory.DefaultTenantId), "unknown", DateTime.UtcNow.AddMinutes(ahead));
             await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {Limits.RefusalsPerMinute})
@@ -706,7 +707,7 @@ public sealed class SignupApiTests
         // and one address does not fill it alone: so many forms in a minute
         foreach (var ahead in new[] { 0, 1 })
         {
-            var (window, minute) = SignupDoor.Forms(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
+            var (window, minute) = SignupDoor.Forms(new TenantId(SipatOnlineApiFactory.DefaultTenantId), "unknown", DateTime.UtcNow.AddMinutes(ahead));
             await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {Limits.DoorFormsPerMinute})

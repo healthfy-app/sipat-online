@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
@@ -6,7 +7,7 @@ namespace SipatOnline.Identity.Application.Signup.Links;
 public sealed record SignupLinkRecord
 {
     public Guid Id { get; init; }
-    public Guid TenantId { get; init; }
+    public TenantId TenantId { get; init; }
     public string Name { get; init; } = string.Empty;
     public string KeyHash { get; init; } = string.Empty;
     /// <summary>The key sealed by the application, for the company to see it again; opened by <see cref="ISignupKeySeal"/>.</summary>

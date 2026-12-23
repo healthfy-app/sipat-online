@@ -17,7 +17,7 @@ public sealed class ChangeSignupDoor(CompanyPeopleAccess people, ISignupLinkStor
         var manager = await people.AdministratorAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupDoorView>.Failure(manager.Error);
         if (manager.Value.Reach.Level != CompanyLevel.Operation) return Result<SignupDoorView>.Failure(SignupLinkErrors.DoorOfTheOperation);
-        var tenant = manager.Value.Tenant.Value;
+        var tenant = manager.Value.Tenant;
         var change = command.Settings;
         if (SignupLinkFields.TryReadAll(change.Registration, change.Email, change.Phone, change.Picture) is not { } fields)
             return Result<SignupDoorView>.Failure(SignupLinkErrors.Fields);

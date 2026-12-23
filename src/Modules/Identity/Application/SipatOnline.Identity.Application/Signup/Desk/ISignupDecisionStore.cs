@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
@@ -7,12 +8,12 @@ namespace SipatOnline.Identity.Application.Signup.Desk;
 public interface ISignupDecisionStore
 {
     /// <summary>Holds these requests until the transaction ends: two people deciding about the same one at the same moment, the second waits and finds it decided.</summary>
-    Task LockAsync(Guid tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+    Task LockAsync(TenantId tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>The ones of these requests that still wait and are of the scope, in the order they came.</summary>
-    Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(Guid tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    Task<SignupTaken> TakenAsync(Guid tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken);
+    Task<SignupTaken> TakenAsync(TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken);
 
     /// <summary>The participant's account, with the picture when one goes; its line of the HR list is marked used.</summary>
     Task AdmitAsync(NewSignupAccount account, CancellationToken cancellationToken);

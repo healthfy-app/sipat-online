@@ -14,7 +14,7 @@ public sealed class ClearSignupRoster(CompanyPeopleAccess people, IApplicationUn
         var administrator = await people.AdministratorAsync(cancellationToken);
         if (!administrator.IsSuccess) return Result<int>.Failure(administrator.Error);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var removed = await store.ClearAsync(administrator.Value.Tenant.Value, cancellationToken);
+        var removed = await store.ClearAsync(administrator.Value.Tenant, cancellationToken);
         await history.RosterAsync("signup.roster.cleared", $"removed={removed}", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<int>.Success(removed);

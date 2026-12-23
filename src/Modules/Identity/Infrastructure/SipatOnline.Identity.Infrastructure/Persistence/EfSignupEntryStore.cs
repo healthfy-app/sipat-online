@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
@@ -21,19 +22,19 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
                 cancellationToken) > 0;
     }
 
-    public async Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
+    public async Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken)
     {
-        var maxPeople = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleAsync(cancellationToken);
+        var maxPeople = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant.Value).Select(item => item.MaxPeople).SingleAsync(cancellationToken);
         var waiting = await db.SignupRequests.CountAsync(item => item.LinkId == linkId && item.Status == SignupStatus.Pending, cancellationToken);
         return new SignupDoorLine(waiting, maxPeople);
     }
 
-    public async Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken)
+    public async Task<ISet<string>> LoginsTakenAsync(TenantId tenant, string prefix, CancellationToken cancellationToken)
     {
-        var taken = (await db.Users.AsNoTracking().OfCompany(tenant).Where(user => user.NormalizedEmployeeIdentifier.StartsWith(prefix))
+        var taken = (await db.Users.AsNoTracking().OfCompany(tenant.Value).Where(user => user.NormalizedEmployeeIdentifier.StartsWith(prefix))
             .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
         taken.UnionWith(await db.SignupRequests.AsNoTracking()
-            .OfCompany(tenant).Where(request => request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
+            .OfCompany(tenant.Value).Where(request => request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
             .Select(request => request.NormalizedLogin).ToListAsync(cancellationToken));
         return taken;
     }
@@ -41,8 +42,8 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
     public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) =>
         db.SignupLinks.AsNoTracking().Where(item => item.Id == linkId).Select(item => new SignupLinkMisses(item.Misses, item.MaxPeople)).SingleAsync(cancellationToken);
 
-    public async Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await seats.RefusalAsync(tenant, 1, told: true, cancellationToken) is null;
+    public async Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        await seats.RefusalAsync(tenant.Value, 1, told: true, cancellationToken) is null;
 
     public async Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) =>
         await db.SignupRoster.Where(item => item.Id == rosterLineId && item.UserId == null)
@@ -71,7 +72,7 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
         var entity = new SignupRequestEntity
         {
             Id = request.Id,
-            TenantId = request.TenantId,
+            TenantId = request.TenantId.Value,
             LinkId = request.LinkId,
             LinkName = request.LinkName,
             Status = request.Status,

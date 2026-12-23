@@ -42,7 +42,7 @@ public sealed class SignupEnrollment(
         }
     }
 
-    private async Task<Result<SignupReceipt>> FinishAsync(Guid tenant, string receipt, Guid? userId, CancellationToken cancellationToken)
+    private async Task<Result<SignupReceipt>> FinishAsync(TenantId tenant, string receipt, Guid? userId, CancellationToken cancellationToken)
     {
         if (userId is { } user) await arrival.ArrivedAsync(tenant, user, cancellationToken);
         return await receipts.ReceiptAsync(tenant, receipt, cancellationToken) is { } answer

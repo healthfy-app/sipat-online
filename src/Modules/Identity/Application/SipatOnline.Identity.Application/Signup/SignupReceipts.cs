@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -8,7 +9,7 @@ namespace SipatOnline.Identity.Application.Signup;
 /// </summary>
 public sealed class SignupReceipts(ISignupRequestQueries requests)
 {
-    public async Task<SignupReceipt?> ReceiptAsync(Guid tenant, string receiptHash, CancellationToken cancellationToken)
+    public async Task<SignupReceipt?> ReceiptAsync(TenantId tenant, string receiptHash, CancellationToken cancellationToken)
     {
         var request = await requests.RequestAsync(tenant, receiptHash, cancellationToken);
         if (request is null) return null;

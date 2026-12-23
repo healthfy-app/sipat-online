@@ -40,7 +40,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
 
     public SignupLimitOptions Limits { get; } = new();
     public TenantId? CurrentTenantId { get; }
-    public Guid Tenant => CurrentTenantId!.Value.Value;
+    public TenantId Tenant => CurrentTenantId!.Value;
     public Guid Me { get; } = Guid.NewGuid();
     public string? UserId => Me.ToString();
     public GetSignupDesk Desk { get; }
@@ -103,7 +103,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         written.Clear();
     }
 
-    public Task<PersonStanding?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<PersonStanding?> ICompanyPeopleStore.FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public bool IsInRole(string role) => false;
 
@@ -114,12 +114,12 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<int> CountLinksAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Links.Values.Count(link => link.TenantId == tenant && !link.AtLogin));
+    public Task<int> CountLinksAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Links.Values.Count(link => link.TenantId == tenant && !link.AtLogin));
 
-    public Task<SignupLinkRecord?> FindAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken) =>
+    public Task<SignupLinkRecord?> FindAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken) =>
         Task.FromResult(Links.TryGetValue(linkId, out var link) && link.TenantId == tenant && !link.AtLogin ? link : null);
 
-    public Task<SignupLinkRecord> KeptDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<SignupLinkRecord> KeptDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         StoredDoor ??= Untouched(tenant, now) with { Id = Guid.NewGuid() };
         return Task.FromResult(StoredDoor);
@@ -157,34 +157,34 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.CompletedTask;
     }
 
-    public Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "Obra Boa", "/logo.png", "#123456", MaxPeople));
+    public Task<SignupCompanyFace> CompanyAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "Obra Boa", "/logo.png", "#123456", MaxPeople));
 
-    public Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(TenantId tenant, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupLinkRecord>>(Links.Values.Where(link => !link.AtLogin).OrderByDescending(link => link.CreatedAt).ToArray());
 
-    public Task<IReadOnlyList<SignupLinkWaiting>> WaitingByLinkAsync(Guid tenant, PeopleScope scope, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<SignupLinkWaiting>> WaitingByLinkAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupLinkWaiting>>(WaitingPeople.Where(person => scope.Includes(person.Unit))
             .GroupBy(person => person.Link).Select(group => new SignupLinkWaiting(group.Key, group.Count())).ToArray());
 
-    public Task<SignupLinkRecord> DoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(StoredDoor ?? Untouched(tenant, now));
+    public Task<SignupLinkRecord> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(StoredDoor ?? Untouched(tenant, now));
 
-    public Task<SignupRosterCount> RosterCountAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster);
+    public Task<SignupRosterCount> RosterCountAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster);
 
-    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(PeopleCount);
+    public Task<int> PeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(PeopleCount);
 
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) => Task.FromResult(WaitingPeople.Count(person => person.Link == linkId));
 
-    public Task<int?> MaxPeopleAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(MaxPeople);
+    public Task<int?> MaxPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(MaxPeople);
 
-    public Task<bool> UnitIsActiveAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
+    public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
 
-    public Task<bool> SectorOfUnitAsync(Guid tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(UnitSectors.Contains((unitId, sectorId)));
+    public Task<bool> SectorOfUnitAsync(TenantId tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(UnitSectors.Contains((unitId, sectorId)));
 
     public string Seal(string key) => "sealed:" + key;
 
     public string? Open(string sealedKey) => sealedKey.StartsWith("sealed:", StringComparison.Ordinal) ? sealedKey["sealed:".Length..] : null;
 
-    private static SignupLinkRecord Untouched(Guid tenant, DateTimeOffset now) => new()
+    private static SignupLinkRecord Untouched(TenantId tenant, DateTimeOffset now) => new()
     {
         TenantId = tenant,
         Name = SignupDoor.Name,

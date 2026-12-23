@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup;
@@ -16,14 +17,14 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
     private readonly Dictionary<Guid, SignupRequestEntity> tracked = [];
     private Guid? participantRole;
 
-    public async Task LockAsync(Guid tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public async Task LockAsync(TenantId tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var chosen = ids.ToArray();
         await db.Database.ExecuteSqlInterpolatedAsync(
-            $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant} AND "Id" = ANY({chosen}) ORDER BY "Id" FOR UPDATE""", cancellationToken);
+            $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant.Value} AND "Id" = ANY({chosen}) ORDER BY "Id" FOR UPDATE""", cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(Guid tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var chosen = ids.ToArray();
         var rows = await SignupRequestScope.Pending(db, tenant, scope).Where(item => chosen.Contains(item.Id)).OrderBy(item => item.CreatedAt).ToListAsync(cancellationToken);
@@ -31,12 +32,12 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
         return rows.Select(SignupRequestRows.ToDesk).ToArray();
     }
 
-    public async Task<SignupTaken> TakenAsync(Guid tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken)
+    public async Task<SignupTaken> TakenAsync(TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken)
     {
         var (loginList, registrationList) = (logins.ToArray(), registrations.ToArray());
-        var takenLogins = await db.Users.OfCompany(tenant).Where(user => loginList.Contains(user.NormalizedEmployeeIdentifier))
+        var takenLogins = await db.Users.OfCompany(tenant.Value).Where(user => loginList.Contains(user.NormalizedEmployeeIdentifier))
             .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(cancellationToken);
-        var takenRegistrations = await db.Users.OfCompany(tenant).Where(user => user.RegistrationNumber != null && registrationList.Contains(user.RegistrationNumber))
+        var takenRegistrations = await db.Users.OfCompany(tenant.Value).Where(user => user.RegistrationNumber != null && registrationList.Contains(user.RegistrationNumber))
             .Select(user => user.RegistrationNumber!).ToListAsync(cancellationToken);
         return new SignupTaken(takenLogins.ToHashSet(StringComparer.Ordinal), takenRegistrations.ToHashSet(StringComparer.Ordinal));
     }

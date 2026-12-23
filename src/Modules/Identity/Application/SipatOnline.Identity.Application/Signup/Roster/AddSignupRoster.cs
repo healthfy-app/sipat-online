@@ -13,7 +13,7 @@ public sealed class AddSignupRoster(CompanyPeopleAccess people, ISignupRosterSto
     {
         var administrator = await people.AdministratorAsync(cancellationToken);
         if (!administrator.IsSuccess) return Result<SignupRosterResult>.Failure(administrator.Error);
-        var tenant = administrator.Value.Tenant.Value;
+        var tenant = administrator.Value.Tenant;
         var rows = command.Rows ?? [];
         if (rows.Count > SignupRosterErrors.MaximumRows) return Result<SignupRosterResult>.Failure(SignupRosterErrors.TooMany);
 

@@ -44,5 +44,5 @@ public sealed class CompanySignupTests
 
     private static Task<Result<Done>> ChangeAsync(PlatformDirectoryWorld operation, LinkWorld company, bool enabled) =>
         new ChangeCompanySignup(new PlatformOperatorCheck(operation, operation), operation, company, operation, new FixedClock(LinkWorld.Now))
-            .HandleAsync(new ChangeCompanySignupCommand(company.Tenant, enabled), None);
+            .HandleAsync(new ChangeCompanySignupCommand(company.Tenant.Value, enabled), None);
 }

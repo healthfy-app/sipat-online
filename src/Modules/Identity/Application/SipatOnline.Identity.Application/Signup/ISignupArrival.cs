@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Identity.Application.Signup;
 
 /// <summary>
@@ -6,5 +8,5 @@ namespace SipatOnline.Identity.Application.Signup;
 /// </summary>
 public interface ISignupArrival
 {
-    Task ArrivedAsync(Guid tenant, Guid userId, CancellationToken cancellationToken);
+    Task ArrivedAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken);
 }

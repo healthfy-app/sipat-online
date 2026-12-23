@@ -17,8 +17,7 @@ public sealed class ListSignupRequests(CompanyPeopleAccess people, ISignupQueueQ
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupQueue>.Failure(manager.Error);
-        var (tenantId, reach, _) = manager.Value;
-        var tenant = tenantId.Value;
+        var (tenant, reach, _) = manager.Value;
         var term = string.IsNullOrWhiteSpace(query.Search) ? null : ProfileText.CatalogKey(query.Search);
         var scope = reach.Narrow(query.Scope);
         var offset = Math.Max(0, query.Offset);

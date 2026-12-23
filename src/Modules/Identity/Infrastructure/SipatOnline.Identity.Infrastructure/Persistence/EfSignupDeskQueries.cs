@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
@@ -10,30 +11,30 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seats) : ISignupDeskQueries
 {
-    public async Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await db.Tenants.AsNoTracking().Where(item => item.Id == tenant)
+    public async Task<SignupCompanyFace> CompanyAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        await db.Tenants.AsNoTracking().Where(item => item.Id == tenant.Value)
             .Select(item => new SignupCompanyFace(item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
-        (await db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
+    public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        (await db.SignupLinks.AsNoTracking().OfCompany(tenant.Value).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
             .ToListAsync(cancellationToken)).Select(SignupLinkRows.ToRecord).ToArray();
 
-    public async Task<IReadOnlyList<SignupLinkWaiting>> WaitingByLinkAsync(Guid tenant, PeopleScope scope, CancellationToken cancellationToken) =>
-        await SignupRequestScope.Within(db.SignupRequests.AsNoTracking().OfCompany(tenant).Where(item => item.Status == SignupStatus.Pending), scope)
+    public async Task<IReadOnlyList<SignupLinkWaiting>> WaitingByLinkAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken) =>
+        await SignupRequestScope.Within(db.SignupRequests.AsNoTracking().OfCompany(tenant.Value).Where(item => item.Status == SignupStatus.Pending), scope)
             .GroupBy(item => item.LinkId).Select(group => new SignupLinkWaiting(group.Key, group.Count())).ToListAsync(cancellationToken);
 
-    public async Task<SignupLinkRecord> DoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) =>
+    public async Task<SignupLinkRecord> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) =>
         SignupLinkRows.ToRecord(await SignupDoorRows.ReadAsync(db, tenant, now, cancellationToken));
 
-    public async Task<SignupRosterCount> RosterCountAsync(Guid tenant, CancellationToken cancellationToken) =>
-        new(await db.SignupRoster.OfCompany(tenant).CountAsync(cancellationToken),
-            await db.SignupRoster.OfCompany(tenant).CountAsync(item => item.UserId != null, cancellationToken));
+    public async Task<SignupRosterCount> RosterCountAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        new(await db.SignupRoster.OfCompany(tenant.Value).CountAsync(cancellationToken),
+            await db.SignupRoster.OfCompany(tenant.Value).CountAsync(item => item.UserId != null, cancellationToken));
 
-    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => seats.TakenAsync(tenant, cancellationToken);
+    public Task<int> PeopleAsync(TenantId tenant, CancellationToken cancellationToken) => seats.TakenAsync(tenant.Value, cancellationToken);
 
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) =>
         db.SignupRequests.CountAsync(item => item.LinkId == linkId && item.Status == SignupStatus.Pending, cancellationToken);
 
-    public Task<int?> MaxPeopleAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.Tenants.Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleAsync(cancellationToken);
+    public Task<int?> MaxPeopleAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        db.Tenants.Where(item => item.Id == tenant.Value).Select(item => item.MaxPeople).SingleAsync(cancellationToken);
 }

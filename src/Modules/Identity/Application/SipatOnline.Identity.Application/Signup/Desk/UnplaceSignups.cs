@@ -12,13 +12,13 @@ public sealed class UnplaceSignups(CompanyPeopleAccess people, IApplicationUnitO
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupOutcome>.Failure(manager.Error);
-        var (tenantId, reach, _) = manager.Value;
+        var (tenant, reach, _) = manager.Value;
         var ids = SignupDeskErrors.Chosen(command.Ids);
         if (!ids.IsSuccess) return Result<SignupOutcome>.Failure(ids.Error);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.LockAsync(tenantId.Value, ids.Value, cancellationToken);
-        var waiting = (await store.PendingAsync(tenantId.Value, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken)).Where(item => item.UnitId != null).ToArray();
+        await store.LockAsync(tenant, ids.Value, cancellationToken);
+        var waiting = (await store.PendingAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken)).Where(item => item.UnitId != null).ToArray();
         foreach (var request in waiting)
         {
             store.Unplace(request.Id);

@@ -15,8 +15,7 @@ public sealed class ApproveSignups(CompanyPeopleAccess people, IApplicationUnitO
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupOutcome>.Failure(manager.Error);
-        var (tenantId, reach, me) = manager.Value;
-        var tenant = tenantId.Value;
+        var (tenant, reach, me) = manager.Value;
         var ids = SignupDeskErrors.Chosen(command.Ids);
         if (!ids.IsSuccess) return Result<SignupOutcome>.Failure(ids.Error);
 

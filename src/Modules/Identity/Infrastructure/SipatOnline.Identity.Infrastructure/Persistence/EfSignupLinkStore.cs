@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
@@ -16,19 +17,19 @@ public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache, 
 {
     private readonly Dictionary<Guid, SignupLinkEntity> tracked = [];
 
-    public Task<int> CountLinksAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupLinks.OfCompany(tenant).CountAsync(item => !item.AtLogin, cancellationToken);
+    public Task<int> CountLinksAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        db.SignupLinks.OfCompany(tenant.Value).CountAsync(item => !item.AtLogin, cancellationToken);
 
-    public async Task<SignupLinkRecord?> FindAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
+    public async Task<SignupLinkRecord?> FindAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken)
     {
-        var row = await db.SignupLinks.OfCompany(tenant).SingleOrDefaultAsync(item => item.Id == linkId && !item.AtLogin, cancellationToken);
+        var row = await db.SignupLinks.OfCompany(tenant.Value).SingleOrDefaultAsync(item => item.Id == linkId && !item.AtLogin, cancellationToken);
         return row is null ? null : Track(row);
     }
 
-    public async Task<SignupLinkRecord> KeptDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<SignupLinkRecord> KeptDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await SignupDoorRows.KeepAsync(db, tenant, now, cancellationToken);
-        return Track(await db.SignupLinks.OfCompany(tenant).SingleAsync(item => item.AtLogin, cancellationToken));
+        return Track(await db.SignupLinks.OfCompany(tenant.Value).SingleAsync(item => item.AtLogin, cancellationToken));
     }
 
     public Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken) =>

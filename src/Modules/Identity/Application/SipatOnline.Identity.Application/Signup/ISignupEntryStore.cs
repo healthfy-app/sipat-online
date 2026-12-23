@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Identity.Application.Signup;
 
 /// <summary>
@@ -9,15 +11,15 @@ public interface ISignupEntryStore
     /// <summary>Takes a place, if the link still has this key, is open, in time and with room; counts a miss of the HR list with it.</summary>
     Task<bool> TakePlaceAsync(Guid linkId, string keyHash, bool missed, DateTimeOffset now, CancellationToken cancellationToken);
 
-    Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken);
+    Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken);
 
     /// <summary>The logins that start so, of the people of the company and of who waits for it.</summary>
-    Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken);
+    Task<ISet<string>> LoginsTakenAsync(TenantId tenant, string prefix, CancellationToken cancellationToken);
 
     Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken);
 
     /// <summary>Whether the people the company bought have room for one more.</summary>
-    Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken);
+    Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken);
 
     /// <summary>Takes the line of the HR list for an account about to be made, if nobody took it first.</summary>
     Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken);

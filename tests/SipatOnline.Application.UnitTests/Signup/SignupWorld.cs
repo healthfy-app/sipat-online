@@ -47,9 +47,9 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     public SignupLimitOptions Limits { get; } = new();
-    public Guid Tenant { get; } = Guid.NewGuid();
+    public TenantId Tenant { get; } = TenantId.New();
     public bool InACompany { get; set; } = true;
-    public TenantId? CurrentTenantId => InACompany ? new TenantId(Tenant) : null;
+    public TenantId? CurrentTenantId => InACompany ? Tenant : null;
     public RegisterSignup Register { get; }
     public OpenSignup Open { get; }
     public GetSignupAvailability Availability { get; }
@@ -149,17 +149,17 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     // ISignupLinks
-    public Task<SignupAvailability> AvailabilityAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Offered);
+    public Task<SignupAvailability> AvailabilityAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Offered);
 
-    public Task<SignupLinkState?> ByKeyAsync(Guid tenant, string keyHash, CancellationToken cancellationToken) =>
+    public Task<SignupLinkState?> ByKeyAsync(TenantId tenant, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.TenantId == tenant && Link.KeyHash == keyHash && !Link.AtLogin ? Link : null);
 
     public Task<SignupLinkState?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.Id == linkId && Link.KeyHash == keyHash ? Link : Door.Id == linkId ? Door : null);
 
-    public Task<SignupLinkState> DoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
+    public Task<SignupLinkState> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
 
-    public Task KeepDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task KeepDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         Steps.Add("keep-door");
         if (Door.Id == Guid.Empty) Door = Door with { Id = Guid.NewGuid() };
@@ -173,30 +173,30 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     // ISignupDirectory
-    public Task<string> CompanyNameAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult("Damare");
+    public Task<string> CompanyNameAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult("Damare");
 
-    public Task<IReadOnlyList<SignupUnit>> UnitsAsync(Guid tenant, Guid? onlyUnit, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<SignupUnit>> UnitsAsync(TenantId tenant, Guid? onlyUnit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupUnit>>(Units.Where(unit => onlyUnit is null || unit.Id == onlyUnit).ToArray());
 
     public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
 
-    public Task<SignupRosterLine?> RosterLineAsync(Guid tenant, string registration, CancellationToken cancellationToken) =>
+    public Task<SignupRosterLine?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(Roster.GetValueOrDefault(registration));
 
-    public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
+    public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
 
-    public Task<IReadOnlyList<string>> OwnerNamesAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<string>> OwnerNamesAsync(TenantId tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<string>>(People.Where(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration)
             .Select(person => person.Name).ToArray());
 
-    public Task<bool> IsWaitingAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
+    public Task<bool> IsWaitingAsync(TenantId tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(Waiting.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration));
 
-    public Task<string?> WaitingPasswordHashAsync(Guid tenant, string normalizedLogin, CancellationToken cancellationToken) =>
+    public Task<string?> WaitingPasswordHashAsync(TenantId tenant, string normalizedLogin, CancellationToken cancellationToken) =>
         Task.FromResult(Waiting.Where(person => person.NormalizedLogin == normalizedLogin).Select(person => person.PasswordHash).FirstOrDefault());
 
     // ISignupRequestQueries
-    public Task<SignupRequestFacts?> RequestAsync(Guid tenant, string receiptHash, CancellationToken cancellationToken) =>
+    public Task<SignupRequestFacts?> RequestAsync(TenantId tenant, string receiptHash, CancellationToken cancellationToken) =>
         Task.FromResult(Requests.GetValueOrDefault(receiptHash));
 
     public Task<SignupAccountFacts?> ActiveAccountAsync(Guid? userId, CancellationToken cancellationToken) =>
@@ -214,13 +214,13 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         return Task.FromResult(false);
     }
 
-    public Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
+    public Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken)
     {
         Steps.Add("door-line");
         return Task.FromResult(new SignupDoorLine(DoorWaiting, MaxPeople));
     }
 
-    public Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken)
+    public Task<ISet<string>> LoginsTakenAsync(TenantId tenant, string prefix, CancellationToken cancellationToken)
     {
         Steps.Add("logins");
         return Task.FromResult<ISet<string>>(Taken.Where(login => login.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal));
@@ -232,7 +232,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         return Task.FromResult(new SignupLinkMisses(LinkMisses, Link.MaxPeople));
     }
 
-    public Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken)
+    public Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         Steps.Add("seat");
         return Task.FromResult(HasSeat);
@@ -256,7 +256,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     // ISignupArrival
-    public Task ArrivedAsync(Guid tenant, Guid userId, CancellationToken cancellationToken)
+    public Task ArrivedAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken)
     {
         Steps.Add("arrived");
         Arrived.Add(userId);

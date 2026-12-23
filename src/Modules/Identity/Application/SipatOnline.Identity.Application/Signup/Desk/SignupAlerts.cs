@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
@@ -7,7 +8,7 @@ namespace SipatOnline.Identity.Application.Signup.Desk;
 /// <remarks>To a coordinator an alert tells about nobody outside their units: not who has the name, nor the name the HR list has.</remarks>
 public sealed class SignupAlerts(ISignupQueueQueries queue)
 {
-    public async Task<IReadOnlyDictionary<Guid, SignupAlert>> ReadAsync(Guid tenant, CompanyReach reach, bool hasList, IReadOnlyCollection<SignupAsking> people,
+    public async Task<IReadOnlyDictionary<Guid, SignupAlert>> ReadAsync(TenantId tenant, CompanyReach reach, bool hasList, IReadOnlyCollection<SignupAsking> people,
         CancellationToken cancellationToken)
     {
         if (people.Count == 0) return new Dictionary<Guid, SignupAlert>();

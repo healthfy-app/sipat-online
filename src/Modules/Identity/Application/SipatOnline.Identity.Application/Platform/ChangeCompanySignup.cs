@@ -17,7 +17,7 @@ public sealed class ChangeCompanySignup(PlatformOperatorCheck operation, IPlatfo
         if (!await companies.ExistsAsync(command.CompanyId, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
 
         var now = clock.GetUtcNow();
-        var door = await links.KeptDoorAsync(command.CompanyId, now, cancellationToken);
+        var door = await links.KeptDoorAsync(new TenantId(command.CompanyId), now, cancellationToken);
         if (door.IsOpen != command.Enabled)
         {
             // written before the save, so that the record and the change go to the database together
