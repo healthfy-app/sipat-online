@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { brasiliaToday } from '@/access/dates';
 import { copySipatPlan, type createSipatEvent } from '@/api';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { addDays, fromProgramDay, isValidDate } from './model';
@@ -16,7 +17,7 @@ export function useCopyTraining(state: BuilderState, { isNew, basePath, createTr
     try {
       let target = sipat?.id;
       if (!target) {
-        const first = isValidDate(startDate) ? startDate : new Date().toISOString().slice(0, 10);
+        const first = isValidDate(startDate) ? startDate : brasiliaToday();
         const created = await createTraining({ title: name.trim() || `SIPAT ${new Date().getFullYear()}`, description: null, startsAt: `${first}T00:00:00.000Z`, endsAt: `${addDays(first, 1)}T00:00:00.000Z` });
         setSipat(created); target = created.id;
       }

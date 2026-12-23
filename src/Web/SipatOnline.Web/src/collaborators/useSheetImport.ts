@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { brasiliaToday } from '@/access/dates';
 import { importParticipants, type ImportResult } from '@/api';
 import { askCompanyAddress } from '@/companies/insideCompanyAddress';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
@@ -106,7 +107,7 @@ export function useSheetImport({ companyId, unitScope, mustChoose, result, setRe
     const entries = result.credentials.map(credential => ({
       displayName: credential.name, loginIdentifier: credential.login, initialPassword: passwords.get(credential.row) ?? '',
     }));
-    downloadCsv(`acessos-colaboradores-${new Date().toISOString().slice(0, 10)}.csv`, serializeCredentialCsv(entries, `${await askCompanyAddress()}/login`));
+    downloadCsv(`acessos-colaboradores-${brasiliaToday()}.csv`, serializeCredentialCsv(entries, `${await askCompanyAddress()}/login`));
     setDownloaded(true); setError(stoppedAt === null ? '' : stopMessage(stoppedAt));
   }
 

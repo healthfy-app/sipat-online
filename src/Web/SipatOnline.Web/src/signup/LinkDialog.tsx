@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { addDays, brasiliaEndOfDay, brasiliaToday } from '@/access/dates';
 import { useUnitScope } from '@/trainings/unitScope';
 import { AskedFieldset, Choice } from './formPieces';
 import { changeOf } from './linkText';
-import { dayOf, endOfDay, say, whole } from './signupText';
+import { say, whole } from './signupText';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -19,10 +20,10 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
   const { mine, unitId: own } = useUnitScope();
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
+    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: brasiliaEndOfDay(addDays(brasiliaToday(), 15)), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
-  const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
+  const [day, setDay] = useState(() => brasiliaToday(new Date(link ? link.expiresAt : form.expiresAt)));
   const [places, setPlaces] = useState(String(form.maxPeople));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +34,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError('');
-    const data = { ...form, name: form.name.trim(), maxPeople: Number(places), expiresAt: link && day === dayOf(new Date(link.expiresAt)) ? link.expiresAt : endOfDay(day) };
+    const data = { ...form, name: form.name.trim(), maxPeople: Number(places), expiresAt: link && day === brasiliaToday(new Date(link.expiresAt)) ? link.expiresAt : brasiliaEndOfDay(day) };
     try { await onSaved(link ? await changeSignupLink(link.id, data) : await createSignupLink(data)); } catch (failed) { setError(say(failed)); setBusy(false); }
   }
 
@@ -50,7 +51,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
           <Input id="link-places" inputMode="numeric" max={20000} min={1} onChange={event => setPlaces(event.target.value)} required step={1} type="number" value={places} />
         </Field>
         <Field hint="Depois, o link fecha." htmlFor="link-day" label="Vale até">
-          <Input id="link-day" max={dayOf(new Date(Date.now() + 364 * 86_400_000))} min={link ? undefined : dayOf(new Date())} onChange={event => setDay(event.target.value)} required type="date" value={day} />
+          <Input id="link-day" max={addDays(brasiliaToday(), 364)} min={link ? undefined : brasiliaToday()} onChange={event => setDay(event.target.value)} required type="date" value={day} />
         </Field>
       </div>
       {units.length > 0 && <div className="grid grid-cols-2 gap-4">

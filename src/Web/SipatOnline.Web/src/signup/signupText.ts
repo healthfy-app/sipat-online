@@ -33,13 +33,6 @@ export function ago(date: string, now = Date.now()): string {
   return minutes < 48 * 60 ? 'ontem' : brasiliaDay(date);
 }
 
-/** The day a link ends, for a date field (aaaa-mm-dd), where the person is. */
-export function dayOf(date: Date): string {
-  const two = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
 /** The last day of a link, read in Brasília: "até 30/12/2026". */
 export const lastDayText = (expiresAt: string): string => brasiliaDay(expiresAt);
 
-/** The end of that day, as the server keeps it: "até 30/12" includes the 30th. */
-export const endOfDay = (day: string): string => new Date(`${day}T23:59:59`).toISOString();

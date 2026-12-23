@@ -8,6 +8,9 @@ const brasilia = 'America/Sao_Paulo';
 
 const brasiliaDayFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: brasilia });
 const brasiliaMomentFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: brasilia });
+const brasiliaShortDayFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: brasilia });
+const brasiliaTimeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: brasilia });
+const brasiliaShortMomentFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: brasilia });
 const calendarDayFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const calendarShortFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
@@ -18,6 +21,15 @@ export const brasiliaDay = (moment: string | Date) => brasiliaDayFormat.format(a
 
 /** 21/12/2026, 22:15: the day and the hour in Brasília of an instant. */
 export const brasiliaMoment = (moment: string | Date) => brasiliaMomentFormat.format(asDate(moment));
+
+/** 21/12: the day in Brasília of an instant, where the year goes without saying. */
+export const brasiliaShortDay = (moment: string | Date) => brasiliaShortDayFormat.format(asDate(moment));
+
+/** 22:15: the hour in Brasília of an instant. */
+export const brasiliaTime = (moment: string | Date) => brasiliaTimeFormat.format(asDate(moment));
+
+/** 21/12, 22:15: day and hour in Brasília, without the year. */
+export const brasiliaShortMoment = (moment: string | Date) => brasiliaShortMomentFormat.format(asDate(moment));
 
 /** 21/12/2026 (or 21/12 when short): a training's calendar day, kept as a UTC midnight. */
 export const calendarDay = (day: string | Date, short = false) => (short ? calendarShortFormat : calendarDayFormat).format(asDate(day));

@@ -1,5 +1,6 @@
 import { Rocket } from 'lucide-react';
 import { useState } from 'react';
+import { brasiliaToday } from '@/access/dates';
 import { takeReadyTraining, type ReadyTraining } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
@@ -7,7 +8,7 @@ import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { isValidDate, shortDate } from './model';
-import { datesFrom, nextMonday, today } from './readyModel';
+import { datesFrom, nextMonday } from './readyModel';
 
 /** Takes a training of the operation as it is: only when it starts is the company's to say, and it is published at once. */
 export default function UseReadyDialog({ ready, onClose, onTaken }: {
@@ -38,7 +39,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
   return <Dialog busy={busy} description="O treinamento entra inteiro, é publicado na hora e aparece para todos os participantes da sua empresa." onClose={onClose} title={`Usar "${ready.title}"`}>
     <div className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field htmlFor="ready-first" label="Primeiro dia"><Input data-autofocus disabled={busy} id="ready-first" min={today()} onChange={event => setFirst(event.target.value)} type="date" value={first} /></Field>
+        <Field htmlFor="ready-first" label="Primeiro dia"><Input data-autofocus disabled={busy} id="ready-first" min={brasiliaToday()} onChange={event => setFirst(event.target.value)} type="date" value={first} /></Field>
         <Field error={early ? 'A data limite não pode ser antes do último dia.' : undefined} htmlFor="ready-limit" label="Data limite (opcional)">
           <Input aria-invalid={early} disabled={busy} id="ready-limit" min={last || undefined} onChange={event => setLimit(event.target.value)} type="date" value={limit} />
         </Field>
@@ -58,7 +59,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Voltar</Button>
-        <Button disabled={busy || dates.length === 0 || early || first < today()} onClick={() => void take()}><Rocket /> {busy ? 'Publicando...' : 'Publicar treinamento'}</Button>
+        <Button disabled={busy || dates.length === 0 || early || first < brasiliaToday()} onClick={() => void take()}><Rocket /> {busy ? 'Publicando...' : 'Publicar treinamento'}</Button>
       </DialogActions>
     </div>
   </Dialog>;
