@@ -6,21 +6,24 @@ namespace SipatOnline.Learning.Application.Distribution;
 public static class ActivityIds
 {
     /// <summary>
-    /// Where the answers given so far go when a day's games change: each follows its game (in the same spot first, then
-    /// wherever the game is now). Those of a game that left are kept aside, and come back with it.
+    /// Where the answers go when a day's games change: each follows its game (in the same spot first, then wherever the
+    /// game is now). Those of a game that left are kept aside, and come back with it. Every game of the day moves, answered
+    /// so far or not: an answer given while the day changes goes along. The ones answered choose their place first.
     /// </summary>
     public static List<(string From, string To)> ActivityMoves(LearningContentSnapshot previous, IReadOnlyList<string> oldReferences,
         LearningContentSnapshot next, IReadOnlyList<string> nextReferences, IReadOnlyCollection<string> answered)
     {
-        var places = Activities(previous, oldReferences).ToDictionary(item => item.Id);
+        var before = Activities(previous, oldReferences);
+        var places = before.ToDictionary(item => item.Id);
         // an answer with no place in the day was kept aside by an earlier change: its game may be back
         var answers = answered.Order(StringComparer.Ordinal)
             .Select(id => places.TryGetValue(id, out var place) ? place : new ActivityPlace(id, AsideGame(id), null)).ToArray();
+        var unanswered = before.ExceptBy(answered, place => place.Id).ToArray();
         var free = Activities(next, nextReferences);
         var landing = new Dictionary<string, string>();
-        foreach (var sameSpot in new[] { true, false })
+        foreach (var (group, sameSpot) in new[] { (answers, true), (answers, false), (unanswered, true), (unanswered, false) })
         {
-            foreach (var answer in answers.Where(item => item.Game is not null && !landing.ContainsKey(item.Id)))
+            foreach (var answer in group.Where(item => item.Game is not null && !landing.ContainsKey(item.Id)))
             {
                 var at = free.FindIndex(place => place.Game == answer.Game && (!sameSpot || place.Spot == answer.Spot));
                 if (at < 0) continue;
@@ -31,7 +34,7 @@ public static class ActivityIds
 
         var used = answered.ToHashSet();
         var moves = new List<(string From, string To)>();
-        foreach (var answer in answers)
+        foreach (var answer in answers.Concat(unanswered))
         {
             if (landing.TryGetValue(answer.Id, out var place))
             {
