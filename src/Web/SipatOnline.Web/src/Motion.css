@@ -45,7 +45,6 @@
   .is-celebrating .achievement-ring { animation: achievement-draw 500ms var(--motion-arrive); }
   .is-celebrating .achievement-check { animation: achievement-draw 550ms 120ms var(--motion-arrive) backwards; }
   .appearance-preview-button, .appearance-preview-header { transition: background-color 180ms ease, color 180ms ease; }
-  .tenant-dashboard-donut circle[data-progress-status] { animation: distribution-draw 600ms var(--motion-arrive); }
   progress::-webkit-progress-value { animation: progress-arrive 450ms var(--motion-arrive); transform-origin: left center; }
   progress::-moz-progress-bar { animation: progress-arrive 450ms var(--motion-arrive); transform-origin: left center; }
 }

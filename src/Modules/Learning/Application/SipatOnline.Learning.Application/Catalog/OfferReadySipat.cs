@@ -11,7 +11,7 @@ public sealed class OfferReadySipat(CatalogAccess access, ICourseReads courses, 
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
         if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
-        if (course.TenantId is not null) return CatalogErrors.OnlyAModelIsOffered;
+        if (!course.IsOfTheOperation) return CatalogErrors.OnlyAModelIsOffered;
         return await store.SetReadySipatAsync(command.CourseId, command.Ready, cancellationToken) ? Done.Success : CatalogErrors.CourseNotFound;
     }
 }

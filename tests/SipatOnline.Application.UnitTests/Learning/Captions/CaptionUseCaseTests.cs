@@ -12,9 +12,10 @@ namespace SipatOnline.Application.UnitTests.Learning.Captions;
 public sealed class CaptionUseCaseTests
 {
     private const string Cue = "00:00.000 --> 00:02.000\nOlá";
+    private const string Written = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nOlá\n\n";
 
     private static readonly DateTimeOffset Now = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
-    private static readonly CaptionQueueSettings Settings = new(TimeSpan.FromHours(1), 3, true, ["es", CaptionLanguages.SignLanguage]);
+    private static readonly CaptionQueueSettings Settings = new(true, TimeSpan.FromHours(1), 3, true, ["es", CaptionLanguages.SignLanguage]);
 
     private readonly FakeCaptions captions = new();
     private readonly FixedClock clock = new(Now);
@@ -24,7 +25,7 @@ public sealed class CaptionUseCaseTests
     public async Task Subtitles_are_asked_for_again_with_every_try_back_and_only_for_a_ready_video()
     {
         captions.Keep(video, CaptionLanguages.Portuguese, CaptionStatus.Failed).Attempts = 3;
-        var request = new RequestCaptions(captions, captions, clock);
+        var request = new RequestCaptions(captions, captions.States, clock);
 
         var state = await request.HandleAsync(new RequestCaptionsCommand(video), default);
 
@@ -49,7 +50,7 @@ public sealed class CaptionUseCaseTests
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
         captions.Keep(video, "es", CaptionStatus.Queued, vtt: null);
-        var disable = new DisableCaptions(captions, captions, clock);
+        var disable = new DisableCaptions(captions, captions.States, clock);
 
         Assert.Equal(CaptionStatus.Disabled, (await disable.HandleAsync(new DisableCaptionsCommand(video, true), default)).Value.Status);
         Assert.Equal(CaptionStatus.Ready, (await disable.HandleAsync(new DisableCaptionsCommand(video, false), default)).Value.Status);
@@ -60,7 +61,7 @@ public sealed class CaptionUseCaseTests
     public async Task A_translation_needs_ready_portuguese_and_a_language_there_is()
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
-        var translate = new TranslateCaptions(captions, captions, clock);
+        var translate = new TranslateCaptions(captions, captions.States, clock);
 
         Assert.True((await translate.HandleAsync(new TranslateCaptionsCommand(video, "es"), default)).IsSuccess);
         Assert.Equal(CaptionStatus.Queued, (await captions.FindAsync(video, "es", default))!.Status);
@@ -78,7 +79,7 @@ public sealed class CaptionUseCaseTests
 
         Assert.True(state.IsSuccess);
         var portuguese = (await captions.FindAsync(video, CaptionLanguages.Portuguese, default))!;
-        Assert.Equal(("WEBVTT\n" + Cue, true, VideoCaption.ManualEngine), (portuguese.Vtt, portuguese.Revised, portuguese.Engine));
+        Assert.Equal((Written, true, VideoCaption.ManualEngine), (portuguese.Vtt, portuguese.Revised, portuguese.Engine));
         Assert.Equal(CaptionStatus.Ready, (await captions.FindAsync(video, "es", default))!.Status);
         Assert.Equal(CaptionStatus.Queued, (await captions.FindAsync(video, CaptionLanguages.SignLanguage, default))!.Status);
     }
@@ -100,7 +101,7 @@ public sealed class CaptionUseCaseTests
         captions.Keep(video, CaptionLanguages.Portuguese);
         captions.Keep(Guid.NewGuid(), CaptionLanguages.Portuguese);
         captions.Keep(Guid.NewGuid(), CaptionLanguages.Portuguese, CaptionStatus.Queued);
-        var translate = new TranslateMissingCaptions(new MissingTranslations(captions, captions, clock), captions);
+        var translate = new TranslateMissingCaptions(new MissingTranslations(captions, captions, clock), captions.Progress);
 
         Assert.Equal(2, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
@@ -114,7 +115,7 @@ public sealed class CaptionUseCaseTests
     {
         var waiting = captions.Keep(video, CaptionLanguages.Portuguese, CaptionStatus.Queued);
         captions.Keep(video, "es");
-        var put = new PutInQueueFront(captions, new FakeDubs(), captions, clock);
+        var put = new PutInQueueFront(captions, new FakeDubs(), captions.States, clock);
 
         Assert.True((await put.HandleAsync(new PutInQueueFrontCommand(video, language, Dub: false), default)).IsSuccess);
         Assert.Equal(Now, waiting.PrioritizedAt);
@@ -125,7 +126,7 @@ public sealed class CaptionUseCaseTests
     [Fact]
     public async Task The_pause_shows_in_the_progress_it_answers_with()
     {
-        var pause = new PauseCaptions(captions, captions, clock);
+        var pause = new PauseCaptions(captions, captions.Progress, clock);
 
         Assert.True((await pause.HandleAsync(new PauseCaptionsCommand(true), default)).Value.Paused);
         Assert.False((await pause.HandleAsync(new PauseCaptionsCommand(false), default)).Value.Paused);
@@ -134,7 +135,7 @@ public sealed class CaptionUseCaseTests
     private async Task<Result<VideoCaptionState>> UploadAsync(string language, string vtt, Guid? of = null)
     {
         using var content = new MemoryStream(Encoding.UTF8.GetBytes(vtt));
-        return await new UploadCaptions(captions, captions, captions, Settings, clock)
+        return await new UploadCaptions(captions, captions.States, Settings, clock)
             .HandleAsync(new UploadCaptionsCommand(of ?? video, language, content), default);
     }
 }

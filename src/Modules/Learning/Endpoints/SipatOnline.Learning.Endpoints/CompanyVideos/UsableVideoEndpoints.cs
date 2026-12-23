@@ -20,8 +20,8 @@ public static class UsableVideoEndpoints
 
         video.MapGet("/file", async (
             Guid videoId, string? quality, string? via, IUseCase<GetUsableVideoFileQuery, VideoDelivery> file,
-            IPlatformCourseVideoStorage storage, CancellationToken cancellationToken) =>
-            (await file.HandleAsync(new GetUsableVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer(storage))
+            CancellationToken cancellationToken) =>
+            (await file.HandleAsync(new GetUsableVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer())
             .WithName("StreamTrainingEditorVideo");
 
         video.MapGet("/thumbnail", async (

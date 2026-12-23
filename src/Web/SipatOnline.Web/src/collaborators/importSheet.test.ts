@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it, vi } from 'vitest';
-import { downloadTemplate, mapHeader, missingInRow, readSheet } from './importSheet';
+import { mapHeader, missingInRow, readSheet } from './importSheet';
+import { downloadTemplate } from './importTemplate';
 
 const csv = (content: string) => new File([content], 'carga.csv', { type: 'text/csv' });
 

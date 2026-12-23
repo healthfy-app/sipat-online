@@ -12,7 +12,7 @@ public sealed class CompanyCertificateTests
 {
     private static readonly Guid Unit = Guid.NewGuid();
     private static readonly CertificatesZipQuery Everyone = new(new(PeopleScope.Everyone, Search: "ana"));
-    private readonly FakeCertificateDocuments documents = new();
+    private readonly CertificateScene scene = new();
 
     [Fact]
     public async Task The_file_has_what_the_page_shows_of_the_units_of_whoever_asks()
@@ -21,7 +21,7 @@ public sealed class CompanyCertificateTests
 
         Assert.True((await Download(certificates).HandleAsync(Everyone, CancellationToken.None)).IsSuccess);
 
-        Assert.Equal(3, documents.Zipped!.Count);
+        Assert.Equal(DownloadCertificates.Maximum + 1, certificates.Limit);
         Assert.Equal([Unit], certificates.Scope!.Units);
         Assert.Equal("ana", certificates.Filter!.Search);
     }
@@ -52,14 +52,16 @@ public sealed class CompanyCertificateTests
         var reach = new FakeCompanyReach(CompanyReach.Administrator);
         var certificates = new FakeCompanyCertificates(1);
 
-        Assert.Equal(CertificateErrors.NotAllowed, (await new DownloadCertificates(actor, reach, certificates, documents).HandleAsync(Everyone, CancellationToken.None)).Error);
+        Assert.Equal(CertificateErrors.NotAllowed, (await new DownloadCertificates(actor, reach, certificates, Bundle).HandleAsync(Everyone, CancellationToken.None)).Error);
         Assert.Equal(CertificateErrors.NotAllowed, (await new ListCompanyCertificates(actor, reach, certificates).HandleAsync(new(PeopleScope.Everyone), CancellationToken.None)).Error);
         Assert.Equal(CertificateErrors.NotAllowed,
             (await new ListPersonCertificates(actor, new FakeReach(new HashSet<Guid>()), certificates).HandleAsync(new(Guid.NewGuid(), null), CancellationToken.None)).Error);
     }
 
+    private CertificateBundle Bundle => new(scene.Store, scene.Decoration, scene.Opening, new FakeZipWriter());
+
     private DownloadCertificates Download(FakeCompanyCertificates certificates) =>
-        new(Administration(Guid.NewGuid()), new FakeCompanyReach(CompanyReach.Coordinator([Unit])), certificates, documents);
+        new(Administration(Guid.NewGuid()), new FakeCompanyReach(CompanyReach.Coordinator([Unit])), certificates, Bundle);
 
     private static LearningActor Administration(Guid? company) => new(new FakeTenantContext(company), FakeCurrentActor.Administrator);
 }

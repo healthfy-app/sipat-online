@@ -1,40 +1,23 @@
-import { Check, Copy, Download, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Pencil, Printer, QrCode, ShieldAlert, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Check, Copy, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Pencil, QrCode, ShieldAlert, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
-  changeSignupKey, changeSignupLink, createSignupLink, getCompanyRegistry, removeSignupLink, trustSignupLink,
-  type CompanyRegistry, type SignupDesk, type SignupLink, type SignupLinkChange,
+  changeSignupKey, changeSignupLink, getCompanyRegistry, removeSignupLink, trustSignupLink,
+  type CompanyRegistry, type SignupDesk, type SignupLink,
 } from '@/api';
-import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Field } from '@/components/ui/field';
-import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
-import { AskedFieldset, Choice, floor } from './formPieces';
-import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
-import { isWholeKey, KEY_MAX, KEY_MIN, signupAddress, writtenKey } from './signupKey';
-import { dayOf, endOfDay, lastDayText, say, stateText, whole } from './signupText';
-
-const changeOf = (link: SignupLink): SignupLinkChange => ({
-  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, direct: link.direct, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
-  registration: link.registration, email: link.email, phone: link.phone, picture: link.picture,
-});
-
-/** The QR code of an address, as a picture of the page. */
-function Code({ address, className, label }: { address: string; className?: string; label?: string }) {
-  const svg = useMemo(() => qrSvg(address), [address]);
-  return <span aria-hidden={label ? undefined : true} aria-label={label} className={cn('block aspect-square overflow-hidden bg-white [&_svg]:block [&_svg]:size-full', className)}
-    dangerouslySetInnerHTML={{ __html: svg }} role={label ? 'img' : undefined} />;
-}
-
-const gateText = ({ rosterOnly, instant, direct }: Pick<SignupLink, 'rosterOnly' | 'instant' | 'direct'>) => direct ? 'Quem tiver o link se cadastra e entra na hora, sem esperar' : (instant
-  ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
-  : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
+import { floor } from './formPieces';
+import Code from './LinkCode';
+import LinkDialog from './LinkDialog';
+import { changeOf, gateText } from './linkText';
+import ShareDialog from './ShareLinkDialog';
+import { signupAddress } from './signupKey';
+import { lastDayText, say, stateText, whole } from './signupText';
 
 /**
  * The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken,
@@ -181,166 +164,4 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} atLogin={desk.door?.isOpen ?? null} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)}
       onKey={async key => { await changeSignupKey(shared.id, key); setError(''); setNotice('Chave trocada. O link e o cartaz anteriores não abrem mais.'); await onChanged(); }} origin={origin} />}
   </div>;
-}
-
-/** The link to hand out: the address, the QR code to show on a screen or send, and the poster for the wall. */
-function ShareDialog({ link, address, origin, company, logo, color, atLogin, onClose, onKey }: {
-  link: SignupLink; address: string; origin: string; company: string; logo: string | null; color: string | null;
-  /** The page of the address takes who has no key, and the key is typed one touch further; null for who does not know whether it does. */
-  atLogin: boolean | null; onClose: () => void;
-  /** Gives the link the key written, or a drawn one without it; fails with why it cannot be that one. */
-  onKey: (key?: string) => Promise<void>;
-}) {
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState('');
-  // the key being written; null while it is only shown
-  const [draft, setDraft] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [keyError, setKeyError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const saveKey = async (key?: string) => {
-    const written = key?.replace(/-$/, '');
-    if (written !== undefined && !isWholeKey(written)) { setKeyError(`Use de ${KEY_MIN} a ${KEY_MAX} letras e números.`); return; }
-    setSaving(true); setKeyError('');
-    try {
-      await onKey(written);
-      setDraft(null); setSaved(true); window.setTimeout(() => setSaved(false), 2400);
-    } catch (failed) { setKeyError(say(failed)); } finally { setSaving(false); }
-  };
-  const short = origin.replace(/^https?:\/\//, '');
-  const attempt = (work: () => Promise<void>) => { setError(''); work().catch((failed: unknown) => setError(say(failed))); };
-  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." onClose={onClose} size="lg" title={link.name}>
-    <div className="grid gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
-      <div className="relative isolate mx-auto grid w-full max-w-72 place-items-center self-start overflow-hidden rounded-2xl bg-forest p-5 text-white sm:max-w-none">
-        {floor}
-        <Code address={address} className="w-full rounded-xl border-4 border-signal" label="QR Code do link" />
-        <span className="mt-3 text-center text-sm leading-snug font-medium">Aponte a câmera do celular</span>
-      </div>
-      <div className="grid content-start gap-4">
-        <Field htmlFor="signup-address" label="Link">
-          <div className="flex gap-2">
-            <Input id="signup-address" onFocus={event => event.target.select()} readOnly value={address} />
-            <Button data-autofocus onClick={() => attempt(async () => { await navigator.clipboard.writeText(address); setCopied(true); window.setTimeout(() => setCopied(false), 1800); })}>
-              {copied ? <><Check aria-hidden="true" />Copiado</> : <><Copy aria-hidden="true" />Copiar</>}
-            </Button>
-          </div>
-        </Field>
-        {draft === null ? <div className="grid gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.8125rem] font-semibold">Chave de acesso</span>
-            {saved ? <span className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-success" role="status"><Check aria-hidden="true" className="size-3.5" />Chave salva</span>
-              : <Button className="-my-1 h-7 px-2" onClick={() => { setDraft(link.key ?? ''); setKeyError(''); }} size="sm" variant="ghost"><Pencil aria-hidden="true" />Editar</Button>}
-          </div>
-          <span className="rounded-md bg-muted px-3 py-2.5 text-center font-mono text-lg font-medium tracking-[0.06em] break-all select-all">{link.key}</span>
-          <span className="text-xs text-muted-foreground">Quem não tem o link abre {short}/cadastro{atLogin ? ', toca em “Tenho uma chave”' : atLogin === null ? ' (e toca em “Tenho uma chave”, se aparecer)' : ''} e digita a chave.</span>
-        </div>
-          : <form className="grid gap-2 rounded-lg border border-border p-3" noValidate onSubmit={event => { event.preventDefault(); void saveKey(draft); }}>
-            <label className="text-[0.8125rem] font-semibold" htmlFor="signup-key">Nova chave de acesso</label>
-            <Input aria-describedby="signup-key-hint" aria-invalid={keyError ? true : undefined} autoCapitalize="characters" autoComplete="off" autoCorrect="off" autoFocus
-              className="text-center font-mono text-lg tracking-[0.06em] uppercase" disabled={saving} id="signup-key" maxLength={40}
-              onChange={event => { setDraft(writtenKey(event.target.value)); setKeyError(''); }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setDraft(null); } }}
-              placeholder="Ex.: SEGURANCA2026" spellCheck={false} value={draft} />
-            {keyError ? <p className="m-0 text-xs font-medium text-destructive" role="alert">{keyError}</p>
-              : <p className="m-0 text-xs text-muted-foreground" id="signup-key-hint">De {KEY_MIN} a {KEY_MAX} letras e números, fácil de falar e de digitar. Ao salvar, o link, o QR Code e o cartaz antigos param de funcionar.</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={saving || draft.replace(/-/g, '') === (link.key ?? '').replace(/-/g, '')} size="sm" type="submit"><Check aria-hidden="true" />{saving ? 'Salvando…' : 'Salvar chave'}</Button>
-              <Button disabled={saving} onClick={() => void saveKey()} size="sm" type="button" variant="outline"><KeyRound aria-hidden="true" />Gerar uma aleatória</Button>
-              <Button disabled={saving} onClick={() => setDraft(null)} size="sm" type="button" variant="ghost">Cancelar</Button>
-            </div>
-          </form>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => attempt(() => printPage(posterPage({
-            company, color, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',
-          })))} variant="outline"><Printer aria-hidden="true" />Imprimir cartaz</Button>
-          <Button onClick={() => attempt(() => saveQrPicture(address, `cadastro-${link.name.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.png`))} variant="outline"><Download aria-hidden="true" />Baixar QR Code</Button>
-        </div>
-      </div>
-    </div>
-    <DialogActions className="mt-5"><Button onClick={onClose} variant="outline">Fechar</Button></DialogActions>
-  </Dialog>;
-}
-
-function LinkDialog({ link, registry, room, onClose, onSaved }: {
-  link: SignupLink | null; registry: CompanyRegistry | null;
-  /** How many more people fit in what the company bought; null is no limit. */
-  room: number | null; onClose: () => void; onSaved: (link: SignupLink) => Promise<void>;
-}) {
-  // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
-  const { mine, unitId: own } = useUnitScope();
-  const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
-    registration: 'required', email: 'none', phone: 'none', picture: 'optional',
-  }));
-  const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
-  const [places, setPlaces] = useState(String(form.maxPeople));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const change = (part: Partial<SignupLinkChange>) => setForm(current => ({ ...current, ...part }));
-  const units = registry?.units.filter(unit => unit.isActive || unit.id === form.unitId) ?? [];
-  const sectors = sectorsOfUnit(registry, form.unitId, form.sectorId);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true); setError('');
-    const data = { ...form, name: form.name.trim(), maxPeople: Number(places), expiresAt: link && day === dayOf(new Date(link.expiresAt)) ? link.expiresAt : endOfDay(day) };
-    try { await onSaved(link ? await changeSignupLink(link.id, data) : await createSignupLink(data)); } catch (failed) { setError(say(failed)); setBusy(false); }
-  }
-
-  return <Dialog busy={busy} description="Um link serve para muita gente, até o prazo ou as vagas acabarem." onClose={onClose} size="lg" title={link ? 'Editar link' : 'Novo link de cadastro'}>
-    <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-      <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2">
-      <div className="grid gap-4">
-      <Field hint="Só a empresa vê, e sai no cartaz." htmlFor="link-name" label="Nome do link">
-        <Input data-autofocus id="link-name" maxLength={80} onChange={event => change({ name: event.target.value })} placeholder="Ex.: Fábrica, turno da manhã" required value={form.name} />
-      </Field>
-      <div className="grid grid-cols-2 gap-4">
-        <Field hint={room === null ? 'Quantas pessoas podem usar.' : `Restam ${whole(room)} acessos contratados.`} htmlFor="link-places" label="Vagas">
-          <Input id="link-places" inputMode="numeric" max={20000} min={1} onChange={event => setPlaces(event.target.value)} required step={1} type="number" value={places} />
-        </Field>
-        <Field hint="Depois, o link fecha." htmlFor="link-day" label="Vale até">
-          <Input id="link-day" max={dayOf(new Date(Date.now() + 364 * 86_400_000))} min={link ? undefined : dayOf(new Date())} onChange={event => setDay(event.target.value)} required type="date" value={day} />
-        </Field>
-      </div>
-      {units.length > 0 && <div className="grid grid-cols-2 gap-4">
-        <Field hint="Fixa para todos deste link." htmlFor="link-unit" label="Unidade">
-          <NativeSelect id="link-unit" onChange={event => change({ unitId: event.target.value || null, sectorId: null })} required={mine} value={form.unitId ?? ''}>
-            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-          </NativeSelect>
-        </Field>
-        <Field htmlFor="link-sector" label="Setor">
-          <NativeSelect disabled={sectors.length === 0} id="link-sector" onChange={event => change({ sectorId: event.target.value || null })} value={form.sectorId ?? ''}>
-            <option value="">A pessoa escolhe</option>{sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
-          </NativeSelect>
-        </Field>
-      </div>}
-      </div>
-
-      <div className="grid gap-4">
-      {mine && <p className="m-0 flex items-start gap-2 rounded-md bg-accent px-3 py-2.5 text-[0.8125rem] leading-snug text-accent-foreground">
-        <UserCheck aria-hidden="true" className="mt-px size-4 shrink-0" />Todos os que se cadastrarem por este link esperam você ou o administrador liberar.
-      </p>}
-      {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
-        <Choice checked={!form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem tiver o link" />
-        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, direct: false, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
-      </fieldset>}
-      {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem entra</legend>
-        <Choice checked={!form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: false, direct: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
-        <Choice checked={form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: true, direct: false, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
-        <Choice checked={form.direct} name="link-entry" onChange={() => change({ direct: true, instant: false, rosterOnly: false, registration: 'required' })} text="A pessoa escreve nome, login e senha e já entra. Ninguém confere: entregue o link só a quem é da empresa." title="Cadastro direto: todos entram na hora" />
-      </fieldset>}
-
-      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant || form.direct} values={form} />
-      </div>
-      </div>
-
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Salvando...' : link ? 'Salvar' : 'Criar link'}</Button>
-      </DialogActions>
-    </form>
-  </Dialog>;
 }

@@ -20,6 +20,7 @@ internal static class VideoLibraryServices
         services.AddScoped<IVideoLibraryReads, EfVideoLibraryReads>();
         services.AddScoped<IVideoLibraryStore, EfVideoLibraryStore>();
         services.AddScoped<IVideoPictureStore, EfVideoPictureStore>();
+        services.AddScoped<VideoHandover>();
         // how the videos look, and where they come from, told to the other modules
         services.AddScoped<IVideoCards, VideoCards>();
         services.AddScoped<IVideoFileHost, VideoFileHost>();

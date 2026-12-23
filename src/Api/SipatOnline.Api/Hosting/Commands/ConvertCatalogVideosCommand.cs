@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Infrastructure.Conversion;
 
 namespace SipatOnline.Api.Hosting.Commands;
@@ -15,7 +16,7 @@ internal static class ConvertCatalogVideosCommand
             return 1;
         }
 
-        var queued = await services.GetRequiredService<VideoConversionProcessor>().EnqueueMissingSd480Async(cancellationToken);
+        var queued = await services.GetRequiredService<ConversionQueue>().EnqueueMissingSd480Async(cancellationToken);
         Console.WriteLine($"{queued} vídeos na fila de conversão.");
         return 0;
     }

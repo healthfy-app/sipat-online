@@ -2,12 +2,6 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Domain.Tracks;
 
-public enum LearningTrackRevisionStatus
-{
-    Draft,
-    Published
-}
-
 public sealed class LearningTrackRevision
 {
     public const int MaximumLessonCount = 100;

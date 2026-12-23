@@ -24,6 +24,8 @@ export default defineConfig({
       ],
     }),
   ],
+  // the same browsers Vite 7 aims at by default, written down so that a new version of Vite does not drop one unnoticed
+  build: { target: 'baseline-widely-available' },
   // the 3D of the participant's home loads on demand: prepared at start, the dev server never has to stop and
   // re-prepare it in the middle of a visit (which made that first load fail)
   optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] },

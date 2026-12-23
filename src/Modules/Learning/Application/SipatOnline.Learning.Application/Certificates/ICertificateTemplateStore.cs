@@ -1,11 +1,13 @@
 namespace SipatOnline.Learning.Application.Certificates;
 
-/// <summary>The certificate templates of the company of the request.</summary>
+/// <summary>The certificate templates of the companies.</summary>
 public interface ICertificateTemplateStore
 {
+    /// <summary>The template the company uses now; null without one.</summary>
     Task<StoredCertificateTemplate?> CurrentAsync(Guid companyId, CancellationToken cancellationToken);
 
-    Task<StoredCertificateTemplate?> FindAsync(Guid templateId, CancellationToken cancellationToken);
+    /// <summary>One of the company's, the one it uses now or one it used before.</summary>
+    Task<StoredCertificateTemplate?> FindAsync(Guid companyId, Guid templateId, CancellationToken cancellationToken);
 
     Task<CertificateCompany> CompanyAsync(Guid companyId, CancellationToken cancellationToken);
 

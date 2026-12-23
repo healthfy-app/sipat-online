@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { listAllParticipants, listParticipantProfiles, getCompanyRegistry } from '@/api';
 import { Input } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 
 /** Someone who can be chosen, with where they work. */
 export interface PickablePerson { id: string; name: string; login: string; unitId: string | null; unitName: string | null }
@@ -18,7 +19,6 @@ export async function readPickable(): Promise<PickablePerson[]> {
 
 /** How many show at once: the search finds the others. */
 const shownAtOnce = 60;
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
 
 /** A list of people to choose from, by name or login: the ones given in `first` come before the others. */
 export function PeoplePicker({ people, selected, onToggle, first, label, single = false }: {

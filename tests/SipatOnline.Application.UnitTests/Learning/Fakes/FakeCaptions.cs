@@ -1,17 +1,27 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>
-/// The subtitles of the library in memory: the jobs, the queue and what the panels read of them. Every video of the test is
+/// The subtitles of the library in memory: the jobs, the queue and the rows the panels read. Every video of the test is
 /// one of ours; the ones in <see cref="Ready"/> may be played.
 /// </summary>
-internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCaptionReads, ICaptionFileFormat
+internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCaptionRows
 {
+    private static readonly CaptionQueueSettings Settings = new(true, TimeSpan.FromHours(1), 3, true, []);
+
     private readonly Dictionary<(Guid, string), VideoCaption> kept = [];
+    private readonly VideoCaptionActivity idle = new();
 
     public HashSet<Guid> Ready { get; } = [];
+
+    /// <summary>What the panels show of these rows, with nothing being made.</summary>
+    public CaptionStates States => new(this, Settings, idle);
+
+    /// <summary>The numbers of these rows, with nothing being made.</summary>
+    public LibraryCaptionProgress Progress => new(this, this, Settings, idle, new FixedClock(DateTimeOffset.UnixEpoch));
 
     public int Saves { get; private set; }
 
@@ -57,22 +67,27 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
         Task.FromResult<IReadOnlyList<Guid>>(kept.Values.Where(caption => caption.FeedsTranslations && !kept.ContainsKey((caption.VideoId, language)))
             .Select(caption => caption.VideoId).ToArray());
 
-    /// <summary>The file with a cue is one with an arrow; it comes back with its own first line.</summary>
-    public string? Normalize(string vtt) => vtt.Contains("-->", StringComparison.Ordinal) ? "WEBVTT\n" + vtt : null;
-
     public Task<string?> VttAsync(Guid videoId, string language, bool includeDisabled, CancellationToken cancellationToken)
     {
         AskedFile = (videoId, language, includeDisabled);
         return Task.FromResult(kept.GetValueOrDefault((videoId, language))?.Vtt);
     }
 
-    public Task<VideoCaptionState> StateAsync(Guid videoId, CancellationToken cancellationToken) =>
-        Task.FromResult(new VideoCaptionState(kept.GetValueOrDefault((videoId, CaptionLanguages.Portuguese))?.Status ?? "None", true, null, null, true, [], []));
+    public Task<IReadOnlyList<CaptionRow>> OfVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<CaptionRow>>(kept.Values.Where(caption => caption.VideoId == videoId)
+            .Select(caption => new CaptionRow(caption.Language, caption.Status, caption.Vtt is not null, caption.Error, caption.UpdatedAt, caption.Revised, caption.Engine))
+            .ToArray());
 
-    public Task<VideoCaptionProgress> ProgressAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(new VideoCaptionProgress(true, true, Paused, Ready.Count, 0, 0, 0, 0, 0, null, null, null, null, []));
+    public Task<IReadOnlyList<DubRow>> DubsOfVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DubRow>>([]);
 
-    public Task<IReadOnlyList<VideoCaptionItem>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<VideoCaptionItem>>([]);
+    public Task<IReadOnlyList<LibraryCaptionRow>> LibraryAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<CaptionCounts> CountsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new CaptionCounts(Ready.Count, 0, kept.Values.GroupBy(caption => (caption.Language, caption.Status))
+            .Select(group => new CaptionCount(group.Key.Language, group.Key.Status, group.Count())).ToArray()));
+
+    public Task<string?> TitleAsync(Guid videoId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<CaptionJob?> NextTranslationAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

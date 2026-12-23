@@ -15,6 +15,10 @@ public static class ConversionWorkspace
     public static string DubFolder(VideoConversionOptions options, Guid videoId) =>
         Path.Combine(string.IsNullOrWhiteSpace(options.WorkPath) ? Path.GetTempPath() : options.WorkPath, "dubs", videoId.ToString("N"));
 
+    /// <summary>The scratch folder of the subtitles of one video, <c>WorkPath/captions/{videoId:N}/</c> (the system's temporary folder without a work path).</summary>
+    public static string CaptionFolder(VideoConversionOptions options, Guid videoId) =>
+        Path.Combine(string.IsNullOrWhiteSpace(options.WorkPath) ? Path.GetTempPath() : options.WorkPath, "captions", videoId.ToString("N"));
+
     /// <summary>With the file storage the source is kept by its own rules, as <c>{videoId:N}.video</c> in the work folder.</summary>
     public static FilePlatformCourseVideoStorage SourceStorage(VideoConversionOptions options, Guid videoId) =>
         new(WorkFolder(options, videoId), isDevelopment: false);

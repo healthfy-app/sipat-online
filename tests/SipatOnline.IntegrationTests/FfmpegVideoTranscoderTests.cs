@@ -58,7 +58,7 @@ public sealed class FfmpegVideoTranscoderTests
                 "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=height",
                 "-of", "csv=p=0", sd)).Trim();
             Assert.Equal("480", height);
-            var duration = await transcoder.ProbeDurationMillisecondsAsync(sd, default);
+            var duration = await new FfmpegProbe(new VideoConversionOptions()).DurationMillisecondsAsync(sd, default);
             Assert.NotNull(duration);
             Assert.InRange(duration!.Value, 1850, 2150);
         }

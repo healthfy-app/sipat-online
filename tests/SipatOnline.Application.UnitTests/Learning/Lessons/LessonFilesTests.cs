@@ -16,16 +16,16 @@ public sealed class LessonFilesTests
     private static readonly LessonMedia Media = new(Guid.NewGuid(), "video/quicktime", HasSd480: true, HasFhd1080: false);
 
     [Theory]
-    [InlineData(null, VideoRendition.Hd720)]
-    [InlineData("720p", VideoRendition.Hd720)]
-    [InlineData("480p", VideoRendition.Sd480)]
-    public async Task The_video_comes_as_a_link_to_the_version_asked_for(string? quality, VideoRendition rendition)
+    [InlineData(null, VideoRendition.Hd720, "video/quicktime")]
+    [InlineData("720p", VideoRendition.Hd720, "video/quicktime")]
+    [InlineData("480p", VideoRendition.Sd480, "video/mp4")]
+    public async Task The_video_comes_as_a_link_to_the_version_asked_for(string? quality, VideoRendition rendition, string type)
     {
         var storage = new FakeVideoStorage();
 
-        var found = await new GetLessonVideo(Access(), storage, new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, ThroughServer: false), default);
+        var found = await new GetLessonVideo(Access(), new VideoHandover(storage), new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, ThroughServer: false), default);
 
-        Assert.Equal(new VideoDelivery(Media.VideoId, rendition, "video/quicktime", found.Value.Link, ThroughServer: false), found.Value);
+        Assert.Equal((Media.VideoId, rendition, type, false), (found.Value.VideoId, found.Value.Rendition, found.Value.ContentType, found.Value.ThroughServer));
         Assert.NotNull(found.Value.Link);
         Assert.Equal((Media.VideoId, rendition, TimeSpan.FromMinutes(10)), Assert.Single(storage.Links));
     }
@@ -35,7 +35,7 @@ public sealed class LessonFilesTests
     {
         var storage = new FakeVideoStorage();
 
-        var found = await new GetLessonVideo(Access(), storage, new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, null, ThroughServer: true), default);
+        var found = await new GetLessonVideo(Access(), new VideoHandover(storage), new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, null, ThroughServer: true), default);
 
         Assert.Null(found.Value.Link);
         Assert.True(found.Value.ThroughServer);
@@ -47,7 +47,7 @@ public sealed class LessonFilesTests
     [InlineData("4k")]
     public async Task A_version_the_video_does_not_have_is_not_made(string quality)
     {
-        var found = await new GetLessonVideo(Access(), new FakeVideoStorage(), new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, false), default);
+        var found = await new GetLessonVideo(Access(), new VideoHandover(new FakeVideoStorage()), new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, false), default);
 
         Assert.Equal(VideoErrors.FileNotMade, found.Error);
     }
@@ -104,7 +104,7 @@ public sealed class LessonFilesTests
     }
 
     private static GetLessonAudio Audio(FakeVideoStorage storage, bool dubbed) =>
-        new(Access(), new DubDelivery(new FakeDubs { WithSound = dubbed ? [Media.VideoId] : [] }, storage), new VideoLinkOptions());
+        new(Access(), new DubDelivery(new FakeDubs { WithSound = dubbed ? [Media.VideoId] : [] }, new VideoHandover(storage)), new VideoLinkOptions());
 
     private static LessonAccess Access()
     {

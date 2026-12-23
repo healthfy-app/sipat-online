@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using SipatOnline.Learning.Infrastructure.Conversion;
+using SipatOnline.Learning.Application.Conversion;
 
 namespace SipatOnline.Api.Hosting.Health;
 
