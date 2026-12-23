@@ -21,4 +21,8 @@ public sealed record PlatformCourse(
     // a model offered whole as a ready SIPAT (what a Bronze company picks)
     bool IsReadySipat = false,
     // its days open to the participants each on its own date
-    bool OpensByDay = false);
+    bool OpensByDay = false)
+{
+    /// <summary>A model made by the operation, for every company; the others are the days of a company's own training.</summary>
+    public bool IsOfTheOperation => TenantId is null;
+}

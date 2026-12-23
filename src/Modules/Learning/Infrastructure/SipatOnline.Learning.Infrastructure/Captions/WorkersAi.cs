@@ -1,30 +1,17 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>One request to a model on Cloudflare Workers AI, with the account and the token of the subtitles.</summary>
 internal static class WorkersAi
 {
-    private const string Accounts = "https://api.cloudflare.com/client/v4/accounts";
-
     /// <summary>The answer of the model. Anything but a success throws (see <see cref="Refused"/>).</summary>
     public static async Task<HttpResponseMessage> RunAsync(
         this HttpClient http, VideoCaptionOptions options, TimeProvider clock, string model, object input, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Accounts}/{Uri.EscapeDataString(options.AccountId)}/ai/run/{model}")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.AccountsUrl}/{Uri.EscapeDataString(options.AccountId)}/ai/run/{model}")
         {
             Content = JsonContent.Create(input)
         };

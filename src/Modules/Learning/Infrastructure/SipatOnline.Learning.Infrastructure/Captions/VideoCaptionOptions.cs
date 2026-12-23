@@ -1,15 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
-
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>
@@ -25,6 +13,9 @@ public sealed class VideoCaptionOptions
 
     /// <summary>A Cloudflare API token with only "Workers AI Read". Never logged.</summary>
     public string ApiToken { get; set; } = string.Empty;
+
+    /// <summary>Where the models of an account answer.</summary>
+    public string AccountsUrl { get; set; } = "https://api.cloudflare.com/client/v4/accounts";
 
     public string Model { get; set; } = "@cf/openai/whisper-large-v3-turbo";
 

@@ -1,16 +1,8 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Quality;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Quality;
 
@@ -28,11 +20,11 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext db) : IPla
             .FirstOrDefaultAsync(cancellationToken);
         if (company is null) return null;
 
+        var sessions = db.PlaybackQualitySessions.OfCompany(companyId);
         var trainings = await db.SipatEvents.AsNoTracking()
             .OfCompany(companyId)
             .OrderByDescending(item => item.StartsAt)
-            .Select(item => new QualityTraining(item.Id, item.Title, item.StartsAt,
-                db.PlaybackQualitySessions.Any(session => session.TenantId == companyId && session.SipatEventId == item.Id)))
+            .Select(item => new QualityTraining(item.Id, item.Title, item.StartsAt, sessions.Any(session => session.SipatEventId == item.Id)))
             .ToListAsync(cancellationToken);
         return new QualityCompany(company.Id, company.Name, company.Key, trainings);
     }
@@ -83,10 +75,9 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext db) : IPla
             .OrderBy(company => company.Name)
             .Select(company => new { company.Id, company.Name })
             .ToListAsync(cancellationToken);
-        var ids = companies.Select(item => item.Id).ToArray();
 
-        var played = await db.PlaybackQualitySessions.AsNoTracking()
-            .Where(item => ids.Contains(item.TenantId) && item.StartedAt >= from && item.StartedAt < toExclusive)
+        var played = await db.PlaybackQualitySessions.AsNoTracking().InScope(CompanyScope.Of(companies.Select(item => item.Id)))
+            .Where(item => item.StartedAt >= from && item.StartedAt < toExclusive)
             .TotalsBy(item => item.TenantId)
             .ToDictionaryAsync(item => item.Key, item => item.Totals.ToTotals(), cancellationToken);
 

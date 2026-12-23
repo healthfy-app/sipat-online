@@ -58,7 +58,7 @@ public sealed partial class ReadyCatalog(
         var hidden = await plan.HiddenSubjectsAsync(cancellationToken);
         var blocked = await blockedVideos.ListAsync(cancellationToken);
         var open = (await catalog.ListAsync(cancellationToken))
-            .Where(course => course.TenantId is null && course.Status == PlatformCourseStatus.Published && !hidden.Contains(course.Id))
+            .Where(course => course.IsOfTheOperation && course.Status == PlatformCourseStatus.Published && !hidden.Contains(course.Id))
             .Where(course => AsTaken(course, TitlesOf(course), blocked).Count is > 0 and <= ProgramLimits.MaximumDays)
             .ToArray();
         var marked = open.Where(course => course.IsReadySipat).ToArray();
