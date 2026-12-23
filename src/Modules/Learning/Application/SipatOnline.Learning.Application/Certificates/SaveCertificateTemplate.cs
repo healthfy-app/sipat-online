@@ -9,6 +9,7 @@ namespace SipatOnline.Learning.Application.Certificates;
 /// </summary>
 public sealed class SaveCertificateTemplate(
     ICertificateTemplateStore store,
+    ICertificateLogoStore logos,
     ICertificatePictures checker,
     IApplicationUnitOfWork unitOfWork,
     IAuditTrail audit,
@@ -41,7 +42,7 @@ public sealed class SaveCertificateTemplate(
         await audit.WriteAsync(new AuditRecord(command.ActorId, new TenantId(command.CompanyId), "tenant.certificate_template.updated",
             "tenant", command.CompanyId.ToString("D"), clock.GetUtcNow()), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<CertificateTemplateView>.Success(new CertificateTemplateView(next, await store.LogoSizeAsync(command.CompanyId, cancellationToken)));
+        return Result<CertificateTemplateView>.Success(new CertificateTemplateView(next, await logos.SizeAsync(command.CompanyId, cancellationToken)));
 
         CertificateLogo? Chosen(int index, CertificateLogo? kept) =>
             pictures[index] ?? (sent[index].Picture.Remove ? null : kept);

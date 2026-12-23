@@ -1,10 +1,9 @@
 using System.Globalization;
 using System.Text;
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Infrastructure.Profile;
@@ -16,8 +15,7 @@ public sealed class PersonalDataPdf : IPersonalDataDocument
     private const string Family = "SipatCertificate";
     public byte[] Render(PersonalData data)
     {
-        // sets the font resolver all the PDFs share
-        if (GlobalFontSettings.FontResolver is null) _ = new CertificatePdfRenderer();
+        PdfFonts.Ensure();
         using var document = new PdfDocument();
         document.Info.Title = "Meus dados - SIPAT Online";
         document.Info.Author = "SIPAT Online";

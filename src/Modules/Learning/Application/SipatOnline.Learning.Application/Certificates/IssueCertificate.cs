@@ -1,0 +1,29 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Learning.Application.Certificates;
+
+/// <summary>The participant asks for the certificate of a training they concluded; one already issued is given back as it is.</summary>
+public sealed class IssueCertificate(LearningActor actor, ICertificateStore store, IAuditTrail audit, TimeProvider clock)
+    : IUseCase<IssueCertificateCommand, ParticipationCertificate>
+{
+    public async Task<Result<ParticipationCertificate>> HandleAsync(IssueCertificateCommand command, CancellationToken cancellationToken)
+    {
+        var participant = actor.Participant();
+        if (!participant.IsSuccess) return CertificateErrors.NotAllowed;
+
+        var (participantId, tenant) = participant.Value;
+        var candidates = await store.CandidatesAsync(tenant.Value, participantId, cancellationToken);
+        if (candidates.SingleOrDefault(item => item.Snapshot.SipatEventId == command.SipatEventId) is not { } candidate)
+            return CertificateErrors.TrainingNotFound;
+        if (candidate.IsIssued) return Result<ParticipationCertificate>.Success(candidate.Snapshot);
+        if (!candidate.IsEligible) return CertificateErrors.Pending;
+
+        var issued = await store.IssueAsync(candidate.Snapshot with { Id = Guid.NewGuid(), IssuedAt = clock.GetUtcNow() }, cancellationToken);
+        if (!issued.IsSuccess) return issued;
+        // the store commits on its own: the line is written after it
+        await audit.WriteNowAsync(new AuditRecord(participantId.ToString("D"), tenant, "learning.certificate.requested",
+            "participation_certificate", issued.Value.Id.ToString("D"), clock.GetUtcNow()), cancellationToken);
+        return issued;
+    }
+}

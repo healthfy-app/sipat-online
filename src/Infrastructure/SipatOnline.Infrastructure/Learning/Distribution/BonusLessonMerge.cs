@@ -1,14 +1,9 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -53,7 +48,7 @@ public sealed class BonusLessonMerge(PlatformDbContext db, CourseSnapshots snaps
         if (!snapshot.IsSuccess) return false;
         var stored = await db.LearningContentSnapshots.SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
         if (stored is null) return false;
-        var previous = JsonSerializer.Deserialize<LearningContentSnapshot>(stored.ContentJson, EfLearningEngagementStore.JsonOptions);
+        var previous = JsonSerializer.Deserialize<LearningContentSnapshot>(stored.ContentJson, SnapshotJson.Options);
         if (previous?.Placements is null || previous.Videos is null || previous.Videos.Count != old.Count
             || previous.Videos.Any(item => item?.Checkpoints is null)) return false;
         if (previous.GamificationEnabled != snapshot.Value.GamificationEnabled
@@ -112,7 +107,7 @@ public sealed class BonusLessonMerge(PlatformDbContext db, CourseSnapshots snaps
         }
         track.Title = course.Title;
         track.Description = course.Description;
-        stored.ContentJson = JsonSerializer.Serialize(snapshot.Value, EfLearningEngagementStore.JsonOptions);
+        stored.ContentJson = JsonSerializer.Serialize(snapshot.Value, SnapshotJson.Options);
         await db.SaveChangesAsync(token);
 
         // a game in the middle of a video is known by the video's place: its answers follow the house video. Moving up

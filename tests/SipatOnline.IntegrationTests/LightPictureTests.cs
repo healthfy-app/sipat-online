@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Infrastructure.Pictures;
 
@@ -75,6 +76,20 @@ public sealed class LightPictureTests
     [InlineData(new byte[] { 0xFF, 0xD8 }, null)]
     public void Only_what_looks_the_same_afterwards_is_converted(byte[] picture, string? format) =>
         Assert.Equal(format, PictureSignature.FfmpegFormat(picture));
+
+    [Theory]
+    [InlineData(null, "ffmpeg")]
+    [InlineData("", "ffmpeg")]
+    [InlineData(" ", "ffmpeg")]
+    [InlineData("/opt/ffmpeg", "/opt/ffmpeg")]
+    public void A_path_left_blank_is_the_ffmpeg_of_the_image(string? said, string used)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["SipatOnline:VideoConversion:FfmpegPath"] = said }).Build();
+        using var services = new ServiceCollection().AddLightPictures(configuration).BuildServiceProvider();
+
+        Assert.Equal(used, services.GetRequiredService<IOptions<LightPictureOptions>>().Value.FfmpegPath);
+    }
 
     private static async Task<(HttpContext Context, byte[] Body)> AnswerAsync(byte[] picture, string accept, string ffmpeg, int width = 1600)
     {

@@ -14,8 +14,9 @@ using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Infrastructure.Certificates;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -218,8 +219,8 @@ public sealed class LearningEngagementApiTests
             using (var denied = await otherTenant.GetAsync($"/api/learning/certificates/{certificateId}/pdf")) Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
             using (var denied = await otherTenant.GetAsync($"/api/learning/lessons/{lessonId}/media")) Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
             using (var denied = await otherTenant.GetAsync($"/api/learning/tracks/{trackId}/activities")) Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
-            await using var alternativeLogo = typeof(CertificatePdfRenderer).Assembly.GetManifestResourceStream(
-                "SipatOnline.Infrastructure.Learning.Assets.sipat-online-logo.png")!;
+            await using var alternativeLogo = typeof(LearningEngagementApiTests).Assembly.GetManifestResourceStream(
+                "SipatOnline.IntegrationTests.Assets.other-logo.png")!;
             using var logoBuffer = new MemoryStream();
             await alternativeLogo.CopyToAsync(logoBuffer);
             using (var changed = await UploadLogo(platform, logoPath, logoBuffer.ToArray())) Assert.Equal(HttpStatusCode.OK, changed.StatusCode);

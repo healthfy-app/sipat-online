@@ -16,6 +16,7 @@ public sealed class LearningRefusalKindTests
         [ErrorKind.Forbidden] =
         [
             "ActivityErrors.NotAllowed", "AudienceErrors.OutOfReach", "CatalogErrors.Forbidden", "CertificateErrors.NotAllowed",
+            "CertificateLogoErrors.PlanRequired",
             "DistributionErrors.OperationOnly", "DrawErrors.Forbidden", "DrawErrors.Off", "DrawErrors.UnitsOutOfReach", "LearningErrors.NotAdministrator",
             "LearningErrors.NotParticipant", "LearningErrors.ParticipantUnknown", "LearningErrors.ReportForbidden",
             "LessonMediaErrors.ParticipantUnknown", "PlaybackQualityErrors.Forbidden", "ProgramErrors.WeekForbidden",
@@ -23,7 +24,8 @@ public sealed class LearningRefusalKindTests
         [ErrorKind.NotFound] =
         [
             "ActivityErrors.DayNotFound", "CatalogErrors.CourseNotFound", "CatalogErrors.CoverNotFound", "CatalogErrors.ListedVideoNotFound",
-            "CertificateErrors.NotFound", "CertificateErrors.TrainingNotFound", "CertificateTemplateErrors.NotFound", "CompanyVideoErrors.UploadNotFound",
+            "CertificateErrors.NotFound", "CertificateErrors.TrainingNotFound", "CertificateLogoErrors.NotSent", "CertificateTemplateErrors.NotFound",
+            "CompanyCertificateErrors.NothingToDownload", "CompanyVideoErrors.UploadNotFound", "CoverErrors.NotSent",
             "DistributionErrors.CompanyNotFound", "DistributionErrors.ProgramNotFound", "DistributionErrors.TrainingNotPublished",
             "DrawErrors.NotFound", "DrawErrors.TrainingNotFound",
             "GameErrors.ModuleNotFound", "GameErrors.VideoNotInTraining", "LearningErrors.AssignedTrackNotFound", "LearningErrors.LessonNotFound",
@@ -43,7 +45,7 @@ public sealed class LearningRefusalKindTests
             "LearningTrackRevisionErrors.Immutable", "ProgramErrors.Cancelled", "ProgramErrors.Finished", "ProgramErrors.Started", "VideoErrors.Failed",
             "VideoErrors.InUse", "VideoErrors.Processing", "VideoErrors.UploadAlreadyCompleted",
         ],
-        [ErrorKind.TooLarge] = ["CertificateTemplateErrors.TooLarge"],
+        [ErrorKind.TooLarge] = ["CertificateLogoErrors.TooLarge", "CertificateTemplateErrors.TooLarge"],
         [ErrorKind.Unavailable] = ["VideoErrors.ConversionUnconfigured", "VideoErrors.FileMissing", "VideoErrors.StorageUnconfigured"],
     };
 

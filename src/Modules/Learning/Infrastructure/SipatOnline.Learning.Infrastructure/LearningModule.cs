@@ -1,19 +1,27 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Covers;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Application.Reach;
+using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Activities;
 using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Learning.Infrastructure.Certificates;
+using SipatOnline.Learning.Infrastructure.Covers;
 using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Programs;
+using SipatOnline.Learning.Infrastructure.Quality;
+using SipatOnline.Learning.Infrastructure.Reach;
+using SipatOnline.Learning.Infrastructure.Reports;
 
 namespace SipatOnline.Learning.Infrastructure;
 
@@ -25,11 +33,18 @@ public static class LearningModule
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<LearningProgressOptions>>().Value);
         services.AddScoped<LearningActor>();
         services.AddScoped<LearningChanges>();
+        services.AddScoped<IReachedPeople, ReachedPeople>();
+        services.AddScoped<IReachedTrainings, ReachedTrainings>();
+        services.AddScoped<AssignedTracks>();
         services.AddScoped<AssignedLessons>();
         services.AddScoped<ProgressSaving>();
-        services.AddScoped<LearningActivitiesService>();
+        services.AddScoped<ITrainingCovers, EfTrainingCovers>();
+        services.AddScoped<IActivityStore, EfActivityStore>();
+        services.AddScoped<ParticipantActivities>();
+        services.AddScoped<IParticipantOutcomeReads, EfParticipantOutcomeReads>();
         services.AddScoped<LessonAccess>();
         services.AddScoped<CompanyQualityReading>();
+        services.AddSingleton<IPlaybackQualityPdfRenderer, PlaybackQualityPdfRenderer>();
         services.AddScoped<IProgramTrainings, EfProgramTrainings>();
         services.AddScoped<IProgramQueries, EfProgramQueries>();
         services.AddScoped<IProgramDays, EfProgramDays>();
@@ -76,8 +91,7 @@ public static class LearningModule
         services.AddScoped<DrawLiveReading>();
         services.AddScoped<ScheduledDrawRunner>();
         services.AddHostedService<ScheduledDrawWorker>();
-        services.AddScoped<ICertificateTemplateStore, EfCertificateTemplateStore>();
-        services.AddSingleton<ICertificatePictures, CertificatePictureReader>();
+        services.AddCertificates();
         services.AddUseCases(typeof(CreateTrack).Assembly);
         return services;
     }

@@ -1,14 +1,9 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -35,10 +30,10 @@ public sealed class DayMerge(PlatformDbContext db, CourseSnapshots snapshots, Ti
         if (!snapshot.IsSuccess) return false;
         var stored = await db.LearningContentSnapshots.SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
         if (stored is null) return false;
-        var previous = JsonSerializer.Deserialize<LearningContentSnapshot>(stored.ContentJson, EfLearningEngagementStore.JsonOptions);
+        var previous = JsonSerializer.Deserialize<LearningContentSnapshot>(stored.ContentJson, SnapshotJson.Options);
         if (previous?.Placements is null || previous.Videos is null || previous.Videos.Any(item => item?.Checkpoints is null)) return false;
 
-        var content = JsonSerializer.Serialize(snapshot.Value, EfLearningEngagementStore.JsonOptions);
+        var content = JsonSerializer.Serialize(snapshot.Value, SnapshotJson.Options);
         var sameVideos = oldReferences.SequenceEqual(nextReferences)
             && old.Select(item => item.IsBonus).SequenceEqual(next.Select(CourseSnapshots.IsBonus));
         if (sameVideos && stored.ContentJson == content) return false;

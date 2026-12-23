@@ -13,7 +13,11 @@ public static class LightPictureServiceCollectionExtensions
     public static IServiceCollection AddLightPictures(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<LightPictureOptions>()
-            .Configure(options => options.FfmpegPath = configuration[VideoFfmpegPath] ?? options.FfmpegPath)
+            .Configure(options =>
+            {
+                // left blank it is not said: the pictures go on with the one of the image
+                if (configuration[VideoFfmpegPath] is { } path && !string.IsNullOrWhiteSpace(path)) options.FfmpegPath = path;
+            })
             .Bind(configuration.GetSection(LightPictureOptions.SectionName))
             .Validate(options => !string.IsNullOrWhiteSpace(options.FfmpegPath) && options is { SmallEnoughBytes: >= 0, KeptBytes: > 0, AtOnce: > 0 } &&
                     options.Patience > TimeSpan.Zero && options.ConversionTimeout > TimeSpan.Zero && options.RetryAfter > TimeSpan.Zero,

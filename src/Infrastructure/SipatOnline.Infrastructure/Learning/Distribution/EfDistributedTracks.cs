@@ -33,7 +33,7 @@ public sealed class EfDistributedTracks(PlatformDbContext db, IPlatformCourseCat
             RevisionId = revision.Id,
             TenantId = tenantId,
             SourceCourseId = sourceCourseId,
-            ContentJson = JsonSerializer.Serialize(content, EfLearningEngagementStore.JsonOptions),
+            ContentJson = JsonSerializer.Serialize(content, SnapshotJson.Options),
             CoverData = cover?.Data,
             CoverContentType = cover?.ContentType
         });

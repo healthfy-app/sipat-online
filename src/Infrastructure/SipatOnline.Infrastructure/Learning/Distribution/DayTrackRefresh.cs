@@ -1,14 +1,9 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -37,7 +32,7 @@ public sealed class DayTrackRefresh(PlatformDbContext db, CourseSnapshots snapsh
 
         track.Title = course.Title;
         track.Description = course.Description;
-        entity.ContentJson = JsonSerializer.Serialize(snapshot.Value, EfLearningEngagementStore.JsonOptions);
+        entity.ContentJson = JsonSerializer.Serialize(snapshot.Value, SnapshotJson.Options);
         if (fresh) return true;
 
         var scratch = LearningTrackRevision.CreateDraft(track.Id, new TenantId(track.TenantId), 1, clock.GetUtcNow()).Value;

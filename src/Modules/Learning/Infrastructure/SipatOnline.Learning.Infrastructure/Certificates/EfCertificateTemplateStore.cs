@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
@@ -19,13 +18,6 @@ public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertific
         var row = await db.CertificateTemplates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == templateId, cancellationToken);
         return row is null ? null : new StoredCertificateTemplate(row.Id, CertificateTemplates.From(row));
     }
-
-    public Task<byte[]?> LogoAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.Tenants.AsNoTracking().Where(item => item.Id == companyId).Select(item => item.CertificateLogoData).SingleOrDefaultAsync(cancellationToken);
-
-    public Task<int?> LogoSizeAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.Tenants.AsNoTracking().Where(item => item.Id == companyId && item.CertificateLogoData != null)
-            .Select(item => (int?)item.CertificateLogoData!.Length).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<CertificateCompany> CompanyAsync(Guid companyId, CancellationToken cancellationToken)
     {

@@ -27,7 +27,7 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Learning\Assets\*" />
+    <EmbeddedResource Include="Pdf\Assets\*" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -59,7 +59,7 @@ public sealed class ParticipationCertificateEntity
     public DateTimeOffset IssuedAt { get; set; }
     public string EventTitle { get; set; } = "";
     public bool IsDemonstration { get; set; }
-    /// <summary>Where the PDF is kept (see <see cref="CertificateArchivePath"/>); null until the archive has saved it.</summary>
+    /// <summary>Where the PDF is kept (the module's archive says how the tree is made); null until the archive has saved it.</summary>
     public string? ArchiveKey { get; set; }
 }
 
