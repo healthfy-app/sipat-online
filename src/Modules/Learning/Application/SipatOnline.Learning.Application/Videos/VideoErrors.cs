@@ -12,6 +12,26 @@ public static class VideoErrors
     public static DomainError TooManyAtOnce { get; } =
         new("learning.platform_course.too_many_videos", $"Escolha até {BulkVideoChange.MaximumIds} vídeos de cada vez.");
 
+    /// <summary>The form came without the video.</summary>
+    public static DomainError FileRequired { get; } =
+        new("learning.platform_course.video_file_required", "Selecione um arquivo de vídeo.");
+
+    /// <summary>The form came without how long the video is.</summary>
+    public static DomainError DurationRequired { get; } =
+        new("learning.platform_course.video_duration_required", "Informe a duração do vídeo em milissegundos.");
+
+    public static DomainError TitleInvalid { get; } =
+        new("learning.platform_course.video_title_invalid", "O título do vídeo deve ter entre 1 e 200 caracteres.");
+
+    public static DomainError DurationInvalid { get; } =
+        new("learning.platform_course.video_duration_invalid", "A duração do vídeo deve estar entre 1 milissegundo e 24 horas.");
+
+    public static DomainError TypeInvalid { get; } =
+        new("learning.platform_course.video_type_invalid", "Envie um vídeo MP4 ou WebM.");
+
+    public static DomainError SizeInvalid { get; } =
+        new("learning.platform_course.video_size_invalid", "O vídeo deve ter entre 1 byte e 2 GB.");
+
     /// <summary>More arrived than was said, past the limit.</summary>
     public static DomainError TooLong { get; } =
         new("learning.platform_course.video_size_invalid", "O vídeo excede o limite de 2 GB.");
