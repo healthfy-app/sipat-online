@@ -1,4 +1,5 @@
 import { getCompanyRanking, type CompanyRanking, type Place, type RankingPeriod } from '@/api';
+import { brasiliaToday } from '@/access/dates';
 
 /** Every person in order, as a CSV the company's Excel opens. Returns how many people went in it. */
 export async function exportRanking(filters: { place: Place; sectorId: string | null; period: RankingPeriod }) {
@@ -14,7 +15,7 @@ export async function exportRanking(filters: { place: Place; sectorId: string | 
   const link = document.createElement('a');
   // the mark at the start makes Excel read the accents
   link.href = URL.createObjectURL(new Blob([`﻿${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
-  link.download = `ranking-dos-jogos-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `ranking-dos-jogos-${brasiliaToday()}.csv`;
   link.click();
   URL.revokeObjectURL(link.href);
   return people.length;
