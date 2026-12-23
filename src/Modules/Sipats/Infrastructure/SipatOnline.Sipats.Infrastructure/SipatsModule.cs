@@ -16,6 +16,7 @@ public static class SipatsModule
         services.AddScoped<ISipatEventStore, EfSipatEventStore>();
         services.AddScoped<ISipatEventAudiences, SipatEventAudiences>();
         services.AddScoped<ITrainingDrafts, TrainingDrafts>();
+        services.AddScoped<ITrainingRecords, TrainingRecords>();
         services.AddScoped<SipatEventAccess>();
         services.AddScoped<SipatEventJournal>();
         services.AddScoped<SipatEventCreation>();
