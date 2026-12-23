@@ -31,8 +31,9 @@ public sealed class UpdateCourseDetails(
         return await changes.RunAsync(
             async token =>
             {
-                if (!await store.UpdateAsync(course.Id, details, token)) return CatalogErrors.CourseNotFound;
+                // the training first, then its content: the order in which saving its days takes them, so neither waits for the other forever
                 await titles.FollowAsync(course.Id, details.Title, token);
+                if (!await store.UpdateAsync(course.Id, details, token)) return CatalogErrors.CourseNotFound;
                 return Result<PlatformCourse>.Success(course with
                 {
                     Title = details.Title,
