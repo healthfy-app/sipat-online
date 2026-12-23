@@ -13,6 +13,7 @@ import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
 import { say, signupChanged, whole } from './signupText';
+import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET, useSignupPulse } from './useSignupPulse';
 
 /**
@@ -30,9 +31,15 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    try { setDesk(await getSignupDesk()); setError(''); } catch (failed) { setError(say(failed)); }
-  }, []);
+  const retry = useRetryLater();
+  const load = useCallback(async function read(): Promise<void> {
+    retry.cancel();
+    try { setDesk(await getSignupDesk()); setError(''); } catch (failed) {
+      setError(say(failed));
+      // the pulse does not tell twice about the same change
+      retry.again(() => void read());
+    }
+  }, [retry]);
   useEffect(() => { void load(); }, [load]);
   // the numbers follow what is decided here and who signs up meanwhile
   useSignupPulse();

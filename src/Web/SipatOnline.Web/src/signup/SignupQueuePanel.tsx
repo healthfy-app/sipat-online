@@ -19,6 +19,7 @@ import { cascade } from '@/ui/motion';
 import BlankBadge from './BlankBadge';
 import CorrectDialog from './CorrectSignupDialog';
 import { ago, alertText, say, signupChanged, whole } from './signupText';
+import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET } from './useSignupPulse';
 import BadgeDialog from './WaitingBadgeDialog';
 
@@ -51,8 +52,10 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
   usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   const asked = useRef(0);
-  const load = useCallback(async (quiet = false) => {
+  const retry = useRetryLater();
+  const load = useCallback(async function read(quiet = false): Promise<void> {
     const turn = ++asked.current;
+    retry.cancel();
     try {
       const found = await listSignupRequests({ place, q: search, offset });
       if (turn !== asked.current) return;
@@ -60,8 +63,13 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       if (!quiet) setError('');
       // who was decided elsewhere is not selected any more
       setSelected(current => new Set([...current].filter(id => found.items.some(item => item.id === id))));
-    } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
-  }, [place, search, offset]);
+    } catch (failed) {
+      if (turn !== asked.current) return;
+      if (!quiet) setError(say(failed));
+      // the pulse does not tell twice about the same change
+      retry.again(() => void read(quiet));
+    }
+  }, [place, search, offset, retry]);
   useEffect(() => { void load(); }, [load]);
   // who signs up appears at once (see useSignupPulse); the slow round is for what changes without anyone arriving
   useEffect(() => {
