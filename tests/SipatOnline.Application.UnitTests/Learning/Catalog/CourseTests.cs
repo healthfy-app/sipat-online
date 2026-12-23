@@ -168,5 +168,5 @@ public sealed class CourseTests
 
     private static DeleteCourse Delete(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Changes);
 
-    private static OfferReadySipat Offer(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses);
+    private static OfferReadySipat Offer(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Changes);
 }

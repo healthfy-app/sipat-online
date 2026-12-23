@@ -63,7 +63,7 @@ internal sealed class VideoScene
 
     public ChunkedUploads Chunked => new(Access, Bucket);
 
-    public ChangeableVideos Changeable => new(Access, Library);
+    public ChangeableVideos Changeable => new(Access, Library, Changes);
 
     public AuditedChange Changes => new(UnitOfWork, Audit);
 

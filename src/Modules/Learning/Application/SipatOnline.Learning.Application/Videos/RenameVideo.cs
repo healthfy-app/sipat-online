@@ -12,6 +12,7 @@ public sealed class RenameVideo(ChangeableVideos videos, IVideoLibraryStore stor
         var video = await videos.FindAsync(command.VideoId, command.OwnerId, cancellationToken);
         if (!video.IsSuccess) return video.Error;
         if (VideoTitle.Of(command.Title) is not { } title) return VideoErrors.NameInvalid;
-        return await store.RenameAsync(command.VideoId, title, cancellationToken) ? Done.Success : VideoErrors.NotFound;
+        return await videos.ChangeAsync(command.VideoId, "learning.platform_course.video_renamed",
+            async token => await store.RenameAsync(command.VideoId, title, token) ? Done.Success : VideoErrors.NotFound, cancellationToken);
     }
 }

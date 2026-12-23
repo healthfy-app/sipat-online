@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Application.Captions;
 /// someone asks.
 /// </summary>
 public sealed class UploadCaptions(
-    ICaptionJobs jobs, CaptionStates states, CaptionQueueSettings settings, TimeProvider clock)
+    ICaptionJobs jobs, CaptionChanges changes, CaptionQueueSettings settings, TimeProvider clock)
     : IUseCase<UploadCaptionsCommand, VideoCaptionState>
 {
     public async Task<Result<VideoCaptionState>> HandleAsync(UploadCaptionsCommand command, CancellationToken cancellationToken)
@@ -28,7 +28,6 @@ public sealed class UploadCaptions(
                 await jobs.QueueTranslationAsync(command.VideoId, other, keepRevised: true, clock.GetUtcNow(), cancellationToken);
         }
 
-        await jobs.SaveAsync(cancellationToken);
-        return Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken));
+        return await changes.SaveAsync(command.VideoId, command.Language, "learning.video_captions.written", jobs.SaveAsync, cancellationToken);
     }
 }
