@@ -17,6 +17,9 @@
   <Folder Name="/src/Modules/Engagement/Application/">
     <Project Path="src/Modules/Engagement/Application/SipatOnline.Engagement.Application/SipatOnline.Engagement.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Engagement/Contracts/">
+    <Project Path="src/Modules/Engagement/Contracts/SipatOnline.Engagement.Contracts/SipatOnline.Engagement.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Engagement/Domain/">
     <Project Path="src/Modules/Engagement/Domain/SipatOnline.Engagement.Domain/SipatOnline.Engagement.Domain.csproj" />
   </Folder>

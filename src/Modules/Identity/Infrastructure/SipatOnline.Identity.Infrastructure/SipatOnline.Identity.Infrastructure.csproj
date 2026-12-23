@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\..\Engagement\Contracts\SipatOnline.Engagement.Contracts\SipatOnline.Engagement.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Learning\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
 

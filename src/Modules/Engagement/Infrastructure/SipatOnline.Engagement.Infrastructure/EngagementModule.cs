@@ -8,10 +8,12 @@ using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
+using SipatOnline.Engagement.Contracts;
 using SipatOnline.Infrastructure;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
+using SipatOnline.Engagement.Infrastructure.People;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure;
@@ -101,6 +103,8 @@ public static class EngagementModule
         services.AddScoped<IHelpCounter, OperationCounter>();
         services.AddScoped<HelpCounters>();
         services.AddScoped<IRetention, HelpRetention>();
+        // the copy of one's own data takes what they said here
+        services.AddScoped<IPersonWritings, EfPersonWritings>();
         services.AddUseCases(typeof(HelpCounters).Assembly);
         return services;
     }
