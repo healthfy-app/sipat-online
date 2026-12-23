@@ -166,9 +166,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
         services.AddScoped<LessonMediaAccessService>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityStore, EfPlaybackQualityStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.PlaybackQualityService>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityDashboardStore, EfPlaybackQualityDashboardStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.PlaybackQualityDashboardService>();
         services.AddScoped<LearningEngagementService>();
         services.AddMemoryCache();
         services.AddScoped<GameRankingService>();

@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Endpoints.Programs;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -1113,18 +1114,6 @@ public sealed record GameModuleResponse(
     string Difficulty = nameof(GameDifficulty.Medium),
     // of the company's games: whether whoever asks may change it
     bool CanChange = true);
-
-public sealed record ProgramDayDto(
-    Guid? Id,
-    string? Title,
-    DateOnly? Date,
-    string? Subject,
-    IReadOnlyList<Guid>? VideoIds,
-    IReadOnlyList<Guid>? GameIds,
-    IReadOnlyList<ProgramGamePlaceDto>? GamePlaces = null);
-
-/// <summary>Read only: a game of the day opens after <paramref name="AfterVideo"/> of the day's videos (0: before the first).</summary>
-public sealed record ProgramGamePlaceDto(Guid GameId, int AfterVideo);
 
 public sealed record SaveProgramRequest(string? Title, IReadOnlyList<ProgramDayDto>? Days);
 

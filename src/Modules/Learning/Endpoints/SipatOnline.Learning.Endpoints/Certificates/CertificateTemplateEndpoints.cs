@@ -1,10 +1,14 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 
-namespace SipatOnline.Api.Endpoints;
+namespace SipatOnline.Learning.Endpoints.Certificates;
 
 /// <summary>The company edits the pictures of its certificates: a cover across the top, an emblem and a picture in the footer.</summary>
 public static class CertificateTemplateEndpoints
@@ -87,10 +91,3 @@ public static class CertificateTemplateEndpoints
     private static string? Reference(StoredCertificateTemplate? template, int slot, CertificateLogo? picture) =>
         template is null || picture is null ? null : $"/api/tenant/certificate-template/{template.Id:D}/{Slots[slot]}";
 }
-
-public sealed record CertificateTemplateRequest(
-    string? CoverBase64 = null, bool RemoveCover = false,
-    string? EmblemBase64 = null, bool RemoveEmblem = false,
-    string? FooterBase64 = null, bool RemoveFooter = false);
-
-public sealed record CertificateTemplateResponse(string? CoverReference, string? EmblemReference, string? FooterReference, string? LogoReference);

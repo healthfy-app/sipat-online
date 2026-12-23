@@ -15,6 +15,7 @@ using SipatOnline.Identity.Infrastructure;
 using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Sipats.Endpoints;
 using SipatOnline.Sipats.Infrastructure;
+using SipatOnline.Learning.Endpoints;
 using SipatOnline.Learning.Infrastructure;
 using SipatOnline.Engagement.Infrastructure;
 using SipatOnline.Engagement.Endpoints;
@@ -277,9 +278,7 @@ app.MapCourseCategoryEndpoints();
 app.MapIdentityModuleEndpoints();
 app.MapTrainingAudienceEndpoints();
 app.MapTenancyEndpoints();
-app.MapCertificateTemplateEndpoints();
 app.MapSipatsEndpoints();
-app.MapSipatPlanEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();
 app.MapCompanyVideoEndpoints();
@@ -289,10 +288,8 @@ app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
-app.MapDrawEndpoints();
 app.MapEngagementEndpoints();
 app.MapLessonMediaEndpoints();
-app.MapPlaybackQualityDashboardEndpoints();
 
 app.Run();
 

@@ -7,6 +7,7 @@ using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Learning.Infrastructure.Certificates;
@@ -26,6 +27,7 @@ public static class LearningModule
         services.AddScoped<AssignedLessons>();
         services.AddScoped<ProgressSaving>();
         services.AddScoped<LearningActivitiesService>();
+        services.AddScoped<CompanyQualityReading>();
         services.AddScoped<IProgramTrainings, EfProgramTrainings>();
         services.AddScoped<IProgramQueries, EfProgramQueries>();
         services.AddScoped<IProgramDays, EfProgramDays>();

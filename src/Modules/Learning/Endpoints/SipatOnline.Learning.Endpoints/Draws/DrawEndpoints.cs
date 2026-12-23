@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Draws;
 
-namespace SipatOnline.Api.Endpoints;
+namespace SipatOnline.Learning.Endpoints.Draws;
 
 /// <summary>
 /// The prize draw at the end of each training: who manages (the operation inside the company, an administrator, a
