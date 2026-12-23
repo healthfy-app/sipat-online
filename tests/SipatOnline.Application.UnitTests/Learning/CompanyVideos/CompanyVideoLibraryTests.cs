@@ -90,7 +90,7 @@ public sealed class CompanyVideoLibraryTests
         var (blocked, free) = (scene.Keep(VideoScene.Video()), scene.Keep(VideoScene.Video()));
         foreach (var video in new[] { blocked, free }) scene.Pictures.Kept[video.Id] = new VideoPicture([1], "image/png");
         var rule = new BlockedVideos(new FakeProgramPlan(blocked.Id), new FakeProgramQueries(), scene.Tenant);
-        var file = new GetUsableVideoFile(rule, scene.Grant, new GetVideoFile(scene.Access, scene.Library, scene.Storage, scene.Links));
+        var file = new GetUsableVideoFile(rule, scene.Grant, new GetVideoFile(scene.Access, scene.Library, new VideoHandover(scene.Storage), scene.Links));
         var picture = new GetUsableVideoPicture(rule, scene.Pictures);
 
         Assert.True((await file.HandleAsync(new GetUsableVideoFileQuery(free.Id, null, false), default)).IsSuccess);

@@ -44,16 +44,17 @@ internal static class PendingCertificates
                     revision.TrackId == track.Id && revision.Status == published),
                 Total = db.LearningLessons.Count(lesson => lesson.TenantId == track.TenantId &&
                     lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus),
-                Duration = db.LearningLessons.Where(lesson => lesson.TenantId == track.TenantId &&
-                    lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus)
-                    .Sum(lesson => (long?)lesson.DurationMilliseconds) ?? 0,
+                Duration = (from lesson in db.LearningLessons
+                            where lesson.TenantId == track.TenantId && lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus
+                            select (long?)lesson.DurationMilliseconds).Sum() ?? 0,
                 Watched = db.LearningProgress.Count(progress => progress.TenantId == track.TenantId &&
                     progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
                     progress.CompletedAt != null && db.LearningLessons.Any(lesson =>
                         lesson.Id == progress.LessonId && lesson.RevisionId == progress.RevisionId && !lesson.IsBonus)),
-                LastWatched = db.LearningProgress.Where(progress => progress.TenantId == track.TenantId &&
-                    progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
-                    progress.CompletedAt != null).Max(progress => progress.CompletedAt)
+                LastWatched = (from progress in db.LearningProgress
+                               where progress.TenantId == track.TenantId && progress.ParticipantId == assignment.ParticipantId &&
+                                   progress.RevisionId == track.CurrentRevisionId && progress.CompletedAt != null
+                               select progress.CompletedAt).Max()
             };
 
         // grouped, filtered, ordered and cut in the database (GROUP BY, HAVING, ORDER BY, LIMIT)

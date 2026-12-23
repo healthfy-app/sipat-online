@@ -4,6 +4,7 @@ import type { CompanyCertificate } from '@/api';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
+import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { participantProgressStatuses, type ParticipantProgressFilter } from '../participantProgress';
 import { formatDuration, formatShortDate, statusColors, statusShortLabels, type ParticipantRow } from './companyDashboardData';
@@ -21,10 +22,6 @@ const progressBar = cn(
   '[&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[var(--meter)]',
   '[&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[var(--meter)]',
 );
-
-function normalize(value: string): string {
-  return value.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR');
-}
 
 const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 /** Finished is the furthest a person gets, and without access the least. */
@@ -72,9 +69,9 @@ export function ParticipantsTable({ rows, certificates }: {
   const sort = { ...order, by: (key: Column) => { order.by(key); setPage(0); } };
 
   const filtered = useMemo(() => {
-    const needle = normalize(query);
+    const matches = finder(query);
     const found = rows.filter((row) => (status === 'all' || row.status === status)
-      && (!needle || normalize(row.displayName).includes(needle) || normalize(row.loginIdentifier).includes(needle)));
+      && (matches([row.displayName]) || matches([row.loginIdentifier])));
     return inOrder(found, order.key, order.direction, certificates);
   }, [certificates, order.direction, order.key, query, rows, status]);
 

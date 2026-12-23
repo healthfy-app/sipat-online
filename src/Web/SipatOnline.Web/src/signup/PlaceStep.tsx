@@ -1,12 +1,12 @@
 import { Check, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { SignupOpening, SignupPlace } from '@/api';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { failure, field, label } from './look';
 
 /** From this many on, the list brings a field to search it. */
 const searchFrom = 9;
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
 function Mark({ on }: { on: boolean }) {
   return <span aria-hidden="true" className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors', on ? 'border-(--company) bg-(--company) text-white' : 'border-[#b7c9be]')}>

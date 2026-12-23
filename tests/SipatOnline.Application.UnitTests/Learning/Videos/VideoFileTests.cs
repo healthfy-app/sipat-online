@@ -70,5 +70,5 @@ public sealed class VideoFileTests
     }
 
     private static Task<Result<VideoDelivery>> FileAsync(VideoScene scene, GetVideoFileQuery query) =>
-        new GetVideoFile(scene.Access, scene.Library, scene.Storage, scene.Links).HandleAsync(query, default);
+        new GetVideoFile(scene.Access, scene.Library, new VideoHandover(scene.Storage), scene.Links).HandleAsync(query, default);
 }

@@ -6,6 +6,7 @@ import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
@@ -21,9 +22,8 @@ const isBlank = (line: Line) => !line.registration.trim() && !line.name.trim() &
 /** There is always an empty line at the end, for the next person. */
 const withRoom = (lines: Line[]): Line[] => (lines.length < MOST_LINES && (lines.length === 0 || !isBlank(lines[lines.length - 1])) ? [...lines, blank()] : lines);
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').trim().toLowerCase();
 /** The unit or the sector as it is registered, however it was written; what is not registered stays as it came, for the server to say so. */
-const asRegistered = (items: { name: string }[], written: string | undefined) => (written ? items.find(item => plain(item.name) === plain(written))?.name ?? written : '');
+const asRegistered = (items: { name: string }[], written: string | undefined) => (written ? items.find(item => plain(item.name.trim()) === plain(written.trim()))?.name ?? written : '');
 
 const sum = (total: SignupRosterResult | null, part: SignupRosterResult): SignupRosterResult => (total === null ? part : {
   added: total.added + part.added, updated: total.updated + part.updated, unchanged: total.unchanged + part.unchanged, alreadyIn: total.alreadyIn + part.alreadyIn, refused: [...total.refused, ...part.refused],

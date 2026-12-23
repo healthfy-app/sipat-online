@@ -10,7 +10,7 @@ namespace SipatOnline.Learning.Application.Videos;
 /// storage gives one; without it the API hands the file over itself. A version the video does not have comes as its 720p,
 /// which every video has.
 /// </summary>
-public sealed class GetVideoFile(CatalogAccess access, IVideoLibraryReads library, IPlatformCourseVideoStorage storage, VideoLinkOptions options)
+public sealed class GetVideoFile(CatalogAccess access, IVideoLibraryReads library, VideoHandover files, VideoLinkOptions options)
     : IUseCase<GetVideoFileQuery, VideoDelivery>
 {
     public async Task<Result<VideoDelivery>> HandleAsync(GetVideoFileQuery query, CancellationToken cancellationToken)
@@ -24,10 +24,8 @@ public sealed class GetVideoFile(CatalogAccess access, IVideoLibraryReads librar
         // a version is only there once made (R2 signs a link even for a missing object)
         var missing = (asked == VideoRendition.Fhd1080 && !video.HasFhd1080) || (asked == VideoRendition.Sd480 && !video.HasSd480);
         var rendition = missing ? VideoRendition.Hd720 : asked;
-        var link = query.ThroughServer
-            ? null
-            : await storage.GetPlaybackUrlAsync(video.Id, rendition, options.Preview, cancellationToken);
-        return Result<VideoDelivery>.Success(new VideoDelivery(video.Id, rendition, video.ContentType, link, query.ThroughServer));
+        return Result<VideoDelivery>.Success(
+            await files.OfAsync(video.Id, rendition, video.ContentType, options.Preview, query.ThroughServer, cancellationToken));
     }
 
     private static DomainError? RefuseUnready(PlatformVideoStatus status) => status switch

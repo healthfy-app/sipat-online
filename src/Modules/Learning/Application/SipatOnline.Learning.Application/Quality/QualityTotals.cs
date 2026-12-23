@@ -7,4 +7,18 @@ public sealed record QualityTotals(
     int StalledSessions,
     long StallMilliseconds,
     long WatchedMilliseconds,
-    double? AverageStartupMilliseconds);
+    double? AverageStartupMilliseconds)
+{
+    /// <summary>Nothing was played.</summary>
+    public static QualityTotals None { get; } = new(0, 0, 0, 0, 0, null);
+
+    /// <summary>How much of the time in front of the video was spent waiting for it, from 0 to 1.</summary>
+    public double StalledShare
+    {
+        get
+        {
+            var played = WatchedMilliseconds + StallMilliseconds;
+            return played > 0 ? (double)StallMilliseconds / played : 0;
+        }
+    }
+}

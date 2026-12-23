@@ -38,8 +38,8 @@ public static class VideoRelay
     /// The answer of every route that gives a file of a video: the way to the storage, or the file through the API. One the
     /// video does not have answers 404 with nothing else, as the players expect; any other refusal says why.
     /// </summary>
-    public static IResult Answer(this Result<VideoDelivery> found, IPlatformCourseVideoStorage storage) =>
-        found.OrNoFile(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(storage, delivery));
+    public static IResult Answer(this Result<VideoDelivery> found) =>
+        found.OrNoFile(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(delivery));
 
     /// <summary>What a route of a file answers: the file, 404 with nothing else when it was never made, or the refusal.</summary>
     public static IResult OrNoFile<T>(this Result<T> found, Func<T, IResult> give) where T : notnull =>
@@ -63,12 +63,8 @@ public static class VideoRelay
         return only.From is { } from && (only.To is not { } to || to >= from) ? (from, only.To) : (null, null);
     }
 
-    private sealed class RelayResult(IPlatformCourseVideoStorage storage, VideoDelivery delivery) : IResult
+    private sealed class RelayResult(VideoDelivery delivery) : IResult
     {
-        // the 480p and the 1080p are always made as MP4; only the 720p is the file that was sent
-        private readonly string contentType =
-            delivery.Rendition is VideoRendition.Sd480 or VideoRendition.Fhd1080 ? "video/mp4" : delivery.ContentType;
-
         public async Task ExecuteAsync(HttpContext httpContext)
         {
             var (videoId, rendition, asked) = (delivery.VideoId, delivery.Rendition, delivery.ThroughServer);
@@ -79,7 +75,7 @@ public static class VideoRelay
             VideoByteRange? range;
             try
             {
-                range = await storage.OpenRangeAsync(videoId, rendition, from, to, cancellationToken);
+                range = await delivery.Open(from, to, cancellationToken);
             }
             catch (VideoRangeNotSatisfiableException unsatisfiable)
             {
@@ -106,7 +102,7 @@ public static class VideoRelay
             await using (range)
             {
                 response.StatusCode = from is null ? StatusCodes.Status200OK : StatusCodes.Status206PartialContent;
-                response.ContentType = contentType;
+                response.ContentType = delivery.ContentType;
                 response.ContentLength = range.Length;
                 response.Headers.AcceptRanges = "bytes";
                 if (from is not null)

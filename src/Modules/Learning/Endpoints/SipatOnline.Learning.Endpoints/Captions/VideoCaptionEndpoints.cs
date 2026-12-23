@@ -57,8 +57,8 @@ public static class VideoCaptionEndpoints
 
         // the dubbed sound, for the operation to listen to
         video.MapGet("/dubs/{language}", async (
-            Guid videoId, string language, IUseCase<GetDubQuery, VideoDelivery> get, IPlatformCourseVideoStorage storage, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new GetDubQuery(videoId, language), cancellationToken)).Answer(storage))
+            Guid videoId, string language, IUseCase<GetDubQuery, VideoDelivery> get, CancellationToken cancellationToken) =>
+            (await get.HandleAsync(new GetDubQuery(videoId, language), cancellationToken)).Answer())
             .WithName("GetPlatformVideoDub");
     }
 

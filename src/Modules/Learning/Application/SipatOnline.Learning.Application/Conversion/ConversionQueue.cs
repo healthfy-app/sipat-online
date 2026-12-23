@@ -8,7 +8,7 @@ namespace SipatOnline.Learning.Application.Conversion;
 /// stopped, and the videos online without a 480p that are queued to gain it.
 /// </summary>
 public sealed class ConversionQueue(
-    IConversionJobs jobs, ConversionFailure failure, IVideoSourceStore sourceStore, IConversionLog log, TimeProvider clock)
+    IConversionJobs jobs, ConversionFailure failure, IVideoSourceStore sourceStore, ConversionSettings settings, IConversionLog log, TimeProvider clock)
 {
     /// <summary>A job cut short this many times (the API keeps dying during it) stops instead of looping.</summary>
     public const int MaximumAttempts = 3;
@@ -34,11 +34,14 @@ public sealed class ConversionQueue(
         return await jobs.RequeueAbandonedAsync(now, MaximumAttempts, cancellationToken);
     }
 
-    /// <summary>The oldest pending job, for this instance, for <paramref name="lease"/>. Null when nothing is pending.</summary>
-    public Task<ClaimedConversionJob?> ClaimNextAsync(TimeSpan lease, CancellationToken cancellationToken)
+    /// <summary>
+    /// The oldest pending job, for this instance while its lease lasts: two workers never get the same one, and one another
+    /// worker is claiming right now is skipped instead of waited for. Null when nothing is pending.
+    /// </summary>
+    public Task<ClaimedConversionJob?> ClaimNextAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        return jobs.ClaimNextAsync(now, now + lease, cancellationToken);
+        return jobs.ClaimNextAsync(now, now + settings.Lease, cancellationToken);
     }
 
     /// <summary>A run cut short by a shutdown: the job and the source stay for the next start, the attempt does not count.</summary>

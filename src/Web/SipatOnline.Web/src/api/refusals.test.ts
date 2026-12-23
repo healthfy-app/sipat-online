@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { companyClosed, companyClosedCode, readError, request, type ClosedRefusal } from './http';
+import { companyClosedCode, readError } from './apiError';
+import { companyClosed, request, type ClosedRefusal } from './http';
 
 const problem = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/problem+json' } });
 afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });

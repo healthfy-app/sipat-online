@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 
@@ -31,13 +31,13 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível salvar a logo.'); }
     finally { setBusy(false); }
   }
+  // only a new request opens it; load reads the current company when it runs
+  const openFromElsewhere = useEffectEvent(() => void load());
   const handledRequest = useRef(openRequest ?? 0);
   useEffect(() => {
     if (openRequest === undefined || openRequest === handledRequest.current) return;
     handledRequest.current = openRequest;
-    void load();
-    // load only reacts to a new request; it reads the current company when it runs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    openFromElsewhere();
   }, [openRequest]);
 
   return <>

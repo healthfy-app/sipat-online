@@ -8,7 +8,7 @@ namespace SipatOnline.Learning.Application.Captions;
 /// "Passar na frente": the subtitles, a translation or the dub of one video, already waiting in the queue, goes before
 /// everything else.
 /// </summary>
-public sealed class PutInQueueFront(ICaptionJobs captionJobs, IDubJobs dubJobs, IVideoCaptionReads captions, TimeProvider clock)
+public sealed class PutInQueueFront(ICaptionJobs captionJobs, IDubJobs dubJobs, CaptionStates states, TimeProvider clock)
     : IUseCase<PutInQueueFrontCommand, VideoCaptionState>
 {
     public async Task<Result<VideoCaptionState>> HandleAsync(PutInQueueFrontCommand command, CancellationToken cancellationToken)
@@ -18,7 +18,7 @@ public sealed class PutInQueueFront(ICaptionJobs captionJobs, IDubJobs dubJobs, 
             ? await MoveDubAsync(command.VideoId, language, cancellationToken)
             : await MoveCaptionsAsync(command.VideoId, language, cancellationToken);
         return moved
-            ? Result<VideoCaptionState>.Success(await captions.StateAsync(command.VideoId, cancellationToken))
+            ? Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken))
             : CaptionErrors.NotWaiting;
     }
 

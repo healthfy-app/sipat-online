@@ -2,144 +2,18 @@
 // imports from the app; the player knows nothing about lessons or API sessions.
 
 import type { Delivery, FallbackReason } from './delivery';
+import { safeEnvironment } from './playbackEnvironment';
+import { MAX_DURATION_MS, MAX_QUALITY_SWITCHES, MAX_STALL_COUNT, MAX_STARTUP_MS, clampInt } from './qualityLimits';
+import type { FlushReason, PlaybackEnvironment, PlayerQualitySummary, QualityLabel, QualityTracker } from './qualityTypes';
+import { safeUuid } from './uuid';
 
-export type QualityLabel = 'single' | '1080p' | '720p' | '480p';
-export type PlaybackDevice = 'phone' | 'tablet' | 'desktop';
-
-export interface PlaybackEnvironment {
-  connectionType: 'slow-2g' | '2g' | '3g' | '4g' | null;
-  downlinkMbps: number | null;
-  device: PlaybackDevice;
-  timezoneOffsetMinutes: number;
-}
-
-/** One playback session's quality, as the player measures it. The app adds the lesson and its API session. */
-export interface PlayerQualitySummary {
-  id: string;
-  startedAt: string;
-  timezoneOffsetMinutes: number;
-  startupMs: number | null;
-  neverStarted: boolean;
-  stallCount: number;
-  stallMs: number;
-  watchedMs: number;
-  errorKind: 'network' | 'decode' | 'source' | 'unknown' | null;
-  quality: QualityLabel;
-  qualitySwitches: number;
-  connectionType: PlaybackEnvironment['connectionType'];
-  downlinkMbps: number | null;
-  device: PlaybackDevice;
-  /** The way the file is coming now: straight from the storage, or through our server. */
-  delivery: Delivery;
-  /** Why this playback went through the server; null when it never did. */
-  fallbackReason: FallbackReason | null;
-}
-
-export type FlushReason = 'interval' | 'paused' | 'ended' | 'hidden' | 'leave' | 'stop';
-
-export interface QualityTracker {
-  flush(reason: FlushReason): void;
-  stop(): void;
-  /** The source changed: counts a switch and ignores the waiting it causes until the next 'playing'. */
-  setQuality(quality: QualityLabel): void;
-  /**
-   * The same file is asked again by the other way. What failed was the way, not the playback: the error it gave
-   * is forgotten, and the wait for the new file is not a stall. `reason` is kept as why the server was needed.
-   */
-  setDelivery(delivery: Delivery, reason: FallbackReason | null): void;
-}
+export { detectDevice, readPlaybackEnvironment } from './playbackEnvironment';
+export type * from './qualityTypes';
 
 const NEVER_STARTED_MS = 30_000;
 const INTERVAL_MS = 60_000;
 const PAUSED_MS = 30_000;
 const MIN_STALL_MS = 500;
-
-// Server-side limits (POST playback-quality).
-const MAX_STARTUP_MS = 600_000;
-const MAX_STALL_COUNT = 10_000;
-const MAX_DURATION_MS = 21_600_000;
-const MAX_DOWNLINK = 10_000;
-const MAX_QUALITY_SWITCHES = 1000;
-const MAX_TZ = 840;
-
-const CONNECTION_TYPES = ['slow-2g', '2g', '3g', '4g'] as const;
-
-function clampInt(value: number, max: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(max, Math.max(0, Math.round(value)));
-}
-
-export function detectDevice(
-  screenWidth: number,
-  screenHeight: number,
-  touch: boolean,
-): PlaybackDevice {
-  const min = Math.min(screenWidth, screenHeight);
-  if (touch && min < 600) return 'phone';
-  if (touch && min < 1100) return 'tablet';
-  return 'desktop';
-}
-
-export function readPlaybackEnvironment(): PlaybackEnvironment {
-  const connection = (
-    typeof navigator !== 'undefined'
-      ? (navigator as unknown as { connection?: { effectiveType?: unknown; downlink?: unknown } })
-          .connection
-      : undefined
-  );
-  const type = connection?.effectiveType;
-  const connectionType = (CONNECTION_TYPES as readonly unknown[]).includes(type)
-    ? (type as PlaybackEnvironment['connectionType'])
-    : null;
-  const rawDownlink = connection?.downlink;
-  const downlinkMbps =
-    typeof rawDownlink === 'number' && Number.isFinite(rawDownlink)
-      ? Math.min(MAX_DOWNLINK, Math.max(0, rawDownlink))
-      : null;
-
-  const touch =
-    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
-    (typeof window !== 'undefined' && 'ontouchstart' in window);
-  const width = typeof window !== 'undefined' ? window.screen?.width ?? 0 : 0;
-  const height = typeof window !== 'undefined' ? window.screen?.height ?? 0 : 0;
-
-  const offset = -new Date().getTimezoneOffset();
-  return {
-    connectionType,
-    downlinkMbps,
-    device: detectDevice(width, height, touch),
-    timezoneOffsetMinutes: Math.min(MAX_TZ, Math.max(-MAX_TZ, Math.round(offset))),
-  };
-}
-
-function safeEnvironment(): PlaybackEnvironment {
-  try {
-    return readPlaybackEnvironment();
-  } catch {
-    return { connectionType: null, downlinkMbps: null, device: 'desktop', timezoneOffsetMinutes: 0 };
-  }
-}
-
-// crypto.randomUUID is missing on non-HTTPS origins; fall back to a v4 UUID.
-function safeUuid(): string {
-  try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
-    }
-  } catch {
-    // fall through
-  }
-  const bytes = new Uint8Array(16);
-  try {
-    crypto.getRandomValues(bytes);
-  } catch {
-    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 function errorKindOf(video: HTMLVideoElement): PlayerQualitySummary['errorKind'] {
   switch (video.error?.code) {

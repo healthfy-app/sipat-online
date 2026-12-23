@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react';
 import { addRegistryItems, delegateCoordination, getCompanyTeam, setCoordination, type CompanyTeam, type TeamUnit } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
@@ -229,14 +229,14 @@ export default function DelegateDialog({ people, unit = null, onClose, onDone }:
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(!people);
 
+  // the dialog is about who it opened for: it does not change while it is open
+  const readList = useEffectEvent(() => (people ? Promise.resolve(null) : readPickable()));
   useEffect(() => {
     let current = true;
-    Promise.all([getCompanyTeam(), people ? Promise.resolve(null) : readPickable()]).then(
+    Promise.all([getCompanyTeam(), readList()]).then(
       ([loaded, list]) => { if (current) { setTeam(loaded); setEveryone(list); } },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
-    // the dialog is about who it opened for: it does not change while it is open
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!team || (!people && !everyone)) {
