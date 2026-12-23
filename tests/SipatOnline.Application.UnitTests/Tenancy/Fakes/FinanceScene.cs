@@ -29,6 +29,7 @@ internal sealed class FinanceScene
         Actor = actor;
         TenantContext = new FakeTenantContext(workingIn);
         Sales = new FakeDirectSaleStore(Journal);
+        Finance = new FakeFinanceQueries([Aurora, Boreal, Cedro], Sales);
         Audit = new FakeAuditTrail(Journal);
         Operator = new OperationDesk(Actor, TenantContext, new AuditedChange(new JoiningUnitOfWork(Journal), Audit), new AuditLines(Actor, TenantContext, Clock));
     }
@@ -41,7 +42,7 @@ internal sealed class FinanceScene
 
     public FakeDirectSaleStore Sales { get; }
 
-    public FakeFinanceQueries Finance { get; } = new([Aurora, Boreal, Cedro]);
+    public FakeFinanceQueries Finance { get; }
 
     public FakeAuditTrail Audit { get; }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
@@ -191,6 +192,48 @@ public sealed class FinanceReportTests
         Assert.Equal(FinanceScene.Today, Assert.Single(report.Companies.Single(row => row.Id == FinanceScene.Aurora.Id).Sales).Day);
     }
 
+    /// <summary>The report was right when it read every sale there was: whatever the year and whoever bought, it still says that.</summary>
+    [Fact]
+    public async Task The_report_says_the_same_having_read_only_the_sales_it_needs()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var scene = Sales(new Random(seed));
+            for (var year = 2021; year <= FinanceScene.Today.Year + DirectSaleRules.YearsAhead; year++)
+            {
+                scene.Finance.ReadsEverything = false;
+                var (before, cut) = (scene.Finance.Read, await Read(scene, year));
+                var read = scene.Finance.Read - before;
+                scene.Finance.ReadsEverything = true;
+                Assert.Equal(JsonSerializer.Serialize((await Read(scene, year)).Value), JsonSerializer.Serialize(cut.Value));
+                Assert.True(read < scene.Sales.Count + scene.Finance.Orders.Count, $"{read} sales read for {year}");
+            }
+        }
+
+        // forty companies over six years: some buy every year, some stopped, some owe, some are off
+        static FinanceScene Sales(Random random)
+        {
+            var scene = FinanceScene.Operation();
+            for (var index = 0; index < 40; index++)
+            {
+                var company = new FinanceCompany(Guid.NewGuid(), $"Empresa {index:00}", (CompanyPlan)random.Next(4), IsActive: random.Next(5) > 0, IsDemo: random.Next(10) == 0);
+                scene.Finance.Companies.Add(company);
+                var last = random.Next(-2_000, 300);
+                for (var sale = random.Next(1, 7); sale > 0; sale--)
+                {
+                    var day = FinanceScene.Today.AddDays(Math.Max(last - random.Next(0, 900), -2_100));
+                    var isReceived = day <= FinanceScene.Today && random.Next(8) > 0;
+                    var (value, people) = (random.Next(100, 5_000), random.Next(20, 900));
+                    if (random.Next(2) == 0) scene.Sold(company, $"{day:yyyy-MM-dd}", value, people, isReceived);
+                    else if (isReceived) scene.Ordered(company, company.Name, Brasilia.StartOf(day).AddHours(random.Next(24)), value, people, SiteOrderStatus.Active);
+                    else scene.Ordered(company, company.Name, Brasilia.StartOf(day), value, people, SiteOrderStatus.Pending, $"{day:yyyy-MM-dd}");
+                }
+            }
+
+            return scene;
+        }
+    }
+
     /// <summary>Aurora paid by hand, Boreal owes since November, Cedro bought on the site; two orders of the site brought no money.</summary>
     private static FinanceScene SalesOf2026()
     {
@@ -204,6 +247,6 @@ public sealed class FinanceReportTests
     }
 
     private static Task<Result<FinanceReport>> Read(FinanceScene scene, int? year) =>
-        new GetFinanceReport(scene.Actor, scene.TenantContext, scene.Sales, scene.Finance, scene.Clock)
+        new GetFinanceReport(scene.Actor, scene.TenantContext, scene.Finance, scene.Clock)
             .HandleAsync(new GetFinanceReportQuery(year), CancellationToken.None);
 }

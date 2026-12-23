@@ -13,11 +13,14 @@ internal static class FinanceReportBuilder
     /// <summary>The month we are in and the twelve after it: a sale of this month renews in the last one.</summary>
     private const int MonthsAhead = MonthsInYear + 1;
 
-    public static FinanceReport Build(IReadOnlyList<FinanceCompany> companies, IReadOnlyList<LedgerEntry> entries, DateOnly today, int? asked)
+    /// <summary>The year asked for; none, or one out of reach, is the year we are in.</summary>
+    public static int YearOf(int? asked, DateOnly today) =>
+        asked is { } year && year >= DirectSaleRules.FirstDay.Year && year <= today.Year + DirectSaleRules.YearsAhead ? year : today.Year;
+
+    /// <param name="entries">The sales <see cref="SalesSpan"/> asks for, the oldest first.</param>
+    /// <param name="sold">Every year that has a sale.</param>
+    public static FinanceReport Build(IReadOnlyList<FinanceCompany> companies, IReadOnlyList<LedgerEntry> entries, IReadOnlyList<int> sold, DateOnly today, int year)
     {
-        var year = asked is { } wanted && wanted >= DirectSaleRules.FirstDay.Year && wanted <= today.Year + DirectSaleRules.YearsAhead
-            ? wanted
-            : today.Year;
         var known = companies.Select(company => company.Id).ToHashSet();
         var renewals = RenewalForecast.Of(companies, entries.ToLookup(entry => entry.CompanyId ?? Guid.Empty), today);
         var inYear = entries.Where(entry => entry.Day.Year == year).ToList();
@@ -37,8 +40,7 @@ internal static class FinanceReportBuilder
         var months = Enumerable.Range(1, MonthsInYear)
             .Select(month => Month(month, inYear, renewals.Where(renewal => renewal.Day.Year == year && renewal.Day.Month == month)))
             .ToList();
-        var years = entries.Select(entry => entry.Day.Year)
-            .Concat(renewals.Select(renewal => renewal.Day.Year))
+        var years = sold.Concat(renewals.Select(renewal => renewal.Day.Year))
             .Append(today.Year)
             .Append(today.Year + 1)
             .Distinct()
