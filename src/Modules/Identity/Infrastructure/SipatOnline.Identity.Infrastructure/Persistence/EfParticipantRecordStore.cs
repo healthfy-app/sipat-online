@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Participants;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -37,7 +37,7 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
         db.People(tenantId.Value).AnyAsync(other => other.Id != userId && other.RegistrationNumber == registrationNumber, cancellationToken);
 
     public Task<bool> UnitListedAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.AnyAsync(item => item.Id == unitId && item.TenantId == tenantId.Value && item.IsActive, cancellationToken);
+        db.CompanyUnits.OfCompany(tenantId.Value).AnyAsync(item => item.Id == unitId && item.IsActive, cancellationToken);
 
     public Task<bool> SectorOfferedAsync(
         TenantId tenantId,
@@ -45,7 +45,7 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
         Guid sectorId,
         CancellationToken cancellationToken)
     {
-        var sectors = db.CompanySectors.Where(item => item.Id == sectorId && item.TenantId == tenantId.Value && item.IsActive);
+        var sectors = db.CompanySectors.OfCompany(tenantId.Value).Where(item => item.Id == sectorId && item.IsActive);
         if (units is null) return sectors.AnyAsync(cancellationToken);
         var within = units.ToArray();
         return sectors.AnyAsync(item => db.CompanyUnitSectors.Any(link => link.SectorId == item.Id && within.Contains(link.UnitId)), cancellationToken);

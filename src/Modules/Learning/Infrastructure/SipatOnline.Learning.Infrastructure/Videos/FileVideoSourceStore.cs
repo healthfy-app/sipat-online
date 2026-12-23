@@ -8,8 +8,6 @@ public sealed class FileVideoSourceStore(
     VideoConversionOptions options,
     IPlatformCourseVideoStorage storage) : IVideoSourceStore
 {
-    private const int CopyBufferSize = 81_920;
-
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)
     {
@@ -50,13 +48,7 @@ public sealed class FileVideoSourceStore(
         }
 
         Directory.CreateDirectory(ConversionWorkspace.WorkFolder(options, videoId));
-        await using var source = new FileStream(
-            ConversionWorkspace.SourcePath(options, videoId),
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            CopyBufferSize,
-            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var source = BigFile.Create(ConversionWorkspace.SourcePath(options, videoId));
         await current.CopyToAsync(source, cancellationToken);
         return true;
     }

@@ -1,10 +1,9 @@
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -22,15 +21,15 @@ public sealed class UnitCoordination(PlatformDbContext db, ICurrentActor actor, 
         if (rows.Count == 0) return;
         db.UnitCoordinators.RemoveRange(rows);
         foreach (var row in rows)
-            await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenant), UserAuditActions.CoordinationRemoved, "user",
+            await audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, new TenantId(tenant), UserAuditActions.CoordinationRemoved, "user",
                 $"{row.UserId:D}:{row.UnitId:D}", clock.GetUtcNow()), token);
     }
 
     /// <summary>The units someone coordinates, by name.</summary>
     public async Task<IReadOnlyList<CoordinatedUnit>> UnitsOfAsync(Guid tenant, Guid userId, CancellationToken token) =>
-        await (from item in db.UnitCoordinators.AsNoTracking()
+        await (from item in db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
                join unit in db.CompanyUnits.AsNoTracking() on item.UnitId equals unit.Id
-               where item.TenantId == tenant && item.UserId == userId
+               where item.UserId == userId
                orderby unit.Name
                select new CoordinatedUnit(unit.Id, unit.Name)).ToListAsync(token);
 }

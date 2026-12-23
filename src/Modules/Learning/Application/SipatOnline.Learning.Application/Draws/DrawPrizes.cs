@@ -7,7 +7,7 @@ public static class DrawPrizes
 {
     /// <summary>
     /// The names, the number of prizes and the photos. A photo is base64, or empty for none; <paramref name="kept"/> gives
-    /// the photo a prize already had, by its place before, for a photo sent as <c>keep:N</c>.
+    /// the photo a prize already had, by its place before, for a photo sent as <c>keep:N</c> (a new draw has none to keep).
     /// </summary>
     public static Result<(IReadOnlyList<string> Names, int Count, IReadOnlyList<DrawPhoto> Photos)> Read(
         IReadOnlyList<string>? prizeNames, int prizes, IReadOnlyList<string?>? prizePhotos, Func<int, DrawPhoto?>? kept = null)
@@ -21,9 +21,9 @@ public static class DrawPrizes
         {
             if (string.IsNullOrWhiteSpace(sent)) continue;
             if (index >= count) return Result<(IReadOnlyList<string>, int, IReadOnlyList<DrawPhoto>)>.Failure(DrawErrors.PhotoInvalid);
-            if (sent.StartsWith("keep:", StringComparison.Ordinal))
+            if (kept is not null && sent.StartsWith("keep:", StringComparison.Ordinal))
             {
-                if (int.TryParse(sent.AsSpan(5), out var before) && kept?.Invoke(before) is { } old) photos.Add(old with { Prize = index + 1 });
+                if (int.TryParse(sent.AsSpan(5), out var before) && kept(before) is { } old) photos.Add(old with { Prize = index + 1 });
                 continue;
             }
 

@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 
@@ -32,7 +33,7 @@ public sealed class SignupLinkTests
     public async Task The_fifty_first_link_is_refused()
     {
         var world = new LinkWorld(CompanyReach.Administrator);
-        for (var i = 0; i < SignupLinkLimits.MaximumLinks; i++) world.AddLink();
+        for (var i = 0; i < world.Limits.Links; i++) world.AddLink();
 
         var result = await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None);
 
@@ -226,7 +227,7 @@ public sealed class SignupLinkTests
 
         var result = await world.Remove.HandleAsync(new RemoveSignupLinkCommand(link.Id), None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(world.Links);
         Assert.Equal(("signup.link.removed", link.Id.ToString("D")), (Assert.Single(world.Audit).Action, world.Audit[0].SubjectId));
     }
@@ -264,6 +265,7 @@ public sealed class SignupLinkTests
 
         var desk = (await world.Desk.HandleAsync(new GetSignupDeskQuery(), None)).Value;
 
+        Assert.Equal(("Obra Boa", "/logo.png"), (desk.CompanyName, desk.LogoReference));
         Assert.Equal(("obra", "#123456", 3, 10, 4, 77, (int?)300), (desk.CompanyKey, desk.PrimaryColor, desk.Waiting, desk.RosterTotal, desk.RosterClaimed, desk.People, desk.MaxPeople));
         Assert.Equal(2, Assert.Single(desk.Links).Waiting);
         Assert.NotNull(desk.Door);

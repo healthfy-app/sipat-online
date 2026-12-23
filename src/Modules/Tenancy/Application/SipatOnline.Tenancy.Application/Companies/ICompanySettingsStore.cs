@@ -18,9 +18,9 @@ public interface ICompanySettingsStore
     /// (marked, or opened at the same time) is refused with <see cref="Partners.PartnerErrors.DemoExists"/>; inside a
     /// transaction, the caller undoes it by not committing.
     /// </summary>
-    async Task<Result<bool>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken)
+    async Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {
         await SaveAsync(settings, cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

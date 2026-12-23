@@ -22,9 +22,13 @@ public sealed class PlaybackOptions
     /// </summary>
     public TimeSpan StorageLinkMargin { get; set; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>How long a session that no longer counts is still kept, before it is deleted.</summary>
+    public TimeSpan OldSessionsKeptFor { get; set; } = TimeSpan.FromDays(1);
+
     public TimeSpan LinkLifetime => SessionLifetime + StorageLinkMargin;
 
-    public bool HasTimes => SessionLifetime > TimeSpan.Zero && StorageLinkMargin >= TimeSpan.Zero && LinkLifetime <= LongestLink;
+    public bool HasTimes =>
+        SessionLifetime > TimeSpan.Zero && StorageLinkMargin >= TimeSpan.Zero && LinkLifetime <= LongestLink && OldSessionsKeptFor >= TimeSpan.Zero;
 
     public bool IsKnown => string.IsNullOrEmpty(Provider) || Is(Catalog) || Is(Development);
 

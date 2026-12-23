@@ -4,8 +4,9 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Participation;
+using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 
@@ -72,6 +73,14 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         if (unitId is not null || sectorId is not null)
             await Send(HttpMethod.Put, $"/api/admin/users/{id:D}/profile", new { unitId, sectorId });
         return id;
+    }
+
+    /// <summary>The person, signed in to the company's portal.</summary>
+    public async Task<HttpClient> SignInAsync(string login)
+    {
+        var client = Client(Factory);
+        await SendAs(client, HttpMethod.Post, "/api/identity/login", new LoginRequest(login, "SenhaInicial123"), HttpStatusCode.NoContent);
+        return client;
     }
 
     /// <summary>The administrator whose session this is.</summary>

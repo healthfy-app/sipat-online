@@ -6,7 +6,7 @@ using SipatOnline.Learning.Contracts;
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
 /// <summary>The videos of many companies at once, kept to the companies asked about.</summary>
-public sealed class VideoCards(PlatformDbContext db) : IVideoCards
+public sealed class VideoCards(PlatformDbContext db, ISampleVideos samples) : IVideoCards
 {
     public async Task<IReadOnlyDictionary<string, VideoCard>> OfAsync(
         IReadOnlyCollection<string> references, IReadOnlyCollection<Guid>? companyIds, CancellationToken cancellationToken)
@@ -26,7 +26,7 @@ public sealed class VideoCards(PlatformDbContext db) : IVideoCards
             reference,
             LessonReference.LibraryVideo(reference) is { } id ? library.GetValueOrDefault(id) : null,
             titles.GetValueOrDefault(reference),
-            SampleVideos.Find(reference)?.Url));
+            samples.AddressOf(reference)));
     }
 
     public async Task<IReadOnlyDictionary<string, int>> WatchersAsync(IReadOnlyCollection<Guid>? companyIds, CancellationToken cancellationToken)

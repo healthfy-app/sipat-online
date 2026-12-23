@@ -3,130 +3,36 @@ using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
-public sealed class FilePlatformCourseVideoStorage(
-    string? configuredStoragePath,
-    bool isDevelopment) : IPlatformCourseVideoStorage
+/// <summary>The videos in a folder of the machine, handed over by the API itself.</summary>
+public sealed class FilePlatformCourseVideoStorage(string? configuredStoragePath, bool isDevelopment) : IPlatformCourseVideoStorage
 {
-    private const int CopyBufferSize = 81_920;
-
-    private string? StoragePath => FolderOf(configuredStoragePath, isDevelopment);
+    /// <summary>The API serves these files itself: there is no other address for the browser to reach.</summary>
+    public Uri? PlaybackOrigin => null;
 
     /// <summary>The folder the videos are kept in: the configured one, or one beside the program while developing; null when there is none.</summary>
-    public static string? FolderOf(string? configured, bool isDevelopment)
-    {
-        if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
-
-        return isDevelopment ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos") : null;
-    }
+    public string? StoragePath =>
+        !string.IsNullOrWhiteSpace(configuredStoragePath) ? Path.GetFullPath(configuredStoragePath)
+        : isDevelopment ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos")
+        : null;
 
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
-        Guid videoId,
-        Stream content,
-        string contentType,
-        long declaredSize,
-        CancellationToken cancellationToken)
+        Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)
     {
-        var storagePath = StoragePath;
-        if (storagePath is null)
-        {
-            return VideoErrors.StorageUnconfigured;
-        }
+        if (StoragePath is not { } folder) return VideoErrors.StorageUnconfigured;
 
-        var extension = contentType switch
-        {
-            "video/mp4" => ".mp4",
-            "video/webm" => ".webm",
-            _ => null
-        };
-        if (extension is null)
-        {
-            return VideoErrors.TypeInvalid;
-        }
+        // it waits beside the videos: giving it its name is then a single step, and no reader finds half a file
+        var staged = await VideoUploadValidation.StageAsync(videoId, content, contentType, declaredSize, folder, cancellationToken);
+        if (!staged.IsSuccess) return staged.Error;
 
-        if (videoId == Guid.Empty ||
-            declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
-        {
-            return VideoErrors.SizeInvalid;
-        }
-
-        Directory.CreateDirectory(storagePath);
-        var filePath = GetFilePath(storagePath, videoId, VideoRendition.Hd720);
-        var completed = false;
-        try
-        {
-            await using var target = new FileStream(
-                filePath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                CopyBufferSize,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            var buffer = new byte[CopyBufferSize];
-            var header = new byte[12];
-            var headerLength = 0;
-            long totalBytes = 0;
-            while (true)
-            {
-                var bytesRead = await content.ReadAsync(buffer, cancellationToken);
-                if (bytesRead == 0)
-                {
-                    break;
-                }
-
-                totalBytes += bytesRead;
-                if (totalBytes > VideoUploadRules.MaximumSizeBytes)
-                {
-                    return VideoErrors.TooLong;
-                }
-
-                var bytesToCopy = Math.Min(bytesRead, header.Length - headerLength);
-                if (bytesToCopy > 0)
-                {
-                    buffer.AsSpan(0, bytesToCopy).CopyTo(header.AsSpan(headerLength));
-                    headerLength += bytesToCopy;
-                }
-
-                await target.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-            }
-
-            if (totalBytes != declaredSize || !HasExpectedSignature(header, headerLength, contentType))
-            {
-                return VideoErrors.ContentInvalid;
-            }
-
-            completed = true;
-            return Result<StoredPlatformVideo>.Success(
-                new StoredPlatformVideo(contentType, totalBytes));
-        }
-        finally
-        {
-            if (!completed && File.Exists(filePath))
-            {
-                File.Delete(filePath);
-            }
-        }
+        using var upload = staged.Value;
+        File.Move(upload.Path, PathOf(folder, videoId, VideoRendition.Hd720));
+        return Result<StoredPlatformVideo>.Success(new StoredPlatformVideo(contentType, upload.SizeBytes));
     }
 
     public Task<Stream?> OpenReadAsync(Guid videoId, VideoRendition rendition, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var storagePath = StoragePath;
-        if (storagePath is null)
-        {
-            return Task.FromResult<Stream?>(null);
-        }
-
-        var filePath = GetFilePath(storagePath, videoId, rendition);
-        Stream? stream = File.Exists(filePath)
-            ? new FileStream(
-                filePath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read | FileShare.Delete,
-                CopyBufferSize,
-                FileOptions.Asynchronous | FileOptions.SequentialScan)
-            : null;
-        return Task.FromResult(stream);
+        return Task.FromResult<Stream?>(FindFile(videoId, rendition) is { } path ? BigFile.Open(path) : null);
     }
 
     public async Task<VideoByteRange?> OpenRangeAsync(
@@ -140,93 +46,49 @@ public sealed class FilePlatformCourseVideoStorage(
         Guid videoId, VideoRendition rendition, TimeSpan validFor, CancellationToken cancellationToken) =>
         Task.FromResult<Uri?>(null);
 
-    /// <summary>The API serves these files itself: there is no other address for the browser to reach.</summary>
-    public Uri? PlaybackOrigin => null;
-
-    public Task SaveRenditionAsync(
+    public async Task SaveRenditionAsync(
         Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        var storagePath = StoragePath
-            ?? throw new InvalidOperationException("O armazenamento de vídeos do catálogo não está configurado.");
-        Directory.CreateDirectory(storagePath);
-        var destination = GetFilePath(storagePath, videoId, rendition);
-        // Never rewrite the live file in place: a player may be reading byte ranges from it.
-        var temporary = Path.Combine(storagePath, $"{Guid.NewGuid():N}.tmp");
+        var folder = StoragePath ?? throw new InvalidOperationException(VideoErrors.StorageUnconfigured.Message);
+        Directory.CreateDirectory(folder);
+        var destination = PathOf(folder, videoId, rendition);
+        // never rewrite the live file in place: a player may be reading byte ranges from it
+        var whole = Path.Combine(folder, $"{Guid.NewGuid():N}.tmp");
         try
         {
-            File.Copy(filePath, temporary, overwrite: true);
-            if (File.Exists(destination))
-            {
-                // ReplaceFile swaps atomically and works while readers hold the old file open with FileShare.Delete.
-                File.Replace(temporary, destination, destinationBackupFileName: null);
-            }
-            else
-            {
-                File.Move(temporary, destination);
-            }
+            await BigFile.CopyAsync(filePath, whole, cancellationToken);
+            // Replace swaps in one step, and works while readers hold the old file open
+            if (File.Exists(destination)) File.Replace(whole, destination, destinationBackupFileName: null);
+            else File.Move(whole, destination);
         }
         finally
         {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
+            File.Delete(whole);
         }
-
-        return Task.CompletedTask;
     }
 
     public Task DeleteAsync(Guid videoId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var storagePath = StoragePath;
-        if (storagePath is not null)
+        foreach (var rendition in Enum.GetValues<VideoRendition>())
         {
-            foreach (var rendition in Enum.GetValues<VideoRendition>())
-            {
-                var filePath = GetFilePath(storagePath, videoId, rendition);
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-            }
+            if (FindFile(videoId, rendition) is { } path) File.Delete(path);
         }
 
         return Task.CompletedTask;
     }
 
     /// <summary>The absolute path of a stored version, or null when it is not there.</summary>
-    public string? FindFile(Guid videoId, VideoRendition rendition)
-    {
-        var storagePath = StoragePath;
-        if (storagePath is null)
+    public string? FindFile(Guid videoId, VideoRendition rendition) =>
+        StoragePath is { } folder && PathOf(folder, videoId, rendition) is var path && File.Exists(path) ? path : null;
+
+    private static string PathOf(string folder, Guid videoId, VideoRendition rendition) => Path.Combine(
+        folder,
+        rendition switch
         {
-            return null;
-        }
-
-        var filePath = GetFilePath(storagePath, videoId, rendition);
-        return File.Exists(filePath) ? filePath : null;
-    }
-
-    private static string GetFilePath(string storagePath, Guid videoId, VideoRendition rendition) =>
-        Path.Combine(
-            storagePath,
-            rendition switch
-            {
-                VideoRendition.Sd480 => $"{videoId:N}.480p.video",
-                VideoRendition.Fhd1080 => $"{videoId:N}.1080p.video",
-                VideoRendition.DubEs => $"{videoId:N}.es.audio",
-                _ => $"{videoId:N}.video"
-            });
-
-    private static bool HasExpectedSignature(byte[] header, int headerLength, string contentType) =>
-        contentType switch
-        {
-            "video/mp4" => headerLength >= 8 &&
-                           header.AsSpan(4, 4).SequenceEqual("ftyp"u8),
-            "video/webm" => headerLength >= 4 &&
-                            header.AsSpan(0, 4).SequenceEqual(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }),
-            _ => false
-        };
+            VideoRendition.Sd480 => $"{videoId:N}.480p.video",
+            VideoRendition.Fhd1080 => $"{videoId:N}.1080p.video",
+            VideoRendition.DubEs => $"{videoId:N}.es.audio",
+            _ => $"{videoId:N}.video"
+        });
 }

@@ -27,8 +27,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
       await forgotPassword(login.trim());
       setAsked(true);
     } catch (failure) {
-      setError(failure instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-        : failure instanceof Error ? failure.message : 'Não foi possível pedir agora. Tente de novo.');
+      setError(failure instanceof Error ? failure.message : 'Não foi possível pedir agora. Tente de novo.');
     } finally { setSending(false); }
   }
 

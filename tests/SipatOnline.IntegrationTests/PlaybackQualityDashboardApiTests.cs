@@ -5,11 +5,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using PdfSharp.Pdf.IO;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Sipats;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
+using SipatOnline.Infrastructure.Persistence.Learning.Participation;
+using SipatOnline.Infrastructure.Persistence.Learning.Videos;
+using SipatOnline.Infrastructure.Persistence.Sipats;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Domain.Sipats;
 using Testcontainers.PostgreSql;
 
@@ -317,7 +319,7 @@ public sealed class PlaybackQualityDashboardApiTests
     private static Guid AddSipat(PlatformDbContext db, Guid tenant, string title, DateTimeOffset startsAt)
     {
         var id = Guid.NewGuid();
-        var content = new SipatOnline.Infrastructure.Learning.PlatformCourseEntity { Id = Guid.NewGuid(), Title = title, CreatedAt = DateTimeOffset.UtcNow, TenantId = tenant };
+        var content = new PlatformCourseEntity { Id = Guid.NewGuid(), Title = title, CreatedAt = DateTimeOffset.UtcNow, TenantId = tenant };
         db.PlatformCourses.Add(content);
         db.SipatEvents.Add(new SipatEventEntity
         {

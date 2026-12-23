@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Gives someone the whole platform: login, name and first password. */
 export default function AddOperatorDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (operator: PlatformOperator) => void }) {

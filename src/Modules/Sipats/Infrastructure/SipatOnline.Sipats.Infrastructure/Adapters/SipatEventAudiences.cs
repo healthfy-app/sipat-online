@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Contracts;
 using SipatOnline.Sipats.Application.Sipats;
 

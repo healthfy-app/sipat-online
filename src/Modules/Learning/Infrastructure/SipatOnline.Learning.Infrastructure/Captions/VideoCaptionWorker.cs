@@ -4,7 +4,11 @@ using Microsoft.Extensions.Logging;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
-/// <summary>Turns the subtitles queue, one thing at a time, while the transcription is configured (see <see cref="CaptionTurn"/>).</summary>
+/// <summary>
+/// Turns the subtitles queue, one thing at a time, while the transcription is configured (see <see cref="CaptionTurn"/>). It
+/// counts on being the only one: with a second API running, both would make, and pay for, the same subtitle. The day there
+/// is one, each job is taken with a lease, as the conversion of the videos is (<see cref="Application.Conversion.ConversionLease"/>).
+/// </summary>
 public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, QueuePace pace, ILogger<VideoCaptionWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

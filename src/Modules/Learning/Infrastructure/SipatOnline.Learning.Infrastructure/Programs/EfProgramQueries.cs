@@ -52,7 +52,8 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
             })
             .ToListAsync(cancellationToken);
         // who each training is for: the groups marked on it (none is the whole company)
-        var targets = (await db.SipatEventTargets.AsNoTracking().ToListAsync(cancellationToken))
+        var listed = rows.Select(row => row.Id).ToArray();
+        var targets = (await db.SipatEventTargets.AsNoTracking().Where(target => listed.Contains(target.SipatEventId)).ToListAsync(cancellationToken))
             .ToLookup(target => target.SipatEventId, target => new AudienceTarget(target.UnitId, target.SectorId));
         return rows
             .Select(row => new ProgramSummaryRow(row.Id, row.CourseId, row.Days, row.Videos, row.Duration, row.Cover, row.HasCover, row.OpensByDay,

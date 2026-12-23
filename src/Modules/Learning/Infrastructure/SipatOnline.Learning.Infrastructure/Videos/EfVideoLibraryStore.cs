@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
@@ -26,7 +24,7 @@ public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibrarySto
             await db.SaveChangesAsync(cancellationToken);
             return video;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // another request registered the same link first: hand back that one
             db.Entry(entity).State = EntityState.Detached;
@@ -43,6 +41,11 @@ public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibrarySto
     public async Task<bool> RenameAsync(Guid videoId, string title, CancellationToken cancellationToken) =>
         await db.PlatformCourseVideos.Where(video => video.Id == videoId)
             .ExecuteUpdateAsync(set => set.SetProperty(video => video.Title, title), cancellationToken) > 0;
+
+    public async Task<bool> HoldAsync(Guid videoId, CancellationToken cancellationToken) =>
+        await db.PlatformCourseVideos
+            .FromSqlInterpolated($"""SELECT * FROM learning."PlatformCourseVideos" WHERE "Id" = {videoId} FOR UPDATE""")
+            .Select(video => video.Id).ToListAsync(cancellationToken) is [_];
 
     public async Task<bool> DeleteAsync(Guid videoId, CancellationToken cancellationToken)
     {

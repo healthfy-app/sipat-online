@@ -7,7 +7,7 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>Keeps a picture for a game (a puzzle, a scene with risks): the operation's, or of a company that may make games.</summary>
-public sealed class AddGameImage(CatalogAccess access, IGameImages images) : IUseCase<AddGameImageCommand, GameImage>
+public sealed class AddGameImage(CatalogAccess access, IGameImages images, AuditedChange changes) : IUseCase<AddGameImageCommand, GameImage>
 {
     public async Task<Result<GameImage>> HandleAsync(AddGameImageCommand command, CancellationToken cancellationToken)
     {
@@ -17,7 +17,13 @@ public sealed class AddGameImage(CatalogAccess access, IGameImages images) : IUs
         if (CoverImageRules.TypeOf(picture) is not { } contentType) return GameErrors.ImageContentInvalid;
 
         var image = new GameImage(Guid.NewGuid(), contentType, picture, access.Now);
-        await images.AddAsync(image, cancellationToken);
-        return Result<GameImage>.Success(image);
+        return await changes.RunAsync(
+            async token =>
+            {
+                await images.AddAsync(image, token);
+                return Result<GameImage>.Success(image);
+            },
+            _ => access.Line("learning.game_image.added", "game_image", image.Id),
+            cancellationToken);
     }
 }

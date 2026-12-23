@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;

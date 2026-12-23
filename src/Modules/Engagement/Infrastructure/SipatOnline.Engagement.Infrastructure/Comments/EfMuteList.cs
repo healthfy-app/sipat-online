@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

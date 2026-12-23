@@ -19,7 +19,7 @@ public sealed class SubjectTests
     [Fact]
     public async Task A_name_already_on_the_list_gives_back_that_assunto()
     {
-        var create = new CreateSubject(scene.Access, subjects);
+        var create = new CreateSubject(scene.Access, subjects, scene.Changes);
 
         var again = await create.HandleAsync(new CreateSubjectCommand("  INCÊNDIO "), default);
         var other = await create.HandleAsync(new CreateSubjectCommand("  Trabalho   em  altura "), default);
@@ -35,8 +35,8 @@ public sealed class SubjectTests
     public async Task A_video_or_a_game_goes_only_into_assuntos_of_the_list()
     {
         var (video, game) = (scene.Video(), scene.Game());
-        var ofVideo = new SetVideoSubjects(scene.Access, scene.Library, subjects, subjects);
-        var ofGame = new SetGameSubjects(scene.Access, scene.Games, subjects, subjects);
+        var ofVideo = new SetVideoSubjects(scene.Access, scene.Library, subjects, subjects, scene.Changes);
+        var ofGame = new SetGameSubjects(scene.Access, scene.Games, subjects, subjects, scene.Changes);
 
         Assert.Equal([Fire.Id], (await ofVideo.HandleAsync(new SetVideoSubjectsCommand(video.Id, [Fire.Id, Fire.Id]), default)).Value.SubjectIds);
         Assert.Equal([Fire.Id], (await ofGame.HandleAsync(new SetGameSubjectsCommand(game.Id, [Fire.Id, Fire.Id]), default)).Value.SubjectIds);
@@ -52,7 +52,7 @@ public sealed class SubjectTests
     [Fact]
     public async Task Many_videos_change_at_once_when_what_comes_in_is_on_the_list()
     {
-        var change = new ChangeVideosSubjects(scene.Access, subjects, subjects);
+        var change = new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes);
         var asked = BulkVideoChange.Of([Guid.NewGuid()], [Fire.Id], [Guid.NewGuid()]);
 
         Assert.True((await change.HandleAsync(new ChangeVideosSubjectsCommand(asked), default)).IsSuccess);
@@ -64,7 +64,7 @@ public sealed class SubjectTests
     [Fact]
     public async Task An_assunto_leaves_the_list_once()
     {
-        var delete = new DeleteSubject(scene.Access, subjects);
+        var delete = new DeleteSubject(scene.Access, subjects, scene.Changes);
 
         Assert.True((await delete.HandleAsync(new DeleteSubjectCommand(Fire.Id), default)).IsSuccess);
         Assert.Equal(SubjectErrors.NotFound, (await delete.HandleAsync(new DeleteSubjectCommand(Fire.Id), default)).Error);
@@ -78,8 +78,8 @@ public sealed class SubjectTests
         Assert.Equal(CatalogErrors.Forbidden, (await new ListSubjects(access, subjects).HandleAsync(new ListSubjectsQuery(), default)).Error);
         Assert.Equal(CatalogErrors.Forbidden, (await new ListVideoSubjects(access, subjects).HandleAsync(new ListVideoSubjectsQuery(), default)).Error);
         Assert.Equal(CatalogErrors.Forbidden, (await new ListGameSubjects(access, subjects).HandleAsync(new ListGameSubjectsQuery(), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden, (await new CreateSubject(access, subjects).HandleAsync(new CreateSubjectCommand("Altura"), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden, (await new DeleteSubject(access, subjects).HandleAsync(new DeleteSubjectCommand(Fire.Id), default)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new CreateSubject(access, subjects, scene.Changes).HandleAsync(new CreateSubjectCommand("Altura"), default)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new DeleteSubject(access, subjects, scene.Changes).HandleAsync(new DeleteSubjectCommand(Fire.Id), default)).Error);
         Assert.Equal([Fire], subjects.Listed);
     }
 }

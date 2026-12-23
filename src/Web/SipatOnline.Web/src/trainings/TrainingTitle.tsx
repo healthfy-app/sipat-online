@@ -1,8 +1,8 @@
 import { Check, Pencil, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The title and its field are one box with the same letters: one opens in the place of the other and nothing moves. */
 const sameBox = 'm-0 -mx-2 block min-h-0 max-w-[calc(100%+1rem)] rounded-md border border-dashed px-2 py-1 text-left text-inherit [font:inherit]! [letter-spacing:inherit]';

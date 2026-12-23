@@ -10,7 +10,7 @@ public sealed class AudienceTraining(ITenantContext tenantContext, IReachedTrain
     public Result<Guid> Company() =>
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant
             ? Result<Guid>.Success(tenant.Value)
-            : LearningErrors.CompanyRequired;
+            : LearningErrors.TenantRequired;
 
     /// <summary>The company, when whoever asks sees the training (and, to change it, when it is theirs and not ended).</summary>
     public async Task<Result<Guid>> FindAsync(Guid sipatId, bool changes, CancellationToken token)

@@ -6,6 +6,7 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyTrainings;
 
@@ -22,7 +23,7 @@ public sealed class CompanyTrainingDoorTests
         var door = new CompanyTrainingDoor(new FakeTenantContext(null), scene.Catalog.Actor, new FakeCompanyPlans(CompanyPlan.Diamante), scene.Trainings,
             new TrainingWindow(new FakeCompanyAccess(), scene.Catalog.Actor, scene.Catalog.Clock), scene.Catalog.Grant);
 
-        Assert.Equal(LearningErrors.CompanyRequired, (await door.EnterAsync(scene.Course.Id, TrainingNeed.View, default)).Error);
+        Assert.Equal(LearningErrors.TenantRequired, (await door.EnterAsync(scene.Course.Id, TrainingNeed.View, default)).Error);
     }
 
     [Theory]

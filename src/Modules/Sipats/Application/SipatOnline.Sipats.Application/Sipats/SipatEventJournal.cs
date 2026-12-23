@@ -5,24 +5,12 @@ using SipatOnline.Sipats.Domain.Sipats;
 namespace SipatOnline.Sipats.Application.Sipats;
 
 /// <summary>Saves a change to a training in one transaction with its record in the audit: both go, or neither does.</summary>
-public sealed class SipatEventJournal(IApplicationUnitOfWork unitOfWork, IAuditTrail audit, TimeProvider clock)
+public sealed class SipatEventJournal(AuditedChange change, TimeProvider clock)
 {
-    /// <param name="persist">What the store does with the training; a refusal from it saves nothing and records nothing.</param>
-    public async Task<Result<SipatEvent>> SaveAsync(
-        SipatEvent training,
-        string actorId,
-        string action,
-        Func<CancellationToken, Task<Result<Done>>> persist,
-        CancellationToken cancellationToken)
-    {
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var persisted = await persist(cancellationToken);
-        if (!persisted.IsSuccess) return persisted.Error;
-
-        await audit.WriteAsync(
-            new AuditRecord(actorId, training.TenantId, action, "sipat", training.Id.ToString("D"), clock.GetUtcNow()),
+    /// <param name="make">What is done, and to which training; a refusal from it saves nothing and records nothing.</param>
+    public Task<Result<SipatEvent>> SaveAsync(
+        string actorId, string action, Func<CancellationToken, Task<Result<SipatEvent>>> make, CancellationToken cancellationToken) =>
+        change.RunAsync(make,
+            training => new AuditRecord(actorId, training.TenantId, action, "sipat", training.Id.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<SipatEvent>.Success(training);
-    }
 }

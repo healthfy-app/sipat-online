@@ -22,7 +22,7 @@ public sealed class GetSignupDesk(CompanyPeopleAccess people, ISignupDeskQueries
         {
             var own = links.Where(link => SignupLinkReach.IsTheirs(reach, link)).ToArray();
             var asking = await desk.WaitingByLinkAsync(tenant, reach.Narrow(PeopleScope.Everyone), cancellationToken);
-            return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.PrimaryColor,
+            return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.Name, company.LogoReference, company.PrimaryColor,
                 own.Select(link => views.Link(link, asking.Where(item => item.LinkId == link.Id).Sum(item => item.Count))).ToArray(),
                 asking.Sum(item => item.Count), 0, 0, 0, null, null));
         }
@@ -31,7 +31,7 @@ public sealed class GetSignupDesk(CompanyPeopleAccess people, ISignupDeskQueries
         var waiting = await desk.WaitingByLinkAsync(tenant, PeopleScope.Everyone, cancellationToken);
         var byLink = waiting.Where(item => item.LinkId != null).ToDictionary(item => item.LinkId!.Value, item => item.Count);
         var roster = await desk.RosterCountAsync(tenant, cancellationToken);
-        return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.PrimaryColor,
+        return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.Name, company.LogoReference, company.PrimaryColor,
             links.Select(link => views.Link(link, byLink.GetValueOrDefault(link.Id))).ToArray(),
             waiting.Sum(item => item.Count), roster.Total, roster.Claimed,
             await desk.PeopleAsync(tenant, cancellationToken), company.MaxPeople,

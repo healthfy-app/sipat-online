@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Domain.Appearance;
 using SipatOnline.Tenancy.Endpoints.Branding;
 
 namespace SipatOnline.Tenancy.Endpoints.Appearance;

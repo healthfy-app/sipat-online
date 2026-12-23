@@ -10,6 +10,6 @@ public sealed class PartnerDesk(ICurrentActor actor, ITenantContext tenantContex
     public bool IsOperation => PlatformOperation.IsAsking(actor, tenantContext);
 
     public Task WriteAsync(TenantId tenant, string action, string subjectType, Guid subject, CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenant, action, subjectType, subject.ToString("D"), clock.GetUtcNow()),
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, tenant, action, subjectType, subject.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
 }

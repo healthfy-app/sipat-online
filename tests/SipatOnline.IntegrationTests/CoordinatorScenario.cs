@@ -4,15 +4,17 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Api.Middleware;
 using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
+using SipatOnline.Infrastructure.Persistence.Learning.Certificates;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -138,7 +140,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
         using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body ?? new { }) };
         request.Headers.Add("X-CSRF-TOKEN", token);
-        if (company is { } id) request.Headers.Add(SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName, id.ToString());
+        if (company is { } id) request.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, id.ToString());
         return await client.SendAsync(request);
     }
 
@@ -298,7 +300,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
             db.VideoCommentReports.Add(new VideoCommentReportEntity { Id = Guid.NewGuid(), TenantId = Tenant, CommentId = theirs.Id, ReporterId = Vera, Category = "ofensa", CreatedAt = now });
             db.ChatReports.Add(new ChatReportEntity { Id = ChatReport, TenantId = Tenant, MessageId = general.Id, ReporterId = Vera, CreatedAt = now });
             foreach (var request in new[] { help, verasHelp })
-                db.HelpMessages.Add(new SipatOnline.Infrastructure.Help.HelpMessageEntity { RequestId = request.Id, AuthorId = request.RequesterId, Body = request.Excerpt, SentAt = now });
+                db.HelpMessages.Add(new HelpMessageEntity { RequestId = request.Id, AuthorId = request.RequesterId, Body = request.Excerpt, SentAt = now });
             return await db.SaveChangesAsync();
         });
 
@@ -307,7 +309,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
 
         ChatMessageEntity Message(Guid? unit, Guid author, string body) => new() { TenantId = Tenant, UnitId = unit, AuthorId = author, Body = body, SentAt = now };
 
-        SipatOnline.Infrastructure.Help.HelpRequestEntity HelpOf(Guid person, string text) =>
+        HelpRequestEntity HelpOf(Guid person, string text) =>
             new() { TenantId = Tenant, RequesterId = person, Subject = "video", Excerpt = text, OpenedAt = now, LastMessageAt = now, WaitingSince = now };
     }
 

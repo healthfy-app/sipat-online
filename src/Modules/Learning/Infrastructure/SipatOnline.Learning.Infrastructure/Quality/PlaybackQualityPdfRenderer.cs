@@ -1,6 +1,7 @@
 using System.Globalization;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.Learning.Application.Quality;
 
@@ -13,7 +14,6 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
     private const double PageHeight = 842;
     private const double Margin = 48;
     private const string Family = "SipatCertificate";
-    private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
 
     public byte[] Render(PlaybackQualityPdfContent content)
     {
@@ -110,10 +110,10 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
     }
 
     private static string Percent(QualityIndicator indicator) =>
-        indicator.Value is { } value ? $"{value.ToString("0.#", Portuguese)}%" : "sem dados";
+        indicator.Value is { } value ? $"{value.ToString("0.#", Portuguese.Culture)}%" : "sem dados";
 
     private static string Seconds(QualityIndicator indicator) =>
-        indicator.Value is { } value ? $"{(value / 1000).ToString("0.0", Portuguese)} s" : "sem dados";
+        indicator.Value is { } value ? $"{(value / 1000).ToString("0.0", Portuguese.Culture)} s" : "sem dados";
 
     private static (string Label, XColor Color) Light(QualityLevel? level) => level switch
     {

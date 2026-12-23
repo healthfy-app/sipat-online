@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Quotes;
 

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Learning.Application.Captions;
@@ -30,7 +31,7 @@ public sealed class CaptionStates(IVideoCaptionRows rows, CaptionQueueSettings s
         return library
             .Select(row => new VideoCaptionItem(
                 row.VideoId, row.Title, row.DurationMilliseconds, ShownStatus.Of(row.Status, row.VideoId == making), row.Error, row.Attempts, row.UpdatedAt))
-            .OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(item => item.Title, Portuguese.ByName)
             .ToList();
     }
 

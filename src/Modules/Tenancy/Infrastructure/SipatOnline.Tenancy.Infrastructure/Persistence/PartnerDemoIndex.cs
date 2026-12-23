@@ -14,12 +14,12 @@ internal static class PartnerDemoIndex
     public const string Name = "IX_Tenants_PartnerDemo";
 
     /// <summary>Saves, and turns the refusal of this index into the partner's error; any other failure goes up as it was.</summary>
-    public static async Task<Result<bool>> SaveAsync(Func<Task> save)
+    public static async Task<Result<Done>> SaveAsync(Func<Task> save)
     {
         try
         {
             await save();
-            return Result<bool>.Success(true);
+            return Done.Success;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {
@@ -33,7 +33,7 @@ internal static class PartnerDemoIndex
                 .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
                 .ToList() ?? [.. exception.Entries];
             foreach (var entry in pending) entry.State = EntityState.Detached;
-            return Result<bool>.Failure(PartnerErrors.DemoExists);
+            return PartnerErrors.DemoExists;
         }
     }
 }

@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
@@ -11,7 +11,7 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// The frequent questions in the database. The published ones are kept in memory for a moment, since everyone reads the
 /// same ones, and forgotten whenever one is saved here.
 /// </summary>
-public sealed class EfFaqStore(PlatformDbContext db, IMemoryCache cache, HelpOptions options) : IFaqStore
+public sealed class EfFaqStore(PlatformDbContext db, IMemoryCache cache, HelpOptions options, AfterCommit afterCommit) : IFaqStore
 {
     private const string Key = "help-faq";
     private readonly Dictionary<Guid, HelpArticleEntity> rows = [];
@@ -56,7 +56,7 @@ public sealed class EfFaqStore(PlatformDbContext db, IMemoryCache cache, HelpOpt
     public async Task SaveAsync(CancellationToken cancellationToken)
     {
         await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(Key);
+        afterCommit.Run(() => cache.Remove(Key));
     }
 
     private IQueryable<HelpArticleEntity> Ordered() => db.HelpArticles.OrderBy(item => item.Position).ThenBy(item => item.CreatedAt);

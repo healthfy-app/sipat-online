@@ -1,6 +1,7 @@
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
@@ -36,7 +37,7 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCei
             return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
         }
 
-        if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
+        if (command.Delivery == "email" && !SignedQuote.IsOurs(plan, command.People, command.Value, number))
             return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
 
         // asked after every refusal, so that a refused request takes nothing from the ceilings. A full one holds its e-mail

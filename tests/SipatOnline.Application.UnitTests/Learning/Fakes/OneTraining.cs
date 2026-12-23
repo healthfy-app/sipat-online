@@ -9,7 +9,12 @@ internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
     public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
         Task.FromResult(Result<ProgramTraining>.Success(new ProgramTraining(sipatId, tenantId, Guid.NewGuid(), false, true, endsAt)));
 
-    public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>The content of the training.</summary>
+    public Guid CourseId { get; } = Guid.NewGuid();
+
+    public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => Task.FromResult(CourseId);
+
+    public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

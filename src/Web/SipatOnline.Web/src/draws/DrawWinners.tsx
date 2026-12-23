@@ -5,7 +5,8 @@ import { Avatar } from '@/profile/Avatar';
 import { cascade } from '@/ui/motion';
 import { Confetti } from './Confetti';
 import PrizePhoto from './PrizePhoto';
-import { plural, prizeLabel } from './drawWords';
+import { prizeLabel } from './drawWords';
+import { plural } from '@/lib/format';
 
 /**
  * Everyone who won, once the show is over (or for who arrives after it): each with their face, prize, unit and sector.

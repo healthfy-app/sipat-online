@@ -1,5 +1,5 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Tenancy.Application.Appearance;
 
@@ -8,7 +8,7 @@ public static class AppearanceErrors
 {
     // first: the properties below use it as they start
     private static readonly string BannerSize = string.Create(
-        CultureInfo.GetCultureInfo("pt-BR"), $"{TenantImageLimits.BannerMaximumBytes / 1_000_000m:0.#} MB");
+        Portuguese.Culture, $"{TenantImageLimits.BannerMaximumBytes / 1_000_000m:0.#} MB");
 
     private const int LogoKilobytes = TenantImageLimits.LogoMaximumBytes / 1024;
 

@@ -1,26 +1,17 @@
 import { TooltipArrow } from '@radix-ui/react-tooltip';
 import { ArrowRight, Check, ChevronDown, Heart, Lock, MessageCircle, Play } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
 import { commentTime } from '@/comments/commentText';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getCourseCover } from '@/courseCover';
 import LessonPicture from './LessonPicture';
-import { formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
+import { formatDayDate, formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
 import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import ProgressBar from './ProgressBar';
 import './WeekVideos.css';
-
-const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-
-/** "2026-11-09" -> "segunda-feira, 09/11". */
-export function formatDayDate(date: string | null | undefined): string | null {
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const value = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(value.getTime()) ? null : weekday.format(value);
-}
 
 type LessonsByTrack = Record<string, LearningLessonProgress[] | 'error'>;
 
@@ -52,18 +43,18 @@ export default function WeekVideos({ days, allTracks, known }: {
     return () => { current = false; };
   }, []);
 
+  // the days that came with the home need no call of their own
+  const hasHome = known !== undefined;
+  const notCome = useEffectEvent((ids: string) => ids.split(',').filter(id => id && !known?.[id]));
   useEffect(() => {
     let current = true;
-    for (const id of trackIds.split(',').filter(Boolean)) {
-      if (known?.[id]) continue;
+    for (const id of notCome(trackIds)) {
       getAssignedLearningTrack(id)
         .then(result => { if (current) setLessons(known => ({ ...known, [id]: result.lessons })); })
         .catch(() => { if (current) setLessons(known => ({ ...known, [id]: 'error' })); });
     }
     return () => { current = false; };
-    // the days that came with the home need no call of their own
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackIds, known === undefined]);
+  }, [trackIds, hasHome]);
 
   return <TooltipProvider delayDuration={200}><section aria-labelledby="week-videos-title" className="week-videos">
     <div className="week-videos-heading">

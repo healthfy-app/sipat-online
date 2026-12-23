@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Application.Window;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Application.UnitTests.Sipats;
@@ -295,7 +296,7 @@ public sealed class SipatEventUseCaseTests
 
         private FakeCompanyReach Reach() => reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach);
 
-        private SipatEventJournal Journal() => new(UnitOfWork, Audit, new FakeTimeProvider(CurrentTime));
+        private SipatEventJournal Journal() => new(new AuditedChange(UnitOfWork, Audit), new FakeTimeProvider(CurrentTime));
 
         private ManagedSipatEvents Trainings() => new(Access(), Store, Journal(), Window());
 
@@ -354,6 +355,8 @@ public sealed class SipatEventUseCaseTests
             Reads++;
             return Task.FromResult(Events.SingleOrDefault(sipatEvent => sipatEvent.Id == id));
         }
+
+        public Task HoldAsync(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
         {

@@ -1,14 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.Identity.Application.Signup;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 /// <summary>The steps of saving a request, inside the transaction the use case holds. The accounts are made as the desk makes them (<see cref="SignupAccounts"/>).</summary>
-public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts accounts) : ISignupEntryStore
+public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts accounts, ICompanySeats seats) : ISignupEntryStore
 {
     public async Task<bool> TakePlaceAsync(Guid linkId, string keyHash, bool missed, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -33,7 +35,7 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
         db.SignupLinks.AsNoTracking().Where(item => item.Id == linkId).Select(item => new SignupLinkMisses(item.Misses, item.MaxPeople)).SingleAsync(cancellationToken);
 
     public async Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await PeopleLimit.CheckAsync(db, tenant, 1, cancellationToken) is null;
+        await seats.RefusalAsync(tenant, 1, told: true, cancellationToken) is null;
 
     public async Task<Guid> AddAccountAsync(NewSignupAccount account, CancellationToken cancellationToken)
     {

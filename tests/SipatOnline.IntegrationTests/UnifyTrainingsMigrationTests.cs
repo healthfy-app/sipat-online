@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

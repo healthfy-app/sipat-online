@@ -5,6 +5,7 @@ using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 

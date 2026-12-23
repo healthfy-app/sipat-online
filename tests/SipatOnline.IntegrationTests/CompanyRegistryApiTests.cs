@@ -2,15 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Endpoints;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Endpoints.Registry;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Identity.Application.Registry;
-using SipatOnline.Identity.Endpoints.Registry;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -177,7 +177,7 @@ public sealed class CompanyRegistryApiTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            db.Tenants.Add(new SipatOnline.Infrastructure.Tenancy.TenantEntity
+            db.Tenants.Add(new TenantEntity
             {
                 Id = otherTenantId,
                 Key = "other-company",

@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Infrastructure.Audiences;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Reach;
@@ -17,7 +18,7 @@ namespace SipatOnline.Learning.Infrastructure.Reach;
 /// any moment of them; the ones that also reach others (the whole company, several units, a sector of every unit) they
 /// see once those are out, and do not change. Who says whose a training is, is its audience now, never who made it.
 /// </summary>
-public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyReach, TrainingWindow window) : ITrainingReach
+public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyReach, ITrainingWindow window) : ITrainingReach
 {
     /// <summary>Only the trainings they see.</summary>
     public async Task<IQueryable<SipatEventEntity>> VisibleAsync(IQueryable<SipatEventEntity> trainings, CancellationToken token)
@@ -53,12 +54,12 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
             : CompanyTrainingErrors.NotTheirs;
     }
 
-    /// <summary>The training, to change: theirs, and not ended (<see cref="TrainingWindow"/>).</summary>
+    /// <summary>The training, to change: theirs, and not ended (<see cref="ITrainingWindow"/>).</summary>
     public async Task<Result<SipatEventEntity>> FindToChangeAsync(Guid tenant, Guid trainingId, CancellationToken token)
     {
         var found = await FindAsync(tenant, trainingId, changes: true, token);
         if (!found.IsSuccess) return found;
-        return await window.RefuseChangeAsync(found.Value.EndsAt, token) is { } ended ? ended : found;
+        return await window.RefuseFrozenAsync(found.Value.EndsAt, token) is { } ended ? ended : found;
     }
 
     /// <summary>Whether it is theirs to change.</summary>

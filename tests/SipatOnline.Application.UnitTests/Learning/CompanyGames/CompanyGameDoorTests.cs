@@ -19,7 +19,7 @@ public sealed class CompanyGameDoorTests
             operation.Games, new FakeCompanyTrainings(), operation.Grant);
         var gold = new CompanyGameScene { Plan = CompanyPlan.Ouro };
 
-        Assert.Equal(LearningErrors.CompanyRequired, (await none.EnterToMakeAsync(default)).Error);
+        Assert.Equal(LearningErrors.TenantRequired, (await none.EnterToMakeAsync(default)).Error);
         Assert.Equal(PlanRefusal.Of(PlanFeature.Games), (await gold.Door.EnterToMakeAsync(default)).Error);
         // the plan is said before the game is looked for
         Assert.Equal(PlanRefusal.Of(PlanFeature.Games), (await gold.Door.EnterToChangeAsync(Guid.NewGuid(), default)).Error);

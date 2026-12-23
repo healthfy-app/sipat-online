@@ -12,22 +12,15 @@ public sealed class LearningActor(ITenantContext tenantContext, ICurrentActor cu
             ? Company()
             : Result<TenantId>.Failure(LearningErrors.NotAdministrator);
 
-    public Result<LearningParticipant> Participant()
+    public Result<LearningParticipant> Participant() =>
+        currentActor.IsInRole(PlatformRoles.Participant) ? Person() : LearningErrors.NotParticipant;
+
+    /// <summary>Whoever is signed in, whatever they are in the company of the address: for what is of the person themselves.</summary>
+    public Result<LearningParticipant> Person()
     {
-        if (!currentActor.IsInRole(PlatformRoles.Participant))
-        {
-            return Result<LearningParticipant>.Failure(LearningErrors.NotParticipant);
-        }
-
-        if (!Guid.TryParse(currentActor.UserId, out var participantId) || participantId == Guid.Empty)
-        {
-            return Result<LearningParticipant>.Failure(LearningErrors.ParticipantUnknown);
-        }
-
+        if (!Guid.TryParse(currentActor.UserId, out var id) || id == Guid.Empty) return LearningErrors.ParticipantUnknown;
         var company = Company();
-        return company.IsSuccess
-            ? Result<LearningParticipant>.Success(new LearningParticipant(participantId, company.Value))
-            : Result<LearningParticipant>.Failure(company.Error);
+        return company.IsSuccess ? Result<LearningParticipant>.Success(new LearningParticipant(id, company.Value)) : company.Error;
     }
 
     public Result<TenantId> Company() =>

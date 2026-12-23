@@ -1,9 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

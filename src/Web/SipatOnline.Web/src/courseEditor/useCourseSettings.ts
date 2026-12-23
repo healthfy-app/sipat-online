@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { setCourseCategory, setCourseReadySipat, updatePlatformCourse, type PlatformCourse, type PlatformCourseStatus } from '../api';
 import type { CourseSettingsValues } from './CourseConfigureStep';
-import { getErrorMessage } from './courseFormat';
 import { sameSettings, settingsFrom } from './courseSettings';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The course's own data (name, description, category, status) as typed and as saved, and leaving the editor with it. */
 export function useCourseSettings({ course, onBack, onChanged, onError }: {

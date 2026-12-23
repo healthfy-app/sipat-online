@@ -46,7 +46,7 @@ public sealed class DayDelivery(DayPreparation preparation, DayPublishing publis
         await tracks.SaveAsync(token);
         // people who joined after the SIPAT was first delivered get its days now
         await assignments.CatchUpAsync(tenantId, token);
-        await audit.WriteAsync(new AuditRecord(audit.UserId ?? "system", new TenantId(tenantId), auditAction,
+        await audit.WriteAsync(new AuditRecord(audit.UserId ?? AuditActors.System, new TenantId(tenantId), auditAction,
             auditSubjectType, auditSubjectId.ToString("D"), audit.Now), token);
         await tracks.SaveAsync(token);
         return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count,

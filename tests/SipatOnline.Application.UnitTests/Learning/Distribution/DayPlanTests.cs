@@ -84,7 +84,7 @@ public sealed class DayPlanTests
         var change = DayPlan.Around(day, next, DayScene.NoWork with { Answered = ["placement-0"] })!;
 
         Assert.Null(change.Lessons);
-        Assert.Equal([("placement-0", "placement-1")], change.Answers);
+        Assert.Equal([("placement-0", "placement-1"), ("placement-1", "placement-0")], change.Answers);
     }
 
     [Fact]

@@ -1,4 +1,6 @@
+import { addDays, brasiliaToday } from '../access/dates';
 import type { LearningParticipantProgress } from '../api';
+import { brasiliaShortDay } from '../lib/format';
 import type { ParticipantProgressStatus, ParticipantProgressSummary } from '../participantProgress';
 
 export const statusLabels: Record<ParticipantProgressStatus, string> = {
@@ -63,7 +65,7 @@ export function toParticipantRows(summaries: readonly ParticipantProgressSummary
 }
 
 export interface DailyCompletion {
-  /** Data local no formato AAAA-MM-DD. */
+  /** Data de Brasília no formato AAAA-MM-DD. */
   date: string;
   count: number;
 }
@@ -81,22 +83,18 @@ export function completionsByDate(
     if (!track.isCompleted || !track.completedAt) continue;
     const date = new Date(track.completedAt);
     if (Number.isNaN(date.getTime())) continue;
-    const key = localDateKey(date);
+    const key = brasiliaToday(date);
     people.set(key, (people.get(key) ?? new Set<string>()).add(track.participantId));
   }
   const counts = new Map([...people].map(([key, ids]) => [key, ids.size]));
   if (counts.size === 0) return [];
 
   const keys = [...counts.keys()].sort();
-  const last = parseDateKey(keys[keys.length - 1]);
-  const first = parseDateKey(keys[0]);
-  const start = new Date(last);
-  start.setDate(start.getDate() - (maxDays - 1));
-  const cursor = first > start ? first : start;
+  const last = keys[keys.length - 1];
+  const earliest = addDays(last, 1 - maxDays);
 
   const series: DailyCompletion[] = [];
-  for (const day = new Date(cursor); day <= last; day.setDate(day.getDate() + 1)) {
-    const key = localDateKey(day);
+  for (let key = keys[0] > earliest ? keys[0] : earliest; key <= last; key = addDays(key, 1)) {
     series.push({ date: key, count: counts.get(key) ?? 0 });
   }
   return series;
@@ -117,11 +115,7 @@ export function formatShortDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-}
-
-export function localDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return brasiliaShortDay(date);
 }
 
 export function parseDateKey(key: string): Date {

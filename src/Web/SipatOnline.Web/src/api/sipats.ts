@@ -1,3 +1,4 @@
+import { ApiError } from './apiError';
 import { request, requestJson } from './http';
 import type { AudienceTarget } from './registry';
 
@@ -36,6 +37,16 @@ export function listSipatEvents(offset = 0, limit = 20): Promise<SipatEventPage>
   );
 }
 
+/** The training of the address, however many the company has; null when there is none, or it is not theirs to see. */
+export async function getSipatEvent(id: string): Promise<SipatEvent | null> {
+  try {
+    return await requestJson<SipatEvent>(`/api/admin/sipats/${encodeURIComponent(id)}`);
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.status === 404) return null;
+    throw failure;
+  }
+}
+
 export async function createSipatEvent(data: SipatEventData): Promise<SipatEvent> {
   return requestJson<SipatEvent>('/api/admin/sipats', {
     method: 'POST',
@@ -50,13 +61,6 @@ export async function updateSipatEvent(
   return requestJson<SipatEvent>(`/api/admin/sipats/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
-  });
-}
-
-export async function publishSipatEvent(id: string): Promise<SipatEvent> {
-  return requestJson<SipatEvent>(`/api/admin/sipats/${id}/publish`, {
-    method: 'POST',
-    body: JSON.stringify({}),
   });
 }
 

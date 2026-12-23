@@ -10,17 +10,17 @@ namespace SipatOnline.Identity.Application.Sessions;
 /// has passed still lets its people in: the door of the closed company decides what each one reaches.
 /// </summary>
 public sealed class SignIn(UserAccess access, IUserSignInService sessions, ILoginThrottle throttle, IPendingSignups signups)
-    : IUseCase<SignInCommand, bool>
+    : IUseCase<SignInCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
     {
         if (!await throttle.TryAcquireAsync(command.Host, command.LoginIdentifier, cancellationToken))
-            return Result<bool>.Failure(IdentityErrors.TooManySignIns);
-        if (await PasswordOpensAsync(command, cancellationToken)) return Result<bool>.Success(true);
+            return IdentityErrors.TooManySignIns;
+        if (await PasswordOpensAsync(command, cancellationToken)) return Done.Success;
 
-        return Result<bool>.Failure(await signups.IsWaitingAsync(command.LoginIdentifier, command.Password, cancellationToken)
+        return await signups.IsWaitingAsync(command.LoginIdentifier, command.Password, cancellationToken)
             ? IdentityErrors.SignupWaiting
-            : IdentityErrors.SignInRefused);
+            : IdentityErrors.SignInRefused;
     }
 
     private async Task<bool> PasswordOpensAsync(SignInCommand command, CancellationToken cancellationToken)

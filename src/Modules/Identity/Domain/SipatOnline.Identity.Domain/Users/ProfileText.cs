@@ -5,9 +5,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Domain.Users;
 
-/// <summary>Valor opcional do cadastro; "não informado" é <c>Value == null</c> (Result exige valor não nulo).</summary>
-public sealed record OptionalText(string? Value);
-
+/// <summary>How what a person's record says is written, whether it was typed or came in a spreadsheet.</summary>
 public static class ProfileText
 {
     private const int MaximumRegistrationLength = 64;

@@ -14,7 +14,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
     : IUseCase<SettlePaymentCommand, bool>
 {
     /// <summary>Who the company's history says let it in: nobody of the operation did, the payment came.</summary>
-    private const string Actor = "site";
+    private const string Actor = AuditActors.Site;
 
     /// <summary>How many times the payment is read again because the order changed its charge meanwhile.</summary>
     private const int Tries = 3;

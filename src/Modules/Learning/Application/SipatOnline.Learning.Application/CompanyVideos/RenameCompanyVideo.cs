@@ -10,5 +10,5 @@ public sealed class RenameCompanyVideo(ITenantContext tenant, IUseCase<RenameVid
     public async Task<Result<Done>> HandleAsync(RenameCompanyVideoCommand command, CancellationToken cancellationToken) =>
         tenant.CurrentTenantId is { IsEmpty: false } company
             ? await rename.HandleAsync(new RenameVideoCommand(command.VideoId, command.Title, company.Value), cancellationToken)
-            : LearningErrors.CompanyRequired;
+            : LearningErrors.TenantRequired;
 }

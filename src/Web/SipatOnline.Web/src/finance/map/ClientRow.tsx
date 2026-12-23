@@ -3,9 +3,9 @@ import type { LastLetter, PlatformCompanyOverview, UnitPlace } from '@/api';
 import { Button } from '@/components/ui/button';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { CompanyName } from '@/companies/CompanyName';
-import { plural } from '../format';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
+import { plural } from '@/lib/format';
 
 /** A client in the list beside the map: one of its units or the company itself, with its city, its contact and its address. */
 export function ClientRow({ company, unit, city, last, onPlace, onWrite }: {

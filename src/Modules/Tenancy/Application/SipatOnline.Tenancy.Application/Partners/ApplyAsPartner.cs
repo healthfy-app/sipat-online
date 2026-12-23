@@ -1,8 +1,8 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
-using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;
@@ -21,7 +21,7 @@ public sealed class ApplyAsPartner(
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
     /// <summary>Who the partner's history says asked: nobody of the operation did.</summary>
-    private const string Actor = "site";
+    private const string Actor = AuditActors.Site;
 
     public async Task<Result<Guid>> HandleAsync(ApplyAsPartnerCommand command, CancellationToken cancellationToken)
     {

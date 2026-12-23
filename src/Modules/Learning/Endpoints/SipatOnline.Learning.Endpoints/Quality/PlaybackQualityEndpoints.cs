@@ -21,6 +21,7 @@ public static class PlaybackQualityEndpoints
             (await record.HandleAsync(new RecordPlaybackQualityCommand(trackId, request), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithTags("Learning")
             .RequireAuthorization("ParticipateInLearning")
+            .WhenCompanyCloses(StillAnswers.NoOne)
             .WithName("RecordPlaybackQuality");
 
         var operation = endpoints.MapGroup("/api/platform")

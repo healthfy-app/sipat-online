@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { sayError } from '../parts';
 import { lastOf } from './helpText';
 import { allSubjects } from './subjects';
+import { sayError } from '@/lib/errorMessage';
 
 /** The longest the server keeps (HelpFaqService). */
 const QUESTION = 200;

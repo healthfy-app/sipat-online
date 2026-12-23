@@ -58,7 +58,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
                 await dbContext.SaveChangesAsync(cancellationToken);
                 return true;
             }
-            catch (DbUpdateException) when (existing is null && attempt == 0)
+            catch (DbUpdateException exception) when (existing is null && attempt == 0 && exception.IsUniqueViolation())
             {
                 // Two requests inserted the same Id at once: look again and decide who owns it.
                 dbContext.Entry(entity).State = EntityState.Detached;

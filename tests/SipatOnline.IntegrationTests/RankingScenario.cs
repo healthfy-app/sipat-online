@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
+using SipatOnline.Infrastructure.Persistence.Learning.Games;
 using static SipatOnline.IntegrationTests.CatalogCalls;
 
 namespace SipatOnline.IntegrationTests;

@@ -39,7 +39,7 @@ public static class DrawEndpoints
                 (await save.HandleAsync(command, cancellationToken)).ToHttp(saved => Results.Ok(saved)))
             .WithName("SaveScheduledDraw");
 
-        draws.MapDelete("/schedule/{drawId:guid}", async (Guid drawId, IUseCase<DeleteScheduledDrawCommand, bool> delete, CancellationToken cancellationToken) =>
+        draws.MapDelete("/schedule/{drawId:guid}", async (Guid drawId, IUseCase<DeleteScheduledDrawCommand, Done> delete, CancellationToken cancellationToken) =>
                 (await delete.HandleAsync(new DeleteScheduledDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("DeleteScheduledDraw");
 
@@ -80,7 +80,7 @@ public static class DrawEndpoints
                 (await publish.HandleAsync(new PublishDrawCommand(drawId), cancellationToken)).ToHttp(draw => Results.Ok(draw)))
             .WithName("PublishDraw");
 
-        draws.MapPost("/{drawId:guid}/cancel", async (Guid drawId, IUseCase<CancelDrawCommand, bool> cancel, CancellationToken cancellationToken) =>
+        draws.MapPost("/{drawId:guid}/cancel", async (Guid drawId, IUseCase<CancelDrawCommand, Done> cancel, CancellationToken cancellationToken) =>
                 (await cancel.HandleAsync(new CancelDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("CancelDraw");
 

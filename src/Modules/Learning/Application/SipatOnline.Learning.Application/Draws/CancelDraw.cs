@@ -4,16 +4,18 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>Gives up a draw before it is published: it stays in the record as cancelled, and the training can be drawn again.</summary>
-public sealed class CancelDraw(DrawAccess access, IDrawStore store) : IUseCase<CancelDrawCommand, bool>
+public sealed class CancelDraw(DrawAccess access, IDrawStore store) : IUseCase<CancelDrawCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(CancelDrawCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(CancelDrawCommand command, CancellationToken cancellationToken)
     {
         var manager = await access.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<bool>.Failure(manager.Error);
+        if (!manager.IsSuccess) return manager.Error;
         var found = await access.RunningAsync(manager.Value, command.DrawId, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
-        await store.SetStatusAsync(manager.Value.Company.Value, found.Value.Id, DrawStatus.Cancelled, null, cancellationToken);
-        await access.AuditAsync(manager.Value, found.Value.Id, "cancelled", cancellationToken);
-        return Result<bool>.Success(true);
+        if (!found.IsSuccess) return found.Error;
+        var cancelled = await access.ChangeAsync(
+            manager.Value, "cancelled",
+            async token => await store.TryEndAsync(found.Value.TenantId, found.Value.Id, DrawStatus.Cancelled, null, token) ? found : DrawErrors.Closed,
+            cancellationToken);
+        return cancelled.AsDone();
     }
 }

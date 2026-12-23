@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.PlanSubjects;
 
 namespace SipatOnline.Learning.Infrastructure.PlanSubjects;

@@ -3,7 +3,10 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Sipats.Application.Window;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Application.UnitTests.Learning.Lessons;
 
@@ -22,9 +25,9 @@ public sealed class LessonAccessTests
         var noParticipant = await Access(Company, null, store).MediaAsync(Lesson, CancellationToken.None);
         var badParticipant = await Access(Company, "not-a-guid", store).MediaAsync(Lesson, CancellationToken.None);
 
-        Assert.Equal(LessonMediaErrors.ParticipantUnknown, noCompany.Error);
-        Assert.Equal(LessonMediaErrors.ParticipantUnknown, noParticipant.Error);
-        Assert.Equal(LessonMediaErrors.ParticipantUnknown, badParticipant.Error);
+        Assert.Equal(LearningErrors.TenantRequired, noCompany.Error);
+        Assert.Equal(LearningErrors.ParticipantUnknown, noParticipant.Error);
+        Assert.Equal(LearningErrors.ParticipantUnknown, badParticipant.Error);
         Assert.Null(store.Asked);
     }
 
@@ -68,7 +71,7 @@ public sealed class LessonAccessTests
         Guid? company, string? userId, ILessonMediaStore store, CompanyAccess? access = null, DateTimeOffset? now = null)
     {
         var actor = new FakeCurrentActor(PlatformRoles.Participant, userId);
-        return new(new FakeTenantContext(company), actor, store,
+        return new(new LearningActor(new FakeTenantContext(company), actor), store,
             new TrainingWindow(new FakeCompanyAccess(access), actor, new FixedClock(now ?? DateTimeOffset.UtcNow)));
     }
 }

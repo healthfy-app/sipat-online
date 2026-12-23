@@ -1,5 +1,5 @@
 import { ApiError } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export class UploadGoneError extends Error {}
 export class StoppedError extends Error {}

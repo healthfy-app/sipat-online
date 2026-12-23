@@ -8,19 +8,19 @@ namespace SipatOnline.Identity.Application.Profile;
 /// A person removes their own picture; who administers the company (or their unit) takes down the one of who they
 /// moderate. Every removal is written down.
 /// </summary>
-public sealed class RemoveProfilePicture(UserAccess access, IProfileStore store, UserJournal journal) : IUseCase<RemoveProfilePictureCommand, bool>
+public sealed class RemoveProfilePicture(UserAccess access, IProfileStore store, UserJournal journal) : IUseCase<RemoveProfilePictureCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(RemoveProfilePictureCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(RemoveProfilePictureCommand command, CancellationToken cancellationToken)
     {
-        if (access.Me is not { } me) return Result<bool>.Failure(ProfileErrors.SignInToRemovePicture);
+        if (access.Me is not { } me) return ProfileErrors.SignInToRemovePicture;
         var target = command.UserId ?? me;
-        if (await store.FindPictureAsync(target, cancellationToken) is not { } picture) return Result<bool>.Success(true);
-        if (target != me && !await ModeratesAsync(picture, target, cancellationToken)) return Result<bool>.Failure(ProfileErrors.NotYourPicture);
+        if (await store.FindPictureAsync(target, cancellationToken) is not { } picture) return Done.Success;
+        if (target != me && !await ModeratesAsync(picture, target, cancellationToken)) return ProfileErrors.NotYourPicture;
 
         store.RemovePicture(target);
         await journal.WriteAsync(target == me ? ProfileAuditActions.PictureRemoved : ProfileAuditActions.PictureTakenDown, target, cancellationToken);
         await store.SaveAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 
     /// <summary>Whether whoever asks administers the company of the picture, or the unit of its person.</summary>

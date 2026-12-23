@@ -1,5 +1,6 @@
-using System.Globalization;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
@@ -9,8 +10,6 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// </summary>
 public sealed class QuoteRequestedLetter(IQuoteRequestStore quotes, ISiteMailDesk desk) : ISiteMailWriter
 {
-    private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
-
     public SiteMailKind Kind => SiteMailKind.QuoteRequested;
 
     public async Task<MailLetter?> WriteAsync(Guid reference, CancellationToken cancellationToken)
@@ -18,14 +17,14 @@ public sealed class QuoteRequestedLetter(IQuoteRequestStore quotes, ISiteMailDes
         if (await quotes.FindAsync(reference, cancellationToken) is not { } request) return null;
 
         var at = request.RequestedAt.ToOffset(desk.ClockOffset);
-        var people = request.People.ToString("N0", Brazil);
+        var people = request.People.ToString("N0", Portuguese.Culture);
         var from = request.Company is { } company ? $"{request.Name}, da empresa {company}," : request.Name;
         var content = new MailContent(
             $"{request.Name} pediu um orçamento do plano {request.Plan} para até {people} pessoas.",
             "Pedido de orçamento",
             $"{request.Name} pediu",
             "um orçamento.",
-            [$"{from} pediu um orçamento no site em {at.ToString("dd/MM/yyyy", Brazil)}, às {at.ToString("HH:mm", Brazil)} (horário de Brasília)."])
+            [$"{from} pediu um orçamento no site em {at.ToString("dd/MM/yyyy", Portuguese.Culture)}, às {at.ToString("HH:mm", Portuguese.Culture)} (horário de Brasília)."])
         {
             FactsTitle = "Dados do orçamento",
             Facts =
@@ -35,7 +34,7 @@ public sealed class QuoteRequestedLetter(IQuoteRequestStore quotes, ISiteMailDes
                 new("Empresa", request.Company ?? "não informada"),
                 new("CNPJ", request.Cnpj ?? "não informado"),
                 new("Plano", $"{request.Plan}, até {people} pessoas"),
-                new("Valor", request.Value.ToString("C", Brazil)),
+                new("Valor", request.Value.ToString("C", Portuguese.Culture)),
                 new("Número", request.Number),
                 new("Como saiu", request.Delivery switch
                 {

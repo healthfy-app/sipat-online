@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { changeCompanyPlan, type CompanyPlan } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import PlanSelect from './PlanSelect';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Where the operation changes the plan of a company. `companyName` says which one, where the page does not. */
 export default function CompanyPlanDialog({ companyId, companyName, plan, onClose, onChanged }: {

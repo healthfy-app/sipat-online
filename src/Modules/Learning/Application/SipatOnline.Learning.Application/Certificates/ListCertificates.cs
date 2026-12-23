@@ -10,7 +10,7 @@ public sealed class ListCertificates(LearningActor actor, CertificateCandidates 
     public async Task<Result<IReadOnlyList<CertificateEligibility>>> HandleAsync(CertificatesQuery query, CancellationToken cancellationToken)
     {
         var participant = actor.Participant();
-        if (!participant.IsSuccess) return CertificateErrors.NotAllowed;
+        if (!participant.IsSuccess) return participant.Error;
         var candidates = await certificates.ListAsync(participant.Value.Tenant.Value, participant.Value.Id, cancellationToken);
         return Result<IReadOnlyList<CertificateEligibility>>.Success(
             candidates.Select(CertificateEligibility.From).OrderByDescending(item => item.StartsAt).ToArray());

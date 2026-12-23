@@ -7,10 +7,10 @@ import { EmptyState } from '@/components/ui/page';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
-import { sayError } from '../parts';
 import { audiences, emptyDraft, FaqDialog } from './FaqDialog';
-import { plural } from './helpText';
 import { companySubjects, personSubjects, subjectOf } from './subjects';
+import { plural } from '@/lib/format';
+import { sayError } from '@/lib/errorMessage';
 
 /** A subject only one side asks about is answered to that side; one both ask about, to everyone. */
 const audienceOf = (subject: string): HelpArticleDraft['audience'] => {

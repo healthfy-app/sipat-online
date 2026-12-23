@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache, CompanyAccessCache accessCache) : ITenantStore
+public sealed class EfTenantStore(
+    PlatformDbContext dbContext, TenantHostCache hostCache, CompanyAccessCache accessCache, AfterCommit afterCommit) : ITenantStore
 {
     public async Task<Tenant?> FindAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -49,7 +49,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            hostCache.Forget(entity.Key);
+            afterCommit.Run(() => hostCache.Forget(entity.Key));
             return Result<Tenant>.Success(tenant);
         }
         catch (DbUpdateException exception) when (
@@ -133,7 +133,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             Cnpj = tenant.Cnpj?.Value
         };
 
-    public Task<Result<bool>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken) =>
+    public Task<Result<Done>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken) =>
         PartnerDemoIndex.SaveAsync(() => SaveAsync(tenant, cancellationToken));
 
     public async Task SaveAsync(Tenant tenant, CancellationToken cancellationToken)
@@ -153,8 +153,11 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         entity.IsActive = tenant.IsActive;
         entity.PartnerId = tenant.PartnerId?.Value;
         await dbContext.SaveChangesAsync(cancellationToken);
-        hostCache.Forget(entity.Key);
-        // the name a closed company's refusal says is the new one from the next request
-        accessCache.Forget(entity.Id);
+        afterCommit.Run(() =>
+        {
+            hostCache.Forget(entity.Key);
+            // the name a closed company's refusal says is the new one from the next request
+            accessCache.Forget(entity.Id);
+        });
     }
 }

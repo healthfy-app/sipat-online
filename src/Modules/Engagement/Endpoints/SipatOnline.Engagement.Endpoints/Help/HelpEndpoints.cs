@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
@@ -36,8 +38,8 @@ public static class HelpEndpoints
         desk.MapGet("/requests", async (string? view, string? subject, string? q, int? offset, HttpContext context, IUseCase<HelpDeskQuery, HelpDesk> list,
             CancellationToken token) => EngagementHttp.Fresh(context, await list.HandleAsync(new HelpDeskQuery(view, subject, q, offset ?? 0), token)));
         desk.MapHelpThread("/requests/{id:long}", HelpCounter.Desk);
-        // what the administration asks the operation. view: open | closed | all
-        var support = desk.MapGroup("/support").RequireAuthorization("ManageCompany");
+        // what the administration asks the operation, also once the company is closed. view: open | closed | all
+        var support = desk.MapGroup("/support").RequireAuthorization("ManageCompany").WhenCompanyCloses(StillAnswers.Administrators);
         support.MapGet("", async (string? view, int? offset, HttpContext context, IUseCase<HelpSupportQuery, HelpSupport> list, CancellationToken token) =>
             EngagementHttp.Fresh(context, await list.HandleAsync(new HelpSupportQuery(view, offset ?? 0), token)));
         support.MapPost("", async (HelpAsk ask, IUseCase<AskSupportCommand, HelpThread> asking, CancellationToken token) =>
@@ -56,11 +58,11 @@ public static class HelpEndpoints
             EngagementHttp.Fresh(context, await faq.HandleAsync(new FaqDeskQuery(), token)));
         platform.MapPost("/faq", async (HelpArticleDraft draft, IUseCase<SaveFaqCommand, HelpArticleRow> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveFaqCommand(null, draft), token)));
-        platform.MapPut("/faq/order", async (HelpOrder order, IUseCase<OrderFaqCommand, bool> reorder, CancellationToken token) =>
+        platform.MapPut("/faq/order", async (HelpOrder order, IUseCase<OrderFaqCommand, Done> reorder, CancellationToken token) =>
             EngagementHttp.Done(await reorder.HandleAsync(new OrderFaqCommand(order.Ids), token)));
         platform.MapPut("/faq/{id:guid}", async (Guid id, HelpArticleDraft draft, IUseCase<SaveFaqCommand, HelpArticleRow> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveFaqCommand(id, draft), token)));
-        platform.MapDelete("/faq/{id:guid}", async (Guid id, IUseCase<RemoveFaqCommand, bool> remove, CancellationToken token) =>
+        platform.MapDelete("/faq/{id:guid}", async (Guid id, IUseCase<RemoveFaqCommand, Done> remove, CancellationToken token) =>
             EngagementHttp.Done(await remove.HandleAsync(new RemoveFaqCommand(id), token)));
 
         return endpoints;

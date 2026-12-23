@@ -10,7 +10,7 @@ public sealed class ListCompanyVideos(ITenantContext tenant, ICompanyPlans plans
 {
     public async Task<Result<CompanyVideoLibrary>> HandleAsync(ListCompanyVideosQuery query, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
         var own = await videos.ListAsync(company.Value, cancellationToken);
         var trainings = await videos.TrainingsWithAsync(company.Value, own.Select(video => video.Id).ToHashSet(), cancellationToken);
         var room = await accounts.RoomAsync(company.Value, except: null, cancellationToken);

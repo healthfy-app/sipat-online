@@ -52,9 +52,6 @@ export const sameMoment = (a: Moment, b: Moment): boolean =>
   // before the show only the whole seconds left are shown
   && (a.kind !== 'before' || (b.kind === 'before' && Math.ceil(a.left / 1000) === Math.ceil(b.left / 1000)));
 
-/** How long the whole show takes, in milliseconds. */
-export const showLength = (winners: number): number => winners * (pace(winners).spin + pace(winners).hold);
-
 /** A number from a text, always the same for the same text (FNV-1a). */
 export function seedOf(text: string): number {
   let hash = 0x811c9dc5;

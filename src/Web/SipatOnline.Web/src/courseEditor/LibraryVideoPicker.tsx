@@ -2,6 +2,7 @@ import { Film, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isExternal, listSubjects, listVideoSubjects, type PlatformLibraryVideo } from '@/api';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './courseFormat';
 
@@ -28,8 +29,6 @@ function Thumb({ item }: { item: PlatformLibraryVideo }) {
   </div>;
 }
 
-const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
-
 /**
  * Every library video as small tiles with its picture and name, to see and pick one; a search and the assunto filter
  * narrow the list.
@@ -50,7 +49,7 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
   }, []);
 
   const shown = useMemo(() => videos.filter(item => {
-    if (query.trim() && !normalize(item.video.title).includes(normalize(query.trim()))) return false;
+    if (query.trim() && !plain(item.video.title).includes(plain(query.trim()))) return false;
     if (!subject) return true;
     const ids = videoSubjects.get(item.video.id) ?? [];
     return subject === 'none' ? ids.length === 0 : ids.includes(subject);

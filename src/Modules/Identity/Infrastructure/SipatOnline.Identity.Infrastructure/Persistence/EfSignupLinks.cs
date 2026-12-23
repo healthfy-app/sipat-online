@@ -3,8 +3,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -15,11 +15,11 @@ public sealed class EfSignupLinks(PlatformDbContext db, IMemoryCache cache, IOpt
         {
             entry.AbsoluteExpirationRelativeToNow = options.Value.AvailabilityKept;
             return new SignupAvailability((await SignupDoorRows.ReadAsync(db, tenant, now, cancellationToken)).IsOpen, await db.SignupLinks.AsNoTracking()
-                .AnyAsync(link => link.TenantId == tenant && !link.AtLogin && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, cancellationToken));
+                .OfCompany(tenant).AnyAsync(link => !link.AtLogin && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, cancellationToken));
         }))!;
 
     public async Task<SignupLinkState?> ByKeyAsync(Guid tenant, string keyHash, CancellationToken cancellationToken) =>
-        await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.KeyHash == keyHash && item.TenantId == tenant && !item.AtLogin, cancellationToken)
+        await db.SignupLinks.AsNoTracking().OfCompany(tenant).SingleOrDefaultAsync(item => item.KeyHash == keyHash && !item.AtLogin, cancellationToken)
             is { } link ? State(link) : null;
 
     public async Task<SignupLinkState?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>

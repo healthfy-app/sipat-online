@@ -519,16 +519,6 @@ h3,
   text-align: center;
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1875rem;
-  margin-top: 1.125rem;
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
 .settings-section {
   border: 1px solid var(--line-strong);
   border-radius: 0.9375rem;
@@ -1711,8 +1701,8 @@ select:focus-visible,
   outline-offset: 3px;
 }
 
-.portal-layout-learner :is(button, .button, .learner-sidebar-link, .learning-catalog-filters button,
-  .learning-catalog-category-chip, .learning-catalog-course-action) {
+/* body: one element of weight more than a lone class of a component */
+body .portal-layout-learner :is(button, .button, .learner-sidebar-link) {
   min-height: 44px;
 }
 

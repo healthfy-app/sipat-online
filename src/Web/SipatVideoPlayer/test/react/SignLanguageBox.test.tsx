@@ -43,7 +43,9 @@ async function open(canDraw = true) {
   const videoRef = { current: document.createElement('video') };
   const onClose = () => undefined;
   const box = () => <SignLanguageBox onClose={onClose} src="/libras.vtt" videoRef={videoRef} />;
-  const view = render(box());
+  // all of it inside act: the box is done listening to the avatar before anything is heard from it, on a slow machine too
+  let view!: ReturnType<typeof render>;
+  await act(async () => { view = render(box()); });
   /** The signing has something new to say to the box. */
   const told = (now: Partial<typeof signing>) => act(() => { Object.assign(signing, now); view.rerender(box()); });
   if (!canDraw) return { ...view, told, frame: null as unknown as HTMLIFrameElement };

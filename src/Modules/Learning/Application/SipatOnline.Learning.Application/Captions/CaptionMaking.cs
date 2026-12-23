@@ -8,6 +8,9 @@ namespace SipatOnline.Learning.Application.Captions;
 /// </summary>
 public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators translators, CaptionResults results, QueueTry tries, ICaptionLog log)
 {
+    private const string NotCaptioned = "Não foi possível fazer a legenda deste vídeo agora. Tente de novo mais tarde.";
+    private const string NotTranslated = "Não foi possível traduzir a legenda agora. Tente de novo mais tarde.";
+
     public Task MakeAsync(CaptionJob job, CancellationToken cancellationToken) =>
         job.Language == CaptionLanguages.Portuguese
             ? CaptionAsync(job.VideoId, cancellationToken)
@@ -30,7 +33,7 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             async exception =>
             {
                 log.NotCaptioned(videoId, exception);
-                await results.RecordAsync(videoId, CaptionStatus.Failed, null, exception.Message, CancellationToken.None);
+                await results.RecordAsync(videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, NotCaptioned), CancellationToken.None);
             },
             cancellationToken);
 
@@ -42,21 +45,22 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             async () =>
             {
                 var source = await results.PortugueseSourceAsync(videoId, cancellationToken)
-                    ?? throw new InvalidOperationException("O vídeo não tem legenda em português para traduzir.");
+                    ?? throw new WorkFailedException("O vídeo não tem legenda em português para traduzir.");
                 var sentences = CaptionSentences.Join(WebVtt.Read(source));
-                if (sentences.Count == 0) throw new InvalidOperationException("A legenda em português está vazia.");
+                if (sentences.Count == 0) throw new WorkFailedException("A legenda em português está vazia.");
 
-                var translator = translators.For(language);
-                var translated = await translator.TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
+                var translated = await translators.For(language)
+                    .TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
                 await results.RecordAsync(
-                    videoId, CaptionStatus.Ready, WebVtt.Write(CaptionSentences.Translated(sentences, translated)), null, cancellationToken,
-                    language, translator.Engine);
+                    videoId, CaptionStatus.Ready, WebVtt.Write(CaptionSentences.Translated(sentences, translated.Sentences)), null,
+                    cancellationToken, language, translated.Engine);
                 log.Translated(videoId, language);
             },
             async exception =>
             {
                 log.NotTranslated(videoId, language, exception);
-                await results.RecordAsync(videoId, CaptionStatus.Failed, null, exception.Message, CancellationToken.None, language);
+                await results.RecordAsync(
+                    videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, NotTranslated), CancellationToken.None, language);
             },
             cancellationToken);
 }

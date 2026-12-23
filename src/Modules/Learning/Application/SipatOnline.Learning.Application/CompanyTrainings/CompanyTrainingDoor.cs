@@ -3,21 +3,22 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.CompanyTrainings;
 
 /// <summary>
 /// The door of the video editor to a company's own training: the same editor the operation has in Conteúdo, opened to the
 /// company's administrator inside what its plan allows, and to a coordinator in what is only of their units. The training
-/// has to be one whoever asks sees and, to change it, theirs and not ended (<see cref="TrainingWindow"/>), and the plan has
+/// has to be one whoever asks sees and, to change it, theirs and not ended (<see cref="ITrainingWindow"/>), and the plan has
 /// to allow what is asked. On success the request may do that one thing, on this training alone; to see it grants nothing.
 /// </summary>
 public sealed class CompanyTrainingDoor(
-    ITenantContext tenant, ICurrentActor actor, ICompanyPlans plans, ICompanyTrainings trainings, TrainingWindow window, CatalogAccessGrant grant)
+    ITenantContext tenant, ICurrentActor actor, ICompanyPlans plans, ICompanyTrainings trainings, ITrainingWindow window, CatalogAccessGrant grant)
 {
     public async Task<Result<OpenTraining>> EnterAsync(Guid courseId, TrainingNeed need, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
         if (await trainings.OfCourseAsync(company.Value, courseId, cancellationToken) is not { } training) return ProgramErrors.NotFound;
 
         var plan = await plans.CurrentAsync(cancellationToken);
@@ -25,7 +26,7 @@ public sealed class CompanyTrainingDoor(
         if (PermissionOf(need) is { } permission)
         {
             if (access.Refuse(need) is { } refused) return refused;
-            if (await window.RefuseChangeAsync(training.EndsAt, cancellationToken) is { } ended) return ended;
+            if (await window.RefuseFrozenAsync(training.EndsAt, cancellationToken) is { } ended) return ended;
             grant.Grant(permission, courseId);
         }
 

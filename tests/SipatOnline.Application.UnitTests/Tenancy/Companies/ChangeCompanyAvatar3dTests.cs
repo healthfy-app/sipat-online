@@ -33,7 +33,7 @@ public sealed class ChangeCompanyAvatar3dTests
 
         var result = await Handle(scene, enabled: true);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(scene.Journal);
     }
 
@@ -46,12 +46,12 @@ public sealed class ChangeCompanyAvatar3dTests
 
         var result = await Handle(scene, enabled);
 
-        Assert.Equal(enabled, result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal(!enabled, scene.Store.Row(CompanyScene.CompanyId).Avatar3dDisabled);
         Assert.Equal(new[] { "audit:" + action, "save" }, scene.Journal);
     }
 
-    private static Task<Result<bool>> Handle(CompanyScene scene, bool enabled) =>
+    private static Task<Result<Done>> Handle(CompanyScene scene, bool enabled) =>
         new ChangeCompanyAvatar3d(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
             .HandleAsync(new ChangeCompanyAvatar3dCommand(CompanyScene.CompanyId, enabled), CancellationToken.None);
 }

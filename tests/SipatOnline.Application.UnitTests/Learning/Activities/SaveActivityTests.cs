@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
 
@@ -84,7 +85,7 @@ public sealed class SaveActivityTests
         Assert.Equal(ActivityErrors.DayNotFound, (await Activities(nobody).FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
 
         var administrator = Activities(Day(), new FakeCurrentActor(PlatformRoles.ClientAdmin, Participant.ToString()));
-        Assert.Equal(ActivityErrors.NotAllowed, (await administrator.FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.NotParticipant, (await administrator.FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
     }
 
     [Fact]

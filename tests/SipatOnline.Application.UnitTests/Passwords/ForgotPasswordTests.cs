@@ -124,7 +124,7 @@ public sealed class ForgotPasswordTests
             return Task.FromResult(Account);
         }
 
-        public Task<Result<bool>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken) =>
+        public Task<Result<Done>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         Task IPasswordLinkMail.AskAsync(Guid userId, CancellationToken cancellationToken)

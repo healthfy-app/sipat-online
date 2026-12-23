@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SipatOnline.BuildingBlocks.Application;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -14,7 +15,7 @@ public static class DrawRules
     public const int MaxScheduled = 20, MaxScheduledName = 80;
 
     /// <summary>Who drew a draw set ahead: the platform, at its hour.</summary>
-    public const string Automatic = "system";
+    public const string Automatic = AuditActors.System;
 
     /// <summary>
     /// The seconds between a draw being published and its screens starting to show the winners: time for every screen to
@@ -60,6 +61,12 @@ public static class DrawRules
     };
 
     public static int Weight(int daysDone, DrawChances chances) => chances == DrawChances.PerDay ? Math.Max(1, daysDone) : 1;
+
+    /// <summary>The urn the rule makes of these people: who goes into it, each with their chances.</summary>
+    public static IReadOnlyList<DrawEntry> Entries(IEnumerable<DrawCandidate> candidates, DrawRule rule, DrawChances chances) =>
+        candidates.Where(candidate => Eligible(candidate.DaysDone, candidate.DaysTotal, rule))
+            .Select(candidate => new DrawEntry(candidate.Person.PersonId, candidate.Person.UnitId, candidate.DaysDone, Weight(candidate.DaysDone, chances)))
+            .ToArray();
 
     /// <summary>Every prize to draw, in order: per unit, each unit's prizes one after the other; for the company, the prizes of the one urn.</summary>
     public static IReadOnlyList<DrawRound> Rounds(PrizeDraw draw)

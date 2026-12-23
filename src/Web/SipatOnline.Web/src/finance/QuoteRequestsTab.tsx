@@ -5,7 +5,8 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
-import { money, when } from './format';
+import { money } from './format';
+import { brasiliaMoment } from '@/lib/format';
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -60,7 +61,7 @@ export function QuoteRequestsTab() {
             <TableBody>
               {rows.map(row => (
                 <TableRow key={row.id}>
-                  <TableCell className="whitespace-nowrap tabular-nums">{when.format(new Date(row.requestedAt))}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{brasiliaMoment(row.requestedAt)}</TableCell>
                   <TableCell>
                     <span className="block font-medium">{row.name}</span>
                     <a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu orçamento ${row.number}`)}`}>{row.email}</a>

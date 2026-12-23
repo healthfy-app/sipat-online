@@ -3,19 +3,19 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Endpoints;
-using SipatOnline.Identity.Application.Participants;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Application.Participants;
+using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Participants;
+using SipatOnline.Identity.Endpoints.Registry;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Identity.Application.Registry;
-using SipatOnline.Identity.Endpoints.Registry;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -357,7 +357,7 @@ public sealed class ParticipantProfileApiTests
         var role = await db.Roles.SingleAsync(item => item.NormalizedName == PlatformRoles.Participant.ToUpperInvariant());
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        db.Tenants.Add(new SipatOnline.Infrastructure.Tenancy.TenantEntity
+        db.Tenants.Add(new TenantEntity
         {
             Id = tenantId,
             Key = "other-company",

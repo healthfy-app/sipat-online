@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
@@ -10,11 +10,10 @@ namespace SipatOnline.Sipats.Infrastructure.Adapters;
 /// <summary>What another module changes in the record of a training, by the training's own rules (<see cref="SipatEvent"/>).</summary>
 public sealed class TrainingRecords(PlatformDbContext db, ISipatEventStore store) : ITrainingRecords
 {
+    public Task HoldAsync(Guid trainingId, CancellationToken cancellationToken) => store.HoldAsync(trainingId, cancellationToken);
+
     public Task<DomainError?> PublishAsync(Guid trainingId, CancellationToken cancellationToken) =>
-        ChangeAsync(trainingId,
-            // two people publishing at the same moment: for the second one it is out already, which is what they asked for
-            training => training.Status == SipatEventStatus.Published ? Result<SipatEvent>.Success(training) : training.Publish(),
-            cancellationToken);
+        ChangeAsync(trainingId, training => training.EnsurePublished(), cancellationToken);
 
     public Task<DomainError?> SetPeriodAsync(Guid trainingId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) =>
         ChangeAsync(trainingId, training => training.Update(training.Title.Value, training.Description, startsAt, endsAt), cancellationToken);
@@ -31,6 +30,7 @@ public sealed class TrainingRecords(PlatformDbContext db, ISipatEventStore store
 
     private async Task<DomainError?> ChangeAsync(Guid trainingId, Func<SipatEvent, Result<SipatEvent>> change, CancellationToken cancellationToken)
     {
+        await store.HoldAsync(trainingId, cancellationToken);
         var training = await store.FindAsync(trainingId, cancellationToken)
             ?? throw new InvalidOperationException("The training is changed only after it is found to change.");
         var changed = change(training);

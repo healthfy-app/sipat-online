@@ -15,14 +15,14 @@ public sealed class CatalogAccess(
     TimeProvider timeProvider)
 {
     /// <summary>A route that let the company in to <paramref name="what"/> on <paramref name="on"/> alone, or else the operation.</summary>
-    public Result<bool> Allowed(CatalogPermission what, Guid? on) =>
-        grant.Covers(what, on) ? Result<bool>.Success(true) : Operation();
+    public Result<Done> Allowed(CatalogPermission what, Guid? on) =>
+        grant.Covers(what, on) ? Done.Success : Operation();
 
     /// <summary>The operation outside any company: the whole catalog is its.</summary>
-    public Result<bool> Operation() =>
+    public Result<Done> Operation() =>
         PlatformOperation.IsAsking(currentActor, tenantContext)
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(CatalogErrors.Forbidden);
+            ? Done.Success
+            : CatalogErrors.Forbidden;
 
     /// <summary>The company the request runs in, if any.</summary>
     public Guid? CurrentCompanyId => tenantContext.CurrentTenantId?.Value;
@@ -38,9 +38,13 @@ public sealed class CatalogAccess(
     /// <summary>The audit line of a change by the current actor, now, under the company the request runs in.</summary>
     public AuditRecord Line(string action, string entityType, Guid entityId) => Line(action, entityType, entityId.ToString("D"));
 
-    /// <summary>The same, for what has no id of its own: a plan, or many games at once.</summary>
+    /// <summary>The same, for what has no id of its own: a plan, or a queue.</summary>
     public AuditRecord Line(string action, string entityType, string entity) =>
         new(currentActor.UserId!, tenantContext.CurrentTenantId, action, entityType, entity, timeProvider.GetUtcNow());
+
+    /// <summary>The same, for what is changed in bulk: one by its id, many by how many they are ("12 games").</summary>
+    public AuditRecord Line(string action, string entityType, IReadOnlyList<Guid> entityIds, string many) =>
+        Line(action, entityType, entityIds.Count == 1 ? entityIds[0].ToString("D") : $"{entityIds.Count} {many}");
 
     /// <summary>
     /// The audit line of a change by <paramref name="actorId"/> at <paramref name="at"/>, under the company the request runs in

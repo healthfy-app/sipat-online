@@ -19,11 +19,7 @@ public sealed class SignLanguageCatchUp(
         }
 
         var again = await queue.SignedWordByWordAsync(cancellationToken);
-        foreach (var videoId in again)
-        {
-            await jobs.QueueTranslationAsync(videoId, signs, keepRevised: true, clock.GetUtcNow(), cancellationToken);
-        }
-
+        await jobs.QueueTranslationsAsync(again, signs, clock.GetUtcNow(), cancellationToken);
         await jobs.SaveAsync(cancellationToken);
         return again.Count + await missing.QueueAsync(signs, cancellationToken);
     }

@@ -3,8 +3,9 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
@@ -26,8 +27,8 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
                           select new { report, message }).Take(ChatLimits.ReportsShown).ToListAsync(cancellationToken);
         var people = rows.Select(row => row.message.AuthorId).Distinct().ToArray();
         var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, people, cancellationToken);
-        var names = await db.Users.AsNoTracking().Where(user => people.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
-        var units = await db.CompanyUnits.AsNoTracking().ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
+        var names = await db.Users.Where(user => people.Contains(user.Id)).NamesAsync(cancellationToken);
+        var units = await db.CompanyUnits.NamesAsync(cancellationToken);
         return rows.Select(row => new ChatReport(row.report.Id, row.message.Id,
             row.message.UnitId is { } unit ? units.GetValueOrDefault(unit, ChatGroups.UnitName) : ChatGroups.GeneralName,
             row.message.FromOperation ? SpeakerNames.Operation : names.GetValueOrDefault(row.message.AuthorId, SpeakerNames.Unknown), row.message.AuthorId, row.message.Body,

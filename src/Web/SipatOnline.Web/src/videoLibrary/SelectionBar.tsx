@@ -4,7 +4,7 @@ import SelectCheck from '@/components/ui/select-check';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 
-/** What can be done with the videos picked; "Selecionar todos" takes every one the search shows. */
+/** What can be done with the videos picked; "Selecionar todos" takes the page on screen. */
 export default function SelectionBar({ company, busy, selected, shownIds, onSelect, onRemove, onCaption, onAssociate }: {
   company: boolean; busy: boolean; selected: Set<string>; shownIds: string[]; onSelect: (ids: Set<string>) => void;
   onRemove: () => void; onCaption: () => void; onAssociate: () => void;

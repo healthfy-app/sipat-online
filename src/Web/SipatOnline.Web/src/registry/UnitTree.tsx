@@ -4,7 +4,8 @@ import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 /** Several names at once: one per line, or separated by ";" (a column pasted from a sheet). */

@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
@@ -12,11 +13,10 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
         var (tenantId, offset, limit) = (search.TenantId, search.Offset, search.Limit);
         var normalizedSearch = search.Search?.ToUpperInvariant();
         var normalizedRole = search.Role?.ToUpperInvariant();
+        // only the people of a company: the operators have none to be joined to
         var usersQuery =
-            from user in dbContext.Users.AsNoTracking()
-            where user.TenantId != null &&
-                  (tenantId == null || user.TenantId == tenantId) &&
-                  (normalizedSearch == null ||
+            from user in dbContext.Users.AsNoTracking().InScope(CompanyScope.Every.Narrow(tenantId))
+            where (normalizedSearch == null ||
                    user.EmployeeIdentifier.ToUpper().Contains(normalizedSearch) ||
                    user.DisplayName.ToUpper().Contains(normalizedSearch) ||
                    dbContext.Tenants.Any(tenant =>

@@ -1,11 +1,11 @@
-using SipatOnline.Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Identity.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 

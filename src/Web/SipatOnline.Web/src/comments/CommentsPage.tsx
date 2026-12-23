@@ -16,8 +16,9 @@ import { useUnitScope } from '@/trainings/unitScope';
 import CommentRow from './CommentRow';
 import { commentsChanged } from './CommentsBadge';
 import Enabled from './CommentsEnabled';
-import { commentTime, sayError } from './commentText';
+import { commentTime } from './commentText';
 import { sampleDesk, sampleMuted } from './sampleComments';
+import { sayError } from '@/lib/errorMessage';
 
 const views: { id: CommentView; label: string; empty: string; hint: string }[] = [
   { id: 'all', label: 'Todos', empty: 'Nenhum comentário ainda', hint: 'O que os participantes escreverem embaixo dos vídeos aparece aqui.' },

@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Application.CompanyCertificates;
 
@@ -14,7 +13,7 @@ public sealed class DownloadCertificates(LearningActor actor, ICompanyReach comp
     public async Task<Result<Stream>> HandleAsync(CertificatesZipQuery query, CancellationToken cancellationToken)
     {
         var company = actor.Company();
-        if (!company.IsSuccess) return CertificateErrors.NotAllowed;
+        if (!company.IsSuccess) return company.Error;
         var tenantId = company.Value.Value;
         // the scope is in this list: the file is made only of the certificates in it
         var reached = query.Filter with { Scope = (await companyReach.CurrentAsync(cancellationToken)).Narrow(query.Filter.Scope) };

@@ -1,5 +1,5 @@
 using SipatOnline.Identity.Application.Signup.Links;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Signup;
 

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using SipatOnline.Learning.Application.Dubs;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -17,7 +17,7 @@ public sealed class WorkersAiSpeechSynthesizer(HttpClient http, VideoCaptionOpti
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
         // the sound itself, or (some gateways) a JSON envelope with it in base64
         if (response.Content.Headers.ContentType?.MediaType == "application/json") bytes = Unwrap(bytes);
-        if (bytes.Length == 0) throw new InvalidOperationException(NoSound);
+        if (bytes.Length == 0) throw new WorkFailedException(NoSound);
 
         await File.WriteAllBytesAsync(path, bytes, cancellationToken);
     }
@@ -27,6 +27,6 @@ public sealed class WorkersAiSpeechSynthesizer(HttpClient http, VideoCaptionOpti
         using var envelope = JsonDocument.Parse(body);
         var audio = envelope.RootElement.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Object
             && result.TryGetProperty("audio", out var encoded) ? encoded.GetString() : null;
-        return string.IsNullOrEmpty(audio) ? throw new InvalidOperationException(NoSound) : Convert.FromBase64String(audio);
+        return string.IsNullOrEmpty(audio) ? throw new WorkFailedException(NoSound) : Convert.FromBase64String(audio);
     }
 }

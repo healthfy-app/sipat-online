@@ -5,7 +5,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// list at the same moment (the day of a draw): the first one reads and the others get it for a second, as the draw's screen
 /// does while it moves. What is each person's (their days, their place in the urns) is never kept here.
 /// </summary>
-public sealed class CompanyDrawsReading(IDrawDirectory directory, IDrawStore store, DrawReading reading, DrawSchedule schedule, IShortMemory memory)
+public sealed class CompanyDrawsReading(IDrawDirectory directory, IDrawOutlines store, DrawReading reading, DrawSchedule schedule, IShortMemory memory)
 {
     /// <summary>The company's draws; null when the company has the draw off.</summary>
     public Task<CompanyDraws?> ReadAsync(Guid tenantId, CancellationToken cancellationToken) =>
@@ -14,7 +14,7 @@ public sealed class CompanyDrawsReading(IDrawDirectory directory, IDrawStore sto
     private async Task<CompanyDraws?> ReadNowAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         if (!await directory.IsOnAsync(tenantId, cancellationToken)) return null;
-        var draws = (await store.OutlinesAsync(tenantId, cancellationToken)).Where(item => item.Draw.Status != DrawStatus.Cancelled).ToArray();
+        var draws = (await store.OfCompanyAsync(tenantId, cancellationToken)).Where(item => item.Draw.Status != DrawStatus.Cancelled).ToArray();
         var trainings = await directory.TrainingsAsync(tenantId, cancellationToken);
         var days = new Dictionary<Guid, IReadOnlyDictionary<Guid, DrawDay>>();
         // the days are read only for a training with draws set ahead

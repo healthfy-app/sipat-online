@@ -2,6 +2,7 @@ using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Application.Sipats;
@@ -15,7 +16,7 @@ public sealed class CreateSipatEvent(
     IValidator<SipatEventDataRequest> validator,
     SipatEventCreation creation,
     SipatEventJournal journal,
-    TrainingWindow window,
+    ITrainingWindow window,
     TimeProvider clock) : IUseCase<SipatEventDataRequest, SipatEvent>
 {
     public async Task<Result<SipatEvent>> HandleAsync(SipatEventDataRequest request, CancellationToken cancellationToken)
@@ -39,7 +40,7 @@ public sealed class CreateSipatEvent(
         if (!created.IsSuccess) return created;
 
         var audience = new SipatEventAudience(request.Targets, request.AudienceFrom);
-        return await journal.SaveAsync(created.Value, actor.Value, "sipat.created",
-            token => creation.AddAsync(created.Value, audience, token), cancellationToken);
+        return await journal.SaveAsync(actor.Value, "sipat.created",
+            async token => (await creation.AddAsync(created.Value, audience, token)).Map(_ => created.Value), cancellationToken);
     }
 }

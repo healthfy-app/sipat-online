@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Partners;
 
@@ -32,9 +33,9 @@ public static class PartnerApplicationEndpoints
             .WithName("ApplyAsPartner");
 
         endpoints.MapPost("/api/platform/partners/{partnerId:guid}/approval", async (Guid partnerId, PartnerApprovalRequest request,
-                IUseCase<DecidePartnerApplicationCommand, bool> decide, CancellationToken cancellationToken) =>
+                IUseCase<DecidePartnerApplicationCommand, Done> decide, CancellationToken cancellationToken) =>
             (await decide.HandleAsync(new DecidePartnerApplicationCommand(partnerId, request.Approve), cancellationToken))
-                .ToHttp(approved => Results.Ok(new { approved })))
+                .ToHttp(_ => Results.Ok(new { approved = request.Approve })))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Partners");
 

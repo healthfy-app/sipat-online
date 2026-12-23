@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import PrizePhoto, { shrinkPhoto } from './PrizePhoto';
-import { failureText, plural, whole } from './drawWords';
+import { failureText } from './drawWords';
+import { plural, whole } from '@/lib/format';
 
 /**
  * A prize being prepared: its name and its photo. `photo` is what is sent: base64 of one chosen now, or "keep:N" for the

@@ -91,7 +91,8 @@ public sealed class TrainingGridTests
     {
         var copy = Week.Copied();
 
-        Assert.Equal([("Segunda", "Abertura", null, null), ("Terça", null, null, null)],
+        // the assunto says what the day is about, so it goes along
+        Assert.Equal([("Segunda", "Abertura", null, "EPI"), ("Terça", null, null, null)],
             copy.Lessons.Select(lesson => (lesson.Title, lesson.Description, lesson.Date, lesson.Subject)));
         Assert.Empty(copy.Lessons.Select(lesson => lesson.Id).Intersect([Monday.Id, Tuesday.Id]));
         Assert.Equal([First with { LessonId = copy.Lessons[0].Id }, Second with { LessonId = copy.Lessons[0].Id }, Third with { LessonId = copy.Lessons[1].Id }],
@@ -106,5 +107,8 @@ public sealed class TrainingGridTests
 
         Assert.Equal([TrainingGrid.FirstLesson, "Segunda", "Terça"], copy.Lessons.Select(lesson => lesson.Title));
         Assert.Equal([copy.Lessons[1].Id, copy.Lessons[0].Id], copy.Videos.Select(video => video.LessonId));
+        // one that points to a Título of another training is of none of these either
+        var lost = (Week with { Videos = [First, Second with { LessonId = Guid.NewGuid() }] }).Copied();
+        Assert.Equal([lost.Lessons[1].Id, lost.Lessons[0].Id], lost.Videos.Select(video => video.LessonId));
     }
 }

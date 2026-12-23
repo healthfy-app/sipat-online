@@ -7,6 +7,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Application.UnitTests.Learning.Reports;
 

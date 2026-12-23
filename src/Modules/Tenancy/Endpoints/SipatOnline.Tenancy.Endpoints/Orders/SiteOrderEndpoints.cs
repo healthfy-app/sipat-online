@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
@@ -117,9 +118,9 @@ public static class SiteOrderEndpoints
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/asaas", async (
-                AsaasNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, bool> receive, CancellationToken cancellationToken) =>
+                AsaasNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, Done> receive, CancellationToken cancellationToken) =>
             (await receive.HandleAsync(new ReceivePaymentNoticeCommand(context.Request.Headers[NoticeHeader].ToString(), notice.Payment?.Id), cancellationToken))
-                .ToHttp(authentic => authentic ? Results.Ok() : Results.Unauthorized()))
+                .ToHttp(_ => Results.Ok()))
             .RequireRateLimiting(NoticePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
             .WithName("AsaasPaymentNotice");
@@ -136,6 +137,7 @@ public static class SiteOrderEndpoints
                 IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
             (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
             .RequireAuthorization("ManageCompany")
+            .WhenCompanyCloses(StillAnswers.Administrators)
             .WithTags("Company renewal")
             .WithName("IssueRenewalTicket");
 

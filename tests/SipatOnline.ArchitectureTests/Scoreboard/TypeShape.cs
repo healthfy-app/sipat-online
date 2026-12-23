@@ -23,17 +23,23 @@ internal static class TypeShape
             .Where(item => item.Methods > MaxInterfaceMethods)
             .ToDictionary(item => item.Name, item => item.Methods);
 
-    /// <summary>
-    /// Class → parameters of its longest public constructor, only for services and only above six. A service is a class
-    /// that is not a record and takes an injected interface; a list handed over as data does not count as one.
-    /// </summary>
+    /// <summary>Class → what it depends on, only above six.</summary>
     public static IReadOnlyDictionary<string, int> ConstructorDependencies() =>
         ProductTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && !IsRecord(type))
-            .Select(type => (Name: type.FullName!, Parameters: type.GetConstructors().Select(constructor => constructor.GetParameters()).MaxBy(parameters => parameters.Length) ?? []))
-            .Where(item => item.Parameters.Any(parameter => IsInjected(parameter.ParameterType)))
-            .Where(item => item.Parameters.Length > MaxConstructorDependencies)
-            .ToDictionary(item => item.Name, item => item.Parameters.Length);
+            .Select(type => (Name: type.FullName!, Dependencies: DependenciesOf(type)))
+            .Where(item => item.Dependencies > MaxConstructorDependencies)
+            .ToDictionary(item => item.Name, item => item.Dependencies);
+
+    /// <summary>
+    /// The parameters of the longest public constructor of a service, and none for anything else. A service is a class
+    /// that is not a record and takes an injected interface; a list handed over as data does not count as one.
+    /// </summary>
+    public static int DependenciesOf(Type type)
+    {
+        if (!type.IsClass || type.IsAbstract || IsRecord(type)) return 0;
+        var parameters = type.GetConstructors().Select(constructor => constructor.GetParameters()).MaxBy(item => item.Length) ?? [];
+        return parameters.Any(parameter => IsInjected(parameter.ParameterType)) ? parameters.Length : 0;
+    }
 
     // The compiler gives every record a <Clone>$ method.
     private static bool IsRecord(Type type) => type.GetMethod("<Clone>$") is not null;

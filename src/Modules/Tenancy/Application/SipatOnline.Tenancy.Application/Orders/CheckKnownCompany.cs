@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
@@ -11,5 +12,5 @@ namespace SipatOnline.Tenancy.Application.Orders;
 public sealed class CheckKnownCompany(IKnownCompanies known) : IUseCase<KnownCompanyQuery, bool>
 {
     public async Task<Result<bool>> HandleAsync(KnownCompanyQuery query, CancellationToken cancellationToken) =>
-        Result<bool>.Success(SiteOrderRules.Cnpj(query.Cnpj) is { } cnpj && (await known.OfAsync([cnpj], cancellationToken)).Count > 0);
+        Result<bool>.Success(Cnpj.Normalize(query.Cnpj) is { } cnpj && (await known.OfAsync([cnpj], cancellationToken)).Count > 0);
 }

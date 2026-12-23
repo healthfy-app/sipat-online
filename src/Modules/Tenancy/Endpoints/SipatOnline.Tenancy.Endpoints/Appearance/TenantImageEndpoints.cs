@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Appearance;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Tenancy.Endpoints.Appearance;
 
@@ -21,7 +22,7 @@ public static class TenantImageEndpoints
             context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "no-cache" : "private, max-age=31536000, immutable";
             context.Response.Headers.XContentTypeOptions = "nosniff";
             return new LightPicture(logo.Value.Data, logo.Value.ContentType, TenantImageLimits.LogoWidth);
-        }).AllowAnonymous();
+        }).AllowAnonymous().WhenCompanyCloses(StillAnswers.Everyone);
 
         endpoints.MapGet("/api/tenant/banner/{key}", async (
             string key, IUseCase<GetCompanyBannerQuery, CompanyImage> getBanner, HttpContext context, CancellationToken token) =>
@@ -31,7 +32,7 @@ public static class TenantImageEndpoints
             context.Response.Headers.CacheControl = "private, max-age=86400, stale-while-revalidate=2592000";
             context.Response.Headers.XContentTypeOptions = "nosniff";
             return new LightPicture(banner.Value.Data, banner.Value.ContentType, TenantImageLimits.BannerWidth);
-        }).AllowAnonymous();
+        }).AllowAnonymous().WhenCompanyCloses(StillAnswers.Everyone);
 
         return endpoints;
     }

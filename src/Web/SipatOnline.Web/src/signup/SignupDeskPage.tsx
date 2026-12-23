@@ -1,7 +1,7 @@
 import { Link2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getCompanyAdministrationId, getPlatformDashboard, getSignupDesk, type SignupDesk } from '@/api';
+import { getCompanyAdministrationId, getSignupDesk, type SignupDesk } from '@/api';
 import { addressBeside } from '@/companies/insideCompanyAddress';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader, Stat } from '@/components/ui/page';
@@ -12,8 +12,10 @@ import { SignupDoorCard } from './SignupDoorCard';
 import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
-import { say, signupChanged, whole } from './signupText';
+import { say, signupChanged } from './signupText';
+import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET, useSignupPulse } from './useSignupPulse';
+import { whole } from '@/lib/format';
 
 /**
  * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)
@@ -25,14 +27,19 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
   const { mine } = useUnitScope();
   const [params] = useSearchParams();
   const [desk, setDesk] = useState<SignupDesk | null>(null);
-  const [identity, setIdentity] = useState({ company, logo });
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    try { setDesk(await getSignupDesk()); setError(''); } catch (failed) { setError(say(failed)); }
-  }, []);
+  const retry = useRetryLater();
+  const load = useCallback(async function read(): Promise<void> {
+    retry.cancel();
+    try { setDesk(await getSignupDesk()); setError(''); } catch (failed) {
+      setError(say(failed));
+      // the pulse does not tell twice about the same change
+      retry.again(() => void read(), failed);
+    }
+  }, [retry]);
   useEffect(() => { void load(); }, [load]);
   // the numbers follow what is decided here and who signs up meanwhile
   useSignupPulse();
@@ -43,15 +50,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
     return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load]);
   // from the operation's own address the page is of the operation: whose badge and poster it is comes from the company
-  useEffect(() => {
-    if (!companyId) { setIdentity({ company, logo }); return; }
-    let current = true;
-    getPlatformDashboard().then(companies => {
-      const found = companies.find(item => item.id === companyId);
-      if (current && found) setIdentity({ company: found.name, logo: found.logoReference ?? null });
-    }, () => undefined);
-    return () => { current = false; };
-  }, [companyId, company, logo]);
+  const identity = companyId && desk ? { company: desk.companyName, logo: desk.logoReference } : { company, logo };
 
   // an address with "aba" leads to its column, where they are one under the other
   const asked = params.get('aba');

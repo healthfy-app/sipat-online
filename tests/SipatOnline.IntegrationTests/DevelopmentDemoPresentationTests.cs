@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.DevelopmentData.Demo;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Sipats.Domain.Sipats;
 using Testcontainers.PostgreSql;
 
@@ -109,7 +109,7 @@ public sealed class DevelopmentDemoPresentationTests
         Assert.Equal(18, await db.PlatformCourses.CountAsync(course => course.TenantId == null)); // the models of Conteúdo
         Assert.Equal(20, await db.PlatformCourses.CountAsync(course => course.TenantId != null)); // each training's own content
         var video = Assert.Single(await db.PlatformCourseVideos.AsNoTracking().ToListAsync());
-        Assert.Equal(Guid.Parse(DevelopmentDemoPresentationInitializer.SharedVideoId), video.Id);
+        Assert.Equal(DemoVideo.Id, video.Id);
         Assert.Equal(12345, video.SizeBytes);
         var links = await db.PlatformCourseVideoLinks.AsNoTracking().ToListAsync();
         Assert.Equal(18, links.Count);

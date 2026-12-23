@@ -3,9 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Api.Middleware;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
+using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
@@ -380,7 +382,7 @@ public sealed class CompanyPlanApiTests
     {
         var client = Client(factory, "ops.localhost");
         await Send(client, HttpMethod.Post, "/api/platform/identity/login", new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
-        client.DefaultRequestHeaders.Add(SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName, companyId.ToString());
+        client.DefaultRequestHeaders.Add(PlatformCompanyContextMiddleware.HeaderName, companyId.ToString());
         return client;
     }
 
@@ -445,7 +447,7 @@ public sealed class CompanyPlanApiTests
     private static async Task<HttpResponseMessage> Raw(HttpClient client, HttpMethod method, string path, object body)
     {
         // the token is asked without the company the operation is working in: that header goes on the call itself
-        const string company = SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName;
+        const string company = PlatformCompanyContextMiddleware.HeaderName;
         var inCompany = client.DefaultRequestHeaders.TryGetValues(company, out var values) ? values.ToArray() : null;
         if (inCompany is not null) client.DefaultRequestHeaders.Remove(company);
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;

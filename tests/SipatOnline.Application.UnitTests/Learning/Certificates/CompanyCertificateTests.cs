@@ -3,7 +3,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.CompanyCertificates;
 
 namespace SipatOnline.Application.UnitTests.Learning.Certificates;
@@ -52,9 +51,9 @@ public sealed class CompanyCertificateTests
         var reach = new FakeCompanyReach(CompanyReach.Administrator);
         var certificates = new FakeCompanyCertificates(1);
 
-        Assert.Equal(CertificateErrors.NotAllowed, (await new DownloadCertificates(actor, reach, certificates, Bundle).HandleAsync(Everyone, CancellationToken.None)).Error);
-        Assert.Equal(CertificateErrors.NotAllowed, (await new ListCompanyCertificates(actor, reach, certificates).HandleAsync(new(PeopleScope.Everyone), CancellationToken.None)).Error);
-        Assert.Equal(CertificateErrors.NotAllowed,
+        Assert.Equal(LearningErrors.TenantRequired, (await new DownloadCertificates(actor, reach, certificates, Bundle).HandleAsync(Everyone, CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.TenantRequired, (await new ListCompanyCertificates(actor, reach, certificates).HandleAsync(new(PeopleScope.Everyone), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.TenantRequired,
             (await new ListPersonCertificates(actor, new FakeReach(new HashSet<Guid>()), certificates).HandleAsync(new(Guid.NewGuid(), null), CancellationToken.None)).Error);
     }
 

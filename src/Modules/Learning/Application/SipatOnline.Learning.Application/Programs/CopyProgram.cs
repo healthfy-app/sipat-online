@@ -8,15 +8,15 @@ namespace SipatOnline.Learning.Application.Programs;
 /// <summary>
 /// Starts the training from the days of another one (same company): new days, same videos and games, dates left to
 /// the new start date. The copy is the same training with new dates: how its days open, its cover and the games in
-/// the middle of its videos come along.
+/// the middle of its videos come along, all in one transaction: a step that fails leaves the training as it was.
 /// </summary>
 public sealed class CopyProgram(
     ProgramReading reading,
     ProgramSaving saving,
     IProgramTrainings trainings,
     IProgramContents contents,
-    DayBoard board,
-    ITrainingCheckpoints checkpoints) : IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>>
+    ITrainingCheckpoints checkpoints,
+    IApplicationUnitOfWork unitOfWork) : IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>>
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(CopyProgramCommand command, CancellationToken cancellationToken)
     {
@@ -26,6 +26,7 @@ public sealed class CopyProgram(
         var copy = source.Value.Select(day => day with { Id = Guid.NewGuid(), Date = null }).ToArray();
         var from = await trainings.CourseOfAsync(command.SourceId, cancellationToken);
         var opensByDay = (await contents.ScheduleAsync(from, cancellationToken)).OpensByDay;
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var saved = await saving.SaveAsync(command.SipatId, copy, endsOn: null, keepLimit: true, opensByDay, cancellationToken);
         if (!saved.IsSuccess) return saved;
 
@@ -35,7 +36,7 @@ public sealed class CopyProgram(
         await checkpoints.SetAsync(to, saved.Value.SelectMany(day => day.VideoIds).Distinct()
             .ToDictionary(id => id, id => stops.GetValueOrDefault(id) ?? []), cancellationToken);
         await contents.CopyCoverAsync(from, to, cancellationToken);
-        await board.SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return saved;
     }
 }

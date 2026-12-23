@@ -1,10 +1,11 @@
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Participation;
 
 /// <summary>
 /// The participants' side without the days of a training that ended, when the freeze applies. It only filters: who is
-/// frozen, and from when, is decided by <see cref="TrainingWindow"/>. Without the freeze the query is left as it is.
+/// frozen, and from when, is decided by <see cref="ITrainingWindow"/>. Without the freeze the query is left as it is.
 /// </summary>
 internal static class EndedTrainings
 {

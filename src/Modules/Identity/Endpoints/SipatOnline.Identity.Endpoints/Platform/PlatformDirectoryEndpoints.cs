@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
@@ -26,8 +27,8 @@ public static class PlatformDirectoryEndpoints
             .WithName("ChangePlatformCompanyEmployeesStatus");
         // the signup of the company's login page; off, only who has the key of a link signs up
         companies.MapPut("/{tenantId:guid}/login-signup", async (Guid tenantId, ChangeCompanySignupRequest request,
-                IUseCase<ChangeCompanySignupCommand, bool> change, CancellationToken cancellationToken) =>
-                (await change.HandleAsync(new ChangeCompanySignupCommand(tenantId, request.Enabled), cancellationToken)).ToHttp(enabled => Results.Ok(new { loginSignup = enabled })))
+                IUseCase<ChangeCompanySignupCommand, Done> change, CancellationToken cancellationToken) =>
+                (await change.HandleAsync(new ChangeCompanySignupCommand(tenantId, request.Enabled), cancellationToken)).ToHttp(_ => Results.Ok(new { loginSignup = request.Enabled })))
             .WithName("ChangeCompanyLoginSignup");
         // where the units are, for the operation's map; null takes one off it
         platform.MapGet("/units", async (IUseCase<ListUnitPlacesQuery, IReadOnlyList<UnitPlace>> list, CancellationToken cancellationToken) =>

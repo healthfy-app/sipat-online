@@ -16,7 +16,6 @@ public sealed class ConversionQueue(
     /// <summary>A video whose conversion failed is left alone by the nights that follow for this many days.</summary>
     public const int DaysBeforeRetrying = 7;
 
-    public const string TooManyInterruptions = "A conversão foi interrompida várias vezes. Envie o vídeo de novo.";
 
     /// <summary>
     /// Jobs left "Running" by a worker that stopped renewing them (its process died) go back to the queue.
@@ -28,7 +27,7 @@ public sealed class ConversionQueue(
         var now = clock.GetUtcNow();
         foreach (var job in await jobs.AbandonedAsync(now, MaximumAttempts, cancellationToken))
         {
-            await failure.FailAsync(job.JobId, job.VideoId, TooManyInterruptions, JobFence.Abandoned(now));
+            await failure.FailAsync(job.JobId, job.VideoId, ConversionErrors.TooManyInterruptions, JobFence.Abandoned(now));
         }
 
         return await jobs.RequeueAbandonedAsync(now, MaximumAttempts, cancellationToken);

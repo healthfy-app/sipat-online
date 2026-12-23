@@ -11,5 +11,5 @@ public sealed class RemoveCompanyVideoPicture(ITenantContext tenant, IUseCase<Re
     public async Task<Result<Done>> HandleAsync(RemoveCompanyVideoPictureCommand command, CancellationToken cancellationToken) =>
         tenant.CurrentTenantId is { IsEmpty: false } company
             ? await remove.HandleAsync(new RemoveVideoPictureCommand(command.VideoId, company.Value), cancellationToken)
-            : LearningErrors.CompanyRequired;
+            : LearningErrors.TenantRequired;
 }

@@ -5,15 +5,15 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 /// <summary>The login and the password of an account, through ASP.NET Identity, which saves the same context.</summary>
 public sealed class EfCredentialStore(PlatformDbContext db, UserManager<PlatformIdentityUser> users) : ICredentialStore
 {
-    public async Task<Result<bool>> ChangeLoginAsync(
+    public async Task<Result<Done>> ChangeLoginAsync(
         TenantId tenantId,
         Guid userId,
         LoginIdentifier login,
@@ -30,12 +30,12 @@ public sealed class EfCredentialStore(PlatformDbContext db, UserManager<Platform
         {
             // neither the change nor its audit stays tracked
             db.ChangeTracker.Clear();
-            return Result<bool>.Failure(IdentityErrors.DuplicateLogin);
+            return IdentityErrors.DuplicateLogin;
         }
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 
-    public async Task<Result<bool>> ResetPasswordAsync(
+    public async Task<Result<Done>> ResetPasswordAsync(
         TenantId tenantId,
         Guid userId,
         string newPassword,
@@ -44,7 +44,7 @@ public sealed class EfCredentialStore(PlatformDbContext db, UserManager<Platform
         var user = await AccountAsync(tenantId, userId, cancellationToken);
         var resetToken = await users.GeneratePasswordResetTokenAsync(user);
         var result = await users.ResetPasswordAsync(user, resetToken, newPassword);
-        return result.Succeeded ? Result<bool>.Success(true) : Result<bool>.Failure(IdentityErrors.WeakPassword);
+        return result.Succeeded ? Done.Success : IdentityErrors.WeakPassword;
     }
 
     public async Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)

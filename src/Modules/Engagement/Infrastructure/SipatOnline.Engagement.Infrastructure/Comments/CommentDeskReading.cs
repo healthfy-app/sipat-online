@@ -4,9 +4,10 @@ using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
@@ -51,13 +52,13 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authorIds, cancellationToken);
         var muted = (await db.ChatMutes.AsNoTracking().Where(item => authorIds.Contains(item.UserId))
             .Select(item => item.UserId).ToListAsync(cancellationToken)).ToHashSet();
-        var units = await db.CompanyUnits.AsNoTracking().ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
+        var units = await db.CompanyUnits.NamesAsync(cancellationToken);
         var listedIds = listed.Select(item => item.Id).ToArray();
         var reports = (await db.VideoCommentReports.AsNoTracking().Where(item => listedIds.Contains(item.CommentId) && item.ResolvedAt == null)
             .Select(item => new { item.CommentId, item.Category }).ToListAsync(cancellationToken)).ToLookup(item => item.CommentId, item => item.Category);
         var removerIds = listed.Where(item => item.RemovedBy != null).Select(item => item.RemovedBy!.Value).Distinct().ToArray();
         var removers = removerIds.Length == 0 ? new Dictionary<Guid, string>()
-            : await db.Users.AsNoTracking().Where(user => removerIds.Contains(user.Id))
+            : await db.Users.AsNoTracking().Where(user => removerIds.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
                 .ToDictionaryAsync(user => user.Id, user => user.TenantId == null ? SpeakerNames.Operation : user.DisplayName, cancellationToken);
         // the trainings there is something to read of: what the filter offers, and the name each comment shows
         var trainings = await TrainingsAsync(cancellationToken);

@@ -3,6 +3,7 @@ using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 
@@ -54,13 +55,14 @@ public sealed class RankingDoorTests
         var reading = new RankingReading(scene.Boards, scene.Faces);
         var reach = new FakeCompanyReach(CompanyReach.Operation);
 
-        Refuse(await new GetRanking(outside, FakeCurrentActor.Operator, reach, scene.Settings, reading).HandleAsync(new(new()), default));
+        Refuse(await new GetRanking(new LearningActor(outside, FakeCurrentActor.Operator), reach, scene.Settings, reading).HandleAsync(new(new()), default));
         // someone the platform cannot name is of no company either
-        Refuse(await new GetRanking(scene.Tenant, FakeCurrentActor.NamelessOperator, reach, scene.Settings, reading).HandleAsync(new(new()), default));
+        Refuse(await new GetRanking(new LearningActor(scene.Tenant, FakeCurrentActor.NamelessOperator), reach, scene.Settings, reading)
+            .HandleAsync(new(new()), default));
         Refuse(await new PreviewRanking(outside, scene.Settings, reading).HandleAsync(new(new()), default));
         Refuse(await new GetCompanyRanking(outside, scene.Boards).HandleAsync(new(PeopleScope.Everyone), default));
         Refuse(await new GetRankingSettings(outside, scene.Settings).HandleAsync(new(), default));
-        Refuse(await new SaveRankingSettings(outside, scene.Settings).HandleAsync(new(Closed), default));
+        Refuse(await scene.Saving(outside).HandleAsync(new(Closed), default));
 
         Assert.True(scene.Settings.Kept.Visible);
         Assert.Empty(scene.Boards.Asked);
@@ -71,9 +73,10 @@ public sealed class RankingDoorTests
     {
         var scene = new RankingScene();
 
-        var saved = await new SaveRankingSettings(scene.Tenant, scene.Settings).HandleAsync(new(Closed with { Prize = "  Vale-presente " }), default);
+        var saved = await scene.Saving(scene.Tenant).HandleAsync(new(Closed with { Prize = "  Vale-presente " }), default);
 
         Assert.Equal(Closed with { Prize = "Vale-presente" }, saved.Value);
+        Assert.Equal(["begin", "audit:learning.ranking.settings_changed", "commit"], scene.Journal);
         Assert.Equal(saved.Value, (await new GetRankingSettings(scene.Tenant, scene.Settings).HandleAsync(new(), default)).Value);
     }
 

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Tenancy.Application.Appearance;
 
 namespace SipatOnline.Tenancy.Infrastructure.Adapters;

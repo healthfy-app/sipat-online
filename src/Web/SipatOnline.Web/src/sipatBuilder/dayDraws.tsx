@@ -3,9 +3,10 @@ import { Gift, Plus, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { listScheduledDraws, saveScheduledDraw, type Draw } from '@/api';
 import DrawEditor from '@/draws/DrawEditor';
-import { failureText, plural } from '@/draws/drawWords';
+import { failureText } from '@/draws/drawWords';
 import { cn } from '@/lib/utils';
 import type { DaySlots } from './model';
+import { plural } from '@/lib/format';
 
 const card = 'flex h-16 w-60 items-center gap-2.5 rounded-[0.875rem] border bg-card py-2 pr-2.5 pl-3 short:h-12';
 const where = (draw: Draw, word: string) => (draw.day ? `${word} ${draw.day.number} · ${draw.time}` : `Sem dia · ${draw.time}`);

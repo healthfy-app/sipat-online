@@ -17,9 +17,7 @@ public sealed class MarkGamesForRanking(CatalogAccess access, IGameStore store, 
 
         return await changes.RunAsync(
             async token => Result<int>.Success(await store.SetCountsForRankingAsync(ids, command.Counts, token)),
-            _ => access.Line(
-                command.Counts ? "learning.game_module.ranking_on" : "learning.game_module.ranking_off", "game_module",
-                ids.Length == 1 ? ids[0].ToString("D") : $"{ids.Length} games"),
+            _ => access.Line(command.Counts ? "learning.game_module.ranking_on" : "learning.game_module.ranking_off", "game_module", ids, "games"),
             cancellationToken);
     }
 }

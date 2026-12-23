@@ -1,5 +1,5 @@
 using System.Net;
-using SipatOnline.Api;
+using SipatOnline.Api.Middleware;
 using SipatOnline.IntegrationTests.Baselines;
 
 namespace SipatOnline.IntegrationTests;

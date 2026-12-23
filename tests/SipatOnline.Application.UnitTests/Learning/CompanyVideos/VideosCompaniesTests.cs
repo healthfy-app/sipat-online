@@ -16,7 +16,7 @@ public sealed class VideosCompaniesTests
     public async Task Many_videos_are_given_only_to_companies_there_are()
     {
         var scene = new CatalogScene();
-        var change = new ChangeVideosCompanies(scene.Access, new FakeCompanyDirectory((company, "Empresa Cedro")), videos);
+        var change = new ChangeVideosCompanies(scene.Access, new FakeCompanyDirectory((company, "Empresa Cedro")), videos, scene.Changes);
         var asked = BulkVideoChange.Of([Guid.NewGuid()], [company], null);
 
         Assert.True((await change.HandleAsync(new ChangeVideosCompaniesCommand(asked), default)).IsSuccess);
@@ -29,11 +29,12 @@ public sealed class VideosCompaniesTests
     [Fact]
     public async Task Whose_each_is_is_for_the_operation_to_see_and_to_say()
     {
-        var access = new CatalogScene(company).Access;
+        var scene = new CatalogScene(company);
+        var access = scene.Access;
 
         Assert.Equal(CatalogErrors.Forbidden, (await new ListVideoCompanies(access, videos).HandleAsync(new ListVideoCompaniesQuery(), default)).Error);
         Assert.Equal(CatalogErrors.Forbidden,
-            (await new ChangeVideosCompanies(access, new FakeCompanyDirectory(), videos)
+            (await new ChangeVideosCompanies(access, new FakeCompanyDirectory(), videos, scene.Changes)
                 .HandleAsync(new ChangeVideosCompaniesCommand(BulkVideoChange.Of(null, null, null)), default)).Error);
         Assert.Empty(videos.Changes);
     }

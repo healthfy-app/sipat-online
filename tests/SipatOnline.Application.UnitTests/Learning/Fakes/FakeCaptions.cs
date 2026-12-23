@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
@@ -24,6 +25,9 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public int Saves { get; private set; }
 
+    /// <summary>How many times several videos were read at once.</summary>
+    public int BulkReads { get; private set; }
+
     public bool Paused { get; private set; }
 
     public (Guid Video, string Language, bool IncludeDisabled)? AskedFile { get; private set; }
@@ -36,6 +40,14 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public Task<VideoCaption?> FindAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
         Task.FromResult(kept.GetValueOrDefault((videoId, language)));
+
+    public Task<IReadOnlyDictionary<Guid, VideoCaption>> FindManyAsync(
+        IReadOnlyCollection<Guid> videoIds, string language, CancellationToken cancellationToken)
+    {
+        BulkReads++;
+        return Task.FromResult<IReadOnlyDictionary<Guid, VideoCaption>>(videoIds.Where(id => kept.ContainsKey((id, language)))
+            .ToDictionary(id => id, id => kept[(id, language)]));
+    }
 
     public void Add(VideoCaption caption) => kept[(caption.VideoId, caption.Language)] = caption;
 
@@ -98,5 +110,9 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public Task<FrontJob?> FrontAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<IReadOnlyList<Guid>> SignedWordByWordAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>The videos whose Libras was signed word by word.</summary>
+    public List<Guid> WordByWord { get; } = [];
+
+    public Task<IReadOnlyList<Guid>> SignedWordByWordAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Guid>>(WordByWord);
 }

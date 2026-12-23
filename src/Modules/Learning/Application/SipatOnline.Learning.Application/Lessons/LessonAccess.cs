@@ -1,16 +1,17 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.Lessons;
 
 /// <summary>The video of a lesson, only for the participant it is assigned to: every file of a lesson passes here first.</summary>
-public sealed class LessonAccess(ITenantContext tenantContext, ICurrentActor actor, ILessonMediaStore store, TrainingWindow window)
+public sealed class LessonAccess(LearningActor actor, ILessonMediaStore store, ITrainingWindow window)
 {
     public async Task<Result<LessonMedia>> MediaAsync(Guid lessonId, CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var participantId) || participantId == Guid.Empty)
-            return LessonMediaErrors.ParticipantUnknown;
+        var participant = actor.Participant();
+        if (!participant.IsSuccess) return participant.Error;
+        var (participantId, tenant) = participant.Value;
 
         // the video of a training that ended is not served, when the company has a term
         var freeze = await window.FreezeAsync(cancellationToken);

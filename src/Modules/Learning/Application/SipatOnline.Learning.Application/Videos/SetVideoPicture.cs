@@ -19,7 +19,10 @@ public sealed class SetVideoPicture(ChangeableVideos videos, IVideoPictureStore 
         if (CoverImageRules.TypeOf(data) is not { } contentType) return VideoErrors.PictureContentInvalid;
 
         var now = clock.GetUtcNow();
-        await pictures.SetAsync(command.VideoId, new VideoPicture(data, contentType), now, cancellationToken);
-        return Result<DateTimeOffset>.Success(now);
+        return await videos.ChangeAsync(command.VideoId, "learning.platform_course.video_picture_set", async token =>
+        {
+            await pictures.SetAsync(command.VideoId, new VideoPicture(data, contentType), now, token);
+            return Result<DateTimeOffset>.Success(now);
+        }, cancellationToken);
     }
 }

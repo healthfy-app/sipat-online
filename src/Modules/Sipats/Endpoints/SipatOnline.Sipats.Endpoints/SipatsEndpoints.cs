@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
+using SipatOnline.Sipats.Endpoints.TrainingLinks;
 
 namespace SipatOnline.Sipats.Endpoints;
 
@@ -7,5 +8,6 @@ namespace SipatOnline.Sipats.Endpoints;
 public static class SipatsEndpoints
 {
     public static IEndpointRouteBuilder MapSipatsEndpoints(this IEndpointRouteBuilder endpoints) => endpoints
-        .MapSipatEventEndpoints();
+        .MapSipatEventEndpoints()
+        .MapTrainingLinkEndpoints();
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { correctSignup, getCompanyRegistry, type CompanyRegistry, type SignupWaiting } from '@/api';
+import { correctSignup, type CompanyRegistry, type SignupWaiting } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
@@ -7,6 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { useUnitScope } from '@/trainings/unitScope';
 import { say } from './signupText';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /** A name or a number typed wrong, put right before letting the person in: the login follows the registration. A coordinator keeps them in a unit of theirs. */
 export default function CorrectDialog({ person, onClose, onSaved }: { person: SignupWaiting; onClose: () => void; onSaved: () => Promise<void> }) {
@@ -15,7 +16,7 @@ export default function CorrectDialog({ person, onClose, onSaved }: { person: Si
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { getCompanyRegistry().then(setRegistry, () => undefined); }, []);
+  useEffect(() => { companyRegistry().then(setRegistry, () => undefined); }, []);
   const units = registry?.units.filter(unit => unit.isActive || unit.id === person.unitId) ?? [];
   const sectors = sectorsOfUnit(registry, form.unitId || null, person.unitId === (form.unitId || null) ? person.sectorId : null);
 

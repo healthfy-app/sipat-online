@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Contracts;
 
@@ -14,26 +13,27 @@ public sealed class ProgramDeleting(
     ProgramAccess access,
     IProgramTrainings trainings,
     IEnumerable<ITrainingTraces> traces,
-    IApplicationUnitOfWork unitOfWork,
-    ProgramAudit audit,
+    ProgramChange change,
     TimeProvider clock)
 {
-    public async Task<Result<bool>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
+    public async Task<Result<Done>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
     {
         var found = justCreated ? await access.FindJustCreatedAsync(sipatId, cancellationToken) : await access.FindAsync(sipatId, changes: true, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var sipat = found.Value;
         var use = await trainings.UseAsync(sipatId, cancellationToken);
         if (!sipat.Cancelled && use.Delivered && sipat.Published && sipat.EndsAt <= clock.GetUtcNow())
-            return Result<bool>.Failure(ProgramErrors.Finished);
+            return ProgramErrors.Finished;
         if (!sipat.Cancelled && use.Started)
-            return Result<bool>.Failure(ProgramErrors.Started);
+            return ProgramErrors.Started;
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, cancellationToken);
-        await trainings.DeleteAsync(sipat, cancellationToken);
-        await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.deleted", "sipat_event", sipatId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        var deleted = await change.OnTrainingAsync("sipat.deleted", sipat,
+            async token =>
+            {
+                foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, token);
+                await trainings.DeleteAsync(sipat, token);
+                return Done.Success;
+            }, cancellationToken);
+        return deleted.AsDone();
     }
 }

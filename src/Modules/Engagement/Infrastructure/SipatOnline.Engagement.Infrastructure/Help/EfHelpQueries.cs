@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
@@ -25,9 +25,12 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
         await Reached(scope, company).GroupBy(item => new { item.ToOperation, item.Status })
             .Select(group => new HelpTally(group.Key.ToOperation, group.Key.Status, group.Count())).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<HelpCompany>> CompaniesAsync(CancellationToken cancellationToken) =>
-        await db.Tenants.Companies().AsNoTracking().Where(company => db.HelpRequests.Any(item => item.TenantId == company.Id))
+    public async Task<IReadOnlyList<HelpCompany>> CompaniesAsync(CancellationToken cancellationToken)
+    {
+        var asking = db.HelpRequests.Select(item => item.TenantId);
+        return await db.Tenants.Companies().AsNoTracking().Where(company => asking.Contains(company.Id))
             .OrderBy(company => company.Name).Select(company => new HelpCompany(company.Id, company.Name)).ToListAsync(cancellationToken);
+    }
 
     public Task<int> WaitingAtOperationAsync(CancellationToken cancellationToken) =>
         db.HelpRequests.AsNoTracking().CountAsync(item => item.ToOperation && item.Status == HelpStatus.Waiting, cancellationToken);

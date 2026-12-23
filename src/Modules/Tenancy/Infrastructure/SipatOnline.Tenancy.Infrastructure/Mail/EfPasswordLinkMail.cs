@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application.Passwords;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Mail;

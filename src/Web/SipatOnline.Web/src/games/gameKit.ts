@@ -51,6 +51,8 @@ export interface ScoreState { score: number; streak: number; hits: number; misse
 /**
  * Points with a combo: every hit in a row multiplies the base (x1, x2, x3 at most).
  * A miss only resets the combo (not at the easy level); points are never taken away. A harder level is worth more.
+ * The server refuses more points than these rules can give (GameScoreCeiling): changing the combo or the level points
+ * means changing the server's ceiling too. tests/shared/game-points.json holds the perfect score of each kind of game.
  */
 const levelPoints: Record<GameDifficulty, number> = { Easy: 0.75, Medium: 1, Hard: 1.5 };
 export function useGameScore(level: GameDifficulty = 'Medium') {

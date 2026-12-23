@@ -11,26 +11,26 @@ namespace SipatOnline.Tenancy.Application.Partners;
 /// </summary>
 public sealed class LinkCompanyToPartner(
     PartnerDesk desk,
-    ITenantStore tenants) : IUseCase<LinkCompanyToPartnerCommand, bool>
+    ITenantStore tenants) : IUseCase<LinkCompanyToPartnerCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(LinkCompanyToPartnerCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(LinkCompanyToPartnerCommand command, CancellationToken cancellationToken)
     {
-        if (!desk.IsOperation) return Result<bool>.Failure(PartnerErrors.Forbidden);
+        if (!desk.IsOperation) return PartnerErrors.Forbidden;
         if (await tenants.FindAsync(new TenantId(command.CompanyId), cancellationToken) is not { Kind: TenantKind.Company } company)
-            return Result<bool>.Failure(PartnerErrors.CompanyNotFound);
+            return PartnerErrors.CompanyNotFound;
 
         string action;
         if (command.PartnerId is { } partnerId)
         {
             if (await tenants.FindAsync(new TenantId(partnerId), cancellationToken) is not { } partner)
-                return Result<bool>.Failure(PartnerErrors.PartnerNotFound);
+                return PartnerErrors.PartnerNotFound;
             var linked = company.LinkToPartner(partner);
-            if (!linked.IsSuccess) return Result<bool>.Failure(linked.Error);
+            if (!linked.IsSuccess) return linked.Error;
             action = "tenant.partner_linked";
         }
         else
         {
-            if (!company.UnlinkFromPartner()) return Result<bool>.Success(false);
+            if (!company.UnlinkFromPartner()) return Done.Success;
             action = "tenant.partner_unlinked";
         }
 

@@ -16,6 +16,4 @@ public interface ITrainingGrids
     /// games in the middle with it: put back, it starts without them.
     /// </summary>
     Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken);
-
-    Task SaveAsync(CancellationToken cancellationToken);
 }

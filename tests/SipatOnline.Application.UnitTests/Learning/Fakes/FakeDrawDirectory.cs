@@ -1,0 +1,16 @@
+using SipatOnline.Learning.Application.Draws;
+
+namespace SipatOnline.Application.UnitTests.Learning.Fakes;
+
+/// <summary>A company with the draw on and these active people.</summary>
+internal sealed class FakeDrawDirectory(params DrawPerson[] people) : IDrawDirectory
+{
+    public Task<bool> IsOnAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<IReadOnlyList<DrawTraining>> TrainingsAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<DrawUnit>> UnitsAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyDictionary<Guid, DrawPerson>> PeopleAsync(Guid tenantId, IReadOnlyCollection<Guid> personIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, DrawPerson>>(people.Where(person => personIds.Contains(person.PersonId)).ToDictionary(person => person.PersonId));
+}

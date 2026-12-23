@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Appearance;
 

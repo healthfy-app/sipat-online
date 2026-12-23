@@ -22,10 +22,4 @@ internal sealed class FakeGrids(List<string> journal) : ITrainingGrids
         var after = Kept[courseId] = change(before);
         return Task.FromResult<IReadOnlyList<Guid>>([.. after.Videos.Select(video => video.VideoId).Except(before.Videos.Select(video => video.VideoId))]);
     }
-
-    public Task SaveAsync(CancellationToken cancellationToken)
-    {
-        journal.Add("course:save");
-        return Task.CompletedTask;
-    }
 }

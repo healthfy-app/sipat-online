@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Market;
 
@@ -63,11 +64,11 @@ public static class MarketCompanyEndpoints
             .WithName("RegisterMarketCompanies");
 
         market.MapPut("/market-companies/{id:guid}/employees", async (
-                Guid id, ChangeMarketEmployeesRequest request, IUseCase<ChangeMarketEmployeesCommand, bool> change, CancellationToken cancellationToken) =>
+                Guid id, ChangeMarketEmployeesRequest request, IUseCase<ChangeMarketEmployeesCommand, Done> change, CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangeMarketEmployeesCommand(id, request.Employees), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("ChangeMarketEmployees");
 
-        market.MapDelete("/market-companies/{id:guid}", async (Guid id, IUseCase<RemoveMarketCompanyCommand, bool> remove, CancellationToken cancellationToken) =>
+        market.MapDelete("/market-companies/{id:guid}", async (Guid id, IUseCase<RemoveMarketCompanyCommand, Done> remove, CancellationToken cancellationToken) =>
             (await remove.HandleAsync(new RemoveMarketCompanyCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("RemoveMarketCompany");
 

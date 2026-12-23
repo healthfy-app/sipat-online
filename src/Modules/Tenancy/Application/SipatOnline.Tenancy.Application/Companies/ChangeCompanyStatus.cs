@@ -11,13 +11,13 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// which follows.
 /// </summary>
 public sealed class ChangeCompanyStatus(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    EntryDoor door, TimeProvider clock) : IUseCase<ChangeCompanyStatusCommand, bool>
+    EntryDoor door, TimeProvider clock) : IUseCase<ChangeCompanyStatusCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanyStatusCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyStatusCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.StatusForbidden);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.StatusForbidden;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<bool>.Failure(TenancyErrors.StatusNotFound);
+            return TenancyErrors.StatusNotFound;
 
         if (company.IsActive != command.IsActive)
         {
@@ -28,8 +28,8 @@ public sealed class ChangeCompanyStatus(ICurrentActor actor, ITenantContext tena
         }
 
         // asked again after a failure halfway, the company is already as it was wanted and its entry may not be
-        await door.FollowAsync(company.Id, command.IsActive, actor.UserId ?? "system", cancellationToken);
+        await door.FollowAsync(company.Id, command.IsActive, actor.UserId ?? AuditActors.System, cancellationToken);
 
-        return Result<bool>.Success(command.IsActive);
+        return Done.Success;
     }
 }

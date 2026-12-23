@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryRow as row } from './entryRow';
+import { entryRow as row } from '@/test/entryRow';
 import { askingOf, doneOf } from './entryWords';
 
 const paid = { payment: 'Paid', paidAt: '2026-12-14T12:00:00Z' } as const;

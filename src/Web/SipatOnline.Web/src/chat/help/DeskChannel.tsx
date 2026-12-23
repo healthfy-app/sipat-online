@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listHelpDesk, type HelpDesk, type HelpRow, type HelpStatus, type HelpThread } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { sayError } from '../parts';
 import { HelpConversation } from './HelpConversation';
 import { Empty, Failure, QueueRow, StatusPill, StripButton } from './HelpPieces';
 import { askedStatus, followed, refreshed } from './helpText';
 import { deskTalk } from './kinds';
 import { subjectOf } from './subjects';
+import { sayError } from '@/lib/errorMessage';
 
 const views: { id: HelpStatus; label: string; empty: string }[] = [
   { id: 'waiting', label: 'Esperando', empty: 'Ninguém esperando. Quando um colaborador pedir ajuda, aparece aqui.' },

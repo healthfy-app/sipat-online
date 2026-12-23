@@ -17,24 +17,24 @@ public sealed class DecidePartnerApplication(
     ITenantStore tenants,
     ICompanySettingsStore companies,
     ISiteMailOutbox mails,
-    IApplicationUnitOfWork unitOfWork) : IUseCase<DecidePartnerApplicationCommand, bool>
+    IApplicationUnitOfWork unitOfWork) : IUseCase<DecidePartnerApplicationCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(DecidePartnerApplicationCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(DecidePartnerApplicationCommand command, CancellationToken cancellationToken)
     {
-        if (!desk.IsOperation) return Result<bool>.Failure(PartnerErrors.Forbidden);
+        if (!desk.IsOperation) return PartnerErrors.Forbidden;
         if (await tenants.FindAsync(new TenantId(command.PartnerId), cancellationToken) is not { Kind: TenantKind.Partner } partner ||
             await companies.FindAsync(command.PartnerId, cancellationToken) is not { } settings)
         {
-            return Result<bool>.Failure(PartnerErrors.PartnerNotFound);
+            return PartnerErrors.PartnerNotFound;
         }
 
-        if (!settings.AwaitingApproval) return Result<bool>.Failure(PartnerErrors.NotWaiting);
+        if (!settings.AwaitingApproval) return PartnerErrors.NotWaiting;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await desk.WriteAsync(partner.Id, command.Approve ? "partner.approved" : "partner.refused", "tenant", partner.Id.Value, cancellationToken);
         await companies.SaveAsync(settings with { IsActive = command.Approve, AwaitingApproval = false }, cancellationToken);
         if (command.Approve) await mails.AddAsync(SiteMailKind.PartnerApproved, partner.Id.Value, TimeSpan.Zero, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(command.Approve);
+        return Done.Success;
     }
 }

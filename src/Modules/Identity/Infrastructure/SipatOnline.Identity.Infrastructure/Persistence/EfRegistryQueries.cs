@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Registry;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -46,9 +46,8 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
     private IQueryable<PlatformIdentityUser> Participants(Guid tenant) => db.People(tenant).AsNoTracking().Where(user => user.IsActive);
 
     private async Task<IReadOnlyList<UnitCoordinatorName>> CoordinatorsAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await (from item in db.UnitCoordinators.AsNoTracking()
+        await (from item in db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
                join user in db.Users.AsNoTracking() on item.UserId equals user.Id
-               where item.TenantId == tenant
                orderby user.DisplayName
                select new UnitCoordinatorName(item.UnitId, user.Id, user.DisplayName)).ToListAsync(cancellationToken);
 }

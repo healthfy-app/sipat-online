@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
@@ -33,6 +33,8 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
                 user.EmployeeIdentifier.ToLower().Contains(term));
         }
 
+        var units = dbContext.CompanyUnits.OfCompany(tenantId);
+        var sectors = dbContext.CompanySectors.OfCompany(tenantId);
         var totalCount = await usersQuery.CountAsync(cancellationToken);
         var users = await usersQuery
             .OrderBy(user => user.DisplayName)
@@ -45,8 +47,8 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
                 user.EmployeeIdentifier,
                 user.DisplayName,
                 user.IsActive,
-                dbContext.CompanyUnits.Where(unit => unit.Id == user.UnitId && unit.TenantId == tenantId).Select(unit => unit.Name).FirstOrDefault(),
-                dbContext.CompanySectors.Where(sector => sector.Id == user.SectorId && sector.TenantId == tenantId).Select(sector => sector.Name).FirstOrDefault(),
+                units.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
+                sectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
                 user.UnitId))
             .ToListAsync(cancellationToken);
 

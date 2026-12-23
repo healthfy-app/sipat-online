@@ -16,7 +16,8 @@ public static class ParticipationEndpoints
     {
         var participant = endpoints.MapGroup("/api/learning")
             .WithTags("Learning")
-            .RequireAuthorization("ParticipateInLearning");
+            .RequireAuthorization("ParticipateInLearning")
+            .WhenCompanyCloses(StillAnswers.NoOne);
 
         participant.MapGet("/tracks", async (
                 IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks, CancellationToken cancellationToken) =>

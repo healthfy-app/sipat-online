@@ -13,10 +13,16 @@ export const byTrainingAndDay = (a: Track, b: Track) => (a.trainingTitle ?? '').
 /** Days of more than one training: each one then says which it is of. */
 export const hasSeveralTrainings = (overview: CompanyLearningOverview) => new Set(overview.trackProgress.map(track => track.trainingId)).size > 1;
 
-/** O Excel não tem fuso: grava a hora local como se fosse UTC. */
-export function excelDate(date: Date): Date {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+// Brasília has had no summer time since 2019
+const BRASILIA_OFFSET_MS = -3 * 3_600_000;
+
+/** Excel keeps no time zone: an instant is written with the Brasília clock as if it were UTC, whatever the browser's. */
+export function excelDate(instant: Date): Date {
+  return new Date(instant.getTime() + BRASILIA_OFFSET_MS);
 }
+
+/** A calendar day (yyyy-mm-dd) is no instant: it is written as it is. */
+export const excelDay = (key: string) => new Date(`${key}T00:00:00Z`);
 
 export function dateOrNull(value: string | null | undefined): Date | null {
   if (!value) return null;

@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -33,7 +34,7 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
         return (total, await Rows(Ordered(matching).Skip(offset).Take(size)).ToListAsync(cancellationToken));
     }
 
-    public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => db.SignupRoster.AnyAsync(line => line.TenantId == tenant, cancellationToken);
+    public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => db.SignupRoster.OfCompany(tenant).AnyAsync(cancellationToken);
 
     public Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken) =>
         db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => item.AtLogin).Select(item => (Guid?)item.Id).SingleOrDefaultAsync(cancellationToken);
@@ -51,8 +52,8 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
     }
 
     public Task<byte[]?> PictureAsync(Guid requestId, Guid? tenant, PeopleScope scope, CancellationToken cancellationToken) =>
-        SignupRequestScope.Within(db.SignupRequests.AsNoTracking()
-                .Where(item => item.Id == requestId && item.Status == SignupStatus.Pending && (tenant == null || item.TenantId == tenant)), scope)
+        SignupRequestScope.Within(db.SignupRequests.AsNoTracking().InScope(CompanyScope.Every.Narrow(tenant))
+                .Where(item => item.Id == requestId && item.Status == SignupStatus.Pending), scope)
             .Select(item => item.Picture).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(Guid tenant, CancellationToken cancellationToken) =>

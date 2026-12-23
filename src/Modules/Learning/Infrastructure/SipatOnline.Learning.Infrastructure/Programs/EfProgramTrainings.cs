@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Sipats.Contracts;
@@ -19,6 +19,8 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
 
     public async Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
         (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, cancellationToken)).CourseId;
+
+    public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => records.HoldAsync(sipatId, cancellationToken);
 
     public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => records.PublishAsync(sipatId, cancellationToken);
 
@@ -52,12 +54,14 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             await db.LearningTracks.Where(item => trackIds.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        // the draws of its end go with it, their urns and picks too
-        var draws = db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).Select(item => item.Id);
+        // the draws of its end go with it, their urns and picks too. The draws first: one being drawn at this moment is
+        // waited for, and what it leaves goes as well
+        var draws = await db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id)
+            .Select(item => item.Id).ToListAsync(cancellationToken);
+        await db.PrizeDraws.OfCompany(training.TenantId).Where(item => draws.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDrawPicks.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDrawPhotos.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDrawEntries.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
-        await db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).ExecuteDeleteAsync(cancellationToken);
         var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == training.CourseId, cancellationToken);
         await records.DeleteAsync(training.Id, cancellationToken);
         if (course is not null)

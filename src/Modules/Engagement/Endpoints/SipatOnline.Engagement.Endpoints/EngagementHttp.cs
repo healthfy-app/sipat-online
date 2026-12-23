@@ -9,7 +9,7 @@ public static class EngagementHttp
 {
     public static IResult Shown<T>(Result<T> result) where T : notnull => result.ToHttp(value => Results.Ok(value));
 
-    public static IResult Done(Result<bool> result) => result.ToHttp(_ => Results.NoContent());
+    public static IResult Done(Result<Done> result) => result.ToHttp(_ => Results.NoContent());
 
     public static IResult Fresh<T>(HttpContext context, Result<T> result) where T : notnull
     {

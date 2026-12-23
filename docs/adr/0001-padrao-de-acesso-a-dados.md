@@ -55,11 +55,15 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
   - `ResultHttp.ToHttp`;
   - o `PlanGate`, cujo `RequirePlan` grava o recurso do plano como metadado da rota, para o contrato de rotas mostrá-lo.
 - **Registro:** `AddUseCases(assembly)` registra como `Scoped` cada caso de uso do assembly, por ele mesmo e pela interface.
-- **Entrada de cada módulo:** `Add<Módulo>Module(configuration)` registra casos de uso, portas e `Options`; `Map<Módulo>Endpoints()` mapeia as rotas. O host só compõe os módulos.
+- **Entrada de cada módulo:** `Add<Módulo>Module()` chama um registro por assunto (`AddChat`, `AddSignup`), que mora em `<Assunto>Services.cs`, na pasta do assunto, e registra as portas e as `Options` dele. `Map<Módulo>Endpoints()` mapeia as rotas.
+- **Host:** o `Program.cs` só compõe, em quatro chamadas (log, observabilidade, HTTP e módulos). A ordem dos passos de um pedido, as rotas e os comandos de linha ficam em `Api/Hosting`.
+- **`Infrastructure` compartilhada:** só o que é de todos, como o contexto, as entidades, o filtro da empresa, a auditoria, a retenção e as chaves. Ela referencia os `BuildingBlocks` e o `Domain` dos módulos, e mais nada. Consulta ou regra de um módulo só mora no módulo.
+- **O que o banco tem no começo:** cada módulo oferece os seus `IDatabaseSeed`, que rodam depois das migrations, na ordem do registro. O que só existe em desenvolvimento (amostra, demonstração, vídeos públicos) fica no projeto `SipatOnline.DevelopmentData`, que o host só registra em desenvolvimento.
+- **Opção ou constante (P7):** é `Options` o que alguém pode precisar mudar sem código novo, como tempo, limite de uso e endereço. Tamanho de página, de texto ou de lote é constante com nome, no tipo do assunto.
 
 ### Contratos entre módulos (P8)
 
-Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num projeto `SipatOnline.<Módulo>.Contracts` que só referencia o `BuildingBlocks.Domain`, e o implementa na própria `Infrastructure`. Quem precisa dele mantém a porta que já tinha no Application e a implementa com um adaptador sobre o contrato do outro. Sem nada a traduzir, usa o contrato direto.
+Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num projeto `SipatOnline.<Módulo>.Contracts` que no máximo referencia o `BuildingBlocks.Domain`, e o implementa na própria `Infrastructure`. Quem precisa dele mantém a porta que já tinha no Application e a implementa com um adaptador sobre o contrato do outro. Sem nada a traduzir, usa o contrato direto.
 
 | Contrato | Publicado por | Usado por | Para quê |
 | --- | --- | --- | --- |
@@ -68,6 +72,8 @@ Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num proje
 | `IVideoCards` | Learning | Engagement | como um vídeo aparece fora do treinamento e quantas pessoas o viram |
 | `ITrainingTraces` | Learning | Engagement, que o implementa | apagar, junto com o treinamento, o que se disse e se curtiu nele |
 | `ITrainingDrafts`, `ITrainingRecords` | Sipats | Learning | criar, publicar, datar, renomear e apagar o registro do treinamento ([ADR 0002](0002-fronteira-sipats-learning.md)) |
+| `IPublishedTrainings` | Sipats | Tenancy | os treinamentos no ar das empresas de um parceiro |
+| `ICompanySeats` | Tenancy | Identity | se cabe mais gente na empresa, dentro da transação de quem acrescenta |
 | `IPersonWritings` | Engagement | Identity | o que a pessoa escreveu, para a cópia dos dados dela |
 | `ICompanyAccounts`, `ISignedInPassword` | Identity | Tenancy | abrir a conta de quem cuida da empresa ou do parceiro e conferir de novo a senha de quem está na tela |
 

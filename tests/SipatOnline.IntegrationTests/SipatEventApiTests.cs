@@ -7,9 +7,10 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Sipats;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
+using SipatOnline.Infrastructure.Persistence.Sipats;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
@@ -199,7 +200,7 @@ public sealed class SipatEventApiTests
             CreatedAt = DateTimeOffset.UtcNow,
             IsActive = true
         });
-        var content = new SipatOnline.Infrastructure.Learning.PlatformCourseEntity { Id = Guid.NewGuid(), Title = "SIPAT de outra empresa", CreatedAt = DateTimeOffset.UtcNow, TenantId = tenantId };
+        var content = new PlatformCourseEntity { Id = Guid.NewGuid(), Title = "SIPAT de outra empresa", CreatedAt = DateTimeOffset.UtcNow, TenantId = tenantId };
         dbContext.PlatformCourses.Add(content);
         dbContext.SipatEvents.Add(new SipatEventEntity
         {
