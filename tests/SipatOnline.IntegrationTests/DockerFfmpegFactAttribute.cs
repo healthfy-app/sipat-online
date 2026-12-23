@@ -6,8 +6,5 @@ namespace SipatOnline.IntegrationTests;
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class DockerFfmpegFactAttribute : FactAttribute
 {
-    public DockerFfmpegFactAttribute()
-    {
-        Skip = new DockerFactAttribute().Skip ?? new FfmpegFactAttribute().Skip;
-    }
+    public DockerFfmpegFactAttribute() => Skip = ExternalPrograms.WithoutDocker ?? ExternalPrograms.WithoutFfmpeg;
 }
