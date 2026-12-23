@@ -23,6 +23,13 @@ export function forgetTicket() {
   try { localStorage.removeItem(name); } catch { /* nothing was kept */ }
 }
 
+/**
+ * The ticket of a link to the checkout (renovar= of a renewal, parceiro= of a partner). It comes after the #, which no
+ * server sees; links sent before carry it in the query.
+ */
+export const linkTicket = (search: string, hash: string, name: 'renovar' | 'parceiro') =>
+  new URLSearchParams(hash.slice(1)).get(name) ?? new URLSearchParams(search).get(name);
+
 /** Takes the ticket out of the address the e-mail opened. Runs before the app starts. */
 export function takeTicketFromAddress() {
   const { pathname, hash } = window.location;
