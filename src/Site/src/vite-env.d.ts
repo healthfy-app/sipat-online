@@ -1,5 +1,5 @@
 /**
- * The site's settings: .env in every mode, .env.production only in vite build. Vite writes each of them into the site's
+ * The site's settings, in .env for every mode. Vite writes each of them into the site's
  * JavaScript, so they are public by nature.
  */
 interface ImportMetaEnv {
