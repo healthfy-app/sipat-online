@@ -15,7 +15,6 @@ public sealed class DemoPresentationSeed(
         if (!options.Enabled) return;
         if (account.Password is not { Length: > 0 } password)
             throw new InvalidOperationException("A demo presentation requires the configured local development participant password.");
-        if (options.VideoSizeBytes <= 0) throw new InvalidOperationException("The shared demo video must have a positive file size.");
 
         var people = new Dictionary<Guid, List<Guid>>();
         foreach (var company in await companies.EnsureAsync(cancellationToken))

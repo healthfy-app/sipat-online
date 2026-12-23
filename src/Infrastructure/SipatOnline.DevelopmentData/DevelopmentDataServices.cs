@@ -7,7 +7,6 @@ using SipatOnline.DevelopmentData.Videos;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Application.Playback;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.DevelopmentData;
 
@@ -25,7 +24,10 @@ public static class DevelopmentDataServices
                 "Development learning participant login, display name, and password must be configured together.")
             .ValidateOnStart();
         services.AddOptions<LearningSampleOptions>().BindConfiguration(LearningSampleOptions.SectionName);
-        services.AddOptions<DemoPresentationOptions>().BindConfiguration(DemoPresentationOptions.SectionName);
+        services.AddOptions<DemoPresentationOptions>().BindConfiguration(DemoPresentationOptions.SectionName)
+            .Validate(options => options.IsValid,
+                $"{DemoPresentationOptions.SectionName}:{nameof(DemoPresentationOptions.VideoSizeBytes)} must be the size of the shared demo video, greater than zero.")
+            .ValidateOnStart();
         services.AddSettings<SampleParticipantOptions>();
         services.AddSettings<LearningSampleOptions>();
         services.AddSettings<DemoPresentationOptions>();

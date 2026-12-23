@@ -9,4 +9,6 @@ public sealed class DemoPresentationOptions
 
     /// <summary>The size of the one video every course plays, which whoever turns the demonstration on puts in the storage.</summary>
     public long VideoSizeBytes { get; set; }
+
+    public bool IsValid => !Enabled || VideoSizeBytes > 0;
 }
