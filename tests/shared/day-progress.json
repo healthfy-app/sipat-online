@@ -95,6 +95,15 @@
     "progressPercentage": 45
   },
   {
+    "name": "o tempo assistido vale mais que a porcentagem arredondada",
+    "lessons": [
+      { "durationMilliseconds": 1000000, "watchedPercentage": 2, "watchedMilliseconds": 25000, "isCompleted": false, "isBonus": false },
+      { "durationMilliseconds": 1000000, "watchedPercentage": 1, "watchedMilliseconds": 19999, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 0,
+    "progressPercentage": 2
+  },
+  {
     "name": "duração zero",
     "lessons": [
       { "durationMilliseconds": 0, "watchedPercentage": 0, "isCompleted": false, "isBonus": false }
