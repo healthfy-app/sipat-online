@@ -13,6 +13,9 @@ public interface IDeliveredDays
     /// <summary>One of them; null when it is not theirs, or has nothing published.</summary>
     Task<DeliveredDay?> FindAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken);
 
+    /// <summary>The training of one of them, on the same terms and without reading what the day brings.</summary>
+    Task<DeliveredDayTraining?> FindTrainingAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken);
+
     /// <summary>A video of one of them. One query: this runs on every save while a video plays.</summary>
     Task<LearningLessonContext?> FindLessonAsync(
         TenantId tenantId, Guid participantId, Guid trackId, Guid lessonId, CancellationToken cancellationToken);

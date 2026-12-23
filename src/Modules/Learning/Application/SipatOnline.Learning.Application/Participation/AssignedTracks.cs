@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Contracts;
 
@@ -10,15 +9,32 @@ namespace SipatOnline.Learning.Application.Participation;
 /// </summary>
 public sealed class AssignedTracks(LearningActor actor, IDeliveredDays days, ITrainingWindow window)
 {
-    public async Task<Result<AssignedTrack>> FindAsync(Guid trackId, CancellationToken cancellationToken)
+    /// <summary>The day whole, with its videos and what was watched of each.</summary>
+    public async Task<Result<LearningExperience>> FindAsync(Guid trackId, CancellationToken cancellationToken)
     {
         var participant = actor.Participant();
         if (!participant.IsSuccess) return participant.Error;
 
         var (id, tenant) = participant.Value;
         if (await days.FindAsync(tenant, id, trackId, cancellationToken) is not { } day) return LearningErrors.AssignedTrackNotFound;
-        return day.Training is { } training && await window.RefuseFrozenAsync(training.EndsAt, cancellationToken) is { } ended
+        return await EndedAsync(day.Training?.EndsAt, cancellationToken) is { } ended
             ? ended
-            : Result<AssignedTrack>.Success(new AssignedTrack(participant.Value, LearningExperience.Of(day)));
+            : Result<LearningExperience>.Success(LearningExperience.Of(day));
     }
+
+    /// <summary>The same answer for who only needs to know whether the day opens to them, as a picture of it: in one light query.</summary>
+    public async Task<Result<AssignedDay>> CheckAsync(Guid trackId, CancellationToken cancellationToken)
+    {
+        var participant = actor.Participant();
+        if (!participant.IsSuccess) return participant.Error;
+
+        var (id, tenant) = participant.Value;
+        if (await days.FindTrainingAsync(tenant, id, trackId, cancellationToken) is not { } training) return LearningErrors.AssignedTrackNotFound;
+        return await EndedAsync(training.EndsAt, cancellationToken) is { } ended
+            ? ended
+            : Result<AssignedDay>.Success(new AssignedDay(tenant, training.SipatEventId));
+    }
+
+    private async Task<DomainError?> EndedAsync(DateTimeOffset? endsAt, CancellationToken cancellationToken) =>
+        endsAt is { } end ? await window.RefuseFrozenAsync(end, cancellationToken) : null;
 }
