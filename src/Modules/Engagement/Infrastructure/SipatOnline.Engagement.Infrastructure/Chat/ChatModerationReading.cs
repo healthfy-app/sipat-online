@@ -28,7 +28,9 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
         var people = rows.Select(row => row.message.AuthorId).Distinct().ToArray();
         var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, people, cancellationToken);
         var names = await db.Users.Where(user => people.Contains(user.Id)).NamesAsync(cancellationToken);
-        var units = await db.CompanyUnits.NamesAsync(cancellationToken);
+        // of the units, only the ones these messages were in
+        var unitIds = rows.Select(row => row.message.UnitId).OfType<Guid>().Distinct().ToArray();
+        var units = unitIds.Length == 0 ? [] : await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
         return rows.Select(row => new ChatReport(row.report.Id, row.message.Id,
             row.message.UnitId is { } unit ? units.GetValueOrDefault(unit, ChatGroups.UnitName) : ChatGroups.GeneralName,
             row.message.FromOperation ? SpeakerNames.Operation : names.GetValueOrDefault(row.message.AuthorId, SpeakerNames.Unknown), row.message.AuthorId, row.message.Body,

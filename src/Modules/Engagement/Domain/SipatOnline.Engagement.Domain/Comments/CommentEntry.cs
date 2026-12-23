@@ -36,6 +36,12 @@ public sealed class CommentEntry
 
     public bool InSight => RemovedAt is null && HiddenAt is null;
 
+    /// <summary>
+    /// A participant asks something: it waits until the company, or the operation, answers. An answer is never one, nor
+    /// what the company itself writes. Decided when it is written, since what a comment says does not change.
+    /// </summary>
+    public bool IsQuestion => ParentId is null && !FromCompany && !FromOperation && Body.Contains('?');
+
     /// <summary>The conversation it belongs to: its own, or the one of the comment it answers.</summary>
     public long ConversationId => ParentId ?? Id;
 

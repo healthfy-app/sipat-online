@@ -20,6 +20,7 @@ public static class CommentRows
         FromOperation = entry.FromOperation,
         FromCompany = entry.FromCompany,
         Body = entry.Body,
+        IsQuestion = entry.IsQuestion,
         SentAt = entry.SentAt
     };
 }

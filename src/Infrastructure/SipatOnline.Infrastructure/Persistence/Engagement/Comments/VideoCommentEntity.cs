@@ -33,6 +33,9 @@ public sealed class VideoCommentEntity
 
     public string Body { get; set; } = string.Empty;
 
+    /// <summary>A participant asks something, by the rule of the domain when it was written: what waits for an answer is found by it.</summary>
+    public bool IsQuestion { get; set; }
+
     public DateTimeOffset SentAt { get; set; }
 
     public DateTimeOffset? RemovedAt { get; set; }

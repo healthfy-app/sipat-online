@@ -20,12 +20,14 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var everything = db.VideoComments.AsNoTracking().Where(item => filter.TrainingId == null || item.SipatEventId == filter.TrainingId);
         everything = reach.Of(everything, viewer, viewer.Reach.Narrow(filter.Scope));
 
-        var roots = everything.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
-        var questions = roots.Unanswered(db);
-        var reported = everything.Where(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null));
-        var removed = everything.Where(item => item.RemovedAt != null);
-
-        var chosen = filter.View switch { CommentDeskFilter.Questions => questions, CommentDeskFilter.Reported => reported, CommentDeskFilter.Removed => removed, _ => roots };
+        var standing = everything.Standing(db);
+        var chosen = (filter.View switch
+        {
+            CommentDeskFilter.Questions => standing.Where(item => item.Waiting),
+            CommentDeskFilter.Reported => standing.Where(item => item.Reported),
+            CommentDeskFilter.Removed => standing.Where(item => item.Removed),
+            _ => standing.Where(item => item.InSight)
+        }).Select(item => item.Comment);
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var pattern = $"%{filter.Search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
@@ -52,7 +54,9 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authorIds, cancellationToken);
         var muted = (await db.ChatMutes.AsNoTracking().Where(item => authorIds.Contains(item.UserId))
             .Select(item => item.UserId).ToListAsync(cancellationToken)).ToHashSet();
-        var units = await db.CompanyUnits.NamesAsync(cancellationToken);
+        // of the units, only the ones of who is on this page
+        var unitIds = names.Values.Select(author => author.UnitId).OfType<Guid>().Distinct().ToArray();
+        var units = unitIds.Length == 0 ? [] : await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
         var listedIds = listed.Select(item => item.Id).ToArray();
         var reports = (await db.VideoCommentReports.AsNoTracking().Where(item => listedIds.Contains(item.CommentId) && item.ResolvedAt == null)
             .Select(item => new { item.CommentId, item.Category }).ToListAsync(cancellationToken)).ToLookup(item => item.CommentId, item => item.Category);
@@ -85,12 +89,16 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         CommentAuthor AuthorOf(VideoCommentEntity item) =>
             Veiled(item) ? new CommentAuthor(SpeakerNames.Company, null, null) : CommentAuthors.Of(item, names);
 
-        var counts = new CommentCounts(await roots.CountAsync(cancellationToken), await questions.CountAsync(cancellationToken), await reported.CountAsync(cancellationToken),
-            await removed.CountAsync(cancellationToken));
+        var counts = await CountsAsync(standing, cancellationToken);
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);
         return new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, page.Select(Shown).ToArray(),
             rows.Count > CommentLimits.ModerationPageSize, CompanyCapabilities.Of(company.Plan).Comments);
     }
+
+    /// <summary>The number of each list, in one reading of the comments.</summary>
+    private static async Task<CommentCounts> CountsAsync(IQueryable<CommentStanding> standing, CancellationToken cancellationToken) =>
+        await standing.GroupBy(_ => 1).Select(group => new CommentCounts(group.Count(item => item.InSight), group.Count(item => item.Waiting),
+            group.Count(item => item.Reported), group.Count(item => item.Removed))).SingleOrDefaultAsync(cancellationToken) ?? new CommentCounts(0, 0, 0, 0);
 
     private async Task<List<CommentTraining>> TrainingsAsync(CancellationToken cancellationToken)
     {
@@ -107,11 +115,9 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
 
     public async Task<CommentAttention> AttentionAsync(CommentViewer viewer, CancellationToken cancellationToken)
     {
-        var mine = reach.Reached(db.VideoComments.AsNoTracking(), viewer);
-        var roots = mine.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
-        return new CommentAttention(
-            await mine.CountAsync(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null), cancellationToken),
-            viewer.Enabled ? await roots.Unanswered(db).CountAsync(cancellationToken) : 0);
+        var mine = reach.Reached(db.VideoComments.AsNoTracking(), viewer).Standing(db);
+        return new CommentAttention(await mine.CountAsync(item => item.Reported, cancellationToken),
+            viewer.Enabled ? await mine.CountAsync(item => item.Waiting, cancellationToken) : 0);
     }
 
     public async Task<IReadOnlyList<CommentMuted>> MutedAsync(CommentViewer viewer, CancellationToken cancellationToken) =>

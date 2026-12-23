@@ -305,7 +305,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
         });
 
         VideoCommentEntity CommentOf(Guid training, Guid author, string body) =>
-            new() { TenantId = Tenant, SipatEventId = training, VideoReference = "video", VideoTitle = "Vídeo", AuthorId = author, Body = body, SentAt = now };
+            new() { TenantId = Tenant, SipatEventId = training, VideoReference = "video", VideoTitle = "Vídeo", AuthorId = author, Body = body, IsQuestion = body.Contains('?'), SentAt = now };
 
         ChatMessageEntity Message(Guid? unit, Guid author, string body) => new() { TenantId = Tenant, UnitId = unit, AuthorId = author, Body = body, SentAt = now };
 

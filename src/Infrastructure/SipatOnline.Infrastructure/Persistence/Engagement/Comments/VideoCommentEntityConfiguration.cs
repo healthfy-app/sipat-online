@@ -20,6 +20,8 @@ public sealed class VideoCommentEntityConfiguration : IEntityTypeConfiguration<V
         // only the answers: counting the comments of a video never walks through every company's
         builder.HasIndex(comment => comment.ParentId).HasFilter("\"ParentId\" IS NOT NULL");
         builder.HasIndex(comment => new { comment.TenantId, comment.Id });
+        // only the questions: what waits for an answer is counted and listed without walking through everything that was said
+        builder.HasIndex(comment => new { comment.TenantId, comment.Id }, "IX_Comments_Questions").HasFilter("\"IsQuestion\"");
         builder.HasIndex(comment => comment.AuthorId);
         builder.HasIndex(comment => comment.SentAt);
         builder.HasOne<VideoCommentEntity>().WithMany().HasForeignKey(comment => comment.ParentId).OnDelete(DeleteBehavior.Cascade);
