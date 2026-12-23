@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.Participation;
 
@@ -10,7 +11,7 @@ namespace SipatOnline.Learning.Application.Participation;
 /// <see cref="ListAssignedTracks"/> and <see cref="GetAssignedTrack"/> tell (a day not open yet goes without videos, a
 /// training that ended leaves when the company has a term).
 /// </summary>
-public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivered, ILateDays lateDays, TrainingWindow window,
+public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivered, ILateDays lateDays, ITrainingWindow window,
     TimeProvider timeProvider) : IUseCase<LearningHomeQuery, LearningHome>
 {
     private const int DaysWithVideos = 100;

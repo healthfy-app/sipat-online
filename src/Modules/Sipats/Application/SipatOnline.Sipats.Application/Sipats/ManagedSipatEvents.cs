@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Application.Sipats;
@@ -8,7 +9,7 @@ namespace SipatOnline.Sipats.Application.Sipats;
 /// The trainings whoever asks manages: finding one they see, and changing one that is theirs to change, saved with its
 /// record in the audit. Every use case that opens or changes a single training goes through here.
 /// </summary>
-public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal, TrainingWindow window)
+public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal, ITrainingWindow window)
 {
     /// <summary>The training, when whoever asks manages trainings and sees it.</summary>
     public Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken) => FindAsync(id, hold: false, cancellationToken);
@@ -39,7 +40,7 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         if (!owned.IsSuccess) return owned.Error;
 
         // one that ended stays as it was
-        if (await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended) return ended;
+        if (await window.RefuseFrozenAsync(found.Value.EndsAt, cancellationToken) is { } ended) return ended;
 
         var (endsBefore, liveBefore) = (found.Value.EndsAt, found.Value.Status == SipatEventStatus.Published);
         var changed = change(found.Value);

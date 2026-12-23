@@ -2,6 +2,8 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Application.Window;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Application.UnitTests.Plans;
 
@@ -30,7 +32,7 @@ public sealed class TrainingWindowTests
     {
         var window = Window(Term, FakeCurrentActor.Operator);
 
-        Assert.Null(await window.RefuseChangeAsync(EndedYesterday, CancellationToken.None));
+        Assert.Null(await window.RefuseFrozenAsync(EndedYesterday, CancellationToken.None));
         Assert.Null(await window.RefuseEndAsync(new DateTimeOffset(2027, 6, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None));
     }
 
@@ -39,7 +41,7 @@ public sealed class TrainingWindowTests
     {
         var window = Window(CompanyAccess.Open, FakeCurrentActor.Administrator);
 
-        Assert.Null(await window.RefuseChangeAsync(EndedYesterday, CancellationToken.None));
+        Assert.Null(await window.RefuseFrozenAsync(EndedYesterday, CancellationToken.None));
         Assert.Null(await window.RefuseEndAsync(new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None));
     }
 
@@ -48,14 +50,14 @@ public sealed class TrainingWindowTests
     {
         var window = Window(Term, FakeCurrentActor.Administrator);
 
-        var refused = await window.RefuseChangeAsync(EndedYesterday, CancellationToken.None);
+        var refused = await window.RefuseFrozenAsync(EndedYesterday, CancellationToken.None);
 
         Assert.NotNull(refused);
         Assert.Equal("sipat.training_ended", refused.Code);
         Assert.Equal(ErrorKind.Forbidden, refused.Kind);
         // it is frozen from the Brasília midnight after its last day, not at 21:00 of that day nor a day later
-        Assert.Null(await Window(Term, FakeCurrentActor.Administrator, at: EndsTomorrow).RefuseChangeAsync(EndsTomorrow, CancellationToken.None));
-        Assert.NotNull(await Window(Term, FakeCurrentActor.Administrator, at: MidnightAfterToday).RefuseChangeAsync(EndsTomorrow, CancellationToken.None));
+        Assert.Null(await Window(Term, FakeCurrentActor.Administrator, at: EndsTomorrow).RefuseFrozenAsync(EndsTomorrow, CancellationToken.None));
+        Assert.NotNull(await Window(Term, FakeCurrentActor.Administrator, at: MidnightAfterToday).RefuseFrozenAsync(EndsTomorrow, CancellationToken.None));
     }
 
     [Fact]
@@ -63,7 +65,7 @@ public sealed class TrainingWindowTests
     {
         var window = Window(Term, FakeCurrentActor.Administrator);
 
-        Assert.Null(await window.RefuseChangeAsync(EndsTomorrow, CancellationToken.None));
+        Assert.Null(await window.RefuseFrozenAsync(EndsTomorrow, CancellationToken.None));
         // ending on the company's last open day is ending at the midnight after it
         Assert.Null(await window.RefuseEndAsync(new DateTimeOffset(2027, 3, 21, 0, 0, 0, TimeSpan.Zero), CancellationToken.None));
     }
@@ -97,13 +99,13 @@ public sealed class TrainingWindowTests
     {
         var participant = new FakeCurrentActor(PlatformRoles.Participant, "participant-1");
 
-        var refused = await Window(Term, participant, at: MidnightAfterToday).RefuseUseAsync(EndsTomorrow, CancellationToken.None);
+        var refused = await Window(Term, participant, at: MidnightAfterToday).RefuseFrozenAsync(EndsTomorrow, CancellationToken.None);
 
         Assert.Equal("sipat.training_ended", refused?.Code);
         Assert.Equal(ErrorKind.Forbidden, refused?.Kind);
-        Assert.Null(await Window(Term, participant).RefuseUseAsync(EndsTomorrow, CancellationToken.None));
-        Assert.Null(await Window(Term, participant, at: MidnightAfterToday.AddTicks(-1)).RefuseUseAsync(EndsTomorrow, CancellationToken.None));
-        Assert.Null(await Window(CompanyAccess.Open, participant).RefuseUseAsync(EndedYesterday, CancellationToken.None));
+        Assert.Null(await Window(Term, participant).RefuseFrozenAsync(EndsTomorrow, CancellationToken.None));
+        Assert.Null(await Window(Term, participant, at: MidnightAfterToday.AddTicks(-1)).RefuseFrozenAsync(EndsTomorrow, CancellationToken.None));
+        Assert.Null(await Window(CompanyAccess.Open, participant).RefuseFrozenAsync(EndedYesterday, CancellationToken.None));
     }
 
     private static TrainingWindow Window(CompanyAccess access, ICurrentActor actor, DateTimeOffset? at = null) =>

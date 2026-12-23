@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 

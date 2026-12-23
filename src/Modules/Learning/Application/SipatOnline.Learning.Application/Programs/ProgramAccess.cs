@@ -1,11 +1,12 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>The company of the address, and the training of it whoever asks reaches.</summary>
-public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTrainings trainings, TrainingWindow window)
+public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTrainings trainings, ITrainingWindow window)
 {
     public Result<Guid> Company() =>
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant
@@ -22,7 +23,7 @@ public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTraining
         if (!changes || !found.IsSuccess) return found;
 
         // one that ended stays as it was
-        return await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended
+        return await window.RefuseFrozenAsync(found.Value.EndsAt, cancellationToken) is { } ended
             ? Result<ProgramTraining>.Failure(ended)
             : found;
     }

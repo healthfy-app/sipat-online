@@ -165,7 +165,7 @@ public sealed class DayOpeningApiTests
         var person = await PersonAsync(factory, name);
         await using var scope = factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ILessonMediaStore>()
-            .FindAssignedCatalogMediaAsync(SipatOnlineApiFactory.DefaultTenantId, person, lessonId, SipatOnline.BuildingBlocks.Application.Plans.TrainingFreeze.None, CancellationToken.None) is not null;
+            .FindAssignedCatalogMediaAsync(SipatOnlineApiFactory.DefaultTenantId, person, lessonId, SipatOnline.Sipats.Contracts.TrainingFreeze.None, CancellationToken.None) is not null;
     }
 
     private static async Task<Guid> PersonAsync(SipatOnlineApiFactory factory, string name)

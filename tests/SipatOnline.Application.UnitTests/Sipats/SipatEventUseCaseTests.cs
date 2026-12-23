@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Application.Window;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Application.UnitTests.Sipats;
