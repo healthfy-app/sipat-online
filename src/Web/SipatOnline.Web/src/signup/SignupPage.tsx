@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Circle, Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, getSignupStatus, getSignupWays, openSignup, sendSignup, type IdentitySession, type SignupOpening, type SignupReceipt, type SignupStanding, type TenantBranding } from '@/api';
 import { passwordMinLength } from '@/lib/passwordRules';
@@ -515,6 +515,8 @@ function Waiting({ sent, draft, tenant, password, atLogin, onEnter, onAnother, o
     return now;
   }, [sent.receipt]);
 
+  // asks while it is undecided; what it does with the answer does not restart it
+  const startOver = useEffectEvent(onStartOver);
   useEffect(() => {
     if (settled) return;
     let timer = 0;
@@ -526,7 +528,7 @@ function Waiting({ sent, draft, tenant, password, atLogin, onEnter, onAnother, o
       if (document.visibilityState === 'hidden') { next(); return; }
       try { await ask(); } catch (error) {
         // the request is of nobody here any more (it waited too long): the form again
-        if (error instanceof ApiError && error.status === 404 && !over) { onStartOver(); return; }
+        if (error instanceof ApiError && error.status === 404 && !over) { startOver(); return; }
       }
       if (!over) next();
     };
@@ -534,8 +536,6 @@ function Waiting({ sent, draft, tenant, password, atLogin, onEnter, onAnother, o
     void look();
     document.addEventListener('visibilitychange', seen);
     return () => { over = true; window.clearTimeout(timer); document.removeEventListener('visibilitychange', seen); };
-    // asks while it is undecided; what it does with the answer does not restart it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, settled]);
 
   useEffect(() => {
