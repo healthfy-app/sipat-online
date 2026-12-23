@@ -7,7 +7,7 @@ import { auditWords } from './auditWords';
 import { sayError as message } from './parts';
 import { kindName } from './reportKinds';
 
-const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 const moderationTabs = [['reports', 'Denúncias'], ['muted', 'Silenciados'], ['audit', 'Auditoria']] as const;
 

@@ -48,7 +48,7 @@ export default function ModeratedCommentEntry({ item, view, operation, place = f
             {item.fromCompany && <Badge><ShieldCheck aria-hidden="true" />Administração</Badge>}
             {item.muted && <Badge variant="neutral"><VolumeX aria-hidden="true" />Silenciado</Badge>}
             <span className="text-xs text-muted-foreground">
-              {item.unit && `${item.unit} · `}<time dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
+              {item.unit && `${item.unit} · `}<time dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}>{commentTime(item.sentAt)}</time>
             </span>
           </p>
           {place && <p className="m-0 text-xs text-muted-foreground wrap-anywhere">No vídeo <strong className="font-semibold text-foreground">{item.video}</strong> · {item.training}</p>}

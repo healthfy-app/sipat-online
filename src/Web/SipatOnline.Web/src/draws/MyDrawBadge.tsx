@@ -5,7 +5,7 @@ import type { MyDraw } from '@/api';
 import { cn } from '@/lib/utils';
 import MyDrawDialog from './MyDrawDialog';
 import { mainDraw, markResultSeen, resultSeen } from './useMyDraws';
-import { plural } from './drawWords';
+import { BRASILIA, plural } from './drawWords';
 
 /**
  * The draw beside the ranking on the welcome card (or on a training's page, for that training only): in yellow, with the
@@ -20,7 +20,7 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
   if (!draw) return null;
   const published = draw.stage === 'Published';
   const line = published ? (draw.won ? 'Você ganhou · ver' : 'Ver ganhadores')
-    : draw.scheduledAt ? `${new Date(draw.scheduledAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${draw.inUrn ? ` · ${plural(draw.chances, 'chance', 'chances')}` : ''}`
+    : draw.scheduledAt ? `${new Date(draw.scheduledAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: BRASILIA })}${draw.inUrn ? ` · ${plural(draw.chances, 'chance', 'chances')}` : ''}`
     : draw.inUrn ? `${plural(draw.chances, 'chance', 'chances')} · ver` : 'Conclua os dias para entrar';
   const look = cn('group inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border-0 bg-signal py-1.5 pr-3.5 pl-1.5 text-left font-display text-[#0b241f]',
       'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in hover:-translate-y-0.5 active:scale-[0.97]',

@@ -1,9 +1,10 @@
+import { daysUntil, lastDayOf } from '@/access/dates';
 import type { DrawChances, DrawMode, DrawRule, DrawTraining } from '@/api';
 
 export const whole = (value: number) => value.toLocaleString('pt-BR');
 export const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 /** Draws are set and drawn in Brasília time, so every screen says their dates and hours there, wherever it is opened. */
-const BRASILIA = 'America/Sao_Paulo';
+export const BRASILIA = 'America/Sao_Paulo';
 export const day = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: BRASILIA });
 /** The moment of a draw set ahead, in Brasília: "sex., 18/12 às 17:20". */
 export const drawWhen = (value: string) => {
@@ -51,9 +52,6 @@ export const modes: { value: DrawMode; label: string; hint: string }[] = [
 export const ruleLabel = (rule: DrawRule) => rules.find(item => item.value === rule)?.label ?? rule;
 export const chancesLabel = (chances: DrawChances) => chancesOptions.find(item => item.value === chances)?.label ?? chances;
 
-const dayKey = (value: Date) => value.toLocaleDateString('sv-SE');
-const daysBetween = (from: Date, to: Date) => Math.round((new Date(dayKey(to)).getTime() - new Date(dayKey(from)).getTime()) / 86_400_000);
-
 /**
  * Where a training stands for its draw: its last day is today ("today"), it ended without a published draw ("due"),
  * it ends within a week ("soon", with the days left), or its draw is out ("published"). Older or later ones say nothing.
@@ -62,7 +60,7 @@ export type DrawMoment = { kind: 'today' | 'due' | 'published'; training: DrawTr
 
 export function drawMoment(trainings: DrawTraining[], now = new Date()): DrawMoment | null {
   const moments = trainings.flatMap((training): DrawMoment[] => {
-    const left = daysBetween(now, new Date(training.endsAt));
+    const left = daysUntil(lastDayOf(training.endsAt), now);
     const published = training.draws.some(draw => draw.status === 'Published');
     if (published) return left >= -7 ? [{ kind: 'published', training }] : [];
     if (left === 0) return [{ kind: 'today', training }];

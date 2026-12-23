@@ -1,5 +1,6 @@
 import { Send } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
+import { brasiliaToday } from '@/access/dates';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 
@@ -7,9 +8,10 @@ import { Avatar } from '@/profile/Avatar';
 
 export const sayError = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
   : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
-const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-export const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
+// hours and days are said in Brasília, where the companies are, whatever the zone of the browser
+const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', timeZone: 'America/Sao_Paulo' });
+export const sameDay = (a: string, b: string): boolean => brasiliaToday(new Date(a)) === brasiliaToday(new Date(b));
 
 /** The ground the messages stand on. */
 export const ground = 'flex flex-1 flex-col gap-1 overflow-y-auto bg-[#e4eae7] px-3 py-3 [scrollbar-width:thin]';

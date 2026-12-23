@@ -6,9 +6,9 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
-import { chancesLabel, failureText, plural, prizeLabel, ruleLabel, whole } from './drawWords';
+import { BRASILIA, chancesLabel, failureText, plural, prizeLabel, ruleLabel, whole } from './drawWords';
 
-const when = (value: string) => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const when = (value: string) => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: BRASILIA });
 const what: Record<DrawPickKind, string> = { Winner: 'Sorteado', Absent: 'Ausente', Skipped: 'Rodada pulada' };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {

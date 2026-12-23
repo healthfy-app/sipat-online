@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import type { DrawSummary } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { drawWhen, plural, untilText } from './drawWords';
+import { BRASILIA, drawWhen, plural, untilText } from './drawWords';
 
-const BRASILIA = 'America/Sao_Paulo';
 const tile = 'grid size-12 shrink-0 place-items-center rounded-xl';
 
 /** What stands before a draw: the leaf of the calendar of its day, or where it stands (no day yet, live, drawn). */
