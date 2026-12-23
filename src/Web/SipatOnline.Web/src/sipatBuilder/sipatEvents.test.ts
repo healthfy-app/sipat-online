@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import * as http from '@/api/http';
 import { ApiError } from '@/api/apiError';
-import { findSipatEvent } from './findSipatEvent';
 import { listAllSipatEvents } from './listAllSipatEvents';
 
 afterEach(() => vi.restoreAllMocks());
@@ -12,10 +11,10 @@ const event = (id: string) => ({ id }) as api.SipatEvent;
 describe('the training of the address', () => {
   it('is nothing when the server says there is none, and any other failure stays a failure', async () => {
     const request = vi.spyOn(http, 'requestJson').mockRejectedValueOnce(new ApiError('Não encontrado.', 404));
-    await expect(findSipatEvent('a/b')).resolves.toBeNull();
+    await expect(api.getSipatEvent('a/b')).resolves.toBeNull();
     expect(request).toHaveBeenCalledWith('/api/admin/sipats/a%2Fb');
     request.mockRejectedValueOnce(new ApiError('Falhou.', 500));
-    await expect(findSipatEvent('s1')).rejects.toThrow('Falhou.');
+    await expect(api.getSipatEvent('s1')).rejects.toThrow('Falhou.');
   });
 });
 

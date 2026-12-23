@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listPlatformCourses, listSipatPlans } from '@/api';
-import { findSipatEvent } from './findSipatEvent';
+import { getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listPlatformCourses, listSipatPlans, getSipatEvent } from '@/api';
 import { listAllSipatEvents } from './listAllSipatEvents';
 import { addDays, fromProgramDay } from './model';
 import type { BuilderContent } from './useBuilderContent';
@@ -32,7 +31,7 @@ export function useBuilderLoad(state: BuilderState, { isNew, sipatId, template, 
       }
       // the one of the address is asked by itself; all of them come for the days to be copied from
       const [content, events, summaries, allowed, found] = await Promise.all([
-        getSipatCatalog(), listAllSipatEvents(), listSipatPlans(), getCompanyCapabilities().catch(() => null), !isNew && sipatId ? findSipatEvent(sipatId) : null]);
+        getSipatCatalog(), listAllSipatEvents(), listSipatPlans(), getCompanyCapabilities().catch(() => null), !isNew && sipatId ? getSipatEvent(sipatId) : null]);
       setCapabilities(allowed);
       applyContent(content);
       setPlans(summaries);
