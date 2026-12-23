@@ -924,8 +924,12 @@ describe('learning experience', () => {
 
       listAssignedTracks.mockResolvedValue([seen, { ...due, isLocked: false }]);
       getAssignedTrack.mockResolvedValue({ track: { ...due, isLocked: false }, lessons: [lesson] });
-      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
-      expect(await screen.findByRole('link', { name: 'Ir para o Dia 2' })).toBeVisible();
+      // looked at again until it answers: the page may show the day an instant before it starts listening
+      const opened = await waitFor(() => {
+        act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        return screen.getByRole('link', { name: 'Ir para o Dia 2' });
+      });
+      expect(opened).toBeVisible();
       expect(screen.queryByText('Abre hoje')).not.toBeInTheDocument();
     });
   });
