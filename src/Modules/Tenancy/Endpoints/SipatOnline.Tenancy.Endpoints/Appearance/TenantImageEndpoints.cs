@@ -1,7 +1,11 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Appearance;
 
-namespace SipatOnline.Api.Endpoints;
+namespace SipatOnline.Tenancy.Endpoints.Appearance;
 
 /// <summary>The company's logo and entry banner as pictures for the page: on a company's address, only its own.</summary>
 public static class TenantImageEndpoints

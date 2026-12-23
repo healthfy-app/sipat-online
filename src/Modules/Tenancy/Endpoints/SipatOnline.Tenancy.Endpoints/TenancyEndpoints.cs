@@ -20,6 +20,7 @@ public static class TenancyEndpoints
         .MapPlatformCompanyEndpoints()
         .MapTenantBrandingEndpoints()
         .MapTenantAppearanceEndpoints()
+        .MapTenantImageEndpoints()
         .MapQuoteRequestEndpoints()
         .MapMarketCompanyEndpoints()
         .MapCompanyLetterEndpoints()

@@ -8,6 +8,7 @@ using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Identity.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Infrastructure;
@@ -170,7 +171,7 @@ builder.Services.AddLearningModule();
 builder.Services.AddSipatsModule();
 builder.Services.AddEngagementModule();
 builder.Services.AddIdentityModule();
-builder.Services.AddSingleton<LightPictureConverter>();
+builder.Services.AddLightPictures(builder.Configuration);
 
 var app = builder.Build();
 
@@ -276,7 +277,6 @@ app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
 app.MapIdentityModuleEndpoints();
 app.MapTrainingAudienceEndpoints();
-app.MapTenantImageEndpoints();
 app.MapTenancyEndpoints();
 app.MapCertificateTemplateEndpoints();
 app.MapSipatsEndpoints();
