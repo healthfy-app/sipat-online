@@ -311,6 +311,13 @@ public sealed class CompanyPlanApiTests
         // its own videos: the terms once, then inside the room it has (the operation sets it)
         Assert.Equal("company_videos.terms_required", (await Send(admin, HttpMethod.Post, "/api/admin/company-videos/uploads", upload, HttpStatusCode.Conflict)).GetProperty("code").GetString());
         await Send(admin, HttpMethod.Post, "/api/admin/company-videos/terms", new { }, HttpStatusCode.NoContent);
+        // asked again, it stays accepted; who accepted is in the history, once
+        await Send(admin, HttpMethod.Post, "/api/admin/company-videos/terms", new { }, HttpStatusCode.NoContent);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            Assert.Equal(1, await db.AuditEntries.CountAsync(entry => entry.Action == "company.video_terms.accepted" && entry.TenantId == companyId));
+        }
         await Send(admin, HttpMethod.Post, "/api/admin/company-videos/uploads", upload);
         Assert.Equal(20L * 1024 * 1024 * 1024, (await Get(admin, "/api/admin/company-videos/")).GetProperty("quotaBytes").GetInt64());
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/video-quota", new { gigabytes = 1 });

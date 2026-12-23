@@ -56,8 +56,9 @@ public static partial class PlatformCourseCatalogEndpoints
             if (company.VideoTermsAcceptedAt is null)
             {
                 company.VideoTermsAcceptedAt = clock.GetUtcNow();
-                await db.SaveChangesAsync(token);
+                // queued before the save, which keeps the acceptance and its line together: written after it, the line was never saved
                 await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenant, "company.video_terms.accepted", "tenant", tenant.Value.ToString("D"), clock.GetUtcNow()), token);
+                await db.SaveChangesAsync(token);
             }
             return Results.NoContent();
         })
