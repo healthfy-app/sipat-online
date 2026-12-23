@@ -15,7 +15,7 @@ public sealed class DeleteCompanyVideo(
 {
     public async Task<Result<Done>> HandleAsync(DeleteCompanyVideoCommand command, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
         var own = await videos.FindAsync(command.VideoId, company.Value, cancellationToken);
         if (!own.IsSuccess) return own.Error;
         grant.Grant(CatalogPermission.DeleteVideo, command.VideoId);

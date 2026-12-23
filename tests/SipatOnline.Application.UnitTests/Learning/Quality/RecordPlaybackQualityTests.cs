@@ -32,9 +32,11 @@ public sealed class RecordPlaybackQualityTests
         var lesson = scene.GiveLesson();
         var ended = scene.GiveLesson(isBonus: true, endsAt: ParticipationScene.Now.AddDays(-1));
         var extra = scene.GiveLesson(isBonus: true);
+        var closed = scene.GiveLesson(opensOn: ParticipationScene.Today.AddDays(1));
 
         Assert.Equal(LearningErrors.LessonNotFound, (await Record(lesson with { TrackId = Guid.NewGuid() }, Report(lesson))).Error);
         Assert.Equal(TrainingWindowErrors.Ended, (await Record(ended, Report(ended))).Error);
+        Assert.Equal(LearningErrors.DayClosed(ParticipationScene.Today.AddDays(1)), (await Record(closed, Report(closed))).Error);
         Assert.Equal(BonusLesson.Refused, (await Record(extra, Report(extra))).Error);
         Assert.Empty(store.Kept);
     }
@@ -69,7 +71,7 @@ public sealed class RecordPlaybackQualityTests
         new(Guid.NewGuid(), lesson.LessonId, Guid.NewGuid(), ParticipationScene.Now.AddMinutes(-3), 180, 900, false, 0, 0, 120_000, null, "720p", 0, "4g", 8.5, "Desktop");
 
     private Task<Result<Done>> Record(LearningLessonContext lesson, PlaybackQualityRequest report) =>
-        new RecordPlaybackQuality(scene.Actor, scene.Days, store, scene.Window, scene.Clock)
+        new RecordPlaybackQuality(scene.Lessons, store, scene.Clock)
             .HandleAsync(new(lesson.TrackId, report), CancellationToken.None);
 
     private sealed class Store : IPlaybackQualityStore

@@ -55,7 +55,7 @@ public sealed class CompanyVideoFormTests
         }
 
         Assert.Equal(2, scene.Library.Videos.Count);
-        Assert.Equal(LearningErrors.CompanyRequired,
+        Assert.Equal(LearningErrors.TenantRequired,
             (await Delete(new VideoScene()).HandleAsync(new DeleteCompanyVideoCommand(operations.Id), default)).Error);
     }
 

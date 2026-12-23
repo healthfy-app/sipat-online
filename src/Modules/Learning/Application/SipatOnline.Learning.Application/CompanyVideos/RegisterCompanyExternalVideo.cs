@@ -16,7 +16,7 @@ public sealed class RegisterCompanyExternalVideo(
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(RegisterCompanyExternalVideoCommand command, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
         grant.Grant(CatalogPermission.SendVideos, company.Value);
         var registered = await register.HandleAsync(
             new RegisterExternalVideoCommand(command.Provider, command.Url, command.Title, command.DurationMilliseconds, company.Value), cancellationToken);

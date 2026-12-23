@@ -10,7 +10,7 @@ public sealed class IssueCertificate(LearningActor actor, CertificateCandidates 
     public async Task<Result<ParticipationCertificate>> HandleAsync(IssueCertificateCommand command, CancellationToken cancellationToken)
     {
         var participant = actor.Participant();
-        if (!participant.IsSuccess) return CertificateErrors.NotAllowed;
+        if (!participant.IsSuccess) return participant.Error;
         var (participantId, tenant) = participant.Value;
         var candidates = await certificates.ListAsync(tenant.Value, participantId, cancellationToken);
         if (candidates.SingleOrDefault(item => item.Snapshot.SipatEventId == command.SipatEventId) is not { } candidate)

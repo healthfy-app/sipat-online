@@ -105,11 +105,11 @@ public sealed class CompanyVideoLibraryTests
         var nobody = new FakeTenantContext(null);
         var scene = new VideoScene();
 
-        Assert.Equal(LearningErrors.CompanyRequired, (await new RenameCompanyVideo(nobody, new RenameVideo(scene.Changeable, scene.Library))
+        Assert.Equal(LearningErrors.TenantRequired, (await new RenameCompanyVideo(nobody, new RenameVideo(scene.Changeable, scene.Library))
             .HandleAsync(new RenameCompanyVideoCommand(Guid.NewGuid(), "Altura"), default)).Error);
-        Assert.Equal(LearningErrors.CompanyRequired, (await new SetCompanyVideoPicture(nobody, new SetVideoPicture(scene.Changeable, scene.Pictures, scene.Clock))
+        Assert.Equal(LearningErrors.TenantRequired, (await new SetCompanyVideoPicture(nobody, new SetVideoPicture(scene.Changeable, scene.Pictures, scene.Clock))
             .HandleAsync(new SetCompanyVideoPictureCommand(Guid.NewGuid(), [1]), default)).Error);
-        Assert.Equal(LearningErrors.CompanyRequired, (await new RemoveCompanyVideoPicture(nobody, new RemoveVideoPicture(scene.Changeable, scene.Pictures))
+        Assert.Equal(LearningErrors.TenantRequired, (await new RemoveCompanyVideoPicture(nobody, new RemoveVideoPicture(scene.Changeable, scene.Pictures))
             .HandleAsync(new RemoveCompanyVideoPictureCommand(Guid.NewGuid()), default)).Error);
     }
 

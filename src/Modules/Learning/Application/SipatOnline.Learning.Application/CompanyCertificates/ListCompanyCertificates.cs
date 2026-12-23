@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Application.CompanyCertificates;
 
@@ -11,7 +10,7 @@ public sealed class ListCompanyCertificates(LearningActor actor, ICompanyReach c
     public async Task<Result<IReadOnlyList<CompanyCertificate>>> HandleAsync(CompanyCertificatesQuery query, CancellationToken cancellationToken)
     {
         var company = actor.Company();
-        if (!company.IsSuccess) return CertificateErrors.NotAllowed;
+        if (!company.IsSuccess) return company.Error;
         var reached = (await companyReach.CurrentAsync(cancellationToken)).Narrow(query.Scope);
         return Result<IReadOnlyList<CompanyCertificate>>.Success(await certificates.ListAsync(company.Value.Value, reached, cancellationToken));
     }

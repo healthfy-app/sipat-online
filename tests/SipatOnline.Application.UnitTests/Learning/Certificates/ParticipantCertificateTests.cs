@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Application.UnitTests.Learning.Certificates;
 
@@ -40,7 +41,7 @@ public sealed class ParticipantCertificateTests
 
         Assert.Equal(CertificateErrors.Pending, (await Issue().HandleAsync(new(training), CancellationToken.None)).Error);
         Assert.Equal(CertificateErrors.TrainingNotFound, (await Issue().HandleAsync(new(Guid.NewGuid()), CancellationToken.None)).Error);
-        Assert.Equal(CertificateErrors.NotAllowed, (await Issue(actor: FakeCurrentActor.Administrator).HandleAsync(new(training), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.NotParticipant, (await Issue(actor: FakeCurrentActor.Administrator).HandleAsync(new(training), CancellationToken.None)).Error);
         Assert.Empty(scene.Journal);
     }
 
@@ -95,6 +96,5 @@ public sealed class ParticipantCertificateTests
         new(scene.Actor(actor), scene.Candidates, scene.Issuing, audit ?? new FakeAuditTrail(scene.Journal), new FixedClock(CertificateScene.Now));
 
     private OpenCertificate Open(CompanyReach reach) =>
-        new(new FakeTenantContext(scene.Participant.Tenant.Value), new FakeCurrentActor(PlatformRoles.Participant, scene.Participant.Id.ToString()),
-            new FakeCompanyReach(reach), scene.Store, scene.Opening);
+        new(scene.Actor(), new FakeCompanyReach(reach), scene.Store, scene.Opening);
 }

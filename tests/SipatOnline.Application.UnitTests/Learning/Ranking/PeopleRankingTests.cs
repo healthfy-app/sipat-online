@@ -22,7 +22,10 @@ public sealed class PeopleRankingTests
 
     [Theory]
     [InlineData(null, 13)]
-    [InlineData(3, 13)]
+    [InlineData(3, 6)]
+    // none of the first ones: only their own place, between the ones beside them
+    [InlineData(0, 3)]
+    [InlineData(-5, 3)]
     [InlineData(5_000, 15)]
     public async Task They_open_more_of_the_list_but_never_all_of_a_big_company(int? top, int shown)
     {

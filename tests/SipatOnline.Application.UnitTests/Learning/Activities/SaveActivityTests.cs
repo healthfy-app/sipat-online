@@ -84,7 +84,7 @@ public sealed class SaveActivityTests
         Assert.Equal(ActivityErrors.DayNotFound, (await Activities(nobody).FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
 
         var administrator = Activities(Day(), new FakeCurrentActor(PlatformRoles.ClientAdmin, Participant.ToString()));
-        Assert.Equal(ActivityErrors.NotAllowed, (await administrator.FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.NotParticipant, (await administrator.FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
     }
 
     [Fact]

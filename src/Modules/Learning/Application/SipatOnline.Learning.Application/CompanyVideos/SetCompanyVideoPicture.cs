@@ -11,5 +11,5 @@ public sealed class SetCompanyVideoPicture(ITenantContext tenant, IUseCase<SetVi
     public async Task<Result<DateTimeOffset>> HandleAsync(SetCompanyVideoPictureCommand command, CancellationToken cancellationToken) =>
         tenant.CurrentTenantId is { IsEmpty: false } company
             ? await set.HandleAsync(new SetVideoPictureCommand(command.VideoId, command.Data, company.Value), cancellationToken)
-            : LearningErrors.CompanyRequired;
+            : LearningErrors.TenantRequired;
 }

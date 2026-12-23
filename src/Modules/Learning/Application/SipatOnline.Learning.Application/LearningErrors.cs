@@ -7,13 +7,13 @@ namespace SipatOnline.Learning.Application;
 public static class LearningErrors
 {
     public static DomainError NotAdministrator { get; } =
-        new("learning.forbidden", "Você não tem permissão para administrar os treinamentos.", ErrorKind.Forbidden);
+        new("learning.administrator_required", "Você não tem permissão para administrar os treinamentos.", ErrorKind.Forbidden);
 
     public static DomainError ReportForbidden { get; } =
-        new("learning.forbidden", "Você não tem permissão para acompanhar os treinamentos.", ErrorKind.Forbidden);
+        new("learning.report_forbidden", "Você não tem permissão para acompanhar os treinamentos.", ErrorKind.Forbidden);
 
     public static DomainError NotParticipant { get; } =
-        new("learning.forbidden", "Esta área é exclusiva para participantes.", ErrorKind.Forbidden);
+        new("learning.participant_required", "Esta área é exclusiva para participantes.", ErrorKind.Forbidden);
 
     public static DomainError ParticipantUnknown { get; } =
         new("learning.actor_required", "Não foi possível identificar o participante.", ErrorKind.Forbidden);
@@ -21,9 +21,6 @@ public static class LearningErrors
     public static DomainError TenantRequired { get; } =
         new("learning.tenant_required", "Não foi possível identificar a empresa.");
 
-    /// <summary>The administration's screens, asked outside any company.</summary>
-    public static DomainError CompanyRequired { get; } =
-        new("tenant.context.required", "Não foi possível identificar a empresa.");
 
     public static DomainError SipatNotFound { get; } =
         new("learning.sipat_not_found", "O treinamento não foi encontrado para esta empresa.", ErrorKind.NotFound);
