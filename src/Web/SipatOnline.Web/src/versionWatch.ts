@@ -33,7 +33,7 @@ export function useNewVersionReload(pathname: string): void {
           if (current && served && served !== running) stale.current = true;
         }, () => undefined);
     };
-    check();
+    // the page has just come from the server: the first look is only after a while, or on coming back to it
     const timer = window.setInterval(check, 5 * 60_000);
     document.addEventListener('visibilitychange', check);
     return () => { current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
