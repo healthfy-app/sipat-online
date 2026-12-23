@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace SipatOnline.Infrastructure.Persistence.Tenancy;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 
 public sealed class CompanySubjectEntityConfiguration : IEntityTypeConfiguration<CompanySubjectEntity>
 {
