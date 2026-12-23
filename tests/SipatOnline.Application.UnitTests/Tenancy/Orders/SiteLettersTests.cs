@@ -149,7 +149,6 @@ public sealed class SiteLettersTests
     [InlineData("Loja.com")]
     [InlineData("premio.vip")]
     [InlineData("SILVA E SOUZA LTDA.ME")]
-    [InlineData("Padaria S.A.")]
     [InlineData("contato@premio")]
     [InlineData("veja www premio")]
     [InlineData("http://premio")]
@@ -164,6 +163,8 @@ public sealed class SiteLettersTests
 
     [Theory]
     [InlineData("J. C. Silva & Cia. Ltda.")]
+    [InlineData("Padaria S.A.")]
+    [InlineData("J.C. Silva Comércio")]
     [InlineData("Boa Safra")]
     public async Task Any_other_company_name_is_written_in_full(string company) =>
         Assert.Contains(new MailFact("Empresa", company), (await QuoteByEmail("Ana Lima", company)).Content.Facts);
