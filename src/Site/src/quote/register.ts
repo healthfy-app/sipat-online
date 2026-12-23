@@ -3,7 +3,8 @@ import type { Quote } from './quote';
 /** The platform's door for the site's quotes; the nginx in front of the site passes it to the API. */
 const path = '/api/site/quote-requests';
 
-export interface Registered { ok: boolean; detail?: string }
+/** `held`: the quote arrived, but the e-mail to the visitor did not leave. */
+export interface Registered { ok: boolean; held?: boolean; detail?: string }
 
 /**
  * Tells SIPAT Online who made this quote: the name, the e-mail, the company, the plan, the people and the value, and
@@ -28,7 +29,9 @@ export function register(quote: Quote, delivery: 'pdf' | 'email', origin: 'plano
     origin,
   });
   return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).then(
-    async (response): Promise<Registered> => (response.ok ? { ok: true }
-      : { ok: false, detail: (await response.json().catch(() => null) as { detail?: string } | null)?.detail }),
+    async (response): Promise<Registered> => {
+      const said = await response.json().catch(() => null) as { detail?: string; emailed?: boolean } | null;
+      return response.ok ? { ok: true, held: delivery === 'email' && said?.emailed === false } : { ok: false, detail: said?.detail };
+    },
     (): Registered => ({ ok: false }));
 }

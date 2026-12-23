@@ -26,9 +26,12 @@ describe('the quote', () => {
     expect(makeQuote('Ouro', 200, noClient, false, issued)).toBeNull();
   });
 
-  it('keeps what was written in the dialog when it opens again', () => {
-    const kept = { company: '', cnpj: '', name: 'Ana', email: 'ana@empresa.test' };
-    const given = { company: 'Boa Safra', cnpj: '', name: 'Outro', email: '' };
-    expect(reopened(kept, given, new Set(['name']))).toEqual({ company: 'Boa Safra', cnpj: '', name: 'Ana', email: 'ana@empresa.test' });
+  it('keeps what was written in the dialog when it opens again, unless whoever opens it knows better', () => {
+    const kept = { company: 'Empresa antiga', cnpj: '11.222.333/0001-81', name: 'Ana', email: 'ana@empresa.test' };
+    expect(reopened(kept, noClient)).toEqual(kept);
+    expect(reopened(kept, { company: 'Boa Safra', cnpj: '44.555.666/0001-81', name: 'Bia', email: '' }))
+      .toEqual({ company: 'Boa Safra', cnpj: '44.555.666/0001-81', name: 'Bia', email: 'ana@empresa.test' });
+    // another CNPJ and no name yet: the name of the company before does not stay beside it
+    expect(reopened(kept, { company: '', cnpj: '44.555.666/0001-81', name: '', email: '' }).company).toBe('');
   });
 });

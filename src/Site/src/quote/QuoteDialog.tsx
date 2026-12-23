@@ -11,13 +11,13 @@ import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans'
 import { save } from './deliver';
 import { register } from './register';
 import { reopened } from './reopened';
-import { fileName, makeQuote, noClient, validDays, type Client } from './quote';
+import { fileName, makeQuote, noClient, validDays, type Client, type Quote } from './quote';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
 const pdf = () => import('./pdf');
 
 type Errors = { name?: string; email?: string; cnpj?: string };
-type Result = 'saved' | 'mail' | 'unsent' | 'failed' | null;
+type Result = 'saved' | 'mail' | 'held' | 'unsent' | 'failed' | null;
 
 /**
  * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
@@ -51,9 +51,10 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      const shown = reopened(data, client, written.current);
+      const shown = reopened(data, client);
       setData(shown);
-      companyTyped.current = (written.current.has('company') ? shown.company : client.company).trim() !== '';
+      // a name given or written by hand stays; one the Receita filled gives way to another CNPJ
+      companyTyped.current = client.company.trim() !== '' || (written.current.has('company') && shown.company.trim() !== '');
       setErrors({});
       setResult(null);
       dialog.showModal();
@@ -70,6 +71,14 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     if (key !== 'company') setErrors(current => ({ ...current, [key]: undefined }));
     setResult(null);
   };
+
+  const download = async (quote: Quote) => {
+    const { quotePdf } = await pdf();
+    save(new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' }));
+    setResult('saved');
+  };
+  // the quote whose e-mail did not leave: its PDF is offered without telling SIPAT Online of it a second time
+  const held = useRef<Quote | null>(null);
 
   const run = async (how: 'pdf' | 'mail') => {
     if (busy) return;
@@ -93,14 +102,13 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     try {
       if (how === 'mail') {
         // the platform draws the PDF and sends it: the buyer is told only once it took the request
-        const { ok, detail } = await registered;
+        const { ok, held: kept, detail } = await registered;
         setWhyUnsent(detail);
-        setResult(ok ? 'mail' : 'unsent');
+        held.current = quote;
+        setResult(!ok ? 'unsent' : kept ? 'held' : 'mail');
         return;
       }
-      const { quotePdf } = await pdf();
-      save(new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' }));
-      setResult('saved');
+      await download(quote);
     } catch {
       setResult('failed');
     } finally {
@@ -159,10 +167,11 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             {busy === 'mail' ? spinner : <Mail aria-hidden="true" className="size-[18px]" />}Receber por e-mail
           </button>
         </div>
-        <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' || result === 'unsent' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
+        <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' || result === 'unsent' || result === 'held' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
           {result === 'failed'
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
             : result === 'unsent' ? whyUnsent ?? 'Não deu para enviar o e-mail agora. Tente de novo daqui a pouco, ou baixe o PDF.'
+            : result === 'held' ? <>Recebemos o seu pedido, mas o e-mail não saiu agora. <button type="button" onClick={() => { if (held.current) download(held.current).catch(() => setResult('failed')); }} className="cursor-pointer underline underline-offset-4">Baixar o PDF</button></>
             : result === 'mail' ? <>Pronto: o orçamento, com o PDF em anexo, vai para <span className="break-words">{sentTo}</span> e chega em instantes.</>
             : result === 'saved' ? 'Pronto: o PDF está nos seus downloads.'
             : 'Por e-mail, o PDF chega em anexo no endereço acima, pronto para encaminhar a quem aprova a compra.'}
