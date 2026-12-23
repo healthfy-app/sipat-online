@@ -1,11 +1,15 @@
 namespace SipatOnline.Tenancy.Application.Quotes;
 
 /// <summary>
-/// How many quotes leave by e-mail in a stretch of time: by the whole site, and to one address. The door is open to anyone
-/// and the e-mail is signed by SIPAT Online: nobody may send them by the thousand, or fill somebody else's mailbox with them.
+/// How many e-mails a quote of the site may cause in a stretch of time. The door is open to anyone and the e-mails are
+/// signed by SIPAT Online: nobody may send them by the thousand, or fill a mailbox with them. A quote past a ceiling is
+/// kept all the same; only its e-mail stays behind.
 /// </summary>
 public interface IQuoteMailCeiling
 {
-    /// <summary>Takes one out of the stretch for the address the quote goes to; false when that address, or the site, has none left.</summary>
-    bool TryTake(string recipient);
+    /// <summary>Takes one of the e-mails to visitors; false when that mailbox, or the site, has none left.</summary>
+    bool TryTake(string mailbox);
+
+    /// <summary>Takes one of the notices to SIPAT Online; false when this stretch has none left.</summary>
+    bool TryTakeNotice();
 }

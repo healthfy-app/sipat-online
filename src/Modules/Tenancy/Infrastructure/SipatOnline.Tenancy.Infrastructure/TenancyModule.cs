@@ -60,7 +60,7 @@ public static class TenancyModule
         services.AddOptions<QuoteCeilingOptions>()
             .BindConfiguration(QuoteCeilingOptions.SectionName)
             .Validate(options => options.IsValid,
-                $"{QuoteCeilingOptions.SectionName}: {nameof(QuoteCeilingOptions.CeilingEach)} and {nameof(QuoteCeilingOptions.CeilingEvery)} must be greater " +
+                $"{QuoteCeilingOptions.SectionName}: {nameof(QuoteCeilingOptions.CeilingEach)}, {nameof(QuoteCeilingOptions.NoticeCeiling)} and {nameof(QuoteCeilingOptions.CeilingEvery)} must be greater " +
                 $"than zero, and {nameof(QuoteCeilingOptions.Ceiling)} not less than {nameof(QuoteCeilingOptions.CeilingEach)}.")
             .ValidateOnStart();
         services.AddSingleton<IQuoteMailCeiling, QuoteMailCeiling>();

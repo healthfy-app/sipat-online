@@ -19,21 +19,41 @@ public sealed class RegisterQuoteRequestTests
     {
         var taken = await Register(Asked);
 
-        Assert.True(taken.IsSuccess);
+        Assert.True(taken.Value.Emailed);
         Assert.Equal(["ana@empresa.test"], ceiling.Taken);
         Assert.Contains(mails.Rows, row => row.Kind == SiteMailKind.QuoteSent);
     }
 
     [Fact]
-    public async Task With_no_room_left_nothing_is_kept_and_no_email_is_asked()
+    public async Task With_no_room_left_the_quote_is_kept_and_the_operation_told_without_the_visitor_s_email()
     {
         ceiling.Left = 0;
 
-        var refused = await Register(Asked);
+        var taken = await Register(Asked);
 
-        Assert.Equal(QuoteErrors.Crowded, refused.Error);
+        Assert.False(taken.Value.Emailed);
+        Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        Assert.Equal([SiteMailKind.QuoteRequested], mails.Rows.Select(row => row.Kind));
+    }
+
+    [Fact]
+    public async Task Past_the_ceiling_of_notices_the_quote_is_only_kept()
+    {
+        ceiling.NoticesLeft = 0;
+
+        var taken = await Register(Asked with { Delivery = "pdf" });
+
+        Assert.True(taken.IsSuccess);
+        Assert.Single(await store.LatestAsync(10, CancellationToken.None));
         Assert.Empty(mails.Rows);
-        Assert.Empty(await store.LatestAsync(10, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_plus_in_the_address_is_the_same_mailbox()
+    {
+        await Register(Asked with { Email = "ana+orcamento@empresa.test" });
+
+        Assert.Equal(["ana@empresa.test"], ceiling.Taken);
     }
 
     [Fact]
@@ -68,6 +88,6 @@ public sealed class RegisterQuoteRequestTests
     public async Task Only_a_cnpj_goes_in_its_place() =>
         Assert.Equal(TenancyErrors.QuoteInvalid, (await Register(Asked with { Cnpj = "premio.com.br" })).Error);
 
-    private Task<BuildingBlocks.Domain.Result<Guid>> Register(RegisterQuoteRequestCommand command) =>
+    private Task<BuildingBlocks.Domain.Result<RegisteredQuote>> Register(RegisterQuoteRequestCommand command) =>
         new RegisterQuoteRequest(store, ceiling, mails, new FakeUnitOfWork([]), TimeProvider.System).HandleAsync(command, CancellationToken.None);
 }

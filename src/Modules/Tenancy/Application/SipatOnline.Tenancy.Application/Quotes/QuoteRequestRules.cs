@@ -53,6 +53,14 @@ public static partial class QuoteRequestRules
     [GeneratedRegex(@"^[0-9A-Z]{2}\.?[0-9A-Z]{3}\.?[0-9A-Z]{3}/?[0-9A-Z]{4}-?[0-9]{2}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Cnpj();
 
+    /// <summary>"ana+1@empresa.com" arrives where "ana@empresa.com" does: for a ceiling they are one mailbox.</summary>
+    public static string Mailbox(string email)
+    {
+        var at = email.LastIndexOf('@');
+        var plus = email.IndexOf('+', StringComparison.Ordinal);
+        return plus > 0 && plus < at ? string.Concat(email.AsSpan(0, plus), email.AsSpan(at)) : email;
+    }
+
     /// <summary>Empty becomes null, and the rest is trimmed.</summary>
     public static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -11,15 +11,15 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// afterwards: the visitor's PDF never waits for a mail server.
 /// </summary>
 public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCeiling ceiling, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
-    : IUseCase<RegisterQuoteRequestCommand, Guid>
+    : IUseCase<RegisterQuoteRequestCommand, RegisteredQuote>
 {
-    public async Task<Result<Guid>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
+    public async Task<Result<RegisteredQuote>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
     {
         var name = QuoteRequestRules.Optional(command.Name);
-        if (name is null || name.Length > QuoteRequestRules.NameLength) return Result<Guid>.Failure(TenancyErrors.QuoteNameInvalid);
+        if (name is null || name.Length > QuoteRequestRules.NameLength) return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteNameInvalid);
 
         var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        if (email is null || !QuoteRequestRules.IsEmail(email)) return Result<Guid>.Failure(TenancyErrors.QuoteEmailInvalid);
+        if (email is null || !QuoteRequestRules.IsEmail(email)) return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteEmailInvalid);
 
         var company = QuoteRequestRules.Optional(command.Company);
         var cnpj = QuoteRequestRules.Optional(command.Cnpj);
@@ -33,22 +33,23 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCei
             command.Delivery is null || !QuoteRequestRules.Deliveries.Contains(command.Delivery) ||
             command.Origin is null || !QuoteRequestRules.Origins.Contains(command.Origin))
         {
-            return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
+            return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
         }
 
         if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
-            return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
-
-        // asked last, so that a refused request takes nothing from the ceiling
-        if (command.Delivery == "email" && !ceiling.TryTake(email)) return Result<Guid>.Failure(QuoteErrors.Crowded);
+            return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
 
         var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
             decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
+        // asked after every refusal, so that a refused request takes nothing from the ceilings. A full one holds its e-mail
+        // back and nothing else: the quote is kept, and with it whom to call back
+        var emailed = request.Delivery == "email" && ceiling.TryTake(QuoteRequestRules.Mailbox(email));
+        var noticed = ceiling.TryTakeNotice();
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(request, cancellationToken);
-        await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
-        if (request.Delivery == "email") await mails.AddAsync(SiteMailKind.QuoteSent, request.Id, TimeSpan.Zero, cancellationToken);
+        if (noticed) await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
+        if (emailed) await mails.AddAsync(SiteMailKind.QuoteSent, request.Id, TimeSpan.Zero, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<Guid>.Success(request.Id);
+        return Result<RegisteredQuote>.Success(new(request.Id, emailed));
     }
 }
