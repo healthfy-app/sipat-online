@@ -27,12 +27,15 @@ export function useCheckoutSteps() {
   const location = useLocation();
   const navigate = useNavigate();
   const [visit] = useState(() => Math.random().toString(36).slice(2));
-  const { step } = readMark(location.state, visit);
+  // once the purchase is taken the payment stays on screen, whatever the history says on the way out
+  const [leaving, setLeaving] = useState(false);
+  const step: Step = leaving ? 3 : readMark(location.state, visit).step;
   // which way the step came in, for the side it slides from
   const [shown, setShown] = useState({ step, forward: true });
   if (shown.step !== step) setShown({ step, forward: step > shown.step });
 
   const go = (next: Step) => {
+    if (leaving) return;
     const here = current(visit);
     if (next === here.step) return;
     // back to a step that is under this one: the browser walks there
@@ -49,6 +52,7 @@ export function useCheckoutSteps() {
    * there stops once in the checkout and then leaves it.
    */
   const finish = (to: string) => {
+    setLeaving(true);
     const { trail } = current(visit);
     if (!trail.length) { void navigate(to); return; }
     window.addEventListener('popstate', () => void navigate(to), { once: true });
