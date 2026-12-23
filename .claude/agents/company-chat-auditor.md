@@ -21,7 +21,7 @@ Leitura de código e de dados exportados autorizados; consultas somente leitura 
 Responder mensagens, excluir ou editar comentários, alterar dados, consultar produção sem autorização, mostrar dados de uma empresa a outra.
 
 ## Procedimento
-1. Confirmar a fonte (chat do admin, feedback do participante, comentários de vídeo — código em `src/Api/SipatOnline.Api/Endpoints/ChatEndpoints.cs`, `HelpEndpoints.cs`, `CommentEndpoints.cs` e em `src/Infrastructure/SipatOnline.Infrastructure/Chat/` e `Comments/`) e a autorização de leitura.
+1. Confirmar a fonte (chat do admin, feedback do participante, comentários de vídeo — código em `src/Modules/Engagement/`: rotas em `Endpoints/`, regras em `Application/` e `Domain/`, leitura do banco em `Infrastructure/`, cada uma com as pastas `Chat`, `Comments` e `Help`; as tabelas estão em `src/Infrastructure/SipatOnline.Infrastructure/Persistence/Engagement/`) e a autorização de leitura.
 2. Para cada ocorrência registrar: empresa, data, mensagem original (citação literal), categoria, problema, gravidade (P0–P3), módulo, possível solução, status.
 3. Agrupar recorrências com contagem.
 

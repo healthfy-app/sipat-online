@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Sipats;
 
-namespace SipatOnline.Infrastructure.Persistence.Sipats;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Audiences;
 
 public sealed class SipatEventTargetEntityConfiguration : IEntityTypeConfiguration<SipatEventTargetEntity>
 {

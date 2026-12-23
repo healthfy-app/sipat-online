@@ -1,4 +1,4 @@
-namespace SipatOnline.Infrastructure.Persistence.Sipats;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Audiences;
 
 /// <summary>
 /// One group a training is for: a unit, narrowed or not to a sector of it; or a sector in every unit. A training with

@@ -1878,7 +1878,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("UnitCoordinators", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventTargetEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Audiences.SipatEventTargetEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1909,7 +1909,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanySubjectEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.CompanySubjectEntity", b =>
                 {
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
@@ -1924,7 +1924,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanySubjects", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyVideoEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.CompanyVideoEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .HasColumnType("uuid");
@@ -1939,7 +1939,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyVideos", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyVideoUploadEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.CompanyVideoUploadEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .ValueGeneratedOnAdd()
@@ -2145,7 +2145,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PaymentAccounts", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.PlanSubjectExclusionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlanSubjectExclusionEntity", b =>
                 {
                     b.Property<int>("Plan")
                         .HasColumnType("integer");
@@ -3805,7 +3805,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventTargetEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Audiences.SipatEventTargetEntity", b =>
                 {
                     b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
