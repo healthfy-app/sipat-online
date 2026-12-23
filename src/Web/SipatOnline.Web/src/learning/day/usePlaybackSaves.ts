@@ -63,7 +63,7 @@ export function usePlaybackSaves({
     setPlaybackSession(null);
     setPlaybackError('');
     setSaveMessage('');
-    lastSavePositionRef.current = selectedLesson.lastPlaybackPositionMilliseconds;
+    lastSavePositionRef.current = selectedLessonRef.current?.lastPlaybackPositionMilliseconds ?? 0;
     endedSaveRef.current = null;
 
     startLearningPlayback(apiTrackId, lessonId)

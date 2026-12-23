@@ -7,20 +7,14 @@ import { commentTime } from '@/comments/commentText';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getCourseCover } from '@/courseCover';
 import LessonPicture from './LessonPicture';
-import { formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
+import { formatDayDate, formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
 import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import ProgressBar from './ProgressBar';
 import './WeekVideos.css';
 
-const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-
-/** "2026-11-09" -> "segunda-feira, 09/11". */
-export function formatDayDate(date: string | null | undefined): string | null {
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const value = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(value.getTime()) ? null : weekday.format(value);
-}
+// the builder's preview still reads it from here
+export { formatDayDate } from './learningHelpers';
 
 type LessonsByTrack = Record<string, LearningLessonProgress[] | 'error'>;
 
@@ -46,15 +40,15 @@ export default function WeekVideos({ days, allTracks, known }: {
   const [reactions, setReactions] = useState<ReadonlyMap<string, MyVideoReaction>>(new Map());
   useEffect(() => {
     let current = true;
-  // the days that came with the home need no call of their own
-  const hasHome = known !== undefined;
-  const notCome = useEffectEvent((ids: string) => ids.split(',').filter(id => id && !known?.[id]));
     listMyVideoReactions().then(
       found => { if (current) setReactions(new Map(found.map(item => [item.lessonId, item]))); },
       () => undefined);
     return () => { current = false; };
   }, []);
 
+  // the days that came with the home need no call of their own
+  const hasHome = known !== undefined;
+  const notCome = useEffectEvent((ids: string) => ids.split(',').filter(id => id && !known?.[id]));
   useEffect(() => {
     let current = true;
     for (const id of notCome(trackIds)) {

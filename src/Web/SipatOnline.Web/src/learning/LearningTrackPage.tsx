@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
+  formatDayDate,
   getTrackDisplayTitle,
   getTrackPath,
   isClosed,
@@ -15,7 +16,6 @@ import VideoComments from '@/comments/VideoComments';
 import VideoLikeButton from '@/comments/VideoLikeButton';
 import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
-import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { askedLesson } from './day/loadDay';
 import { DayError } from './day/DayError';
