@@ -4,7 +4,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
-using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
 
@@ -56,21 +55,10 @@ public sealed class ProgramReleaseTests
         var (trainings, unitOfWork) = (new JournaledTrainings(journal) { Refused = publication }, new FakeUnitOfWork(journal));
         var change = new ProgramChange(new FakeCurrentActor(PlatformRoles.ClientAdmin, Guid.NewGuid().ToString()),
             new AuditedChange(unitOfWork, new FakeAuditTrail(journal)), trainings, TimeProvider.System);
-        return new ProgramRelease(trainings, change, new Delivery(journal, delivery), unitOfWork).ReleaseAsync(training, [], default);
+        return new ProgramRelease(trainings, change, new FakeProgramDelivery(journal, delivery), unitOfWork)
+            .ReleaseAsync(training.Id, _ => Task.FromResult(Result<ProgramLaunch>.Success(new ProgramLaunch(training, []))), default);
     }
 
     private static ProgramTraining Training(bool published = false) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Cancelled: false, published, DateTimeOffset.UtcNow.AddDays(5));
-
-    private sealed class Delivery(List<string> journal, DomainError? refused) : IProgramDelivery
-    {
-        public Task<Result<ProgramApplication>> ApplyDaysAsync(
-            Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken)
-        {
-            journal.Add("deliver");
-            return Task.FromResult(refused is { } error
-                ? Result<ProgramApplication>.Failure(error)
-                : Result<ProgramApplication>.Success(new ProgramApplication(days.Count, 0, 0, 0)));
-        }
-    }
 }
