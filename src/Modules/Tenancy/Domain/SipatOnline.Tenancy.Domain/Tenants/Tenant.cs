@@ -39,7 +39,7 @@ public sealed class Tenant
     public Cnpj? Cnpj { get; private init; }
 
     public static Result<Tenant> Create(string? key, string? name, DateTimeOffset createdAt) =>
-        Checked(key, name, createdAt, (address, called) => new Tenant(TenantId.New(), address, called, TenantBranding.Default, createdAt));
+        Checked(TenantKey.Create(key), name, createdAt, (address, called) => new Tenant(TenantId.New(), address, called, TenantBranding.Default, createdAt));
 
     /// <summary>A partner: a reseller with its own address and brand, that takes care of companies.</summary>
     public static Result<Tenant> CreatePartner(string? key, string? name, string? cnpj, DateTimeOffset createdAt)
@@ -47,7 +47,7 @@ public sealed class Tenant
         var registration = Cnpj.Create(cnpj);
         if (!registration.IsSuccess) return registration.Error;
 
-        return Checked(key, name, createdAt, (address, called) => new Tenant(TenantId.New(), address, called, TenantBranding.Default, createdAt)
+        return Checked(TenantKey.Create(key), name, createdAt, (address, called) => new Tenant(TenantId.New(), address, called, TenantBranding.Default, createdAt)
         {
             Kind = TenantKind.Partner,
             Cnpj = registration.Value,
@@ -69,7 +69,7 @@ public sealed class Tenant
         if (id.IsEmpty) return TenantErrors.IdRequired;
         if (branding is null) return TenantErrors.BrandingRequired;
 
-        return Checked(key, name, createdAt, (address, called) => new Tenant(id, address, called, branding, createdAt)
+        return Checked(TenantKey.Kept(key), name, createdAt, (address, called) => new Tenant(id, address, called, branding, createdAt)
         {
             IsActive = isActive,
             Kind = kind,
@@ -96,9 +96,8 @@ public sealed class Tenant
     }
 
     /// <summary>What every one of them must have, new or read from the database, checked in one place.</summary>
-    private static Result<Tenant> Checked(string? key, string? name, DateTimeOffset createdAt, Func<TenantKey, TenantName, Tenant> make)
+    private static Result<Tenant> Checked(Result<TenantKey> address, string? name, DateTimeOffset createdAt, Func<TenantKey, TenantName, Tenant> make)
     {
-        var address = TenantKey.Create(key);
         if (!address.IsSuccess) return address.Error;
         var called = TenantName.Create(name);
         if (!called.IsSuccess) return called.Error;

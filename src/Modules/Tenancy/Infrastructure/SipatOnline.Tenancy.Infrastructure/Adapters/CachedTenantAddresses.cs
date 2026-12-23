@@ -9,7 +9,8 @@ public sealed class CachedTenantAddresses(ITenantStore tenants, TenantHostCache 
 {
     public async Task<HostTenant?> OwnerOfAsync(string subdomain, CancellationToken cancellationToken)
     {
-        var key = TenantKey.Create(subdomain);
+        // whoever has the address, whatever names the platform keeps for itself today
+        var key = TenantKey.Kept(subdomain);
         if (!key.IsSuccess) return null;
         return await cache.GetAsync(
             key.Value.Value,

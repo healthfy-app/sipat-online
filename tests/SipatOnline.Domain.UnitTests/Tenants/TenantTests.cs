@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Domain.UnitTests.Tenants;
@@ -28,6 +29,7 @@ public sealed class TenantTests
     [InlineData("empresa xpto", "tenant.key.invalid")]
     [InlineData("empresa_xpto", "tenant.key.invalid")]
     [InlineData("api", "tenant.key.invalid")]
+    [InlineData("OPS", "tenant.key.invalid")]
     [InlineData("www", "tenant.key.invalid")]
     public void Create_WithInvalidKey_ReturnsDomainError(string key, string expectedErrorCode)
     {
@@ -36,6 +38,20 @@ public sealed class TenantTests
         Assert.False(result.IsSuccess);
         Assert.Equal(expectedErrorCode, result.Error.Code);
     }
+
+    /// <summary>The site refuses the platform's names as the buyer types; a name reserved on one side only would sell an address that cannot be opened.</summary>
+    [Fact]
+    public void The_site_and_the_server_reserve_the_same_names()
+    {
+        var site = Regex.Match(File.ReadAllText(SiteAddresses()), @"reservedKeys = \[(?<names>[^\]]*)\]").Groups["names"].Value;
+
+        Assert.Equal(TenantKey.Reserved.Order(StringComparer.Ordinal), Regex.Matches(site, "'(?<name>[^']+)'").Select(name => name.Groups["name"].Value).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A name reserved after somebody had it is still theirs: the portal reads it as it was kept.</summary>
+    [Fact]
+    public void A_reserved_name_somebody_already_has_is_read() =>
+        Assert.Equal("ops", Tenant.Reconstitute(SipatOnline.BuildingBlocks.Domain.TenantId.New(), "ops", "Empresa XPTO", TenantBranding.Default, CreatedAt, true).Value.Key.Value);
 
     /// <summary>One read from the database goes through the same checks as a new one, and keeps how it was found.</summary>
     [Fact]
@@ -71,4 +87,14 @@ public sealed class TenantTests
     [InlineData(null, "#123456", "#fff", "tenant.brand_color.invalid")]
     public void Branding_WithInvalidValue_IsRefused(string? logoReference, string primaryColor, string secondaryColor, string expectedErrorCode) =>
         Assert.Equal(expectedErrorCode, TenantBranding.Create(logoReference, primaryColor, secondaryColor).Error.Code);
+
+    private static string SiteAddresses()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "SipatOnline.slnx"))) return Path.Combine(folder.FullName, "src", "Site", "src", "lib", "address.ts");
+        }
+
+        throw new FileNotFoundException("SipatOnline.slnx is in no folder above the tests.");
+    }
 }

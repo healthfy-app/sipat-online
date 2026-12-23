@@ -101,14 +101,14 @@ public sealed class SitePurchaseTests
     }
 
     [Theory]
-    [InlineData("ops")]
-    [InlineData("OPS")]
-    [InlineData("donima")]
-    public async Task An_address_in_use_is_refused_before_any_charge(string key)
+    [InlineData("ops", "tenant.key.invalid", ErrorKind.Validation)]
+    [InlineData("OPS", "tenant.key.invalid", ErrorKind.Validation)]
+    [InlineData("donima", "order.key.taken", ErrorKind.Conflict)]
+    public async Task An_address_in_use_or_of_the_platform_is_refused_before_any_charge(string key, string code, ErrorKind kind)
     {
         tenants.Tenants.Add(SipatOnline.Tenancy.Domain.Tenants.Tenant.Create("donima", "Dônima", CompanyScene.Now).Value);
 
-        Refused.With(await Place(Good with { Key = key }), "order.key.taken", ErrorKind.Conflict);
+        Refused.With(await Place(Good with { Key = key }), code, kind);
         Assert.Empty(gateway.Payments);
     }
 
@@ -284,7 +284,7 @@ public sealed class SitePurchaseTests
         await Settle("pay_1");
         journal.Clear();
 
-        Refused.With(await Activate(ticket, key: "ops"), "order.key.taken", ErrorKind.Conflict);
+        Refused.With(await Activate(ticket, key: "ops"), "tenant.key.invalid", ErrorKind.Validation);
         Assert.Empty(tenants.Tenants);
         Assert.Equal(new[] { "begin" }, journal);
     }
