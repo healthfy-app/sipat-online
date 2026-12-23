@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SipatOnline.IntegrationTests.Baselines;
 
 namespace SipatOnline.IntegrationTests;
@@ -27,5 +28,19 @@ public sealed class RouteContractTests
             && !line.Contains("form.keyLengthLimit:", StringComparison.Ordinal));
         Assert.Contains(lines, line => line.Contains(":Body:{", StringComparison.Ordinal));
         Snapshot.Match("tests/SipatOnline.IntegrationTests/Baselines/route-contract.txt", lines);
+    }
+
+    /// <summary>A route that says nothing still lets the administrators read: forgotten here, they would watch the trainings again.</summary>
+    [Fact]
+    public async Task What_a_participant_watches_and_answers_closes_with_the_company()
+    {
+        await using var factory = new SipatOnlineApiFactory();
+
+        var training = RouteContract.Lines(factory.Services)
+            .Where(line => Regex.IsMatch(line, "^[A-Z]+ /api/learning/(home|lessons|tracks)[ /]"))
+            .ToArray();
+
+        Assert.NotEmpty(training);
+        Assert.All(training, line => Assert.Contains("AnswersWhenClosed { Who = NoOne }", line, StringComparison.Ordinal));
     }
 }
