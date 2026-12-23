@@ -169,6 +169,19 @@ public sealed class SiteLettersTests
     [InlineData("veja www premio")]
     [InlineData("http://premio")]
     [InlineData("premio。vip")]
+    // disguises: a mark that goes unseen or a symbol on either side of the dot, and a dot that only looks like one
+    [InlineData("premio\u034F.vip")]
+    [InlineData("premio.\u034Fvip")]
+    [InlineData("premio\u0301.vip")]
+    [InlineData("💰.ws")]
+    [InlineData("premio-.vip")]
+    [InlineData("premio).vip")]
+    [InlineData("premio\u2024vip")]
+    // and what reads as a telephone, such as the start of the legal name of a one-person company
+    [InlineData("Ligue 11 99999-9999 agora")]
+    [InlineData("(31) 3333.4444")]
+    [InlineData("0800123456")]
+    [InlineData("12.345.678 JOAO DA SILVA")]
     public async Task A_name_that_reads_as_an_address_is_not_repeated_to_the_visitor(string text)
     {
         var letter = await QuoteByEmail(text, text);
@@ -182,6 +195,7 @@ public sealed class SiteLettersTests
     [InlineData("Padaria S.A.")]
     [InlineData("J.C. Silva Comércio")]
     [InlineData("Boa Safra")]
+    [InlineData("Posto 24 Horas 2000")]
     public async Task Any_other_company_name_is_written_in_full(string company) =>
         Assert.Contains(new MailFact("Empresa", company), (await QuoteByEmail("Ana Lima", company)).Content.Facts);
 
