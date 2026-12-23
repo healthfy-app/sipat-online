@@ -34,7 +34,15 @@
     }
     var get = function (path) { return fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } }); };
     var boot = { branding: get('/api/tenant/branding'), session: get('/api/identity/session') };
-    if (location.pathname === '/' || /^\/learning(\/treinamentos\/|$)/.test(location.pathname)) boot.home = get('/api/learning/home');
+    if (location.pathname === '/' || /^\/learning(\/treinamentos\/|$)/.test(location.pathname)) {
+      // the home is only of who learns: asked at once where the last session here was of one, else after the session
+      // says so (a visitor without a session, or an administrator, never asks it)
+      var learns = false;
+      try { learns = localStorage.getItem('sipat:learns') === '1'; } catch (error) { /* no storage */ }
+      boot.home = learns ? get('/api/learning/home') : boot.session
+        .then(function (response) { return response.ok ? response.clone().json() : null; })
+        .then(function (session) { return session && session.can && session.can.learn ? get('/api/learning/home') : null; });
+    }
     // a call that fails here must not show as an unhandled error: the app decides what to do with it
     for (var key in boot) boot[key].catch(function () {});
     window.__sipatBoot = boot;

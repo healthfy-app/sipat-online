@@ -153,3 +153,8 @@ export function createDowngradeWatch(options: { stalls?: number; windowMs?: numb
     },
   };
 }
+
+/** The source of a quality; a lone source answers for 'single'. */
+export function sourceFor(all: VideoSource[], label: string): VideoSource | undefined {
+  return all.find(source => source.quality === label) ?? (all.length === 1 ? all[0] : undefined);
+}

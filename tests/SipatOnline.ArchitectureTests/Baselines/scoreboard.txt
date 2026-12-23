@@ -8,15 +8,6 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	584
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	394
-file-lines	src/Web/SipatOnline.Web/src/App.tsx	831
-file-lines	src/Web/SipatOnline.Web/src/chat/ChatWidget.tsx	520
-file-lines	src/Web/SipatOnline.Web/src/comments/VideoComments.tsx	406
-file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	819
-file-lines	src/Web/SipatOnline.Web/src/learning/buddy/buddyScene.ts	390
-file-lines	src/Web/SipatOnline.Web/src/learning/buddy/studio.ts	480
-file-lines	src/Web/SipatOnline.Web/src/ranking/RankingPage.tsx	442
-file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	441
-file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	419
 file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/WebVitalsEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Observability.cs	3
