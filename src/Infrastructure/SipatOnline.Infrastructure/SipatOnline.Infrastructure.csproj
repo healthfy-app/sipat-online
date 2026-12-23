@@ -9,7 +9,6 @@
     <ProjectReference Include="..\..\Modules\Identity\Domain\SipatOnline.Identity.Domain\SipatOnline.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Learning\Domain\SipatOnline.Learning.Domain\SipatOnline.Learning.Domain.csproj" />
-    <ProjectReference Include="..\..\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Domain\SipatOnline.Sipats.Domain\SipatOnline.Sipats.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Application\SipatOnline.Tenancy.Application\SipatOnline.Tenancy.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Domain\SipatOnline.Tenancy.Domain\SipatOnline.Tenancy.Domain.csproj" />
