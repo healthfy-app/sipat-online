@@ -26,8 +26,8 @@ vi.mock('./api', () => ({
   },
   getAssignedLearningTrack: getAssignedTrack,
   listAssignedLearningTracks: listAssignedTracks,
-  // these tests walk the page through the list and each day's own call, which is what it falls back to
-  getLearningHome: () => Promise.reject(new Error('sem a resposta única')),
+  // these tests walk the page through the list and each day's own call: a home that sends no video with its days
+  getLearningHome: async () => ({ tracks: await listAssignedTracks(), experiences: [] }),
   startLearningPlayback: startPlayback,
   saveLearningPosition: savePosition,
   recordLearningPlaybackRange: recordRange,

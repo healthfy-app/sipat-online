@@ -533,6 +533,7 @@ describe('tenant portal', () => {
         signedIn = true;
         return new Response(null, { status: 204 });
       }
+      if (input === '/api/learning/home') return Response.json({ tracks: [track], experiences: [{ track, lessons: [lesson] }] });
       if (input === '/api/learning/tracks') return Response.json([track]);
       if (input === '/api/learning/tracks/track-1') return Response.json({ track, lessons: [lesson] });
       if (input.endsWith('/playback')) {
