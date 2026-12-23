@@ -24,7 +24,7 @@ public sealed class CoordinationUseCaseTests
 
         Assert.Equal("identity.forbidden", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
-        Assert.Empty(world.Given);
+        Assert.Empty(world.Coordination.Given);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class CoordinationUseCaseTests
         Assert.Equal(IdentityErrors.CoordinatorInactive, first.Error);
         Assert.Equal(IdentityErrors.CoordinatorAdministrator, second.Error);
         Assert.Equal(ErrorKind.Conflict, first.Error.Kind);
-        Assert.Empty(world.Given);
+        Assert.Empty(world.Coordination.Given);
     }
 
     [Fact]
@@ -55,8 +55,8 @@ public sealed class CoordinationUseCaseTests
 
         Assert.Equal(IdentityErrors.UnitNotListed, refused.Error);
         Assert.True(kept.IsSuccess);
-        Assert.Equal([(person, UnitB)], world.Given);
-        Assert.Empty(world.Taken);
+        Assert.Equal([new CoordinationLink(person, UnitB)], world.Coordination.Given);
+        Assert.Empty(world.Coordination.Taken);
         Assert.Equal(UserAuditActions.CoordinationGiven, Assert.Single(world.Audit).Action);
     }
 
@@ -71,11 +71,11 @@ public sealed class CoordinationUseCaseTests
         var result = await world.Set.HandleAsync(new SetCoordinationCommand(person, null), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new[] { (person, UnitA), (person, UnitB) }.Order(), world.Taken.Order());
-        Assert.Equal([person], world.SessionsEnded);
+        Assert.Equal([new(person, UnitA), new(person, UnitB)], world.Coordination.Taken.ToHashSet());
+        Assert.Equal([person], world.Coordination.SessionsEnded);
         Assert.All(world.Audit, record => Assert.Equal(UserAuditActions.CoordinationRemoved, record.Action));
         Assert.Equal(new[] { $"{person:D}:{UnitA:D}", $"{person:D}:{UnitB:D}" }.Order(), world.Audit.Select(record => record.SubjectId).Order());
-        Assert.True(world.Saved);
+        Assert.True(world.Committed);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class CoordinationUseCaseTests
                 (awayUnit, IdentityErrors.KeptWithoutUnit)
             ],
             result.Value.Kept.Select(kept => (kept.Id, kept.Reason)));
-        Assert.Equal([(ready, UnitB)], world.Given);
+        Assert.Equal([new CoordinationLink(ready, UnitB)], world.Coordination.Given);
     }
 
     [Fact]
@@ -115,9 +115,23 @@ public sealed class CoordinationUseCaseTests
         var result = await world.Delegate.HandleAsync(new DelegationRequest([first, second, first], [UnitA, UnitB]), CancellationToken.None);
 
         Assert.Equal(2, result.Value.Delegated);
-        Assert.Equal(new[] { (first, UnitB), (second, UnitA), (second, UnitB) }.Order(), world.Given.Order());
+        Assert.Equal([new(first, UnitB), new(second, UnitA), new(second, UnitB)], world.Coordination.Given.ToHashSet());
         Assert.Equal(3, world.Audit.Count);
-        Assert.True(world.Saved);
+        Assert.True(world.Committed);
+    }
+
+    [Fact]
+    public async Task The_company_is_held_before_who_coordinates_what_is_read()
+    {
+        var world = new World(CompanyReach.Administrator);
+        var person = world.Add(CompanyLevel.Collaborator);
+
+        await world.Set.HandleAsync(new SetCoordinationCommand(person, [UnitA]), CancellationToken.None);
+        Assert.Equal(["begin", "lock", "links", "units", "commit"], world.Coordination.Steps);
+
+        world.Coordination.Steps.Clear();
+        await world.Delegate.HandleAsync(new DelegationRequest([person], [UnitA]), CancellationToken.None);
+        Assert.Equal(["begin", "lock", "units", "links", "commit"], world.Coordination.Steps);
     }
 
     [Fact]
@@ -145,7 +159,7 @@ public sealed class CoordinationUseCaseTests
 
         Assert.Equal(IdentityErrors.UnitsRequired, noUnits.Error);
         Assert.Equal(IdentityErrors.UnitsRequired, awayUnit.Error);
-        Assert.Empty(world.Given);
+        Assert.Empty(world.Coordination.Given);
     }
 
     [Theory]
@@ -161,30 +175,27 @@ public sealed class CoordinationUseCaseTests
     }
 
     /// <summary>One company with units A and B in use and one put away, and whoever asks with the reach given.</summary>
-    private sealed class World : ICompanyPeopleStore, ICoordinationStore, ICompanyTeamQueries, ITenantContext, ICurrentActor, IAuditTrail,
-        IApplicationUnitOfWork
+    private sealed class World : ICompanyPeopleStore, ICompanyTeamQueries, ITenantContext, ICurrentActor, IAuditTrail,
+        IApplicationUnitOfWork, IApplicationTransaction
     {
         private readonly TenantId tenant = TenantId.New();
         private readonly List<PersonStanding> people = [];
-        private readonly HashSet<(Guid UserId, Guid UnitId)> links = [];
         private readonly List<AuditRecord> audit = [];
 
         public World(CompanyReach reach)
         {
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
-            var journal = new UserJournal(this, this, this, this, TimeProvider.System);
-            Set = new SetCoordination(access, this, journal);
-            Delegate = new DelegateCoordination(access, this, this, journal);
+            var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
+            Set = new SetCoordination(access, this, Coordination, audited, lines);
+            Delegate = new DelegateCoordination(access, this, Coordination, audited, lines);
             Team = new GetCompanyTeam(access, this);
         }
 
         public SetCoordination Set { get; }
         public DelegateCoordination Delegate { get; }
         public GetCompanyTeam Team { get; }
-        public List<(Guid UserId, Guid UnitId)> Given { get; } = [];
-        public List<(Guid UserId, Guid UnitId)> Taken { get; } = [];
-        public List<Guid> SessionsEnded { get; } = [];
-        public bool Saved { get; private set; }
+        public FakeCoordination Coordination { get; } = new() { ActiveUnits = [UnitA, UnitB] };
+        public bool Committed { get; private set; }
         public IReadOnlyList<AuditRecord> Audit => audit;
 
         public TenantId? CurrentTenantId => tenant;
@@ -197,7 +208,7 @@ public sealed class CoordinationUseCaseTests
             return person.Id;
         }
 
-        public void Coordinates(Guid userId, Guid unitId) => links.Add((userId, unitId));
+        public void Coordinates(Guid userId, Guid unitId) => Coordination.Links.Add(new CoordinationLink(userId, unitId));
 
         public bool IsInRole(string role) => false;
 
@@ -207,45 +218,14 @@ public sealed class CoordinationUseCaseTests
         public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PersonStanding>>(people.Where(person => userIds.Contains(person.Id)).ToArray());
 
-        public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken)
+        {
+            Coordination.Steps.Add("lock");
+            return Task.CompletedTask;
+        }
 
         public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
             Task.FromResult(true);
-
-        public Task<IReadOnlyList<Guid>> CoordinatedAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Guid>>(links.Where(link => link.UserId == userId).Select(link => link.UnitId).ToArray());
-
-        public Task<IReadOnlySet<Guid>> ActiveUnitsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid> { UnitA, UnitB });
-
-        public Task<IReadOnlySet<(Guid UserId, Guid UnitId)>> LinksAsync(
-            TenantId tenantId,
-            IReadOnlyCollection<Guid> userIds,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlySet<(Guid UserId, Guid UnitId)>>(links.Where(link => userIds.Contains(link.UserId)).ToHashSet());
-
-        public void Give(TenantId tenantId, Guid userId, Guid unitId, Guid? givenBy) => Given.Add((userId, unitId));
-
-        public Task TakeAsync(TenantId tenantId, Guid userId, IReadOnlyCollection<Guid> unitIds, CancellationToken cancellationToken)
-        {
-            Taken.AddRange(unitIds.Select(unit => (userId, unit)));
-            return Task.CompletedTask;
-        }
-
-        public Task EndSessionsAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
-        {
-            SessionsEnded.Add(userId);
-            return Task.CompletedTask;
-        }
-
-        public Task SaveAsync(CancellationToken cancellationToken)
-        {
-            Saved = true;
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<CoordinatedUnit>> UnitsOfAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<CoordinatedUnit>>([]);
 
         public Task<CompanyTeam> TeamAsync(TenantId tenantId, CancellationToken cancellationToken) =>
             Task.FromResult(new CompanyTeam([], [], [], Appoints: false));
@@ -256,7 +236,19 @@ public sealed class CoordinationUseCaseTests
             return Task.CompletedTask;
         }
 
-        public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("Coordination saves without a transaction of its own.");
+        public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+        {
+            Coordination.Steps.Add("begin");
+            return Task.FromResult<IApplicationTransaction>(this);
+        }
+
+        public Task CommitAsync(CancellationToken cancellationToken)
+        {
+            Coordination.Steps.Add("commit");
+            Committed = true;
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

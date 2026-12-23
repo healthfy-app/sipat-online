@@ -13,7 +13,7 @@ namespace SipatOnline.Identity.Infrastructure.Queries;
 /// The account of a session in one read, untracked, with its roles: the first call of every page, so it brings only what
 /// the session says (never the password nor the stamps).
 /// </summary>
-public sealed class EfSessionQueries(PlatformDbContext db, UnitCoordination coordination) : ISessionQueries
+public sealed class EfSessionQueries(PlatformDbContext db) : ISessionQueries
 {
     public Task<SessionAccount?> AccountAsync(Guid userId, CancellationToken cancellationToken) =>
         Of(db.Users.Where(account => account.Id == userId), cancellationToken);
@@ -27,7 +27,7 @@ public sealed class EfSessionQueries(PlatformDbContext db, UnitCoordination coor
     }
 
     public Task<IReadOnlyList<CoordinatedUnit>> UnitsAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
-        coordination.UnitsOfAsync(tenantId.Value, userId, cancellationToken);
+        db.UnitsOfAsync(tenantId, userId, cancellationToken);
 
     private async Task<SessionAccount?> Of(IQueryable<PlatformIdentityUser> accounts, CancellationToken cancellationToken)
     {

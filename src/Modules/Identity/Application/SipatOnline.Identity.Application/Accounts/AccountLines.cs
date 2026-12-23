@@ -1,9 +1,11 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Team;
+using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application.Accounts;
 
-/// <summary>The lines the history keeps about people's accounts, under the names in <see cref="Users.UserAuditActions"/>.</summary>
+/// <summary>The lines the history keeps about people's accounts, under the names in <see cref="UserAuditActions"/>.</summary>
 public static class AccountLines
 {
     private const string Subject = "user";
@@ -11,4 +13,18 @@ public static class AccountLines
     /// <summary>What was done to an account of the company.</summary>
     public static AuditRecord Account(this AuditLines lines, TenantId company, string action, Guid userId) =>
         lines.In(company, action, Subject, userId);
+
+    /// <summary>The units given to people and the ones taken from them, a line for each: the subject is the person and the unit.</summary>
+    public static IEnumerable<AuditRecord> Coordination(
+        this AuditLines lines, TenantId company, IEnumerable<CoordinationLink> given, IEnumerable<CoordinationLink> taken)
+    {
+        return given.Select(link => Line(UserAuditActions.CoordinationGiven, link))
+            .Concat(taken.Select(link => Line(UserAuditActions.CoordinationRemoved, link)));
+
+        AuditRecord Line(string action, CoordinationLink link) => lines.In(company, action, Subject, $"{link.UserId:D}:{link.UnitId:D}");
+    }
+
+    /// <summary>The access of people given or taken: a line for each whose access did change, and for each unit that went with it.</summary>
+    public static IReadOnlyList<AuditRecord> Access(this AuditLines lines, TenantId company, string action, AccessChange change) =>
+        [.. change.Changed.Select(userId => lines.Account(company, action, userId)), .. lines.Coordination(company, [], change.Uncoordinated)];
 }

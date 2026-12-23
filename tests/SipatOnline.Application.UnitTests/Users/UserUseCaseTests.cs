@@ -346,7 +346,7 @@ public sealed class UserUseCaseTests
             new ListParticipants(access, store),
             new ProvisionUser(access, store, journal, arrival ?? new FakeArrival(), clock),
             new RenameUser(people, store, audited, lines),
-            new ChangeUserStatus(people, store, new AccountAccess(store), audited, lines));
+            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination()), audited, lines));
     }
 
     private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
@@ -536,9 +536,6 @@ public sealed class UserUseCaseTests
 
             return Task.CompletedTask;
         }
-
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
 
         private bool Administers(User user) => standings.GetValueOrDefault(user.Id)?.Level == CompanyLevel.Administrator;
 

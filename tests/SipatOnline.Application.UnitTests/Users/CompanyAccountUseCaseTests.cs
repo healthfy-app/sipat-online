@@ -4,6 +4,7 @@ using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
@@ -45,13 +46,16 @@ public sealed class CompanyAccountUseCaseTests
     {
         var world = new World(CompanyReach.Operation);
         var person = world.Add(CompanyLevel.Coordinator);
+        world.Coordination.Links.Add(new CoordinationLink(person, Unit));
 
         var result = await world.Promote.HandleAsync(new PromoteToAdministratorCommand(person), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal([person], world.Accounts.Revoked);
+        Assert.Equal([new CoordinationLink(person, Unit)], world.Coordination.Taken);
         Assert.Equal([person], world.Accounts.Given);
-        Assert.Equal(UserAuditActions.LevelGiven, Assert.Single(world.Audit).Action);
+        Assert.Equal(
+            [(UserAuditActions.LevelGiven, $"{person:D}"), (UserAuditActions.CoordinationRemoved, $"{person:D}:{Unit:D}")],
+            world.Audit.Select(record => (record.Action, record.SubjectId)));
         Assert.True(world.Committed);
     }
 
@@ -199,9 +203,9 @@ public sealed class CompanyAccountUseCaseTests
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
             var journal = new UserJournal(this, this, this, this, TimeProvider.System);
             var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
-            Promote = new PromoteToAdministrator(access, this, Accounts, journal);
-            Remove = new RemoveAdministrator(access, this, Accounts, journal);
-            Delete = new DeleteUsers(access, this, new AccountAccess(this), journal);
+            Promote = new PromoteToAdministrator(access, this, Accounts, Coordination, audited, lines);
+            Remove = new RemoveAdministrator(access, this, Accounts, audited, lines);
+            Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination), audited, lines);
             ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
             ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }
@@ -212,6 +216,7 @@ public sealed class CompanyAccountUseCaseTests
         public bool Locked { get; private set; }
         public IReadOnlyList<AuditRecord> Audit => audit;
         public FakeAccounts Accounts { get; } = new();
+        public FakeCoordination Coordination { get; } = new();
         public FakeCredentials Credentials { get; } = new();
         public PromoteToAdministrator Promote { get; }
         public RemoveAdministrator Remove { get; }
@@ -266,9 +271,6 @@ public sealed class CompanyAccountUseCaseTests
             return Task.CompletedTask;
         }
 
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
         public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IApplicationTransaction>(this);
 
@@ -290,19 +292,12 @@ public sealed class CompanyAccountUseCaseTests
     private sealed class FakeAccounts : ICompanyAccountStore
     {
         public HashSet<Guid> Administrators { get; } = [];
-        public List<Guid> Revoked { get; } = [];
         public List<Guid> Given { get; } = [];
         public List<Guid> Taken { get; } = [];
         public List<Guid> Deactivated { get; } = [];
 
         public Task<bool> IsAdministratorAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(Administrators.Contains(userId));
-
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
-        {
-            Revoked.AddRange(userIds);
-            return Task.CompletedTask;
-        }
 
         public Task<Result<Done>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {

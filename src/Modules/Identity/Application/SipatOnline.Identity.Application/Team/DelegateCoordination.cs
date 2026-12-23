@@ -2,7 +2,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
-using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application.Team;
 
@@ -11,44 +10,45 @@ public sealed class DelegateCoordination(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     ICoordinationStore store,
-    UserJournal journal) : IUseCase<DelegationRequest, Delegation>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<DelegationRequest, Delegation>
 {
     public const int MaximumPeople = 2000;
 
     public async Task<Result<Delegation>> HandleAsync(DelegationRequest request, CancellationToken cancellationToken)
     {
         var manager = await people.AdministratorAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<Delegation>.Failure(manager.Error);
-        var tenant = manager.Value.Tenant;
+        if (!manager.IsSuccess) return manager.Error;
         var ids = (request.UserIds ?? []).Distinct().ToArray();
-        if (ids.Length is 0 or > MaximumPeople) return Result<Delegation>.Failure(IdentityErrors.DelegationSize);
+        if (ids.Length is 0 or > MaximumPeople) return IdentityErrors.DelegationSize;
+
+        var delegated = await audited.RunAsync(
+            token => GiveAsync(manager.Value, request, ids, token),
+            result => [.. lines.Coordination(manager.Value.Tenant, result.Given, [])],
+            cancellationToken);
+        return delegated.Map(result => result.Answer);
+    }
+
+    private async Task<Result<Delegated>> GiveAsync(CompanyManager manager, DelegationRequest request, Guid[] ids, CancellationToken cancellationToken)
+    {
+        var tenant = manager.Tenant;
+        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
         var active = await store.ActiveUnitsAsync(tenant, cancellationToken);
         var wanted = request.Own ? [] : (request.UnitIds ?? []).Distinct().ToArray();
-        if (!request.Own && (wanted.Length == 0 || !wanted.All(active.Contains)))
-            return Result<Delegation>.Failure(IdentityErrors.UnitsRequired);
+        if (!request.Own && (wanted.Length == 0 || !wanted.All(active.Contains))) return IdentityErrors.UnitsRequired;
 
-        var found = await peopleStore.FindManyAsync(tenant, ids, cancellationToken);
-        var known = await store.LinksAsync(tenant, ids, cancellationToken);
         var kept = new List<KeptAccount>();
-        var delegated = 0;
+        var links = new List<CoordinationLink>();
+        var found = await peopleStore.FindManyAsync(tenant, ids, cancellationToken);
         foreach (var person in found)
         {
-            if (Reason(person, request.Own, active) is { } reason)
-            {
-                kept.Add(new KeptAccount(person.Id, person.Name, reason));
-                continue;
-            }
-
-            delegated++;
-            foreach (var unit in (request.Own ? [person.UnitId!.Value] : wanted).Where(unit => !known.Contains((person.Id, unit))))
-            {
-                store.Give(tenant, person.Id, unit, manager.Value.User);
-                await journal.WriteCoordinationAsync(UserAuditActions.CoordinationGiven, tenant, person.Id, unit, cancellationToken);
-            }
+            if (Reason(person, request.Own, active) is { } reason) kept.Add(new KeptAccount(person.Id, person.Name, reason));
+            else links.AddRange((request.Own ? [person.UnitId!.Value] : wanted).Select(unit => new CoordinationLink(person.Id, unit)));
         }
 
-        await store.SaveAsync(cancellationToken);
-        return Result<Delegation>.Success(new Delegation(delegated, kept));
+        var given = links.Except(await store.LinksAsync(tenant, ids, cancellationToken)).ToArray();
+        store.Give(tenant, given, manager.User);
+        return Result<Delegated>.Success(new Delegated(new Delegation(found.Count - kept.Count, kept), given));
     }
 
     /// <summary>Why someone is left out, or null.</summary>
@@ -57,4 +57,6 @@ public sealed class DelegateCoordination(
             : !person.IsActive ? IdentityErrors.KeptWithoutAccess
             : own && (person.UnitId is not { } unit || !active.Contains(unit)) ? IdentityErrors.KeptWithoutUnit
             : null;
+
+    private sealed record Delegated(Delegation Answer, IReadOnlyCollection<CoordinationLink> Given);
 }

@@ -8,9 +8,6 @@ public interface ICompanyAccountStore
     /// <summary>Whether this person administrates the company.</summary>
     Task<bool> IsAdministratorAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>Takes the units these people coordinate. It is saved with the change that made them lose it.</summary>
-    Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
-
     /// <summary>Gives the account the administrator's profile, saving what was written meanwhile.</summary>
     Task<Result<Done>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
 

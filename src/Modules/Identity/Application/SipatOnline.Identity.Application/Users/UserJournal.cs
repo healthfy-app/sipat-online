@@ -37,10 +37,4 @@ public sealed class UserJournal(
         audit.WriteAsync(
             new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, action, Subject, subjectId, clock.GetUtcNow()),
             cancellationToken);
-
-    /// <summary>A unit given or taken, by whoever is asking: the subject is the person and the unit.</summary>
-    public Task WriteCoordinationAsync(string action, TenantId tenantId, Guid userId, Guid unitId, CancellationToken cancellationToken) =>
-        audit.WriteAsync(
-            new AuditRecord(actor.UserId ?? AuditActors.System, tenantId, action, Subject, $"{userId:D}:{unitId:D}", clock.GetUtcNow()),
-            cancellationToken);
 }

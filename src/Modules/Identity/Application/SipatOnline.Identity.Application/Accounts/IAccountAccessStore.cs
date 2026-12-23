@@ -27,7 +27,4 @@ public interface IAccountAccessStore
 
     /// <summary>Writes the access of these people; whoever loses it gets a new stamp, which ends their open sessions.</summary>
     Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken);
-
-    /// <summary>Takes the units these people coordinate, with a line in the history for each.</summary>
-    Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

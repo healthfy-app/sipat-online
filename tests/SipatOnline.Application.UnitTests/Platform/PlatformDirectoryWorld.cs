@@ -1,3 +1,5 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
@@ -21,7 +23,8 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         Companies = new ListPlatformCompanies(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this), this, this, new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(DateTimeOffset.UnixEpoch));
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination()),
+            new AuditedChange(this, this), new AuditLines(this, this, new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
     public string? UserId { get; }
@@ -73,8 +76,6 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) => Task.FromResult<DomainError?>(null);
 
     public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(new Transaction(this));
 

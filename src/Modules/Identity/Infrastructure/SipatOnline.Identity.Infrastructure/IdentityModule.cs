@@ -46,7 +46,6 @@ public static class IdentityModule
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
-        services.AddScoped<UnitCoordination>();
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
         services.AddScoped<AccountAccess>();

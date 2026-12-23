@@ -27,7 +27,7 @@ public sealed class ChangeUserStatus(
             token => command.IsActive
                 ? access.ReactivateAsync(tenant, [command.UserId], reach.WholeCompany, token)
                 : access.DeactivateAsync(tenant, [command.UserId], token),
-            ids => ids.Select(id => lines.Account(tenant, command.IsActive ? UserAuditActions.Activated : UserAuditActions.Deactivated, id)).ToArray(),
+            change => lines.Access(tenant, command.IsActive ? UserAuditActions.Activated : UserAuditActions.Deactivated, change),
             cancellationToken);
         if (!changed.IsSuccess) return changed.Error;
 
