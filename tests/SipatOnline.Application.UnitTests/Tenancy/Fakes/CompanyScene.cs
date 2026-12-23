@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 
@@ -35,6 +36,11 @@ internal sealed class CompanyScene
     public FakeAuditTrail Audit { get; }
 
     public TimeProvider Clock { get; } = new FixedClock(Now);
+
+    /// <summary>The change and its record in one transaction, noted in the journal from "begin" to "commit".</summary>
+    public AuditedChange Audited => new(new FakeUnitOfWork(Journal), Audit);
+
+    public AuditLines Lines => new(Actor, TenantContext, Clock);
 
     /// <summary>The operation, on its own address, with the company in the store as given (or as <see cref="Company"/>).</summary>
     public static CompanyScene Operation(CompanySettings? company = null) => new(FakeCurrentActor.Operator, null, [company ?? Company]);

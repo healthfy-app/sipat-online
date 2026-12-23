@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
@@ -21,11 +22,12 @@ internal static class PartnerDemoIndex
             await save();
             return Done.Success;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (PostgresException exception) when (exception is { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: Name })
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: Name
-        })
+            // an update sent on its own leaves nothing waiting to be saved
+            return PartnerErrors.DemoExists;
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(Name))
         {
             // nothing of the refused save is kept, the audit line queued for it included: a later save of the request must not
             // write it; a transaction around it is undone by its caller

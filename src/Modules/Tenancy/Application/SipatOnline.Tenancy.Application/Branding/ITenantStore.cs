@@ -13,15 +13,11 @@ public interface ITenantStore
 
     Task<Result<Tenant>> AddAsync(Tenant tenant, CancellationToken cancellationToken);
 
-    Task SaveAsync(Tenant tenant, CancellationToken cancellationToken);
-
     /// <summary>
-    /// <see cref="SaveAsync"/> for a change the database may refuse: a company marked as a demonstration put under a partner
-    /// that already has one is refused with <see cref="Partners.PartnerErrors.DemoExists"/>.
+    /// Keeps which partner takes care of the company, or that none does, and nothing else of it: what another person changed
+    /// in the meantime stays. A company marked as a demonstration put under a partner that already has one is refused with
+    /// <see cref="Partners.PartnerErrors.DemoExists"/>, and one that is no longer there, with
+    /// <see cref="Partners.PartnerErrors.CompanyNotFound"/>.
     /// </summary>
-    async Task<Result<Done>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken)
-    {
-        await SaveAsync(tenant, cancellationToken);
-        return Done.Success;
-    }
+    Task<Result<Done>> SavePartnerAsync(Tenant company, CancellationToken cancellationToken);
 }

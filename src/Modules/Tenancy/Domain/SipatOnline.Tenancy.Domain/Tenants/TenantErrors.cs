@@ -11,8 +11,6 @@ public static class TenantErrors
 
     public static DomainError BrandingRequired { get; } = new("tenant.branding.required", "A configuração visual da empresa é obrigatória.");
 
-    public static DomainError Inactive { get; } = new("tenant.inactive", "Não é possível alterar uma empresa inativa.");
-
     public static DomainError KeyRequired { get; } = new("tenant.key.required", "O identificador da empresa é obrigatório.");
 
     public static DomainError KeyMalformed { get; } = new(
