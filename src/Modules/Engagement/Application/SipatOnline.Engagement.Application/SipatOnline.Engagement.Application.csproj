@@ -6,9 +6,6 @@
     <ProjectReference Include="..\..\Domain\SipatOnline.Engagement.Domain\SipatOnline.Engagement.Domain.csproj" />
     <ProjectReference Include="..\..\..\Learning\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="FluentValidation" />
-  </ItemGroup>
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

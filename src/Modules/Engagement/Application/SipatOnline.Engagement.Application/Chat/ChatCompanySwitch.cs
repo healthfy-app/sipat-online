@@ -1,6 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>

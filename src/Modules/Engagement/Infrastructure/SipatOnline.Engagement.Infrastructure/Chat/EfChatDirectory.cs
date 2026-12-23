@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;

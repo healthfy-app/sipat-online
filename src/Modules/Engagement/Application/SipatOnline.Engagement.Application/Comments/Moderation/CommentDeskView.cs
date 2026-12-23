@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Mutes;
 
 namespace SipatOnline.Engagement.Application.Comments.Moderation;
