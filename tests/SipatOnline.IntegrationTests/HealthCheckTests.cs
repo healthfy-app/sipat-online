@@ -1,6 +1,4 @@
-using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SipatOnline.IntegrationTests;
 

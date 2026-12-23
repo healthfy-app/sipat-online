@@ -1,7 +1,6 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
-using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Infrastructure.Videos;
 using Testcontainers.Minio;
 

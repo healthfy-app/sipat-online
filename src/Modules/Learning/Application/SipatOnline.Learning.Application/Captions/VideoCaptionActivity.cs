@@ -1,11 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
-
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>What this instance is making right now and whether it is waiting, for the progress the library shows.</summary>

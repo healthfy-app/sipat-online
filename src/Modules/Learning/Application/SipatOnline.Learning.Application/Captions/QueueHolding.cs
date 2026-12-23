@@ -1,11 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
-
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>The engine said "not now": everything in the queue waits, the panel says so, and it goes on by itself.</summary>

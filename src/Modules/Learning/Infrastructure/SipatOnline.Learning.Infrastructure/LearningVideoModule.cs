@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Learning.Infrastructure.Captions;
-using SipatOnline.Learning.Infrastructure.Conversion;
-using SipatOnline.Learning.Infrastructure.Videos;
 
 namespace SipatOnline.Learning.Infrastructure;
 

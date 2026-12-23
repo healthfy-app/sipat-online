@@ -1,11 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
-
 namespace SipatOnline.Learning.Application.Certificates.Archive;
 
 /// <summary>Where a certificate is in the archive (null: not saved yet), and what says where it should be.</summary>

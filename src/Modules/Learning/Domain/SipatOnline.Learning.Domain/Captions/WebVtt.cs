@@ -1,10 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Domain.Captions;
 

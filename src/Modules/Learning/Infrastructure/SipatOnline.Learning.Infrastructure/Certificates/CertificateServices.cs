@@ -1,20 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Certificates.Archive;
 using SipatOnline.Learning.Application.CompanyCertificates;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 using SipatOnline.Learning.Infrastructure.CompanyCertificates;
 
