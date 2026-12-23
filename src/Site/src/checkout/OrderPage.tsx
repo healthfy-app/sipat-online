@@ -10,10 +10,12 @@ import { Done } from './Done';
 import { Renewed } from './Renewed';
 import { Door, isShut } from './Door';
 import { OrderReceipt } from './OrderReceipt';
-import { OrderError, paymentsState, readOrder, type Order, type PaymentsState } from './payment';
+import { OrderError, readOrder, type Order } from './payment';
 import { PaymentPending } from './PaymentPending';
+import { PaymentsUnreachable } from './PaymentsUnreachable';
 import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
 import { Title } from './Title';
+import { usePayments } from './usePayments';
 
 /** How often the page asks whether something changed: a Pix or a card enters in seconds, the bank takes days and the operation, minutes. */
 const soon = 5_000;
@@ -41,7 +43,7 @@ export default function OrderPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [missing, setMissing] = useState(() => ticket() === null);
   const [said, setSaid] = useState<Said | null>(null);
-  const [payments, setPayments] = useState<PaymentsState | null>(null);
+  const { payments, unreachable, retry: askPayments } = usePayments();
   const heading = useRef<HTMLHeadingElement>(null);
   const seen = useRef<Order | null>(null);
   const payment = useRef<HTMLElement>(null);
@@ -85,7 +87,6 @@ export default function OrderPage() {
 
   useEffect(() => {
     document.title = 'Seu pedido · SIPAT Online';
-    void paymentsState().then(setPayments);
     void load(false);
     // the link of the e-mail, opened over this same page
     const arrived = () => { takeTicketFromAddress(); void load(false); };
@@ -141,7 +142,7 @@ export default function OrderPage() {
       <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="flex min-w-0 flex-col gap-6">
-          {missing ? <Part><Missing /></Part> : !order || (asksForAWay(order) && !payments) ? (
+          {missing ? <Part><Missing /></Part> : order && asksForAWay(order) && !payments && unreachable ? <Part><PaymentsUnreachable onRetry={askPayments} /></Part> : !order || (asksForAWay(order) && !payments) ? (
             <Part>
               <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 text-center" role="status">
                 {said ? <><p className="text-base text-muted">{said.text}</p><button type="button" onClick={() => { setSaid(null); void load(false); }} className={button('outline', 'sm')}>Tentar de novo</button></>
@@ -155,6 +156,7 @@ export default function OrderPage() {
             {held && !pays && <Part><div><Title heading={heading}>Pagamento confirmado</Title><p role="status" className="mt-1.5 text-base leading-relaxed text-muted">{heldRenewal}</p></div></Part>}
             {pays && (
               <Part ref={payment}>
+                {unreachable && <PaymentsUnreachable onRetry={askPayments} />}
                 {held && <p role="status" className="text-base leading-relaxed text-muted">{heldRenewal}</p>}
                 <PaymentPending order={order} payments={payments} said={said} heading={first((!order.opened || order.renewal) && !shut && !renewed)} onSay={setSaid} onOrder={answer('payment')}
                   onCheck={() => load(true)} onAccess={creates ? toAccess : undefined} />

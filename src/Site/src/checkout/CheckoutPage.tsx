@@ -8,13 +8,14 @@ import { checkAdmin, checkCompany, fieldOrder } from './checks';
 import { CompanyStep } from './CompanyStep';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { OrderError, paymentsState, type NewOrder, type PaymentsState } from './payment';
+import { OrderError, type NewOrder } from './payment';
 import { usePartnerPurchase } from './PartnerPurchase';
 import { RenewalOpening } from './RenewalOpening';
 import { StepList } from './StepList';
 import { useSubmitPurchase } from './submitPurchase';
 import { keepTicket, orderPage } from './ticket';
 import { useCheckoutDetails } from './useCheckoutDetails';
+import { usePayments } from './usePayments';
 import { waysOf, type Way } from './ways';
 
 type Step = 1 | 2 | 3;
@@ -39,7 +40,7 @@ export default function CheckoutPage() {
   const details = useCheckoutDetails(renewalTicket);
   const { setErrors, cnpj, company, address, name, email, phone, lookup, renewal, fixed } = details;
 
-  const [payments, setPayments] = useState<PaymentsState | null>(null);
+  const { payments, unreachable, retry: askPayments } = usePayments();
   const [chosen, setChosen] = useState<Way>('pix');
   const [placing, setPlacing] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -56,7 +57,6 @@ export default function CheckoutPage() {
   // the page arrives once: its title
   useEffect(() => {
     document.title = 'Contratar · SIPAT Online';
-    void paymentsState().then(setPayments);
   }, []);
 
   // Each new step is announced by its heading, and brought into view on a phone where the form starts above the screen.
@@ -118,7 +118,7 @@ export default function CheckoutPage() {
           )}
           {open && step === 3 && (
             <PaymentChoice key="pagamento" renewal={fixed !== null} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
-              busy={placing || payments === null} held={seller.waiting} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
+              busy={placing || (payments === null && !unreachable)} held={seller.waiting} onRetry={unreachable ? askPayments : undefined} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
