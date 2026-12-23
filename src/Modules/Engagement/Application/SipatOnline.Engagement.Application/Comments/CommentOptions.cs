@@ -10,4 +10,7 @@ public sealed class CommentOptions
 
     /// <summary>Everyone opens the same video in the same week: how many comments it has is kept this long.</summary>
     public TimeSpan TotalKept { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>The page of the likes counts every company again after this long.</summary>
+    public TimeSpan LikeReportKept { get; set; } = TimeSpan.FromSeconds(30);
 }

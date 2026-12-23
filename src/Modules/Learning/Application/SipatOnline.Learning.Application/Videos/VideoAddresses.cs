@@ -1,7 +1,7 @@
-namespace SipatOnline.Learning.Endpoints.Videos;
+namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>Where a video of the library is: itself, its file and its picture.</summary>
-internal static class VideoAddresses
+public static class VideoAddresses
 {
     public static string Of(Guid videoId) => $"/api/platform/catalog/videos/{videoId:D}";
 
