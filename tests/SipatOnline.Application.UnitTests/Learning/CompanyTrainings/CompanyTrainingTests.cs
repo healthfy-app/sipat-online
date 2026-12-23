@@ -124,7 +124,9 @@ public sealed class CompanyTrainingTests
         Assert.Equal(CatalogErrors.CoverNotFound, (await get.HandleAsync(new CompanyTrainingCoverQuery(scene.Course.Id), default)).Error);
         Assert.True((await Set(scene).HandleAsync(new SetCompanyTrainingCoverCommand(scene.Course.Id, File()), default)).IsSuccess);
         Assert.Equal(jpeg, (await get.HandleAsync(new CompanyTrainingCoverQuery(scene.Course.Id), default)).Value.Data);
-        Assert.Equal(PlanRefusal.Of(PlanFeature.Grid), (await Set(bronze).HandleAsync(new SetCompanyTrainingCoverCommand(bronze.Course.Id, File()), default)).Error);
+        // the door comes before the file: with none sent, who may not change the training is told that, and who may, what is missing
+        Assert.Equal(PlanRefusal.Of(PlanFeature.Grid), (await Set(bronze).HandleAsync(new SetCompanyTrainingCoverCommand(bronze.Course.Id, null), default)).Error);
+        Assert.Equal(CatalogErrors.CoverMissing, (await Set(scene).HandleAsync(new SetCompanyTrainingCoverCommand(scene.Course.Id, null), default)).Error);
 
         var removed = await new RemoveCompanyTrainingCover(scene.Door, new RemoveCourseCover(at.Access, at.Courses, at.CourseChanges))
             .HandleAsync(new RemoveCompanyTrainingCoverCommand(scene.Course.Id), default);

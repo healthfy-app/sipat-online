@@ -11,13 +11,17 @@ namespace SipatOnline.Learning.Endpoints.Catalog;
 internal static class CoverForm
 {
     /// <param name="missing">What to say when no picture was sent.</param>
-    /// <param name="keep">Keeps the picture, and gives the training back.</param>
+    /// <param name="keep">
+    /// Keeps the picture, and gives the training back. It is asked even with no picture: who may not change the training is told that first.
+    /// </param>
     public static async Task<IResult> TakeCoverAsync(
-        this HttpContext context, string missing, Func<CoverFile, Task<Result<PlatformCourse>>> keep, CancellationToken cancellationToken)
+        this HttpContext context, string missing, Func<CoverFile?, Task<Result<PlatformCourse>>> keep, CancellationToken cancellationToken)
     {
-        if (await context.FindFileAsync("cover", cancellationToken) is not { } file)
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: missing);
-        await using var content = file.OpenReadStream();
-        return (await keep(new CoverFile(content, file.ContentType, file.Length))).ToHttp(PlatformCourseResponse.Ok);
+        var file = await context.FindFileAsync("cover", cancellationToken);
+        await using var content = file?.OpenReadStream();
+        var kept = await keep(content is null ? null : new CoverFile(content, file!.ContentType, file.Length));
+        return !kept.IsSuccess && kept.Error == CatalogErrors.CoverMissing
+            ? Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: missing)
+            : kept.ToHttp(PlatformCourseResponse.Ok);
     }
 }

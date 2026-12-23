@@ -44,6 +44,16 @@ public sealed class CourseCoverTests
         Assert.Equal(CatalogErrors.CoverSizeInvalid, (await Set(scene.Course().Id, new CoverFile(Stream.Null, "image/png", size))).Error);
 
     [Fact]
+    public async Task With_no_picture_it_says_so_and_who_may_not_change_it_is_told_that_first()
+    {
+        var company = new CatalogScene(Guid.NewGuid());
+
+        Assert.Equal(CatalogErrors.CoverMissing, (await Set(scene.Course().Id, null)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new SetCourseCover(company.Access, company.Courses, company.CourseChanges)
+            .HandleAsync(new SetCourseCoverCommand(company.Course().Id, null), default)).Error);
+    }
+
+    [Fact]
     public async Task It_is_taken_off_and_then_there_is_none_to_show()
     {
         var course = scene.Course();
@@ -58,6 +68,6 @@ public sealed class CourseCoverTests
         Assert.Equal(CatalogErrors.CoverNotFound, (await get.HandleAsync(new GetCourseCoverQuery(course.Id), default)).Error);
     }
 
-    private Task<Result<PlatformCourse>> Set(Guid course, CoverFile file) =>
+    private Task<Result<PlatformCourse>> Set(Guid course, CoverFile? file) =>
         new SetCourseCover(scene.Access, scene.Courses, scene.CourseChanges).HandleAsync(new SetCourseCoverCommand(course, file), default);
 }

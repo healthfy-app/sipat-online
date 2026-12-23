@@ -1,3 +1,4 @@
 namespace SipatOnline.Learning.Application.Catalog;
 
-public sealed record SetCourseCoverCommand(Guid CourseId, CoverFile File);
+/// <param name="File">None when no picture was sent.</param>
+public sealed record SetCourseCoverCommand(Guid CourseId, CoverFile? File);

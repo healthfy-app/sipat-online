@@ -11,7 +11,8 @@ public sealed class SetCourseCover(CatalogAccess access, ICourseCoverStore cover
     {
         var permission = access.Allowed(CatalogPermission.TrainingDetails, command.CourseId);
         if (!permission.IsSuccess) return permission.Error;
-        var cover = await ReadAsync(command.File, cancellationToken);
+        if (command.File is not { } file) return CatalogErrors.CoverMissing;
+        var cover = await ReadAsync(file, cancellationToken);
         if (!cover.IsSuccess) return cover.Error;
 
         return await changes.RunAsync(command.CourseId, "learning.platform_course.cover_set",
