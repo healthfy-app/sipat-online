@@ -95,17 +95,20 @@ public sealed class UserUseCaseTests
         Assert.Null(store.LastCreatedUser);
     }
 
-    [Fact]
-    public async Task ProvisionAsync_InvalidRequestDoesNotCallStore()
+    [Theory]
+    [InlineData("", "Ana Silva", "password", PlatformRoles.Participant, "O login é obrigatório.")]
+    [InlineData("Mat-001", " ", "password", PlatformRoles.Participant, "O nome de exibição é obrigatório.")]
+    [InlineData("Mat-001", "Ana Silva", " ", PlatformRoles.Participant, "Informe a senha inicial.")]
+    [InlineData("Mat-001", "Ana Silva", "password", "Diretor", "O perfil informado não é válido.")]
+    public async Task ProvisionAsync_WhatIsMissingIsToldInPortugueseBeforeTheStore(
+        string login, string name, string password, string role, string message)
     {
         var store = new FakeUserAccountStore();
         var service = CreateService(TenantId.New(), PlatformRoles.ClientAdmin, store);
 
-        var result = await service.ProvisionAsync(
-            new ProvisionUserRequest("", "Ana Silva", "password", PlatformRoles.Participant),
-            CancellationToken.None);
+        var result = await service.ProvisionAsync(new ProvisionUserRequest(login, name, password, role), CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
+        Assert.Equal(message, result.Error.Message);
         Assert.Null(store.LastCreatedUser);
     }
 
@@ -340,7 +343,7 @@ public sealed class UserUseCaseTests
         var users = new ManagedUsers(access, store, journal);
         return new UserUseCases(
             new ListParticipants(access, store),
-            new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
+            new ProvisionUser(access, store, journal, arrival ?? new FakeArrival(), clock),
             new RenameUser(users, journal),
             new ChangeUserStatus(users, access, new AccountAccess(store), journal));
     }

@@ -1,4 +1,3 @@
-using FluentValidation.Results;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
@@ -43,6 +42,7 @@ public static class IdentityErrors
         "Esta pessoa está inativa. Reative o acesso antes de torná-la administradora.",
         ErrorKind.Conflict);
 
+    public static DomainError RoleInvalid { get; } = new("identity.role.invalid", "O perfil informado não é válido.");
     public static DomainError RoleNotGiven { get; } = new("identity.role.assignment_failed", "Não foi possível atribuir o perfil.");
     public static DomainError RoleNotChanged { get; } = new("identity.role.assignment_failed", "Não foi possível alterar o perfil.");
 
@@ -50,6 +50,7 @@ public static class IdentityErrors
         new("identity.login_identifier.duplicate", "Já existe uma conta com esse login nesta empresa.", ErrorKind.Conflict);
 
     public static DomainError LoginTooLong { get; } = new("user.login_identifier.invalid", "O login é longo demais.");
+    public static DomainError InitialPasswordRequired { get; } = new("identity.password.required", "Informe a senha inicial.");
     public static DomainError PasswordRequired { get; } = new("identity.password.invalid", "Informe a nova senha.");
     public static DomainError WeakPassword { get; } = new("identity.password.invalid", "A senha não atende aos requisitos de segurança.");
 
@@ -115,10 +116,6 @@ public static class IdentityErrors
                     ? "Quem cuida de um coordenador é o administrador da empresa."
                     : "Quem cuida da conta de um administrador é a SIPAT Online.")
                 : Forbidden("Só a SIPAT Online muda a conta de um administrador da empresa.");
-
-    /// <summary>The first refusal of the request's own checks, under the code and message the check gave it.</summary>
-    public static DomainError Invalid(ValidationResult validation) =>
-        new(validation.Errors[0].ErrorCode, validation.Errors[0].ErrorMessage);
 
     private static DomainError Forbidden(string message) => new("identity.forbidden", message, ErrorKind.Forbidden);
 }

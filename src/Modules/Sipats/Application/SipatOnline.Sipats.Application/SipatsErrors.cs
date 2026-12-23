@@ -1,4 +1,3 @@
-using FluentValidation.Results;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -27,7 +26,4 @@ public static class SipatsErrors
     /// <summary>A coordinator makes a training for their own units only.</summary>
     public static DomainError AudienceOutOfReach { get; } =
         new("sipat.audience.reach", "Escolha só as unidades que você coordena.", ErrorKind.Forbidden);
-
-    /// <summary>The first refusal of the request's own checks, under the code and message the check gave it.</summary>
-    public static DomainError Invalid(ValidationResult validation) => new(validation.Errors[0].ErrorCode, validation.Errors[0].ErrorMessage);
 }

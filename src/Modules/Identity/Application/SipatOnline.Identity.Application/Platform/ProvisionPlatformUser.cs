@@ -1,4 +1,3 @@
-using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
@@ -12,7 +11,6 @@ namespace SipatOnline.Identity.Application.Platform;
 /// </summary>
 public sealed class ProvisionPlatformUser(
     PlatformOperatorCheck operation,
-    IValidator<ProvisionUserRequest> validator,
     IPlatformCompanyQueries companies,
     IUserAccountStore accounts,
     UserJournal journal,
@@ -22,8 +20,7 @@ public sealed class ProvisionPlatformUser(
     {
         if (!operation.Allowed) return PlatformUserErrors.Forbidden;
         var account = command.Account;
-        var validation = await validator.ValidateAsync(account, cancellationToken);
-        if (!validation.IsValid) return IdentityErrors.Invalid(validation);
+        if (account.Refusal() is { } lacking) return lacking;
         if (!Guid.TryParse(operation.ActorId, out var actorId)) return PlatformUserErrors.ActorRequired;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company) return PlatformUserErrors.CompanyNotFound;
         if (!company.IsActive) return PlatformUserErrors.CompanyInactive;

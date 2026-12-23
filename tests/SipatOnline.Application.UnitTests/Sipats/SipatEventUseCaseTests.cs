@@ -58,6 +58,17 @@ public sealed class SipatEventUseCaseTests
     }
 
     [Fact]
+    public async Task One_without_a_title_is_refused_by_the_domain_in_portuguese()
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.Create().HandleAsync(CreateRequest() with { Title = " " }, CancellationToken.None);
+
+        Assert.Equal(SipatEventErrors.TitleRequired, result.Error);
+        Assert.Empty(world.Store.Events);
+    }
+
+    [Fact]
     public async Task A_participant_may_not_create_one()
     {
         var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.Participant);
@@ -197,7 +208,7 @@ public sealed class SipatEventUseCaseTests
         var result = await world.Update().HandleAsync(
             new UpdateSipatEventCommand(training.Id, CreateRequest() with { EndsAt = CurrentTime }), CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.schedule.invalid", result.Error.Code);
         Assert.Empty(world.Store.Saved);
         Assert.Empty(world.Audit.Records);
     }
@@ -288,13 +299,13 @@ public sealed class SipatEventUseCaseTests
         public CompanyAccess Term { get; set; } = CompanyAccess.Open;
 
         public CreateSipatEvent Create() =>
-            new(Access(), new SipatEventDataRequestValidator(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
+            new(Access(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
 
         public ListSipatEvents List() => new(Access(), Store);
 
         public GetSipatEvent Get() => new(Trainings());
 
-        public UpdateSipatEvent Update() => new(Access(), new SipatEventDataRequestValidator(), Trainings());
+        public UpdateSipatEvent Update() => new(Trainings());
 
         public PublishSipatEvent Publish() => new(Trainings());
 

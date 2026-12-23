@@ -1,4 +1,3 @@
-using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Users;
@@ -11,7 +10,6 @@ namespace SipatOnline.Identity.Application.Users;
 /// </summary>
 public sealed class ProvisionUser(
     UserAccess access,
-    IValidator<ProvisionUserRequest> validator,
     IUserAccountStore store,
     UserJournal journal,
     IParticipantArrival arrival,
@@ -19,12 +17,11 @@ public sealed class ProvisionUser(
 {
     public async Task<Result<User>> HandleAsync(ProvisionUserRequest request, CancellationToken cancellationToken)
     {
-        var validation = await validator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid) return Result<User>.Failure(IdentityErrors.Invalid(validation));
         var company = access.Company();
         if (!company.IsSuccess) return Result<User>.Failure(company.Error);
         var reach = await access.ReachAsync(cancellationToken);
         if (!reach.WholeCompany) return Result<User>.Failure(IdentityErrors.CannotProvision);
+        if (request.Refusal() is { } lacking) return lacking;
         if (reach.Level != CompanyLevel.Operation && request.Role != PlatformRoles.Participant && !(reach.ForPartner && request.Role == PlatformRoles.ClientAdmin))
             return Result<User>.Failure(IdentityErrors.OnlyOperationAppoints);
         var user = User.Create(company.Value, request.LoginIdentifier, request.DisplayName, clock.GetUtcNow());

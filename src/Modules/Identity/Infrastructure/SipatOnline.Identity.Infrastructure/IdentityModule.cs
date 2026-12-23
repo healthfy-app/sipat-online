@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Accounts;
@@ -54,7 +53,6 @@ public static class IdentityModule
         services.AddScoped<AccountAccess>();
         services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
-        services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         // the accounts and the password another module asks for
         services.AddScoped<ICompanyAccounts, CompanyAccounts>();
         services.AddScoped<ISignedInPassword, SignedInPassword>();

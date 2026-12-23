@@ -53,11 +53,11 @@ public sealed class ProvisionPlatformUserTests
     }
 
     [Fact]
-    public async Task A_role_that_does_not_exist_is_refused_by_the_check_of_the_request()
+    public async Task A_role_that_does_not_exist_is_refused_before_making_anything()
     {
         var made = await MakeAsync(new PlatformDirectoryWorld(Operator), "Diretor");
 
-        Assert.Equal("O perfil informado não é válido.", made.Error.Message);
+        Assert.Equal(IdentityErrors.RoleInvalid, made.Error);
         Assert.Null(accounts.Password);
     }
 
@@ -87,7 +87,7 @@ public sealed class ProvisionPlatformUserTests
     {
         var clock = new FixedClock(new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero));
         var journal = new UserJournal(world, world, world, world, clock);
-        return new ProvisionPlatformUser(new PlatformOperatorCheck(world, world), new ProvisionUserRequestValidator(), world, accounts, journal, clock)
+        return new ProvisionPlatformUser(new PlatformOperatorCheck(world, world), world, accounts, journal, clock)
             .HandleAsync(new ProvisionPlatformUserCommand(Company, new ProvisionUserRequest("MAT-1", "Ana Silva", "a senha", role)), default);
     }
 
