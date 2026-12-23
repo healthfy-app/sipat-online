@@ -47,13 +47,15 @@ public sealed class EfCredentialStore(PlatformDbContext db, UserManager<Platform
         return result.Succeeded ? Done.Success : IdentityErrors.WeakPassword;
     }
 
-    public async Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<Done>> EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
     {
         var user = await AccountAsync(tenantId, userId, cancellationToken);
         // the old sessions of that person stop being valid with the old password
-        await users.UpdateSecurityStampAsync(user);
-        await users.SetLockoutEndDateAsync(user, null);
-        await users.ResetAccessFailedCountAsync(user);
+        var result = await users.UpdateSecurityStampAsync(user);
+        // one that is never locked has nothing to open, and Identity would refuse it
+        if (result.Succeeded && user.LockoutEnabled) result = await users.SetLockoutEndDateAsync(user, null);
+        if (result.Succeeded) result = await users.ResetAccessFailedCountAsync(user);
+        return result.Succeeded ? Done.Success : IdentityErrors.UpdateFailed;
     }
 
     /// <summary>The account, tracked: the person was already found in the company by whoever asks.</summary>

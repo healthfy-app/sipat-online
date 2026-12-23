@@ -12,6 +12,6 @@ public interface ICredentialStore
     /// <summary>Sets a new password; refused when it does not meet the security rules.</summary>
     Task<Result<Done>> ResetPasswordAsync(TenantId tenantId, Guid userId, string newPassword, CancellationToken cancellationToken);
 
-    /// <summary>Ends the sessions opened with the old password and opens a locked-out account again, saving what was written meanwhile.</summary>
-    Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
+    /// <summary>Ends the sessions opened with the old password and opens a locked-out account again.</summary>
+    Task<Result<Done>> EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
 }

@@ -157,6 +157,21 @@ public sealed class CompanyAccountUseCaseTests
         Assert.True(result.IsSuccess);
         Assert.Equal([person], world.Credentials.Unlocked);
         Assert.Equal(UserAuditActions.PasswordReset, Assert.Single(world.Audit).Action);
+        Assert.True(world.Committed);
+    }
+
+    [Fact]
+    public async Task A_new_password_is_not_kept_when_the_old_sessions_could_not_be_ended()
+    {
+        var world = new World(CompanyReach.Administrator);
+        var person = world.Add(CompanyLevel.Collaborator);
+        world.Credentials.SessionsRefusal = IdentityErrors.UpdateFailed;
+
+        var result = await world.ResetPassword.HandleAsync(new ResetEmployeePasswordCommand(person, "Nova-Senha-1"), CancellationToken.None);
+
+        Assert.Equal(IdentityErrors.UpdateFailed, result.Error);
+        Assert.Empty(world.Audit);
+        Assert.False(world.Committed);
     }
 
     [Fact]
@@ -183,11 +198,12 @@ public sealed class CompanyAccountUseCaseTests
         {
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
             var journal = new UserJournal(this, this, this, this, TimeProvider.System);
+            var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
             Promote = new PromoteToAdministrator(access, this, Accounts, journal);
             Remove = new RemoveAdministrator(access, this, Accounts, journal);
             Delete = new DeleteUsers(access, this, new AccountAccess(this), journal);
             ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
-            ResetPassword = new ResetEmployeePassword(access, Credentials, journal);
+            ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }
 
         public Guid Me { get; } = Guid.NewGuid();
@@ -306,6 +322,7 @@ public sealed class CompanyAccountUseCaseTests
         public bool Taken { get; set; }
         public List<string> Logins { get; } = [];
         public List<Guid> Unlocked { get; } = [];
+        public DomainError? SessionsRefusal { get; set; }
 
         public Task<Result<Done>> ChangeLoginAsync(TenantId tenantId, Guid userId, LoginIdentifier login, CancellationToken cancellationToken)
         {
@@ -316,10 +333,10 @@ public sealed class CompanyAccountUseCaseTests
         public Task<Result<Done>> ResetPasswordAsync(TenantId tenantId, Guid userId, string newPassword, CancellationToken cancellationToken) =>
             Task.FromResult(Done.Success);
 
-        public Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
+        public Task<Result<Done>> EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
             Unlocked.Add(userId);
-            return Task.CompletedTask;
+            return Task.FromResult(SessionsRefusal is { } refusal ? refusal : Done.Success);
         }
     }
 }
