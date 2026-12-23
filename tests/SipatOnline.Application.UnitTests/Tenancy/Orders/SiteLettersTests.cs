@@ -123,6 +123,22 @@ public sealed class SiteLettersTests
         Assert.Null(await new QuoteRequestedLetter(quotes, desk).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData("email", "pediu para enviar por e-mail")]
+    [InlineData("email-held", "pediu por e-mail, mas o e-mail não saiu (limite de envios): envie o orçamento a essa pessoa")]
+    [InlineData("pdf", "baixou o PDF")]
+    public async Task The_operation_reads_how_the_quote_left(string delivery, string said)
+    {
+        var quotes = new FakeQuoteRequestStore();
+        var request = new QuoteRequest(Guid.CreateVersion7(), CompanyScene.Now, "Ana Lima", "ana@boasafra.com.br", "Boa Safra", null, CompanyPlan.Ouro, 300, 1551m,
+            "ORC-4", delivery, "planos");
+        await quotes.AddAsync(request, CancellationToken.None);
+
+        var letter = await new QuoteRequestedLetter(quotes, desk).WriteAsync(request.Id, CancellationToken.None);
+
+        Assert.Contains(new MailFact("Como saiu", said), letter!.Content.Facts);
+    }
+
     [Fact]
     public async Task A_quote_asked_by_e_mail_goes_to_who_asked_with_the_checkout_filled()
     {

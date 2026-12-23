@@ -76,7 +76,9 @@ export function QuoteRequestsTab() {
                   <TableCell className="text-right whitespace-nowrap tabular-nums">{money(row.value)}</TableCell>
                   <TableCell className="max-lg:hidden">
                     <span className="inline-flex items-center gap-1.5">
-                      {row.delivery === 'email' ? <><Mail aria-hidden="true" className="size-4" />Por e-mail</> : <><FileDown aria-hidden="true" className="size-4" />Baixou o PDF</>}
+                      {row.delivery === 'pdf'
+                        ? <><FileDown aria-hidden="true" className="size-4" />Baixou o PDF</>
+                        : <><Mail aria-hidden="true" className="size-4" />{row.delivery === 'email' ? 'Por e-mail' : 'O e-mail não saiu'}</>}
                     </span>
                     <span className="block text-sm text-muted-foreground">{row.origin === 'compra' ? 'Na tela de compra' : 'Nos planos'} · {row.number}</span>
                   </TableCell>

@@ -23,6 +23,12 @@ public static partial class QuoteRequestRules
     /// <summary>The file in the visitor's downloads, or the quote in their e-mail with the file attached.</summary>
     public static readonly IReadOnlySet<string> Deliveries = new HashSet<string>(StringComparer.Ordinal) { "pdf", "email" };
 
+    /// <summary>
+    /// How a quote asked by e-mail is kept when a ceiling held the e-mail back: the operation reads that it did not leave.
+    /// No visitor sends it.
+    /// </summary>
+    public const string HeldDelivery = "email-held";
+
     /// <summary>A plan of the home page, or the order of the checkout.</summary>
     public static readonly IReadOnlySet<string> Origins = new HashSet<string>(StringComparer.Ordinal) { "planos", "compra" };
 

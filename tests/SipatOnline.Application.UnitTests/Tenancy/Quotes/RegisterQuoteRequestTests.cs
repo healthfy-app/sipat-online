@@ -32,8 +32,15 @@ public sealed class RegisterQuoteRequestTests
         var taken = await Register(Asked);
 
         Assert.False(taken.Value.Emailed);
-        Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        Assert.Equal(QuoteRequestRules.HeldDelivery, Assert.Single(await store.LatestAsync(10, CancellationToken.None)).Delivery);
         Assert.Equal([SiteMailKind.QuoteRequested], mails.Rows.Select(row => row.Kind));
+    }
+
+    [Fact]
+    public async Task No_visitor_says_their_own_e_mail_was_held()
+    {
+        Assert.Equal(TenancyErrors.QuoteInvalid, (await Register(Asked with { Delivery = QuoteRequestRules.HeldDelivery })).Error);
+        Assert.True(QuoteRequestRules.HeldDelivery.Length <= QuoteRequestRules.DeliveryLength);
     }
 
     [Fact]
