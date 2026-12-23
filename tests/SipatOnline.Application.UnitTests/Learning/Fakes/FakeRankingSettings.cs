@@ -1,0 +1,19 @@
+using SipatOnline.Learning.Application.Ranking;
+
+namespace SipatOnline.Application.UnitTests.Learning.Fakes;
+
+/// <summary>The settings of the ranking of the one company there is: open to everyone, unless said otherwise.</summary>
+internal sealed class FakeRankingSettings : IRankingSettingsStore
+{
+    public RankingSettings Kept { get; set; } = new(Visible: true, ShowGroups: true, FirstNameOnly: false, Prize: null);
+
+    public bool InPlan { get; init; } = true;
+
+    public Task<RankingStanding> GetAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(new RankingStanding(Kept, InPlan));
+
+    public Task SaveAsync(Guid companyId, RankingSettings settings, CancellationToken cancellationToken)
+    {
+        Kept = settings;
+        return Task.CompletedTask;
+    }
+}

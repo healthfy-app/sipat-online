@@ -11,12 +11,14 @@ using SipatOnline.Learning.Endpoints.CompanyVideos;
 using SipatOnline.Learning.Endpoints.Covers;
 using SipatOnline.Learning.Endpoints.Distribution;
 using SipatOnline.Learning.Endpoints.Draws;
+using SipatOnline.Learning.Endpoints.GameMetrics;
 using SipatOnline.Learning.Endpoints.Games;
 using SipatOnline.Learning.Endpoints.Lessons;
 using SipatOnline.Learning.Endpoints.Participation;
 using SipatOnline.Learning.Endpoints.PlanSubjects;
 using SipatOnline.Learning.Endpoints.Programs;
 using SipatOnline.Learning.Endpoints.Quality;
+using SipatOnline.Learning.Endpoints.Ranking;
 using SipatOnline.Learning.Endpoints.Reports;
 using SipatOnline.Learning.Endpoints.SipatPrograms;
 using SipatOnline.Learning.Endpoints.Subjects;
@@ -36,6 +38,8 @@ public static class LearningEndpoints
         .MapSipatProgramEndpoints()
         .MapGameLibraryEndpoints()
         .MapGamePlacementEndpoints()
+        .MapRankingEndpoints()
+        .MapGameMetricEndpoints()
         .MapCompanyTrainingEndpoints()
         .MapCompanyGameEndpoints()
         .MapSubjectEndpoints()

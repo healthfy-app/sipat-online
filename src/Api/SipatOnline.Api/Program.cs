@@ -274,7 +274,6 @@ app.MapIdentityModuleEndpoints();
 app.MapTenancyEndpoints();
 app.MapSipatsEndpoints();
 app.MapLearningEndpoints();
-app.MapGameRankingEndpoints();
 app.MapEngagementEndpoints();
 
 app.Run();

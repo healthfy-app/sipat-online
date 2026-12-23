@@ -21,6 +21,7 @@ using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Games;
 using SipatOnline.Learning.Infrastructure.Programs;
 using SipatOnline.Learning.Infrastructure.Quality;
+using SipatOnline.Learning.Infrastructure.Ranking;
 using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Learning.Infrastructure.Reports;
 using SipatOnline.Learning.Infrastructure.SipatPrograms;
@@ -84,6 +85,7 @@ public static class LearningModule
         services.AddHostedService<ScheduledDrawWorker>();
         services.AddCourseCatalog();
         services.AddGameLibrary();
+        services.AddGameRanking();
         services.AddVideoLibrary();
         services.AddCertificates();
         services.AddUseCases(typeof(CreateTrack).Assembly);

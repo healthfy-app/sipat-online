@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Application.Ranking;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 
 public sealed class RankingOrderTests
 {
@@ -59,12 +59,11 @@ public sealed class RankingOrderTests
     [Fact]
     public void The_prize_is_kept_trimmed_and_short() =>
         Assert.Equal([null, "Vale", new string('x', 200)],
-            new[] { "   ", " Vale ", new string('x', 250) }.Select(RankingSettings.TidyPrize));
+            new[] { "   ", " Vale ", new string('x', 250) }.Select(prize => new RankingSettings(true, true, false, prize).Tidied().Prize));
 
     private static RankingPlayer Player(string name, int points, int stars, DateTimeOffset? reached, Guid? unit = null, Guid? sector = null) =>
         new(Guid.NewGuid(), name, unit, sector, points, stars, points > 0 ? 1 : 0, reached);
 
     private static RankingBoard Board(params RankingPlayer[] players) =>
-        new(players, new Dictionary<Guid, string> { [North] = "North", [South] = "South" },
-            new Dictionary<Guid, string> { [Welding] = "Welding" }, RankingOrder.Rank(players));
+        RankingBoard.Of(players, new Dictionary<Guid, string> { [North] = "North", [South] = "South" }, new Dictionary<Guid, string> { [Welding] = "Welding" });
 }

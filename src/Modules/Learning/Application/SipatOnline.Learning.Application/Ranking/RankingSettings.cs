@@ -5,10 +5,10 @@ public sealed record RankingSettings(bool Visible, bool ShowGroups, bool FirstNa
 {
     private const int MaximumPrizeLength = 200;
 
-    /// <summary>The prize as it is kept: without spaces around it, none when empty, cut at 200 characters.</summary>
-    public static string? TidyPrize(string? prize)
+    /// <summary>The settings as they are kept: the prize without spaces around it, none when empty, cut at 200 characters.</summary>
+    public RankingSettings Tidied()
     {
-        var trimmed = prize?.Trim();
-        return string.IsNullOrEmpty(trimmed) ? null : trimmed.Length > MaximumPrizeLength ? trimmed[..MaximumPrizeLength] : trimmed;
+        var prize = Prize?.Trim();
+        return this with { Prize = string.IsNullOrEmpty(prize) ? null : prize.Length > MaximumPrizeLength ? prize[..MaximumPrizeLength] : prize };
     }
 }

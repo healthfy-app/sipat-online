@@ -159,7 +159,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityStore, EfPlaybackQualityStore>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityDashboardStore, EfPlaybackQualityDashboardStore>();
         services.AddMemoryCache();
-        services.AddScoped<GameRankingService>();
         services.AddLearningDistribution();
         services.AddTrainingAudiences();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list

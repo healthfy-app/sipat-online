@@ -31,7 +31,7 @@ public sealed class CompanyFilterExceptionsTests
         // a YouTube or Vimeo link is unique on the whole platform: one another company registered is found to be refused (409)
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/EfVideoLibraryStore.cs"] = 1,
         // the operation's game library counts every company, in one cache entry
-        [Infrastructure + "Learning/GameRanking.cs"] = 1,
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGameMetricsReads.cs"] = 1,
         // the panel of a partner reads the trainings of the companies linked to it, from the partner's address
         [Infrastructure + "Tenancy/EfPartnerQueries.cs"] = 1,
         // the pages of a partner read its companies' trainings and people, kept to their ids
