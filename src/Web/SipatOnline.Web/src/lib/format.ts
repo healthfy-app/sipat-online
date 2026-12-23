@@ -37,6 +37,9 @@ export const calendarDay = (day: string | Date, short = false) => (short ? calen
 /** The last day of a training whose end is the exclusive UTC midnight after it. */
 export const lastCalendarDay = (endsAt: string | Date, short = false) => calendarDay(new Date(asDate(endsAt).getTime() - 1), short);
 
+/** 12.500: a count as it is written here. */
+export const whole = (value: number) => value.toLocaleString('pt-BR');
+
 /** R$ 1.250,00 */
 export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 

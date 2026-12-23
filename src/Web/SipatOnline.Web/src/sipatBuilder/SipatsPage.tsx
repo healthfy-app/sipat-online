@@ -10,7 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
 import { talkLink } from '@/plans/offers';
@@ -31,6 +31,7 @@ import { inChoice } from '@/trainings/UnitTree';
 import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
 const allShut: ReadonlySet<Shut> = new Set<Shut>([...endedShut, 'duplicate']);

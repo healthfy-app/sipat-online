@@ -7,10 +7,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { companyRegistry } from './companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Tab = 'unit' | 'sector';
 /** What "no unit" / "no sector" is in the list. */

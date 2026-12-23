@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { brasiliaToday } from '@/access/dates';
 import { copySipatPlan, type createSipatEvent } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { addDays, fromProgramDay, isValidDate } from './model';
 import type { BuilderState } from './useBuilderState';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The days of another training of the company, copied onto this draft (creating it when it does not exist yet). */
 export function useCopyTraining(state: BuilderState, { isNew, basePath, createTraining }: {

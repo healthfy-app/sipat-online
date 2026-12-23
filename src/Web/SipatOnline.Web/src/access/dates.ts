@@ -4,6 +4,9 @@ export const dayLabel = (day: string): string => day.slice(0, 10).split('-').rev
 /** Today in Brasília (UTC-3, where the company's day turns over), or the day there of the instant given, as yyyy-MM-dd. */
 export const brasiliaToday = (now: Date = new Date()): string => new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
 
+/** The day in Brasília of an instant the server said. */
+export const brasiliaDateOf = (moment: string): string => brasiliaToday(new Date(moment));
+
 /** The instant a day ends in Brasília, as the server keeps a validity: "até 30/12" includes the whole 30th. */
 export const brasiliaEndOfDay = (day: string): string => new Date(`${day}T23:59:59-03:00`).toISOString();
 

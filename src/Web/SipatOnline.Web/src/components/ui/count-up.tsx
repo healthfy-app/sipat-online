@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { animate } from 'motion/react';
 import { prefersReducedMotion } from '@/games/gameKit';
+import { whole } from '@/lib/format';
 
-const whole = (value: number) => value.toLocaleString('pt-BR');
 
 /**
  * A number that runs up to its value (and from the old value to the new one when it changes). With reduced motion, and

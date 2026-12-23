@@ -3,10 +3,10 @@ import {
   type PlatformCourse,
 } from '@/api';
 import { addDays, brasiliaToday } from '@/access/dates';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import type { CourseOwner } from './catalogFilters';
 import type { CourseActions } from './CoursesPanel';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What the list of trainings does with each one; a company's training is changed in that company, from here. */
 export function useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDuplicate, onError, onProgramsChanged }: {

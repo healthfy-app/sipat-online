@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Where the operation says in which city a company is, how to reach it and its address: it types the city's name, picks

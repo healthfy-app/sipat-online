@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input';
 import { useResetOn } from '@/lib/useResetOn';
 import { cn } from '@/lib/utils';
+import { whole } from '@/lib/format';
 
 /**
  * Whose people the company's pages are about, chosen once at the top and followed by all of them: trainings,
@@ -132,7 +133,6 @@ export function inPlace(profiles: ReadonlyMap<string, { unitId: string | null }>
 /** From this many units on, the list opens with a field to search it. */
 const searchFrom = 8;
 const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
-const number = (value: number) => value.toLocaleString('pt-BR');
 
 /**
  * What the company is being looked at through, in the side bar right under the company's name: what is chosen here is
@@ -173,7 +173,7 @@ export function UnitMenu({ manageHref, className }: {
     {warn && <TriangleAlert aria-hidden="true" className="mt-0.5 text-warning!" />}
     <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" title={name}>{name}</span>
     {/* how many people it has: said by the label of the list's numbers, not by the option's name */}
-    {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{number(count)}</span>}
+    {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{whole(count)}</span>}
     <Check aria-hidden="true" className={cn('mt-0.5', id !== place && 'invisible')} />
   </DropdownMenuItem>;
 

@@ -2,11 +2,11 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type MovedCoordinator, type ParticipantProfile } from '@/api';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { useUnitScope } from '@/trainings/unitScope';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import PlacementDialog from './PlacementDialog';
 import { companyRegistry } from './companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Puts everyone who has no unit in one, with the same dialog the list of people uses: it opens with all of them, read at

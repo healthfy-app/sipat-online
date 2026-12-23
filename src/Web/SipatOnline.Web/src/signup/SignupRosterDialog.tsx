@@ -10,8 +10,9 @@ import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
-import { say, whole } from './signupText';
+import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { whole } from '@/lib/format';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
 export const MOST_LINES = 50;

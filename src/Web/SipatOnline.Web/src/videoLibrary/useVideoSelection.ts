@@ -1,7 +1,8 @@
 import { deleteCompanyVideo, deletePlatformVideo } from '@/api';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { useShownSelection } from '@/lib/useShownSelection';
 import type { LibraryItem } from './libraryItem';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The videos picked on the page, and deleting them: one from its card, or all the picked ones. */
 export function useVideoSelection({ all, shownIds, listKeys, company, load, setError, setNotice, setBusy }: {

@@ -5,7 +5,6 @@ import { acceptCompanyVideoTerms, removeVideoThumbnail, renameVideo, setVideoThu
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import TasteBanner from '@/plans/TasteBanner';
@@ -27,6 +26,7 @@ import { useCaptionActions } from './useCaptionActions';
 import { useLibraryVideos } from './useLibraryVideos';
 import { useVideoSelection } from './useVideoSelection';
 import VideoCard from './VideoCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * The videos, one page for both: the platform's library, for the operation, and a company's own videos (`company`),

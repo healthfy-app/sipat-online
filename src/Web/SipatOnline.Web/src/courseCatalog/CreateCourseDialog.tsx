@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { getErrorMessage, maxCoverBytes } from '@/courseEditor/courseFormat';
+import { maxCoverBytes } from '@/courseEditor/courseFormat';
 import CategorySelect from './CategorySelect';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const acceptedCoverTypes = ['image/png', 'image/jpeg', 'image/webp'];
 

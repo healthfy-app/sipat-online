@@ -12,7 +12,7 @@ import {
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
@@ -34,6 +34,7 @@ import ProgressDialog from './ProgressDialog';
 import UnplacedNotice from './UnplacedNotice';
 import { useCollaboratorList } from './useCollaboratorList';
 import { filters, missingFields, type ListFilter } from './collaboratorsLists';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const byName = new Intl.Collator('pt-BR');
 

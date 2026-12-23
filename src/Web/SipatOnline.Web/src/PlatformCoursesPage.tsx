@@ -17,10 +17,10 @@ import {
 import LoadingState from './LoadingState';
 import CourseCatalog from './courseCatalog/CourseCatalog';
 import CourseEditor from './courseEditor/CourseEditor';
-import { getErrorMessage } from './courseEditor/courseFormat';
 import { cameUndelivered, deliverOnLeaving } from './trainings/deliverOnLeaving';
 import { onVideoUploaded } from './videoUploads/uploadQueue';
 import './PlatformCourses.css';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Página de conteúdo da plataforma: mostra o catálogo (treinamentos, vídeos e jogos)

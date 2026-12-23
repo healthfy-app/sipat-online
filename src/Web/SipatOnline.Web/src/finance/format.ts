@@ -1,9 +1,7 @@
 import type { CompanyPlan, PriceBracket } from '@/api';
+import { whole } from '@/lib/format';
 
 export { money, roundMoney } from '@/lib/format';
-
-/** The day and the hour in Brasília, as the operation reads them. */
-export const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 /** 98.765.432/0001-98 from the digits; whatever is not a CNPJ stays as it came. */
 export const cnpjText = (digits: string) => digits.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, '$1.$2.$3/$4-$5');
@@ -11,27 +9,17 @@ export const cnpjText = (digits: string) => digits.replace(/^(\w{2})(\w{3})(\w{3
 /** (11) 98888-7777 from the digits. */
 export const phoneText = (digits: string) => digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
 
-const brasiliaDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Sao_Paulo' });
-
-/** The day in Brasília of a moment, as yyyy-MM-dd. */
-export const dayOf = (moment: string) => brasiliaDay.format(new Date(moment));
-
 /** Which guess of a renewal the screen shows: the value paid last time, or the site's table. */
 export type Scenario = 'sameValue' | 'sitePrice';
 
 /** A count of cents as money: the numbers that run up count in cents, so none is lost on the way. */
 export const centsAsMoney = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export const whole = (value: number) => value.toLocaleString('pt-BR');
-
 export const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 
 export const shortMonths = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export const monthNames = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
-/** 2026-12-05 as 05/12/2026, without a Date: the day is Brasília's and the browser may be anywhere. */
-export const dayText = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 
 /** dez/27 */
 export const monthText = (year: number, month: number) => `${shortMonths[month - 1]}/${String(year).slice(2)}`;

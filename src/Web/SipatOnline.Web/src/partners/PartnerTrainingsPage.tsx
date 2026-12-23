@@ -7,8 +7,8 @@ import { calendarDay, lastCalendarDay } from '@/lib/format';
 import LoadingState from '@/LoadingState';
 import { getPartnerTrainings, type PartnerTrainingLine } from './api';
 import { CompanyFilter, CompanyName, useLoaded } from './partnerLists';
+import { whole } from '@/lib/format';
 
-const whole = (value: number) => value.toLocaleString('pt-BR');
 
 /** How far the people went: who finished of who received it, in a bar. */
 function Progress({ line }: { line: PartnerTrainingLine }) {

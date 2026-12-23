@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listVideoCaptions, requestVideoCaptions, type VideoCaptionItem } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDuration, getErrorMessage } from '@/courseEditor/courseFormat';
+import { formatDuration } from '@/courseEditor/courseFormat';
 import { brasiliaShortMoment } from '@/lib/format';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Filter = 'all' | 'Failed' | 'Ready' | 'Empty' | 'waiting' | 'Disabled';
 

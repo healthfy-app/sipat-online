@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createSipatEvent, type AudienceTarget, type CompanyRegistry } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import type { UnitScope } from '@/trainings/unitScope';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Who a new training is for, asked in its first step and saved with it; null until it is said. A unit chosen at the top

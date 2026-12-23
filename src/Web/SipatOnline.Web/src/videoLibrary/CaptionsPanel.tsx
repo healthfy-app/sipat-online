@@ -4,9 +4,10 @@ import { addDays, brasiliaToday } from '@/access/dates';
 import { getCaptionProgress, setCaptionsPaused, translateMissingCaptions, type CaptionProgress } from '@/api';
 import { Button } from '@/components/ui/button';
 import { brasiliaShortDay, brasiliaTime } from '@/lib/format';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import CaptionsBreakdown from './CaptionsBreakdown';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** How often the panel asks again while the queue has work (ms). */
 const pollMs = 8000;

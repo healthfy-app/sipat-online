@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { isValidDate, shortDate } from './model';
 import { datesFrom, nextMonday } from './readyModel';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Takes a training of the operation as it is: only when it starts is the company's to say, and it is published at once. */
 export default function UseReadyDialog({ ready, onClose, onTaken }: {

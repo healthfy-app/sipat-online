@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { useLeaving } from '@/lib/leaving';
 import { partnerPurchasePage } from './api';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * "Nova empresa": the partner buys each company at the site's checkout, at its resale table. The button asks the server

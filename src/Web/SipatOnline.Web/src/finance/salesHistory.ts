@@ -1,7 +1,8 @@
 import type { FinanceCompanyRow, FinanceReport, FinanceSale, SiteOrderRow } from '@/api';
 import type { JoinableOrder } from '@/entries/JoinToCompany';
 import { finder } from '@/lib/search';
-import { cnpjText, dayOf, phoneText, saleStatus, statusNames, type SaleStatus } from './format';
+import { cnpjText, phoneText, saleStatus, statusNames, type SaleStatus } from './format';
+import { brasiliaDateOf } from '@/access/dates';
 
 /** Where a sale of the history stands: as in the finance, or a purchase on the site still waiting for the payment, or given back. */
 export type HistoryStatus = SaleStatus | 'waiting' | 'refunded';
@@ -24,8 +25,8 @@ const orderStatus: Record<SiteOrderRow['status'], HistoryStatus> = { Pending: 'w
 
 /** The day of an order, and where it stands. One whose company came in before paying is owed, as in the report, by the day its boleto falls due. */
 function standing(order: SiteOrderRow, today: string): { day: string; status: HistoryStatus } {
-  if (order.status !== 'Pending' || !order.letIn) return { day: dayOf(order.paidAt ?? order.createdAt), status: orderStatus[order.status] };
-  const day = order.dueOn ?? dayOf(order.createdAt);
+  if (order.status !== 'Pending' || !order.letIn) return { day: brasiliaDateOf(order.paidAt ?? order.createdAt), status: orderStatus[order.status] };
+  const day = order.dueOn ?? brasiliaDateOf(order.createdAt);
   return { day, status: saleStatus({ received: false, day }, today) };
 }
 

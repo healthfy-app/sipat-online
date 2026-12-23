@@ -6,8 +6,6 @@ export const signupChanged = 'sipat:signup-changed';
 
 export const say = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
-export const whole = (value: number): string => value.toLocaleString('pt-BR');
-
 export const stateText: Record<SignupLink['state'], string> = { open: 'Aberto', closed: 'Encerrado', expired: 'Prazo terminou', full: 'Sem vagas' };
 
 export const fieldText: Record<SignupFieldRule, string> = { none: 'Não pedir', optional: 'Opcional', required: 'Obrigatório' };
@@ -31,7 +29,3 @@ export function ago(date: string, now = Date.now()): string {
   if (minutes < 24 * 60) return `há ${Math.floor(minutes / 60)} h`;
   return minutes < 48 * 60 ? 'ontem' : brasiliaDay(date);
 }
-
-/** The last day of a link, read in Brasília: "até 30/12/2026". */
-export const lastDayText = (expiresAt: string): string => brasiliaDay(expiresAt);
-

@@ -12,9 +12,10 @@ import { SignupDoorCard } from './SignupDoorCard';
 import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
-import { say, signupChanged, whole } from './signupText';
+import { say, signupChanged } from './signupText';
 import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET, useSignupPulse } from './useSignupPulse';
+import { whole } from '@/lib/format';
 
 /**
  * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)

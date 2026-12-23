@@ -18,10 +18,11 @@ import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import BlankBadge from './BlankBadge';
 import CorrectDialog from './CorrectSignupDialog';
-import { ago, alertText, say, signupChanged, whole } from './signupText';
+import { ago, alertText, say, signupChanged } from './signupText';
 import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET } from './useSignupPulse';
 import BadgeDialog from './WaitingBadgeDialog';
+import { whole } from '@/lib/format';
 
 /** The server decides about up to a hundred at a time. */
 const chunk = 100;

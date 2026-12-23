@@ -5,12 +5,12 @@ import {
 } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
 import DelegateDialog from '@/coordination/DelegateDialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { useUnitScope } from '@/trainings/unitScope';
 import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * How the company is organized: its units, each with its sectors inside; the names of the sectors, which are the same

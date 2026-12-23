@@ -3,9 +3,10 @@ import {
   createGameModule, deleteGameModule, getLibraryGameMetrics, setGameSubjects as fileGame, setGamesRanking,
   type GameDifficulty, type GameModule, type LibraryGameMetric,
 } from '@/api';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { levelLabel } from '@/games/difficulty';
 import type { CatalogTab } from './CatalogToolbar';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What is done with a game from the list (remove, another level, ranking), and how each goes with the participants. */
 export function useGameActions({ tab, gameSubjects, setBusy: setIsDeleting, onError, onModulesChanged }: {

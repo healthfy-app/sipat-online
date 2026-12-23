@@ -20,10 +20,6 @@ export function formatBytes(bytes: number): string {
     : `${megabytes.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
 }
 
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
-}
-
 /** Catalog imports kept an "Opção N" header in the description; the screens show what comes after it. */
 const optionPrefix = /^Opção ([1-3])(?: ·[^\r\n]*)?(?:\r?\n|$)/u;
 

@@ -13,13 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState, PageHeader } from '@/components/ui/page';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { brasiliaMoment } from '@/lib/format';
 import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import DelegateDialog, { type DelegatePerson } from './DelegateDialog';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** One line of what was given and taken, as it is told. */
 export const eventText = ({ what, by, whose, unit }: TeamEvent): string => ({

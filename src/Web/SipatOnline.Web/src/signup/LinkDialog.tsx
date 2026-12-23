@@ -10,7 +10,8 @@ import { addDays, brasiliaEndOfDay, brasiliaToday } from '@/access/dates';
 import { useUnitScope } from '@/trainings/unitScope';
 import { AskedFieldset, Choice } from './formPieces';
 import { changeOf } from './linkText';
-import { say, whole } from './signupText';
+import { say } from './signupText';
+import { whole } from '@/lib/format';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
