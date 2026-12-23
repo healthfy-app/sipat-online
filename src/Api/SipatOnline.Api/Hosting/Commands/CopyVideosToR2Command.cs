@@ -1,6 +1,4 @@
 using System.Globalization;
-using SipatOnline.Infrastructure;
-using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Infrastructure.Videos;
 
 namespace SipatOnline.Api.Hosting.Commands;
@@ -12,21 +10,13 @@ internal static class CopyVideosToR2Command
 
     public static async Task<int> RunAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        var configuration = services.GetRequiredService<IConfiguration>();
-        if (!string.Equals(configuration["SipatOnline:VideoStorage:Provider"], "R2", StringComparison.OrdinalIgnoreCase))
+        if (!services.GetRequiredService<VideoStorageOptions>().InBucket)
         {
-            Console.WriteLine("Configure SipatOnline:VideoStorage:Provider=R2 antes de copiar.");
+            Console.WriteLine($"Configure {VideoStorageOptions.ProviderSetting}=R2 antes de copiar.");
             return 1;
         }
 
-        var source = new FilePlatformCourseVideoStorage(
-            configuration["SipatOnline:PlatformCatalog:StoragePath"],
-            services.GetRequiredService<IHostEnvironment>().IsDevelopment());
-        var copier = new CatalogVideoCopier(
-            services.GetRequiredService<PlatformDbContext>(),
-            source,
-            services.GetRequiredService<IPlatformCourseVideoStorage>());
-        var lines = await copier.CopyAllAsync(cancellationToken);
+        var lines = await services.GetRequiredService<CatalogVideoCopier>().CopyAllAsync(cancellationToken);
         foreach (var line in lines) Console.WriteLine(Describe(line));
 
         var copied = lines.Count(line => line.Copied);
