@@ -81,7 +81,6 @@
   min-height: 0; aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #000;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px -20px rgb(0 0 0 / 70%);
 }
-.portal-layout-learner .day-page .learning-video { width: 100%; height: 100%; max-height: none; }
 
 .portal-layout-learner .day-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
 .portal-layout-learner .day-control {
@@ -110,7 +109,7 @@
 .portal-layout-learner .day-notices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .portal-layout-learner .day-notices:not(:has(:not(:empty))) { display: none; }
 .portal-layout-learner .day-save { color: rgb(255 255 255 / 70%); font-size: 0.875rem; opacity: 0; transition: opacity 300ms ease; }
-.portal-layout-learner .day-save.is-visible, .portal-layout-learner .day-save:not(:empty) { opacity: 1; }
+.portal-layout-learner .day-save:not(:empty) { opacity: 1; }
 
 .portal-layout-learner .day-about { padding-top: 0.25rem; border-top: 1px solid rgb(255 255 255 / 12%); }
 .portal-layout-learner .day-about h3 { margin: 0.75rem 0 0.3rem; color: rgb(255 255 255 / 70%); font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
