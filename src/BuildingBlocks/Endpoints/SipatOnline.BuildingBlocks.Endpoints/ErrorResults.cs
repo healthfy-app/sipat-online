@@ -1,15 +1,17 @@
 using Microsoft.AspNetCore.Http;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.BuildingBlocks.Endpoints;
 
 /// <summary>
 /// The one translation of a refusal into HTTP: the kind of the error decides the status, the code goes in the title
-/// and in <c>code</c>, and the message is the detail the page shows.
+/// and in <c>code</c>, and the message is the detail the page shows. What the plan holds back also says which plan has it.
 /// </summary>
 public static class ErrorResults
 {
-    public static IResult Problem(DomainError error) => Problem(error, StatusOf(error.Kind));
+    public static IResult Problem(DomainError error) =>
+        error is PlanRefusal refusal ? PlanGate.Refused(refusal) : Problem(error, StatusOf(error.Kind));
 
     /// <summary>The same body, with another status.</summary>
     public static IResult Problem(DomainError error, int statusCode) => Results.Problem(
