@@ -8,7 +8,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// their unit's), that was not cancelled and, when set ahead, is already on a day; any other is as if it did not exist. Who
 /// they are is read once and kept for a minute, so a company counting down together does not ask the database at every look.
 /// </summary>
-public sealed class GetMyDrawLive(LearningActor actor, ILearningStore learningStore, IDrawDirectory directory, IDrawMemory memory, DrawLiveReading live)
+public sealed class GetMyDrawLive(LearningActor actor, ILearningStore learningStore, IDrawDirectory directory, IShortMemory memory, DrawLiveReading live)
     : IUseCase<MyDrawLiveQuery, DrawLive>
 {
     /// <summary>How long who looks is kept, in milliseconds: their unit and their days are this old at most.</summary>
