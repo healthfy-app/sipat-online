@@ -37,15 +37,6 @@ export function saveLearningActivityReaction(trackId: string, activityId: string
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked, ...(gameId ? { gameId } : {}) }) });
 }
 
-export interface LearningDraftLesson {
-  id: string;
-  title: string;
-  description: string | null;
-  providerAssetReference: string;
-  position: number;
-  durationMilliseconds: number;
-}
-
 export interface LearningTrackCard {
   id: string;
   sipatEventId: string;
