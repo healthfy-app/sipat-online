@@ -1,7 +1,14 @@
 using System.Globalization;
 using System.Text;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
-namespace SipatOnline.Learning.Infrastructure.Certificates.Archive;
+namespace SipatOnline.Learning.Application.Certificates.Archive;
 
 /// <summary>
 /// Where a certificate's PDF is kept: one tree per company, the way its administrator looks for it, unit by unit, sector by
@@ -30,7 +37,7 @@ public static class CertificateArchivePath
             $"{Slug(eventTitle, "treinamento")}-{certificateId.ToString("N")[..8]}.pdf");
 
     /// <summary>"Tecnologia da Informação" → "tecnologia-da-informacao": no accents, lower case, a dash between words.</summary>
-    internal static string Slug(string? text, string fallback, int maximumLength = 60)
+    private static string Slug(string? text, string fallback, int maximumLength = 60)
     {
         var slug = new StringBuilder();
         foreach (var character in (text ?? string.Empty).Normalize(NormalizationForm.FormD))

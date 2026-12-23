@@ -19,6 +19,8 @@ public sealed record CompanyCapabilities(bool CustomizeGrid, bool CustomBranding
         PlanFeatures.Includes(plan, PlanFeature.Comments));
 
     /// <summary>The same, from the plan as it is kept with the company.</summary>
-    public static CompanyCapabilities Of(int plan) =>
-        For(Enum.IsDefined(typeof(CompanyPlan), plan) ? (CompanyPlan)plan : CompanyPlan.Bronze);
+    public static CompanyCapabilities Of(int plan) => For(PlanOf(plan));
+
+    /// <summary>The plan of the number kept with the company; one that is no plan is the smallest one.</summary>
+    public static CompanyPlan PlanOf(int plan) => Enum.IsDefined(typeof(CompanyPlan), plan) ? (CompanyPlan)plan : CompanyPlan.Bronze;
 }

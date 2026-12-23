@@ -12,6 +12,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Certificates.Archive;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;

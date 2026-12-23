@@ -1,4 +1,12 @@
-namespace SipatOnline.Learning.Infrastructure.Certificates.Archive;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
+
+namespace SipatOnline.Learning.Application.Certificates.Archive;
 
 /// <summary>The place the PDFs of the certificates are kept: the R2 bucket, or a folder where there is no R2 (local).</summary>
 public interface ICertificateArchive
