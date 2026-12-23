@@ -66,7 +66,8 @@ public sealed class CompanyTrainingTests
         Assert.Equal([scene.Video, added], changed.Value.Videos);
         Assert.Equal([added.Id], scene.Catalog.Stops.Of(scene.Course.Id).Keys);
         // the inner transaction joins the outer one, which commits last
-        Assert.Equal(["begin", "begin", "course:grid", "audit:learning.platform_course.structure_changed", "commit", "course:stops", "commit"],
+        Assert.Equal(["begin", "course:held", "begin", "course:held", "course:grid", "audit:learning.platform_course.structure_changed", "commit",
+            "course:stops", "commit"],
             scene.Catalog.Journal);
     }
 
@@ -100,7 +101,7 @@ public sealed class CompanyTrainingTests
         var trainings = new ForeignGames(foreign.Id);
         var (games, at) = (scene.Catalog.Games, scene.Catalog);
         var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, at.Courses, games, at.CourseChanges));
-        var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, at.Stops, at.Changes));
+        var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, at.Grids, at.Stops, at.Changes));
         PlaceCompanyTrainingGamesCommand Between(Guid game) => new(scene.Course.Id, [new CourseModulePlacement(game, 1)]);
         PlaceCompanyTrainingCheckpointsCommand Middle(Guid game) => new(scene.Course.Id, scene.Video.Id, [new VideoCheckpoint(5, game)]);
 

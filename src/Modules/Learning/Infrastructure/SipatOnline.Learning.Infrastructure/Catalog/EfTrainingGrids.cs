@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Catalog;
 
@@ -7,7 +8,7 @@ namespace SipatOnline.Learning.Infrastructure.Catalog;
 /// The grid of a training in its rows: its Títulos, videos and games. Only what changed is written, and a row that was
 /// not read with the grid (someone else put it there meanwhile) is never taken out.
 /// </summary>
-public sealed class EfTrainingGrids(PlatformDbContext db) : ITrainingGrids
+public sealed class EfTrainingGrids(PlatformDbContext db, ITrainingRecords records) : ITrainingGrids
 {
     public async Task<TrainingGrid> FindAsync(Guid courseId, CancellationToken cancellationToken) => GridRows.Grid(
         await Lessons(courseId).AsNoTracking().ToListAsync(cancellationToken),
@@ -18,8 +19,17 @@ public sealed class EfTrainingGrids(PlatformDbContext db) : ITrainingGrids
         (await db.PlatformCourseLessons.Where(lesson => lessonIds.Contains(lesson.Id) && lesson.CourseId != courseId)
             .Select(lesson => lesson.Id).ToListAsync(cancellationToken)).ToHashSet();
 
+    public async Task HoldAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        // the training first, then its content: the order in which saving its days takes them, so neither waits for the other forever
+        await records.HoldByContentAsync(courseId, cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM learning."PlatformCourses" WHERE "Id" = {courseId} FOR NO KEY UPDATE""", cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
     {
+        await HoldAsync(courseId, cancellationToken);
         var lessons = await Lessons(courseId).ToListAsync(cancellationToken);
         var videos = await Videos(courseId).ToListAsync(cancellationToken);
         var games = await Games(courseId).ToListAsync(cancellationToken);

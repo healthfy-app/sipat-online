@@ -15,6 +15,12 @@ internal sealed class FakeGrids(List<string> journal) : ITrainingGrids
         Task.FromResult<IReadOnlySet<Guid>>(
             Kept.Where(grid => grid.Key != courseId).SelectMany(grid => grid.Value.Lessons).Select(lesson => lesson.Id).Intersect(lessonIds).ToHashSet());
 
+    public Task HoldAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        journal.Add("course:held");
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
     {
         journal.Add("course:grid");

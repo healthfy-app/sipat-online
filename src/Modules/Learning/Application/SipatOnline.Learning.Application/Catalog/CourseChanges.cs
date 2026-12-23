@@ -4,7 +4,10 @@ using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>A change to a training of the catalog with its audit line, together or not at all, and then the training as it became.</summary>
+/// <summary>
+/// A change to a training of the catalog with its audit line, together or not at all, and then the training as it became.
+/// The training is held meanwhile: two people changing it go one after the other.
+/// </summary>
 public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, ITrainingGrids grids, AuditedChange changes)
 {
     /// <summary>A change to what the training holds.</summary>
@@ -24,7 +27,11 @@ public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, IT
         Guid courseId, string action, Func<CancellationToken, Task<bool>> change, DomainError missing, CancellationToken cancellationToken)
     {
         var changed = await changes.RunAsync(
-            async token => await change(token) ? Done.Success : missing,
+            async token =>
+            {
+                await grids.HoldAsync(courseId, token);
+                return await change(token) ? Done.Success : missing;
+            },
             _ => access.Line(action, "platform_course", courseId),
             cancellationToken);
         if (!changed.IsSuccess) return changed.Error;

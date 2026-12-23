@@ -21,7 +21,7 @@ public sealed class GamePlacementTests
         Assert.True((await Place(course.Id, new CourseModulePlacement(game.Id, 0), new CourseModulePlacement(game.Id, 2))).IsSuccess);
 
         Assert.Equal([0, 2], scene.Grids.Kept[course.Id].Games.Select(place => place.AfterVideoCount));
-        Assert.Equal(["begin", "course:grid", "audit:learning.platform_course.modules_changed", "commit"], scene.Journal);
+        Assert.Equal(["begin", "course:held", "course:grid", "audit:learning.platform_course.modules_changed", "commit"], scene.Journal);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, 3))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, -1))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, [.. Enumerable.Repeat(new CourseModulePlacement(game.Id, 1), 51)])).Error);
@@ -76,6 +76,6 @@ public sealed class GamePlacementTests
             .HandleAsync(new PlaceCourseGamesCommand(course, placements), default);
 
     private Task<Result<PlatformCourseVideo>> Stop(Guid course, Guid video, params VideoCheckpoint[] stops) =>
-        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.Games, scene.Stops, scene.Changes)
+        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.Games, scene.Grids, scene.Stops, scene.Changes)
             .HandleAsync(new PlaceVideoCheckpointsCommand(course, video, stops), default);
 }

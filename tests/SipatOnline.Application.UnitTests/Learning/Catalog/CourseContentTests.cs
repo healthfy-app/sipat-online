@@ -22,7 +22,7 @@ public sealed class CourseContentTests
         var grid = scene.Grids.Kept[course.Id];
         Assert.Equal(("Aula 1", null), (Assert.Single(grid.Lessons).Title, grid.Lessons[0].Description));
         Assert.Equal([new PlacedVideo(named.Id, grid.Lessons[0].Id, "Escadas"), new PlacedVideo(plain.Id, grid.Lessons[0].Id)], grid.Videos);
-        Assert.Equal(["begin", "course:grid", "audit:learning.platform_course.structure_changed", "commit"], scene.Journal);
+        Assert.Equal(["begin", "course:held", "course:grid", "audit:learning.platform_course.structure_changed", "commit"], scene.Journal);
     }
 
     [Fact]
