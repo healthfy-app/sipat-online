@@ -1,3 +1,4 @@
+using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application;
@@ -56,6 +57,11 @@ public static class LearningErrors
 
     public static DomainError AssignmentExists { get; } =
         new("learning.assignment_exists", "O conteúdo já está atribuído a este participante.", ErrorKind.Conflict);
+
+    /// <summary>Something of a day that has not opened yet.</summary>
+    public static DomainError DayClosed(DateOnly opensOn) =>
+        new("learning.day_closed",
+            $"Este dia abre em {opensOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}. Os dias que já abriram continuam disponíveis.", ErrorKind.Conflict);
 
     public static DomainError EvidenceInvalid { get; } =
         new("learning.evidence_invalid", "Não foi possível validar este trecho de reprodução.");
