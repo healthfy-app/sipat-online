@@ -113,18 +113,22 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             && db.Tenants.Any(tenant => tenant.Id == draw.TenantId && tenant.DrawEnabled)
             && db.SipatEvents.Any(training => training.Id == draw.SipatEventId && training.Status == SipatEventStatus.Published)), null, cancellationToken);
 
-    public async Task<bool> TryStartScheduledAsync(Guid tenantId, Guid drawId, CancellationToken cancellationToken) =>
-        await db.PrizeDraws.OfCompany(tenantId).Where(draw => draw.Id == drawId && draw.Status == (int)DrawStatus.Scheduled)
-            .ExecuteUpdateAsync(set => set.SetProperty(draw => draw.Status, (int)DrawStatus.Running), cancellationToken) == 1;
-
-    public async Task FixUrnAsync(Guid tenantId, Guid drawId, IReadOnlyList<DrawEntry> entries, string urnCode, CancellationToken cancellationToken)
+    public async Task<PrizeDraw?> HoldAsync(Guid tenantId, Guid drawId, CancellationToken cancellationToken)
     {
-        db.PrizeDrawEntries.AddRange(DrawRows.Entries(tenantId, drawId, entries));
-        // a failed urn leaves nothing behind for the next draw of the turn to send again
-        try { await db.SaveChangesAsync(cancellationToken); }
-        catch { db.ChangeTracker.Clear(); throw; }
-        await db.PrizeDraws.OfCompany(tenantId).Where(draw => draw.Id == drawId)
-            .ExecuteUpdateAsync(set => set.SetProperty(draw => draw.UrnCode, urnCode), cancellationToken);
+        var held = db.PrizeDraws.FromSqlInterpolated(
+            $"""SELECT * FROM learning."PrizeDraws" WHERE "Id" = {drawId} AND "Status" = {(int)DrawStatus.Scheduled} FOR UPDATE""");
+        return (await LoadAsync(held.AsNoTracking().OfCompany(tenantId), tenantId, cancellationToken)).SingleOrDefault();
+    }
+
+    public async Task PublishAsync(PrizeDraw drawn, CancellationToken cancellationToken)
+    {
+        db.PrizeDrawEntries.AddRange(DrawRows.Entries(drawn.TenantId, drawn.Id, drawn.Entries));
+        db.PrizeDrawPicks.AddRange(drawn.Picks.Select(pick => DrawRows.Pick(drawn.TenantId, drawn.Id, pick)));
+        await db.SaveChangesAsync(cancellationToken);
+        await db.PrizeDraws.OfCompany(drawn.TenantId).Where(draw => draw.Id == drawn.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(draw => draw.Status, (int)drawn.Status)
+            .SetProperty(draw => draw.PublishedAt, drawn.PublishedAt)
+            .SetProperty(draw => draw.UrnCode, drawn.UrnCode), cancellationToken);
     }
 
     /// <param name="onlyDrawn">Reads, of each urn, only the entries of the people drawn (see <see cref="DrawOutline"/>).</param>

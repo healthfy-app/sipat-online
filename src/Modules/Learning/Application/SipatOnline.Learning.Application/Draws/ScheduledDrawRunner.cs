@@ -1,16 +1,21 @@
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
 /// The platform draws each draw set ahead at its hour, nobody pressing a button: the urn is fixed then (the days up to the
 /// draw's day), each round gets its winner from the system's secure randomness (a round with nobody left is skipped), and
-/// the result is published at once. A draw is taken by one runner only; one that stops half-way stays running, for whoever
-/// manages to finish it by hand. A company with the draw off, or a training not published, makes it wait (the store leaves those out).
+/// the result is published, all kept in one go. A draw is taken by one runner only; one that fails half-way leaves nothing
+/// behind and waits for the next turn. A company with the draw off, or a training not published, makes it wait (the store
+/// leaves those out).
 /// </summary>
-public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore scheduled, DrawUrn urn, DrawSchedule schedule, IAuditTrail audit, TimeProvider clock)
+public sealed class ScheduledDrawRunner(IScheduledDrawStore scheduled, DrawUrn urn, DrawSchedule schedule, AuditedChange changes, TimeProvider clock)
 {
     /// <summary>
     /// Draws every draw set ahead whose hour came; answers how many were drawn and the moment of the next one that waits
@@ -24,8 +29,7 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
         DateTimeOffset? next = null;
         foreach (var training in (await scheduled.ScheduledAsync(cancellationToken)).GroupBy(draw => (draw.TenantId, draw.SipatEventId)))
         {
-            var sipatEventId = training.Key.SipatEventId;
-            var days = await schedule.DaysAsync(sipatEventId, cancellationToken);
+            var days = await schedule.DaysAsync(training.Key.SipatEventId, cancellationToken);
             foreach (var draw in training)
             {
                 if (DrawSchedule.At(draw, days) is not { } at) continue;
@@ -36,7 +40,7 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
                 }
 
                 // one draw that fails (a company with bad data, a lost connection) does not keep the others of the turn from their hour
-                try { if (await RunAsync(draw, days[draw.DayId!.Value].Number, cancellationToken)) drawn++; }
+                try { if (await RunAsync(draw, days, cancellationToken)) drawn++; }
                 catch (Exception exception) when (exception is not OperationCanceledException) { failed.Add(new InvalidOperationException($"Scheduled draw {draw.Id:D} failed.", exception)); }
             }
         }
@@ -45,45 +49,41 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
         return (drawn, next, failed);
     }
 
-    private async Task<bool> RunAsync(PrizeDraw draw, int dayNumber, CancellationToken cancellationToken)
+    /// <summary>One draw, whole or not at all; false when it no longer waits, or was put on a later hour, since the turn began.</summary>
+    private async Task<bool> RunAsync(PrizeDraw due, IReadOnlyDictionary<Guid, DrawDay> days, CancellationToken cancellationToken)
     {
-        if (!await scheduled.TryStartScheduledAsync(draw.TenantId, draw.Id, cancellationToken)) return false;
-        var company = new TenantId(draw.TenantId);
-        var candidates = await urn.OfAsync(company, draw.SipatEventId, draw.UnitIds.Count == 0 ? PeopleScope.Everyone : PeopleScope.Of(draw.UnitIds),
-            dayNumber, cancellationToken);
-        var entries = candidates
-            .Where(candidate => DrawRules.Eligible(candidate.DaysDone, candidate.DaysTotal, draw.Rule))
-            .Select(candidate => new DrawEntry(candidate.Person.PersonId, candidate.Person.UnitId, candidate.DaysDone,
-                DrawRules.Weight(candidate.DaysDone, draw.Chances)))
-            .ToArray();
-        var code = DrawRules.UrnCode(entries);
-        await scheduled.FixUrnAsync(draw.TenantId, draw.Id, entries, code, cancellationToken);
-        draw = draw with { Status = DrawStatus.Running, Entries = entries, UrnCode = code };
+        var drawn = await changes.RunAsync(
+            async token =>
+            {
+                if (await scheduled.HoldAsync(due.TenantId, due.Id, token) is not { } draw) return DrawErrors.Closed;
+                if (DrawSchedule.At(draw, days) is not { } at || at > clock.GetUtcNow()) return DrawErrors.Closed;
+                var result = Draw(draw, await EntriesAsync(draw, days[draw.DayId!.Value].Number, token));
+                await scheduled.PublishAsync(result, token);
+                return Result<PrizeDraw>.Success(result);
+            },
+            draw => new AuditRecord(DrawRules.Automatic, new TenantId(draw.TenantId), "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"),
+                draw.PublishedAt!.Value),
+            cancellationToken);
+        return drawn.IsSuccess;
+    }
 
+    private async Task<IReadOnlyList<DrawEntry>> EntriesAsync(PrizeDraw draw, int dayNumber, CancellationToken cancellationToken)
+    {
+        var scope = draw.UnitIds.Count == 0 ? PeopleScope.Everyone : PeopleScope.Of(draw.UnitIds);
+        return DrawRules.Entries(await urn.OfAsync(new TenantId(draw.TenantId), draw.SipatEventId, scope, dayNumber, cancellationToken), draw.Rule, draw.Chances);
+    }
+
+    /// <summary>Every round, one after the other, and published.</summary>
+    private PrizeDraw Draw(PrizeDraw draw, IReadOnlyList<DrawEntry> entries)
+    {
+        draw = draw with { Entries = entries, UrnCode = DrawRules.UrnCode(entries) };
         while (DrawRules.Current(draw) is { } round)
         {
-            var left = DrawRules.Urn(draw, round);
-            DrawPick pick;
-            if (left.Count == 0)
-            {
-                pick = new DrawPick(draw.Picks.Count, round.Index, null, DrawPickKind.Skipped, clock.GetUtcNow(), By: DrawRules.Automatic);
-            }
-            else
-            {
-                var tickets = left.Sum(entry => entry.Chances);
-                var ticket = RandomNumberGenerator.GetInt32(tickets);
-                pick = new DrawPick(draw.Picks.Count, round.Index, DrawRules.Choose(left, ticket).PersonId, DrawPickKind.Winner, clock.GetUtcNow(),
-                    ticket, tickets, DrawRules.Automatic);
-            }
-
-            if (!await store.TryAddPickAsync(draw.TenantId, draw.Id, pick, cancellationToken)) return false;
+            var now = clock.GetUtcNow();
+            var pick = DrawTicket.Winner(draw, round, now, DrawRules.Automatic) ?? DrawTicket.Skip(draw, round, now, DrawRules.Automatic);
             draw = draw with { Picks = [.. draw.Picks, pick] };
         }
 
-        var now = clock.GetUtcNow();
-        await store.SetStatusAsync(draw.TenantId, draw.Id, DrawStatus.Published, now, cancellationToken);
-        await audit.WriteNowAsync(new AuditRecord(DrawRules.Automatic, company, "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"), now),
-            cancellationToken);
-        return true;
+        return draw with { Status = DrawStatus.Published, PublishedAt = clock.GetUtcNow() };
     }
 }
