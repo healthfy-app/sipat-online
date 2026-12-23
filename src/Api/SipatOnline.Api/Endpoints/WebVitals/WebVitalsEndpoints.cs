@@ -27,6 +27,7 @@ internal static class WebVitalsEndpoints
             (await recordVitals.HandleAsync(new RecordWebVitalsCommand(report, context.Request.Host.Host), cancellationToken))
                 .ToHttp(_ => Results.NoContent()))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(LargestReport))
             .WithTags("Observability");

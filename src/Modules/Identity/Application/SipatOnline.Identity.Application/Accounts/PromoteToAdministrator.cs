@@ -13,21 +13,21 @@ public sealed class PromoteToAdministrator(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     ICompanyAccountStore accounts,
-    UserJournal journal) : IUseCase<PromoteToAdministratorCommand, bool>
+    UserJournal journal) : IUseCase<PromoteToAdministratorCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(PromoteToAdministratorCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(PromoteToAdministratorCommand command, CancellationToken cancellationToken)
     {
         var appointer = await people.AppointerAsync(cancellationToken, adds: true);
-        if (!appointer.IsSuccess) return Result<bool>.Failure(appointer.Error);
+        if (!appointer.IsSuccess) return appointer.Error;
         var tenant = appointer.Value.Tenant;
 
         await using var transaction = await journal.BeginAsync(cancellationToken);
         await peopleStore.LockCompanyAsync(tenant, cancellationToken);
         var found = await people.FindAsync(command.UserId, AccountPower.Account, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
-        if (!found.Value.IsActive) return Result<bool>.Failure(IdentityErrors.Inactive);
+        if (!found.IsSuccess) return found.Error;
+        if (!found.Value.IsActive) return IdentityErrors.Inactive;
         if (await accounts.IsAdministratorAsync(tenant, command.UserId, cancellationToken))
-            return Result<bool>.Failure(IdentityErrors.AlreadyAdministrator);
+            return IdentityErrors.AlreadyAdministrator;
 
         // the audit goes in the same save as the change
         await accounts.RevokeCoordinationAsync(tenant, [command.UserId], cancellationToken);
@@ -35,6 +35,6 @@ public sealed class PromoteToAdministrator(
         var given = await accounts.GiveAdministrationAsync(tenant, command.UserId, cancellationToken);
         if (!given.IsSuccess) return given;
         await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

@@ -86,7 +86,7 @@ public sealed class ProfilePictureUseCaseTests
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(null), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(world.Steps);
     }
 
@@ -110,7 +110,7 @@ public sealed class ProfilePictureUseCaseTests
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(null), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal([world.Me], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureRemoved, world.Me.ToString("D")), (line.Action, line.SubjectId));
@@ -183,7 +183,7 @@ public sealed class ProfilePictureUseCaseTests
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(other), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal([other], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureTakenDown, other.ToString("D")), (line.Action, line.SubjectId));

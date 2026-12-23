@@ -6,18 +6,18 @@ namespace SipatOnline.Engagement.Application.Chat.Moderation;
 
 /// <summary>The moderation looked at a report and left the message where it is.</summary>
 public sealed class DismissChatReport(ChatAccess access, IChatPosts posts, IChatComplaints complaints, ChatAudit audit, TimeProvider clock)
-    : IUseCase<DismissChatReportCommand, bool>
+    : IUseCase<DismissChatReportCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(DismissChatReportCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(DismissChatReportCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratorAsync(cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
         var complaint = await complaints.FindAsync(command.ReportId, cancellationToken);
         var post = complaint is null || !await posts.ModeratedAsync(viewer, complaint.MessageId, cancellationToken) ? null
             : await posts.FindAsync(complaint.MessageId, cancellationToken);
-        if (complaint is null || post is null) return Result<bool>.Failure(ChatErrors.NoReport);
-        if (post.AuthorId == viewer.User) return Result<bool>.Failure(ChatErrors.OwnReport);
+        if (complaint is null || post is null) return ChatErrors.NoReport;
+        if (post.AuthorId == viewer.User) return ChatErrors.OwnReport;
         if (complaint.IsOpen)
         {
             post.Dismissed(await complaints.OthersWaitAsync(post.Id, complaint.Id, cancellationToken));
@@ -28,6 +28,6 @@ public sealed class DismissChatReport(ChatAccess access, IChatPosts posts, IChat
             await posts.SaveAsync(cancellationToken);
         }
 
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

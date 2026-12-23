@@ -11,5 +11,5 @@ public sealed class SignupDeskHistory(ICurrentActor actor, ITenantContext tenant
     public Task RosterAsync(string action, string subject, CancellationToken cancellationToken) => WriteAsync(action, "signup_roster", subject, cancellationToken);
 
     private Task WriteAsync(string action, string subjectType, string subject, CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, subjectType, subject, clock.GetUtcNow()), cancellationToken);
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, action, subjectType, subject, clock.GetUtcNow()), cancellationToken);
 }

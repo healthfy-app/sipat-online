@@ -14,5 +14,5 @@ public sealed class RegistryHistory(ICurrentActor actor, ITenantContext tenantCo
         Write(UserAuditActions.CoordinationRemoved, "user", $"{coordinator:D}:{unitId:D}", cancellationToken);
 
     private Task Write(string action, string subjectType, string subject, CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, subjectType, subject, clock.GetUtcNow()), cancellationToken);
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, action, subjectType, subject, clock.GetUtcNow()), cancellationToken);
 }

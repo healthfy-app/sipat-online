@@ -29,18 +29,18 @@ public sealed class UserJournal(
     /// <summary>The same, at the moment the change was made.</summary>
     public Task WriteAsync(string action, Guid userId, DateTimeOffset at, CancellationToken cancellationToken) =>
         audit.WriteAsync(
-            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, userId.ToString("D"), at),
+            new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, action, Subject, userId.ToString("D"), at),
             cancellationToken);
 
     /// <summary>What was done to many accounts at once, by whoever is asking: the subject says what, and to how many.</summary>
     public Task WriteAsync(string action, string subjectId, CancellationToken cancellationToken) =>
         audit.WriteAsync(
-            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, subjectId, clock.GetUtcNow()),
+            new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, action, Subject, subjectId, clock.GetUtcNow()),
             cancellationToken);
 
     /// <summary>A unit given or taken, by whoever is asking: the subject is the person and the unit.</summary>
     public Task WriteCoordinationAsync(string action, TenantId tenantId, Guid userId, Guid unitId, CancellationToken cancellationToken) =>
         audit.WriteAsync(
-            new AuditRecord(actor.UserId ?? "system", tenantId, action, Subject, $"{userId:D}:{unitId:D}", clock.GetUtcNow()),
+            new AuditRecord(actor.UserId ?? AuditActors.System, tenantId, action, Subject, $"{userId:D}:{unitId:D}", clock.GetUtcNow()),
             cancellationToken);
 }

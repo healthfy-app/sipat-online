@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Participation;
 

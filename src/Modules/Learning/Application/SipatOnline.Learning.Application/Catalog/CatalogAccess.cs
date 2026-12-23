@@ -15,14 +15,14 @@ public sealed class CatalogAccess(
     TimeProvider timeProvider)
 {
     /// <summary>A route that let the company in to <paramref name="what"/> on <paramref name="on"/> alone, or else the operation.</summary>
-    public Result<bool> Allowed(CatalogPermission what, Guid? on) =>
-        grant.Covers(what, on) ? Result<bool>.Success(true) : Operation();
+    public Result<Done> Allowed(CatalogPermission what, Guid? on) =>
+        grant.Covers(what, on) ? Done.Success : Operation();
 
     /// <summary>The operation outside any company: the whole catalog is its.</summary>
-    public Result<bool> Operation() =>
+    public Result<Done> Operation() =>
         PlatformOperation.IsAsking(currentActor, tenantContext)
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(CatalogErrors.Forbidden);
+            ? Done.Success
+            : CatalogErrors.Forbidden;
 
     /// <summary>The company the request runs in, if any.</summary>
     public Guid? CurrentCompanyId => tenantContext.CurrentTenantId?.Value;

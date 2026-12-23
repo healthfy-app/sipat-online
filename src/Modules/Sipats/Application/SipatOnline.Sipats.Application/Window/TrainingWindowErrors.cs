@@ -1,7 +1,7 @@
 using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.Sipats.Application.Window;
 
 /// <summary>The refusals of the window of a company's trainings.</summary>
 public static class TrainingWindowErrors

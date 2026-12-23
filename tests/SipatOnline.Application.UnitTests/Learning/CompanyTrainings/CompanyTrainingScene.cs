@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyTrainings;
 

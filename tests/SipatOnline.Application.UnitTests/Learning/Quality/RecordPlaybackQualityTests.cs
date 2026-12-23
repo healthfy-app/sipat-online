@@ -5,6 +5,7 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Domain.Quality;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Quality;
 

@@ -15,7 +15,8 @@ public static class ActivityEndpoints
     {
         var day = endpoints.MapGroup("/api/learning/tracks/{trackId:guid}")
             .RequireAuthorization("ParticipateInLearning")
-            .WithTags("Learning activities");
+            .WithTags("Learning activities")
+            .WhenCompanyCloses(StillAnswers.NoOne);
 
         day.MapGet("/activities", async (
                 Guid trackId, IUseCase<DayActivitiesQuery, LearningActivities> getActivities, CancellationToken cancellationToken) =>

@@ -51,12 +51,12 @@ public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IV
         AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays: true));
 
     /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
-    public static Result<bool> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
+    public static Result<Done> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
     {
         var last = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).DefaultIfEmpty().Max();
         return endsOn is { } limit && last != default && limit < last
             ? ProgramErrors.LimitBeforeLastDay
-            : Result<bool>.Success(true);
+            : Done.Success;
     }
 
     /// <summary>

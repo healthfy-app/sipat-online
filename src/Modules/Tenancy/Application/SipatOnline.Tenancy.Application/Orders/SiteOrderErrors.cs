@@ -36,6 +36,9 @@ public static class SiteOrderErrors
     public static DomainError AlreadyUsed { get; } =
         new("order.already_used", "Este pedido não pode mais criar um portal. Se ele já foi criado, entre com o seu e-mail e a sua senha.", ErrorKind.Conflict);
 
+    /// <summary>A payment notice without the secret agreed with the gateway: anyone could have sent it.</summary>
+    public static DomainError NoticeForged { get; } = new("order.notice.forged", "Este aviso de pagamento não veio do Asaas.", ErrorKind.Unauthorized);
+
     public static DomainError ListForbidden { get; } =
         new("order.list.forbidden", "Somente a operação pode ver as vendas do site.", ErrorKind.Forbidden);
 

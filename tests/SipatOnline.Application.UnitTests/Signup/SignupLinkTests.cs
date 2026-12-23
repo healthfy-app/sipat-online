@@ -227,7 +227,7 @@ public sealed class SignupLinkTests
 
         var result = await world.Remove.HandleAsync(new RemoveSignupLinkCommand(link.Id), None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(world.Links);
         Assert.Equal(("signup.link.removed", link.Id.ToString("D")), (Assert.Single(world.Audit).Action, world.Audit[0].SubjectId));
     }

@@ -10,15 +10,15 @@ namespace SipatOnline.Engagement.Application.Comments.Threads;
 /// kept as evidence, until the moderation decides.
 /// </summary>
 public sealed class ReportComment(CommentAccess access, ICommentStore comments, ICommentReports reports, ICommentTotals totals, CommentAudit audit, TimeProvider clock)
-    : IUseCase<ReportCommentCommand, bool>
+    : IUseCase<ReportCommentCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ReportCommentCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ReportCommentCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ReachedAsync(command.CommentId, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var (viewer, comment) = found.Value;
-        if (comment.AuthorId == viewer.User) return Result<bool>.Failure(CommentErrors.OwnReport);
-        if (await reports.ReportedByAsync(comment.Id, viewer.User, cancellationToken)) return Result<bool>.Success(true);
+        if (comment.AuthorId == viewer.User) return CommentErrors.OwnReport;
+        if (await reports.ReportedByAsync(comment.Id, viewer.User, cancellationToken)) return Done.Success;
 
         var now = clock.GetUtcNow();
         var category = ReportCategory.Of(command.About);
@@ -30,6 +30,6 @@ public sealed class ReportComment(CommentAccess access, ICommentStore comments, 
         await audit.CommentAsync(viewer, "comment.reported", comment.Id, cancellationToken);
         await reports.SaveAsync(cancellationToken);
         totals.Forget(comment);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

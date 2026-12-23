@@ -16,7 +16,7 @@ public sealed class SignupCorrectionTests
 
         var result = await world.Correct.HandleAsync(new CorrectSignupCommand(ana.Id, "  ana   lima ", "7788", null, null), None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         var corrected = world.Find(ana.Id);
         Assert.Equal(("7788", "7788", false), (corrected.Registration, corrected.Login, corrected.LoginGenerated));
         Assert.Equal("signup.request.corrected", Assert.Single(world.Audit).Action);

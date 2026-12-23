@@ -12,7 +12,7 @@ namespace SipatOnline.Tenancy.Application.Companies;
 public sealed class CreateCompany(
     IUseCase<ProvisionCompanyCommand, TenantSummary> provisionCompany,
     IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
-    IUseCase<ChangeCompanyPeopleLimitCommand, bool> changePeopleLimit,
+    IUseCase<ChangeCompanyPeopleLimitCommand, Done> changePeopleLimit,
     IUseCase<ChangeCompanyAccessCommand, CompanySettings> changeAccess,
     IApplicationUnitOfWork unitOfWork) : IUseCase<CreateTenantRequest, TenantSummary>
 {

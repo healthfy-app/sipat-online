@@ -5,6 +5,7 @@ using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
 

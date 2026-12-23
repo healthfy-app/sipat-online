@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Partners;
 
@@ -32,12 +33,12 @@ public static class PartnerOperationEndpoints
                 .ToHttp(id => Results.Created($"/api/platform/partners/{partnerId:D}/managers/{id:D}", new { id })));
 
         platform.MapPut("/companies/{companyId:guid}/partner", async (Guid companyId, CompanyPartnerRequest request,
-                IUseCase<LinkCompanyToPartnerCommand, bool> link, CancellationToken cancellationToken) =>
+                IUseCase<LinkCompanyToPartnerCommand, Done> link, CancellationToken cancellationToken) =>
             (await link.HandleAsync(new LinkCompanyToPartnerCommand(companyId, request.PartnerId), cancellationToken))
                 .ToHttp(_ => Results.NoContent()));
 
         platform.MapDelete("/companies/{companyId:guid}/partner", async (Guid companyId,
-                IUseCase<LinkCompanyToPartnerCommand, bool> link, CancellationToken cancellationToken) =>
+                IUseCase<LinkCompanyToPartnerCommand, Done> link, CancellationToken cancellationToken) =>
             (await link.HandleAsync(new LinkCompanyToPartnerCommand(companyId, null), cancellationToken)).ToHttp(_ => Results.NoContent()));
         return endpoints;
     }

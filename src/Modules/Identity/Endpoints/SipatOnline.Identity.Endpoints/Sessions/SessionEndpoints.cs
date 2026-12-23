@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
@@ -22,6 +23,7 @@ public static class SessionEndpoints
         group.MapGet("/antiforgery", (IAntiforgery antiforgery, HttpContext context) =>
                 Results.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetAntiforgeryToken");
 
         group.MapGet("/session", async (
@@ -34,12 +36,13 @@ public static class SessionEndpoints
                 return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetIdentitySession");
 
         group.MapPost("/login", async (
                 LoginRequest request,
                 HttpContext context,
-                IUseCase<SignInCommand, bool> signIn,
+                IUseCase<SignInCommand, Done> signIn,
                 CancellationToken cancellationToken) =>
             {
                 var result = await signIn.HandleAsync(
@@ -51,12 +54,13 @@ public static class SessionEndpoints
             .RequireRateLimiting(SignInPolicy)
             .WithName("SignIn");
 
-        group.MapPost("/logout", async (IUseCase<SignOutCommand, bool> signOut, CancellationToken cancellationToken) =>
+        group.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("SignOut");
 
         return endpoints;

@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Progress;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Participation;
 

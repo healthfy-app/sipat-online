@@ -6,14 +6,14 @@ namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>The operation takes a company off its market: written by mistake, or one that became a client.</summary>
 public sealed class RemoveMarketCompany(ICurrentActor actor, ITenantContext tenantContext, IMarketCompanyStore store)
-    : IUseCase<RemoveMarketCompanyCommand, bool>
+    : IUseCase<RemoveMarketCompanyCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(RemoveMarketCompanyCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(RemoveMarketCompanyCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.MarketForbidden);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.MarketForbidden;
 
         return await store.RemoveAsync(command.Id, cancellationToken)
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(TenancyErrors.MarketNotFound);
+            ? Done.Success
+            : TenancyErrors.MarketNotFound;
     }
 }

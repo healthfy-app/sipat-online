@@ -21,7 +21,7 @@ public sealed class UnitCoordination(PlatformDbContext db, ICurrentActor actor, 
         if (rows.Count == 0) return;
         db.UnitCoordinators.RemoveRange(rows);
         foreach (var row in rows)
-            await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenant), UserAuditActions.CoordinationRemoved, "user",
+            await audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, new TenantId(tenant), UserAuditActions.CoordinationRemoved, "user",
                 $"{row.UserId:D}:{row.UnitId:D}", clock.GetUtcNow()), token);
     }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Signup.Links;
 
@@ -26,7 +27,7 @@ public static class SignupLinkEndpoints
             (await rekey.HandleAsync(new ChangeSignupLinkKeyCommand(id, change?.Key), cancellationToken)).ToHttp(value => Results.Ok(value)));
         admin.MapPost("/links/{id:guid}/trust", async (Guid id, IUseCase<TrustSignupLinkCommand, SignupLinkView> trust, CancellationToken cancellationToken) =>
             (await trust.HandleAsync(new TrustSignupLinkCommand(id), cancellationToken)).ToHttp(value => Results.Ok(value)));
-        admin.MapDelete("/links/{id:guid}", async (Guid id, IUseCase<RemoveSignupLinkCommand, bool> remove, CancellationToken cancellationToken) =>
+        admin.MapDelete("/links/{id:guid}", async (Guid id, IUseCase<RemoveSignupLinkCommand, Done> remove, CancellationToken cancellationToken) =>
             (await remove.HandleAsync(new RemoveSignupLinkCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()));
 
         // the door of the login page: there is one, and it is only opened, closed, and told what to ask, by the operation

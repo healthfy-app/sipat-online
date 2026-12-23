@@ -15,5 +15,5 @@ public sealed class PaymentAccountDoor(ICurrentActor actor, ITenantContext tenan
 
     /// <summary>Written before the save, so that the record and the change go to the database together.</summary>
     public Task WriteAsync(string action, CancellationToken cancellationToken) => audit.WriteAsync(
-        new AuditRecord(actor.UserId ?? "system", null, action, "payment_account", "site", clock.GetUtcNow()), cancellationToken);
+        new AuditRecord(actor.UserId ?? AuditActors.System, null, action, "payment_account", "site", clock.GetUtcNow()), cancellationToken);
 }

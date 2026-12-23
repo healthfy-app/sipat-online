@@ -16,9 +16,7 @@ public sealed class EfApplicationUnitOfWork(PlatformDbContext dbContext) : IAppl
         return new EfApplicationTransaction(dbContext, transaction);
     }
 
-    private sealed class EfApplicationTransaction(
-        PlatformDbContext dbContext,
-        IDbContextTransaction transaction) : IApplicationTransaction
+    private sealed class EfApplicationTransaction(PlatformDbContext dbContext, IDbContextTransaction transaction) : IApplicationTransaction
     {
         private bool isCommitted;
 

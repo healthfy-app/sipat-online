@@ -8,13 +8,13 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// to have one. Off, the draws already made stay kept, and nobody of the company sees them.
 /// </summary>
 public sealed class ChangeCompanyDraw(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyDrawCommand, bool>
+    TimeProvider clock) : IUseCase<ChangeCompanyDrawCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanyDrawCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyDrawCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.DrawForbidden);
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.DrawForbidden;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<bool>.Failure(TenancyErrors.DrawNotFound);
+            return TenancyErrors.DrawNotFound;
 
         if (company.DrawEnabled != command.Enabled)
         {
@@ -23,6 +23,6 @@ public sealed class ChangeCompanyDraw(ICurrentActor actor, ITenantContext tenant
             await companies.SaveAsync(company with { DrawEnabled = command.Enabled }, cancellationToken);
         }
 
-        return Result<bool>.Success(command.Enabled);
+        return Done.Success;
     }
 }

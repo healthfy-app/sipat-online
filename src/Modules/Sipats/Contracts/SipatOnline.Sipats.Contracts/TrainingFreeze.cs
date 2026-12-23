@@ -1,8 +1,8 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.Sipats.Contracts;
 
 /// <summary>
 /// What a query of the participants' side leaves out: when <see cref="Applies"/>, the trainings that end at or before
-/// <see cref="EndedBy"/>. Decided by <see cref="TrainingWindow.FreezeAsync"/>; the query only filters.
+/// <see cref="EndedBy"/>. Decided by <see cref="ITrainingWindow.FreezeAsync"/>; the query only filters.
 /// </summary>
 /// <param name="Applies">The company has a term and whoever asks is not the operation.</param>
 /// <param name="EndedBy">The Brasília midnight that began the day of the request, in UTC: a training that ends at or before it is over.</param>

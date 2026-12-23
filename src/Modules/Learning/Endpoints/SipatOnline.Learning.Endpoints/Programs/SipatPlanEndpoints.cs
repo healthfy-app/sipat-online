@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
@@ -57,7 +58,7 @@ public static class SipatPlanEndpoints
 
         // a training never delivered can go; one that was published stays in the history
         group.MapDelete("/sipats/{sipatId:guid}", async (
-                Guid sipatId, IUseCase<DeleteProgramCommand, bool> delete, CancellationToken token) =>
+                Guid sipatId, IUseCase<DeleteProgramCommand, Done> delete, CancellationToken token) =>
             (await delete.HandleAsync(new DeleteProgramCommand(sipatId), token)).ToHttp(_ => Results.NoContent()))
             .RequirePlan(PlanFeature.Grid)
             .WithName("DeleteSipat");

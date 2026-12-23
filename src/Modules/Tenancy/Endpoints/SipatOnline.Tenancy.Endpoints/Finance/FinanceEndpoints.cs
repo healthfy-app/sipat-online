@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Finance;
 
@@ -28,12 +29,12 @@ public static class FinanceEndpoints
             .WithName("RegisterDirectSale");
 
         platform.MapPut("/finance/sales/{id:guid}", async (
-                Guid id, DirectSaleRequest request, IUseCase<ChangeDirectSaleCommand, bool> change, CancellationToken cancellationToken) =>
+                Guid id, DirectSaleRequest request, IUseCase<ChangeDirectSaleCommand, Done> change, CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangeDirectSaleCommand(id, Terms(request)), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("ChangeDirectSale");
 
         platform.MapDelete("/finance/sales/{id:guid}", async (
-                Guid id, IUseCase<RemoveDirectSaleCommand, bool> remove, CancellationToken cancellationToken) =>
+                Guid id, IUseCase<RemoveDirectSaleCommand, Done> remove, CancellationToken cancellationToken) =>
             (await remove.HandleAsync(new RemoveDirectSaleCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("RemoveDirectSale");
 

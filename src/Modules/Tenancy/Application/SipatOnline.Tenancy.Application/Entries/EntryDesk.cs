@@ -10,7 +10,7 @@ public sealed class EntryDesk(ICurrentActor actor, ITenantContext tenantContext,
 {
     public bool IsOperation => PlatformOperation.IsAsking(actor, tenantContext);
 
-    public string Actor => actor.UserId ?? "system";
+    public string Actor => actor.UserId ?? AuditActors.System;
 
     /// <summary>The moment of the change, as its record says it.</summary>
     public DateTimeOffset Now => clock.GetUtcNow();

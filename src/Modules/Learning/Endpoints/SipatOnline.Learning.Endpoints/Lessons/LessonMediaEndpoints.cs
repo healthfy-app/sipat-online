@@ -17,7 +17,8 @@ public static class LessonMediaEndpoints
     {
         var lesson = endpoints.MapGroup("/api/learning/lessons/{lessonId:guid}")
             .RequireAuthorization("ParticipateInLearning")
-            .WithTags("Learning activities");
+            .WithTags("Learning activities")
+            .WhenCompanyCloses(StillAnswers.NoOne);
 
         lesson.MapGet("/thumbnail", async (
                 Guid lessonId,

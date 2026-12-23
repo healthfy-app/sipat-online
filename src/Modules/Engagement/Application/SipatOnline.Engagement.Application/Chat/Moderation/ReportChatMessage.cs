@@ -10,16 +10,16 @@ namespace SipatOnline.Engagement.Application.Chat.Moderation;
 /// kept as evidence, until the moderation decides.
 /// </summary>
 public sealed class ReportChatMessage(ChatAccess access, IChatPosts posts, IChatComplaints complaints, ChatAudit audit, TimeProvider clock)
-    : IUseCase<ReportChatMessageCommand, bool>
+    : IUseCase<ReportChatMessageCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ReportChatMessageCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ReportChatMessageCommand command, CancellationToken cancellationToken)
     {
         var found = await access.OpenViewerAsync(cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
         var post = await posts.FindAsync(command.MessageId, cancellationToken);
-        if (post is null || post.RemovedAt is not null || !await access.SeesAsync(viewer, post.UnitId, cancellationToken)) return Result<bool>.Failure(ChatErrors.NoMessage);
-        if (await complaints.ReportedByAsync(post.Id, viewer.User, cancellationToken)) return Result<bool>.Success(true);
+        if (post is null || post.RemovedAt is not null || !await access.SeesAsync(viewer, post.UnitId, cancellationToken)) return ChatErrors.NoMessage;
+        if (await complaints.ReportedByAsync(post.Id, viewer.User, cancellationToken)) return Done.Success;
 
         var category = ReportCategory.Of(command.About);
         var serious = ReportCategory.IsSerious(category);
@@ -29,6 +29,6 @@ public sealed class ReportChatMessage(ChatAccess access, IChatPosts posts, IChat
             ChatWords.Short(command.Reason, ChatLimits.ReportReasonLength), clock.GetUtcNow()));
         await audit.MessageAsync(viewer, "chat.message.reported", post.Id, cancellationToken);
         await posts.SaveAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

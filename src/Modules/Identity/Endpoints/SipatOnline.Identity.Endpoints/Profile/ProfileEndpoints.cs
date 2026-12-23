@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Profile;
 
@@ -49,7 +50,7 @@ public static class ProfileEndpoints
             (await savePicture.HandleAsync(new SaveProfilePictureCommand(request.PictureBase64), cancellationToken))
                 .ToHttp(address => Results.Ok(new { picture = address })))
             .WithMetadata(new RequestSizeLimitAttribute(PictureRequestBytes));
-        profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, bool> removePicture, CancellationToken cancellationToken) =>
+        profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
             (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => Results.NoContent()));
         // the character of the library the person chose, which stands for them in the games ranking
         profile.MapPut("/avatar", async (
@@ -62,7 +63,7 @@ public static class ProfileEndpoints
         // who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there
         endpoints.MapDelete("/api/admin/profile/pictures/{userId:guid}", async (
                 Guid userId,
-                IUseCase<RemoveProfilePictureCommand, bool> removePicture,
+                IUseCase<RemoveProfilePictureCommand, Done> removePicture,
                 CancellationToken cancellationToken) =>
             (await removePicture.HandleAsync(new RemoveProfilePictureCommand(userId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .RequireAuthorization("ManageUnits")

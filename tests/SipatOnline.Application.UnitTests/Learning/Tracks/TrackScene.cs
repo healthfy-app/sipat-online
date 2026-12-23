@@ -7,6 +7,7 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Tracks;
 

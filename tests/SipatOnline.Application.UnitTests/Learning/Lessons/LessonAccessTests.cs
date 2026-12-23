@@ -3,8 +3,10 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Sipats.Application.Window;
+using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Application.UnitTests.Learning.Lessons;
 

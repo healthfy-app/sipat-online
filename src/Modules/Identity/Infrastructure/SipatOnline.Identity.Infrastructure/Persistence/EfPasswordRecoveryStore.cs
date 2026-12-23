@@ -32,12 +32,12 @@ public sealed class EfPasswordRecoveryStore(PlatformDbContext db, UserManager<Pl
         return new RecoveryAccount(found.Id, RecoveryAddress.Of(found.Email, found.EmployeeIdentifier) is not null, administrator);
     }
 
-    public async Task<Result<bool>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken)
+    public async Task<Result<Done>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken)
     {
         var user = await db.People(tenantId.Value).SingleOrDefaultAsync(account => account.Id == userId && account.IsActive, cancellationToken);
-        if (user is null) return Result<bool>.Failure(IdentityErrors.RecoveryLinkSpent);
+        if (user is null) return IdentityErrors.RecoveryLinkSpent;
         var result = await users.ResetPasswordAsync(user, key, newPassword);
-        if (result.Succeeded) return Result<bool>.Success(true);
-        return Result<bool>.Failure(result.Errors.Any(error => error.Code == InvalidToken) ? IdentityErrors.RecoveryLinkSpent : IdentityErrors.WeakPassword);
+        if (result.Succeeded) return Done.Success;
+        return result.Errors.Any(error => error.Code == InvalidToken) ? IdentityErrors.RecoveryLinkSpent : IdentityErrors.WeakPassword;
     }
 }

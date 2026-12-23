@@ -10,13 +10,13 @@ namespace SipatOnline.Identity.Application.Credentials;
 /// locked-out collaborator back in on the day: the old sessions end and the account opens again.
 /// </summary>
 public sealed class ResetEmployeePassword(CompanyPeopleAccess people, ICredentialStore credentials, UserJournal journal)
-    : IUseCase<ResetEmployeePasswordCommand, bool>
+    : IUseCase<ResetEmployeePasswordCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ResetEmployeePasswordCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(ResetEmployeePasswordCommand command, CancellationToken cancellationToken)
     {
         var found = await people.FindAsync(command.UserId, AccountPower.Account, cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
-        if (string.IsNullOrEmpty(command.NewPassword)) return Result<bool>.Failure(IdentityErrors.PasswordRequired);
+        if (!found.IsSuccess) return found.Error;
+        if (string.IsNullOrEmpty(command.NewPassword)) return IdentityErrors.PasswordRequired;
         var tenant = found.Value.Tenant;
         var reset = await credentials.ResetPasswordAsync(tenant, command.UserId, command.NewPassword, cancellationToken);
         if (!reset.IsSuccess) return reset;
@@ -24,6 +24,6 @@ public sealed class ResetEmployeePassword(CompanyPeopleAccess people, ICredentia
         // saved with the next update of the account
         await journal.WriteAsync(UserAuditActions.PasswordReset, command.UserId, cancellationToken);
         await credentials.EndSessionsAndUnlockAsync(tenant, command.UserId, cancellationToken);
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 }

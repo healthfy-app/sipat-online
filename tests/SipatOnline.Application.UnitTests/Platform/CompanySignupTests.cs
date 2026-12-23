@@ -21,11 +21,11 @@ public sealed class CompanySignupTests
         Assert.True((await ChangeAsync(operation, company, true)).IsSuccess);
         Assert.Empty(operation.Audit);
 
-        Assert.False((await ChangeAsync(operation, company, false)).Value);
+        Assert.True((await ChangeAsync(operation, company, false)).IsSuccess);
         await ChangeAsync(operation, company, false);
         Assert.False(company.StoredDoor!.IsOpen);
 
-        Assert.True((await ChangeAsync(operation, company, true)).Value);
+        Assert.True((await ChangeAsync(operation, company, true)).IsSuccess);
         Assert.True(company.StoredDoor.IsOpen);
         Assert.Equal(["signup.door.closed_by_operation", "signup.door.opened_by_operation"], operation.Audit.Select(record => record.Action));
         Assert.All(operation.Audit, record => Assert.Equal(company.CurrentTenantId, record.TenantId));
@@ -42,7 +42,7 @@ public sealed class CompanySignupTests
         Assert.Null(company.StoredDoor);
     }
 
-    private static Task<Result<bool>> ChangeAsync(PlatformDirectoryWorld operation, LinkWorld company, bool enabled) =>
+    private static Task<Result<Done>> ChangeAsync(PlatformDirectoryWorld operation, LinkWorld company, bool enabled) =>
         new ChangeCompanySignup(new PlatformOperatorCheck(operation, operation), operation, company, operation, new FixedClock(LinkWorld.Now))
             .HandleAsync(new ChangeCompanySignupCommand(company.Tenant, enabled), None);
 }

@@ -66,8 +66,6 @@ public static class TenancyModule
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddSingleton<CompanyAccessCache>();
         services.AddScoped<ICompanyAccessReader, EfCompanyAccessReader>();
-        // every door that changes a training asks it whether the training ended, or would end after the company's last day
-        services.AddScoped<TrainingWindow>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
         services.AddScoped<ICompanySeats, EfCompanySeats>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();

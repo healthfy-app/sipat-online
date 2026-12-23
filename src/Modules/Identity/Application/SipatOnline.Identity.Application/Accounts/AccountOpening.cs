@@ -21,7 +21,7 @@ public sealed class AccountOpening(IUserAccountStore store, UserJournal journal,
         if (!created.IsSuccess) return created.Error;
         var userId = created.Value.Id.Value;
         // the history of the company starts with who was given it
-        await journal.WriteAsync(actor.UserId ?? "system", tenantId, UserAuditActions.LevelGiven, userId, cancellationToken);
+        await journal.WriteAsync(actor.UserId ?? AuditActors.System, tenantId, UserAuditActions.LevelGiven, userId, cancellationToken);
         return Result<Guid>.Success(userId);
     }
 }
