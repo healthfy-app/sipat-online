@@ -1,0 +1,20 @@
+[
+  { "name": "quiz médio, todas certas e rápidas", "gameType": "Quiz", "difficulty": "Medium", "count": 5, "perfectScore": 1450 },
+  { "name": "quiz difícil", "gameType": "Quiz", "difficulty": "Hard", "count": 5, "perfectScore": 2050 },
+  { "name": "quiz fácil", "gameType": "Quiz", "difficulty": "Easy", "count": 4, "perfectScore": 875 },
+  { "name": "situações no médio", "gameType": "Scenario", "difficulty": "Medium", "count": 4, "perfectScore": 900 },
+  { "name": "uma situação no difícil", "gameType": "Scenario", "difficulty": "Hard", "count": 1, "perfectScore": 150 },
+  { "name": "seguro ou arriscado no médio", "gameType": "SafeOrRisky", "difficulty": "Medium", "count": 4, "perfectScore": 900 },
+  { "name": "seguro ou arriscado no fácil", "gameType": "SafeOrRisky", "difficulty": "Easy", "count": 5, "perfectScore": 900 },
+  { "name": "memória no médio", "gameType": "Memory", "difficulty": "Medium", "count": 4, "perfectScore": 1800 },
+  { "name": "memória no difícil", "gameType": "Memory", "difficulty": "Hard", "count": 3, "perfectScore": 1800 },
+  { "name": "memória no fácil", "gameType": "Memory", "difficulty": "Easy", "count": 2, "perfectScore": 450 },
+  { "name": "riscos no médio", "gameType": "RiskSpotting", "difficulty": "Medium", "count": 3, "perfectScore": 600 },
+  { "name": "riscos no difícil", "gameType": "RiskSpotting", "difficulty": "Hard", "count": 5, "perfectScore": 1800 },
+  { "name": "quebra-cabeça 2x2 no médio", "gameType": "Puzzle", "difficulty": "Medium", "count": 2, "perfectScore": 900 },
+  { "name": "quebra-cabeça 2x2 no fácil não desce de 2x2", "gameType": "Puzzle", "difficulty": "Easy", "count": 2, "perfectScore": 675 },
+  { "name": "quebra-cabeça 3x3 no difícil vira 4x4", "gameType": "Puzzle", "difficulty": "Hard", "count": 3, "perfectScore": 6750 },
+  { "name": "ordem certa no médio", "gameType": "Ordering", "difficulty": "Medium", "count": 4, "perfectScore": 400 },
+  { "name": "ordem certa no fácil", "gameType": "Ordering", "difficulty": "Easy", "count": 5, "perfectScore": 375 },
+  { "name": "ordem certa no difícil", "gameType": "Ordering", "difficulty": "Hard", "count": 3, "perfectScore": 450 }
+]
