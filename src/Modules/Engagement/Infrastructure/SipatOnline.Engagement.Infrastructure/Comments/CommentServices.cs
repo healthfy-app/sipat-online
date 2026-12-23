@@ -32,9 +32,9 @@ internal static class CommentServices
         services.AddScoped<ICommentLikes, EfCommentLikes>();
         services.AddScoped<IBlockedWords, BlockedWords>();
         services.AddScoped<CommentAccess>();
-        services.AddScoped<CommentAudit>();
         services.AddScoped<CommentWriting>();
         services.AddScoped<CommentPosting>();
+        services.AddScoped<CommentChanges>();
         services.AddScoped<CommentRemoval>();
         return services.AddScoped<IRetention, CommentRetention>();
     }

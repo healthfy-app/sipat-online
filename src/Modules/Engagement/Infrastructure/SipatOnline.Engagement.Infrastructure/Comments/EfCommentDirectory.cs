@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
@@ -42,9 +41,7 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.ParticipantId == viewer.User && assignment.RevokedAt == null &&
             db.LearningTracks.Any(track => track.Id == assignment.TrackId && track.SipatEventId == trainingId), cancellationToken);
 
-    public Task<bool> SwitchedOffAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.CommentsDisabled).SingleAsync(cancellationToken);
-
-    public async Task SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
-        (await db.Tenants.SingleAsync(item => item.Id == tenant, cancellationToken)).CommentsDisabled = off;
+    public async Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
+        await db.Tenants.Where(item => item.Id == tenant && item.CommentsDisabled != off)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.CommentsDisabled, off), cancellationToken) > 0;
 }

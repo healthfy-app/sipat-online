@@ -1,18 +1,14 @@
 namespace SipatOnline.Engagement.Application.Comments;
 
-/// <summary>The reports of the comments.</summary>
+/// <summary>The reports of the comments. Each change is kept with the transaction it is made in.</summary>
 public interface ICommentReports
 {
-    Task<bool> ReportedByAsync(long commentId, Guid reporter, CancellationToken cancellationToken);
+    /// <summary>Adds a report. False when the same person had already reported the comment, even at this very moment: the first one stays.</summary>
+    Task<bool> TryAddAsync(CommentReport report, CancellationToken cancellationToken);
 
     /// <summary>Whether the moderation already decided on a report of it.</summary>
     Task<bool> ReviewedAsync(long commentId, CancellationToken cancellationToken);
 
-    void Add(CommentReport report);
-
-    /// <summary>The open reports of a comment are over, for the next save.</summary>
-    Task ResolveAsync(long commentId, Guid by, DateTimeOffset now, CancellationToken cancellationToken);
-
-    /// <summary>Saves everything pending. The same person reporting twice at the same moment is no error: the other report stays.</summary>
-    Task SaveAsync(CancellationToken cancellationToken);
+    /// <summary>The open reports of a comment are over.</summary>
+    Task SettleAllAsync(long commentId, Guid by, DateTimeOffset now, CancellationToken cancellationToken);
 }
