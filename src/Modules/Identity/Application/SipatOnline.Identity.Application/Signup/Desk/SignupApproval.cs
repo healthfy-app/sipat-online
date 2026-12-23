@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
@@ -25,14 +27,21 @@ public sealed class SignupApproval(ISignupDecisionStore store, SignupFreeLogins 
             // a login made from the name gives way to whoever took it meanwhile: the person's own screen shows the new one
             var login = request.LoginGenerated && taken.Logins.Contains(request.NormalizedLogin)
                 ? await freeLogins.ForAsync(tenant, request.Name, cancellationToken) : LoginIdentifier.Create(request.Login).Value;
-            var picture = withoutPicture ? null : request.Picture;
-            var account = await store.AdmitAsync(new NewSignupAccount(tenant, login, request.Name, request.PasswordHash!, now, request.Registration, request.Email,
-                request.Phone, request.UnitId, request.SectorId, picture), picture is null ? null : request.PictureVersion ?? SignupPicture.Version(picture), cancellationToken);
+            var account = User.Create(new TenantId(tenant), login.Value, request.Name, now);
+            if (!account.IsSuccess)
+            {
+                left.Add(new SignupLeftOut(request.Id, request.Name, account.Error.Message));
+                continue;
+            }
+
+            var person = new NewParticipant(account.Value, request.Registration, request.Email, request.Phone, request.UnitId, request.SectorId);
+            await store.AdmitAsync(new NewSignupAccount(person, request.PasswordHash!, withoutPicture ? null : request.Picture), cancellationToken);
             taken.Logins.Add(login.NormalizedValue);
             if (request.Registration is { } registration) taken.Registrations.Add(registration);
-            store.Decide(request.Id, SignupStatus.Approved, account, decidedBy, now);
+            var id = account.Value.Id.Value;
+            store.Decide(request.Id, SignupStatus.Approved, id, decidedBy, now);
             await history.RequestAsync("signup.request.approved", request.Id, cancellationToken);
-            entered.Add(account);
+            entered.Add(id);
         }
 
         return (entered, left);

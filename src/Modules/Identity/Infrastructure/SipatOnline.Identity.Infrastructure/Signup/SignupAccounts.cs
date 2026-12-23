@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
-using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
@@ -13,52 +13,22 @@ namespace SipatOnline.Identity.Infrastructure.Signup;
 /// <summary>Turns who signed up into a participant of the company. Never anything but a participant, whatever was sent.</summary>
 public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIdentityUser> users)
 {
-    private const string LoginFallback = "participante";
-
-    /// <summary>A login made from the name that nobody of the company, and nobody waiting, has: maria.souza, maria.souza2.</summary>
-    public async Task<LoginIdentifier> FreeLoginAsync(Guid tenant, string name, CancellationToken token)
-    {
-        var candidate = ProfileText.LoginCandidate(name);
-        var stem = candidate.Length == 0 ? LoginFallback : candidate;
-        var prefix = LoginIdentifier.Create(stem).Value.NormalizedValue;
-        var taken = await LoginsTakenAsync(tenant, prefix, token);
-        for (var suffix = 1; ; suffix++)
-        {
-            var login = LoginIdentifier.Create(suffix == 1 ? stem : stem + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture)).Value;
-            if (!taken.Contains(login.NormalizedValue)) return login;
-        }
-    }
-
-    /// <summary>The logins that start so, of the people of the company and of who waits for it.</summary>
-    public async Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken token)
-    {
-        var taken = (await db.Users.AsNoTracking().OfCompany(tenant).Where(user => user.NormalizedEmployeeIdentifier.StartsWith(prefix))
-            .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
-        taken.UnionWith(await db.SignupRequests.AsNoTracking()
-            .OfCompany(tenant).Where(request => request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
-            .Select(request => request.NormalizedLogin).ToListAsync(token));
-        return taken;
-    }
-
     public Task<Guid> ParticipantRoleAsync(CancellationToken token) =>
         db.Roles.AsNoTracking().Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant()).Select(role => role.Id).SingleAsync(token);
 
-    /// <summary>Adds the account to what will be saved, with what <c>UserManager.CreateAsync</c> would fill in.</summary>
-    public PlatformIdentityUser Add(Guid tenant, Guid participantRole, LoginIdentifier login, string name, string passwordHash, DateTimeOffset now,
-        string? registration, string? email, string? phone, Guid? unitId, Guid? sectorId)
+    /// <summary>Adds the account to what will be saved, with the picture that goes with it.</summary>
+    public void Add(NewSignupAccount account, Guid participantRole)
     {
-        var account = NewAccountRow.Of(Guid.NewGuid(), tenant, login.Value, login.NormalizedValue, name, now);
-        account.RegistrationNumber = registration;
-        account.Email = email;
-        account.Phone = phone;
-        account.UnitId = unitId;
-        account.SectorId = sectorId;
-        NewAccountRow.Add(db, NewAccountRow.Complete(account, users, passwordHash), participantRole);
-        return account;
+        var row = AccountRows.NewRow(account.Person, account.PasswordHash, users);
+        NewAccountRow.Add(db, row, participantRole);
+        if (account.Picture is { } picture)
+            db.UserPictures.Add(new UserPictureEntity
+            {
+                UserId = row.Id,
+                TenantId = row.TenantId,
+                Data = picture,
+                Version = SignupPicture.Version(picture),
+                UpdatedAt = row.CreatedAt
+            });
     }
-
-    public void AddPicture(PlatformIdentityUser account, byte[] picture, string version, DateTimeOffset now) =>
-        db.UserPictures.Add(new UserPictureEntity { UserId = account.Id, TenantId = account.TenantId, Data = picture, Version = version, UpdatedAt = now });
-
-    public static string PictureVersion(byte[] picture) => SignupPicture.Version(picture);
 }

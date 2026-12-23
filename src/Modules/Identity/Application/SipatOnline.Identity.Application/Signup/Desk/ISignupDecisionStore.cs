@@ -14,8 +14,8 @@ public interface ISignupDecisionStore
 
     Task<SignupTaken> TakenAsync(Guid tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken);
 
-    /// <summary>The participant's account, with the picture under its version when one goes; its line of the HR list is marked used.</summary>
-    Task<Guid> AdmitAsync(NewSignupAccount account, string? pictureVersion, CancellationToken cancellationToken);
+    /// <summary>The participant's account, with the picture when one goes; its line of the HR list is marked used.</summary>
+    Task AdmitAsync(NewSignupAccount account, CancellationToken cancellationToken);
 
     /// <summary>Decides a request found: what identifies the person is taken out of it.</summary>
     void Decide(Guid requestId, SignupStatus status, Guid? userId, Guid? decidedBy, DateTimeOffset now);

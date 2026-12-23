@@ -22,7 +22,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public const string Address = "203.0.113.7";
     public const string Password = "Senha123";
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
-    private readonly List<(Guid Id, NewSignupAccount Account)> stagedAccounts = [];
+    private NewSignupAccount? stagedAccount;
     private readonly List<AuditRecord> stagedAudit = [];
     private SignupRequestRecord? stagedRequest;
 
@@ -123,10 +123,10 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
                 request.Waiting?.UnitId, request.Waiting?.SectorId);
         }
 
-        foreach (var (id, account) in stagedAccounts)
+        if (stagedAccount is { Person: var person })
         {
-            Created.Add(account);
-            Accounts[id] = new SignupAccountFacts(account.Login.Value, account.Name, account.UnitId, account.SectorId);
+            Created.Add(stagedAccount);
+            Accounts[person.Account.Id.Value] = new SignupAccountFacts(person.Account.LoginIdentifier.Value, person.Account.DisplayName.Value, person.UnitId, person.SectorId);
         }
 
         Audit.AddRange(stagedAudit);
@@ -144,7 +144,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     private void Discard()
     {
         stagedRequest = null;
-        stagedAccounts.Clear();
+        stagedAccount = null;
         stagedAudit.Clear();
     }
 
@@ -238,29 +238,19 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         return Task.FromResult(HasSeat);
     }
 
-    public Task<Guid> AddAccountAsync(NewSignupAccount account, CancellationToken cancellationToken)
-    {
-        Steps.Add("account");
-        var id = Guid.NewGuid();
-        stagedAccounts.Add((id, account));
-        return Task.FromResult(id);
-    }
-
     public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         Steps.Add("claim");
-        // somebody took the line first: the account added for it is not saved
-        if (!ClaimWorks) stagedAccounts.Clear();
-        else Claimed.Add((rosterLineId, accountId));
+        if (ClaimWorks) Claimed.Add((rosterLineId, accountId));
         return Task.FromResult(ClaimWorks);
     }
 
-    public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, CancellationToken cancellationToken)
+    public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
     {
         var outcome = Outcomes.Count > 0 ? Outcomes.Dequeue() : SignupSaveOutcome.Saved;
         Steps.Add($"save:{outcome}");
         if (outcome == SignupSaveOutcome.ReceiptTaken && Twin is { } twin) Requests[request.ReceiptHash] = twin;
-        if (outcome == SignupSaveOutcome.Saved) stagedRequest = request;
+        if (outcome == SignupSaveOutcome.Saved) (stagedRequest, stagedAccount) = (request, account);
         else Discard();
         return Task.FromResult(outcome);
     }

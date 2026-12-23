@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
@@ -41,28 +42,36 @@ public sealed class SignupEntryWriter(
         // login page it always waits. A direct link, or the login page made direct, lets in whoever signs up, on the list or not
         var enters = (link.Gate == SignupGate.Direct || (known is not null && !link.AtLogin && link.Instant
             && !(await store.MissesAsync(link.Id, cancellationToken)).Guarded)) && await store.HasSeatAsync(tenant, cancellationToken);
-        Guid? userId = null;
+        NewSignupAccount? account = null;
         if (enters)
         {
-            var account = known is null
-                ? new NewSignupAccount(tenant, login, person.Name, passwordHash, now, person.Registration, person.Email, person.Phone,
-                    person.UnitId, person.SectorId, person.Picture)
-                : new NewSignupAccount(tenant, login, known.Name, passwordHash, now, person.Registration, person.Email, person.Phone,
-                    known.UnitId ?? person.UnitId, known.UnitId is null ? known.SectorId ?? person.SectorId : known.SectorId, person.Picture);
-            var accountId = await store.AddAccountAsync(account, cancellationToken);
-            enters = known is null || await store.ClaimAsync(known.Id, accountId, now, cancellationToken);
-            if (enters) userId = accountId;
+            var made = Account(new TenantId(tenant), candidate, login, passwordHash, now);
+            if (!made.IsSuccess) return made.Error;
+            // somebody else may take the line of the list first: then who came later waits with the others
+            if (known is null || await store.ClaimAsync(known.Id, made.Value.Person.Account.Id.Value, now, cancellationToken)) account = made.Value;
         }
 
+        enters = account is not null;
+        var userId = account?.Person.Account.Id.Value;
         var request = new SignupRequestRecord(Guid.NewGuid(), tenant, link.Id, link.Name, enters ? SignupStatus.Approved : SignupStatus.Pending, receipt,
             now, enters ? now : null, userId, enters ? null : Waiting(person, login, candidate.Login is null, passwordHash));
         await audit.WriteAsync(new AuditRecord(Actor, new TenantId(tenant),
             !enters ? SignupAuditActions.Received : known is null ? SignupAuditActions.EnteredByLink : SignupAuditActions.EnteredByList,
             "signup_request", request.Id.ToString("D"), now), cancellationToken);
-        var outcome = await store.SaveAsync(request, cancellationToken);
+        var outcome = await store.SaveAsync(request, account, cancellationToken);
         if (outcome != SignupSaveOutcome.Saved) return Result<SignupEntry>.Success(new SignupEntry(outcome, null));
         await transaction.CommitAsync(cancellationToken);
         return Result<SignupEntry>.Success(new SignupEntry(SignupSaveOutcome.Saved, userId));
+    }
+
+    /// <summary>The account of who is let in. The HR list speaks for who is on it: its name counts, and its place when it has one.</summary>
+    private static Result<NewSignupAccount> Account(
+        TenantId tenant, SignupCandidate candidate, LoginIdentifier login, string passwordHash, DateTimeOffset now)
+    {
+        var (person, known) = (candidate.Person, candidate.Known);
+        var (unit, sector) = known?.UnitId is { } listed ? (listed, known.SectorId) : (person.UnitId, known?.SectorId ?? person.SectorId);
+        return User.Create(tenant, login.Value, known?.Name ?? person.Name, now).Map(account => new NewSignupAccount(
+            new NewParticipant(account, person.Registration, person.Email, person.Phone, unit, sector), passwordHash, person.Picture));
     }
 
     private static SignupWaitingData Waiting(SignupPerson person, LoginIdentifier login, bool generated, string passwordHash) =>

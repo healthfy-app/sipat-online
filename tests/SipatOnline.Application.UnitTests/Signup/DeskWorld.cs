@@ -68,7 +68,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public bool SaveConflicts { get; set; }
     public bool Committed { get; private set; }
     public List<NewSignupAccount> Accounts { get; } = [];
-    public List<string?> PictureVersions { get; } = [];
     public List<(Guid Link, int Count)> PlacesBack { get; } = [];
     public List<Guid> Admitted { get; } = [];
     public List<AuditRecord> Audit { get; } = [];
@@ -193,15 +192,10 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
             People.Select(person => person.Registration).OfType<string>().Where(registrations.Contains).ToHashSet(StringComparer.Ordinal)));
 
-    public Task<Guid> AdmitAsync(NewSignupAccount account, string? pictureVersion, CancellationToken cancellationToken)
+    public Task AdmitAsync(NewSignupAccount account, CancellationToken cancellationToken)
     {
-        var id = Guid.NewGuid();
-        staged.Add(() =>
-        {
-            Accounts.Add(account);
-            PictureVersions.Add(pictureVersion);
-        });
-        return Task.FromResult(id);
+        staged.Add(() => Accounts.Add(account));
+        return Task.CompletedTask;
     }
 
     public void Decide(Guid requestId, SignupStatus status, Guid? userId, Guid? decidedBy, DateTimeOffset now) =>
@@ -282,9 +276,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         public Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<Guid> AddAccountAsync(NewSignupAccount account, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

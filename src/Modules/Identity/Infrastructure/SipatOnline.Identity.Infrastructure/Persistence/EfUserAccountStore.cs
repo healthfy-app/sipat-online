@@ -35,8 +35,7 @@ public sealed class EfUserAccountStore(
         // said before the password is weighed: another login is what whoever fills the form has to find first
         if (await LoginTakenAsync(user, cancellationToken)) return Result<User>.Failure(IdentityErrors.DuplicateLogin);
 
-        var identityUser = NewAccountRow.Of(user.Id.Value, user.TenantId.Value, user.LoginIdentifier.Value,
-            user.LoginIdentifier.NormalizedValue, user.DisplayName.Value, user.CreatedAt, user.IsActive);
+        var identityUser = AccountRows.NewRow(user);
 
         try
         {
@@ -80,7 +79,7 @@ public sealed class EfUserAccountStore(
     {
         var identityUser = await dbContext.Users.AsNoTracking().OfCompany(tenantId.Value)
             .SingleOrDefaultAsync(user => user.Id == userId.Value, cancellationToken);
-        return identityUser is null ? null : ToDomain(identityUser);
+        return identityUser is null ? null : AccountRows.ToDomain(identityUser);
     }
 
     public async Task<Page<ListedAccount>> ListParticipantsAsync(
@@ -101,7 +100,7 @@ public sealed class EfUserAccountStore(
         var ids = users.Select(user => user.Id).ToArray();
         var levels = await CompanyLevels.OfAsync(dbContext, tenantId.Value, ids, cancellationToken);
         return page.Of(
-            users.Select(user => new ListedAccount(ToDomain(user), new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId))).ToArray(),
+            users.Select(user => new ListedAccount(AccountRows.ToDomain(user), new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId))).ToArray(),
             totalCount);
     }
 
@@ -143,29 +142,5 @@ public sealed class EfUserAccountStore(
         }
 
         return IdentityErrors.CreateFailed;
-    }
-
-    private static User ToDomain(PlatformIdentityUser identityUser)
-    {
-        if (identityUser.TenantId is not { } tenantId)
-        {
-            throw new InvalidOperationException(
-                $"User {identityUser.Id:D} is a platform operator and cannot be loaded as a tenant account.");
-        }
-
-        var result = User.Reconstitute(
-            new UserId(identityUser.Id),
-            new TenantId(tenantId),
-            identityUser.EmployeeIdentifier,
-            identityUser.DisplayName,
-            identityUser.CreatedAt,
-            identityUser.IsActive);
-        if (!result.IsSuccess)
-        {
-            throw new InvalidOperationException(
-                $"User {identityUser.Id:D} has invalid persisted data: {result.Error.Code}.");
-        }
-
-        return result.Value;
     }
 }

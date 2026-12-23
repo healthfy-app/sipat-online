@@ -234,7 +234,7 @@ public sealed class ImportParticipantsTests
 
         await world.SaveAsync(Row(2, "Ana Souza", password: Password), Row(3, login: "bia", unit: "Sul"));
 
-        Assert.Equal(Assert.Single(world.Saved!.Accounts).Person.Id, Assert.Single(world.Arrived).Value);
+        Assert.Equal(Assert.Single(world.Saved!.Accounts).Person.Account.Id, Assert.Single(world.Arrived));
         Assert.Equal(new PlacementMove(bia, north, null), Assert.Single(world.Synced));
     }
 

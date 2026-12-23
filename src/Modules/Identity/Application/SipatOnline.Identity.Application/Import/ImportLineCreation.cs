@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Import;
@@ -28,14 +29,15 @@ public sealed class ImportLineCreation(IPasswordRules passwords)
             login = generated.Value;
         }
 
-        var account = new NewParticipant(Guid.NewGuid(), login.Value, login.NormalizedValue, name, sheet.Now,
-            line.Registration, line.Email, line.Phone, place.UnitId, place.SectorId);
+        var account = User.Create(company.Tenant, login.Value, name, sheet.Now);
+        if (!account.IsSuccess) return new LineRefused(login.Value, account.Error.Message);
         if (string.IsNullOrEmpty(row.Password) || !await passwords.AcceptsAsync(row.Password))
             return new LineRefused(login.Value, ImportLineErrors.PasswordRefused.Message);
 
         sheet.TakenLogins.Add(login.NormalizedValue);
         if (line.Registration is { } kept) sheet.Registrations[kept] = new RegistrationOwner(null, row.Row);
-        return new LineCreated(account, row.Password, new ImportCredential(row.Row, name, login.Value)) { SheetKey = facts.SheetKey };
+        var person = new NewParticipant(account.Value, line.Registration, line.Email, line.Phone, place.UnitId, place.SectorId);
+        return new LineCreated(person, row.Password, new ImportCredential(row.Row, name, login.Value)) { SheetKey = facts.SheetKey };
     }
 
     private static LineRefused Refused(LineFacts facts, DomainError error) => new(facts.ShownLogin, error.Message);

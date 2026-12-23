@@ -68,9 +68,9 @@ public sealed class SignupDeskTests
         Assert.Equal(2, result.Value.Done);
         Assert.Empty(result.Value.Left);
         Assert.True(world.Committed);
-        Assert.Equal(["100", "200"], world.Accounts.Select(account => account.Login.Value));
+        Assert.Equal(["100", "200"], world.Accounts.Select(account => account.Person.Account.LoginIdentifier.Value));
         Assert.Equal(["hash:Ana Lima", "hash:Bia Reis"], world.Accounts.Select(account => account.PasswordHash));
-        Assert.Equal(["v1", SignupPicture.Version([4])], world.PictureVersions);
+        Assert.Equal([[1, 2, 3], [4]], world.Accounts.Select(account => account.Picture!));
         Assert.All(world.Decided.Values, decided => Assert.Equal((SignupStatus.Approved, world.Me), (decided.Status, decided.DecidedBy!.Value)));
         Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), world.Admitted.Order());
         Assert.Equal(["signup.request.approved", "signup.request.approved"], world.Audit.Select(record => record.Action));
@@ -86,7 +86,6 @@ public sealed class SignupDeskTests
         await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id], true), None);
 
         Assert.Null(Assert.Single(world.Accounts).Picture);
-        Assert.Null(Assert.Single(world.PictureVersions));
     }
 
     [Fact]
@@ -104,7 +103,7 @@ public sealed class SignupDeskTests
 
         Assert.Equal(1, result.Value.Done);
         Assert.Equal([(ana.Id, SignupDeskErrors.RegistrationLeftOut), (caio.Id, SignupDeskErrors.RegistrationLeftOut)], result.Value.Left.Select(left => (left.Id, left.Reason)));
-        Assert.Equal("BIA.REIS2", Assert.Single(world.Accounts).Login.NormalizedValue);
+        Assert.Equal("BIA.REIS2", Assert.Single(world.Accounts).Person.Account.LoginIdentifier.NormalizedValue);
         Assert.False(world.Decided.ContainsKey(ana.Id));
     }
 

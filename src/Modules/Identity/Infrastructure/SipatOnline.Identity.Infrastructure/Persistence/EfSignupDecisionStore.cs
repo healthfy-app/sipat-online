@@ -41,16 +41,14 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
         return new SignupTaken(takenLogins.ToHashSet(StringComparer.Ordinal), takenRegistrations.ToHashSet(StringComparer.Ordinal));
     }
 
-    public async Task<Guid> AdmitAsync(NewSignupAccount account, string? pictureVersion, CancellationToken cancellationToken)
+    public async Task AdmitAsync(NewSignupAccount account, CancellationToken cancellationToken)
     {
         participantRole ??= await accounts.ParticipantRoleAsync(cancellationToken);
-        var added = accounts.Add(account.TenantId, participantRole.Value, account.Login, account.Name, account.PasswordHash, account.CreatedAt, account.RegistrationNumber,
-            account.Email, account.Phone, account.UnitId, account.SectorId);
-        if (account.Picture is { } picture) accounts.AddPicture(added, picture, pictureVersion!, account.CreatedAt);
-        if (account.RegistrationNumber is { } registration)
-            await db.SignupRoster.OfCompany(account.TenantId).Where(line => line.RegistrationNumber == registration && line.UserId == null)
-                .ExecuteUpdateAsync(set => set.SetProperty(line => line.UserId, added.Id).SetProperty(line => line.ClaimedAt, account.CreatedAt), cancellationToken);
-        return added.Id;
+        accounts.Add(account, participantRole.Value);
+        var (id, tenant, since) = (account.Person.Account.Id.Value, account.Person.Account.TenantId.Value, account.Person.Account.CreatedAt);
+        if (account.Person.RegistrationNumber is { } registration)
+            await db.SignupRoster.OfCompany(tenant).Where(line => line.RegistrationNumber == registration && line.UserId == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(line => line.UserId, id).SetProperty(line => line.ClaimedAt, since), cancellationToken);
     }
 
     public void Decide(Guid requestId, SignupStatus status, Guid? userId, Guid? decidedBy, DateTimeOffset now)

@@ -18,20 +18,16 @@ public sealed class ImportWriter(
     IPlacementSync placement,
     TimeProvider clock)
 {
-    public async Task<Result<ImportResult>> SaveAsync(
-        TenantId tenant,
-        ImportCompany company,
-        ImportPlan plan,
-        ImportReport report,
-        CancellationToken cancellationToken)
+    public async Task<Result<ImportResult>> SaveAsync(ImportCompany company, ImportPlan plan, ImportReport report, CancellationToken cancellationToken)
     {
+        var tenant = company.Tenant;
         IReadOnlyList<NewAccount> accounts = [];
         if (plan.Creates.Count > 0)
         {
             if (company.ParticipantRoleId is not { } role) return Result<ImportResult>.Failure(ImportErrors.Failed);
             // hashed before the transaction, all at once: one by one, the hashing alone makes a sheet of hundreds outlast the request
             var hashes = passwords.Hash(plan.Creates.Select(created => created.Password).ToArray());
-            accounts = plan.Creates.Select((created, index) => new NewAccount(created.Account, hashes[index], role)).ToArray();
+            accounts = plan.Creates.Select((created, index) => new NewAccount(created.Person, hashes[index], role)).ToArray();
         }
 
         var resetHashes = passwords.Hash(plan.NewPasswords.Select(change => change.Password).ToArray());
@@ -54,7 +50,7 @@ public sealed class ImportWriter(
         await store.LinkPlacedAsync(tenant, cancellationToken);
         // people who arrive while a training is live start with its days already there
         if (accounts.Count > 0)
-            await arrival.ArrivedAsync(tenant, accounts.Select(account => new UserId(account.Person.Id)).ToArray(), cancellationToken);
+            await arrival.ArrivedAsync(tenant, accounts.Select(account => account.Person.Account.Id).ToArray(), cancellationToken);
         if (moved.Count > 0) await placement.ChangedAsync(tenant, moved, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<ImportResult>.Success(report.Result);

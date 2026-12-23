@@ -18,9 +18,10 @@ public sealed class ImportCreationTests
 
         var account = Assert.Single(world.Saved!.Accounts);
         var person = account.Person;
-        Assert.Equal(("Maria da Silva", "123", "123"), (person.Name, person.Login, person.NormalizedLogin));
+        Assert.Equal(("Maria da Silva", "123", "123"),
+            (person.Account.DisplayName.Value, person.Account.LoginIdentifier.Value, person.Account.LoginIdentifier.NormalizedValue));
         Assert.Equal(("123", "maria@empresa.com", "11987654321"), (person.RegistrationNumber, person.Email, person.Phone));
-        Assert.Equal((Now, "hash:" + Password), (person.CreatedAt, account.PasswordHash));
+        Assert.Equal((Now, "hash:" + Password), (person.Account.CreatedAt, account.PasswordHash));
     }
 
     [Fact]

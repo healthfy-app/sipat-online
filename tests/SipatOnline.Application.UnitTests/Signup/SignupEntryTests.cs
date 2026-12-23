@@ -19,9 +19,10 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form(name: "maria souza"));
 
         Assert.Equal(new SignupReceipt(SignupReceipt.Approved, "4521", "Maria Aparecida Souza"), result.Value);
-        Assert.Equal(["hash", "begin", "take", "misses", "seat", "account", "claim", "audit", "save:Saved", "commit", "dispose", "arrived"], world.Steps);
+        Assert.Equal(["hash", "begin", "take", "misses", "seat", "claim", "audit", "save:Saved", "commit", "dispose", "arrived"], world.Steps);
         var account = Assert.Single(world.Created);
-        Assert.Equal(("Maria Aparecida Souza", unit, sector, "hash:" + Password), (account.Name, account.UnitId, account.SectorId, account.PasswordHash));
+        Assert.Equal(("Maria Aparecida Souza", unit, sector, "hash:" + Password),
+            (account.Person.Account.DisplayName.Value, account.Person.UnitId, account.Person.SectorId, account.PasswordHash));
         var request = Assert.Single(world.Saved);
         Assert.Equal((SignupStatus.Approved, (DateTimeOffset?)Now, (SignupWaitingData?)null), (request.Status, request.DecidedAt, request.Waiting));
         Assert.Equal([(line, request.UserId!.Value)], world.Claimed);
@@ -72,7 +73,7 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form());
 
         Assert.Equal(SignupReceipt.Approved, result.Value.Status);
-        Assert.Equal("Maria Souza", Assert.Single(world.Created).Name);
+        Assert.Equal("Maria Souza", Assert.Single(world.Created).Person.Account.DisplayName.Value);
         Assert.Empty(world.Claimed);
         Assert.Equal(SignupAuditActions.EnteredByLink, Assert.Single(world.Audit).Action);
     }

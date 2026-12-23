@@ -34,11 +34,11 @@ public sealed class ImportParticipants(
             return Result<ImportResult>.Failure(reach.WholeCompany ? ImportErrors.UnitNotListed : ImportErrors.NotYourUnit);
 
         var roster = await store.LoadAsync(tenant, reach, forSaving: !command.DryRun, cancellationToken);
-        var company = new ImportCompany(roster, reach, me, defaultUnit);
+        var company = new ImportCompany(tenant, roster, reach, me, defaultUnit);
         var plan = await planner.PlanAsync(rows, company, command.CreateOnly);
         var report = ImportReport.Of(plan, company);
         return command.DryRun
             ? Result<ImportResult>.Success(report.Result)
-            : await writer.SaveAsync(tenant, company, plan, report, cancellationToken);
+            : await writer.SaveAsync(company, plan, report, cancellationToken);
     }
 }

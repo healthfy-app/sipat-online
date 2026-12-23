@@ -28,8 +28,15 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
         return new SignupDoorLine(waiting, maxPeople);
     }
 
-    public Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken) =>
-        accounts.LoginsTakenAsync(tenant, prefix, cancellationToken);
+    public async Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken)
+    {
+        var taken = (await db.Users.AsNoTracking().OfCompany(tenant).Where(user => user.NormalizedEmployeeIdentifier.StartsWith(prefix))
+            .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        taken.UnionWith(await db.SignupRequests.AsNoTracking()
+            .OfCompany(tenant).Where(request => request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
+            .Select(request => request.NormalizedLogin).ToListAsync(cancellationToken));
+        return taken;
+    }
 
     public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) =>
         db.SignupLinks.AsNoTracking().Where(item => item.Id == linkId).Select(item => new SignupLinkMisses(item.Misses, item.MaxPeople)).SingleAsync(cancellationToken);
@@ -37,25 +44,13 @@ public sealed class EfSignupEntryStore(PlatformDbContext db, SignupAccounts acco
     public async Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken) =>
         await seats.RefusalAsync(tenant, 1, told: true, cancellationToken) is null;
 
-    public async Task<Guid> AddAccountAsync(NewSignupAccount account, CancellationToken cancellationToken)
-    {
-        var added = accounts.Add(account.TenantId, await accounts.ParticipantRoleAsync(cancellationToken), account.Login, account.Name, account.PasswordHash,
-            account.CreatedAt, account.RegistrationNumber, account.Email, account.Phone, account.UnitId, account.SectorId);
-        if (account.Picture is { } picture) accounts.AddPicture(added, picture, SignupPicture.Version(picture), account.CreatedAt);
-        return added.Id;
-    }
-
-    public async Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var claimed = await db.SignupRoster.Where(item => item.Id == rosterLineId && item.UserId == null)
+    public async Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.SignupRoster.Where(item => item.Id == rosterLineId && item.UserId == null)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.UserId, accountId).SetProperty(item => item.ClaimedAt, now), cancellationToken) == 1;
-        // somebody took the line first: the account added for it is not saved
-        if (!claimed) db.ChangeTracker.Clear();
-        return claimed;
-    }
 
-    public async Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, CancellationToken cancellationToken)
+    public async Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken)
     {
+        if (account is not null) accounts.Add(account, await accounts.ParticipantRoleAsync(cancellationToken));
         db.SignupRequests.Add(Entity(request));
         try
         {

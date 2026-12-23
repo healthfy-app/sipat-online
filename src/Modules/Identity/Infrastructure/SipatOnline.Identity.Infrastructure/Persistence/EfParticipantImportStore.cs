@@ -130,7 +130,7 @@ public sealed class EfParticipantImportStore(
 
             foreach (var person in changes.Changed) Change(person);
             foreach (var reset in changes.Passwords) Reset(reset);
-            foreach (var account in changes.Accounts) Add(changes.Tenant, account);
+            foreach (var account in changes.Accounts) NewAccountRow.Add(db, AccountRows.NewRow(account.Person, account.PasswordHash, users), account.RoleId);
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
@@ -195,18 +195,5 @@ public sealed class EfParticipantImportStore(
         user.ConcurrencyStamp = Guid.NewGuid().ToString();
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
-    }
-
-    /// <summary>The new account, with what <c>UserManager.CreateAsync</c> would fill in, and its profile.</summary>
-    private void Add(TenantId tenant, NewAccount account)
-    {
-        var person = account.Person;
-        var user = NewAccountRow.Of(person.Id, tenant.Value, person.Login, person.NormalizedLogin, person.Name, person.CreatedAt);
-        user.RegistrationNumber = person.RegistrationNumber;
-        user.Email = person.Email;
-        user.Phone = person.Phone;
-        user.UnitId = person.UnitId;
-        user.SectorId = person.SectorId;
-        NewAccountRow.Add(db, NewAccountRow.Complete(user, users, account.PasswordHash), account.RoleId);
     }
 }
