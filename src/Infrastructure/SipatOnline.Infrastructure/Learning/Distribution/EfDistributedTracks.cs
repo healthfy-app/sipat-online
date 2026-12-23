@@ -6,7 +6,7 @@ using SipatOnline.Learning.Domain.Tracks;
 namespace SipatOnline.Infrastructure.Learning;
 
 /// <summary>Adds the lessons and the frozen content of a day just created, beside the track the learning store added.</summary>
-public sealed class EfDistributedTracks(PlatformDbContext db, IPlatformCourseCatalogStore catalog) : IDistributedTracks
+public sealed class EfDistributedTracks(PlatformDbContext db, ICourseCoverStore covers) : IDistributedTracks
 {
     public async Task AddContentAsync(Guid tenantId, LearningTrack track, LearningTrackRevision revision, Guid sourceCourseId,
         IReadOnlyList<string?> sectionTitles, LearningContentSnapshot content, CancellationToken token)
@@ -27,7 +27,7 @@ public sealed class EfDistributedTracks(PlatformDbContext db, IPlatformCourseCat
             IsBonus = item.IsBonus,
             SectionTitle = sectionTitles[item.Position - 1]
         }));
-        var cover = await catalog.GetCoverAsync(sourceCourseId, token);
+        var cover = await covers.FindAsync(sourceCourseId, token);
         db.LearningContentSnapshots.Add(new LearningContentSnapshotEntity
         {
             RevisionId = revision.Id,

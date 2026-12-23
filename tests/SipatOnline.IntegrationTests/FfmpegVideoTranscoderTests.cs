@@ -1,8 +1,6 @@
-using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Diagnostics;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
-using Xunit;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Infrastructure.Conversion;
 
 namespace SipatOnline.IntegrationTests;
 

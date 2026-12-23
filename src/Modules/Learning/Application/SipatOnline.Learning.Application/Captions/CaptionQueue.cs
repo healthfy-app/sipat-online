@@ -1,9 +1,8 @@
 namespace SipatOnline.Learning.Application.Captions;
 
-/// <summary>What the subtitles queue does next, what goes before the rest, and its pause.</summary>
+/// <summary>What the subtitles queue does next, and what goes before the rest.</summary>
 public sealed class CaptionQueue(
     ICaptionQueueStore store,
-    ICaptionJobs jobs,
     CaptionQueueSettings settings,
     TimeProvider clock)
 {
@@ -47,26 +46,5 @@ public sealed class CaptionQueue(
     /// </summary>
     public Task<FrontJob?> FrontAsync(CancellationToken cancellationToken) => store.FrontAsync(cancellationToken);
 
-    /// <summary>
-    /// "Passar na frente": the subtitles or the translation of one video, already waiting in the queue, go before
-    /// everything else (dubs included). False when that item is not waiting.
-    /// </summary>
-    public async Task<bool> PutInFrontAsync(Guid videoId, string language, CancellationToken cancellationToken)
-    {
-        var caption = await jobs.FindAsync(videoId, language, cancellationToken);
-        if (caption is null || caption.Status != CaptionStatus.Queued)
-        {
-            return false;
-        }
-
-        caption.PutInFront(clock.GetUtcNow());
-        await jobs.SaveAsync(cancellationToken);
-        return true;
-    }
-
     public Task<bool> IsPausedAsync(CancellationToken cancellationToken) => store.IsPausedAsync(cancellationToken);
-
-    /// <summary>Pauses or resumes the queue; the video being captioned at that moment still finishes.</summary>
-    public Task SetPausedAsync(bool paused, CancellationToken cancellationToken) =>
-        store.SetPausedAsync(paused, clock.GetUtcNow(), cancellationToken);
 }

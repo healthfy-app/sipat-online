@@ -1,15 +1,15 @@
-using SipatOnline.Learning.Infrastructure.Videos;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Infrastructure.Videos;
 using Testcontainers.Minio;
 using Testcontainers.PostgreSql;
-using Xunit;
 
 namespace SipatOnline.IntegrationTests;
 

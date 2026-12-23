@@ -1,19 +1,18 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Sipats;
-using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Sipats.Domain.Sipats;
-using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Infrastructure.Learning;
 

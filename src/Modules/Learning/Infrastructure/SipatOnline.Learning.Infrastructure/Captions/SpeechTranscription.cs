@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 

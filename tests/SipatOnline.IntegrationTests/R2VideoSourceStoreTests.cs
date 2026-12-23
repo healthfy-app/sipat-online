@@ -1,7 +1,5 @@
+using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Videos;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
-using Xunit;
 
 namespace SipatOnline.IntegrationTests;
 

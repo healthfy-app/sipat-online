@@ -1,0 +1,35 @@
+using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Videos;
+using SipatOnline.Application.UnitTests.Users;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Learning.Application.CompanyVideos;
+
+namespace SipatOnline.Application.UnitTests.Learning.CompanyVideos;
+
+/// <summary>A company that sends its own videos: on the plan that has them, with the terms accepted and room to spare, unless said otherwise.</summary>
+internal sealed class CompanyVideoScene(Guid? company, FakeCompanyVideoAccounts? accounts = null)
+{
+    public CompanyVideoScene()
+        : this(Guid.NewGuid())
+    {
+    }
+
+    public Guid? Company { get; } = company;
+
+    public CompanyPlan Plan { get; init; } = CompanyPlan.Diamante;
+
+    public CompanyReach Reach { get; init; } = CompanyReach.Administrator;
+
+    public FakeCompanyVideoAccounts Accounts { get; } = accounts ?? new FakeCompanyVideoAccounts();
+
+    public FakeCompanyVideoUploads Opened { get; } = new();
+
+    /// <summary>The library the videos join; the request runs in the company.</summary>
+    public VideoScene Library { get; } = new(company ?? Guid.Empty);
+
+    public CompanyVideoUploads Uploads => new(Opened, Accounts, Library.Bucket, Library.Library, Library.Clock);
+
+    public CompanyVideoSending Sending =>
+        new(new Tenancy.Fakes.FakeTenantContext(Company), new FakeCompanyPlans(Plan), new FakeCompanyReach(Reach), Accounts, Uploads, Library.Grant);
+}

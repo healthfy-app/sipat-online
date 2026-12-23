@@ -6,8 +6,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure;
 

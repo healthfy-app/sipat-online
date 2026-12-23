@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Lessons;
 
 namespace SipatOnline.IntegrationTests;
@@ -124,7 +123,7 @@ public sealed class DayOpeningApiTests
         await scenario.PersonAsync("ana");
         var training = await scenario.TrainingAsync("SIPAT", days: 1);
         var day = Assert.Single((await scenario.Get($"/api/admin/sipats/{training}/plan")).EnumerateArray());
-        var slogan = new string('á', SipatOnline.Learning.Application.Catalog.SipatProgramService.MaximumDayTitleLength);
+        var slogan = new string('á', SipatOnline.Learning.Domain.Programs.ProgramLimits.MaximumDayTitleLength);
         await scenario.Send(HttpMethod.Put, $"/api/admin/sipats/{training}/plan", new
         {
             days = new[] { new { id = day.GetProperty("id").GetGuid(), title = slogan, date = $"{Today:yyyy-MM-dd}", videoIds = TrainingAudienceScenario.Ids(day, "videoIds"), gameIds = Array.Empty<Guid>() } }

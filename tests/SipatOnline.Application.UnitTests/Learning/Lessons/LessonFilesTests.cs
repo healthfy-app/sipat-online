@@ -2,10 +2,10 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Learning.Application.Captions;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Lessons;
 
@@ -23,7 +23,7 @@ public sealed class LessonFilesTests
     {
         var storage = new FakeVideoStorage();
 
-        var found = await new GetLessonVideo(Access(), storage).HandleAsync(new LessonVideoQuery(Lesson, quality, ThroughServer: false), default);
+        var found = await new GetLessonVideo(Access(), storage, new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, ThroughServer: false), default);
 
         Assert.Equal(new VideoDelivery(Media.VideoId, rendition, "video/quicktime", found.Value.Link, ThroughServer: false), found.Value);
         Assert.NotNull(found.Value.Link);
@@ -35,7 +35,7 @@ public sealed class LessonFilesTests
     {
         var storage = new FakeVideoStorage();
 
-        var found = await new GetLessonVideo(Access(), storage).HandleAsync(new LessonVideoQuery(Lesson, null, ThroughServer: true), default);
+        var found = await new GetLessonVideo(Access(), storage, new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, null, ThroughServer: true), default);
 
         Assert.Null(found.Value.Link);
         Assert.True(found.Value.ThroughServer);
@@ -47,7 +47,7 @@ public sealed class LessonFilesTests
     [InlineData("4k")]
     public async Task A_version_the_video_does_not_have_is_not_made(string quality)
     {
-        var found = await new GetLessonVideo(Access(), new FakeVideoStorage()).HandleAsync(new LessonVideoQuery(Lesson, quality, false), default);
+        var found = await new GetLessonVideo(Access(), new FakeVideoStorage(), new VideoLinkOptions()).HandleAsync(new LessonVideoQuery(Lesson, quality, false), default);
 
         Assert.Equal(VideoErrors.FileNotMade, found.Error);
     }
@@ -79,75 +79,37 @@ public sealed class LessonFilesTests
     [InlineData(null, false)]
     public async Task The_captions_are_the_ones_the_player_may_show(string? vtt, bool given)
     {
-        var captions = new FakeCaptions(vtt);
+        var captions = new FakeCaptions();
+        captions.Keep(Media.VideoId, "pt-BR", vtt: vtt);
 
         var found = await new GetLessonCaptions(Access(), captions).HandleAsync(new LessonCaptionsQuery(Lesson, "pt-BR"), default);
 
         Assert.Equal(given, found.IsSuccess);
-        Assert.Equal((Media.VideoId, "pt-BR", false), captions.Asked);
+        Assert.Equal((Media.VideoId, "pt-BR", false), captions.AskedFile);
         if (!given) Assert.Equal(VideoErrors.FileNotMade, found.Error);
     }
 
     [Fact]
     public async Task A_video_without_a_picture_says_so()
     {
-        var picture = new LessonThumbnail([1], "image/png");
+        var pictures = new FakeVideoPictures();
+        var get = new GetLessonThumbnail(Access(), pictures);
 
-        var with = await Thumbnail(picture);
-        var without = await Thumbnail(null);
+        var without = await get.HandleAsync(new LessonThumbnailQuery(Lesson), default);
+        pictures.Kept[Media.VideoId] = new VideoPicture([1], "image/png");
+        var with = await get.HandleAsync(new LessonThumbnailQuery(Lesson), default);
 
-        Assert.Equal(picture, with.Value);
+        Assert.Equal(pictures.Kept[Media.VideoId], with.Value);
         Assert.Equal(LessonMediaErrors.NoPicture, without.Error);
     }
 
-    private static Task<BuildingBlocks.Domain.Result<LessonThumbnail>> Thumbnail(LessonThumbnail? picture)
-    {
-        var store = new FakeLessonMediaStore(Media, picture);
-        return new GetLessonThumbnail(Access(store), store).HandleAsync(new LessonThumbnailQuery(Lesson), default);
-    }
-
     private static GetLessonAudio Audio(FakeVideoStorage storage, bool dubbed) =>
-        new(Access(), new DubDelivery(new DubCommands(new FakeDubs(dubbed), TimeProvider.System), storage));
+        new(Access(), new DubDelivery(new FakeDubs { WithSound = dubbed ? [Media.VideoId] : [] }, storage), new VideoLinkOptions());
 
-    private static LessonAccess Access(FakeLessonMediaStore? store = null)
+    private static LessonAccess Access()
     {
         var actor = new FakeCurrentActor(PlatformRoles.Participant, Guid.NewGuid().ToString());
-        return new(new FakeTenantContext(Guid.NewGuid()), actor, store ?? new FakeLessonMediaStore(Media),
+        return new(new FakeTenantContext(Guid.NewGuid()), actor, new FakeLessonMediaStore(Media),
             new TrainingWindow(new FakeCompanyAccess(), actor, TimeProvider.System));
-    }
-
-    private sealed class FakeCaptions(string? vtt) : IVideoCaptionReads
-    {
-        public (Guid, string, bool)? Asked { get; private set; }
-
-        public Task<string?> VttAsync(Guid videoId, string language, bool includeDisabled, CancellationToken cancellationToken)
-        {
-            Asked = (videoId, language, includeDisabled);
-            return Task.FromResult(vtt);
-        }
-
-        public Task<VideoCaptionState> StateAsync(Guid videoId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<VideoCaptionItem>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<VideoCaptionProgress> ProgressAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
-
-    private sealed class FakeDubs(bool dubbed) : IDubJobs
-    {
-        public Task<bool> HasAudioAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
-            Task.FromResult(dubbed && videoId == Media.VideoId);
-
-        public Task<VideoDub?> FindAsync(Guid videoId, string language, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public void Add(VideoDub dub) => throw new NotSupportedException();
-
-        public Task SaveAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<string?> AskedVoiceAsync(Guid videoId, string language, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<string?> SubtitlesAsync(Guid videoId, string language, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> HasSubtitlesAsync(Guid videoId, string language, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

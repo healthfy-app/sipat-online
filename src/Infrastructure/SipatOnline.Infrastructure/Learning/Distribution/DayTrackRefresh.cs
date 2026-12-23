@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Distribution;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Infrastructure.Learning;

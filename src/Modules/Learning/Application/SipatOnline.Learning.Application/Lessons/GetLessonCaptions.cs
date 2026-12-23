@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Captions;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Application.Lessons;
 

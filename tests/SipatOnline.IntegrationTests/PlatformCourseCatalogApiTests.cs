@@ -6,6 +6,7 @@ using SipatOnline.Api.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Endpoints.Videos;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 

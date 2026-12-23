@@ -4,8 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Dubs;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
 namespace SipatOnline.Learning.Infrastructure;
@@ -72,17 +72,17 @@ public static class LearningVideoModule
             services.AddSingleton<ICertificateArchive, R2CertificateArchive>();
             if (options.DirectUpload)
             {
-                services.AddSingleton<IDirectVideoUploadStore, R2DirectVideoUploadStore>();
+                AddDirectUpload<R2DirectVideoUploadStore>(services);
             }
             else
             {
-                services.AddSingleton<IDirectVideoUploadStore, NoDirectVideoUploadStore>();
+                AddDirectUpload<NoDirectVideoUploadStore>(services);
             }
 
             return;
         }
 
-        services.AddSingleton<IDirectVideoUploadStore, NoDirectVideoUploadStore>();
+        AddDirectUpload<NoDirectVideoUploadStore>(services);
         services.AddSingleton<IPlatformCourseVideoStorage>(serviceProvider =>
             new FilePlatformCourseVideoStorage(
                 configuration["SipatOnline:PlatformCatalog:StoragePath"],
@@ -96,6 +96,15 @@ public static class LearningVideoModule
                     ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos")
                     : null);
         });
+    }
+
+    /// <summary>One adapter for the uploads in one go and in parts: they are two ways to the same object.</summary>
+    private static void AddDirectUpload<TStore>(IServiceCollection services)
+        where TStore : class, IDirectVideoUploadStore, IChunkedVideoUploadStore
+    {
+        services.AddSingleton<TStore>();
+        services.AddSingleton<IDirectVideoUploadStore>(provider => provider.GetRequiredService<TStore>());
+        services.AddSingleton<IChunkedVideoUploadStore>(provider => provider.GetRequiredService<TStore>());
     }
 
     /// <summary>Subtitles from the speech (Whisper on Workers AI): the worker runs only once the account and the token are set.</summary>
@@ -118,7 +127,6 @@ public static class LearningVideoModule
         services.AddScoped<IDubJobs, EfDubJobs>();
         services.AddScoped<IDubQueueStore, EfDubQueueStore>();
         services.AddScoped<DubQueue>();
-        services.AddScoped<DubCommands>();
         services.AddScoped<DubDelivery>();
         services.AddScoped<DubResults>();
         services.AddScoped<DubSoundtrack>();
@@ -129,7 +137,7 @@ public static class LearningVideoModule
         services.AddScoped<ICaptionQueueStore, EfCaptionQueueStore>();
         services.AddSingleton<ICaptionFileFormat, VttCaptionFormat>();
         services.AddScoped<CaptionQueue>();
-        services.AddScoped<CaptionCommands>();
+        services.AddScoped<MissingTranslations>();
         services.AddScoped<CaptionResults>();
         services.AddScoped<IVideoCaptionReads, EfVideoCaptionReads>();
         services.AddScoped<SpeechTranscription>();

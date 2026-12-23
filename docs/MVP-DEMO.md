@@ -25,7 +25,7 @@ O certificado incorpora a logo da contratante e preserva essa imagem no momento 
 | Marca padrão | `public/favicon.svg`, arte do repositório, compartilhada pelo app e pela marca da plataforma no PDF. |
 | Capa dos cursos | Seis fotografias locais obtidas de `images.unsplash.com`, sujeitas à [licença Unsplash](https://unsplash.com/license). Identificação individual dos autores não foi registrada nesta etapa. Revise a procedência antes de substituir por material comercial próprio. |
 | Imagem de riscos | `public/risk-scene.svg`, ilustração criada para a demonstração, não uma avaliação de risco de ambiente real. |
-| Fonte do PDF | Noto Sans Regular, projeto [Noto Fonts](https://github.com/notofonts/noto-fonts), com licença OFL incluída em `Learning/Assets`. |
+| Fonte do PDF | Noto Sans Regular, projeto [Noto Fonts](https://github.com/notofonts/noto-fonts), com licença OFL incluída em `src/Infrastructure/SipatOnline.Infrastructure/Pdf/Assets`. |
 | Vídeo curto | Amostra CC0 de flores publicada pela MDN. Não é palestra do catálogo comercial. |
 | Logo Microsoft da demo | PNG público do domínio oficial `https://uhf.microsoft.com/images/microsoft/RE1Mu3b.png`, usado somente para identificar a empresa fictícia no teste local. A marca pertence à Microsoft; substitua pelo arquivo autorizado de cada contratante. |
 

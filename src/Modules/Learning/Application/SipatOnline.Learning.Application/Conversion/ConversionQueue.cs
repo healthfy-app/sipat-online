@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Conversion;
 
@@ -57,7 +58,7 @@ public sealed class ConversionQueue(
         var count = 0;
         foreach (var videoId in await jobs.WithoutSd480Async(null, cancellationToken))
         {
-            if (!await sourceStore.CopyFromRenditionAsync(videoId, Catalog.VideoRendition.Hd720, cancellationToken))
+            if (!await sourceStore.CopyFromRenditionAsync(videoId, VideoRendition.Hd720, cancellationToken))
             {
                 log.NotQueued(videoId);
                 continue;
@@ -91,7 +92,7 @@ public sealed class ConversionQueue(
                 continue;
             }
 
-            if (await sourceStore.CopyFromRenditionAsync(videoId, Catalog.VideoRendition.Hd720, cancellationToken))
+            if (await sourceStore.CopyFromRenditionAsync(videoId, VideoRendition.Hd720, cancellationToken))
             {
                 await jobs.EnqueueAsync(videoId, now, cancellationToken);
                 return true;

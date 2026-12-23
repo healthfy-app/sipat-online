@@ -1,21 +1,21 @@
-using System.Threading.RateLimiting;
 using System.Net;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Pictures;
+using SipatOnline.Engagement.Endpoints;
+using SipatOnline.Engagement.Infrastructure;
 using SipatOnline.Identity.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Infrastructure;
 using SipatOnline.Identity.Infrastructure.Security;
-using SipatOnline.Sipats.Endpoints;
-using SipatOnline.Sipats.Infrastructure;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Learning.Endpoints;
 using SipatOnline.Learning.Infrastructure;
-using SipatOnline.Engagement.Infrastructure;
-using SipatOnline.Engagement.Endpoints;
+using SipatOnline.Sipats.Endpoints;
+using SipatOnline.Sipats.Infrastructure;
 using SipatOnline.Tenancy.Endpoints;
 using SipatOnline.Tenancy.Infrastructure;
 
@@ -197,7 +197,7 @@ if (args.Contains("--copy-videos-to-r2", StringComparer.Ordinal))
     var copier = new SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopier(
         scope.ServiceProvider.GetRequiredService<PlatformDbContext>(),
         source,
-        scope.ServiceProvider.GetRequiredService<SipatOnline.Learning.Application.Catalog.IPlatformCourseVideoStorage>());
+        scope.ServiceProvider.GetRequiredService<SipatOnline.Learning.Application.Videos.IPlatformCourseVideoStorage>());
     var lines = await copier.CopyAllAsync(CancellationToken.None);
     foreach (var line in lines)
     {
@@ -277,8 +277,6 @@ app.MapTenancyEndpoints();
 app.MapSipatsEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();
-app.MapCompanyVideoEndpoints();
-app.MapVideoDetailsEndpoints();
 app.MapGameExtrasEndpoints();
 app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();

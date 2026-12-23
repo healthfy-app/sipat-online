@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
 
@@ -12,7 +14,7 @@ public sealed partial class ReadyCatalog(
     ProgramAccess access,
     IProgramPlan plan,
     BlockedVideos blockedVideos,
-    IPlatformCourseCatalogStore catalog,
+    ICourseReads catalog,
     IProgramDays programDays)
 {
     public async Task<Result<IReadOnlyList<ReadyTraining>>> ListAsync(CancellationToken cancellationToken)
@@ -35,7 +37,7 @@ public sealed partial class ReadyCatalog(
         var offered = await ListAsync(cancellationToken);
         if (!offered.IsSuccess) return Result<ReadyTraining>.Failure(offered.Error);
         if (offered.Value.FirstOrDefault(item => item.CourseId == courseId) is not { } ready
-            || await catalog.FindCourseAsync(courseId, cancellationToken) is not { } course)
+            || await catalog.FindAsync(courseId, cancellationToken) is not { } course)
             return Result<ReadyTraining>.Failure(ProgramErrors.ReadyGone);
 
         var date = startsOn;
@@ -57,7 +59,7 @@ public sealed partial class ReadyCatalog(
         var blocked = await blockedVideos.ListAsync(cancellationToken);
         var open = (await catalog.ListAsync(cancellationToken))
             .Where(course => course.TenantId is null && course.Status == PlatformCourseStatus.Published && !hidden.Contains(course.Id))
-            .Where(course => AsTaken(course, TitlesOf(course), blocked).Count is > 0 and <= SipatProgramService.MaximumDays)
+            .Where(course => AsTaken(course, TitlesOf(course), blocked).Count is > 0 and <= ProgramLimits.MaximumDays)
             .ToArray();
         var marked = open.Where(course => course.IsReadySipat).ToArray();
         return (marked.Length > 0 ? marked : open, blocked);
@@ -76,7 +78,7 @@ public sealed partial class ReadyCatalog(
         var split = titles.Any(title => title.VideoIds.Count > 0) ? titles
             : [new ProgramDay(Guid.NewGuid(), course.Title, null, null, course.Videos.Select(video => video.Id).ToArray(), [])];
         return split
-            .SelectMany(title => title.VideoIds.Where(usable.ContainsKey).Chunk(SipatProgramService.MaximumVideosPerDay)
+            .SelectMany(title => title.VideoIds.Where(usable.ContainsKey).Chunk(ProgramLimits.MaximumVideosPerDay)
                 .Select((videos, part) => part == 0 ? title with { VideoIds = videos } : title with { VideoIds = videos, GameIds = [], GamePlaces = [] }))
             .Where(day => day.VideoIds.Any(id => !CatalogVideoKinds.IsBonus(usable[id])))
             // a name nobody typed ("Dia 2") follows the place the day has now
@@ -84,7 +86,7 @@ public sealed partial class ReadyCatalog(
             {
                 Id = Guid.NewGuid(),
                 Title = UntypedName().IsMatch(day.Title) ? $"Dia {index + 1}"
-                    : day.Title.Length > SipatProgramService.MaximumDayTitleLength ? day.Title[..SipatProgramService.MaximumDayTitleLength] : day.Title,
+                    : day.Title.Length > ProgramLimits.MaximumDayTitleLength ? day.Title[..ProgramLimits.MaximumDayTitleLength] : day.Title,
             })
             .ToArray();
     }

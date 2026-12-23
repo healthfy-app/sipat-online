@@ -1,5 +1,5 @@
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Activities;
 

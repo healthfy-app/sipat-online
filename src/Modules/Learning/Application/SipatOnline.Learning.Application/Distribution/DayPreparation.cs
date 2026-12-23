@@ -1,9 +1,11 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
-public sealed class DayPreparation(IDayContentReads reads, IPlatformCourseCatalogStore catalog, CourseSnapshots snapshots, TimeProvider clock)
+public sealed class DayPreparation(IDayContentReads reads, IVideoLibraryReads library, CourseSnapshots snapshots, TimeProvider clock)
 {
     /// <summary>Builds and checks every day before anything is touched, so a SIPAT is never delivered halfway.</summary>
     public async Task<Result<List<PlatformCourse>>> PrepareAsync(IReadOnlyList<ProgramDay> days, Guid? contentCourseId, CancellationToken token)
@@ -34,7 +36,7 @@ public sealed class DayPreparation(IDayContentReads reads, IPlatformCourseCatalo
             var videos = new List<PlatformCourseVideo>(day.VideoIds.Count);
             foreach (var videoId in day.VideoIds)
             {
-                var video = await catalog.FindVideoAsync(videoId, token);
+                var video = await library.FindAsync(videoId, token);
                 if (video is null)
                     return DistributionErrors.DayVideoGone(day.Title);
                 var checkpoints = contentCourseId is { } courseId

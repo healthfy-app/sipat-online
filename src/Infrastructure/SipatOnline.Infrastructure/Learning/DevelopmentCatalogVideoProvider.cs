@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -28,7 +28,7 @@ public sealed class DevelopmentCatalogVideoProvider(PlatformDbContext db, Develo
         var video = await db.PlatformCourseVideos.AsNoTracking().SingleOrDefaultAsync(item => item.Id == videoId, token);
         if (video is null)
             return PlaybackErrors.VideoNotFound;
-        if (video.Status != nameof(SipatOnline.Learning.Application.Catalog.PlatformVideoStatus.Ready))
+        if (video.Status != nameof(PlatformVideoStatus.Ready))
             return CatalogVideoPlaybackProvider.NotReady();
         var url = $"/api/learning/lessons/{lessonId:D}/media";
         var sources = new List<PlaybackSource>(3);

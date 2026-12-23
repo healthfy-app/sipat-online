@@ -1,9 +1,7 @@
-using SipatOnline.Engagement.Domain.Help;
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Help;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 

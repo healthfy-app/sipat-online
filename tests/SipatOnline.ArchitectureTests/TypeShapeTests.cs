@@ -23,7 +23,7 @@ public sealed class TypeShapeTests
 
         Assert.Equal(11, classes["SipatOnline.Infrastructure.DatabaseInitializer"]);
         Assert.DoesNotContain("SipatOnline.Engagement.Application.Comments.ModeratedComment", classes.Keys);
-        Assert.DoesNotContain("SipatOnline.Api.Endpoints.PlatformCourseVideoResponse", classes.Keys);
+        Assert.DoesNotContain("SipatOnline.Learning.Endpoints.Videos.PlatformCourseVideoResponse", classes.Keys);
     }
 
     [Fact]

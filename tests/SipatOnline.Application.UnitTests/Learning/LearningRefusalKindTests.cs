@@ -16,27 +16,31 @@ public sealed class LearningRefusalKindTests
         [ErrorKind.Forbidden] =
         [
             "ActivityErrors.NotAllowed", "AudienceErrors.OutOfReach", "CatalogErrors.Forbidden", "CertificateErrors.NotAllowed",
-            "CertificateLogoErrors.PlanRequired",
+            "CertificateLogoErrors.PlanRequired", "CompanyVideoErrors.PlanRequired",
             "DistributionErrors.OperationOnly", "DrawErrors.Forbidden", "DrawErrors.Off", "DrawErrors.UnitsOutOfReach", "LearningErrors.NotAdministrator",
             "LearningErrors.NotParticipant", "LearningErrors.ParticipantUnknown", "LearningErrors.ReportForbidden",
             "LessonMediaErrors.ParticipantUnknown", "PlaybackQualityErrors.Forbidden", "ProgramErrors.WeekForbidden",
         ],
         [ErrorKind.NotFound] =
         [
-            "ActivityErrors.DayNotFound", "CatalogErrors.CourseNotFound", "CatalogErrors.CoverNotFound", "CatalogErrors.ListedVideoNotFound",
+            "ActivityErrors.DayNotFound", "CaptionErrors.LanguageUnknown", "CaptionErrors.NotMade", "CaptionErrors.VideoNotReady",
+            "CatalogErrors.CourseNotFound", "CatalogErrors.CoverNotFound", "CatalogErrors.ListedVideoNotFound",
             "CertificateErrors.NotFound", "CertificateErrors.TrainingNotFound", "CertificateLogoErrors.NotSent", "CertificateTemplateErrors.NotFound",
-            "CompanyCertificateErrors.NothingToDownload", "CompanyVideoErrors.UploadNotFound", "CoverErrors.NotSent",
+            "CompanyCertificateErrors.NothingToDownload", "CompanyVideoErrors.CompanyNotFound", "CompanyVideoErrors.UploadNotFound",
+            "CoverErrors.NotSent",
             "DistributionErrors.CompanyNotFound", "DistributionErrors.ProgramNotFound", "DistributionErrors.TrainingNotPublished",
             "DrawErrors.NotFound", "DrawErrors.TrainingNotFound",
             "GameErrors.ModuleNotFound", "GameErrors.VideoNotInTraining", "LearningErrors.AssignedTrackNotFound", "LearningErrors.LessonNotFound",
             "LearningErrors.ParticipantNotFound", "LearningErrors.ReportedPersonNotFound", "LearningErrors.SipatNotFound", "LearningErrors.TrackNotFound",
             "LessonMediaErrors.LessonNotFound", "LessonMediaErrors.NoPicture", "PlaybackQualityErrors.CompanyNotFound",
             "PlaybackQualityErrors.TrainingNotFound", "ProgramErrors.NotFound", "SipatProgramErrors.GameNotFound", "SipatProgramErrors.NotFound",
-            "SipatProgramErrors.VideoNotFound", "VideoErrors.FileNotMade", "VideoErrors.NotFound", "VideoErrors.UploadNotFound",
+            "SipatProgramErrors.VideoNotFound", "VideoErrors.FileNotMade", "VideoErrors.NotFound", "VideoErrors.PictureNotFound",
+            "VideoErrors.UploadNotFound",
         ],
         [ErrorKind.Conflict] =
         [
-            "ActivityErrors.Stale", "CertificateErrors.Busy", "CertificateErrors.Changed", "CertificateErrors.Pending", "CompanyVideoErrors.QuotaExceeded",
+            "ActivityErrors.Stale", "CertificateErrors.Busy", "CertificateErrors.Changed", "CertificateErrors.Pending", "CompanyVideoErrors.LinkTaken",
+            "CompanyVideoErrors.QuotaExceeded", "CompanyVideoErrors.TermsRequired", "CompanyVideoErrors.TermsRequiredOfAdministrator",
             "DrawErrors.AlreadyDrawn", "DrawErrors.Busy", "DrawErrors.Closed", "DrawErrors.EmptyPool", "DrawErrors.RoundInvalid", "DrawErrors.RoundNotEmpty",
             "DrawErrors.ScheduleDrawn", "DrawErrors.ScheduleFull", "DrawErrors.Unfinished",
             "GameErrors.ExternalNoCheckpoints", "LearningErrors.AssignmentExists", "LearningErrors.DayClosed", "LearningErrors.DraftExists",

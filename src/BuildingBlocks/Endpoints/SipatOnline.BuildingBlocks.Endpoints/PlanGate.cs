@@ -12,7 +12,7 @@ namespace SipatOnline.BuildingBlocks.Endpoints;
 /// </summary>
 public static class PlanGate
 {
-    public const string Code = "sipat.plan_required";
+    public const string Code = PlanRefusal.PlanRequired;
 
     /// <summary>
     /// Only a company whose plan has the feature gets through. The operation does: it sells the plan, sets things up for
@@ -28,18 +28,17 @@ public static class PlanGate
             return PlanFeatures.Includes(plan, feature) ? await next(context) : Refused(feature);
         });
 
-    public static IResult Refused(PlanFeature feature, string? detail = null, string code = Code)
-    {
-        var plan = PlanFeatures.From(feature);
-        return Results.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            title: code,
-            detail: detail ?? (plan == CompanyPlan.Diamante ? $"Disponível no plano {plan}." : $"Disponível a partir do plano {plan}."),
-            extensions: new Dictionary<string, object?>
-            {
-                ["code"] = code,
-                ["plan"] = plan.ToString(),
-                ["feature"] = feature.ToString().ToLowerInvariant()
-            });
-    }
+    public static IResult Refused(PlanFeature feature, string? detail = null, string code = Code) =>
+        Refused(detail is null ? PlanRefusal.Of(feature) with { Code = code } : new PlanRefusal(feature, detail, code));
+
+    public static IResult Refused(PlanRefusal refusal) => Results.Problem(
+        statusCode: StatusCodes.Status403Forbidden,
+        title: refusal.Code,
+        detail: refusal.Message,
+        extensions: new Dictionary<string, object?>
+        {
+            ["code"] = refusal.Code,
+            ["plan"] = PlanFeatures.From(refusal.Feature).ToString(),
+            ["feature"] = refusal.Feature.ToString().ToLowerInvariant()
+        });
 }

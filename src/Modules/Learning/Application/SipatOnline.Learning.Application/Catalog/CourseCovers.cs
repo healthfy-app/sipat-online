@@ -7,7 +7,8 @@ namespace SipatOnline.Learning.Application.Catalog;
 /// <summary>The picture of a training: set, removed and read back.</summary>
 public sealed class CourseCovers(
     CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
+    ICourseReads courses,
+    ICourseCoverStore covers,
     IApplicationUnitOfWork unitOfWork)
 {
     public async Task<Result<PlatformCourse>> SetAsync(
@@ -49,8 +50,7 @@ public sealed class CourseCovers(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var saved = await catalogStore.SetCoverAsync(
-            courseId, contentType, buffer, access.Now, cancellationToken);
+        var saved = await covers.SetAsync(courseId, new PlatformCourseCover(contentType, buffer), access.Now, cancellationToken);
         if (!saved)
         {
             return CatalogErrors.CourseNotFound;
@@ -58,7 +58,7 @@ public sealed class CourseCovers(
 
         await access.WriteAsync("learning.platform_course.cover_set", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         return course is null ? CatalogErrors.CourseNotFound : Result<PlatformCourse>.Success(course);
     }
 
@@ -73,14 +73,14 @@ public sealed class CourseCovers(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await catalogStore.RemoveCoverAsync(courseId, cancellationToken))
+        if (!await covers.RemoveAsync(courseId, cancellationToken))
         {
             return CatalogErrors.CourseNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.cover_removed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         return course is null ? CatalogErrors.CourseNotFound : Result<PlatformCourse>.Success(course);
     }
 
@@ -94,7 +94,7 @@ public sealed class CourseCovers(
             return Result<PlatformCourseCover>.Failure(permission.Error);
         }
 
-        var cover = await catalogStore.GetCoverAsync(courseId, cancellationToken);
+        var cover = await covers.FindAsync(courseId, cancellationToken);
         return cover is null
             ? CatalogErrors.CoverNotFound
             : Result<PlatformCourseCover>.Success(cover);

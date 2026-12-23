@@ -1,12 +1,16 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>What a training holds: its videos in order, or its lessons with their videos.</summary>
 public sealed class CourseStructure(
     CatalogAccess access,
-    IPlatformCourseCatalogStore catalogStore,
+    ICourseReads courses,
+    ICourseContentStore contents,
+    IVideoLibraryReads library,
     IApplicationUnitOfWork unitOfWork)
 {
     public const int MaximumLessons = 100;
@@ -29,7 +33,7 @@ public sealed class CourseStructure(
             return CatalogErrors.VideosRepeated;
         }
 
-        var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         if (course is null)
         {
             return CatalogErrors.CourseNotFound;
@@ -47,14 +51,14 @@ public sealed class CourseStructure(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await catalogStore.SetCourseVideosAsync(courseId, videoIds, cancellationToken))
+        if (!await contents.SetVideosAsync(courseId, videoIds, cancellationToken))
         {
             return CatalogErrors.ListedVideoNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.videos_changed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        var refreshed = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var refreshed = await courses.FindAsync(courseId, cancellationToken);
         return refreshed is null
             ? CatalogErrors.CourseNotFound
             : Result<PlatformCourse>.Success(refreshed);
@@ -83,7 +87,7 @@ public sealed class CourseStructure(
             return CatalogErrors.VideosRepeated;
         }
 
-        var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var course = await courses.FindAsync(courseId, cancellationToken);
         if (course is null)
         {
             return CatalogErrors.CourseNotFound;
@@ -101,14 +105,14 @@ public sealed class CourseStructure(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await catalogStore.SetCourseStructureAsync(courseId, normalized.Value, cancellationToken))
+        if (!await contents.SetStructureAsync(courseId, normalized.Value, cancellationToken))
         {
             return CatalogErrors.ListedVideoNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.structure_changed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        var refreshed = await catalogStore.FindCourseAsync(courseId, cancellationToken);
+        var refreshed = await courses.FindAsync(courseId, cancellationToken);
         return refreshed is null
             ? CatalogErrors.CourseNotFound
             : Result<PlatformCourse>.Success(refreshed);
@@ -161,7 +165,7 @@ public sealed class CourseStructure(
         CancellationToken cancellationToken)
     {
         var linked = course.Videos.Select(video => video.Id).ToHashSet();
-        var found = (await catalogStore.FindVideosAsync(requestedIds.Where(id => !linked.Contains(id)).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
+        var found = (await library.FindManyAsync(requestedIds.Where(id => !linked.Contains(id)).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
         foreach (var videoId in requestedIds.Where(id => !linked.Contains(id)))
         {
             if (found.GetValueOrDefault(videoId) is { } video && video.Status != PlatformVideoStatus.Ready)

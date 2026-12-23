@@ -5,11 +5,12 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Infrastructure.Learning;
 
 public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConfiguration configuration,
-    IHostEnvironment environment, IPlatformCourseCatalogStore catalog, IGameModuleStore moduleStore,
+    IHostEnvironment environment, ICourseReads catalog, IGameModuleStore moduleStore,
     CourseSnapshots distribution, TimeProvider clock, ILogger<DevelopmentEngagementInitializer> logger)
 {
     public async Task InitializeAsync(CancellationToken token)
@@ -54,7 +55,7 @@ public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConf
                 var track = await db.LearningTracks.SingleOrDefaultAsync(item => item.Id == link.TrackId && item.TenantId == tenantId, token);
                 if (track?.CurrentRevisionId is not Guid revisionId) continue;
                 if (await db.LearningContentSnapshots.AnyAsync(item => item.RevisionId == revisionId, token)) { first = false; continue; }
-                var course = await catalog.FindCourseAsync(link.CourseId, token);
+                var course = await catalog.FindAsync(link.CourseId, token);
                 if (course is null) continue;
                 var lessons = await db.LearningLessons.Where(item => item.RevisionId == revisionId && item.TenantId == tenantId).OrderBy(item => item.Position).ToListAsync(token);
                 if (lessons.Count == 0 || course.Videos.Count != 1 || lessons.Any(item => item.ProviderAssetReference != "development:mdn-flower-demo") ||
@@ -87,7 +88,7 @@ public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConf
                             TimeMilliseconds = 2000
                         });
                     await db.SaveChangesAsync(token);
-                    course = (await catalog.FindCourseAsync(course.Id, token))!;
+                    course = (await catalog.FindAsync(course.Id, token))!;
                 }
                 var snapshot = await distribution.CreateSnapshotAsync(course, token);
                 if (!snapshot.IsSuccess) throw new InvalidOperationException($"Invalid demo activities: {snapshot.Error.Code}");
@@ -95,7 +96,8 @@ public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConf
                 {
                     Videos = lessons.Select(_ => new SnapshotVideo(course.Videos[0].Id, course.Videos[0].Checkpoints)).ToArray()
                 };
-                var cover = await catalog.GetCoverAsync(course.Id, token);
+                var cover = course.CoverContentType is null ? null
+                    : await db.PlatformCourseCovers.AsNoTracking().Where(item => item.CourseId == course.Id).Select(item => item.Data).SingleOrDefaultAsync(token);
                 track.SourceCourseId = course.Id;
                 db.LearningContentSnapshots.Add(new LearningContentSnapshotEntity
                 {
@@ -103,8 +105,8 @@ public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConf
                     TenantId = tenantId,
                     SourceCourseId = course.Id,
                     ContentJson = JsonSerializer.Serialize(content, json),
-                    CoverData = cover?.Data,
-                    CoverContentType = cover?.ContentType
+                    CoverData = cover,
+                    CoverContentType = cover is null ? null : course.CoverContentType
                 });
                 first = false;
             }

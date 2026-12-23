@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Captions;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Learning.Endpoints.Lessons;
@@ -21,7 +21,7 @@ public static class LessonMediaEndpoints
 
         lesson.MapGet("/thumbnail", async (
                 Guid lessonId,
-                IUseCase<LessonThumbnailQuery, LessonThumbnail> getThumbnail,
+                IUseCase<LessonThumbnailQuery, VideoPicture> getThumbnail,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             (await getThumbnail.HandleAsync(new LessonThumbnailQuery(lessonId), cancellationToken))

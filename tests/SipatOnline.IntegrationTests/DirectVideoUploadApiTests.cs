@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using Testcontainers.PostgreSql;
 
@@ -237,7 +237,7 @@ public sealed class DirectVideoUploadApiTests : IDisposable
         await using var minio = await MinioFixture.StartAsync();
         await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: true);
         using var client = await OperatorClient(factory);
-        var partSize = (int)ChunkedVideoUpload.PartSizeBytes;
+        var partSize = (int)VideoUploadParts.SizeBytes;
         var original = new byte[partSize + 1000];
         Mp4.CopyTo(original, 0);
         new Random(7).NextBytes(original.AsSpan(Mp4.Length));
@@ -482,20 +482,5 @@ public sealed class DirectVideoUploadApiTests : IDisposable
             Deleted.Add(videoId);
             return Task.CompletedTask;
         }
-
-        public Task<string> StartMultipartAsync(Guid videoId, string contentType, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public IReadOnlyList<SignedUploadPart> SignParts(Guid videoId, string uploadId, IReadOnlyList<int> partNumbers, TimeSpan validFor) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<StoredUploadPart>?> ListPartsAsync(Guid videoId, string uploadId, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public Task<bool> FinishMultipartAsync(Guid videoId, string uploadId, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public Task AbortMultipartAsync(Guid videoId, string uploadId, CancellationToken ct) =>
-            throw new NotSupportedException();
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 
@@ -37,6 +38,16 @@ public sealed class ErrorResultsTests
         Assert.Equal("tenant.plan.not_found", problem.ProblemDetails.Title);
         Assert.Equal("A empresa não foi encontrada.", problem.ProblemDetails.Detail);
         Assert.Equal("tenant.plan.not_found", problem.ProblemDetails.Extensions["code"]);
+    }
+
+    [Fact]
+    public void What_the_plan_holds_back_says_which_plan_has_it()
+    {
+        var problem = Assert.IsType<ProblemHttpResult>(ErrorResults.Problem(new PlanRefusal(PlanFeature.Videos, "Enviar vídeos está no plano Diamante.")));
+        Assert.Equal((403, PlanRefusal.PlanRequired, "Enviar vídeos está no plano Diamante."),
+            (problem.StatusCode, problem.ProblemDetails.Title, problem.ProblemDetails.Detail));
+        Assert.Equal(PlanFeatures.From(PlanFeature.Videos).ToString(), problem.ProblemDetails.Extensions["plan"]);
+        Assert.Equal("videos", problem.ProblemDetails.Extensions["feature"]);
     }
 
     [Fact]

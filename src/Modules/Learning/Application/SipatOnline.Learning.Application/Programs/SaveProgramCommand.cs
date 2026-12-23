@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
 

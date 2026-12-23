@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Infrastructure.Learning;
 

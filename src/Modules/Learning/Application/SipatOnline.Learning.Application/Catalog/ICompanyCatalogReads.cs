@@ -1,3 +1,6 @@
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
+
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>
@@ -11,7 +14,4 @@ public interface ICompanyCatalogReads
 
     /// <summary>The library the request sees, but the videos given and the ones still being sent, newest first.</summary>
     Task<IReadOnlyList<PlatformLibraryVideo>> LibraryAsync(IReadOnlySet<Guid> except, CancellationToken cancellationToken);
-
-    /// <summary>The videos a company sent itself, but the ones still being sent, newest first.</summary>
-    Task<IReadOnlyList<PlatformCourseVideo>> OwnVideosAsync(Guid tenantId, CancellationToken cancellationToken);
 }

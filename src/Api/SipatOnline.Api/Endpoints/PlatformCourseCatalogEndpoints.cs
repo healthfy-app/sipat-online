@@ -1,11 +1,12 @@
-using SipatOnline.Learning.Endpoints.Programs;
-using SipatOnline.Learning.Endpoints.Shared;
-using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Learning.Endpoints.Programs;
+using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -225,17 +226,6 @@ public static partial class PlatformCourseCatalogEndpoints
         })
         .WithName("ChangeVideosCompanies");
 
-        catalog.MapDelete("/videos/{videoId:guid}", async (
-            Guid videoId,
-            HttpContext context,
-            VideoLibrary library,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await library.DeleteAsync(videoId, cancellationToken);
-            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
-        })
-        .WithName("DeletePlatformVideo");
-
         catalog.MapPost("/courses/{courseId:guid}/duplicate", async (
             Guid courseId,
             HttpContext context,
@@ -333,210 +323,6 @@ public static partial class PlatformCourseCatalogEndpoints
                 : ToProblem(result.Error);
         })
         .WithName("GetPlatformCourseCover");
-
-        catalog.MapGet("/videos", async (
-            VideoLibrary library,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await library.ListAsync(cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(result.Value.Select(item => new PlatformLibraryVideoResponse(
-                    ToResponse(item.Video),
-                    item.CourseCount)).ToArray())
-                : ToProblem(result.Error);
-        })
-        .WithName("ListPlatformLibraryVideos");
-
-        catalog.MapPost("/videos", (
-            HttpContext context,
-            VideoUpload upload,
-            CancellationToken cancellationToken) =>
-            UploadVideoAsync(null, context, upload, cancellationToken))
-        .WithMetadata(new RequestSizeLimitAttribute(
-            VideoUploadRules.MaximumSizeBytes + 1_048_576))
-        .WithMetadata(new RequestFormLimitsAttribute
-        {
-            MultipartBodyLengthLimit = VideoUploadRules.MaximumSizeBytes + 1_048_576
-        })
-        .WithName("UploadPlatformLibraryVideo");
-
-        catalog.MapPost("/videos/uploads", async (
-            StartPlatformVideoUploadRequest request,
-            DirectVideoUpload directUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await directUpload.StartAsync(
-                request.ContentType,
-                request.SizeBytes,
-                cancellationToken);
-            if (!result.IsSuccess)
-            {
-                return ToProblem(result.Error);
-            }
-
-            if (result.Value.Ticket is not { } ticket)
-            {
-                return Results.Ok(new MultipartVideoUploadResponse(
-                    DirectUploadStart.Multipart,
-                    VideoUploadRules.MaximumSizeBytes));
-            }
-
-            return Results.Ok(new DirectVideoUploadResponse(
-                DirectUploadStart.Direct,
-                ticket.VideoId,
-                ticket.UploadUrl.AbsoluteUri,
-                "PUT",
-                new Dictionary<string, string> { ["Content-Type"] = ticket.ContentType },
-                ticket.ExpiresAt,
-                VideoUploadRules.MaximumSizeBytes));
-        })
-        .WithName("StartPlatformVideoUpload");
-
-        catalog.MapPost("/videos/uploads/{videoId:guid}/complete", async (
-            Guid videoId,
-            CompletePlatformVideoUploadRequest request,
-            HttpContext context,
-            DirectVideoUpload directUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await directUpload.CompleteAsync(
-                videoId,
-                request.CourseId,
-                request.Title,
-                request.DurationMilliseconds,
-                cancellationToken);
-            return CreatedVideo(result, context);
-        })
-        .WithName("CompletePlatformVideoUpload");
-
-        // Chunked upload: the browser sends the file in parts straight to the bucket and, after a lost connection
-        // or a reload, asks which parts are there and sends only the rest. Then finish joins them and complete
-        // (above) checks and registers the video.
-        catalog.MapPost("/videos/uploads/chunked", async (
-            StartPlatformVideoUploadRequest request,
-            ChunkedVideoUpload chunkedUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await chunkedUpload.StartAsync(
-                request.ContentType, request.SizeBytes, cancellationToken, request.Title, request.DurationMilliseconds);
-            if (!result.IsSuccess)
-            {
-                return ToProblem(result.Error);
-            }
-
-            return result.Value.Ticket is not { } start
-                ? Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, VideoUploadRules.MaximumSizeBytes))
-                : Results.Ok(new ChunkedVideoUploadResponse(
-                    "chunked",
-                    start.VideoId,
-                    start.UploadId,
-                    start.PartSizeBytes,
-                    start.PartCount,
-                    ChunkedVideoUpload.MaximumSignedPartsPerCall,
-                    VideoUploadRules.MaximumSizeBytes));
-        })
-        .WithName("StartPlatformChunkedVideoUpload");
-
-        catalog.MapPost("/videos/uploads/{videoId:guid}/parts", (
-            Guid videoId,
-            SignChunkedUploadPartsRequest request,
-            ChunkedVideoUpload chunkedUpload) =>
-        {
-            var result = chunkedUpload.SignParts(videoId, request.UploadId, request.PartNumbers);
-            return result.IsSuccess
-                ? Results.Ok(new SignedUploadPartsResponse(result.Value
-                    .Select(part => new SignedUploadPartResponse(part.PartNumber, part.UploadUrl.AbsoluteUri))
-                    .ToArray()))
-                : ToProblem(result.Error);
-        })
-        .WithName("SignPlatformChunkedVideoUploadParts");
-
-        catalog.MapPost("/videos/uploads/{videoId:guid}/parts/list", async (
-            Guid videoId,
-            ChunkedUploadRequest request,
-            ChunkedVideoUpload chunkedUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await chunkedUpload.ListPartsAsync(videoId, request.UploadId, cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(new StoredUploadPartsResponse(result.Value
-                    .Select(part => new StoredUploadPartResponse(part.PartNumber, part.SizeBytes))
-                    .ToArray()))
-                : ToProblem(result.Error);
-        })
-        .WithName("ListPlatformChunkedVideoUploadParts");
-
-        catalog.MapPost("/videos/uploads/{videoId:guid}/finish", async (
-            Guid videoId,
-            ChunkedUploadRequest request,
-            ChunkedVideoUpload chunkedUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await chunkedUpload.FinishAsync(videoId, request.UploadId, cancellationToken);
-            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
-        })
-        .WithName("FinishPlatformChunkedVideoUpload");
-
-        catalog.MapPost("/videos/uploads/{videoId:guid}/abort", async (
-            Guid videoId,
-            ChunkedUploadRequest request,
-            ChunkedVideoUpload chunkedUpload,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await chunkedUpload.AbortAsync(videoId, request.UploadId, cancellationToken);
-            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
-        })
-        .WithName("AbortPlatformChunkedVideoUpload");
-
-        catalog.MapPost("/videos/external", async (
-            CreateExternalVideoRequest request,
-            ExternalVideoRegistration externalVideos,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await externalVideos.CreateAsync(
-                request.Provider,
-                request.Url,
-                request.Title,
-                request.DurationMilliseconds,
-                cancellationToken);
-            return result.IsSuccess
-                ? Results.Created($"/api/platform/catalog/videos/{result.Value.Id:D}", ToResponse(result.Value))
-                : ToProblem(result.Error);
-        })
-        .WithName("CreatePlatformExternalVideo");
-
-        catalog.MapPost("/courses/{courseId:guid}/videos", (
-            Guid courseId,
-            HttpContext context,
-            VideoUpload upload,
-            CancellationToken cancellationToken) =>
-            UploadVideoAsync(courseId, context, upload, cancellationToken))
-        .WithMetadata(new RequestSizeLimitAttribute(
-            VideoUploadRules.MaximumSizeBytes + 1_048_576))
-        .WithMetadata(new RequestFormLimitsAttribute
-        {
-            MultipartBodyLengthLimit = VideoUploadRules.MaximumSizeBytes + 1_048_576
-        })
-        .WithName("UploadPlatformCourseVideo");
-
-        catalog.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId,
-            string? quality,
-            string? via,
-            VideoPreview preview,
-            IPlatformCourseVideoStorage storage,
-            CancellationToken cancellationToken) =>
-        {
-            // the previews offer the versions a participant gets: ?quality=1080p, 720p (none) or 480p
-            if (VideoRenditions.FromQuality(quality) is not { } rendition)
-            {
-                return Results.NotFound();
-            }
-
-            // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
-            return (await preview.GetFileAsync(videoId, cancellationToken, rendition, VideoRelay.Asked(via))).Answer(storage);
-        })
-        .WithName("StreamPlatformCourseVideo");
 
         catalog.MapGet("/modules", async (
             SipatOnline.BuildingBlocks.Application.IUseCase<ListGameModulesQuery, IReadOnlyList<LibraryGameModule>> listGames,
@@ -681,7 +467,7 @@ public static partial class PlatformCourseCatalogEndpoints
             CancellationToken cancellationToken) =>
         {
             var result = await placeCheckpoints.HandleAsync(new PlaceVideoCheckpointsCommand(courseId, videoId, request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray()), cancellationToken);
-            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
+            return result.IsSuccess ? Results.Ok(PlatformCourseVideoResponse.From(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetVideoCheckpoints");
         return endpoints;
@@ -695,7 +481,7 @@ public static partial class PlatformCourseCatalogEndpoints
             .RequireAuthorization("ManagePlatform");
 
         group.MapGet("/", async (
-            IPlatformCourseCatalogStore courses,
+            ICourseReads courses,
             SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
             CancellationToken cancellationToken) =>
         {
@@ -775,7 +561,7 @@ public static partial class PlatformCourseCatalogEndpoints
                         : $"/api/admin/sipat-catalog/courses/{course.Id:D}/cover?v={course.CoverUpdatedAt?.ToUnixTimeMilliseconds()}"
                 })
                 .ToArray();
-            var videos = catalog.Videos.Select(item => new PlatformLibraryVideoResponse(ToResponse(item.Video), item.CourseCount)).ToArray();
+            var videos = catalog.Videos.Select(PlatformLibraryVideoResponse.From).ToArray();
             var games = catalog.Games
                 .Select(item => ToResponse(item.Module, item.UsageCount) with { CanChange = MayChange(reach, actor, item.Module) }).ToArray();
             var categories = await db.CourseCategories.AsNoTracking().OrderBy(item => item.Position).ThenBy(item => item.Name)
@@ -790,7 +576,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             string? v,
             HttpContext context,
-            IPlatformCourseCatalogStore courses,
+            ICourseCoverStore covers,
             SipatOnline.Infrastructure.Learning.TrainingReach trainings,
             SipatOnline.Infrastructure.PlatformDbContext db,
             SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext,
@@ -807,68 +593,12 @@ public static partial class PlatformCourseCatalogEndpoints
                 }
             }
 
-            var cover = await courses.GetCoverAsync(courseId, cancellationToken);
+            var cover = await covers.FindAsync(courseId, cancellationToken);
             return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
         .WithName("GetSipatCatalogCover");
 
         return endpoints;
-    }
-
-    private static async Task<IResult> UploadVideoAsync(
-        Guid? courseId,
-        HttpContext context,
-        VideoUpload upload,
-        CancellationToken cancellationToken)
-    {
-        var form = await context.Request.ReadFormAsync(cancellationToken);
-        var file = form.Files.GetFile("video");
-        if (file is null)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Selecione um arquivo de vídeo.");
-        }
-
-        if (!long.TryParse(
-                form["durationMilliseconds"],
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out var durationMilliseconds))
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Informe a duração do vídeo em milissegundos.");
-        }
-
-        await using var stream = file.OpenReadStream();
-        var result = await upload.AddAsync(
-            courseId,
-            form["title"],
-            durationMilliseconds,
-            stream,
-            file.ContentType,
-            file.Length,
-            cancellationToken);
-        return CreatedVideo(result, context);
-    }
-
-    private static IResult CreatedVideo(Result<PlatformCourseVideo> result, HttpContext context)
-    {
-        if (!result.IsSuccess)
-        {
-            return ToProblem(result.Error);
-        }
-
-        if (result.Value.Status == PlatformVideoStatus.Processing)
-        {
-            // The queue row is committed by now: wake the worker instead of waiting for its next poll.
-            context.RequestServices.GetRequiredService<SipatOnline.Learning.Infrastructure.Conversion.VideoConversionSignal>().Notify();
-        }
-
-        return Results.Created(
-            $"/api/platform/catalog/videos/{result.Value.Id:D}/file",
-            ToResponse(result.Value));
     }
 
     private static PlatformCourseResponse ToResponse(PlatformCourse course) =>
@@ -879,7 +609,7 @@ public static partial class PlatformCourseCatalogEndpoints
             course.CreatedAt,
             course.Status.ToString(),
             course.GamificationEnabled,
-            course.Videos.Select(ToResponse).ToArray(),
+            course.Videos.Select(PlatformCourseVideoResponse.From).ToArray(),
             course.GameType.ToString(),
             course.Modules.Select(item => new CourseModulePlacementDto(item.ModuleId, item.AfterVideoCount)).ToArray(),
             course.CoverContentType is null
@@ -892,26 +622,6 @@ public static partial class PlatformCourseCatalogEndpoints
             course.TenantId,
             course.IsReadySipat,
             course.OpensByDay);
-
-    private static PlatformCourseVideoResponse ToResponse(PlatformCourseVideo video) =>
-        new(
-            video.Id,
-            video.Title,
-            video.ContentType,
-            video.SizeBytes,
-            video.DurationMilliseconds,
-            video.CreatedAt,
-            video.Provider == VideoProvider.Sipat ? $"/api/platform/catalog/videos/{video.Id:D}/file" : string.Empty,
-            video.Checkpoints.Select(item => new VideoCheckpointDto(item.TimeMilliseconds, item.ModuleId)).ToArray(),
-            video.LessonId,
-            video.LibraryTitle,
-            video.Status.ToString(),
-            video.ProcessingError,
-            video.HasSd480,
-            video.Provider.ToString(),
-            video.ExternalId,
-            video.HasFhd1080,
-            video.ThumbnailUpdatedAt is { } thumbnail ? $"/api/platform/catalog/videos/{video.Id:D}/thumbnail?v={thumbnail.ToUnixTimeMilliseconds()}" : null);
 
     private static readonly DomainError GameTypeInvalid = new(
         "learning.platform_course.game_type_invalid",
@@ -954,7 +664,6 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
-
 }
 
 public sealed record SetReadySipatRequest(bool Ready);
@@ -972,51 +681,6 @@ public sealed record UpdatePlatformCourseRequest(
     string? GameType = null);
 
 public sealed record SetPlatformCourseVideosRequest(IReadOnlyList<Guid>? VideoIds);
-
-public sealed record StartPlatformVideoUploadRequest(
-    string? ContentType,
-    long SizeBytes,
-    string? Title = null,
-    long? DurationMilliseconds = null);
-
-public sealed record CompletePlatformVideoUploadRequest(string? Title, long DurationMilliseconds, Guid? CourseId);
-
-/// <summary>The browser sends the file in the API's multipart form.</summary>
-public sealed record MultipartVideoUploadResponse(string Mode, long MaxSizeBytes);
-
-/// <summary>The browser PUTs the file to <see cref="UploadUrl"/> with exactly <see cref="Headers"/>, then calls complete.</summary>
-public sealed record DirectVideoUploadResponse(
-    string Mode,
-    Guid VideoId,
-    string UploadUrl,
-    string Method,
-    IReadOnlyDictionary<string, string> Headers,
-    DateTimeOffset ExpiresAt,
-    long MaxSizeBytes);
-
-/// <summary>The browser sends parts of <see cref="PartSizeBytes"/> (the last one smaller), asking for links in batches.</summary>
-public sealed record ChunkedVideoUploadResponse(
-    string Mode,
-    Guid VideoId,
-    string UploadId,
-    long PartSizeBytes,
-    int PartCount,
-    int MaxPartsPerRequest,
-    long MaxSizeBytes);
-
-public sealed record ChunkedUploadRequest(string? UploadId);
-
-public sealed record SignChunkedUploadPartsRequest(string? UploadId, IReadOnlyList<int>? PartNumbers);
-
-public sealed record SignedUploadPartResponse(int PartNumber, string Url);
-
-public sealed record SignedUploadPartsResponse(IReadOnlyList<SignedUploadPartResponse> Parts);
-
-public sealed record StoredUploadPartResponse(int PartNumber, long SizeBytes);
-
-public sealed record StoredUploadPartsResponse(IReadOnlyList<StoredUploadPartResponse> Parts);
-
-public sealed record PlatformLibraryVideoResponse(PlatformCourseVideoResponse Video, int CourseCount);
 
 public sealed record VideoSubjectsResponse(Guid VideoId, Guid[] SubjectIds);
 
@@ -1074,8 +738,6 @@ public sealed record CourseLessonVideoRequest(Guid VideoId, string? Title);
 
 public sealed record CourseModulePlacementDto(Guid ModuleId, int AfterVideoCount);
 
-public sealed record VideoCheckpointDto(long TimeMilliseconds, Guid ModuleId);
-
 public sealed record GameQuestionDto(string? Text, IReadOnlyList<string>? Options, int CorrectIndex);
 
 public sealed record SaveGameModuleRequest(
@@ -1114,30 +776,5 @@ public sealed record ProgramResponse(Guid Id, string Title, IReadOnlyList<Progra
 public sealed record SetCourseModulesRequest(IReadOnlyList<CourseModulePlacementDto>? Items);
 
 public sealed record SetVideoCheckpointsRequest(IReadOnlyList<VideoCheckpointDto>? Items);
-
-public sealed record PlatformCourseVideoResponse(
-    Guid Id,
-    string Title,
-    string ContentType,
-    long SizeBytes,
-    long DurationMilliseconds,
-    DateTimeOffset CreatedAt,
-    string FileUrl,
-    IReadOnlyList<VideoCheckpointDto> Checkpoints,
-    Guid? LessonId = null,
-    string? LibraryTitle = null,
-    string Status = "Ready",
-    string? ProcessingError = null,
-    bool HasSd480 = false,
-    string Provider = "Sipat",
-    string? ExternalId = null,
-    bool HasFhd1080 = false,
-    string? ThumbnailUrl = null);
-
-public sealed record CreateExternalVideoRequest(
-    string? Provider,
-    string? Url,
-    string? Title,
-    long? DurationMilliseconds);
 
 public sealed record CourseCategoryResponse(Guid Id, string Name, int CourseCount);

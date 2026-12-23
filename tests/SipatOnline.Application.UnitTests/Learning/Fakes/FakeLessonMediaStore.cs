@@ -3,8 +3,8 @@ using SipatOnline.Learning.Application.Lessons;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>One lesson's video (none: the lesson is not theirs) and its picture, with what was asked of it.</summary>
-internal sealed class FakeLessonMediaStore(LessonMedia? media, LessonThumbnail? picture = null) : ILessonMediaStore
+/// <summary>One lesson's video (none: the lesson is not theirs), with what was asked of it.</summary>
+internal sealed class FakeLessonMediaStore(LessonMedia? media) : ILessonMediaStore
 {
     public (Guid Company, Guid Participant, Guid Lesson)? Asked { get; private set; }
 
@@ -16,7 +16,4 @@ internal sealed class FakeLessonMediaStore(LessonMedia? media, LessonThumbnail? 
         (Asked, Freeze) = ((tenantId, participantId, lessonId), freeze);
         return Task.FromResult(media);
     }
-
-    public Task<LessonThumbnail?> FindThumbnailAsync(Guid videoId, CancellationToken cancellationToken) =>
-        Task.FromResult(videoId == media?.VideoId ? picture : null);
 }

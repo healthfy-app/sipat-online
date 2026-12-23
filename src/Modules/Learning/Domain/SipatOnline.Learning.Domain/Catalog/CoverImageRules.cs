@@ -5,6 +5,13 @@ public static class CoverImageRules
 {
     public const long MaximumSizeBytes = 2 * 1024 * 1024;
 
+    private static readonly string[] Types = ["image/png", "image/jpeg", "image/webp"];
+
+    public static bool IsSizeValid(long sizeBytes) => sizeBytes is >= 1 and <= MaximumSizeBytes;
+
+    /// <summary>The type read from the picture itself, not from what the sender says it is; null when it is none of the accepted ones.</summary>
+    public static string? TypeOf(byte[] data) => Types.FirstOrDefault(type => HasSignature(data, type));
+
     /// <summary>The first bytes of a PNG, JPEG or WebP image, as its type says it is.</summary>
     public static bool HasSignature(byte[] data, string contentType) =>
         contentType switch

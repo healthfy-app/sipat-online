@@ -23,9 +23,6 @@ public static class CatalogErrors
     public static DomainError StatusInvalid { get; } =
         new("learning.platform_course.status_invalid", "O status do curso é inválido.");
 
-    public static DomainError GameTypeInvalid { get; } =
-        new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
-
     /// <summary>It cannot be published while it has no video.</summary>
     public static DomainError PublishRequiresVideo { get; } =
         new("learning.platform_course.publish_requires_video", "Vincule ao menos um vídeo antes de publicar o curso.");
