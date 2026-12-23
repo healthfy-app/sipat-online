@@ -11,8 +11,9 @@ namespace SipatOnline.Tenancy.Application.Mail;
 public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMailWriter> writers, ISiteMailPost post, TimeProvider clock)
     : IUseCase<DeliverSiteMailsCommand, SiteMailRound>
 {
-    private const string Stale = "waited too long";
-    private const string NothingToSay = "nothing to say any more";
+    private const string Stale = "esperou demais: o que dizia não é mais novidade";
+    private const string NothingToSay = "não tem mais o que dizer";
+    private const string Unwritten = "não foi possível escrever o e-mail; o erro está no registro do servidor";
 
     public async Task<Result<SiteMailRound>> HandleAsync(DeliverSiteMailsCommand command, CancellationToken cancellationToken)
     {
@@ -44,9 +45,12 @@ public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMa
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
-            // whatever went wrong with this one, the others still leave
-            await outbox.PutOffAsync(mail.Id, SiteMailRetry.Next(mail.Attempts, command, clock.GetUtcNow()), error.Message, cancellationToken);
-            return round with { Failed = round.Failed + 1 };
+            // whatever went wrong with this one, the others still leave; the mail server's own words help who looks at the queue,
+            // and an error of ours only makes sense whole, in the log
+            var refused = error is MailPostException;
+            await outbox.PutOffAsync(mail.Id, SiteMailRetry.Next(mail.Attempts, command, clock.GetUtcNow()),
+                refused ? $"o servidor de e-mail não aceitou: {error.Message}" : Unwritten, cancellationToken);
+            return round with { Failed = round.Failed + 1, Broken = refused ? round.Broken : [.. round.Broken, new BrokenSiteMail(mail.Id, mail.Kind, error)] };
         }
 
         if (letter is null)
