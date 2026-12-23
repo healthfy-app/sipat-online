@@ -10,10 +10,10 @@ public sealed class ConversionRun(IConversionBench bench, ConversionResults resu
 
     public async Task<ConversionOutcome> ConvertAsync(ClaimedConversionJob job, ConversionLease lease, CancellationToken cancellationToken)
     {
+        // open from the start: what an earlier try left of this job is taken out however this one ends
+        using var work = bench.Open(job);
         if (await results.IsReadyAsync(job.VideoId, cancellationToken) is not { } isReady)
             return ConversionOutcome.Failure(ConversionResults.DeletedBefore);
-
-        using var work = bench.Open(job);
         if (!await work.BringOriginalAsync(cancellationToken)) return ConversionOutcome.Failure(OriginalGone);
 
         var plan = isReady ? RenditionPlan.ForReadyVideo() : RenditionPlan.ForUpload(await work.OriginalLinesAsync(cancellationToken));
