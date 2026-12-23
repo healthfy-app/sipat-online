@@ -15,10 +15,9 @@ import { StepList } from './StepList';
 import { useSubmitPurchase } from './submitPurchase';
 import { keepTicket, linkTicket, orderPage } from './ticket';
 import { useCheckoutDetails } from './useCheckoutDetails';
+import { useCheckoutSteps, type Step } from './useCheckoutSteps';
 import { usePayments } from './usePayments';
 import { waysOf, type Way } from './ways';
-
-type Step = 1 | 2 | 3;
 
 /**
  * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
@@ -31,8 +30,7 @@ export default function CheckoutPage() {
   const fromHome = params.get('plano');
   const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : 'Ouro');
   const [people, setPeople] = useState(params.get('pessoas') ?? '120');
-  const [step, setStep] = useState<Step>(1);
-  const [forward, setForward] = useState(true);
+  const { step, forward, go: moveTo } = useCheckoutSteps();
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
   const renewalTicket = linkTicket(location.search, location.hash, 'renovar');
@@ -67,7 +65,7 @@ export default function CheckoutPage() {
     if (panel.current && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView({ block: 'start' });
   }, [step]);
 
-  const go = (next: Step, ahead: boolean) => { setForward(ahead); setErrors({}); setRefusal(null); setStep(next); };
+  const go = (next: Step) => { setErrors({}); setRefusal(null); moveTo(next); };
 
   const next = (event: FormEvent) => {
     event.preventDefault();
@@ -78,7 +76,7 @@ export default function CheckoutPage() {
       if (first) document.getElementById(`campo-${first}`)?.focus();
       return;
     }
-    go(step === 1 ? 2 : 3, true);
+    go(step === 1 ? 2 : 3);
   };
 
   const pay = async () => {
@@ -94,7 +92,7 @@ export default function CheckoutPage() {
       setPlacing(false);
       const message = problem instanceof Error ? problem.message : 'Não foi possível gerar a cobrança. Tente de novo.';
       if (problem instanceof OrderError && (problem.code === 'order.key.taken' || problem.code.startsWith('tenant.key'))) {
-        go(1, false);
+        go(1);
         setErrors({ key: message });
       } else setRefusal(message);
     }
@@ -115,12 +113,12 @@ export default function CheckoutPage() {
             <CompanyStep key="empresa" details={details} partner={seller.ticket !== null} onSubmit={next} heading={heading} className={motion} />
           )}
           {open && step === 2 && (
-            <AdminStep key="administrador" details={details} onSubmit={next} onBack={() => go(1, false)} heading={heading} className={motion} />
+            <AdminStep key="administrador" details={details} onSubmit={next} onBack={() => go(1)} heading={heading} className={motion} />
           )}
           {open && step === 3 && (
             <PaymentChoice key="pagamento" renewal={fixed !== null} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
               busy={placing || (payments === null && !unreachable)} held={seller.waiting} onRetry={unreachable ? askPayments : undefined} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
-              onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
+              onBack={() => go(2)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
 

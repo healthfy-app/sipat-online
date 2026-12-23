@@ -37,11 +37,14 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      setData(empty);
-      typed.current = { name: false, key: false };
-      setErrors({});
+      // what was typed stays when the dialog is closed by mistake; only a request already sent starts over
+      if (sent) {
+        setData(empty);
+        typed.current = { name: false, key: false };
+        setErrors({});
+        setSent(null);
+      }
       setFailure('');
-      setSent(null);
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();

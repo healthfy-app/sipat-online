@@ -10,6 +10,7 @@ import { isCnpj, isEmail, maskCnpj } from '../lib/forms';
 import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans';
 import { save } from './deliver';
 import { register } from './register';
+import { reopened } from './reopened';
 import { fileName, makeQuote, noClient, validDays, type Client } from './quote';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
@@ -34,6 +35,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   const id = useId();
   const [data, setData] = useState<Client>(client);
   const companyTyped = useRef(false);
+  const written = useRef(new Set<keyof Client>());
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState<'pdf' | 'mail' | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -49,8 +51,9 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      setData(client);
-      companyTyped.current = client.company.trim() !== '';
+      const shown = reopened(data, client, written.current);
+      setData(shown);
+      companyTyped.current = (written.current.has('company') ? shown.company : client.company).trim() !== '';
       setErrors({});
       setResult(null);
       dialog.showModal();
@@ -62,6 +65,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
 
   const change = (key: keyof Client, value: string) => {
     if (key === 'company') companyTyped.current = value.trim() !== '';
+    written.current.add(key);
     setData(current => ({ ...current, [key]: value }));
     if (key !== 'company') setErrors(current => ({ ...current, [key]: undefined }));
     setResult(null);
