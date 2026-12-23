@@ -104,7 +104,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   sheet.getRow(2).height = 42;
   sheet.mergeCells('B3:F3');
   const subtitle = sheet.getCell('B3');
-  subtitle.value = [input.companyName, input.audience && `Para quem: ${input.audience}`, `gerado em ${generatedAt.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}`].filter(Boolean).join('  ·  ');
+  subtitle.value = [input.companyName, input.audience && `Para quem: ${input.audience}`, `gerado em ${generatedAt.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`].filter(Boolean).join('  ·  ');
   subtitle.font = font({ size: 11, color: PAPER });
   subtitle.alignment = { vertical: 'middle', indent: 1 };
   sheet.getRow(3).height = 24;
