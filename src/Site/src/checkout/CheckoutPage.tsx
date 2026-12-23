@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cnpjKey } from '../lib/forms';
-import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
+import { atResale, isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AdminStep } from './AdminStep';
 import { CheckoutHeader } from './CheckoutHeader';
 import { checkAdmin, checkCompany, fieldOrder } from './checks';
@@ -123,7 +123,7 @@ export default function CheckoutPage() {
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} resale={seller.ticket !== null} ways={ways} slow={way === 'boleto'}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} resale={atResale()} ways={ways} slow={way === 'boleto'}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>

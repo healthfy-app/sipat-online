@@ -14,7 +14,7 @@ import { inWords, type Way } from './ways';
  */
 export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = false, ways, slow, client }: {
   plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean;
-  /** A partner buying at its own table: no quote here, which would show the partner's cost to its customer. */
+  /** A purchase at the partner's table, new or a renewal: no quote here, which would show the partner's cost to its customer. */
   resale?: boolean;
   /** The ways the purchase can be paid, and whether the one chosen takes days to be confirmed: then the portal opens before it. */
   ways: Way[]; slow: boolean; client: Client;

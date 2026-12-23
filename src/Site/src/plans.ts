@@ -152,6 +152,9 @@ export function priceOf(plan: PlanName, people: number, table: PriceTable = sell
   return value == null ? { kind: 'pending' } : { kind: 'value', value };
 }
 
+/** Whether the prices on screen are the partner's: whatever puts them on paper for the company's eyes must not. */
+export const atResale = () => selling === 'revenda';
+
 /** "R$ 1.490": the prices are whole reais, so no cents. */
 export const priceText = (price: Price) =>
   price.kind === 'value' ? price.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
