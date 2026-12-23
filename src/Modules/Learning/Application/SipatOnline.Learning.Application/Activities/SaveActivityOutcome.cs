@@ -4,11 +4,13 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Learning.Application.Activities;
 
 /// <summary>Keeps what the participant made of a game: finished, with the points and the answers, or skipped.</summary>
-public sealed class SaveActivityOutcome(ParticipantActivities days, IActivityStore store) : IUseCase<SaveActivityOutcomeCommand, Done>
+public sealed class SaveActivityOutcome(ParticipantActivities days, IActivityStore store, IApplicationUnitOfWork unitOfWork)
+    : IUseCase<SaveActivityOutcomeCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(SaveActivityOutcomeCommand command, CancellationToken cancellationToken)
     {
-        var day = await days.FindAsync(command.TrackId, cancellationToken);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        var day = await days.HoldAsync(command.TrackId, cancellationToken);
         if (!day.IsSuccess) return day.Error;
 
         var (participant, activities) = day.Value;
@@ -23,6 +25,7 @@ public sealed class SaveActivityOutcome(ParticipantActivities days, IActivitySto
             ? GameAttempt.Completed(activity.Module, command.Score, command.Stars, command.Answers)
             : GameAttempt.Skipped;
         await store.SaveAttemptAsync(participant, activities.RevisionId, activity, attempt, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Done.Success;
     }
 }
