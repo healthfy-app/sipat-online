@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -14,13 +15,17 @@ public sealed class SipatOnlineApiFactory : WebApplicationFactory<Program>
 
     private readonly bool developmentSampleEnabled;
     private readonly bool startEmpty;
+    private readonly TimeProvider? clock;
 
     /// <param name="startEmpty">Like a fresh production: only the platform operator, no first company and no company administrator.</param>
-    public SipatOnlineApiFactory(string connectionString, bool developmentSampleEnabled = false, bool startEmpty = false)
+    /// <param name="clock">The server's clock, for a test that counts per minute; none is the real one.</param>
+    public SipatOnlineApiFactory(
+        string connectionString, bool developmentSampleEnabled = false, bool startEmpty = false, TimeProvider? clock = null)
     {
         this.connectionString = connectionString;
         this.developmentSampleEnabled = developmentSampleEnabled;
         this.startEmpty = startEmpty;
+        this.clock = clock;
     }
 
     public static Guid DefaultTenantId { get; } =
@@ -29,6 +34,7 @@ public sealed class SipatOnlineApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        if (clock is not null) builder.ConfigureServices(services => services.AddSingleton(clock));
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             var values = new Dictionary<string, string?>
