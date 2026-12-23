@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { PlanProvider } from '@/plans/PlanContext';
 import { UnitScopeProvider } from '@/trainings/unitScope';
-import SipatBuilderPage, { findIssues } from './SipatBuilderPage';
+import { findIssues } from './builderIssues';
+import SipatBuilderPage from './SipatBuilderPage';
 
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
