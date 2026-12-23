@@ -23,7 +23,6 @@ internal static class ChatServices
         services.AddScoped<IChatPace, ChatPace>();
         services.AddScoped<ChatPageReading>();
         services.AddScoped<ChatAccess>();
-        services.AddScoped<ChatAudit>();
         services.AddScoped<ChatWriting>();
         services.AddScoped<ChatPosting>();
         services.AddScoped<IRetention, ChatRetention>();

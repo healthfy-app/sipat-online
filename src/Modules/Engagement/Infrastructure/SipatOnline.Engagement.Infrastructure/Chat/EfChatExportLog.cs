@@ -12,21 +12,25 @@ public sealed class EfChatExportLog(PlatformDbContext db) : IChatExportLog
 {
     private const string Operation = "Operação";
 
-    public void Add(ChatExportRecord record) => db.ChatExports.Add(new ChatExportEntity
+    public Task AddAsync(ChatExportRecord record, CancellationToken cancellationToken)
     {
-        Id = record.Id,
-        TenantId = record.CompanyId,
-        UnitId = record.Unit,
-        AllGroups = record.AllGroups,
-        FromDate = record.From,
-        ToDate = record.To,
-        RequestedBy = record.RequestedBy,
-        Reason = record.Reason,
-        MessageCount = record.MessageCount,
-        Sha256 = record.Sha256,
-        ExportedBy = record.ExportedBy,
-        ExportedAt = record.ExportedAt
-    });
+        db.ChatExports.Add(new ChatExportEntity
+        {
+            Id = record.Id,
+            TenantId = record.CompanyId,
+            UnitId = record.Unit,
+            AllGroups = record.AllGroups,
+            FromDate = record.From,
+            ToDate = record.To,
+            RequestedBy = record.RequestedBy,
+            Reason = record.Reason,
+            MessageCount = record.MessageCount,
+            Sha256 = record.Sha256,
+            ExportedBy = record.ExportedBy,
+            ExportedAt = record.ExportedAt
+        });
+        return Task.CompletedTask;
+    }
 
     public async Task<IReadOnlyList<ChatExportLine>> ListAsync(Guid companyId, CancellationToken cancellationToken)
     {
@@ -36,6 +40,4 @@ public sealed class EfChatExportLog(PlatformDbContext db) : IChatExportLog
         return rows.Select(item => new ChatExportLine(item.FromDate, item.ToDate, item.RequestedBy, item.Reason,
             item.MessageCount, item.Sha256, names.GetValueOrDefault(item.ExportedBy, Operation), item.ExportedAt)).ToArray();
     }
-
-    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

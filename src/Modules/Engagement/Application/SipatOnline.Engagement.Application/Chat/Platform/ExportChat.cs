@@ -14,28 +14,27 @@ public sealed class ExportChat(ChatOperation operation, IChatArchive archive, Ch
     public async Task<Result<ChatExportFile>> HandleAsync(ExportChatCommand command, CancellationToken cancellationToken)
     {
         var who = operation.Who(ChatErrors.OperationExports);
-        if (!who.IsSuccess) return Result<ChatExportFile>.Failure(who.Error);
+        if (!who.IsSuccess) return who.Error;
         var request = command.Request;
         var order = ChatExportOrder.Of(request.RequestedBy, request.Reason);
-        if (!order.IsSuccess) return Result<ChatExportFile>.Failure(order.Error);
+        if (!order.IsSuccess) return order.Error;
         var period = new ChatPeriod(request.From, request.To);
-        if (period.ToExport() is { } wrong) return Result<ChatExportFile>.Failure(wrong);
+        if (period.ToExport() is { } wrong) return wrong;
         var company = await archive.CompanyAsync(command.CompanyId, cancellationToken);
-        if (company is null) return Result<ChatExportFile>.Failure(ChatErrors.NoCompany);
+        if (company is null) return ChatErrors.NoCompany;
 
         var all = string.IsNullOrEmpty(request.Group) || request.Group == ChatGroups.All;
         Guid? unit = null;
         if (!all && request.Group != ChatGroups.General)
         {
-            if (!Guid.TryParse(request.Group, out var id) || !company.Units.ContainsKey(id)) return Result<ChatExportFile>.Failure(ChatErrors.NoGroup);
+            if (!Guid.TryParse(request.Group, out var id) || !company.Units.ContainsKey(id)) return ChatErrors.NoGroup;
             unit = id;
         }
 
         var scope = new ChatArchiveScope(command.CompanyId, period.Since(options.LocalOffset), period.Until(options.LocalOffset), all, unit);
         var count = await archive.CountAsync(scope, cancellationToken);
-        if (count == 0) return Result<ChatExportFile>.Failure(ChatErrors.NothingToExport);
-        if (count > ChatLimits.MaximumExport) return Result<ChatExportFile>.Failure(ChatErrors.TooMuchToExport(count));
-        return Result<ChatExportFile>.Success(await filing.WriteAsync(new ChatExportJob(company, scope, period, order.Value, request.Preserve, who.Value), clock.GetUtcNow(),
-            cancellationToken));
+        if (count == 0) return ChatErrors.NothingToExport;
+        if (count > ChatLimits.MaximumExport) return ChatErrors.TooMuchToExport(count);
+        return await filing.WriteAsync(new ChatExportJob(company, scope, period, order.Value, request.Preserve, who.Value), clock.GetUtcNow(), cancellationToken);
     }
 }

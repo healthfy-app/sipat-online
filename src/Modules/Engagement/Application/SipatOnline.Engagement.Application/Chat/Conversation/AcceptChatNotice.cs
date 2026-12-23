@@ -1,11 +1,11 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Engagement.Application.Auditing;
 
 namespace SipatOnline.Engagement.Application.Chat.Conversation;
 
 /// <summary>The person confirms the notice of the chat, once per version of its text.</summary>
-public sealed class AcceptChatNotice(ChatAccess access, IChatPresence presence, IChatPosts posts, ChatAudit audit, TimeProvider clock)
+public sealed class AcceptChatNotice(ChatAccess access, IChatPresence presence, AuditedChange changes, AuditLines lines, TimeProvider clock)
     : IUseCase<AcceptChatNoticeCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(AcceptChatNoticeCommand command, CancellationToken cancellationToken)
@@ -13,12 +13,9 @@ public sealed class AcceptChatNotice(ChatAccess access, IChatPresence presence, 
         var found = await access.OpenViewerAsync(cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
-        if (await presence.AcceptAsync(viewer, clock.GetUtcNow(), cancellationToken))
-        {
-            await audit.PersonAsync(viewer, "chat.notice.accepted", viewer.User, cancellationToken);
-            await posts.SaveAsync(cancellationToken);
-        }
-
-        return Done.Success;
+        return await changes.KeepAsync(
+            async token => ChangeTrace.When(
+                await presence.AcceptAsync(viewer, clock.GetUtcNow(), token), lines.OnPerson(ChatAuditActions.NoticeAccepted, viewer.User)),
+            cancellationToken);
     }
 }
