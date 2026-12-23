@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Endpoints.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
@@ -233,12 +234,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if ((await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId)) return Results.NotFound();
             grant.Grant(CatalogPermission.WatchVideo, videoId);
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
-            var throughServer = VideoRelay.Asked(via);
-            var result = await preview.GetFileAsync(videoId, token, rendition, throughServer);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            return result.Value.RedirectTo is { } link
-                ? Results.Redirect(link.AbsoluteUri)
-                : VideoRelay.Serve(storage, videoId, result.Value.Rendition, result.Value.ContentType, throughServer);
+            return (await preview.GetFileAsync(videoId, token, rendition, VideoRelay.Asked(via))).Answer(storage);
         })
         .WithName("StreamTrainingEditorVideo");
 

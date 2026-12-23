@@ -5,7 +5,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;

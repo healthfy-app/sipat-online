@@ -59,6 +59,14 @@ public static class VideoErrors
     public static DomainError ExternalLinkInvalid { get; } =
         new("learning.catalog.external_link_invalid", "Não reconhecemos este link. Cole o endereço do vídeo no YouTube ou no Vimeo.");
 
+    /// <summary>A version, subtitles or a dub the video does not have: whoever plays it goes on without that file.</summary>
+    public static DomainError FileNotMade { get; } =
+        new("learning.platform_course.video_file_not_made", "Este vídeo não tem este arquivo.", ErrorKind.NotFound);
+
+    /// <summary>The video should have the file, and the storage does not.</summary>
+    public static DomainError FileMissing { get; } =
+        new("learning.platform_course.video_file_missing", "O arquivo do vídeo não está disponível no armazenamento.", ErrorKind.Unavailable);
+
     /// <param name="where">The places that still have it, in words.</param>
     public static DomainError InUse(string where) =>
         new("learning.platform_course.video_in_use",

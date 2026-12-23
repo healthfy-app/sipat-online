@@ -30,7 +30,7 @@ public sealed class LearningRefusalKindTests
             "LearningErrors.ParticipantNotFound", "LearningErrors.ReportedPersonNotFound", "LearningErrors.SipatNotFound", "LearningErrors.TrackNotFound",
             "LessonMediaErrors.LessonNotFound", "LessonMediaErrors.NoPicture", "PlaybackQualityErrors.CompanyNotFound",
             "PlaybackQualityErrors.TrainingNotFound", "ProgramErrors.NotFound", "SipatProgramErrors.GameNotFound", "SipatProgramErrors.NotFound",
-            "SipatProgramErrors.VideoNotFound", "VideoErrors.NotFound", "VideoErrors.UploadNotFound",
+            "SipatProgramErrors.VideoNotFound", "VideoErrors.FileNotMade", "VideoErrors.NotFound", "VideoErrors.UploadNotFound",
         ],
         [ErrorKind.Conflict] =
         [
@@ -43,7 +43,7 @@ public sealed class LearningRefusalKindTests
             "VideoErrors.InUse", "VideoErrors.Processing", "VideoErrors.UploadAlreadyCompleted",
         ],
         [ErrorKind.TooLarge] = ["CertificateTemplateErrors.TooLarge"],
-        [ErrorKind.Unavailable] = ["VideoErrors.ConversionUnconfigured", "VideoErrors.StorageUnconfigured"],
+        [ErrorKind.Unavailable] = ["VideoErrors.ConversionUnconfigured", "VideoErrors.FileMissing", "VideoErrors.StorageUnconfigured"],
     };
 
     [Fact]

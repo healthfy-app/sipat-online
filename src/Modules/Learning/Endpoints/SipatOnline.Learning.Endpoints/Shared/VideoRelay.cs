@@ -1,8 +1,13 @@
 using System.Buffers;
 using System.Diagnostics.Metrics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Catalog;
 
-namespace SipatOnline.Api.Endpoints;
+namespace SipatOnline.Learning.Endpoints.Shared;
 
 /// <summary>
 /// A video file handed over by the API itself instead of a link to the storage. It is what the player asks for
@@ -10,12 +15,10 @@ namespace SipatOnline.Api.Endpoints;
 /// The API reads from the storage only the stretch the browser asks for and passes it on as it comes: nothing is kept
 /// on this machine, and a viewer who stops reading stops the read at the storage too.
 /// </summary>
-internal static class VideoRelay
+public static class VideoRelay
 {
     /// <summary>The meter of the videos that went through the API (the telemetry panel adds them up).</summary>
     public const string MeterName = "SipatOnline.Video";
-
-    public const string MissingCode = "learning.platform_course.video_file_missing";
 
     private const int CopyBufferBytes = 128 * 1024;
 
@@ -30,19 +33,22 @@ internal static class VideoRelay
     /// <summary>True only for <c>via=server</c>: any other value keeps the usual answer (the link to the storage).</summary>
     public static bool Asked(string? via) => string.Equals(via, "server", StringComparison.Ordinal);
 
-    /// <param name="storedContentType">The type the video was sent with: the one of its 720p. The 480p and the 1080p are always made as MP4.</param>
-    /// <param name="asked">The player asked for it (plan B), as opposed to a storage that has no links to give.</param>
-    public static IResult Serve(
-        IPlatformCourseVideoStorage storage, Guid videoId, VideoRendition rendition, string storedContentType, bool asked) =>
-        new RelayResult(
-            storage, videoId, rendition,
-            rendition == VideoRendition.Hd720 ? storedContentType : rendition == VideoRendition.DubEs ? "audio/mp4" : "video/mp4", asked);
+    /// <summary>
+    /// The answer of every route that gives a file of a video: the way to the storage, or the file through the API. One the
+    /// video does not have answers 404 with nothing else, as the players expect; any other refusal says why.
+    /// </summary>
+    public static IResult Answer(this Result<VideoDelivery> found, IPlatformCourseVideoStorage storage) =>
+        found.OrNoFile(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(storage, delivery));
+
+    /// <summary>What a route of a file answers: the file, 404 with nothing else when it was never made, or the refusal.</summary>
+    public static IResult OrNoFile<T>(this Result<T> found, Func<T, IResult> give) where T : notnull =>
+        !found.IsSuccess && found.Error == VideoErrors.FileNotMade ? Results.NotFound() : found.ToHttp(give);
 
     /// <summary>
     /// The one stretch a player asks for: "bytes=100-" or "bytes=100-199". No header, several stretches or
     /// "the last N bytes" get the whole file, which every player accepts.
     /// </summary>
-    internal static (long? From, long? To) SingleRange(HttpRequest request)
+    private static (long? From, long? To) SingleRange(HttpRequest request)
     {
         var header = request.GetTypedHeaders().Range;
         if (header is null
@@ -56,11 +62,15 @@ internal static class VideoRelay
         return only.From is { } from && (only.To is not { } to || to >= from) ? (from, only.To) : (null, null);
     }
 
-    private sealed class RelayResult(
-        IPlatformCourseVideoStorage storage, Guid videoId, VideoRendition rendition, string contentType, bool asked) : IResult
+    private sealed class RelayResult(IPlatformCourseVideoStorage storage, VideoDelivery delivery) : IResult
     {
+        // the 480p and the 1080p are always made as MP4; only the 720p is the file that was sent
+        private readonly string contentType =
+            delivery.Rendition is VideoRendition.Sd480 or VideoRendition.Fhd1080 ? "video/mp4" : delivery.ContentType;
+
         public async Task ExecuteAsync(HttpContext httpContext)
         {
+            var (videoId, rendition, asked) = (delivery.VideoId, delivery.Rendition, delivery.ThroughServer);
             var cancellationToken = httpContext.RequestAborted;
             var response = httpContext.Response;
             var (from, to) = SingleRange(httpContext.Request);
@@ -83,11 +93,7 @@ internal static class VideoRelay
 
             if (range is null)
             {
-                await Results.Problem(
-                    statusCode: StatusCodes.Status503ServiceUnavailable,
-                    title: MissingCode,
-                    detail: "O arquivo do vídeo não está disponível no armazenamento.",
-                    extensions: new Dictionary<string, object?> { ["code"] = MissingCode }).ExecuteAsync(httpContext);
+                await ErrorResults.Problem(VideoErrors.FileMissing).ExecuteAsync(httpContext);
                 return;
             }
 

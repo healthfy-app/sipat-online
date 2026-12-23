@@ -3,22 +3,18 @@ using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
-/// <summary>What the panels and the player read of the subtitles: one video, the file, the library's list and its progress.</summary>
-public sealed class VideoCaptionReads(
+/// <summary>The subtitles as the database has them, with what the worker is doing now.</summary>
+public sealed class EfVideoCaptionReads(
     PlatformDbContext db,
     ICaptionQueueStore queue,
     VideoCaptionOptions options,
     VideoCaptionActivity activity,
-    TimeProvider clock)
+    TimeProvider clock) : IVideoCaptionReads
 {
     private const string SipatProvider = nameof(VideoProvider.Sipat);
     private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
 
-    /// <summary>
-    /// The WebVTT of a video in one language, or null while it has none. Subtitles turned off count as none, unless
-    /// <paramref name="includeDisabled"/> (the operation downloading the file).
-    /// </summary>
-    public Task<string?> VttAsync(Guid videoId, string language, CancellationToken cancellationToken, bool includeDisabled = false)
+    public Task<string?> VttAsync(Guid videoId, string language, bool includeDisabled, CancellationToken cancellationToken)
     {
         var disabled = PlatformVideoCaptionEntity.Disabled;
         return db.PlatformVideoCaptions.AsNoTracking()
@@ -28,7 +24,6 @@ public sealed class VideoCaptionReads(
             .SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Where one video stands: its subtitles (if any), waiting, being made now, or why they failed.</summary>
     public async Task<VideoCaptionState> StateAsync(Guid videoId, CancellationToken cancellationToken)
     {
         var language = PlatformVideoCaptionEntity.Portuguese;
@@ -63,7 +58,6 @@ public sealed class VideoCaptionReads(
         return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations, dubs);
     }
 
-    /// <summary>Every video of the library the queue covers, with where its subtitles stand and why they failed.</summary>
     public async Task<IReadOnlyList<VideoCaptionItem>> ListAsync(CancellationToken cancellationToken)
     {
         var language = PlatformVideoCaptionEntity.Portuguese;

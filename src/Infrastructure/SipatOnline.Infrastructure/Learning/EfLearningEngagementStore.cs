@@ -6,8 +6,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Distribution;
-using SipatOnline.Learning.Domain.Progress;
-using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Sipats.Domain.Sipats;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

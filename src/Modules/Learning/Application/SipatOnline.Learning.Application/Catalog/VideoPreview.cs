@@ -11,7 +11,7 @@ public sealed class VideoPreview(
     /// <summary>A signed link when the storage gives one; without it the API hands the file over itself.</summary>
     /// <param name="rendition">The version asked for; one the video does not have comes as its 720p, which every video has.</param>
     /// <param name="throughServer">The player could not reach the storage and asks for the file through the API: no link is given.</param>
-    public async Task<Result<PlatformVideoFile>> GetFileAsync(
+    public async Task<Result<VideoDelivery>> GetFileAsync(
         Guid videoId,
         CancellationToken cancellationToken,
         VideoRendition rendition = VideoRendition.Hd720,
@@ -20,7 +20,7 @@ public sealed class VideoPreview(
         var permission = access.Allowed(CatalogPermission.WatchVideo, videoId);
         if (!permission.IsSuccess)
         {
-            return Result<PlatformVideoFile>.Failure(permission.Error);
+            return Result<VideoDelivery>.Failure(permission.Error);
         }
 
         var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
@@ -48,6 +48,6 @@ public sealed class VideoPreview(
         var link = throughServer
             ? null
             : await videoStorage.GetPlaybackUrlAsync(videoId, rendition, CatalogLinkLifetimes.Preview, cancellationToken);
-        return Result<PlatformVideoFile>.Success(new PlatformVideoFile(link, rendition, video.ContentType));
+        return Result<VideoDelivery>.Success(new VideoDelivery(videoId, rendition, video.ContentType, link, throughServer));
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.Learning.Endpoints.Audiences;
 using SipatOnline.Learning.Endpoints.Certificates;
 using SipatOnline.Learning.Endpoints.Draws;
+using SipatOnline.Learning.Endpoints.Lessons;
 using SipatOnline.Learning.Endpoints.Participation;
 using SipatOnline.Learning.Endpoints.Programs;
 using SipatOnline.Learning.Endpoints.Quality;
@@ -19,6 +20,7 @@ public static class LearningEndpoints
         .MapTemplateDaysEndpoints()
         .MapTrainingAudienceEndpoints()
         .MapParticipationEndpoints()
+        .MapLessonMediaEndpoints()
         .MapLearningReportEndpoints()
         .MapPlaybackQualityEndpoints()
         .MapCertificateTemplateEndpoints()

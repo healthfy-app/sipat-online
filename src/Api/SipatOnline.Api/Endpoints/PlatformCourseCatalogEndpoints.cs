@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Endpoints.Programs;
+using SipatOnline.Learning.Endpoints.Shared;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -533,16 +534,7 @@ public static partial class PlatformCourseCatalogEndpoints
             }
 
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
-            var throughServer = VideoRelay.Asked(via);
-            var result = await preview.GetFileAsync(videoId, cancellationToken, rendition, throughServer);
-            if (!result.IsSuccess)
-            {
-                return ToProblem(result.Error);
-            }
-
-            return result.Value.RedirectTo is { } link
-                ? Results.Redirect(link.AbsoluteUri)
-                : VideoRelay.Serve(storage, videoId, result.Value.Rendition, result.Value.ContentType, throughServer);
+            return (await preview.GetFileAsync(videoId, cancellationToken, rendition, VideoRelay.Asked(via))).Answer(storage);
         })
         .WithName("StreamPlatformCourseVideo");
 

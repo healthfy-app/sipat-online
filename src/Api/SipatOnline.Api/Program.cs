@@ -1,8 +1,5 @@
-using SipatOnline.Learning.Infrastructure.Conversion;
-using SipatOnline.Learning.Infrastructure.Videos;
 using System.Threading.RateLimiting;
 using System.Net;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using SipatOnline.Api;
@@ -288,7 +285,6 @@ app.MapLearningEndpoints();
 app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
 app.MapEngagementEndpoints();
-app.MapLessonMediaEndpoints();
 
 app.Run();
 
