@@ -37,7 +37,9 @@ export function useRenewal(ticket: string | null, onReady: (data: Renewal) => vo
   }, [ticket, attempt]);
 
   const retry = () => { setRenewal({ state: 'loading' }); setAttempt(attempt + 1); };
-  return { renewal, fixed: renewal?.state === 'ready' ? renewal.data : null, retry };
+  // without a ticket there is no renewal, whatever was read before: "Contratar uma nova SIPAT" leaves it on the same page
+  const shown = ticket ? renewal : null;
+  return { renewal: shown, fixed: shown?.state === 'ready' ? shown.data : null, retry };
 }
 
 /** The company and the address of a renewal: fixed, shown instead of the fields that would change them. */

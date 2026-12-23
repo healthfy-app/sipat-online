@@ -1,8 +1,9 @@
 import { Check, FileDown } from 'lucide-react';
 import { useState } from 'react';
-import { button, field, numberField } from '../components/ui';
+import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
+import { digitsOf } from '../lib/forms';
 import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import type { Client } from '../quote/quote';
@@ -14,7 +15,7 @@ import { inWords, type Way } from './ways';
  */
 export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = false, ways, slow, client }: {
   plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean;
-  /** A partner buying at its own table: no quote here, which would show the partner's cost to its customer. */
+  /** A purchase at the partner's table, new or a renewal: no quote here, which would show the partner's cost to its customer. */
   resale?: boolean;
   /** The ways the purchase can be paid, and whether the one chosen takes days to be confirmed: then the portal opens before it. */
   ways: Way[]; slow: boolean; client: Client;
@@ -27,17 +28,18 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = 
       <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
       <div role="radiogroup" aria-label="Plano" className="grid grid-cols-2 gap-2">
         {planNames.map(name => (
-          <button key={name} type="button" role="radio" aria-checked={name === plan} disabled={locked} onClick={() => onPlan(name)}
-            className={cn('h-12 rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas disabled:opacity-50')}>
+          <label key={name}
+            className={cn('relative grid h-12 cursor-pointer place-items-center rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
+              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas has-disabled:opacity-50')}>
+            <input type="radio" name="plano-do-pedido" checked={name === plan} disabled={locked} onChange={() => onPlan(name)} className="sr-only" />
             {name}
-          </button>
+          </label>
         ))}
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="pedido-pessoas" className="text-sm font-bold">Pessoas</label>
-        <input id="pedido-pessoas" type="number" inputMode="numeric" min={1} value={people} disabled={locked} onChange={event => onPeople(event.target.value)}
-          className={cn(field, numberField, 'disabled:bg-canvas disabled:text-muted')} />
+        <input id="pedido-pessoas" type="text" inputMode="numeric" autoComplete="off" value={people} disabled={locked} onChange={event => onPeople(digitsOf(event.target.value))}
+          className={cn(field, 'disabled:bg-canvas disabled:text-muted')} />
         <p className="text-[13px] text-muted" aria-live="polite">
           {price.kind === 'proposal'
             ? <>Mais de {largest} pessoas: <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">fale com a gente</a>.</>

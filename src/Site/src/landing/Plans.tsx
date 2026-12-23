@@ -1,9 +1,10 @@
 import { FileDown, Handshake } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { button, container, numberField } from '../components/ui';
+import { button, container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
+import { digitsOf } from '../lib/forms';
 import { Reveal } from '../lib/motion';
 import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
@@ -35,8 +36,8 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
         </div>
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
           <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
-          <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-            className={cn('h-12 w-36 min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-lg font-bold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15', numberField)} />
+          <input id="pessoas-planos" type="text" inputMode="numeric" autoComplete="off" value={people} onChange={event => onPeople(digitsOf(event.target.value))}
+            className={cn('h-12 w-36 min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-lg font-bold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15')} />
           <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
             {shortcuts.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}

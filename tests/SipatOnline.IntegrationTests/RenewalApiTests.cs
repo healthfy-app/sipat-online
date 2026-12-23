@@ -54,7 +54,7 @@ public sealed class RenewalApiTests
         // the administrator of the closed company still asks for another SIPAT
         using var admin = await SignInAsync(factory);
         var url = (await TrainingAudienceScenario.SendAs(admin, HttpMethod.Post, "/api/admin/renewals", new { })).GetProperty("url").GetString()!;
-        const string page = "https://localhost/contratar?renovar=";
+        const string page = "https://localhost/contratar#renovar=";
         Assert.StartsWith(page, url, StringComparison.Ordinal);
         var ticket = Uri.UnescapeDataString(url[page.Length..]);
 

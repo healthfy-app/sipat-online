@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowRight, Award, Captions, Check, Trophy } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
-import { button, container, numberField } from '../components/ui';
+import { button, container } from '../components/ui';
 import { cn } from '../lib/cn';
+import { digitsOf } from '../lib/forms';
 import { scrollToPart, Words } from '../lib/motion';
 import { bracketText, peopleFrom } from '../plans';
 
@@ -28,8 +29,8 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>
             <div className="flex flex-wrap gap-2.5">
-              <input id="pessoas-topo" data-theme="light" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-                className={cn('h-14 min-w-0 flex-[1_1_180px] rounded-[18px] bg-surface px-4.5 text-[22px] font-bold text-ink outline-none transition-shadow duration-150 focus:ring-4 focus:ring-signal/60', numberField)} />
+              <input id="pessoas-topo" data-theme="light" type="text" inputMode="numeric" autoComplete="off" value={people} onChange={event => onPeople(digitsOf(event.target.value))}
+                className={cn('h-14 min-w-0 flex-[1_1_180px] rounded-[18px] bg-surface px-4.5 text-[22px] font-bold text-ink outline-none transition-shadow duration-150 focus:ring-4 focus:ring-signal/60')} />
               <button type="submit" className={button('signal')}>Ver o preço <ArrowRight aria-hidden="true" className="size-[18px]" /></button>
             </div>
             <p className="text-sm text-[#b9cfc4]" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
