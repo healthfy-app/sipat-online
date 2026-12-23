@@ -11,7 +11,7 @@ internal static class CommentServices
     public static IServiceCollection AddComments(this IServiceCollection services)
     {
         services.AddOptions<CommentOptions>().BindConfiguration(CommentOptions.SectionName)
-            .Validate(options => options.IsValid, $"{CommentOptions.SectionName}: every time must be positive.")
+            .Validate(options => options.IsValid, $"{CommentOptions.SectionName}: every time and every limit must be positive.")
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<CommentOptions>>().Value);
         services.AddOptions<BlockedWordOptions>().BindConfiguration(BlockedWordOptions.SectionName)
