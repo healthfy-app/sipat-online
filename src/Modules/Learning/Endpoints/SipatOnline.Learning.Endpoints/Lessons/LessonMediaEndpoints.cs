@@ -41,9 +41,8 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 IUseCase<LessonAudioQuery, VideoDelivery> getAudio,
-                IPlatformCourseVideoStorage storage,
                 CancellationToken cancellationToken) =>
-            (await getAudio.HandleAsync(new LessonAudioQuery(lessonId, language), cancellationToken)).Answer(storage))
+            (await getAudio.HandleAsync(new LessonAudioQuery(lessonId, language), cancellationToken)).Answer())
             .WithName("GetLessonAudio");
 
         // ?via=server: the player did not reach the storage (see VideoRelay)
@@ -52,9 +51,8 @@ public static class LessonMediaEndpoints
                 string? quality,
                 string? via,
                 IUseCase<LessonVideoQuery, VideoDelivery> getVideo,
-                IPlatformCourseVideoStorage storage,
                 CancellationToken cancellationToken) =>
-            (await getVideo.HandleAsync(new LessonVideoQuery(lessonId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer(storage));
+            (await getVideo.HandleAsync(new LessonVideoQuery(lessonId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer());
 
         return endpoints;
     }

@@ -56,7 +56,7 @@ public sealed class DubUseCaseTests
     public async Task The_operation_listens_to_it_with_the_link_of_a_preview()
     {
         var storage = new FakeVideoStorage();
-        var get = new GetDub(new DubDelivery(new FakeDubs { WithSound = [video] }, storage), new VideoLinkOptions());
+        var get = new GetDub(new DubDelivery(new FakeDubs { WithSound = [video] }, new VideoHandover(storage)), new VideoLinkOptions());
 
         var sound = await get.HandleAsync(new GetDubQuery(video, "es"), default);
 

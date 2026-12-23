@@ -25,4 +25,12 @@ public static class VideoRenditions
         VideoRendition.Fhd1080 => Fhd1080,
         _ => null,
     };
+
+    /// <summary>The type of the file of a version: every one is made here, as MP4, except the 720p, which may be the file that was sent.</summary>
+    public static string ContentType(VideoRendition rendition, string? sentAs) => rendition switch
+    {
+        VideoRendition.Hd720 when sentAs is not null => sentAs,
+        VideoRendition.DubEs => "audio/mp4",
+        _ => "video/mp4",
+    };
 }
