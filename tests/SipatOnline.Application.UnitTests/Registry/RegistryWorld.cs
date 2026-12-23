@@ -1,36 +1,40 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Application.UnitTests.Registry;
 
-/// <summary>One company's units and sectors, for someone with the reach given. A change is only seen once it is saved.</summary>
-internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail, IRegistryQueries, IRegistryStore, IUnitSectorStore
+/// <summary>One company's units and sectors, for someone with the reach given. A change is only seen once it is committed.</summary>
+internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction,
+    ICompanyPeopleStore, IRegistryQueries, IRegistryStore, IUnitSectorStore
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
-    private readonly Dictionary<(RegistryKind, Guid), RegistryEntry?> staged = [];
-    private readonly List<(Guid, Guid, bool)> linking = [];
+
+    private readonly List<Action> staged = [];
     private readonly List<AuditRecord> writing = [];
 
     public RegistryWorld(CompanyReach reach)
     {
         CurrentTenantId = TenantId.New();
-        var clock = new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(Now);
         var access = new RegistryAccess(new FakeCompanyReach(reach), this);
-        var history = new RegistryHistory(this, this, this, clock);
+        var audited = new AuditedChange(this, this);
+        var lines = new AuditLines(this, this, new FixedClock(Now));
         Get = new GetCompanyRegistry(access, this);
-        Add = new AddRegistryItems(access, this, history, this, clock);
-        Update = new UpdateRegistryItem(access, this, history, this);
-        Drop = new RemoveRegistryItem(access, this, history);
-        AddSectors = new AddUnitSectors(access, this, this, history, this, clock);
-        RemoveSector = new RemoveUnitSector(access, this, this, history, this);
+        Add = new AddRegistryItems(access, this, this, audited, lines);
+        Update = new UpdateRegistryItem(access, this, this, audited, lines);
+        Drop = new RemoveRegistryItem(access, this, this, Coordination, audited, lines);
+        AddSectors = new AddUnitSectors(access, this, this, this, audited, lines);
+        RemoveSector = new RemoveUnitSector(access, this, this, audited, lines);
     }
 
     public TenantId? CurrentTenantId { get; }
-    public Guid Tenant => CurrentTenantId!.Value.Value;
     public string? UserId => "me";
     public bool IsInRole(string role) => false;
+
     public GetCompanyRegistry Get { get; }
     public AddRegistryItems Add { get; }
     public UpdateRegistryItem Update { get; }
@@ -43,87 +47,30 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
     public HashSet<(Guid Unit, Guid Sector)> Links { get; } = [];
     public HashSet<Guid> InUse { get; } = [];
     public Dictionary<(Guid Unit, Guid Sector), int> PeopleIn { get; } = [];
-    public Dictionary<Guid, List<Guid>> Coordinators { get; } = [];
+    public FakeCoordination Coordination { get; } = new();
     public bool Race { get; set; }
     public List<AuditRecord> Audit { get; } = [];
     public int Saves { get; private set; }
 
     public RegistryEntry Unit(string name, bool active = true) => Put(Units, name, active);
-
     public RegistryEntry Sector(string name, bool active = true) => Put(Sectors, name, active);
 
-    public Task<CompanyRegistry> LoadAsync(Guid tenant, CompanyReach reach, CancellationToken cancellationToken) =>
-        Task.FromResult(new CompanyRegistry(
-            Units.Values.Where(item => reach.Covers(item.Id)).OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
-            Sectors.Values.OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
-            Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
+    public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(this);
 
-    public Task<int> PeopleInAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id) ? 3 : 0);
-
-    public Task<IReadOnlyList<RegistryEntry>> AllAsync(Guid tenant, RegistryKind kind, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<RegistryEntry>>(Of(kind).Values.ToArray());
-
-    public Task<RegistryEntry?> FindAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(Of(kind).GetValueOrDefault(id));
-
-    public Task<bool> NameTakenAsync(Guid tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken) =>
-        Task.FromResult(Of(kind).Values.Any(item => item.NameKey == nameKey && item.Id != exceptId));
-
-    public Task<bool> InUseAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id));
-
-    public void Put(Guid tenant, RegistryKind kind, RegistryEntry entry, DateTimeOffset now) => staged[(kind, entry.Id)] = entry;
-
-    public void Remove(RegistryKind kind, Guid id) => staged[(kind, id)] = null;
-
-    public Task<IReadOnlyList<Guid>> CoordinatorsOfAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Guid>>(Coordinators.GetValueOrDefault(unitId) ?? []);
-
-    public Task<bool> SaveAsync(CancellationToken cancellationToken)
+    public Task CommitAsync(CancellationToken cancellationToken)
     {
-        if (Race)
-        {
-            staged.Clear();
-            linking.Clear();
-            writing.Clear();
-            return Task.FromResult(false);
-        }
-
-        foreach (var ((kind, id), entry) in staged)
-        {
-            if (entry is null) Of(kind).Remove(id);
-            else Of(kind)[id] = entry;
-        }
-
-        foreach (var (unit, sector, add) in linking)
-        {
-            if (add) Links.Add((unit, sector));
-            else Links.Remove((unit, sector));
-        }
-
+        foreach (var change in staged) change();
         Audit.AddRange(writing);
-        staged.Clear();
-        linking.Clear();
-        writing.Clear();
         Saves++;
-        return Task.FromResult(true);
+        return Task.CompletedTask;
     }
 
-    public Task<bool> UnitExistsAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(Units.ContainsKey(unitId));
-
-    public Task<ISet<Guid>> SectorsOfAsync(Guid unitId, CancellationToken cancellationToken) =>
-        Task.FromResult<ISet<Guid>>(Links.Where(link => link.Unit == unitId).Select(link => link.Sector).ToHashSet());
-
-    public void Link(Guid tenant, Guid unitId, Guid sectorId) => linking.Add((unitId, sectorId, true));
-
-    public Task<bool> UnlinkAsync(Guid tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken)
+    public ValueTask DisposeAsync()
     {
-        if (!Links.Contains((unitId, sectorId))) return Task.FromResult(false);
-        linking.Add((unitId, sectorId, false));
-        return Task.FromResult(true);
+        staged.Clear();
+        writing.Clear();
+        return ValueTask.CompletedTask;
     }
-
-    public Task<int> PeopleInAsync(Guid tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) =>
-        Task.FromResult(PeopleIn.GetValueOrDefault((unitId, sectorId)));
 
     public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
     {
@@ -131,11 +78,78 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
         return Task.CompletedTask;
     }
 
+    public Task<CompanyRegistry> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken) =>
+        Task.FromResult(new CompanyRegistry(
+            Units.Values.Where(item => reach.Covers(item.Id)).OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
+            Sectors.Values.OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
+            Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
+
+    public Task<int> PeopleInAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id) ? 3 : 0);
+
+    public Task<IReadOnlyList<RegistryEntry>> AllAsync(TenantId tenant, RegistryKind kind, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RegistryEntry>>(Of(kind).Values.ToArray());
+
+    public Task<RegistryEntry?> FindAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Of(kind).GetValueOrDefault(id));
+
+    public Task<bool> NameTakenAsync(TenantId tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken) =>
+        Task.FromResult(Of(kind).Values.Any(item => item.NameKey == nameKey && item.Id != exceptId));
+
+    public Task<bool> InUseAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id));
+
+    public Task<bool> AddAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken)
+    {
+        foreach (var entry in entries) staged.Add(() => Of(kind).Add(entry.Id, entry));
+        return Task.FromResult(!Race);
+    }
+
+    public Task<bool> UpdateAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken)
+    {
+        foreach (var entry in entries) staged.Add(() => Of(kind)[entry.Id] = entry);
+        return Task.FromResult(!Race);
+    }
+
+    public Task RemoveAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken)
+    {
+        staged.Add(() => Of(kind).Remove(id));
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> UnitExistsAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(Units.ContainsKey(unitId));
+
+    public Task<ISet<Guid>> SectorsOfAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) =>
+        Task.FromResult<ISet<Guid>>(Links.Where(link => link.Unit == unitId).Select(link => link.Sector).ToHashSet());
+
+    public Task LinkAsync(TenantId tenant, Guid unitId, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken)
+    {
+        foreach (var sector in sectorIds) staged.Add(() => Links.Add((unitId, sector)));
+        return Task.CompletedTask;
+    }
+
+    public Task UnlinkAsync(TenantId tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken)
+    {
+        staged.Add(() => Links.Remove((unitId, sectorId)));
+        return Task.CompletedTask;
+    }
+
+    public Task<int> PeopleInAsync(TenantId tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) =>
+        Task.FromResult(PeopleIn.GetValueOrDefault((unitId, sectorId)));
+
+    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<PersonStanding?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     private Dictionary<Guid, RegistryEntry> Of(RegistryKind kind) => kind == RegistryKind.Unit ? Units : Sectors;
 
     private static RegistryEntry Put(Dictionary<Guid, RegistryEntry> into, string name, bool active)
     {
-        var entry = new RegistryEntry(Guid.NewGuid(), name, SipatOnline.Identity.Domain.Users.ProfileText.CatalogKey(name), active);
+        var entry = RegistryEntry.New(RegistryName.Create(name).Value) with { IsActive = active };
         into[entry.Id] = entry;
         return entry;
     }

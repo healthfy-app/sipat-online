@@ -11,6 +11,9 @@ public interface ICoordinationStore
     /// <summary>Which of these people coordinate which units now.</summary>
     Task<IReadOnlySet<CoordinationLink>> LinksAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 
+    /// <summary>Who coordinates this unit now.</summary>
+    Task<IReadOnlyCollection<CoordinationLink>> OfUnitAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken);
+
     /// <summary>The units of the company that are in use.</summary>
     Task<IReadOnlySet<Guid>> ActiveUnitsAsync(TenantId tenantId, CancellationToken cancellationToken);
 

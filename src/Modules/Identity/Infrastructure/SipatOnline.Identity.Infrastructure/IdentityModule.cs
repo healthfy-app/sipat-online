@@ -64,7 +64,6 @@ public static class IdentityModule
         services.AddScoped<IRegistryStore, EfRegistryStore>();
         services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
         services.AddScoped<RegistryAccess>();
-        services.AddScoped<RegistryHistory>();
         services.AddScoped<IParticipantImportStore, EfParticipantImportStore>();
         services.AddScoped<ImportLineUpdate>();
         services.AddScoped<ImportLineCreation>();

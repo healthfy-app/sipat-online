@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Application.Team;
 
 namespace SipatOnline.Application.UnitTests.Registry;
 
@@ -112,7 +113,7 @@ public sealed class CompanyRegistryTests
         var world = new RegistryWorld(CompanyReach.Administrator);
         var unit = world.Unit("Matriz");
         var coordinator = Guid.NewGuid();
-        world.Coordinators[unit.Id] = [coordinator];
+        world.Coordination.Links.Add(new CoordinationLink(coordinator, unit.Id));
         var result = await world.Drop.HandleAsync(new RemoveRegistryItemCommand(RegistryKind.Unit, unit.Id), None);
         Assert.True(result.Value.Deleted);
         Assert.Empty(world.Units);

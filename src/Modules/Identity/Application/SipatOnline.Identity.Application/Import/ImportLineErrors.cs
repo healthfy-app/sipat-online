@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Import;
@@ -32,11 +33,11 @@ public static class ImportLineErrors
 
     public static DomainError NotYourUnit { get; } = Line("unit", "A unidade não é uma das suas.");
 
-    public static DomainError UnitNameTooLong { get; } = Line("unit", $"O nome da unidade pode ter até {ImportCatalog.MaximumNameLength} caracteres.");
+    public static DomainError UnitNameTooLong { get; } = Line("unit", $"O nome da unidade pode ter até {RegistryName.MaximumLength} caracteres.");
 
     public static DomainError UnitMissing { get; } = Line("unit", "Falta a unidade.");
 
-    public static DomainError SectorNameTooLong { get; } = Line("sector", $"O nome do setor pode ter até {ImportCatalog.MaximumNameLength} caracteres.");
+    public static DomainError SectorNameTooLong { get; } = Line("sector", $"O nome do setor pode ter até {RegistryName.MaximumLength} caracteres.");
 
     public static DomainError PasswordRefused { get; } = Line("password", "A senha não atende aos requisitos.");
 

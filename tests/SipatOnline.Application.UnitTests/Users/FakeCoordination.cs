@@ -21,6 +21,9 @@ internal sealed class FakeCoordination : ICoordinationStore
         return Task.FromResult<IReadOnlySet<CoordinationLink>>(Links.Where(link => userIds.Contains(link.UserId)).ToHashSet());
     }
 
+    public Task<IReadOnlyCollection<CoordinationLink>> OfUnitAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyCollection<CoordinationLink>>(Links.Where(link => link.UnitId == unitId).ToArray());
+
     public Task<IReadOnlySet<Guid>> ActiveUnitsAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
         Steps.Add("units");

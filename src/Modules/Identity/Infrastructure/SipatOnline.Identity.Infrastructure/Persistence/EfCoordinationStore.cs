@@ -16,6 +16,10 @@ public sealed class EfCoordinationStore(PlatformDbContext db, TimeProvider clock
         (await Rows(tenantId, userIds).AsNoTracking().Select(row => new { row.UserId, row.UnitId }).ToListAsync(cancellationToken))
             .Select(row => new CoordinationLink(row.UserId, row.UnitId)).ToHashSet();
 
+    public async Task<IReadOnlyCollection<CoordinationLink>> OfUnitAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken) =>
+        await db.UnitCoordinators.AsNoTracking().OfCompany(tenantId.Value).Where(row => row.UnitId == unitId)
+            .Select(row => new CoordinationLink(row.UserId, row.UnitId)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlySet<Guid>> ActiveUnitsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         (await db.CompanyUnits.AsNoTracking().OfCompany(tenantId.Value).Where(unit => unit.IsActive)
             .Select(unit => unit.Id).ToListAsync(cancellationToken)).ToHashSet();

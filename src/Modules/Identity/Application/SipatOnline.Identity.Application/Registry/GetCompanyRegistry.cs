@@ -12,8 +12,7 @@ public sealed class GetCompanyRegistry(RegistryAccess access, IRegistryQueries q
     public async Task<Result<CompanyRegistry>> HandleAsync(GetCompanyRegistryQuery query, CancellationToken cancellationToken)
     {
         var caller = await access.ReaderAsync(cancellationToken);
-        return caller.IsSuccess
-            ? Result<CompanyRegistry>.Success(await queries.LoadAsync(caller.Value.Tenant, caller.Value.Reach, cancellationToken))
-            : Result<CompanyRegistry>.Failure(caller.Error);
+        if (!caller.IsSuccess) return caller.Error;
+        return Result<CompanyRegistry>.Success(await queries.LoadAsync(caller.Value.Tenant, caller.Value.Reach, cancellationToken));
     }
 }
