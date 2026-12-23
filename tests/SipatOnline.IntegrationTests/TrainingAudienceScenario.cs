@@ -33,11 +33,12 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
 
     public Guid TenantId { get; }
 
-    public static async Task<TrainingAudienceScenario> StartAsync()
+    /// <param name="clock">The server's clock, for a test that counts per minute; none is the real one.</param>
+    public static async Task<TrainingAudienceScenario> StartAsync(TimeProvider? clock = null)
     {
         var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), false);
+        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
         await using (var scope = factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var admin = Client(factory);

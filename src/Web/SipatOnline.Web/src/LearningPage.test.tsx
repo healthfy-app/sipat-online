@@ -1072,12 +1072,15 @@ describe('learning experience', () => {
     const { video, container } = await playableCourse([{ ...longLesson[0], lastPlaybackPositionMilliseconds: 12000 }]);
     Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
     fireEvent.loadedMetadata(video);
+    const timeline = screen.getByRole('slider', { name: 'Posição do vídeo' });
+    // until the bar knows how long the video is, a touch on it is ignored: on a slow machine it follows a moment later
+    await waitFor(() => expect(timeline).toHaveAttribute('aria-valuetext', '0:12 de 1:00'));
     const track = container.querySelector('.sipat-scrubber-track') as HTMLElement;
     track.getBoundingClientRect = () => ({ left: 0, width: 100, right: 100, top: 0, bottom: 10, height: 10, x: 0, y: 0, toJSON: () => ({}) });
     // jsdom has no PointerEvent: without it clientX would be lost
     Object.defineProperty(window, 'PointerEvent', { configurable: true, writable: true, value: class extends MouseEvent {} });
     try {
-      fireEvent.pointerDown(screen.getByRole('slider', { name: 'Posição do vídeo' }), { clientX: 90, button: 0 });
+      fireEvent.pointerDown(timeline, { clientX: 90, button: 0 });
     } finally { Reflect.deleteProperty(window, 'PointerEvent'); }
     expect(video.currentTime).toBe(12);
     expect(await screen.findByText(/não é possível avançar/)).toBeVisible();
