@@ -23,6 +23,7 @@ COPY src/Modules/Learning/Domain/SipatOnline.Learning.Domain/SipatOnline.Learnin
 COPY src/Modules/Learning/Endpoints/SipatOnline.Learning.Endpoints/SipatOnline.Learning.Endpoints.csproj src/Modules/Learning/Endpoints/SipatOnline.Learning.Endpoints/
 COPY src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/SipatOnline.Learning.Infrastructure.csproj src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/
 COPY src/Modules/Sipats/Application/SipatOnline.Sipats.Application/SipatOnline.Sipats.Application.csproj src/Modules/Sipats/Application/SipatOnline.Sipats.Application/
+COPY src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/SipatOnline.Sipats.Contracts.csproj src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/
 COPY src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/
 COPY src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/
 COPY src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/

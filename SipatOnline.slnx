@@ -59,6 +59,9 @@
   <Folder Name="/src/Modules/Sipats/Application/">
     <Project Path="src/Modules/Sipats/Application/SipatOnline.Sipats.Application/SipatOnline.Sipats.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Sipats/Contracts/">
+    <Project Path="src/Modules/Sipats/Contracts/SipatOnline.Sipats.Contracts/SipatOnline.Sipats.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Sipats/Domain/">
     <Project Path="src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj" />
   </Folder>
