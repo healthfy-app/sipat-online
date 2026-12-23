@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Mvc;
 using SipatOnline.Api.Endpoints.ClientError;
 using SipatOnline.Api.Endpoints.WebVitals;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Endpoints.Orders;
 
 namespace SipatOnline.Api.Middleware;
@@ -12,8 +12,6 @@ namespace SipatOnline.Api.Middleware;
 /// </summary>
 internal sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
 {
-    private const string InvalidTokenTitle = "Token antifalsificação inválido.";
-
     public async Task InvokeAsync(HttpContext context, IAntiforgery antiforgery)
     {
         if (RequiresToken(context.Request))
@@ -24,18 +22,17 @@ internal sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
             }
             catch (AntiforgeryValidationException)
             {
-                context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                await context.Response.WriteAsJsonAsync(
-                    new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = InvalidTokenTitle },
-                    options: null,
-                    contentType: "application/problem+json",
-                    cancellationToken: context.RequestAborted);
+                await Refused(AccessErrors.AntiforgeryInvalid).ExecuteAsync(context);
                 return;
             }
         }
 
         await next(context);
     }
+
+    /// <summary>The words stay in the title: a page already open looks for them there to ask for another token and send again.</summary>
+    private static IResult Refused(DomainError error) => Results.Problem(
+        statusCode: ErrorResults.StatusOf(error.Kind), title: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 
     /// <summary>The browser's error reports: anonymous, log-only and rate-limited, sent even when there is no session.</summary>
     private static readonly PathString ClientErrorsPath = ClientErrorEndpoints.Path;
