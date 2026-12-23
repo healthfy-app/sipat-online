@@ -3350,6 +3350,12 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<byte[]>("PortalBannerData")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("PortalBannerVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasComputedColumnSql("left(encode(sha256(\"PortalBannerData\"), 'hex'), 16)", true);
+
                     b.Property<byte[]>("PortalLogoData")
                         .HasColumnType("bytea");
 

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Branding;
@@ -34,7 +33,7 @@ public sealed class ChangeCompanyAppearance(
 
         var company = await companies.FindAsync(companyId.Value, cancellationToken);
         if (company is null) return Result<TenantBrandingResponse>.Failure(AppearanceErrors.NotFound);
-        var logoReference = command.RemoveLogo ? null : logo is null ? company.LogoReference : LogoAddress(company.Key, logo);
+        var logoReference = command.RemoveLogo ? null : logo is null ? company.LogoReference : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(logo));
         var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor, company.CustomDomain);
         if (!branding.IsSuccess) return Result<TenantBrandingResponse>.Failure(branding.Error);
 
@@ -48,14 +47,10 @@ public sealed class ChangeCompanyAppearance(
             },
             _ => lines.In(companyId, CompanyAuditActions.AppearanceUpdated, CompanyAuditActions.Subject, company.Id), cancellationToken);
 
-        var bannerLength = command.RemoveBanner ? null : banner?.Length ?? company.BannerLength;
+        var bannerVersion = command.RemoveBanner ? null : banner is null ? company.BannerVersion : TenantImageAddress.VersionOf(banner);
         return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(company.Key, company.Name, look.LogoReference,
             look.PrimaryColor.Value, look.SecondaryColor.Value, company.CustomDomain,
-            bannerLength is { } length ? TenantBannerReference.For(company.Key, length) : null,
+            bannerVersion is null ? null : TenantImageAddress.Banner(company.Key, bannerVersion),
             Avatar3d: !company.Avatar3dDisabled));
     }
-
-    // the version is the hash of the picture: a new logo comes with a new address
-    private static string LogoAddress(string companyKey, byte[] logo) =>
-        $"/api/tenant/logo/{companyKey}?v={Convert.ToHexString(SHA256.HashData(logo)).ToLowerInvariant()[..16]}";
 }

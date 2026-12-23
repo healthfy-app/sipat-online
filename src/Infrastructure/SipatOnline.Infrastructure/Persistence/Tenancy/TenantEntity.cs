@@ -17,6 +17,9 @@ public sealed class TenantEntity
 
     public string? PortalBannerContentType { get; set; }
 
+    /// <summary>The start of the banner's hash, worked out by the database whenever the banner changes: the pages read it and never the picture.</summary>
+    public string? PortalBannerVersion { get; private set; }
+
     public byte[]? CertificateLogoData { get; set; }
 
     public string? CertificateLogoContentType { get; set; }

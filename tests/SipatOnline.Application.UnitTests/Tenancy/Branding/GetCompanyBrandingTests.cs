@@ -9,9 +9,10 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Branding;
 public sealed class GetCompanyBrandingTests
 {
     private const string Logo = "https://cdn.example.com/logo.svg";
+    private const string Banner = "fedcba9876543210";
 
-    private static CompanyBrandingView Company(CompanyPlan plan = CompanyPlan.Ouro, int? bannerLength = null, bool avatar3dDisabled = false) =>
-        new(CompanyScene.CompanyId, "donima", "Dônima", Logo, "#AABBCC", "#FFFFFF", null, plan, avatar3dDisabled, bannerLength);
+    private static CompanyBrandingView Company(CompanyPlan plan = CompanyPlan.Ouro, string? bannerVersion = null, bool avatar3dDisabled = false) =>
+        new(CompanyScene.CompanyId, "donima", "Dônima", Logo, "#AABBCC", "#FFFFFF", null, plan, avatar3dDisabled, bannerVersion);
 
     private static Task<Result<TenantBrandingResponse>> Look(Guid? workingIn, bool onPlatformHost, params CompanyBrandingView[] companies) =>
         new GetCompanyBranding(new FakeTenantContext(workingIn), new FakeCompanyBrandingQueries(companies))
@@ -30,7 +31,7 @@ public sealed class GetCompanyBrandingTests
     [Fact]
     public async Task A_plan_without_a_look_of_its_own_shows_the_standard_colors_without_logo_or_banner()
     {
-        var result = await Look(CompanyScene.CompanyId, onPlatformHost: false, Company(CompanyPlan.Prata, bannerLength: 4096));
+        var result = await Look(CompanyScene.CompanyId, onPlatformHost: false, Company(CompanyPlan.Prata, bannerVersion: Banner));
 
         Assert.True(result.IsSuccess);
         Assert.Equal((null, null), (result.Value.LogoReference, result.Value.BannerReference));
@@ -39,12 +40,12 @@ public sealed class GetCompanyBrandingTests
     }
 
     [Fact]
-    public async Task The_banner_is_given_by_its_address_with_its_size_in_hexadecimal()
+    public async Task The_banner_is_given_by_its_address_with_its_version()
     {
-        var result = await Look(CompanyScene.CompanyId, onPlatformHost: false, Company(bannerLength: 4096));
+        var result = await Look(CompanyScene.CompanyId, onPlatformHost: false, Company(bannerVersion: Banner));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("/api/tenant/banner/donima?v=1000", result.Value.BannerReference);
+        Assert.Equal($"/api/tenant/banner/donima?v={Banner}", result.Value.BannerReference);
         Assert.Equal((Logo, "#AABBCC", "#FFFFFF"), (result.Value.LogoReference, result.Value.PrimaryColor, result.Value.SecondaryColor));
         Assert.False(result.Value.PlatformPortal);
     }

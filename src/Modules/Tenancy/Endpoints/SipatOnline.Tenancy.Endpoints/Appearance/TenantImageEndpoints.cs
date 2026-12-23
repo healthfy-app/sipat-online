@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Domain.Appearance;
@@ -14,26 +15,26 @@ public static class TenantImageEndpoints
     public static IEndpointRouteBuilder MapTenantImageEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/tenant/logo/{key}", async (
-            string key, string? v, IUseCase<GetCompanyLogoQuery, CompanyImage> getLogo, HttpContext context, CancellationToken token) =>
-        {
-            var logo = await getLogo.HandleAsync(new GetCompanyLogoQuery(key), token);
-            if (!logo.IsSuccess) return Results.NotFound();
-            // the version is the hash of the picture: a new logo comes with a new address
-            context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "no-cache" : "private, max-age=31536000, immutable";
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            return new LightPicture(logo.Value.Data, logo.Value.ContentType, TenantImageLimits.LogoWidth);
-        }).AllowAnonymous().WhenCompanyCloses(StillAnswers.Everyone);
+                string key, string? v, IUseCase<GetCompanyLogoQuery, CompanyImage> getLogo, HttpContext context, CancellationToken token) =>
+                Picture(await getLogo.HandleAsync(new GetCompanyLogoQuery(key), token), v, TenantImageLimits.LogoWidth, context))
+            .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone);
 
         endpoints.MapGet("/api/tenant/banner/{key}", async (
-            string key, IUseCase<GetCompanyBannerQuery, CompanyImage> getBanner, HttpContext context, CancellationToken token) =>
-        {
-            var banner = await getBanner.HandleAsync(new GetCompanyBannerQuery(key), token);
-            if (!banner.IsSuccess) return Results.NotFound();
-            context.Response.Headers.CacheControl = "private, max-age=86400, stale-while-revalidate=2592000";
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            return new LightPicture(banner.Value.Data, banner.Value.ContentType, TenantImageLimits.BannerWidth);
-        }).AllowAnonymous().WhenCompanyCloses(StillAnswers.Everyone);
+                string key, string? v, IUseCase<GetCompanyBannerQuery, CompanyImage> getBanner, HttpContext context, CancellationToken token) =>
+                Picture(await getBanner.HandleAsync(new GetCompanyBannerQuery(key), token), v, TenantImageLimits.BannerWidth, context))
+            .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone);
 
         return endpoints;
+    }
+
+    /// <summary>The version is the hash of the picture, so an address that carries one never shows another picture.</summary>
+    private static IResult Picture(Result<CompanyImage> image, string? version, int width, HttpContext context)
+    {
+        if (!image.IsSuccess) return Results.NotFound();
+        context.Response.Headers.CacheControl = string.IsNullOrEmpty(version) ? "no-cache" : "private, max-age=31536000, immutable";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return new LightPicture(image.Value.Data, image.Value.ContentType, width);
     }
 }

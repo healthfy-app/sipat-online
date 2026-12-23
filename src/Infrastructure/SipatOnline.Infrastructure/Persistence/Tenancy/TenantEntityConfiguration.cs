@@ -16,6 +16,8 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.Name).HasMaxLength(TenantName.MaximumLength).IsRequired();
         builder.Property(tenant => tenant.LogoReference).HasMaxLength(2048);
         builder.Property(tenant => tenant.PortalBannerContentType).HasMaxLength(32);
+        builder.Property(tenant => tenant.PortalBannerVersion).HasMaxLength(16)
+            .HasComputedColumnSql("left(encode(sha256(\"PortalBannerData\"), 'hex'), 16)", stored: true);
         builder.Property(tenant => tenant.PrimaryColor).HasMaxLength(7).IsRequired();
         builder.Property(tenant => tenant.SecondaryColor).HasMaxLength(7).IsRequired();
         builder.Property(tenant => tenant.CustomDomain).HasMaxLength(253);

@@ -12,13 +12,15 @@ public sealed class ChangeCompanyAppearanceTests
 {
     private const string SavedLogo = "/api/tenant/logo/donima?v=0123456789abcdef";
 
+    private const string SavedBanner = "fedcba9876543210";
+
     // what the fake validator is asked about: it decides, not the bytes
     private static readonly byte[] Logo = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82];
 
     // the shortest banner the portal recognizes as a PNG
     private static readonly byte[] Banner = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0];
 
-    private static readonly CompanyAppearance Company = new(CompanyScene.CompanyId, "donima", "Dônima", SavedLogo, null, false, 4096);
+    private static readonly CompanyAppearance Company = new(CompanyScene.CompanyId, "donima", "Dônima", SavedLogo, null, false, SavedBanner);
 
     private readonly List<string> journal = [];
 
@@ -103,7 +105,8 @@ public sealed class ChangeCompanyAppearanceTests
     {
         var result = await Change(Command(banner: Convert.ToBase64String(Banner)));
 
-        Assert.Equal($"/api/tenant/banner/donima?v={Banner.Length:x}", result.Value.BannerReference);
+        // a new banner of the same size has another address too
+        Assert.Equal($"/api/tenant/banner/donima?v={Convert.ToHexString(SHA256.HashData(Banner)).ToLowerInvariant()[..16]}", result.Value.BannerReference);
         var saved = Assert.Single(store!.Saved);
         Assert.Equal((true, "image/png"), (saved.ReplaceBanner, saved.BannerContentType));
     }
@@ -123,7 +126,7 @@ public sealed class ChangeCompanyAppearanceTests
     {
         var result = await Change(Command());
 
-        Assert.Equal("/api/tenant/banner/donima?v=1000", result.Value.BannerReference);
+        Assert.Equal($"/api/tenant/banner/donima?v={SavedBanner}", result.Value.BannerReference);
         Assert.True(result.Value.Avatar3d);
     }
 

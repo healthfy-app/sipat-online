@@ -12,6 +12,6 @@ public sealed class EfCompanyBrandingQueries(PlatformDbContext db) : ICompanyBra
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId.Value)
             .Select(item => new CompanyBrandingView(item.Id, item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.SecondaryColor,
                 item.CustomDomain, (CompanyPlan)item.Plan, item.Avatar3dDisabled,
-                item.PortalBannerData == null ? null : (int?)item.PortalBannerData.Length, item.Kind == TenantKinds.Partner))
+                item.PortalBannerVersion, item.Kind == TenantKinds.Partner))
             .SingleOrDefaultAsync(cancellationToken);
 }

@@ -46,8 +46,8 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
         }
 
         // o banner de entrada fica fora do domínio: só informamos o endereço quando existe
-        return Result<TenantBrandingResponse>.Success(company.BannerLength is { } length
-            ? look with { BannerReference = TenantBannerReference.For(company.Key, length) }
+        return Result<TenantBrandingResponse>.Success(company.BannerVersion is { } version
+            ? look with { BannerReference = TenantImageAddress.Banner(company.Key, version) }
             : look);
     }
 
