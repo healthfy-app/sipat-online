@@ -44,6 +44,11 @@ public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibrarySto
         await db.PlatformCourseVideos.Where(video => video.Id == videoId)
             .ExecuteUpdateAsync(set => set.SetProperty(video => video.Title, title), cancellationToken) > 0;
 
+    public async Task<bool> HoldAsync(Guid videoId, CancellationToken cancellationToken) =>
+        await db.PlatformCourseVideos
+            .FromSqlInterpolated($"""SELECT * FROM learning."PlatformCourseVideos" WHERE "Id" = {videoId} FOR UPDATE""")
+            .Select(video => video.Id).ToListAsync(cancellationToken) is [_];
+
     public async Task<bool> DeleteAsync(Guid videoId, CancellationToken cancellationToken)
     {
         var video = await db.PlatformCourseVideos.SingleOrDefaultAsync(item => item.Id == videoId, cancellationToken);

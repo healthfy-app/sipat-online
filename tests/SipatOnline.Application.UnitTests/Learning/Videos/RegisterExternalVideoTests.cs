@@ -18,7 +18,7 @@ public sealed class RegisterExternalVideoTests
         var video = await RegisterAsync(scene, "youtube", Link, " Altura ", 90_000);
 
         Assert.Equal(("Altura", VideoProvider.YouTube, "dQw4w9WgXcQ", 90_000L), (video.Value.Title, video.Value.Provider, video.Value.ExternalId, video.Value.DurationMilliseconds));
-        Assert.Equal(["library:add", "begin", "audit:learning.catalog.external_video_created", "commit"], scene.Journal);
+        Assert.Equal(["begin", "library:add", "audit:learning.catalog.external_video_created", "commit"], scene.Journal);
     }
 
     [Fact]

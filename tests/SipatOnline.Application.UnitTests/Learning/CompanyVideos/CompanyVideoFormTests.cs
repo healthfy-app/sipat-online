@@ -37,7 +37,7 @@ public sealed class CompanyVideoFormTests
         Assert.True((await Delete(scene).HandleAsync(new DeleteCompanyVideoCommand(own.Id), default)).IsSuccess);
 
         Assert.Equal([kept.Id], scene.Library.Videos.Keys);
-        Assert.Equal(["begin", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
+        Assert.Equal(["begin", "library:hold", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
         Assert.True(scene.Grant.Covers(CatalogPermission.DeleteVideo, own.Id));
         Assert.False(scene.Grant.Covers(CatalogPermission.DeleteVideo, kept.Id));
     }
@@ -68,7 +68,7 @@ public sealed class CompanyVideoFormTests
         scene.Library = new FakeVideoLibrary(scene.Journal, used) { Usage = new VideoUsage(1, 0, 0) };
 
         Assert.Equal(VideoErrors.InUse("1 tema"), (await Delete(scene).HandleAsync(new DeleteCompanyVideoCommand(used.Id), default)).Error);
-        Assert.Empty(scene.Journal);
+        Assert.Equal(["begin", "library:hold"], scene.Journal);
     }
 
     private static DeleteCompanyVideo Delete(VideoScene scene) =>

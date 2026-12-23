@@ -33,6 +33,18 @@ public sealed class ChunkedVideoUploadTests
     }
 
     [Fact]
+    public async Task What_would_be_refused_at_the_end_is_refused_before_anything_is_sent()
+    {
+        var scene = new VideoScene();
+
+        var title = await StartAsync(scene, new StartChunkedVideoUploadCommand("video/mp4", 2_000, new string('a', 201), 60_000));
+        var duration = await StartAsync(scene, new StartChunkedVideoUploadCommand("video/mp4", 2_000, "Ergonomia", 86_400_001));
+
+        Assert.Equal((VideoErrors.TitleInvalid, VideoErrors.DurationInvalid), (title.Error, duration.Error));
+        Assert.Empty(scene.Journal);
+    }
+
+    [Fact]
     public async Task Parts_are_signed_once_each_and_only_the_ones_a_video_may_have()
     {
         var scene = new VideoScene();
