@@ -24,10 +24,14 @@ public static class ChatEndpoints
     {
         var own = endpoints.MapGroup("/api/chat").RequireAuthorization().WithTags("Chat");
         MapReading(own);
-        Map(own);
+        // the administrator of a closed company still talks to the operation; it sends nothing before its notice is accepted
+        MapTalk(own.MapGroup("").WhenCompanyCloses(StillAnswers.Administrators));
+        MapModeration(own);
         // from outside the company: the manager of its partner only reads the conversations; the rest is the operation's
         MapReading(endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ReadCompanyChat").WithTags("Chat"));
-        Map(endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ManagePlatform").WithTags("Chat"));
+        var operation = endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ManagePlatform").WithTags("Chat");
+        MapTalk(operation);
+        MapModeration(operation);
 
         var platform = endpoints.MapGroup("/api/platform/chat").RequireAuthorization("ManagePlatform").WithTags("Chat");
         // the companies whose chat who asks reads: the operation's every company, and a partner's own (read at its address)
@@ -73,7 +77,7 @@ public static class ChatEndpoints
             CancellationToken token) => EngagementHttp.Fresh(context, await messages.HandleAsync(new ChatMessagesQuery(group, after, before), token)));
     }
 
-    private static void Map(RouteGroupBuilder chat)
+    private static void MapTalk(RouteGroupBuilder chat)
     {
         chat.MapPost("/accept", async (IUseCase<AcceptChatNoticeCommand, Done> accept, CancellationToken token) =>
             EngagementHttp.Done(await accept.HandleAsync(new AcceptChatNoticeCommand(), token)));
@@ -81,6 +85,10 @@ public static class ChatEndpoints
             EngagementHttp.Shown(await send.HandleAsync(new SendChatMessageCommand(request.Group, request.Text), token)));
         chat.MapPost("/read", async (ChatReadRequest request, IUseCase<MarkChatReadCommand, Done> read, CancellationToken token) =>
             EngagementHttp.Done(await read.HandleAsync(new MarkChatReadCommand(request.Group, request.LastId), token)));
+    }
+
+    private static void MapModeration(RouteGroupBuilder chat)
+    {
         chat.MapPost("/messages/{messageId:long}/remove", async (long messageId, ChatReasonRequest request, IUseCase<RemoveChatMessageCommand, Done> remove,
             CancellationToken token) => EngagementHttp.Done(await remove.HandleAsync(new RemoveChatMessageCommand(messageId, request.Reason), token)));
         chat.MapPost("/messages/{messageId:long}/report", async (long messageId, ChatReasonRequest request, IUseCase<ReportChatMessageCommand, Done> report,

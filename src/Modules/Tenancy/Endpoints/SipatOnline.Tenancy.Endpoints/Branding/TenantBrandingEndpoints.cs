@@ -23,6 +23,7 @@ public static class TenantBrandingEndpoints
             (await getBranding.HandleAsync(new GetCompanyBrandingQuery(platformHost.Matches(context.Request.Host.Host)), cancellationToken))
                 .ToHttp(branding => Results.Ok(branding)))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetTenantBranding");
 
         return endpoints;

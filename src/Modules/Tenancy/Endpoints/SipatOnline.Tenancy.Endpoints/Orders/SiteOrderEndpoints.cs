@@ -137,6 +137,7 @@ public static class SiteOrderEndpoints
                 IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
             (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
             .RequireAuthorization("ManageCompany")
+            .WhenCompanyCloses(StillAnswers.Administrators)
             .WithTags("Company renewal")
             .WithName("IssueRenewalTicket");
 

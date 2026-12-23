@@ -16,15 +16,18 @@ public static class CertificateEndpoints
             .RequireAuthorization("ParticipateInLearning")
             .WithTags("Learning activities");
 
+        // the proof of the SIPAT they took is theirs for good, so a closed company still gives it
         learning.MapGet("/certificates", async (
                 IUseCase<CertificatesQuery, IReadOnlyList<CertificateEligibility>> listCertificates, CancellationToken cancellationToken) =>
             (await listCertificates.HandleAsync(new CertificatesQuery(), cancellationToken))
-                .ToHttp(trainings => Results.Ok(trainings.Select(CertificateEligibilityResponse.From))));
+                .ToHttp(trainings => Results.Ok(trainings.Select(CertificateEligibilityResponse.From))))
+            .WhenCompanyCloses(StillAnswers.Everyone);
 
         learning.MapPost("/sipats/{sipatId:guid}/certificate", async (
                 Guid sipatId, IUseCase<IssueCertificateCommand, ParticipationCertificate> issueCertificate, CancellationToken cancellationToken) =>
             (await issueCertificate.HandleAsync(new IssueCertificateCommand(sipatId), cancellationToken))
-                .ToHttp(certificate => Results.Ok(CertificateResponse.From(certificate))));
+                .ToHttp(certificate => Results.Ok(CertificateResponse.From(certificate))))
+            .WhenCompanyCloses(StillAnswers.Collaborators);
 
         // whoever is signed in: the person themselves, and who administrates them (the use case tells them apart)
         endpoints.MapGet("/api/learning/certificates/{certificateId:guid}/pdf", async (
@@ -34,7 +37,8 @@ public static class CertificateEndpoints
                 IUseCase<CertificatePdfQuery, CertificatePdf> openCertificate,
                 CancellationToken cancellationToken) =>
             (await openCertificate.HandleAsync(new CertificatePdfQuery(certificateId), cancellationToken)).Answer(context, inline))
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone);
 
         return endpoints;
     }

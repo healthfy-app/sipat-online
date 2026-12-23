@@ -21,18 +21,19 @@ public static class PublicSignupEndpoints
     public static IEndpointRouteBuilder MapPublicSignupEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var open = endpoints.MapGroup("/api/signup").WithTags("Signup");
+        // signing up closes with the company; the waiting screen of who already asked goes on
         open.MapGet("/available", async (HttpContext context, IUseCase<GetSignupAvailabilityQuery, SignupAvailability> available, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             return (await available.HandleAsync(new GetSignupAvailabilityQuery(), cancellationToken)).ToHttp(result => Results.Ok(result));
-        }).AllowAnonymous().RequireRateLimiting(OpenPolicy);
+        }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WhenCompanyCloses(StillAnswers.NoOne);
 
         open.MapPost("/open", async (SignupOpenRequest request, HttpContext context, IUseCase<OpenSignupQuery, SignupOpening> opening,
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             return (await opening.HandleAsync(new OpenSignupQuery(request.Key, request.Door), cancellationToken)).ToHttp(result => Results.Ok(result));
-        }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
+        }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096)).WhenCompanyCloses(StillAnswers.NoOne);
 
         open.MapPost("/register", async (SignupForm form, HttpContext context, IUseCase<RegisterSignupCommand, SignupReceipt> register,
             CancellationToken cancellationToken) =>
@@ -41,7 +42,7 @@ public static class PublicSignupEndpoints
             var command = new RegisterSignupCommand(form.Key, form.Receipt, form.Name, form.Registration, form.Email, form.Phone, form.UnitId, form.SectorId,
                 form.Password, form.PictureBase64, form.Door, context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
             return (await register.HandleAsync(command, cancellationToken)).ToHttp(result => Results.Ok(result));
-        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000));
+        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000)).WhenCompanyCloses(StillAnswers.NoOne);
 
         // the waiting screen asks with the receipt its own device drew; nothing else says who it is
         open.MapPost("/status", async (SignupStatusRequest request, HttpContext context, IUseCase<GetSignupStatusQuery, SignupReceipt> status,

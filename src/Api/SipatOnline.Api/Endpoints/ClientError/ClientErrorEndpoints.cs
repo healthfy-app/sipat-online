@@ -23,6 +23,7 @@ internal static class ClientErrorEndpoints
                 CancellationToken cancellationToken) =>
             (await reportError.HandleAsync(report, cancellationToken)).ToHttp(_ => Results.NoContent()))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .RequireRateLimiting(OpenDoorRate.Policy)
             .WithMetadata(new RequestSizeLimitAttribute(LargestReport))
             .WithTags("Observability");

@@ -23,6 +23,7 @@ public static class SessionEndpoints
         group.MapGet("/antiforgery", (IAntiforgery antiforgery, HttpContext context) =>
                 Results.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetAntiforgeryToken");
 
         group.MapGet("/session", async (
@@ -35,6 +36,7 @@ public static class SessionEndpoints
                 return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetIdentitySession");
 
         group.MapPost("/login", async (
@@ -58,6 +60,7 @@ public static class SessionEndpoints
                 return Results.NoContent();
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("SignOut");
 
         return endpoints;

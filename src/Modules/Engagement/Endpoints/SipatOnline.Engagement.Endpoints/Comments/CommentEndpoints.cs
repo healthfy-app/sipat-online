@@ -25,10 +25,12 @@ public static class CommentEndpoints
     public static IEndpointRouteBuilder MapCommentEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var participant = endpoints.MapGroup("/api/learning").RequireAuthorization("ParticipateInLearning").WithTags("Comments");
-        participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId, long? before,
+        // the page of a video closes with the company; what the panel reads of the comments does not
+        var video = participant.MapGroup("/tracks/{trackId:guid}/lessons/{lessonId:guid}").WhenCompanyCloses(StillAnswers.NoOne);
+        video.MapGet("/comments", async (Guid trackId, Guid lessonId, long? before,
             HttpContext context, IUseCase<VideoCommentsQuery, VideoCommentPage> list, CancellationToken token) =>
             EngagementHttp.Fresh(context, await list.HandleAsync(new VideoCommentsQuery(trackId, lessonId, before), token)));
-        participant.MapPost("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId,
+        video.MapPost("/comments", async (Guid trackId, Guid lessonId,
             CommentSendRequest request, IUseCase<SendCommentCommand, VideoComment> send, CancellationToken token) =>
             EngagementHttp.Shown(await send.HandleAsync(new SendCommentCommand(trackId, lessonId, request.Text, request.ParentId), token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
@@ -42,14 +44,14 @@ public static class CommentEndpoints
         participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, IUseCase<LikeCommentCommand, CommentLike> like,
             CancellationToken token) => EngagementHttp.Shown(await like.HandleAsync(new LikeCommentCommand(commentId, request.Liked), token)));
         // the like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos
-        participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, HttpContext context,
+        video.MapGet("/like", async (Guid trackId, Guid lessonId, HttpContext context,
             IUseCase<VideoLikeQuery, VideoLike> like, CancellationToken token) =>
             EngagementHttp.Fresh(context, await like.HandleAsync(new VideoLikeQuery(trackId, lessonId), token)));
-        participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
+        video.MapPut("/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
             IUseCase<SaveVideoLikeCommand, VideoLike> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveVideoLikeCommand(trackId, lessonId, request.Liked), token)));
         // the comment of the like: read by the person, the company's administrator and the operation; not one of the comments under the video
-        participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment", async (Guid trackId, Guid lessonId,
+        video.MapPut("/like/comment", async (Guid trackId, Guid lessonId,
             CommentSendRequest request, IUseCase<LikeFeedbackCommand, VideoLike> feedback, CancellationToken token) =>
             EngagementHttp.Shown(await feedback.HandleAsync(new LikeFeedbackCommand(trackId, lessonId, request.Text), token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));

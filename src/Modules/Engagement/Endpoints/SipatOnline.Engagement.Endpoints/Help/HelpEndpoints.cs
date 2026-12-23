@@ -4,11 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
 using SipatOnline.Engagement.Application.Help.Lists;
 using SipatOnline.Engagement.Application.Help.Requests;
-using SipatOnline.Engagement.Application.Help;
 
 namespace SipatOnline.Engagement.Endpoints.Help;
 
@@ -37,8 +38,8 @@ public static class HelpEndpoints
         desk.MapGet("/requests", async (string? view, string? subject, string? q, int? offset, HttpContext context, IUseCase<HelpDeskQuery, HelpDesk> list,
             CancellationToken token) => EngagementHttp.Fresh(context, await list.HandleAsync(new HelpDeskQuery(view, subject, q, offset ?? 0), token)));
         desk.MapHelpThread("/requests/{id:long}", HelpCounter.Desk);
-        // what the administration asks the operation. view: open | closed | all
-        var support = desk.MapGroup("/support").RequireAuthorization("ManageCompany");
+        // what the administration asks the operation, also once the company is closed. view: open | closed | all
+        var support = desk.MapGroup("/support").RequireAuthorization("ManageCompany").WhenCompanyCloses(StillAnswers.Administrators);
         support.MapGet("", async (string? view, int? offset, HttpContext context, IUseCase<HelpSupportQuery, HelpSupport> list, CancellationToken token) =>
             EngagementHttp.Fresh(context, await list.HandleAsync(new HelpSupportQuery(view, offset ?? 0), token)));
         support.MapPost("", async (HelpAsk ask, IUseCase<AskSupportCommand, HelpThread> asking, CancellationToken token) =>

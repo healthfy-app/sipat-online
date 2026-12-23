@@ -18,7 +18,8 @@ public static class CoverEndpoints
     {
         var day = endpoints.MapGroup("/api/learning/tracks/{trackId:guid}")
             .RequireAuthorization("ParticipateInLearning")
-            .WithTags("Learning activities");
+            .WithTags("Learning activities")
+            .WhenCompanyCloses(StillAnswers.NoOne);
 
         day.MapGet("/cover", async (
                 Guid trackId,
