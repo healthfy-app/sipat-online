@@ -42,10 +42,10 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
     // the company filter keeps it to the company of the request
     public Task<IReadOnlySet<Guid>?> SeenAsync(CancellationToken cancellationToken) => IdsAsync(db.SipatEvents.AsNoTracking(), cancellationToken);
 
-    /// <summary>The training, tracked, when they see it (and, to change it, when it is theirs).</summary>
+    /// <summary>The training, when they see it (and, to change it, when it is theirs).</summary>
     public async Task<Result<SipatEventEntity>> FindAsync(Guid tenant, Guid trainingId, bool changes, CancellationToken token)
     {
-        var visible = await VisibleAsync(db.SipatEvents.OfCompany(tenant), token);
+        var visible = await VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(tenant), token);
         var training = await visible.SingleOrDefaultAsync(item => item.Id == trainingId, token);
         if (training is null) return ProgramErrors.NotFound;
         return !changes || await OwnsAsync(tenant, trainingId, token)
@@ -53,7 +53,7 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
             : CompanyTrainingErrors.NotTheirs;
     }
 
-    /// <summary>The training, tracked, to change: theirs, and not ended (<see cref="TrainingWindow"/>).</summary>
+    /// <summary>The training, to change: theirs, and not ended (<see cref="TrainingWindow"/>).</summary>
     public async Task<Result<SipatEventEntity>> FindToChangeAsync(Guid tenant, Guid trainingId, CancellationToken token)
     {
         var found = await FindAsync(tenant, trainingId, changes: true, token);
