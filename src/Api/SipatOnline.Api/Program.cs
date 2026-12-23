@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.DevelopmentData;
 using SipatOnline.Engagement.Endpoints;
 using SipatOnline.Engagement.Infrastructure;
 using SipatOnline.Identity.Endpoints;
@@ -170,6 +171,8 @@ builder.Services.AddSipatsModule();
 builder.Services.AddEngagementModule();
 builder.Services.AddIdentityModule();
 builder.Services.AddLightPictures(builder.Configuration);
+// last: its videos take the place of the library's, and its companies come after what each module starts with
+if (builder.Environment.IsDevelopment()) builder.Services.AddDevelopmentData();
 
 var app = builder.Build();
 

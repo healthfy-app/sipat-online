@@ -3,12 +3,12 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Playback;
 using SipatOnline.Learning.Domain.Progress;
 
-namespace SipatOnline.Learning.Infrastructure.Playback;
+namespace SipatOnline.DevelopmentData.Videos;
 
 /// <summary>Plays the public videos of the development trainings, with the sessions kept in memory.</summary>
-public sealed class DevelopmentSampleVideoProvider(TimeProvider clock) : IVideoPlaybackProvider, IPlaybackEvidenceVerifier
+public sealed class DevelopmentSampleVideoProvider(PublicSampleVideos samples, SampleVideosOptions options, TimeProvider clock)
+    : IVideoPlaybackProvider, IPlaybackEvidenceVerifier
 {
-    private static readonly TimeSpan SessionLifetime = TimeSpan.FromMinutes(30);
     private readonly ConcurrentDictionary<Guid, PlaybackGrant> grants = new();
 
     public Task<Result<PlaybackSession>> CreateSessionAsync(
@@ -22,7 +22,7 @@ public sealed class DevelopmentSampleVideoProvider(TimeProvider clock) : IVideoP
     public Result<PlaybackSession> Open(
         string url, string contentType, long durationMilliseconds, Guid participantId, Guid lessonId, IReadOnlyList<PlaybackSource> sources)
     {
-        var grant = PlaybackGrant.Open(participantId, lessonId, videoId: Guid.Empty, durationMilliseconds, clock.GetUtcNow(), SessionLifetime);
+        var grant = PlaybackGrant.Open(participantId, lessonId, videoId: Guid.Empty, durationMilliseconds, clock.GetUtcNow(), options.SessionLifetime);
         grants[grant.Id] = grant;
         return Result<PlaybackSession>.Success(new PlaybackSession(url, contentType, grant.ExpiresAt, grant.Id, true, sources));
     }
@@ -42,7 +42,7 @@ public sealed class DevelopmentSampleVideoProvider(TimeProvider clock) : IVideoP
     private Result<PlaybackSession> Sample(string reference, Guid participantId, Guid lessonId)
     {
         if (participantId == Guid.Empty || lessonId == Guid.Empty) return PlaybackErrors.IdentitiesRequired;
-        return SampleVideos.Find(reference) is { } sample
+        return samples.Find(reference) is { } sample
             ? Open(sample.Url, sample.ContentType, sample.DurationMilliseconds, participantId, lessonId, [new PlaybackSource(sample.Url, null)])
             : PlaybackErrors.NotConfigured;
     }

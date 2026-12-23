@@ -1,7 +1,8 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Playback;
+using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Infrastructure.Playback;
+namespace SipatOnline.DevelopmentData.Videos;
 
 /// <summary>
 /// The videos of the library in development: always through the API, never by a signed link, with the session kept in memory.

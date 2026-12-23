@@ -12,6 +12,7 @@
     <Project Path="src/BuildingBlocks/Endpoints/SipatOnline.BuildingBlocks.Endpoints/SipatOnline.BuildingBlocks.Endpoints.csproj" />
   </Folder>
   <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/SipatOnline.DevelopmentData/SipatOnline.DevelopmentData.csproj" />
     <Project Path="src/Infrastructure/SipatOnline.Infrastructure/SipatOnline.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Engagement/Application/">

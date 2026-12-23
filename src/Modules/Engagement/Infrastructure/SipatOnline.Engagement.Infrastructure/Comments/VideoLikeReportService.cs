@@ -7,8 +7,8 @@ using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
@@ -17,7 +17,7 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// What the operation sees of the likes in every company (and a company's administrator, of their own): which videos people like, how much, where, the feedbacks
 /// of the likes and the comments under the videos. The likes of a video are counted per video, whatever training it is in.
 /// </summary>
-public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock) : IVideoLikeReport
+public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, ISampleVideos samples, TimeProvider clock) : IVideoLikeReport
 {
     private const int RowLimit = 200;
     private const int CompaniesPerVideo = 5;
@@ -139,7 +139,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         // without a picture, a frame of the video itself: our own file, or the sample of the demonstration
         string? FrameOf(string reference) =>
             (VideoPictures.CatalogId(reference) is Guid id && library.GetValueOrDefault(id) is { } video ? VideoPictures.OwnFile(video.Id, video.Provider) : null)
-                ?? SampleVideos.Find(reference)?.Url;
+                ?? samples.AddressOf(reference);
 
         var rows = perVideo.Select(item =>
         {

@@ -1,9 +1,9 @@
-using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
@@ -41,6 +41,7 @@ public static class TenancyModule
         services.AddSingleton<CompanyAccessCache>();
         services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddScoped<ITenantStore, EfTenantStore>();
+        services.AddScoped<IDatabaseSeed, FirstCompanySeed>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddScoped<ICompanyAccessReader, EfCompanyAccessReader>();
         // every door that changes a training asks it whether the training ended, or would end after the company's last day

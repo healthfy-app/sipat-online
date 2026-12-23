@@ -7,7 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Security;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Infrastructure;
@@ -39,45 +40,6 @@ public static class InfrastructureServiceCollectionExtensions
                 "A platform host distinct from the tenant base domain must be configured.")
             .ValidateOnStart();
 
-        services.AddOptions<BootstrapAdminOptions>()
-            .Bind(configuration.GetSection(BootstrapAdminOptions.SectionName))
-            .Validate(
-                options =>
-                {
-                    var hasLogin = !string.IsNullOrWhiteSpace(options.LoginIdentifier);
-                    var hasName = !string.IsNullOrWhiteSpace(options.DisplayName);
-                    var hasPassword = !string.IsNullOrEmpty(options.Password);
-                    return (!hasLogin && !hasName && !hasPassword) || (hasLogin && hasName && hasPassword);
-                },
-                "Bootstrap admin login, display name, and password must be configured together.")
-            .ValidateOnStart();
-
-        services.AddOptions<PlatformOperatorOptions>()
-            .Bind(configuration.GetSection(PlatformOperatorOptions.SectionName))
-            .Validate(
-                options =>
-                {
-                    var hasLogin = !string.IsNullOrWhiteSpace(options.LoginIdentifier);
-                    var hasName = !string.IsNullOrWhiteSpace(options.DisplayName);
-                    var hasPassword = !string.IsNullOrEmpty(options.Password);
-                    return !hasPassword || (hasLogin && hasName);
-                },
-                "A platform operator password requires a login and display name.")
-            .ValidateOnStart();
-
-        services.AddOptions<DevelopmentSampleParticipantOptions>()
-            .Bind(configuration.GetSection(DevelopmentSampleParticipantOptions.SectionName))
-            .Validate(
-                options =>
-                {
-                    var hasLogin = !string.IsNullOrWhiteSpace(options.LoginIdentifier);
-                    var hasName = !string.IsNullOrWhiteSpace(options.DisplayName);
-                    var hasPassword = !string.IsNullOrEmpty(options.Password);
-                    return (!hasLogin && !hasName && !hasPassword) || (hasLogin && hasName && hasPassword);
-                },
-                "Development learning participant login, display name, and password must be configured together.")
-            .ValidateOnStart();
-
         // the connection string is the same for the whole life of the process: built once, not on every request's scope
         string? prepared = null;
         services.AddDbContext<PlatformDbContext>((serviceProvider, options) =>
@@ -88,7 +50,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Keys live in the database so every instance (and every restart) reads the same ring.
         services.AddDataProtection()
-            .SetApplicationName(DataProtectionSetup.ApplicationName)
+            .SetApplicationName("SipatOnline")
             .PersistKeysToDbContext<PlatformDbContext>();
 
         services.AddIdentity<PlatformIdentityUser, IdentityRole<Guid>>(options =>
@@ -149,9 +111,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        services.AddScoped<DevelopmentLearningSampleInitializer>();
-        services.AddScoped<DevelopmentDemoPresentationInitializer>();
-        services.AddScoped<DevelopmentEngagementInitializer>();
+        services.AddScoped<IDatabaseSeed, DataProtectionKeySeed>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();

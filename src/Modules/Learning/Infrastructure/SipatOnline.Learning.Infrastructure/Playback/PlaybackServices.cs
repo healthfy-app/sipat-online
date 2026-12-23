@@ -1,12 +1,12 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.Playback;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Playback;
 
-/// <summary>What plays for a participant: the library's videos or, in development, public samples.</summary>
+/// <summary>What plays for a participant: the library's videos. A development machine may put public samples in their place.</summary>
 internal static class PlaybackServices
 {
     public static IServiceCollection AddVideoPlayback(this IServiceCollection services)
@@ -16,12 +16,9 @@ internal static class PlaybackServices
             .Validate<IHostEnvironment>((options, environment) => environment.IsDevelopment() || !options.Is(PlaybackOptions.Development),
                 $"{PlaybackOptions.SectionName}:Provider=Development só pode ser usado em desenvolvimento.")
             .Validate(options => options.HasTimes, $"{PlaybackOptions.SectionName}: os tempos precisam ser positivos, e o link dura no máximo 7 dias.")
-            // left out, the samples play where their trainings are made
-            .PostConfigure<IHostEnvironment, IConfiguration>((options, environment, configuration) =>
+            .PostConfigure(options =>
             {
-                if (!string.IsNullOrEmpty(options.Provider)) return;
-                var samples = environment.IsDevelopment() && configuration.GetValue<bool>("SipatOnline:Learning:DevelopmentSampleEnabled");
-                options.Provider = samples ? PlaybackOptions.Development : PlaybackOptions.Catalog;
+                if (string.IsNullOrEmpty(options.Provider)) options.Provider = PlaybackOptions.Catalog;
             })
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<PlaybackOptions>>().Value);
@@ -30,16 +27,9 @@ internal static class PlaybackServices
         services.AddScoped<IPlaybackGrants, EfPlaybackGrants>();
         services.AddScoped<PlaybackSources>();
         services.AddScoped<CatalogPlayback>();
-        services.AddSingleton<DevelopmentSampleVideoProvider>();
-        services.AddScoped<DevelopmentCatalogVideoProvider>();
-        services.AddScoped<IVideoPlaybackProvider>(provider => PlaysSamples(provider)
-            ? provider.GetRequiredService<DevelopmentCatalogVideoProvider>()
-            : provider.GetRequiredService<CatalogPlayback>());
-        services.AddScoped<IPlaybackEvidenceVerifier>(provider => PlaysSamples(provider)
-            ? provider.GetRequiredService<DevelopmentSampleVideoProvider>()
-            : provider.GetRequiredService<CatalogPlayback>());
+        services.AddScoped<IVideoPlaybackProvider>(provider => provider.GetRequiredService<CatalogPlayback>());
+        services.AddScoped<IPlaybackEvidenceVerifier>(provider => provider.GetRequiredService<CatalogPlayback>());
+        services.AddSingleton<ISampleVideos, NoSampleVideos>();
         return services;
     }
-
-    private static bool PlaysSamples(IServiceProvider provider) => provider.GetRequiredService<PlaybackOptions>().Is(PlaybackOptions.Development);
 }

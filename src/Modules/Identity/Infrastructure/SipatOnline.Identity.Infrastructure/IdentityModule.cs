@@ -24,6 +24,7 @@ using SipatOnline.Identity.Infrastructure.Platform;
 using SipatOnline.Identity.Infrastructure.Profile;
 using SipatOnline.Identity.Infrastructure.Queries;
 using SipatOnline.Identity.Infrastructure.Security;
+using SipatOnline.Identity.Infrastructure.Seeds;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
@@ -35,6 +36,7 @@ public static class IdentityModule
 {
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
+        services.AddFirstAccounts();
         services.AddScoped<IUserAccountStore, EfUserAccountStore>();
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ICompanyPeopleStore, EfCompanyPeopleStore>();
