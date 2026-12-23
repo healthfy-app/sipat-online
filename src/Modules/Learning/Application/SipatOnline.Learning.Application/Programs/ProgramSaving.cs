@@ -55,7 +55,7 @@ public sealed class ProgramSaving(
                 return Result<IReadOnlyList<ProgramDay>>.Failure(late);
         }
 
-        var written = await change.RunAsync(
+        var written = await change.OnTrainingAsync("sipat.plan.saved", sipat,
             async token =>
             {
                 await contents.SetScheduleAsync(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay, token);
@@ -63,8 +63,7 @@ public sealed class ProgramSaving(
                 await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, token), token);
                 return period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, token) is { } refused
                     ? refused : Done.Success;
-            },
-            ProgramAct.OnTraining("sipat.plan.saved", sipat), cancellationToken);
+            }, cancellationToken);
         if (!written.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }

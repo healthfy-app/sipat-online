@@ -20,6 +20,8 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
     public async Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
         (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, cancellationToken)).CourseId;
 
+    public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => records.HoldAsync(sipatId, cancellationToken);
+
     public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => records.PublishAsync(sipatId, cancellationToken);
 
     public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) =>

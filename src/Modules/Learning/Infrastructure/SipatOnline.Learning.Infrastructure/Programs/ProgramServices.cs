@@ -25,7 +25,7 @@ internal static class ProgramServices
         services.AddScoped<ProgramRules>();
         services.AddScoped<ProgramReading>();
         services.AddScoped<ProgramSaving>();
-        services.AddScoped<ProgramPublishing>();
+        services.AddScoped<ProgramRelease>();
         services.AddScoped<ProgramLaunching>();
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();

@@ -39,7 +39,7 @@ public sealed class CreateSipatEvent(
         if (!created.IsSuccess) return created;
 
         var audience = new SipatEventAudience(request.Targets, request.AudienceFrom);
-        return await journal.SaveAsync(created.Value, actor.Value, "sipat.created",
-            token => creation.AddAsync(created.Value, audience, token), cancellationToken);
+        return await journal.SaveAsync(actor.Value, "sipat.created",
+            async token => (await creation.AddAsync(created.Value, audience, token)).Map(_ => created.Value), cancellationToken);
     }
 }

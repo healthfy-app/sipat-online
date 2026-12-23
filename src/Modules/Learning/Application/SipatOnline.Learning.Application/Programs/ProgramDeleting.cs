@@ -27,14 +27,13 @@ public sealed class ProgramDeleting(
         if (!sipat.Cancelled && use.Started)
             return Result<bool>.Failure(ProgramErrors.Started);
 
-        var deleted = await change.RunAsync(
+        var deleted = await change.OnTrainingAsync("sipat.deleted", sipat,
             async token =>
             {
                 foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, token);
                 await trainings.DeleteAsync(sipat, token);
                 return Done.Success;
-            },
-            ProgramAct.OnTraining("sipat.deleted", sipat), cancellationToken);
+            }, cancellationToken);
         return deleted.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(deleted.Error);
     }
 }

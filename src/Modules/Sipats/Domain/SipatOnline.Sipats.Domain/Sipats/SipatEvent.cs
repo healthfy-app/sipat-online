@@ -109,6 +109,13 @@ public sealed class SipatEvent
         return Result<SipatEvent>.Success(this);
     }
 
+    /// <summary>
+    /// The training out, for who only needs it so: one already out stays as it is. Two people putting it out at the same
+    /// moment both have what they asked for.
+    /// </summary>
+    public Result<SipatEvent> EnsurePublished() =>
+        Status == SipatEventStatus.Published ? Result<SipatEvent>.Success(this) : Publish();
+
     public Result<SipatEvent> Cancel()
     {
         if (Status == SipatEventStatus.Cancelled) return Result<SipatEvent>.Failure(SipatEventErrors.AlreadyCancelled);

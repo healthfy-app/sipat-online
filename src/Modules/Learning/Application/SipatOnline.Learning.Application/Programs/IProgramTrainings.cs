@@ -10,6 +10,9 @@ public interface IProgramTrainings
 
     Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken);
 
+    /// <summary>Nobody else changes the training, nor its days, until the caller's transaction ends.</summary>
+    Task HoldAsync(Guid sipatId, CancellationToken cancellationToken);
+
     /// <summary>Publishes the training, with the commit of the caller's transaction. Why not, or null.</summary>
     Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken);
 
