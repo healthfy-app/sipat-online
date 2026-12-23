@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
@@ -17,7 +16,7 @@ public static class LearningVideoModule
     {
         AddPlatformCourseVideoStorage(services, configuration);
         AddVideoConversion(services, configuration);
-        AddVideoCaptions(services, configuration);
+        services.AddVideoCaptions(configuration);
         return services;
     }
 
@@ -105,49 +104,6 @@ public static class LearningVideoModule
         services.AddSingleton<TStore>();
         services.AddSingleton<IDirectVideoUploadStore>(provider => provider.GetRequiredService<TStore>());
         services.AddSingleton<IChunkedVideoUploadStore>(provider => provider.GetRequiredService<TStore>());
-    }
-
-    /// <summary>Subtitles from the speech (Whisper on Workers AI): the worker runs only once the account and the token are set.</summary>
-    private static void AddVideoCaptions(IServiceCollection services, IConfiguration configuration)
-    {
-        var options = configuration.GetSection(VideoCaptionOptions.SectionName).Get<VideoCaptionOptions>() ?? new VideoCaptionOptions();
-        services.AddSingleton(options);
-        services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
-        // the translation of the subtitles: an open model on the same Workers AI account
-        services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>(client => client.Timeout = TimeSpan.FromMinutes(3));
-        // Libras: the government's translator gives the signs of each sentence, once per video. It answers 403 to a
-        // request with no User-Agent, which is how HttpClient asks by default: every video fell back to word by word
-        services.AddHttpClient<VLibrasGlossTranslator>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(20);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline/1.0 (+https://sipatonline.com)");
-        });
-        // the dub: a voice on the same Workers AI account, one sentence per request
-        services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddScoped<IDubJobs, EfDubJobs>();
-        services.AddScoped<IDubQueueStore, EfDubQueueStore>();
-        services.AddScoped<DubQueue>();
-        services.AddScoped<DubDelivery>();
-        services.AddScoped<DubResults>();
-        services.AddScoped<DubSoundtrack>();
-        services.AddScoped<VideoDubPipeline>();
-        services.AddSingleton<VideoCaptionActivity>();
-        services.AddSingleton(new CaptionQueueSettings(options.RetryAfter, options.MaximumAttempts, options.AutoCaption, options.Languages));
-        services.AddScoped<ICaptionJobs, EfCaptionJobs>();
-        services.AddScoped<ICaptionQueueStore, EfCaptionQueueStore>();
-        services.AddSingleton<ICaptionFileFormat, VttCaptionFormat>();
-        services.AddScoped<CaptionQueue>();
-        services.AddScoped<MissingTranslations>();
-        services.AddScoped<CaptionResults>();
-        services.AddScoped<IVideoCaptionReads, EfVideoCaptionReads>();
-        services.AddScoped<SpeechTranscription>();
-        services.AddScoped<CaptionTranslators>();
-        services.AddScoped<VideoCaptionPipeline>();
-        services.AddScoped<SignLanguageCatchUp>();
-        if (options.Enabled)
-        {
-            services.AddHostedService<VideoCaptionWorker>();
-        }
     }
 
     private static void AddVideoConversion(IServiceCollection services, IConfiguration configuration)

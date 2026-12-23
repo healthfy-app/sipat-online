@@ -7,7 +7,7 @@ namespace SipatOnline.Learning.Application.Captions;
 /// Puts the translation of one video in the queue (again, when it has one: the old one stays until the new one, and a
 /// corrected one is given up). It is made from the Portuguese subtitles.
 /// </summary>
-public sealed class TranslateCaptions(ICaptionJobs jobs, IVideoCaptionReads captions, TimeProvider clock)
+public sealed class TranslateCaptions(ICaptionJobs jobs, CaptionStates states, TimeProvider clock)
     : IUseCase<TranslateCaptionsCommand, VideoCaptionState>
 {
     public async Task<Result<VideoCaptionState>> HandleAsync(TranslateCaptionsCommand command, CancellationToken cancellationToken)
@@ -16,6 +16,6 @@ public sealed class TranslateCaptions(ICaptionJobs jobs, IVideoCaptionReads capt
             return CaptionErrors.NothingToTranslate;
         await jobs.QueueTranslationAsync(command.VideoId, command.Language, keepRevised: false, clock.GetUtcNow(), cancellationToken);
         await jobs.SaveAsync(cancellationToken);
-        return Result<VideoCaptionState>.Success(await captions.StateAsync(command.VideoId, cancellationToken));
+        return Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken));
     }
 }

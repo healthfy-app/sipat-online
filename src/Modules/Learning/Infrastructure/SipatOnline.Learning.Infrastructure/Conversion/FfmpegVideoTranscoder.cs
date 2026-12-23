@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Infrastructure.Captions;
 
 namespace SipatOnline.Learning.Infrastructure.Conversion;
 
@@ -147,7 +148,7 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
             arguments.Add(clip.Path);
         }
 
-        arguments.AddRange(["-filter_complex", DubTiming.Filter(clips, originalVolume), "-map", "[out]", "-vn", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output]);
+        arguments.AddRange(["-filter_complex", DubFilter.For(clips, originalVolume), "-map", "[out]", "-vn", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output]);
         var run = await RunAsync(options.FfmpegPath, arguments, TimeSpan.FromMinutes(30), lowPriority: true, cancellationToken);
         return run.ExitCode == 0 && File.Exists(output) ? null : Tail(run.Error, run.TimedOut ? "demorou demais" : "o ffmpeg falhou");
     }

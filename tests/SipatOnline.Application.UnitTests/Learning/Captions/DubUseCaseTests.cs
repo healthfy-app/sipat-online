@@ -19,7 +19,7 @@ public sealed class DubUseCaseTests
     public async Task A_dub_is_asked_for_in_the_voice_said_and_again_with_every_try_back()
     {
         var dubs = new FakeDubs { WithSubtitles = [video] };
-        var request = new RequestDub(dubs, new FakeCaptions(), clock);
+        var request = new RequestDub(dubs, new FakeCaptions().States, clock);
 
         Assert.True((await request.HandleAsync(new RequestDubCommand(video, "es", "male"), default)).IsSuccess);
         var dub = Assert.Single(dubs.Kept).Value;
@@ -33,7 +33,7 @@ public sealed class DubUseCaseTests
     [Fact]
     public async Task Without_subtitles_in_that_language_there_is_nothing_to_speak()
     {
-        var request = new RequestDub(new FakeDubs { WithSubtitles = [video] }, new FakeCaptions(), clock);
+        var request = new RequestDub(new FakeDubs { WithSubtitles = [video] }, new FakeCaptions().States, clock);
 
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(Guid.NewGuid(), "es", null), default)).Error);
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(video, "en", null), default)).Error);
@@ -45,7 +45,7 @@ public sealed class DubUseCaseTests
         var dubs = new FakeDubs();
         dubs.Add(new VideoDub(video, "es"));
 
-        var put = await new PutInQueueFront(new FakeCaptions(), dubs, new FakeCaptions(), clock)
+        var put = await new PutInQueueFront(new FakeCaptions(), dubs, new FakeCaptions().States, clock)
             .HandleAsync(new PutInQueueFrontCommand(video, "es", Dub: true), default);
 
         Assert.True(put.IsSuccess);

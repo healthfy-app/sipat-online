@@ -1,15 +1,14 @@
-using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -43,6 +42,33 @@ public sealed class VideoCaptionOptions
 
     public int MaximumAttempts { get; set; } = 3;
 
+    /// <summary>With nothing to make, the queue is looked at again after this long.</summary>
+    public TimeSpan IdleInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>A pause between two videos: the queue goes slowly on purpose, so the machine never feels it.</summary>
+    public TimeSpan BetweenVideos { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>A translation is one small request: hardly a rest between two of them.</summary>
+    public TimeSpan BetweenTranslations { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long everything waits when Workers AI says too many requests came at once.</summary>
+    public TimeSpan BurstWait { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>How long the signed link ffmpeg reads the sound of a video from lasts.</summary>
+    public TimeSpan SoundLinkLasts { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>The most one piece of audio takes to be written down.</summary>
+    public TimeSpan SpeechTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>The most one batch of sentences takes to be translated.</summary>
+    public TimeSpan TranslationTimeout { get; set; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>The most the government's translator takes for one sentence.</summary>
+    public TimeSpan LibrasTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>The most one sentence takes to be spoken.</summary>
+    public TimeSpan VoiceTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>The open model on Workers AI that translates the subtitles (same account and token).</summary>
     public string TranslationModel { get; set; } = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -55,6 +81,9 @@ public sealed class VideoCaptionOptions
 
     /// <summary>The government's translator from Portuguese to the signs of Libras (VLibras).</summary>
     public string LibrasTranslatorUrl { get; set; } = "https://traducao2.vlibras.gov.br/translate";
+
+    /// <summary>The pause between two sentences asked of it: it limits the requests of one address.</summary>
+    public TimeSpan LibrasPace { get; set; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
     /// With the government's translator out, the avatar signs the sentence word by word, as its own site does.
@@ -79,7 +108,19 @@ public sealed class VideoCaptionOptions
 
     public IReadOnlyList<string> Languages => TranslateTo
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Where(PlatformVideoCaptionEntity.IsTranslation).Distinct().ToList();
+        .Where(CaptionLanguages.IsTranslation).Distinct().ToList();
 
     public bool Enabled => !string.IsNullOrWhiteSpace(AccountId) && !string.IsNullOrWhiteSpace(ApiToken);
+
+    public CaptionQueueSettings Queue => new(Enabled, RetryAfter, MaximumAttempts, AutoCaption, Languages);
+
+    public QueuePace Pace => new(IdleInterval, BetweenVideos, BetweenTranslations);
+
+    public bool IsValid => MaximumAttempts > 0 && DubMaximumSpeed >= 1 && DubOriginalVolume >= 0 && Times.All(time => time > TimeSpan.Zero);
+
+    private TimeSpan[] Times =>
+    [
+        PieceLength, RetryAfter, IdleInterval, BetweenVideos, BetweenTranslations, BurstWait, SoundLinkLasts,
+        SpeechTimeout, TranslationTimeout, LibrasTimeout, VoiceTimeout, LibrasPace
+    ];
 }

@@ -6,7 +6,7 @@ using SipatOnline.Learning.Application.Videos;
 namespace SipatOnline.Learning.Application.Lessons;
 
 /// <summary>The subtitles of the lesson's video in one language.</summary>
-public sealed class GetLessonCaptions(LessonAccess access, IVideoCaptionReads captions) : IUseCase<LessonCaptionsQuery, CaptionFile>
+public sealed class GetLessonCaptions(LessonAccess access, IVideoCaptionRows captions) : IUseCase<LessonCaptionsQuery, CaptionFile>
 {
     public async Task<Result<CaptionFile>> HandleAsync(LessonCaptionsQuery query, CancellationToken cancellationToken)
     {

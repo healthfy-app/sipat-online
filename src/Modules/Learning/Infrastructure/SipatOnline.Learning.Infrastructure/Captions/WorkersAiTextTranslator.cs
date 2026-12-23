@@ -1,15 +1,21 @@
-using System.Globalization;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>Translates with an open model on Cloudflare Workers AI: the account and the token the subtitles already use.</summary>
-public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions options) : ITextTranslator
+public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions options, TimeProvider clock) : ITextTranslator
 {
     public string Engine => options.TranslationModel;
 
@@ -17,10 +23,7 @@ public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions
     {
         var translated = new List<string>(sentences.Count);
         foreach (var batch in sentences.Chunk(TranslationFormat.BatchSize))
-        {
             translated.AddRange(await BatchAsync(batch, language, cancellationToken));
-        }
-
         return translated;
     }
 
@@ -39,30 +42,18 @@ public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions
 
     private async Task<string?> AskAsync(string[] batch, string language, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"https://api.cloudflare.com/client/v4/accounts/{Uri.EscapeDataString(options.AccountId)}/ai/run/{options.TranslationModel}")
+        var question = new
         {
-            Content = JsonContent.Create(new
+            messages = new object[]
             {
-                messages = new object[]
-                {
-                    new { role = "system", content = TranslationFormat.Instructions(language) },
-                    new { role = "user", content = TranslationFormat.Numbered(batch) }
-                },
-                max_tokens = 4096,
-                temperature = 0.2
-            })
+                new { role = "system", content = TranslationFormat.Instructions(language) },
+                new { role = "user", content = TranslationFormat.Numbered(batch) }
+            },
+            max_tokens = 4096,
+            temperature = 0.2
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiToken);
-        using var response = await http.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw WorkersAiError.From(response.StatusCode, body, DateTimeOffset.UtcNow);
-        }
-
-        return JsonSerializer.Deserialize<Envelope>(body)?.Result?.Response;
+        using var response = await http.RunAsync(options, clock, options.TranslationModel, question, cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<Envelope>(cancellationToken))?.Result?.Response;
     }
 
     private sealed record Envelope([property: JsonPropertyName("result")] Answer? Result);

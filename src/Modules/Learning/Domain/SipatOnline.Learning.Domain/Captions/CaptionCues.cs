@@ -1,0 +1,92 @@
+using System.Text.RegularExpressions;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
+
+namespace SipatOnline.Learning.Domain.Captions;
+
+/// <summary>Turns the phrases heard into subtitles people can read: two short lines at most, a few seconds each.</summary>
+public static partial class CaptionCues
+{
+    public const int LineLength = 42;
+
+    /// <summary>The most a cue holds: two lines.</summary>
+    public const int CueLength = LineLength * 2;
+
+    /// <summary>A silence longer than this, in seconds, ends a cue (and a sentence).</summary>
+    public const double PauseBreak = 1.0;
+
+    private const double LongestCue = 6.0;
+
+    /// <summary>The cues of the whole video. Music and silence put into words are dropped.</summary>
+    public static IReadOnlyList<CaptionCue> FromSpeech(HeardSpeech speech)
+    {
+        var cues = new List<CaptionCue>();
+        for (var index = 0; index < speech.Pieces.Count; index++)
+        {
+            var offset = index * speech.PieceSeconds;
+            foreach (var segment in speech.Pieces[index].Where(IsSpeech))
+            {
+                var words = segment.Words is { Count: > 0 }
+                    ? segment.Words.Where(word => !string.IsNullOrWhiteSpace(word.Word)).ToList()
+                    : [new SpeechWord(segment.Text ?? string.Empty, segment.Start, segment.End)];
+                AddCues(cues, words, offset);
+            }
+        }
+
+        return cues;
+    }
+
+    /// <summary>
+    /// False for what is not speech: a phrase the listener itself thinks is silence, a loop of the same words, or a label of
+    /// the background ("Música", "Aplausos") it writes over music.
+    /// </summary>
+    public static bool IsSpeech(SpeechSegment segment)
+    {
+        var text = segment.Text?.Trim() ?? string.Empty;
+        if (text.Length == 0 || NoiseLabel().IsMatch(text)) return false;
+        if (segment.NoSpeechProbability > 0.6 && segment.AverageLogProbability < -1.0) return false;
+
+        return segment.CompressionRatio <= 2.4;
+    }
+
+    private static void AddCues(List<CaptionCue> cues, List<SpeechWord> words, double offset)
+    {
+        var current = new List<SpeechWord>();
+        foreach (var word in words)
+        {
+            if (current.Count > 0)
+            {
+                var text = Join(current);
+                var gap = word.Start - current[^1].End;
+                var tooLong = text.Length + word.Word.Trim().Length + 1 > CueLength || word.End - current[0].Start > LongestCue;
+                var sentenceEnded = text.Length >= 20 && ".?!".Contains(text[^1], StringComparison.Ordinal);
+                if (tooLong || gap > PauseBreak || sentenceEnded) Flush(cues, current, offset);
+            }
+
+            current.Add(word);
+        }
+
+        Flush(cues, current, offset);
+    }
+
+    private static void Flush(List<CaptionCue> cues, List<SpeechWord> words, double offset)
+    {
+        if (words.Count == 0) return;
+
+        var start = offset + words[0].Start;
+        // a cue stays at least a second, without running into the next phrase
+        var end = Math.Max(offset + words[^1].End, start + 1.0);
+        if (cues.Count > 0 && cues[^1].End > start) cues[^1] = cues[^1] with { End = start };
+
+        cues.Add(new CaptionCue(start, end, Join(words)));
+        words.Clear();
+    }
+
+    private static string Join(IEnumerable<SpeechWord> words) =>
+        string.Join(' ', words.Select(word => word.Word.Trim())).Trim();
+
+    [GeneratedRegex(@"^[\s\[\(\*♪.,!-]*(m[úu]sica|aplausos|risos|sil[êe]ncio|legendas?.*|transcri[çc][ãa]o.*)[\s\]\)\*♪.,!-]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NoiseLabel();
+}
