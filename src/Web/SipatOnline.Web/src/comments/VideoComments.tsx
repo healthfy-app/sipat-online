@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import { CommentComposer } from './CommentComposer';
 import { card, mark, quiet } from './commentStyles';
-import { countOf } from './commentText';
 import { CommentThread } from './CommentThread';
 import { useNear } from './useNear';
 import { useVideoComments, wereOpen } from './useVideoComments';
 import { Writing } from './writingContext';
+import { plural } from '@/lib/format';
 
 /**
  * The comments under the video being watched: the colleagues who have the same training read them, write them and
@@ -67,7 +67,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
         </span>
         <div className={boxHead}>
           <h2 className={boxTitle} id="video-comments-title">Comentários</h2>
-          {page.total > 0 && <span aria-label={countOf(page.total, 'comentário', 'comentários')}
+          {page.total > 0 && <span aria-label={plural(page.total, 'comentário', 'comentários')}
             className="inline-grid min-w-8 place-items-center rounded-full bg-(--learner-progress-accent,#ffd166) px-2.5 py-0.5 text-sm font-extrabold text-(--learner-forest,#12332c) tabular-nums">{page.total.toLocaleString('pt-BR')}</span>}
         </div>
         <p className={cn('m-0', itemMeta)}>Conte o que achou do vídeo ou uma experiência sua.</p>

@@ -15,7 +15,8 @@ import Groups from './RankingGroups';
 import RankingPeopleTable from './RankingPeopleTable';
 import SettingsPanel from './RankingSettingsPanel';
 import Summary from './RankingSummary';
-import { message, percent, plural, whole } from './companyRankingText';
+import { message, percent } from './companyRankingText';
+import { plural, whole } from '@/lib/format';
 
 const periods: { value: RankingPeriod; label: string }[] = [
   { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },

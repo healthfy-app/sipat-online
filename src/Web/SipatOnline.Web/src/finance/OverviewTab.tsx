@@ -7,11 +7,12 @@ import { EmptyState } from '@/components/ui/page';
 import { CompanyRows } from './CompanyRows';
 import { FinanceHero } from './FinanceHero';
 import { ForecastCard } from './ForecastCard';
-import { money, plural, saleStatus, type Scenario } from './format';
+import { money, saleStatus, type Scenario } from './format';
 import { MonthsTable } from './MonthsTable';
 import { RenewalsCard } from './RenewalsCard';
 import type { SaleActions } from './SaleLines';
 import { YearChart } from './YearChart';
+import { plural } from '@/lib/format';
 
 /** The year in numbers: what came in, what is expected, month by month and company by company. */
 export function OverviewTab({ report, actions, onNewSale }: { report: FinanceReport; actions: SaleActions; onNewSale: () => void }) {

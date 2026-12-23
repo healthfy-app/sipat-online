@@ -1,5 +1,4 @@
 import type { CompanyPlan, PriceBracket } from '@/api';
-import { whole } from '@/lib/format';
 
 export { money, roundMoney } from '@/lib/format';
 
@@ -14,8 +13,6 @@ export type Scenario = 'sameValue' | 'sitePrice';
 
 /** A count of cents as money: the numbers that run up count in cents, so none is lost on the way. */
 export const centsAsMoney = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-export const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 
 export const shortMonths = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 

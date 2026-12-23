@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
-import { todayInBrasilia } from './trainings/dayOpening';
 import { forgetLearningHome } from './learning/useLearningHome';
+import { brasiliaToday } from '@/access/dates';
 
 const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
@@ -869,7 +869,7 @@ describe('learning experience', () => {
   });
 
   describe('a day that has not opened yet', () => {
-    const tomorrow = todayInBrasilia(new Date(Date.now() + 86_400_000));
+    const tomorrow = brasiliaToday(new Date(Date.now() + 86_400_000));
     const period = { sipatStartsAt: '2026-11-09T00:00:00Z', sipatEndsAt: '2099-01-01T00:00:00Z', sipatStatus: 'Published' as const };
     const seen = { ...trackCard, ...period, id: 'a', title: 'Ergonomia', dayTitle: 'Boa postura', dayPosition: 1, coursePosition: 1, dayDate: '2026-11-09', opensOn: '2026-11-09', isLocked: false, completedLessonCount: 1, progressPercentage: 100 };
     const closed = { ...trackCard, ...period, id: 'b', title: 'Hábitos', dayTitle: 'Hábitos de vida', dayPosition: 2, coursePosition: 1, dayDate: tomorrow, opensOn: tomorrow, isLocked: true };
@@ -917,7 +917,7 @@ describe('learning experience', () => {
     });
 
     it('shows open once its date comes, to who left the page there', async () => {
-      const due = { ...closed, opensOn: todayInBrasilia() };
+      const due = { ...closed, opensOn: brasiliaToday() };
       listAssignedTracks.mockResolvedValue([seen, due]);
       renderAt(trainingPage);
       expect(await screen.findByText('Abre hoje')).toBeVisible();

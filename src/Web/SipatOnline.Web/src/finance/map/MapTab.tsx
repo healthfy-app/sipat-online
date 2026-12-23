@@ -7,7 +7,6 @@ import { Switch } from '@/components/ui/field';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
-import { plural } from '../format';
 import { states, type MapState } from './brazil';
 import { BrazilMap, type CitySpot, type Tone } from './BrazilMap';
 import { loadCities, loadCityMarket, place, type City } from './cities';
@@ -24,7 +23,7 @@ import { CitiesByMarket, MarketSummary, StatesByMarket } from './MarketPanels';
 import { companiesByState, placesOf, spotsOf } from './places';
 import { Sources } from './Sources';
 import { getErrorMessage } from '@/lib/errorMessage';
-import { whole } from '@/lib/format';
+import { whole, plural } from '@/lib/format';
 
 /** What the states are painted by: where the clients are, or how many establishments could hold a SIPAT. */
 type Layer = 'clientes' | 'mercado';

@@ -8,8 +8,8 @@ import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components
 import LoadingState from '@/LoadingState';
 import { CompanyCommentsList } from './CompanyCommentsList';
 import { CompanyLikes } from './CompanyLikes';
-import { sayError } from './commentText';
 import { LikesBoard, LikesPeriod } from './LikesBoard';
+import { sayError } from '@/lib/errorMessage';
 
 /**
  * What the participants think, in every company, for the operation: the likes of the videos together or of one company, and

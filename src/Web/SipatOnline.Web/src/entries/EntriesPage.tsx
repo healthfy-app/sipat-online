@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { money, plural } from '@/finance/format';
+import { money } from '@/finance/format';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
@@ -17,7 +17,7 @@ import { EntryChangeDialog } from './EntryChangeDialog';
 import { EntryList } from './EntryList';
 import { byPlace, entriesChanged, numbersOf, placeOf, type EntryPlace } from './entryStatus';
 import { askingOf, doneOf, type EntryChange } from './entryWords';
-import { whole } from '@/lib/format';
+import { whole, plural } from '@/lib/format';
 
 const tabs = { pendentes: 'Pendentes', 'em-dia': 'Em dia', encerradas: 'Encerradas' } as const;
 type Tab = keyof typeof tabs;

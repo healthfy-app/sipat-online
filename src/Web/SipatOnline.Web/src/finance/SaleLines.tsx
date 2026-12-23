@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { money, perPerson, plural, saleStatus, sitePriceOf } from './format';
+import { money, perPerson, saleStatus, sitePriceOf } from './format';
 import { historyStatusNames, type HistoryStatus } from './salesHistory';
 import { dayLabel } from '@/access/dates';
+import { plural } from '@/lib/format';
 
 /** What the page does with a sale: write a new one for a company, change one or take one away. */
 export interface SaleActions {

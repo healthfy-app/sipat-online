@@ -4,10 +4,10 @@ import { dismissChatReport, listChatAudit, listChatMuted, listChatReports, remov
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { auditWords } from './auditWords';
-import { sayError as message } from './parts';
 import { kindName } from './reportKinds';
+import { sayError as message } from '@/lib/errorMessage';
+import { brasiliaShortMoment } from '@/lib/format';
 
-const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 const moderationTabs = [['reports', 'Denúncias'], ['muted', 'Silenciados'], ['audit', 'Auditoria']] as const;
 
@@ -45,7 +45,7 @@ export function Moderation({ audits = true, onChanged }: { /** The audit trail i
           <ul className="m-0 grid list-none gap-2.5 p-3">
             {reports.map(report => (
               <li className="grid gap-2 rounded-xl bg-[#f3f5f4] p-3" key={report.id}>
-                <p className="m-0 text-xs text-muted-foreground"><strong className="text-foreground">{report.author}</strong> em {report.group} · {moment.format(new Date(report.createdAt))}</p>
+                <p className="m-0 text-xs text-muted-foreground"><strong className="text-foreground">{report.author}</strong> em {report.group} · {brasiliaShortMoment(report.createdAt)}</p>
                 <p className="m-0 wrap-anywhere whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm">{report.body}</p>
                 <p className="m-0 text-xs text-muted-foreground">{kindName(report.category)}{report.removed ? ' · já apagada' : report.hidden ? ' · oculta do grupo até a decisão' : ''}{report.mine ? ' · é uma mensagem sua: outra pessoa decide' : ''}</p>
                 {!report.mine && <div className="flex flex-wrap gap-1.5">
@@ -63,7 +63,7 @@ export function Moderation({ audits = true, onChanged }: { /** The audit trail i
               <li className="flex items-center gap-3 border-b border-border px-4 py-3" key={person.userId}>
                 <span className="grid min-w-0 flex-1">
                   <strong className="truncate text-sm">{person.name}</strong>
-                  <span className="text-xs text-muted-foreground">Desde {moment.format(new Date(person.mutedAt))}</span>
+                  <span className="text-xs text-muted-foreground">Desde {brasiliaShortMoment(person.mutedAt)}</span>
                 </span>
                 <Button onClick={() => void act(() => setChatMuted(person.userId, false))} size="sm" variant="outline">Liberar</Button>
               </li>
@@ -75,7 +75,7 @@ export function Moderation({ audits = true, onChanged }: { /** The audit trail i
             {audit.map((line, index) => (
               <li className="grid gap-0.5 border-b border-border px-4 py-2.5 text-[0.8125rem]" key={`${line.at}-${index}`}>
                 <span><strong>{line.actor}</strong> {auditWords[line.action] ?? line.action}{line.action.startsWith('chat.person') ? ` ${line.subject}` : ''}</span>
-                <span className="text-xs text-muted-foreground">{moment.format(new Date(line.at))}</span>
+                <span className="text-xs text-muted-foreground">{brasiliaShortMoment(line.at)}</span>
               </li>
             ))}
           </ul>

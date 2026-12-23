@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils';
 import { CommentComposer } from './CommentComposer';
 import { CommentEntry } from './CommentEntry';
 import { textual } from './commentStyles';
-import { countOf, sayError } from './commentText';
+import { plural } from '@/lib/format';
+import { sayError } from '@/lib/errorMessage';
 
 /** How many answers the server gives at a time (CommentService.ReplyPageSize). */
 const REPLY_PAGE = 50;
@@ -62,7 +63,7 @@ export function CommentThread({ comment, moderates, muted, onChange, onGone, onR
               onGone={() => onChange(current => ({ ...current, replyCount: Math.max(0, current.replyCount - 1), replies: current.replies.filter(other => other.id !== item.id) }))} />
           ))}
           {hidden > 0 && <button className={cn(textual, 'justify-self-start')} disabled={loading} onClick={() => void rest()} type="button">
-            {loading ? 'Carregando…' : `Ver mais ${countOf(hidden, 'resposta', 'respostas')}`}
+            {loading ? 'Carregando…' : `Ver mais ${plural(hidden, 'resposta', 'respostas')}`}
           </button>}
           {error && <p className="m-0 text-sm font-semibold text-destructive" role="alert">{error}</p>}
           {answering && <CommentComposer action="Responder" autoFocus busyAction="Enviando…" label={`Responder a ${comment.author}`} onCancel={() => { setAnswering(false); setText(''); }}

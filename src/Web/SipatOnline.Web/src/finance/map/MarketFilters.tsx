@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { countMarketCompanies, type MarketFilter, type MarketSector } from '@/api';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { plural } from '../format';
-import { whole } from '@/lib/format';
+import { whole, plural } from '@/lib/format';
 
 const sectors: Record<MarketSector, string> = {
   food: 'Alimentos e bebidas', clothing: 'Têxtil, roupas e calçados', wood: 'Madeira, papel e móveis', chemistry: 'Química e plástico', minerals: 'Cerâmica, vidro e cimento',

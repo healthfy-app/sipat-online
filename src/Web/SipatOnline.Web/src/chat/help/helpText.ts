@@ -1,4 +1,5 @@
 import type { HelpRow, HelpStatus } from '@/api';
+import { plural } from '@/lib/format';
 
 /** The longest message the server keeps (HelpRules.MaximumLength). */
 export const MAXIMUM = 2000;
@@ -6,8 +7,6 @@ export const MAXIMUM = 2000;
 /** Whose turn it is, as who asked reads it and as who answers does. */
 export const askedStatus: Record<HelpStatus, string> = { waiting: 'Esperando resposta', answered: 'Respondido', closed: 'Encerrado' };
 export const answeringStatus: Record<HelpStatus, string> = { waiting: 'Esperando você', answered: 'Respondido', closed: 'Encerrado' };
-
-export const plural = (count: number, one: string, many: string): string => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`;
 
 /** How many requests come at a time (HelpRules.PageSize). */
 const PAGE = 30;

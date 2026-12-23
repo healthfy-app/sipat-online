@@ -4,9 +4,6 @@
  */
 import { addDays, brasiliaToday } from '@/access/dates';
 
-/** The name the participant's pages know it by. */
-export const todayInBrasilia = brasiliaToday;
-
 /** "2026-12-10" -> "10/12". */
 export const dayAndMonth = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 

@@ -1,8 +1,9 @@
 import { CalendarClock } from 'lucide-react';
 import type { FinanceReport } from '@/api';
 import CompanyAvatar from '@/companies/CompanyAvatar';
-import { money, monthText, plural, type Scenario } from './format';
+import { money, monthText, type Scenario } from './format';
 import { dayLabel } from '@/access/dates';
+import { plural } from '@/lib/format';
 
 /** How many renewals are listed before the rest is only counted: two full rows on a wide screen. */
 const listed = 6;

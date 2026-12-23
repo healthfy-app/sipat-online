@@ -9,7 +9,9 @@ import { Avatar } from '@/profile/Avatar';
 import { CommentAsk } from './CommentAsk';
 import { CommentHeart } from './CommentHeart';
 import { mark, quiet } from './commentStyles';
-import { commentTime, sayError } from './commentText';
+import { commentTime } from './commentText';
+import { sayError } from '@/lib/errorMessage';
+import { brasiliaExact } from '@/lib/format';
 
 /** One comment or one answer: who wrote it, when, the words, and what can be done about it. */
 export function CommentEntry({ item, moderates, small = false, action, children, onGone }: {
@@ -45,7 +47,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
             <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)}>{item.author}</strong>
               {item.fromCompany && <span className="inline-flex items-center gap-1 self-center rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
-              <time className={itemMeta} dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}>{commentTime(item.sentAt)}</time>
+              <time className={itemMeta} dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </p>
           </div>
           <DropdownMenu modal={false}>

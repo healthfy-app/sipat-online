@@ -10,11 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import LoadingState from '@/LoadingState';
 import { JoinToCompany, OrderMarks } from '@/entries/JoinToCompany';
 import { downloadSales } from './exportSheet';
-import { money, perPerson, plural } from './format';
+import { money, perPerson } from './format';
 import { PendingLink, StatusBadge, type SaleActions } from './SaleLines';
 import { filterSales, historyStatusNames, salesHistory, type HistoryFilter, type HistorySale, type HistoryStatus } from './salesHistory';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { dayLabel } from '@/access/dates';
+import { plural } from '@/lib/format';
 
 const everything: HistoryFilter = { text: '', origin: '', status: '' };
 

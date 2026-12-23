@@ -6,9 +6,9 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
-import { BRASILIA, chancesLabel, failureText, plural, prizeLabel, ruleLabel, whole } from './drawWords';
+import { chancesLabel, failureText, prizeLabel, ruleLabel } from './drawWords';
+import { plural, whole, brasiliaExact } from '@/lib/format';
 
-const when = (value: string) => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: BRASILIA });
 const what: Record<DrawPickKind, string> = { Winner: 'Sorteado', Absent: 'Ausente', Skipped: 'Rodada pulada' };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -41,8 +41,8 @@ export default function DrawRecordView({ id, onBack }: { id: string; onBack: () 
     <PageHeader description={`${byUnit ? 'Por unidade' : 'Empresa inteira'} · ${ruleLabel(draw.rule)} · ${chancesLabel(draw.chances)}`} eyebrow="Ata do sorteio" title={draw.trainingTitle} />
 
     <section className="grid gap-4 rounded-lg bg-card p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
-      <Fact label="Começou">{when(draw.createdAt)}<br /><span className="text-muted-foreground">por {record.createdBy}</span></Fact>
-      <Fact label="Situação">{status}{draw.publishedAt && <><br /><span className="text-muted-foreground">publicado em {when(draw.publishedAt)}</span></>}</Fact>
+      <Fact label="Começou">{brasiliaExact(draw.createdAt)}<br /><span className="text-muted-foreground">por {record.createdBy}</span></Fact>
+      <Fact label="Situação">{status}{draw.publishedAt && <><br /><span className="text-muted-foreground">publicado em {brasiliaExact(draw.publishedAt)}</span></>}</Fact>
       <Fact label="Urna">{plural(draw.people, 'pessoa', 'pessoas')} · {plural(draw.chancesTotal, 'bilhete', 'bilhetes')}{byUnit && <><br /><span className="text-muted-foreground">{draw.unitNames.join(', ')}</span></>}</Fact>
       <Fact label="Código da urna">
         <span className="inline-flex items-center gap-1.5">
@@ -76,7 +76,7 @@ export default function DrawRecordView({ id, onBack }: { id: string; onBack: () 
             </tr></thead>
             <tbody>{record.events.map(event => <tr className="border-b border-border last:border-0" key={event.order}>
               <td className="px-3 py-2 tabular-nums">{event.order}</td>
-              <td className="px-3 py-2 whitespace-nowrap tabular-nums">{when(event.at)}</td>
+              <td className="px-3 py-2 whitespace-nowrap tabular-nums">{brasiliaExact(event.at)}</td>
               <td className="px-3 py-2">{prizeLabel(event.prize, event.prizeName)}{byUnit && event.unitName && <span className="text-muted-foreground"> · {event.unitName}</span>}</td>
               <td className={cn('px-3 py-2', event.kind === 'Absent' && 'text-muted-foreground')}>{what[event.kind]}</td>
               <td className="px-3 py-2">{event.personName ?? '—'}</td>

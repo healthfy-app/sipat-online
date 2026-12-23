@@ -17,13 +17,15 @@ export class ApiError extends Error {
   }
 }
 
+export const offlineMessage = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+
 /**
  * The request never got an answer: the network's error, in words a person reads (the browser's own say "Failed to fetch"
  * or "Load failed"). It stays a TypeError, which is how a retry tells it apart from a refusal.
  */
 export class OfflineError extends TypeError {
   constructor(cause?: unknown) {
-    super('Sem conexão com o servidor. Confira a internet e tente de novo.', { cause });
+    super(offlineMessage, { cause });
     this.name = 'OfflineError';
   }
 }

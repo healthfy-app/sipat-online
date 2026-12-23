@@ -10,7 +10,8 @@ import { DrawReveal } from './DrawReveal';
 import { DrawWinners } from './DrawWinners';
 import { useClocked, useDrawLive, useServerSecond, type DrawLink } from './drawClock';
 import { momentAt, sameMoment, timeLeft } from './drawTimeline';
-import { drawWhenLong, plural } from './drawWords';
+import { drawWhenLong } from './drawWords';
+import { plural } from '@/lib/format';
 
 const label = 'text-[0.6875rem] font-bold tracking-[0.2em] text-white/55 uppercase sm:text-xs';
 
