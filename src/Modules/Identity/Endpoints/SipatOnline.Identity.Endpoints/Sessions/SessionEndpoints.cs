@@ -48,7 +48,7 @@ public static class SessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
+                return result.ToHttp(_ => Results.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SignInPolicy)
