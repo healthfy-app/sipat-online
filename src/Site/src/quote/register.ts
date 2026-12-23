@@ -3,13 +3,15 @@ import type { Quote } from './quote';
 /** The platform's door for the site's quotes; the nginx in front of the site passes it to the API. */
 const path = '/api/site/quote-requests';
 
+export interface Registered { ok: boolean; detail?: string }
+
 /**
  * Tells SIPAT Online who made this quote: the name, the e-mail, the company, the plan, the people and the value, and
  * whether it left as the file or as an e-mail (Rafael Palma, 11/12/2026: RAFA-0004). The platform keeps it, lists it
  * for the operation and e-mails it; asked by e-mail, the platform also sends the quote to the buyer's own address, with
  * the PDF attached. It never holds a download back: it goes alongside, survives the page closing (keepalive), and a platform that does not answer
- * (the site alone, on this computer) costs the visitor nothing. The answer says whether the platform took it, which the
- * dialog tells the buyer only when they are waiting for the e-mail.
+ * (the site alone, on this computer) costs the visitor nothing. The answer says whether the platform took it, and in
+ * what words it refused, which the dialog tells the buyer only when they are waiting for the e-mail.
  */
 export function register(quote: Quote, delivery: 'pdf' | 'email', origin: 'planos' | 'compra') {
   const { client } = quote;
@@ -25,5 +27,8 @@ export function register(quote: Quote, delivery: 'pdf' | 'email', origin: 'plano
     delivery,
     origin,
   });
-  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).then(response => response.ok, () => false);
+  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).then(
+    async (response): Promise<Registered> => (response.ok ? { ok: true }
+      : { ok: false, detail: (await response.json().catch(() => null) as { detail?: string } | null)?.detail }),
+    (): Registered => ({ ok: false }));
 }

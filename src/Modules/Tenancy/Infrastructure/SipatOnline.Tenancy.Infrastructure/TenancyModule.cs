@@ -57,6 +57,13 @@ public static class TenancyModule
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerManagerProvisioner, IdentityPartnerManagers>();
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
+        services.AddOptions<QuoteCeilingOptions>()
+            .BindConfiguration(QuoteCeilingOptions.SectionName)
+            .Validate(options => options.IsValid,
+                $"{QuoteCeilingOptions.SectionName}: {nameof(QuoteCeilingOptions.CeilingEach)} and {nameof(QuoteCeilingOptions.CeilingEvery)} must be greater " +
+                $"than zero, and {nameof(QuoteCeilingOptions.Ceiling)} not less than {nameof(QuoteCeilingOptions.CeilingEach)}.")
+            .ValidateOnStart();
+        services.AddSingleton<IQuoteMailCeiling, QuoteMailCeiling>();
         services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();
         services.AddScoped<ICompanyLetterStore, EfCompanyLetterStore>();
         services.AddScoped<CompanyLetterOutbox>();

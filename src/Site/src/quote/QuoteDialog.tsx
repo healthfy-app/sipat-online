@@ -40,6 +40,8 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   // the address the e-mail goes to, which the confirmation names so that a typo is seen. It is kept from the click: the
   // field is still open while the request is on its way, and may say something else when the answer comes
   const [sentTo, setSentTo] = useState('');
+  // why the server did not take the e-mail, when it says
+  const [whyUnsent, setWhyUnsent] = useState<string>();
   // the Receita's legal name goes on the quote, unless the buyer wrote one
   const lookup = useCompanyRecord(data.cnpj, legal => { if (!companyTyped.current) setData(current => ({ ...current, company: legal })); });
 
@@ -87,7 +89,9 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     try {
       if (how === 'mail') {
         // the platform draws the PDF and sends it: the buyer is told only once it took the request
-        setResult(await registered ? 'mail' : 'unsent');
+        const { ok, detail } = await registered;
+        setWhyUnsent(detail);
+        setResult(ok ? 'mail' : 'unsent');
         return;
       }
       const { quotePdf } = await pdf();
@@ -154,7 +158,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
         <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' || result === 'unsent' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
           {result === 'failed'
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
-            : result === 'unsent' ? 'Não deu para enviar o e-mail agora. Tente de novo daqui a pouco, ou baixe o PDF.'
+            : result === 'unsent' ? whyUnsent ?? 'Não deu para enviar o e-mail agora. Tente de novo daqui a pouco, ou baixe o PDF.'
             : result === 'mail' ? <>Pronto: o orçamento, com o PDF em anexo, vai para <span className="break-words">{sentTo}</span> e chega em instantes.</>
             : result === 'saved' ? 'Pronto: o PDF está nos seus downloads.'
             : 'Por e-mail, o PDF chega em anexo no endereço acima, pronto para encaminhar a quem aprova a compra.'}

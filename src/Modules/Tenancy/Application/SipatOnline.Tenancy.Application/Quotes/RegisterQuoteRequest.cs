@@ -10,7 +10,7 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// It needs no session: anyone on the site makes a quote. The e-mail is asked with the quote, in one transaction, and leaves
 /// afterwards: the visitor's PDF never waits for a mail server.
 /// </summary>
-public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
+public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCeiling ceiling, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
     : IUseCase<RegisterQuoteRequestCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
@@ -28,7 +28,7 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutb
             command.People is < 1 or > QuoteRequestRules.MaxPeople ||
             command.Value is < 0 or > QuoteRequestRules.MaxValue ||
             company?.Length > QuoteRequestRules.CompanyLength ||
-            cnpj?.Length > QuoteRequestRules.CnpjLength ||
+            (cnpj is not null && !QuoteRequestRules.IsCnpjShaped(cnpj)) ||
             number is null || number.Length > QuoteRequestRules.NumberLength ||
             command.Delivery is null || !QuoteRequestRules.Deliveries.Contains(command.Delivery) ||
             command.Origin is null || !QuoteRequestRules.Origins.Contains(command.Origin))
@@ -36,8 +36,14 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutb
             return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
         }
 
+        if (QuoteRequestRules.HasSiteAddress(name)) return Result<Guid>.Failure(QuoteErrors.NameHasAddress);
+        if (company is not null && QuoteRequestRules.HasSiteAddress(company)) return Result<Guid>.Failure(QuoteErrors.CompanyHasAddress);
+
         if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
             return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
+
+        // asked last, so that a refused request takes nothing from the ceiling
+        if (command.Delivery == "email" && !ceiling.TryTake(email)) return Result<Guid>.Failure(QuoteErrors.Crowded);
 
         var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
             decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
