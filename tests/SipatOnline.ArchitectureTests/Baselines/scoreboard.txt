@@ -24,15 +24,12 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupEntities.c
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PlanSubjectExclusionEntity.cs	2
-urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatWorkbook.cs	3
 urls	src/Modules/Learning/Application/SipatOnline.Learning.Application/Videos/VideoLook.cs	1
 urls	src/Web/SipatOnline.Web/developmentEntry.ts	1
 urls	src/Web/SipatOnline.Web/src/companies/CompanyAddress.tsx	1
 urls	src/Web/SipatOnline.Web/src/courseEditor/ExternalVideoForm.tsx	2
 urls	src/Web/SipatOnline.Web/src/courseEditor/LibraryVideoPicker.tsx	1
 urls	src/Web/SipatOnline.Web/src/plans/offers.ts	1
-urls	src/Web/SipatOnline.Web/src/signup/poster.ts	1
-urls	src/Web/SipatOnline.Web/src/signup/textures.ts	1
 urls	src/Web/SipatOnline.Web/src/videoLibrary/VideoThumbnail.tsx	1
 urls	src/Web/SipatOnline.Web/vite.config.ts	1
 urls	src/Web/SipatVideoPlayer/playground/PlaygroundApp.tsx	2
