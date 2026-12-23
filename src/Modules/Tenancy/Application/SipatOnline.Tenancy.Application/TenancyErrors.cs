@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Tenancy.Application;
 
@@ -117,10 +118,10 @@ public static class TenancyErrors
     public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
 
     public static DomainError LetterForbidden { get; } = new("letter.forbidden", "Só a operação escreve para as empresas.", ErrorKind.Forbidden);
-    public static DomainError LetterInvalid { get; } = new("letter.invalid", $"Escreva a mensagem, com até {Letters.CompanyLetterRules.TextLength} letras.", ErrorKind.Validation);
+    public static DomainError LetterInvalid { get; } = new("letter.invalid", $"Escreva a mensagem, com até {CompanyLetterLengths.Text} letras.", ErrorKind.Validation);
     public static DomainError LetterEmailInvalid { get; } = new("letter.email.invalid", "Confira o e-mail: falta algo nele.", ErrorKind.Validation);
     public static DomainError LetterPhoneInvalid { get; } = new("letter.phone.invalid", "Confira o número do WhatsApp, com o DDD.", ErrorKind.Validation);
-    public static DomainError LetterSubjectInvalid { get; } = new("letter.subject.invalid", $"Escreva o assunto, com até {Letters.CompanyLetterRules.SubjectLength} letras.", ErrorKind.Validation);
+    public static DomainError LetterSubjectInvalid { get; } = new("letter.subject.invalid", $"Escreva o assunto, com até {CompanyLetterLengths.Subject} letras.", ErrorKind.Validation);
     public static DomainError LetterMailOff { get; } = new("letter.mail.off", "Este ambiente não tem o envio de e-mail ligado. A mensagem não saiu.", ErrorKind.Validation);
     public static DomainError MarketBatchInvalid { get; } = new("market.batch.invalid", $"Envie de 1 a {Market.MarketCompanyRules.Batch} empresas de cada vez.", ErrorKind.Validation);
     public static DomainError MarketFiguresInvalid { get; } =

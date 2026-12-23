@@ -29,7 +29,7 @@ public sealed class CategoryTests
     [Fact]
     public async Task A_name_already_there_gives_back_that_one()
     {
-        var create = new CreateCourseCategory(scene.Access, categories);
+        var create = new CreateCourseCategory(scene.Access, categories, scene.Changes);
 
         var again = await create.HandleAsync(new CreateCourseCategoryCommand(" POSTURA "), default);
         var cut = await create.HandleAsync(new CreateCourseCategoryCommand(new string('a', 90)), default);
@@ -42,7 +42,7 @@ public sealed class CategoryTests
     [Fact]
     public async Task Another_name_is_one_no_other_category_has()
     {
-        var rename = new RenameCourseCategory(scene.Access, categories);
+        var rename = new RenameCourseCategory(scene.Access, categories, scene.Changes);
         async Task<Result<Done>> Named(Guid category, string? name) => await rename.HandleAsync(new RenameCourseCategoryCommand(category, name), default);
 
         // its own name, spelled another way, is no other's
@@ -57,7 +57,7 @@ public sealed class CategoryTests
     public async Task A_training_goes_into_a_category_there_is_or_into_none()
     {
         var course = scene.Course();
-        var set = new SetCourseCategory(scene.Access, scene.Courses, categories, scene.Courses);
+        var set = new SetCourseCategory(scene.Access, scene.Courses, categories, scene.Courses, scene.Changes);
 
         Assert.True((await set.HandleAsync(new SetCourseCategoryCommand(course.Id, Food.Id), default)).IsSuccess);
         Assert.Equal(Food.Id, scene.Courses.Kept[course.Id].CategoryId);
@@ -73,11 +73,11 @@ public sealed class CategoryTests
     {
         var access = new CatalogScene(Guid.NewGuid()).Access;
         Assert.Equal(CatalogErrors.Forbidden, (await new ListCourseCategories(access, categories).HandleAsync(new ListCourseCategoriesQuery(), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden, (await new CreateCourseCategory(access, categories).HandleAsync(new CreateCourseCategoryCommand("Altura"), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden, (await new RenameCourseCategory(access, categories).HandleAsync(new RenameCourseCategoryCommand(Food.Id, "Altura"), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden, (await new DeleteCourseCategory(access, categories).HandleAsync(new DeleteCourseCategoryCommand(Food.Id), default)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new CreateCourseCategory(access, categories, scene.Changes).HandleAsync(new CreateCourseCategoryCommand("Altura"), default)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new RenameCourseCategory(access, categories, scene.Changes).HandleAsync(new RenameCourseCategoryCommand(Food.Id, "Altura"), default)).Error);
+        Assert.Equal(CatalogErrors.Forbidden, (await new DeleteCourseCategory(access, categories, scene.Changes).HandleAsync(new DeleteCourseCategoryCommand(Food.Id), default)).Error);
 
-        var delete = new DeleteCourseCategory(scene.Access, categories);
+        var delete = new DeleteCourseCategory(scene.Access, categories, scene.Changes);
         Assert.True((await delete.HandleAsync(new DeleteCourseCategoryCommand(Food.Id), default)).IsSuccess);
         Assert.Equal(CategoryErrors.NotFound, (await delete.HandleAsync(new DeleteCourseCategoryCommand(Food.Id), default)).Error);
     }

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using static SipatOnline.Application.UnitTests.Signup.SignupWorld;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -94,7 +95,7 @@ public sealed class SignupRefusalTests
     public async Task Past_30_refusals_in_a_minute_an_address_gets_no_answer()
     {
         var world = new SignupWorld();
-        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = SignupRefusalCounter.RefusalsPerMinute;
+        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = world.Limits.RefusalsPerMinute;
 
         var result = await world.RegisterAsync(Form());
 
@@ -107,12 +108,12 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         var forms = SignupDoor.Forms(world.Tenant, Address, Now.UtcDateTime);
-        world.Attempts[forms] = SignupDoor.PerMinute;
+        world.Attempts[forms] = world.Limits.DoorFormsPerMinute;
 
         var result = await world.RegisterAsync(Form(door: true));
 
         Assert.Equal((SignupErrors.Busy, ErrorKind.TooManyRequests), (result.Error, result.Error.Kind));
-        Assert.Equal(SignupDoor.PerMinute + 1, world.Counted(forms));
+        Assert.Equal(world.Limits.DoorFormsPerMinute + 1, world.Counted(forms));
     }
 
     [Fact]
@@ -133,7 +134,7 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.People.Add((Normalized("4521"), "4521", "João Lima"));
-        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = SignupRefusalCounter.RefusalsPerMinute - 1;
+        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = world.Limits.RefusalsPerMinute - 1;
 
         var thirtieth = await world.RegisterAsync(Form());
         var next = await world.RegisterAsync(Form());

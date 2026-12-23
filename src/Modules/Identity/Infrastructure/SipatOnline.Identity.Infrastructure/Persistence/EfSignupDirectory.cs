@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
@@ -14,9 +15,9 @@ public sealed class EfSignupDirectory(PlatformDbContext db) : ISignupDirectory
         var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant).Where(item => item.IsActive && (onlyUnit == null || item.Id == onlyUnit))
             .OrderBy(item => item.Name).Select(item => new { item.Id, item.Name }).ToListAsync(cancellationToken);
         if (units.Count == 0) return [];
-        var sectors = await (from pair in db.CompanyUnitSectors.AsNoTracking()
+        var sectors = await (from pair in db.CompanyUnitSectors.AsNoTracking().OfCompany(tenant)
                              join sector in db.CompanySectors.AsNoTracking() on pair.SectorId equals sector.Id
-                             where pair.TenantId == tenant && sector.IsActive
+                             where sector.IsActive
                              orderby sector.Name
                              select new { pair.UnitId, sector.Id, sector.Name }).ToListAsync(cancellationToken);
         var byUnit = sectors.ToLookup(item => item.UnitId, item => new SignupPlace(item.Id, item.Name));
@@ -27,11 +28,11 @@ public sealed class EfSignupDirectory(PlatformDbContext db) : ISignupDirectory
         db.CompanySectors.AsNoTracking().Where(item => item.Id == sectorId).Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<SignupRosterLine?> RosterLineAsync(Guid tenant, string registration, CancellationToken cancellationToken) =>
-        await db.SignupRoster.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.RegistrationNumber == registration, cancellationToken)
+        await db.SignupRoster.AsNoTracking().OfCompany(tenant).SingleOrDefaultAsync(item => item.RegistrationNumber == registration, cancellationToken)
             is { } line ? new SignupRosterLine(line.Id, line.Name, line.UnitId, line.SectorId, line.UserId) : null;
 
     public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupRoster.AnyAsync(item => item.TenantId == tenant, cancellationToken);
+        db.SignupRoster.OfCompany(tenant).AnyAsync(cancellationToken);
 
     public async Task<IReadOnlyList<string>> OwnerNamesAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         await db.Users.AsNoTracking()
@@ -39,7 +40,7 @@ public sealed class EfSignupDirectory(PlatformDbContext db) : ISignupDirectory
             .Select(user => user.DisplayName).ToListAsync(cancellationToken);
 
     public Task<bool> IsWaitingAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
-        db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Status == SignupStatus.Pending &&
+        db.SignupRequests.OfCompany(tenant).AnyAsync(item => item.Status == SignupStatus.Pending &&
             (item.NormalizedLogin == normalizedLogin || item.RegistrationNumber == registration), cancellationToken);
 
     public Task<string?> WaitingPasswordHashAsync(Guid tenant, string normalizedLogin, CancellationToken cancellationToken) =>

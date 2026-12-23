@@ -46,9 +46,8 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
     private IQueryable<PlatformIdentityUser> Participants(Guid tenant) => db.People(tenant).AsNoTracking().Where(user => user.IsActive);
 
     private async Task<IReadOnlyList<UnitCoordinatorName>> CoordinatorsAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await (from item in db.UnitCoordinators.AsNoTracking()
+        await (from item in db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
                join user in db.Users.AsNoTracking() on item.UserId equals user.Id
-               where item.TenantId == tenant
                orderby user.DisplayName
                select new UnitCoordinatorName(item.UnitId, user.Id, user.DisplayName)).ToListAsync(cancellationToken);
 }

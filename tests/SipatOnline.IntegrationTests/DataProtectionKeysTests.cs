@@ -3,8 +3,9 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Security;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -134,12 +135,7 @@ public sealed class DataProtectionKeysTests
     private static async Task EnsureKeyAsync(SipatOnlineApiFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        await DataProtectionSetup.EnsureKeyAsync(
-            services.GetRequiredService<PlatformDbContext>(),
-            services.GetRequiredService<Microsoft.AspNetCore.DataProtection.KeyManagement.IKeyManager>(),
-            services.GetRequiredService<TimeProvider>(),
-            CancellationToken.None);
+        await scope.ServiceProvider.GetServices<IDatabaseSeed>().OfType<DataProtectionKeySeed>().Single().SeedAsync(CancellationToken.None);
     }
 
     private static async Task InitializeDatabaseAsync(SipatOnlineApiFactory factory)

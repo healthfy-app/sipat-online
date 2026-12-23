@@ -50,4 +50,16 @@ public sealed class SiteMailOptions
 
     /// <summary>Where the company is, at the foot of the quote: the same the site writes (VITE_COMPANY_ADDRESS).</summary>
     public string CompanyAddress { get; set; } = "Rua Caviana, 210, C1 FDS, Taquara, Jacarepaguá, Rio de Janeiro - RJ, CEP 22730-140";
+
+    /// <summary>The queue is looked at, a few at a time, and an e-mail that fails is tried again, further apart each time.</summary>
+    public bool HasPace => Interval > TimeSpan.Zero && Batch > 0 && Hold > TimeSpan.Zero && FirstRetry > TimeSpan.Zero &&
+        LongestRetry >= FirstRetry && Attempts > 0 && Shelf > TimeSpan.Zero;
+
+    public bool HasTimes => WelcomeAfter >= TimeSpan.Zero && RenewalTicketLifetime > TimeSpan.Zero;
+
+    /// <summary>Every address an e-mail takes someone to opens; the site's may be left out.</summary>
+    public bool HasAddresses => (string.IsNullOrWhiteSpace(SiteUrl) || IsAddress(SiteUrl)) && IsAddress(Whatsapp) && IsAddress(ChatAddress);
+
+    private static bool IsAddress(string text) => Uri.TryCreate(text.Trim(), UriKind.Absolute, out var found) &&
+        (found.Scheme == Uri.UriSchemeHttps || found.Scheme == Uri.UriSchemeHttp);
 }

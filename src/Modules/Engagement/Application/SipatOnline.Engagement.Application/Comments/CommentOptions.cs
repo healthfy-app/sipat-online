@@ -13,4 +13,6 @@ public sealed class CommentOptions
 
     /// <summary>The page of the likes counts every company again after this long.</summary>
     public TimeSpan LikeReportKept { get; set; } = TimeSpan.FromSeconds(30);
+
+    public bool IsValid => SameComment > TimeSpan.Zero && TotalKept > TimeSpan.Zero && LikeReportKept > TimeSpan.Zero;
 }

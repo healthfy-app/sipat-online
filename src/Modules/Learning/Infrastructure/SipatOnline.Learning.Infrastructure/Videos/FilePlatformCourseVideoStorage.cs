@@ -6,18 +6,14 @@ namespace SipatOnline.Learning.Infrastructure.Videos;
 /// <summary>The videos in a folder of the machine, handed over by the API itself.</summary>
 public sealed class FilePlatformCourseVideoStorage(string? configuredStoragePath, bool isDevelopment) : IPlatformCourseVideoStorage
 {
-    private string? StoragePath => FolderOf(configuredStoragePath, isDevelopment);
-
     /// <summary>The API serves these files itself: there is no other address for the browser to reach.</summary>
     public Uri? PlaybackOrigin => null;
 
     /// <summary>The folder the videos are kept in: the configured one, or one beside the program while developing; null when there is none.</summary>
-    public static string? FolderOf(string? configured, bool isDevelopment)
-    {
-        if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
-
-        return isDevelopment ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos") : null;
-    }
+    public string? StoragePath =>
+        !string.IsNullOrWhiteSpace(configuredStoragePath) ? Path.GetFullPath(configuredStoragePath)
+        : isDevelopment ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos")
+        : null;
 
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)

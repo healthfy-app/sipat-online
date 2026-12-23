@@ -19,7 +19,7 @@
 | Fila de conversão com um único worker | `VideoConversionProcessor` (BackgroundService). O DECISOES-VIDEO registra: "a second API instance would steal Running jobs" | duas instâncias brigam pelos mesmos jobs |
 | Original do vídeo em `video-work` até converter | volume `video-work` | perde o original se a instância dormir no meio |
 | Envio de vídeo de até 250 MB passando pela API | nginx `client_max_body_size 260m` | o Worker na frente do container limita o corpo da requisição (~100 MB nos planos Free/Pro; confira na documentação) |
-| Rate limit de login em memória | `AddRateLimiter` em `Program.cs` | cada instância conta sozinha |
+| Rate limit de login em memória | `AddRequestRates` em `Api/Hosting/RequestRates` | cada instância conta sozinha |
 | Plano B `File` (volume da VM) | `VIDEO_STORAGE_PROVIDER=File` | deixa de existir. Só o R2 funciona |
 
 ## Decisão (proposta)

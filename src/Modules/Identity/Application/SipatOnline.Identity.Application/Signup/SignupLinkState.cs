@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Signup;
+
 namespace SipatOnline.Identity.Application.Signup;
 
 /// <summary>A link of the company, or the door of its login page (<c>AtLogin</c>), as the signup reads it.</summary>

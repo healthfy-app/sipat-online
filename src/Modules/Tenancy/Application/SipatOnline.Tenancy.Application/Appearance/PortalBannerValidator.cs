@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Appearance;
+
 namespace SipatOnline.Tenancy.Application.Appearance;
 
 /// <summary>Valida o banner de entrada do portal: PNG, JPEG ou WebP dentro do limite, conferindo a assinatura do arquivo.</summary>

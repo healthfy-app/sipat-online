@@ -1,8 +1,10 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Captions;
@@ -14,12 +16,15 @@ public sealed class DubUseCaseTests
 
     private readonly Guid video = Guid.NewGuid();
     private readonly FixedClock clock = new(Now);
+    private readonly VideoScene scene = new();
+
+    private CaptionChanges Changes => new(scene.Access, scene.Changes, new FakeCaptions().States);
 
     [Fact]
     public async Task A_dub_is_asked_for_in_the_voice_said_and_again_with_every_try_back()
     {
         var dubs = new FakeDubs { WithSubtitles = [video] };
-        var request = new RequestDub(dubs, new FakeCaptions().States, clock);
+        var request = new RequestDub(dubs, Changes, clock);
 
         Assert.True((await request.HandleAsync(new RequestDubCommand(video, "es", "male"), default)).IsSuccess);
         var dub = Assert.Single(dubs.Kept).Value;
@@ -33,7 +38,7 @@ public sealed class DubUseCaseTests
     [Fact]
     public async Task Without_subtitles_in_that_language_there_is_nothing_to_speak()
     {
-        var request = new RequestDub(new FakeDubs { WithSubtitles = [video] }, new FakeCaptions().States, clock);
+        var request = new RequestDub(new FakeDubs { WithSubtitles = [video] }, Changes, clock);
 
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(Guid.NewGuid(), "es", null), default)).Error);
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(video, "en", null), default)).Error);

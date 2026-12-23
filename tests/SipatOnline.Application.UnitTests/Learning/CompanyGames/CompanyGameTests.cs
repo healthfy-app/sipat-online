@@ -82,7 +82,7 @@ public sealed class CompanyGameTests
         var (its, operations) = (at.Game(company: scene.Company), at.Game());
         var update = new UpdateCompanyGame(scene.Door, new UpdateGameModule(at.Access, at.Games, at.Games, at.Changes));
         var delete = new DeleteCompanyGame(scene.Door, new DeleteGameModule(at.Access, at.Games, at.Changes));
-        var picture = new AddCompanyGameImage(scene.Door, new AddGameImage(at.Access, at.Games));
+        var picture = new AddCompanyGameImage(scene.Door, new AddGameImage(at.Access, at.Games, at.Changes));
 
         Assert.Equal("Botas", (await update.HandleAsync(new UpdateCompanyGameCommand(its.Id, CatalogScene.Quiz("Botas"), null, null), default)).Value.Title);
         Assert.Equal(CompanyGameErrors.OfTheOperation,

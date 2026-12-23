@@ -14,10 +14,10 @@ namespace SipatOnline.Identity.Infrastructure.Platform;
 public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserManager<PlatformIdentityUser> userManager) : IPlatformOperatorStore
 {
     public async Task<IReadOnlyList<PlatformOperator>> ListAsync(CancellationToken cancellationToken) =>
-        await (from user in dbContext.Users.AsNoTracking()
+        await (from user in dbContext.Users.AsNoTracking().OfThePlatform()
                join userRole in dbContext.UserRoles on user.Id equals userRole.UserId
                join role in dbContext.Roles on userRole.RoleId equals role.Id
-               where user.TenantId == null && role.Name == PlatformRoles.PlatformOperator
+               where role.Name == PlatformRoles.PlatformOperator
                orderby user.DisplayName, user.Id
                select new PlatformOperator(user.Id, user.EmployeeIdentifier, user.DisplayName, user.IsActive, user.CreatedAt))
             .ToListAsync(cancellationToken);

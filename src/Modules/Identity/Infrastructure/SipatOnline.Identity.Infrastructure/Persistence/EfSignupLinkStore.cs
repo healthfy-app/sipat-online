@@ -17,18 +17,18 @@ public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) 
     private readonly Dictionary<Guid, SignupLinkEntity> tracked = [];
 
     public Task<int> CountLinksAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupLinks.CountAsync(item => item.TenantId == tenant && !item.AtLogin, cancellationToken);
+        db.SignupLinks.OfCompany(tenant).CountAsync(item => !item.AtLogin, cancellationToken);
 
     public async Task<SignupLinkRecord?> FindAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
     {
-        var row = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == linkId && item.TenantId == tenant && !item.AtLogin, cancellationToken);
+        var row = await db.SignupLinks.OfCompany(tenant).SingleOrDefaultAsync(item => item.Id == linkId && !item.AtLogin, cancellationToken);
         return row is null ? null : Track(row);
     }
 
     public async Task<SignupLinkRecord> KeptDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await SignupDoorRows.KeepAsync(db, tenant, now, cancellationToken);
-        return Track(await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, cancellationToken));
+        return Track(await db.SignupLinks.OfCompany(tenant).SingleAsync(item => item.AtLogin, cancellationToken));
     }
 
     public Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken) =>

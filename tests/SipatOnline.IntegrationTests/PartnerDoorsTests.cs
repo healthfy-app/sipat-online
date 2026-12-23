@@ -1,9 +1,8 @@
 using System.Net;
-using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api;
+using SipatOnline.Api.Middleware.Partners;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 

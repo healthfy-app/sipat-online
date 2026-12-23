@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Appearance;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Tenancy.Endpoints.Appearance;
 

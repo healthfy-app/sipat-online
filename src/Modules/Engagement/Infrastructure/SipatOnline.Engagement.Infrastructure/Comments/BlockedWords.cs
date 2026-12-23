@@ -1,12 +1,24 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
-/// <summary>The words the operation blocks, as the chat keeps them in memory.</summary>
-public sealed class BlockedWords(PlatformDbContext db, ChatPulse pulse) : IBlockedWords
+/// <summary>The words the operation blocks. Every message is checked against them, so they stay in memory for a while.</summary>
+public sealed class BlockedWords(PlatformDbContext db, IMemoryCache cache, IOptions<BlockedWordOptions> options) : IBlockedWords
 {
-    public async Task<string?> FindAsync(string text, CancellationToken cancellationToken) => WordFilter.Find(text, await pulse.WordsAsync(db, cancellationToken));
+    /// <summary>Where they are kept; whoever changes the list forgets them.</summary>
+    public const string CacheKey = "blocked-words";
+
+    public async Task<string?> FindAsync(string text, CancellationToken cancellationToken) => WordFilter.Find(text, await KeysAsync(cancellationToken));
+
+    private async Task<IReadOnlyCollection<string>> KeysAsync(CancellationToken cancellationToken) =>
+        (await cache.GetOrCreateAsync(CacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = options.Value.Kept;
+            return await db.ChatBlockedWords.AsNoTracking().Select(item => item.WordKey).ToArrayAsync(cancellationToken);
+        }))!;
 }

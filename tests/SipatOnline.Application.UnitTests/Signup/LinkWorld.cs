@@ -5,6 +5,7 @@ using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 
@@ -25,18 +26,19 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         var keys = new SignupLinkKeys(this, clock);
         var views = new SignupLinkViews(keys, clock);
         var history = new SignupLinkHistory(this, this, this, clock);
-        var access = new SignupLinkAccess(people, this);
-        var editor = new SignupLinkEditor(this, clock);
+        var access = new SignupLinkAccess(people, this, Limits);
+        var editor = new SignupLinkEditor(this, Limits, clock);
         var saver = new SignupLinkSaver(this, history, this, views);
         Desk = new GetSignupDesk(people, this, views, clock);
         Door = new ChangeSignupDoor(people, this, history, this, clock);
-        Create = new CreateSignupLink(people, this, editor, keys, saver, clock);
+        Create = new CreateSignupLink(access, editor, keys, saver, clock);
         Change = new ChangeSignupLink(people, access, editor, saver);
         Rekey = new ChangeSignupLinkKey(access, this, keys, saver);
         Trust = new TrustSignupLink(access, saver);
         Remove = new RemoveSignupLink(access, this, history);
     }
 
+    public SignupLimitOptions Limits { get; } = new();
     public TenantId? CurrentTenantId { get; }
     public Guid Tenant => CurrentTenantId!.Value.Value;
     public Guid Me { get; } = Guid.NewGuid();
@@ -155,7 +157,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.CompletedTask;
     }
 
-    public Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "#123456", MaxPeople));
+    public Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "Obra Boa", "/logo.png", "#123456", MaxPeople));
 
     public Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupLinkRecord>>(Links.Values.Where(link => !link.AtLogin).OrderByDescending(link => link.CreatedAt).ToArray());

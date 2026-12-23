@@ -13,4 +13,9 @@ public sealed class LoginRateLimitOptions
 
     /// <summary>How long the counts of the minutes gone by are kept before they are swept.</summary>
     public TimeSpan Retention { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>One login in so many sweeps the counts past their time.</summary>
+    public int SweepOneIn { get; set; } = 100;
+
+    public bool IsValid => PerAddressPerMinute > 0 && PerLoginPerMinute > 0 && Retention > TimeSpan.Zero && SweepOneIn > 0;
 }

@@ -1,19 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueries
+public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seats) : ISignupDeskQueries
 {
     public async Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) =>
         await db.Tenants.AsNoTracking().Where(item => item.Id == tenant)
-            .Select(item => new SignupCompanyFace(item.Key, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
+            .Select(item => new SignupCompanyFace(item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
         (await db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
@@ -27,10 +26,10 @@ public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueri
         SignupLinkRows.ToRecord(await SignupDoorRows.ReadAsync(db, tenant, now, cancellationToken));
 
     public async Task<SignupRosterCount> RosterCountAsync(Guid tenant, CancellationToken cancellationToken) =>
-        new(await db.SignupRoster.CountAsync(item => item.TenantId == tenant, cancellationToken),
-            await db.SignupRoster.CountAsync(item => item.TenantId == tenant && item.UserId != null, cancellationToken));
+        new(await db.SignupRoster.OfCompany(tenant).CountAsync(cancellationToken),
+            await db.SignupRoster.OfCompany(tenant).CountAsync(item => item.UserId != null, cancellationToken));
 
-    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => PeopleLimit.CountAsync(db, tenant, cancellationToken);
+    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => seats.TakenAsync(tenant, cancellationToken);
 
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) =>
         db.SignupRequests.CountAsync(item => item.LinkId == linkId && item.Status == SignupStatus.Pending, cancellationToken);

@@ -16,7 +16,8 @@ internal static class CodeHygieneRules
         RegexOptions.Multiline);
 
     private static readonly Regex TimeSpanLiteral = new(@"TimeSpan\.From(?:Milliseconds|Seconds|Minutes|Hours|Days)\(\s*[0-9][0-9_.]*\s*\)");
-    private static readonly Regex Url = new(@"[""'`]https?://");
+    // The namespaces of XML (a spreadsheet's, an SVG's) are names written as addresses: nobody opens them.
+    private static readonly Regex Url = new(@"[""'`]https?://(?!schemas\.openxmlformats\.org/|www\.w3\.org/)");
     private static readonly Regex PlanName = new(@"[""'`](?:Bronze|Prata|Ouro|Diamante)[""'`]", RegexOptions.IgnoreCase);
     private static readonly Regex Color = new(@"\[#[0-9a-fA-F]{3,8}\]|[""'`]#[0-9a-fA-F]{3,8}[""'`]");
     private static readonly Regex AccentedMessage = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");

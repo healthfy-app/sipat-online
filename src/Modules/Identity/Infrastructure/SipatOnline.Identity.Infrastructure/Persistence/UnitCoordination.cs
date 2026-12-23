@@ -1,5 +1,4 @@
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -28,9 +27,9 @@ public sealed class UnitCoordination(PlatformDbContext db, ICurrentActor actor, 
 
     /// <summary>The units someone coordinates, by name.</summary>
     public async Task<IReadOnlyList<CoordinatedUnit>> UnitsOfAsync(Guid tenant, Guid userId, CancellationToken token) =>
-        await (from item in db.UnitCoordinators.AsNoTracking()
+        await (from item in db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
                join unit in db.CompanyUnits.AsNoTracking() on item.UnitId equals unit.Id
-               where item.TenantId == tenant && item.UserId == userId
+               where item.UserId == userId
                orderby unit.Name
                select new CoordinatedUnit(unit.Id, unit.Name)).ToListAsync(token);
 }

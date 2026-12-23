@@ -100,7 +100,7 @@ public sealed class GameLibraryTests
     public async Task A_picture_is_kept_with_the_type_it_really_has()
     {
         byte[] jpeg = [0xFF, 0xD8, 0xFF, 1];
-        var add = new AddGameImage(scene.Access, scene.Games);
+        var add = new AddGameImage(scene.Access, scene.Games, scene.Changes);
         var get = new GetGameImage(scene.Games);
 
         var kept = await add.HandleAsync(new AddGameImageCommand(jpeg), default);

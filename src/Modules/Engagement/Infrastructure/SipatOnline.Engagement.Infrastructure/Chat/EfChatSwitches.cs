@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Infrastructure;
@@ -31,7 +30,8 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
     }
 
     public async Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId, cancellationToken) is { } company
+        await db.Tenants.Where(item => item.Id == companyId).Select(item => new { item.IsActive, item.Plan, item.ChatEnabled, item.HelpDisabled })
+            .SingleOrDefaultAsync(cancellationToken) is { } company
             ? new ChatCompany(company.IsActive, EfChatDirectory.InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled) : null;
 
     public async Task SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
@@ -41,10 +41,10 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
         (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).HelpDisabled = !enabled;
 
     public async Task<bool?> UnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
-        await db.CompanyUnits.SingleOrDefaultAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
+        await db.CompanyUnits.OfCompany(companyId).SingleOrDefaultAsync(item => item.Id == unitId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
 
     public async Task SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken) =>
-        (await db.CompanyUnits.SingleAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken)).ChatDisabled = !enabled;
+        (await db.CompanyUnits.OfCompany(companyId).SingleAsync(item => item.Id == unitId, cancellationToken)).ChatDisabled = !enabled;
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

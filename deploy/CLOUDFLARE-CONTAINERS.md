@@ -143,7 +143,7 @@ Todas as chaves abaixo vivem em `SipatOnline:` e viram variável de ambiente tro
 
 | Chave (variável de ambiente) | Padrão | Local (`compose.yaml`) | VM (`compose.production.yaml`) | Cloudflare dev | Cloudflare prod |
 | --- | --- | --- | --- | --- | --- |
-| Nome da aplicação do Data Protection: **constante** `SipatOnline` (`DataProtectionSetup.ApplicationName`), não configurável | `SipatOnline` | igual | igual | igual | igual |
+| Nome da aplicação do Data Protection: **constante** `SipatOnline` (`KeyRingServices.ApplicationName`), não configurável | `SipatOnline` | igual | igual | igual | igual |
 | `SipatOnline:LoginRateLimit:PerLoginPerMinute` (`SipatOnline__LoginRateLimit__PerLoginPerMinute`): tentativas por conta e host por minuto, contador no banco | `10` | — | — | — | — |
 | `SipatOnline:LoginRateLimit:PerAddressPerMinute` (`SipatOnline__LoginRateLimit__PerAddressPerMinute`): limite por IP, em memória por instância | `300` | — | `${LOGIN_PER_ADDRESS_PER_MINUTE:-1200}` | — | — |
 | `SipatOnline:VideoConversion:RunInBackground` (`SipatOnline__VideoConversion__RunInBackground`): roda o worker de conversão neste processo | `true` | — (`true`) | — (`true`) | `false` na `SipatApi`, `true` no `SipatConverter` | igual ao dev |

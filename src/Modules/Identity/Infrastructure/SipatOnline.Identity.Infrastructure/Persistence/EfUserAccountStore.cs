@@ -8,13 +8,14 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager) : IUserAccountStore
+    UserManager<PlatformIdentityUser> userManager,
+    ICompanySeats seats) : IUserAccountStore
 {
     public async Task<Result<User>> CreateAsync(
         User user,
@@ -26,7 +27,7 @@ public sealed class EfUserAccountStore(
 
         // one person, one access: whoever administers takes a place too
         if (user.IsActive &&
-            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+            await seats.RefusalAsync(user.TenantId.Value, 1, told: true, cancellationToken) is { } full)
         {
             return Result<User>.Failure(full);
         }
@@ -77,11 +78,8 @@ public sealed class EfUserAccountStore(
         UserId userId,
         CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                user => user.Id == userId.Value && user.TenantId == tenantId.Value,
-                cancellationToken);
+        var identityUser = await dbContext.Users.AsNoTracking().OfCompany(tenantId.Value)
+            .SingleOrDefaultAsync(user => user.Id == userId.Value, cancellationToken);
         return identityUser is null ? null : ToDomain(identityUser);
     }
 
@@ -137,9 +135,8 @@ public sealed class EfUserAccountStore(
 
     public async Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users.SingleOrDefaultAsync(
-            account => account.Id == user.Id.Value && account.TenantId == user.TenantId.Value,
-            cancellationToken);
+        var identityUser = await dbContext.Users.OfCompany(user.TenantId.Value)
+            .SingleOrDefaultAsync(account => account.Id == user.Id.Value, cancellationToken);
         if (identityUser is null)
         {
             return Result<User>.Failure(

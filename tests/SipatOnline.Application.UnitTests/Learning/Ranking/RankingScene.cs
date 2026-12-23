@@ -40,6 +40,11 @@ internal sealed class RankingScene
 
     public FakeTenantContext Tenant => new(Company);
 
+    public List<string> Journal { get; } = [];
+
+    public SaveRankingSettings Saving(FakeTenantContext tenant) => new(
+        tenant, new LearningActor(tenant, FakeCurrentActor.Operator), Settings, new AuditedChange(new FakeUnitOfWork(Journal), new FakeAuditTrail(Journal)), TimeProvider.System);
+
     private RankingReading Reading => new(Boards, Faces);
 
     public static RankingPlayer Player(string name, int points, Guid? unit = null, Guid? sector = null) =>

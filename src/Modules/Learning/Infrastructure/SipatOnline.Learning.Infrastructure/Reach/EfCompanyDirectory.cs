@@ -16,6 +16,5 @@ public sealed class EfCompanyDirectory(PlatformDbContext db) : ICompanyDirectory
     public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken) =>
         companyIds.Count == 0
             ? new Dictionary<Guid, string>()
-            : await db.Tenants.AsNoTracking().Where(tenant => companyIds.Contains(tenant.Id))
-                .ToDictionaryAsync(tenant => tenant.Id, tenant => tenant.Name, cancellationToken);
+            : await db.Tenants.Where(tenant => companyIds.Contains(tenant.Id)).NamesAsync(cancellationToken);
 }
