@@ -2,16 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Sipats.Domain.Sipats;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-/// <summary>
-/// The panel of a partner. Its request is at the partner's address, so the company filter would show the partner's own
-/// rows: the trainings of its companies are read across companies, kept to the companies linked to it.
-/// </summary>
-public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
+/// <summary>The panel of a partner: the companies linked to it, and the training each one is in.</summary>
+public sealed class EfPartnerQueries(PlatformDbContext db, IPublishedTrainings published) : IPartnerQueries
 {
     public Task<string?> NameAsync(Guid partnerId, CancellationToken cancellationToken) =>
         db.Tenants.Partners().AsNoTracking().Where(tenant => tenant.Id == partnerId).Select(tenant => tenant.Name)
@@ -68,11 +65,9 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
             .OrderBy(company => company.Name).ThenBy(company => company.Id)
             .ToListAsync(cancellationToken);
 
-        var trainings = (await db.SipatEvents.AsNoTracking().AcrossCompanies().InScope(CompanyScope.Of(companies.Select(company => company.Id)))
-                .Where(item => item.Status == SipatEventStatus.Published && item.StartsAt <= now)
-                .Select(item => new { item.TenantId, item.Title, item.StartsAt, item.EndsAt })
-                .ToListAsync(cancellationToken))
-            .GroupBy(item => item.TenantId)
+        var trainings = (await published.OfAsync([.. companies.Select(company => company.Id)], cancellationToken))
+            .Where(item => item.StartsAt <= now)
+            .GroupBy(item => item.CompanyId)
             .ToDictionary(group => group.Key, group =>
                 group.Where(item => item.EndsAt >= now).OrderBy(item => item.EndsAt).FirstOrDefault()
                 ?? group.OrderByDescending(item => item.EndsAt).First());

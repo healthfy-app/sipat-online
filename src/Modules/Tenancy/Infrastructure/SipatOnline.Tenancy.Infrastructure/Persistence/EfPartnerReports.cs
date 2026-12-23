@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Sipats.Domain.Sipats;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
@@ -11,7 +11,7 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// The pages of a partner. Its request is at the partner's address, where the company filter would show the partner's
 /// own rows: every table is read across companies (as the operation's are) and kept to the partner's companies, its scope.
 /// </summary>
-public sealed class EfPartnerReports(PlatformDbContext db) : IPartnerReports
+public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings published) : IPartnerReports
 {
     public async Task<IReadOnlyList<Guid>> CompanyIdsAsync(Guid partnerId, CancellationToken cancellationToken) =>
         await db.Tenants.Companies().AsNoTracking().Where(tenant => tenant.PartnerId == partnerId).Select(tenant => tenant.Id).ToListAsync(cancellationToken);
@@ -20,13 +20,9 @@ public sealed class EfPartnerReports(PlatformDbContext db) : IPartnerReports
     {
         var companies = (await CompaniesAsync(partnerId, cancellationToken)).ToDictionary(company => company.Id);
         var scope = CompanyScope.Of(companies.Keys);
-        using var across = db.AcrossCompanies();
-        var trainings = await db.SipatEvents.AsNoTracking().InScope(scope)
-            .Where(item => item.Status == SipatEventStatus.Published)
-            .OrderByDescending(item => item.StartsAt).ThenBy(item => item.Id)
-            .Select(item => new { item.Id, item.TenantId, item.Title, item.StartsAt, item.EndsAt })
-            .ToListAsync(cancellationToken);
+        var trainings = await published.OfAsync(companies.Keys, cancellationToken);
         var trainingIds = trainings.Select(item => item.Id).ToArray();
+        using var across = db.AcrossCompanies();
         // who received it: someone with a day of it still theirs
         var received = await db.LearningAssignments.AsNoTracking().InScope(scope)
             .Where(assignment => assignment.RevokedAt == null)
@@ -44,7 +40,7 @@ public sealed class EfPartnerReports(PlatformDbContext db) : IPartnerReports
 
         return trainings.Select(item =>
         {
-            var company = companies[item.TenantId];
+            var company = companies[item.CompanyId];
             return new PartnerTrainingLine(company.Id, company.Name, company.LogoReference, item.Id, item.Title, item.StartsAt, item.EndsAt,
                 received.GetValueOrDefault(item.Id), finished.GetValueOrDefault(item.Id));
         }).ToArray();
