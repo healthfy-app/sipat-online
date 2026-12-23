@@ -42,13 +42,10 @@ public sealed class EfChatDirectory(PlatformDbContext db) : IChatDirectory
     public Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken) =>
         db.CompanyUnits.AsNoTracking().AnyAsync(item => item.Id == unit && item.IsActive && !item.ChatDisabled, cancellationToken);
 
-    /// <summary>The plan, as it is kept with the company, has the chat; an unknown plan has nothing.</summary>
-    public static bool InPlan(int plan) => Enum.IsDefined(typeof(CompanyPlan), plan) && CompanyCapabilities.For((CompanyPlan)plan).Chat;
-
     private sealed record Row(Guid? TenantId, Guid? UnitId, string Name, bool IsActive, bool HasCompany, int Plan, bool ChatEnabled,
         bool HelpDisabled, bool CompanyActive, string? Picture, bool Accepted, bool Muted)
     {
         public ChatMember Member() => new(TenantId, UnitId, Name, IsActive,
-            HasCompany ? new ChatCompany(CompanyActive, InPlan(Plan), ChatEnabled, HelpDisabled) : null);
+            HasCompany ? new ChatCompany(CompanyActive, CompanyCapabilities.Of(Plan).Chat, ChatEnabled, HelpDisabled) : null);
     }
 }

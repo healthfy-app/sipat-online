@@ -23,7 +23,7 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
             .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(cancellationToken)).ToLookup(item => item.TenantId);
         return companies.Select(company =>
         {
-            var plan = Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? (CompanyPlan)company.Plan : CompanyPlan.Bronze;
+            var plan = CompanyCapabilities.PlanOf(company.Plan);
             return new ChatCompanySwitch(company.Id, company.Name, plan.ToString(), CompanyCapabilities.For(plan).Chat, company.ChatEnabled, !company.HelpDisabled,
                 units[company.Id].Select(unit => new ChatUnitSwitch(unit.Id, unit.Name, !unit.ChatDisabled)).ToArray());
         }).ToArray();
@@ -32,7 +32,7 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
     public async Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         await db.Tenants.Where(item => item.Id == companyId).Select(item => new { item.IsActive, item.Plan, item.ChatEnabled, item.HelpDisabled })
             .SingleOrDefaultAsync(cancellationToken) is { } company
-            ? new ChatCompany(company.IsActive, EfChatDirectory.InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled) : null;
+            ? new ChatCompany(company.IsActive, CompanyCapabilities.Of(company.Plan).Chat, company.ChatEnabled, company.HelpDisabled) : null;
 
     public Task<bool> HasUnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
         db.CompanyUnits.OfCompany(companyId).AnyAsync(item => item.Id == unitId, cancellationToken);
