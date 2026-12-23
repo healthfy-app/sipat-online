@@ -24,7 +24,7 @@ internal sealed class VideoScene
         Bucket = new FakeVideoBucket(Journal);
         Conversion = new FakeVideoConversion(Journal, converts);
         Storage = new FakeVideoStorage(journal: Journal);
-        Access = new CatalogAccess(Tenant, Actor, Grant, Audit, Clock);
+        Access = new CatalogAccess(Tenant, Actor, Grant, Lines, Clock);
     }
 
     public List<string> Journal { get; } = [];
@@ -42,6 +42,8 @@ internal sealed class VideoScene
     public FakeUnitOfWork UnitOfWork { get; }
 
     public CatalogAccess Access { get; }
+
+    public AuditLines Lines => new(Actor, Tenant, Clock);
 
     public FakeVideoLibrary Library { get; set; }
 

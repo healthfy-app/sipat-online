@@ -4,17 +4,14 @@ using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>The list of assuntos in memory, and the ones each video and each game is in.</summary>
+/// <summary>The list of assuntos in memory, and the ones each video and each game is in. Every video asked about is there.</summary>
 internal sealed class FakeSubjects(params VideoSubject[] listed) : ISubjectStore, IVideoSubjectStore, IGameSubjectStore
 {
     public List<VideoSubject> Listed { get; } = [.. listed];
 
-    public List<VideoSubjects> OfVideos { get; } = [];
+    public HashSet<(Guid VideoId, Guid SubjectId)> OfVideos { get; } = [];
 
     public List<GameSubjects> OfGames { get; } = [];
-
-    /// <summary>The last change to many videos.</summary>
-    public BulkVideoChange? Changed { get; private set; }
 
     public Task<IReadOnlyList<VideoSubject>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<VideoSubject>>(Listed);
 
@@ -34,18 +31,15 @@ internal sealed class FakeSubjects(params VideoSubject[] listed) : ISubjectStore
         Task.FromResult(Listed.RemoveAll(subject => subject.Id == subjectId) > 0);
 
     Task<IReadOnlyList<VideoSubjects>> IVideoSubjectStore.ListAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<VideoSubjects>>(OfVideos);
+        Task.FromResult<IReadOnlyList<VideoSubjects>>(
+            [.. OfVideos.GroupBy(row => row.VideoId, row => row.SubjectId).Select(video => new VideoSubjects(video.Key, [.. video]))]);
 
-    public Task SetAsync(VideoSubjects subjects, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ChangedVideo>> ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)
     {
-        OfVideos.Add(subjects);
-        return Task.CompletedTask;
-    }
-
-    public Task ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)
-    {
-        Changed = change;
-        return Task.CompletedTask;
+        var changed = change.On(change.VideoIds, OfVideos.ToLookup(row => row.VideoId, row => row.SubjectId));
+        OfVideos.ExceptWith(changed.SelectMany(video => video.Removed, (video, id) => (video.VideoId, id)));
+        OfVideos.UnionWith(changed.SelectMany(video => video.Added, (video, id) => (video.VideoId, id)));
+        return Task.FromResult(changed);
     }
 
     Task<IReadOnlyList<GameSubjects>> IGameSubjectStore.ListAsync(CancellationToken cancellationToken) =>

@@ -13,6 +13,6 @@ public interface IGameStore
     /// <summary>It leaves the trainings it is in. False when there is no such game.</summary>
     Task<bool> DeleteAsync(Guid moduleId, CancellationToken cancellationToken);
 
-    /// <summary>Makes the given games count for the ranking, or stop counting; says how many changed.</summary>
-    Task<int> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken);
+    /// <summary>Makes the given games count for the ranking, or stop counting. Answers the ones that changed.</summary>
+    Task<IReadOnlyList<Guid>> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken);
 }

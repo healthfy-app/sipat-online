@@ -41,6 +41,8 @@ internal sealed class CatalogScene
 
     public AuditedChange Changes => around.Changes;
 
+    public AuditLines Lines => around.Lines;
+
     public FakeVideoLibrary Library => around.Library;
 
     public FakeCourses Courses { get; }

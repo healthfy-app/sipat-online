@@ -33,7 +33,12 @@ public sealed class EfGameStore(PlatformDbContext db) : IGameStore
         return true;
     }
 
-    public Task<int> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken) =>
-        db.GameModules.Where(game => moduleIds.Contains(game.Id) && game.CountsForRanking != counts)
+    public async Task<IReadOnlyList<Guid>> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken)
+    {
+        var others = await db.GameModules.Where(game => moduleIds.Contains(game.Id) && game.CountsForRanking != counts)
+            .Select(game => game.Id).ToListAsync(cancellationToken);
+        await db.GameModules.Where(game => others.Contains(game.Id))
             .ExecuteUpdateAsync(change => change.SetProperty(game => game.CountsForRanking, counts), cancellationToken);
+        return others;
+    }
 }

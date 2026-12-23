@@ -1,5 +1,5 @@
-using SipatOnline.Learning.Application.Videos;
-
 namespace SipatOnline.Learning.Application.Subjects;
 
-public sealed record ChangeVideosSubjectsCommand(BulkVideoChange Change);
+/// <param name="Add">The assuntos the videos enter.</param>
+/// <param name="Remove">The assuntos they leave.</param>
+public sealed record ChangeVideosSubjectsCommand(IReadOnlyList<Guid>? VideoIds, IReadOnlyList<Guid>? Add, IReadOnlyList<Guid>? Remove);
