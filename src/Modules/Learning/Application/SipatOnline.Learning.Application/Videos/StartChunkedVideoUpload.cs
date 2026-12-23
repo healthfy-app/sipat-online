@@ -41,6 +41,6 @@ public sealed class StartChunkedVideoUpload(
             new PlatformCourseVideo(
                 videoId, accepted.Value.Title, command.ContentType!, command.SizeBytes, accepted.Value.DurationMilliseconds, access.Now, [],
                 Status: PlatformVideoStatus.Uploading, OwnerTenantId: command.OwnerId),
-            courseId: null, cancellationToken);
+            cancellationToken);
     }
 }

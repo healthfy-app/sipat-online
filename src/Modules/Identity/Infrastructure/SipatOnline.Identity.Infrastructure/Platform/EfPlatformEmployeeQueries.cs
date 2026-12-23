@@ -4,10 +4,11 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
-public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, EmployeeLessonProgress lessonProgress) : IPlatformEmployeeQueries
+public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeopleProgress progress) : IPlatformEmployeeQueries
 {
     public async Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch query, CancellationToken cancellationToken)
     {
@@ -63,22 +64,19 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, Emplo
                 totalCount);
         }
 
-        var (totalsByParticipant, completedByParticipant) = await lessonProgress.OfAsync(tenantId, participantIds, cancellationToken);
+        var lessons = await progress.LessonsAsync(tenantId, participantIds, cancellationToken);
 
         var items = users.Select(user =>
         {
-            var lessonCount = totalsByParticipant.GetValueOrDefault(user.Id);
-            var completedLessonCount = completedByParticipant.TryGetValue(user.Id, out var completedLessonIds)
-                ? Math.Min(completedLessonIds.Count, lessonCount)
-                : 0;
+            var (given, finished) = lessons.GetValueOrDefault(user.Id) ?? LessonTally.None;
             return new PlatformCompanyEmployeeSummary(
                 user.Id,
                 user.LoginIdentifier,
                 user.DisplayName,
                 user.IsActive,
-                lessonCount == 0 ? 0 : completedLessonCount * 100 / lessonCount,
-                completedLessonCount,
-                lessonCount,
+                given == 0 ? 0 : finished * 100 / given,
+                finished,
+                given,
                 user.UnitName,
                 user.SectorName,
                 levels.GetValueOrDefault(user.Id),

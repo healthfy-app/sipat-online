@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
@@ -14,7 +15,8 @@ public sealed class CopyProgram(
     ProgramSaving saving,
     IProgramTrainings trainings,
     IProgramContents contents,
-    IProgramDays programDays) : IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>>
+    DayBoard board,
+    ITrainingCheckpoints checkpoints) : IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>>
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(CopyProgramCommand command, CancellationToken cancellationToken)
     {
@@ -28,10 +30,12 @@ public sealed class CopyProgram(
         if (!saved.IsSuccess) return saved;
 
         var to = await trainings.CourseOfAsync(command.SipatId, cancellationToken);
-        var kept = saved.Value.SelectMany(day => day.VideoIds).ToHashSet();
-        await programDays.CopyCheckpointsAsync(from, to, kept, cancellationToken);
+        // in place of the ones the models gave them, even for a video that has none there
+        var stops = await checkpoints.InAsync(from, cancellationToken);
+        await checkpoints.SetAsync(to, saved.Value.SelectMany(day => day.VideoIds).Distinct()
+            .ToDictionary(id => id, id => stops.GetValueOrDefault(id) ?? []), cancellationToken);
         await contents.CopyCoverAsync(from, to, cancellationToken);
-        await programDays.SaveAsync(cancellationToken);
+        await board.SaveAsync(cancellationToken);
         return saved;
     }
 }

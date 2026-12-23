@@ -5,8 +5,19 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>A change to a training of the catalog with its audit line, together or not at all, and then the training as it became.</summary>
-public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, AuditedChange changes)
+public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, ITrainingGrids grids, AuditedChange changes)
 {
+    /// <summary>A change to what the training holds.</summary>
+    public Task<Result<PlatformCourse>> OfGridAsync(
+        Guid courseId, string action, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken) =>
+        RunAsync(courseId, action,
+            async token =>
+            {
+                await grids.ChangeAsync(courseId, change, token);
+                return true;
+            },
+            CatalogErrors.CourseNotFound, cancellationToken);
+
     /// <param name="action">What the history says was done.</param>
     /// <param name="change">False when something it needs is not there: <paramref name="missing"/>.</param>
     public async Task<Result<PlatformCourse>> RunAsync(

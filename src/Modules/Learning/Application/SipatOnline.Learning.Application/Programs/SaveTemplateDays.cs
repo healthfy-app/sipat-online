@@ -11,7 +11,7 @@ namespace SipatOnline.Learning.Application.Programs;
 public sealed class SaveTemplateDays(
     IProgramContents contents,
     ProgramRules rules,
-    IProgramDays programDays,
+    DayBoard board,
     ProgramAccess access,
     ProgramAudit audit) : IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>>
 {
@@ -26,10 +26,10 @@ public sealed class SaveTemplateDays(
 
         var limit = ProgramRules.Limit(cleaned.Value, command.EndsOn);
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
-        await programDays.WriteAsync(command.CourseId, cleaned.Value, cancellationToken);
+        await board.WriteAsync(command.CourseId, cleaned.Value, cancellationToken);
         contents.SetSchedule(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay);
         await audit.WriteAsync(access.AuditTenant, "learning.template.days_saved", "platform_course", command.CourseId, cancellationToken);
-        await programDays.SaveAsync(cancellationToken);
-        return Result<IReadOnlyList<ProgramDay>>.Success(await programDays.ReadAsync(command.CourseId, cancellationToken));
+        await board.SaveAsync(cancellationToken);
+        return Result<IReadOnlyList<ProgramDay>>.Success(await board.ReadAsync(command.CourseId, cancellationToken));
     }
 }

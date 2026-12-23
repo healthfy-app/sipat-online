@@ -3,11 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Infrastructure.Comments;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Tenancy.Application.Provisioning;
 
@@ -219,7 +220,7 @@ public sealed class VideoCommentApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             // 181 days later: everything goes with its answers, except what is kept as evidence
-            await CommentRetention.PurgeAsync(db, DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
+            await new CommentRetention(db, new ChatOptions()).PurgeAsync(DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
             Assert.Equal(offensive, Assert.Single(await db.VideoComments.AsNoTracking().ToListAsync()).Id);
         }
 
@@ -236,7 +237,7 @@ public sealed class VideoCommentApiTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            await CommentRetention.PurgeAsync(db, DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
+            await new CommentRetention(db, new ChatOptions()).PurgeAsync(DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
             Assert.Empty(await db.VideoComments.AsNoTracking().ToListAsync());
             Assert.Empty(await db.VideoCommentReports.AsNoTracking().ToListAsync());
             // every act of moderation is in the audit, never with what was said

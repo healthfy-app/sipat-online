@@ -33,6 +33,19 @@ public sealed class UploadVideoTests
             scene.Journal);
     }
 
+    [Fact]
+    public async Task One_sent_straight_into_a_training_goes_to_its_end_in_the_same_transaction()
+    {
+        var scene = new VideoScene();
+        scene.Course = new PlatformCourse(Guid.NewGuid(), "Altura", null, VideoScene.Now, PlatformCourseStatus.Draft, true, [], []);
+        var first = scene.Grids.Kept[scene.Course.Id] = TrainingGrid.Empty.Adding(Guid.NewGuid());
+
+        var sent = await SendAsync(scene, new NewVideoDetails("Ergonomia", 60_000, scene.Course.Id));
+
+        Assert.Equal([.. first.Videos, new PlacedVideo(sent.Value.Id, first.Lessons[0].Id)], scene.Grids.Kept[scene.Course.Id].Videos);
+        Assert.Equal(["storage:save", "begin", "library:add", "course:grid", "audit:learning.platform_course.video_uploaded", "commit"], scene.Journal);
+    }
+
     [Theory]
     [InlineData(false, "storage:delete")]
     [InlineData(true, "conversion:discard")]
