@@ -248,7 +248,7 @@ public static class LearningEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Learning.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 
 
     private static LearningTrackResponse ToResponse(LearningTrack track) =>

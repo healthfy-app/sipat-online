@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Progress;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -195,10 +196,8 @@ public sealed class CatalogVideoPlaybackProvider(
 
     /// <summary>The refusal for a video that is still converting (or whose conversion failed).</summary>
     public static Result<PlaybackSession> NotReady() =>
-        Result<PlaybackSession>.Failure(
-            new DomainError("learning.video_asset_unavailable", "Este vídeo ainda está sendo preparado."));
+        PlaybackErrors.NotReady;
 
     private static Result<PlaybackSession> Unavailable() =>
-        Result<PlaybackSession>.Failure(
-            new DomainError("learning.video_asset_unavailable", "Este vídeo não está disponível."));
+        PlaybackErrors.Unavailable;
 }

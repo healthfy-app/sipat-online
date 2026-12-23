@@ -10,7 +10,7 @@ public static class GameRules
     {
         var title = game.Title?.Trim();
         if (string.IsNullOrWhiteSpace(title) || title.Length > GameLimits.MaximumTitleLength) return Result<CleanGame>.Failure(GameErrors.TitleInvalid);
-        if (!Enum.IsDefined(game.GameType)) return Result<CleanGame>.Failure(GameErrors.GameTypeInvalid);
+        if (!Enum.IsDefined(game.GameType)) return Result<CleanGame>.Failure(CatalogErrors.GameTypeInvalid);
 
         var cleaned = new List<GameQuestion>();
         foreach (var question in game.Questions ?? [])

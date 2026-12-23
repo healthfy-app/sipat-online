@@ -24,7 +24,7 @@ public sealed class SaveTrainingAudience(
         var wanted = AudienceRules.Tidy(request.Targets);
         // no group at all is the whole company, which is not a coordinator's to choose
         if (!(await companyReach.CurrentAsync(cancellationToken)).Owns(new TrainingAudience(wanted)))
-            return Result<AudienceSaved>.Failure(new DomainError("sipat.audience.reach", "Escolha só as unidades que você coordena."));
+            return AudienceErrors.OutOfReach;
         var before = (await audiences.OfAsync(company.Value, [request.SipatId], cancellationToken))[request.SipatId];
         if (await check.RefuseAsync(company.Value, wanted, before, cancellationToken) is { } refused)
             return Result<AudienceSaved>.Failure(refused);

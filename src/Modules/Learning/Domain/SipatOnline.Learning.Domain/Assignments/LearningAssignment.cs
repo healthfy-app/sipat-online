@@ -42,14 +42,12 @@ public sealed class LearningAssignment
     {
         if (tenantId.IsEmpty || trackId == Guid.Empty || participantId == Guid.Empty)
         {
-            return Failure(
-                "learning.assignment.identities_required",
-                "A empresa, o conteúdo e o participante da atribuição são obrigatórios.");
+            return LearningAssignmentErrors.IdentitiesRequired;
         }
 
         if (assignedAt == default)
         {
-            return Failure("learning.assignment.date_required", "A data da atribuição é obrigatória.");
+            return LearningAssignmentErrors.DateRequired;
         }
 
         return Result<LearningAssignment>.Success(
@@ -72,7 +70,7 @@ public sealed class LearningAssignment
 
         if (id == Guid.Empty || (revokedAt is not null && revokedAt < assignedAt))
         {
-            return Failure("learning.assignment.invalid", "A atribuição persistida é inválida.");
+            return LearningAssignmentErrors.Invalid;
         }
 
         return Result<LearningAssignment>.Success(
@@ -83,18 +81,15 @@ public sealed class LearningAssignment
     {
         if (!IsActive)
         {
-            return Failure("learning.assignment.revoked", "A atribuição já foi removida.");
+            return LearningAssignmentErrors.Revoked;
         }
 
         if (revokedAt < AssignedAt || revokedAt == default)
         {
-            return Failure("learning.assignment.revoke_date_invalid", "A data de remoção é inválida.");
+            return LearningAssignmentErrors.RevokeDateInvalid;
         }
 
         RevokedAt = revokedAt.ToUniversalTime();
         return Result<LearningAssignment>.Success(this);
     }
-
-    private static Result<LearningAssignment> Failure(string code, string message) =>
-        Result<LearningAssignment>.Failure(new DomainError(code, message));
 }

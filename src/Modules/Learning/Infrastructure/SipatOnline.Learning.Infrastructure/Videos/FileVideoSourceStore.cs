@@ -18,9 +18,7 @@ public sealed class FileVideoSourceStore(
     {
         if (string.IsNullOrWhiteSpace(options.WorkPath))
         {
-            return Result<StoredPlatformVideo>.Failure(new DomainError(
-                "learning.platform_course.storage_unconfigured",
-                "A pasta de conversão de vídeos não está configurada neste ambiente."));
+            return VideoErrors.ConversionUnconfigured;
         }
 
         var saved = false;

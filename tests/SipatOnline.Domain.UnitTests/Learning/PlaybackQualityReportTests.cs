@@ -77,7 +77,7 @@ public sealed class PlaybackQualityReportTests
             "720p", 0, "4g", 8.5, PlaybackDevice.Phone, Now, delivery, reason);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(PlaybackQualityReport.InvalidCode, result.Error.Code);
+        Assert.Equal(PlaybackQualityReportErrors.Invalid, result.Error);
     }
 
     [Fact]

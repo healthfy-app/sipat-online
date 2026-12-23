@@ -163,7 +163,7 @@ public static class SipatPlanEndpoints
         days.Select(day => new ProgramDayDto(day.Id, day.Title, day.Date, day.Subject, day.VideoIds, day.GameIds,
             day.GamePlaces?.Select(place => new ProgramGamePlaceDto(place.GameId, place.AfterVideo)).ToArray())).ToArray();
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.SipatPlan.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 
 }
 

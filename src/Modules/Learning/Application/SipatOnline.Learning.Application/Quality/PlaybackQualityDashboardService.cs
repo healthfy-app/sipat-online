@@ -19,20 +19,18 @@ public sealed class PlaybackQualityDashboardService(
     {
         if (!IsOperator())
         {
-            return Failure<CompanyPlaybackQuality>("learning.playback_quality.forbidden",
-                "Somente a operação pode ver o Monitor de Desempenho.");
+            return PlaybackQualityErrors.Forbidden;
         }
 
         var scope = await store.FindScopeAsync(companyId, cancellationToken);
         if (scope is null)
         {
-            return Failure<CompanyPlaybackQuality>("learning.playback_quality.company_not_found", "A empresa não foi encontrada.");
+            return PlaybackQualityErrors.CompanyNotFound;
         }
 
         if (sipatId is not null && scope.Sipats.All(item => item.Id != sipatId))
         {
-            return Failure<CompanyPlaybackQuality>("learning.playback_quality.sipat_not_found",
-                "O treinamento não foi encontrado nesta empresa.");
+            return PlaybackQualityErrors.TrainingNotFound;
         }
 
         var chosen = sipatId ?? scope.DefaultSipatId;
@@ -88,16 +86,14 @@ public sealed class PlaybackQualityDashboardService(
     {
         if (!IsOperator())
         {
-            return Failure<CompanyQualityComparison>("learning.playback_quality.forbidden",
-                "Somente a operação pode ver o Monitor de Desempenho.");
+            return PlaybackQualityErrors.Forbidden;
         }
 
         var end = to ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var start = from ?? end.AddDays(-(DefaultPeriodDays - 1));
         if (start > end || end.DayNumber - start.DayNumber + 1 > MaximumPeriodDays)
         {
-            return Failure<CompanyQualityComparison>("learning.playback_quality.period_invalid",
-                "Escolha um período de até um ano.");
+            return PlaybackQualityErrors.PeriodInvalid;
         }
 
         var companies = await store.CompareAsync(AtMidnightUtc(start), AtMidnightUtc(end.AddDays(1)), cancellationToken);
@@ -120,7 +116,4 @@ public sealed class PlaybackQualityDashboardService(
 
     private static HourBucket[] EmptyHours() =>
         Enumerable.Range(0, 24).Select(hour => new HourBucket(hour, 0, 0)).ToArray();
-
-    private static Result<T> Failure<T>(string code, string message) where T : notnull =>
-        Result<T>.Failure(new DomainError(code, message));
 }

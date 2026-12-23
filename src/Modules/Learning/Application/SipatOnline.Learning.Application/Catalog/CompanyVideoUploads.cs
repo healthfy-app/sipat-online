@@ -10,9 +10,6 @@ namespace SipatOnline.Learning.Application.Catalog;
 /// </summary>
 public sealed class CompanyVideoUploads(ICompanyVideoUploadStore uploads, IDirectVideoUploadStore bucket, IPlatformCourseCatalogStore catalog, TimeProvider clock)
 {
-    public const string NotFoundCode = "company_videos.upload_not_found";
-    public const string QuotaExceededCode = "company_videos.quota_exceeded";
-
     /// <summary>The upload <paramref name="videoId"/> was opened by <paramref name="company"/>.</summary>
     public Task OpenedAsync(Guid videoId, TenantId company, CancellationToken ct) =>
         uploads.RecordAsync(videoId, company.Value, clock.GetUtcNow(), ct);
@@ -21,7 +18,7 @@ public sealed class CompanyVideoUploads(ICompanyVideoUploadStore uploads, IDirec
     public async Task<Result<bool>> OwnAsync(Guid videoId, TenantId company, CancellationToken ct) =>
         videoId != Guid.Empty && await uploads.IsOfAsync(videoId, company.Value, ct)
             ? Result<bool>.Success(true)
-            : Result<bool>.Failure(new DomainError(NotFoundCode, "Envio não encontrado. Envie o vídeo de novo.", ErrorKind.NotFound));
+            : CompanyVideoErrors.UploadNotFound;
 
     /// <summary>
     /// Before the upload becomes a video: it is the company's, and what arrived fits in its room. One that does not fit
@@ -40,7 +37,7 @@ public sealed class CompanyVideoUploads(ICompanyVideoUploadStore uploads, IDirec
         if (CompanyVideoQuota.Fits(room.UsedBytes, uploaded.SizeBytes, quota)) return own;
         await bucket.DeleteAsync(videoId, CancellationToken.None);
         await uploads.ForgetAsync(videoId, CancellationToken.None);
-        return Result<bool>.Failure(new DomainError(QuotaExceededCode, CompanyVideoQuota.Exceeded(room.UsedBytes, quota), ErrorKind.Conflict));
+        return CompanyVideoErrors.QuotaExceeded(room.UsedBytes, quota);
     }
 
     /// <summary>The upload was given up: nobody sends to it again.</summary>

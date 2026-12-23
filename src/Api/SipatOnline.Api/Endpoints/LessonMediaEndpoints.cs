@@ -128,5 +128,5 @@ public static class LessonMediaEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.LessonMedia.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 }

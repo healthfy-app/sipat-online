@@ -1,6 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Lessons;
 
 namespace SipatOnline.Learning.Application;
 
@@ -36,15 +37,14 @@ public sealed class LessonMediaAccessService(
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenantId ||
             !Guid.TryParse(currentActor.UserId, out var participantId) || participantId == Guid.Empty)
         {
-            return Result<LessonMedia>.Failure(
-                new DomainError("learning.forbidden", "Não foi possível identificar o participante."));
+            return LessonMediaErrors.ParticipantUnknown;
         }
 
         // the video of a training that ended is not served, when the company has a term
         var freeze = await window.FreezeAsync(cancellationToken);
         var media = await store.FindAssignedCatalogMediaAsync(tenantId.Value, participantId, lessonId, freeze, cancellationToken);
         return media is null
-            ? Result<LessonMedia>.Failure(new DomainError("learning.lesson_not_found", "Aula não encontrada."))
+            ? LessonMediaErrors.LessonNotFound
             : Result<LessonMedia>.Success(media);
     }
 
@@ -59,7 +59,7 @@ public sealed class LessonMediaAccessService(
 
         var picture = await store.FindThumbnailAsync(media.Value.VideoId, cancellationToken);
         return picture is null
-            ? Result<LessonThumbnail>.Failure(new DomainError("learning.lesson_not_found", "Este vídeo não tem imagem."))
+            ? LessonMediaErrors.NoPicture
             : Result<LessonThumbnail>.Success(picture);
     }
 }

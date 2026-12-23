@@ -10,9 +10,9 @@ public sealed class CompanyLearningAccess(ICompanyLearningReads reads, ICurrentA
 
     public async Task<Result<CompanyLearningCatalog>> GetAsync(Guid tenantId, CancellationToken token)
     {
-        if (!Authorized) return DistributionErrors.Failure<CompanyLearningCatalog>("learning.forbidden", "Acesso restrito à operação.");
+        if (!Authorized) return DistributionErrors.OperationOnly;
         if (!await reads.ActiveAsync(tenantId, token))
-            return DistributionErrors.Failure<CompanyLearningCatalog>("learning.company_not_found", "Empresa não encontrada.");
+            return DistributionErrors.CompanyNotFound;
         var events = await reads.PublishedEventsAsync(tenantId, token);
         var courses = await reads.CoursesAsync(tenantId, token);
         return Result<CompanyLearningCatalog>.Success(new(events, courses));

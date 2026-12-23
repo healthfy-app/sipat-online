@@ -960,7 +960,7 @@ public static partial class PlatformCourseCatalogEndpoints
             .Select(group => new VideoSubjectsResponse(group.Key, group.Select(link => link.SubjectId).ToArray())).ToArray();
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Catalog.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 
 }
 

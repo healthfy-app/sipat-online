@@ -1,6 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Application.Quality;
@@ -41,24 +42,24 @@ public sealed class PlaybackQualityService(
     {
         if (!actor.IsInRole(PlatformRoles.Participant))
         {
-            return Failure("learning.forbidden", "Esta área é exclusiva para participantes.");
+            return LearningErrors.NotParticipant;
         }
 
         if (!Guid.TryParse(actor.UserId, out var participantId) || participantId == Guid.Empty)
         {
-            return Failure("learning.actor_required", "Não foi possível identificar o participante.");
+            return LearningErrors.ParticipantUnknown;
         }
 
         if (tenant.CurrentTenantId is not { IsEmpty: false } tenantId)
         {
-            return Failure("learning.tenant_required", "Não foi possível identificar a empresa.");
+            return LearningErrors.TenantRequired;
         }
 
         var lesson = await learning.FindAssignedLessonAsync(
             tenantId, participantId, trackId, request.LessonId, cancellationToken);
         if (lesson is null)
         {
-            return Failure("learning.lesson_not_found", "O vídeo não foi encontrado ou não está disponível para você.");
+            return LearningErrors.LessonNotFound;
         }
 
         // a training that ended is out of the participant's reach: nothing of its videos is recorded any more
@@ -75,7 +76,7 @@ public sealed class PlaybackQualityService(
         if (!TryParse<PlaybackDevice>(request.Device, out var device)
             || !TryParseOptional<PlaybackErrorKind>(request.ErrorKind, out var errorKind))
         {
-            return Invalid();
+            return PlaybackQualityReportErrors.Invalid;
         }
 
         var report = PlaybackQualityReport.Create(
@@ -105,7 +106,7 @@ public sealed class PlaybackQualityService(
 
         return await store.UpsertAsync(tenantId.Value, participantId, report.Value, cancellationToken)
             ? Result<bool>.Success(true)
-            : Invalid();
+            : PlaybackQualityReportErrors.Invalid;
     }
 
     private static bool TryParse<TEnum>(string? text, out TEnum value)
@@ -132,10 +133,4 @@ public sealed class PlaybackQualityService(
 
     private static bool IsNumeric(string? text) =>
         text is { Length: > 0 } && (char.IsDigit(text[0]) || text[0] is '-' or '+');
-
-    private static Result<bool> Invalid() =>
-        Failure(PlaybackQualityReport.InvalidCode, "O resumo de qualidade do vídeo é inválido.");
-
-    private static Result<bool> Failure(string code, string message) =>
-        Result<bool>.Failure(new DomainError(code, message));
 }

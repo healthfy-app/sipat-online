@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -30,27 +29,23 @@ public sealed class ExternalVideoRegistration(
             || parsedProvider == VideoProvider.Sipat
             || !Enum.IsDefined(parsedProvider))
         {
-            return Failure<PlatformCourseVideo>(
-                "learning.catalog.external_provider_invalid",
-                "Escolha YouTube ou Vimeo.");
+            return VideoErrors.ExternalProviderInvalid;
         }
 
         if (!ExternalVideoLink.TryParse(parsedProvider, url, out var externalId) || externalId.Length > MaximumExternalIdLength)
         {
-            return Failure<PlatformCourseVideo>(
-                "learning.catalog.external_link_invalid",
-                "Não reconhecemos este link. Cole o endereço do vídeo no YouTube ou no Vimeo.");
+            return VideoErrors.ExternalLinkInvalid;
         }
 
         var normalizedTitle = title?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
         {
-            return VideoTitleInvalid<PlatformCourseVideo>();
+            return VideoErrors.TitleInvalid;
         }
 
         if (!Guid.TryParse(access.UserId, out var actorId))
         {
-            return ActorRequired<PlatformCourseVideo>();
+            return CatalogErrors.ActorRequired;
         }
 
         var existing = await catalogStore.FindExternalVideoAsync(parsedProvider, externalId, cancellationToken);

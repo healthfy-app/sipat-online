@@ -5,14 +5,13 @@ namespace SipatOnline.BuildingBlocks.Endpoints;
 
 /// <summary>
 /// The one translation of a refusal into HTTP: the kind of the error decides the status, the code goes in the title
-/// and in <c>code</c>, and the message is the detail the page shows. Routes that answer some codes with another status
-/// say which in an <see cref="ErrorStatuses"/> table; the body is always this one.
+/// and in <c>code</c>, and the message is the detail the page shows.
 /// </summary>
 public static class ErrorResults
 {
     public static IResult Problem(DomainError error) => Problem(error, StatusOf(error.Kind));
 
-    /// <summary>The same body, with the status a route's table chose for it.</summary>
+    /// <summary>The same body, with another status.</summary>
     public static IResult Problem(DomainError error, int statusCode) => Results.Problem(
         statusCode: statusCode,
         title: error.Code,

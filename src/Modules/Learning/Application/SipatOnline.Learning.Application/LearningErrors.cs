@@ -20,6 +20,10 @@ public static class LearningErrors
     public static DomainError TenantRequired { get; } =
         new("learning.tenant_required", "Não foi possível identificar a empresa.");
 
+    /// <summary>The administration's screens, asked outside any company.</summary>
+    public static DomainError CompanyRequired { get; } =
+        new("tenant.context.required", "Não foi possível identificar a empresa.");
+
     public static DomainError SipatNotFound { get; } =
         new("learning.sipat_not_found", "O treinamento não foi encontrado para esta empresa.", ErrorKind.NotFound);
 

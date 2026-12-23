@@ -13,7 +13,7 @@ public sealed class CourseDistribution(CompanyLearningAccess companies, IPlatfor
         var access = await companies.GetAsync(tenantId, token);
         if (!access.IsSuccess) return Result<Guid>.Failure(access.Error);
         if (!access.Value.Events.Any(item => item.Id == sipatId))
-            return DistributionErrors.Failure<Guid>("learning.sipat_not_found", "Escolha um treinamento publicado desta empresa.");
+            return DistributionErrors.TrainingNotPublished;
         var existing = access.Value.Courses.SingleOrDefault(item => item.SipatEventId == sipatId && item.SourceCourseId == courseId);
         var course = await catalog.FindCourseAsync(courseId, token);
         if (existing is not null)
@@ -33,7 +33,7 @@ public sealed class CourseDistribution(CompanyLearningAccess companies, IPlatfor
         }
         // extras never count, so a course made only of extras would have nothing to complete
         if (course is null || course.Status != PlatformCourseStatus.Published || !CourseSnapshots.HasHouseVideo(course.Videos))
-            return DistributionErrors.Failure<Guid>("learning.course_invalid", "Escolha um curso publicado com vídeos.");
+            return DistributionErrors.CourseInvalid;
         return await creation.CreateAsync(tenantId, sipatId, course, token);
     }
 }

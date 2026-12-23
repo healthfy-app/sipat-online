@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -31,12 +30,12 @@ public sealed class DirectVideoUpload(
 
         if (!VideoUploadRules.IsVideoContentType(contentType))
         {
-            return Failure<DirectUploadStart>(VideoTypeInvalidCode, VideoTypeInvalidMessage);
+            return VideoErrors.TypeInvalid;
         }
 
         if (sizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
-            return Failure<DirectUploadStart>(VideoSizeInvalidCode, VideoSizeInvalidMessage);
+            return VideoErrors.SizeInvalid;
         }
 
         if (!directUploads.IsEnabled)
@@ -73,7 +72,7 @@ public sealed class DirectVideoUpload(
 
         if (!directUploads.IsEnabled || videoId == Guid.Empty)
         {
-            return UploadNotFound<PlatformCourseVideo>();
+            return VideoErrors.UploadNotFound;
         }
 
         // Checked before the bucket: without conversion the first complete already moved the upload away.
@@ -81,30 +80,26 @@ public sealed class DirectVideoUpload(
         var opened = await newVideos.FindAsync(videoId, cancellationToken);
         if (opened is not null && opened.Status != PlatformVideoStatus.Uploading)
         {
-            return Failure<PlatformCourseVideo>(
-                "learning.platform_course.upload_already_completed",
-                "Este envio já foi concluído.");
+            return VideoErrors.UploadAlreadyCompleted;
         }
 
         var uploaded = await directUploads.InspectAsync(videoId, cancellationToken);
         if (uploaded is null)
         {
-            return UploadNotFound<PlatformCourseVideo>();
+            return VideoErrors.UploadNotFound;
         }
 
         if (uploaded.SizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
             await directUploads.DeleteAsync(videoId, CancellationToken.None);
-            return Failure<PlatformCourseVideo>(VideoSizeInvalidCode, VideoSizeInvalidMessage);
+            return VideoErrors.SizeInvalid;
         }
 
         if (!VideoUploadRules.IsVideoContentType(uploaded.ContentType)
             || !VideoUploadRules.HasSignature(uploaded.Header, uploaded.ContentType))
         {
             await directUploads.DeleteAsync(videoId, CancellationToken.None);
-            return Failure<PlatformCourseVideo>(
-                "learning.platform_course.video_content_invalid",
-                "O arquivo não corresponde ao formato de vídeo informado.");
+            return VideoErrors.ContentInvalid;
         }
 
         var (normalizedTitle, actorId) = details.Value;

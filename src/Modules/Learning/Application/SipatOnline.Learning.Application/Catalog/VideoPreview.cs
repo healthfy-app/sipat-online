@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -27,25 +26,17 @@ public sealed class VideoPreview(
         var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
         if (video is null || video.Provider != VideoProvider.Sipat)
         {
-            return Failure<PlatformVideoFile>(
-                "learning.platform_course.video_not_found",
-                "O vídeo não foi encontrado.");
+            return VideoErrors.NotFound;
         }
 
         switch (video.Status)
         {
             case PlatformVideoStatus.Processing:
-                return Failure<PlatformVideoFile>(
-                    "learning.platform_course.video_processing",
-                    "O vídeo ainda está sendo preparado.");
+                return VideoErrors.Processing;
             case PlatformVideoStatus.Failed:
-                return Failure<PlatformVideoFile>(
-                    "learning.platform_course.video_failed",
-                    "A conversão deste vídeo falhou. Envie o arquivo de novo.");
+                return VideoErrors.Failed;
             case PlatformVideoStatus.Uploading:
-                return Failure<PlatformVideoFile>(
-                    "learning.platform_course.video_uploading",
-                    "O vídeo ainda está sendo enviado.");
+                return VideoErrors.Uploading;
         }
 
         // a version is only there once made (R2 signs a link even for a missing object)

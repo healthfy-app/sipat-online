@@ -62,17 +62,17 @@ public sealed class LearningTrackRevision
     {
         if (trackId == Guid.Empty || tenantId.IsEmpty)
         {
-            return Failure("learning.revision.owner_required", "O conteúdo e a empresa da revisão são obrigatórios.");
+            return LearningTrackRevisionErrors.OwnerRequired;
         }
 
         if (revisionNumber < 1)
         {
-            return Failure("learning.revision.number_invalid", "O número da revisão deve ser positivo.");
+            return LearningTrackRevisionErrors.NumberInvalid;
         }
 
         if (createdAt == default)
         {
-            return Failure("learning.created_at.required", "A data de criação é obrigatória.");
+            return LearningTrackRevisionErrors.CreatedAtRequired;
         }
 
         return Result<LearningTrackRevision>.Success(
@@ -96,7 +96,7 @@ public sealed class LearningTrackRevision
     {
         if (id == Guid.Empty)
         {
-            return Failure("learning.revision.id_required", "O identificador da revisão é obrigatório.");
+            return LearningTrackRevisionErrors.IdRequired;
         }
 
         var result = CreateDraft(trackId, tenantId, revisionNumber, createdAt);
@@ -110,7 +110,7 @@ public sealed class LearningTrackRevision
             materializedLessons.Select(lesson => lesson.Id).Distinct().Count() != materializedLessons.Length ||
             (publishedAt is not null && materializedLessons.Length == 0))
         {
-            return Failure("learning.revision.lessons_invalid", "A revisão contém itens inválidos.");
+            return LearningTrackRevisionErrors.LessonsInvalid;
         }
 
         return Result<LearningTrackRevision>.Success(
@@ -133,12 +133,12 @@ public sealed class LearningTrackRevision
     {
         if (Status != LearningTrackRevisionStatus.Draft)
         {
-            return Result<LearningLesson>.Failure(new DomainError("learning.revision.immutable", "Uma revisão publicada não pode ser alterada.", ErrorKind.Conflict));
+            return LearningTrackRevisionErrors.Immutable;
         }
 
         if (lessons.Count >= MaximumLessonCount)
         {
-            return LessonFailure("learning.revision.lesson_limit", "A revisão atingiu o limite de itens.");
+            return LearningTrackRevisionErrors.LessonLimit;
         }
 
         var lesson = LearningLesson.Create(
@@ -161,17 +161,17 @@ public sealed class LearningTrackRevision
     {
         if (Status != LearningTrackRevisionStatus.Draft)
         {
-            return Result<LearningTrackRevision>.Failure(new DomainError("learning.revision.immutable", "A revisão já foi publicada.", ErrorKind.Conflict));
+            return LearningTrackRevisionErrors.AlreadyPublished;
         }
 
         if (lessons.Count == 0)
         {
-            return Failure("learning.revision.empty", "Adicione ao menos um vídeo antes de publicar o conteúdo.");
+            return LearningTrackRevisionErrors.Empty;
         }
 
         if (publishedAt == default)
         {
-            return Failure("learning.published_at.required", "A data de publicação é obrigatória.");
+            return LearningTrackRevisionErrors.PublishedAtRequired;
         }
 
         PublishedAt = publishedAt.ToUniversalTime();
@@ -183,9 +183,7 @@ public sealed class LearningTrackRevision
     {
         if (Status != LearningTrackRevisionStatus.Published)
         {
-            return Failure(
-                "learning.revision.not_published",
-                "Somente uma revisão publicada pode originar uma nova revisão.");
+            return LearningTrackRevisionErrors.NotPublished;
         }
 
         var next = CreateDraft(TrackId, TenantId, RevisionNumber + 1, createdAt);
@@ -202,10 +200,4 @@ public sealed class LearningTrackRevision
 
         return next;
     }
-
-    private static Result<LearningTrackRevision> Failure(string code, string message) =>
-        Result<LearningTrackRevision>.Failure(new DomainError(code, message));
-
-    private static Result<LearningLesson> LessonFailure(string code, string message) =>
-        Result<LearningLesson>.Failure(new DomainError(code, message));
 }

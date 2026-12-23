@@ -66,11 +66,11 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
     public async Task<Result<bool>> SetSubjectCompanyAsync(Guid courseId, Guid? tenantId, CancellationToken token)
     {
         if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<bool>.Failure(new DomainError("tenant.plan.forbidden", "Somente a operação pode decidir de qual empresa é um assunto."));
+            return new DomainError("tenant.plan.forbidden", "Somente a operação pode decidir de qual empresa é um assunto.", ErrorKind.Forbidden);
         if (!await db.PlatformCourses.AnyAsync(item => item.Id == courseId, token))
-            return Result<bool>.Failure(new DomainError("tenant.subject.not_found", "O assunto não foi encontrado."));
+            return new DomainError("tenant.subject.not_found", "O assunto não foi encontrado.", ErrorKind.NotFound);
         if (tenantId is { } company && !await db.Tenants.Companies().AnyAsync(item => item.Id == company, token))
-            return Result<bool>.Failure(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada."));
+            return new DomainError("tenant.plan.not_found", "A empresa não foi encontrada.", ErrorKind.NotFound);
         var current = await db.CompanySubjects.SingleOrDefaultAsync(item => item.CourseId == courseId, token);
         if (tenantId is null && current is not null) db.CompanySubjects.Remove(current);
         else if (tenantId is { } owner && current is null) db.CompanySubjects.Add(new CompanySubjectEntity { CourseId = courseId, TenantId = owner });
@@ -86,7 +86,7 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
     public async Task<Result<bool>> SetExcludedSubjectsAsync(CompanyPlan plan, IReadOnlyCollection<Guid> courseIds, CancellationToken token)
     {
         if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<bool>.Failure(new DomainError("tenant.plan.forbidden", "Somente a operação pode alterar o que cada plano oferece."));
+            return new DomainError("tenant.plan.forbidden", "Somente a operação pode alterar o que cada plano oferece.", ErrorKind.Forbidden);
         var wanted = courseIds.Distinct().ToHashSet();
         var current = await db.PlanSubjectExclusions.Where(item => item.Plan == (int)plan).ToListAsync(token);
         db.PlanSubjectExclusions.RemoveRange(current.Where(item => !wanted.Contains(item.CourseId)));

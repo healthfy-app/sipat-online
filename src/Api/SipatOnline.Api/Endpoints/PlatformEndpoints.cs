@@ -35,7 +35,7 @@ public static class PlatformEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Platform.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 
 }
 
@@ -45,4 +45,3 @@ public sealed record CreatePlatformUserRequest(
     string DisplayName,
     string InitialPassword,
     string Role);
-

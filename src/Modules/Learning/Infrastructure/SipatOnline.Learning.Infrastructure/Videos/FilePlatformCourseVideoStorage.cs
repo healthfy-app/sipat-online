@@ -25,9 +25,7 @@ public sealed class FilePlatformCourseVideoStorage(
         var storagePath = StoragePath;
         if (storagePath is null)
         {
-            return Failure(
-                "learning.platform_course.storage_unconfigured",
-                "O armazenamento de vídeos do catálogo não está configurado neste ambiente.");
+            return VideoErrors.StorageUnconfigured;
         }
 
         var extension = contentType switch
@@ -38,17 +36,13 @@ public sealed class FilePlatformCourseVideoStorage(
         };
         if (extension is null)
         {
-            return Failure(
-                "learning.platform_course.video_type_invalid",
-                "Envie um vídeo MP4 ou WebM.");
+            return VideoErrors.TypeInvalid;
         }
 
         if (videoId == Guid.Empty ||
             declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
-            return Failure(
-                "learning.platform_course.video_size_invalid",
-                "O vídeo deve ter entre 1 byte e 2 GB.");
+            return VideoErrors.SizeInvalid;
         }
 
         Directory.CreateDirectory(storagePath);
@@ -78,9 +72,7 @@ public sealed class FilePlatformCourseVideoStorage(
                 totalBytes += bytesRead;
                 if (totalBytes > VideoUploadRules.MaximumSizeBytes)
                 {
-                    return Failure(
-                        "learning.platform_course.video_size_invalid",
-                        "O vídeo excede o limite de 2 GB.");
+                    return VideoErrors.TooLong;
                 }
 
                 var bytesToCopy = Math.Min(bytesRead, header.Length - headerLength);
@@ -95,9 +87,7 @@ public sealed class FilePlatformCourseVideoStorage(
 
             if (totalBytes != declaredSize || !HasExpectedSignature(header, headerLength, contentType))
             {
-                return Failure(
-                    "learning.platform_course.video_content_invalid",
-                    "O arquivo não corresponde ao formato de vídeo informado.");
+                return VideoErrors.ContentInvalid;
             }
 
             completed = true;
@@ -235,7 +225,4 @@ public sealed class FilePlatformCourseVideoStorage(
                             header.AsSpan(0, 4).SequenceEqual(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }),
             _ => false
         };
-
-    private static Result<StoredPlatformVideo> Failure(string code, string message) =>
-        Result<StoredPlatformVideo>.Failure(new DomainError(code, message));
 }

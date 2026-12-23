@@ -1,6 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Application;
@@ -26,10 +27,10 @@ public sealed class LearningActivitiesService(
     public async Task<Result<LearningActivities>> GetActivitiesAsync(Guid trackId, CancellationToken token)
     {
         if (!TryIdentity(out var tenantId, out var participantId) || !actor.IsInRole(PlatformRoles.Participant))
-            return Failure<LearningActivities>("learning.forbidden", "Acesso não autorizado.");
+            return ActivityErrors.NotAllowed;
         var activities = await store.GetActivitiesAsync(tenantId, participantId, trackId, token);
         if (activities is null)
-            return Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.");
+            return ActivityErrors.DayNotFound;
         if (activities.EndsAt is { } endsAt && await window.RefuseUseAsync(endsAt, token) is { } ended)
             return Result<LearningActivities>.Failure(ended);
         return DayOpening.Refusal(activities.OpensOn, timeProvider) is { } closed
@@ -48,10 +49,10 @@ public sealed class LearningActivitiesService(
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
         var activity = Find(activities.Value.Items, activityId, gameId, lessonId);
         if (outcome is not ("completed" or "skipped") || (activity is null && gameId is null))
-            return Failure<bool>("learning.activity_invalid", "A atividade ou o resultado informado não é válido.");
+            return ActivityErrors.OutcomeInvalid;
         // the game left the day while the page was open, or the place now is of another video
         if (activity is null || (lessonId is Guid shown && activity.LessonId is Guid actual && shown != actual))
-            return Failure<bool>("learning.activity.stale", "A lista de atividades mudou. Atualize a página.");
+            return ActivityErrors.Stale;
         TryIdentity(out var tenantId, out var participantId);
         // the page sends the points; a skipped game has none, a game of questions no more than its right answers allow,
         // and no game more than the limit
@@ -85,7 +86,7 @@ public sealed class LearningActivitiesService(
         var activities = await GetActivitiesAsync(trackId, token);
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
         var activity = Find(activities.Value.Items, activityId, gameId, null);
-        if (activity is null) return Failure<bool>("learning.activity_invalid", "A atividade informada não é válida.");
+        if (activity is null) return ActivityErrors.Unknown;
         TryIdentity(out var tenantId, out var participantId);
         await store.SaveReactionAsync(tenantId, participantId, activities.Value.RevisionId, activity.Id, activity.Module.Id, liked, token);
         return Result<bool>.Success(true);
@@ -102,7 +103,4 @@ public sealed class LearningActivitiesService(
         return items.FirstOrDefault(item => item.Module.Id == game && item.LessonId == lessonId)
             ?? items.FirstOrDefault(item => item.Module.Id == game);
     }
-
-    private static Result<T> Failure<T>(string code, string message) where T : notnull =>
-        Result<T>.Failure(new DomainError(code, message));
 }

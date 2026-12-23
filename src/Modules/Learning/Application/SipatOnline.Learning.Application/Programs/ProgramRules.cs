@@ -22,7 +22,7 @@ public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore 
         if (days is not null && !await plan.HasGamesAsync(cancellationToken))
             days = days.Select(day => day with { GameIds = [], GamePlaces = [] }).ToArray();
 
-        var cleaned = await ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays);
+        var cleaned = AsInvalidDays(await ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays));
         if (!cleaned.IsSuccess) return cleaned;
 
         var blocked = await blockedVideos.ListAsync(cancellationToken);
@@ -46,15 +46,21 @@ public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore 
         await plan.HasGamesAsync(cancellationToken) ? days
             : days.Select(day => before.TryGetValue(day.Id, out var same) ? day with { GameIds = same.GameIds, GamePlaces = same.GamePlaces } : day).ToArray();
 
-    public Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken) =>
-        ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays: true);
+    public async Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken) =>
+        AsInvalidDays(await ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays: true));
 
     /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
     public static Result<bool> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
     {
         var last = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).DefaultIfEmpty().Max();
         return endsOn is { } limit && last != default && limit < last
-            ? Result<bool>.Failure(ProgramErrors.LimitBeforeLastDay)
+            ? ProgramErrors.LimitBeforeLastDay
             : Result<bool>.Success(true);
     }
+
+    /// <summary>
+    /// In a training, a video or a game that no longer exists is a day filled in wrong: what was asked for, the training, is there.
+    /// </summary>
+    private static Result<IReadOnlyList<ProgramDay>> AsInvalidDays(Result<IReadOnlyList<ProgramDay>> days) =>
+        days.IsSuccess ? days : days.Error with { Kind = ErrorKind.Validation };
 }

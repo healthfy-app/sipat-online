@@ -16,6 +16,6 @@ public sealed class GetCertificatePicture(ICertificateTemplateStore store) : IUs
             "footer" => pictures?.Footer,
             _ => null
         };
-        return picture is null ? Result<CertificateLogo>.Failure(CertificateErrors.NotFound) : Result<CertificateLogo>.Success(picture);
+        return picture is null ? Result<CertificateLogo>.Failure(CertificateTemplateErrors.NotFound) : Result<CertificateLogo>.Success(picture);
     }
 }

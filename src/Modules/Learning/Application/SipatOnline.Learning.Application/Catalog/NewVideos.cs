@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -30,25 +29,23 @@ public sealed class NewVideos(
         if (courseId is { } requestedCourseId &&
             await catalogStore.FindCourseAsync(requestedCourseId, cancellationToken) is null)
         {
-            return CourseNotFound<(string, Guid)>();
+            return CatalogErrors.CourseNotFound;
         }
 
         var normalizedTitle = title?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
         {
-            return VideoTitleInvalid<(string, Guid)>();
+            return VideoErrors.TitleInvalid;
         }
 
         if (durationMilliseconds is < 1 or > MaximumDurationMilliseconds)
         {
-            return Failure<(string, Guid)>(
-                "learning.platform_course.video_duration_invalid",
-                "A duração do vídeo deve estar entre 1 milissegundo e 24 horas.");
+            return VideoErrors.DurationInvalid;
         }
 
         if (!Guid.TryParse(access.UserId, out var actorId))
         {
-            return ActorRequired<(string, Guid)>();
+            return CatalogErrors.ActorRequired;
         }
 
         return Result<(string Title, Guid ActorId)>.Success((normalizedTitle, actorId));

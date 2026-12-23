@@ -413,7 +413,7 @@ public static class LearningEngagementEndpoints
         });
     }
 
-    internal static IResult Problem(DomainError error) => RouteErrorStatuses.LearningEngagement.Problem(error);
+    internal static IResult Problem(DomainError error) => ErrorResults.Problem(error);
 
 
     private static object CertificateResponse(ParticipationCertificate certificate) => new

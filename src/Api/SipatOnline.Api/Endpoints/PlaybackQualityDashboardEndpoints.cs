@@ -52,5 +52,5 @@ public static class PlaybackQualityDashboardEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.PlaybackQuality.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 }

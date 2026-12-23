@@ -45,7 +45,7 @@ public static class TrainingAudienceEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.TrainingAudience.Problem(error);
+    private static IResult ToProblem(DomainError error) => ErrorResults.Problem(error);
 }
 
 public sealed record TrainingAudienceRequest(IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget>? Targets);

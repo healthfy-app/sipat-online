@@ -81,11 +81,11 @@ public sealed class SipatProgramService(
         if (!validated.IsSuccess) return Result<SipatProgram>.Failure(validated.Error);
 
         var existing = await programStore.FindAsync(programId, cancellationToken);
-        if (existing is null) return NotFound<SipatProgram>();
+        if (existing is null) return SipatProgramErrors.NotFound;
 
         var program = existing with { Title = validated.Value.Title, Days = validated.Value.Days };
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await programStore.UpdateAsync(program, cancellationToken)) return NotFound<SipatProgram>();
+        if (!await programStore.UpdateAsync(program, cancellationToken)) return SipatProgramErrors.NotFound;
         await WriteAuditAsync("learning.program.updated", program.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<SipatProgram>.Success(program);
@@ -97,7 +97,7 @@ public sealed class SipatProgramService(
         if (!permission.IsSuccess) return permission;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await programStore.DeleteAsync(programId, cancellationToken)) return NotFound<bool>();
+        if (!await programStore.DeleteAsync(programId, cancellationToken)) return SipatProgramErrors.NotFound;
         await WriteAuditAsync("learning.program.deleted", programId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<bool>.Success(true);
@@ -111,7 +111,7 @@ public sealed class SipatProgramService(
 
         var normalizedTitle = title?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
-            return Failure("learning.program.title_invalid", "O nome do programa deve ter entre 1 e 200 caracteres.");
+            return SipatProgramErrors.TitleInvalid;
 
         var cleaned = await ProgramDayRules.CleanAsync(days, catalogStore, gameStore, cancellationToken);
         if (!cleaned.IsSuccess) return Result<(string, IReadOnlyList<ProgramDay>)>.Failure(cleaned.Error);
@@ -121,12 +121,6 @@ public sealed class SipatProgramService(
 
     private Task WriteAuditAsync(string action, Guid programId, CancellationToken cancellationToken) =>
         access.WriteAsync(action, "sipat_program", programId, cancellationToken);
-
-    private static Result<(string, IReadOnlyList<ProgramDay>)> Failure(string code, string message) =>
-        Result<(string, IReadOnlyList<ProgramDay>)>.Failure(new DomainError(code, message));
-
-    private static Result<T> NotFound<T>() where T : notnull =>
-        Result<T>.Failure(new DomainError("learning.program.not_found", "O programa não foi encontrado."));
 }
 
 /// <summary>What makes the days of a SIPAT valid: each has a title, from one to ten videos that exist, and games that exist.</summary>
@@ -137,7 +131,7 @@ public static class ProgramDayRules
         bool allowEmptyDays = false)
     {
         if (days is null || days.Count is 0 or > SipatProgramService.MaximumDays)
-            return Fail("learning.program.days_invalid", $"O treinamento precisa ter de 1 a {SipatProgramService.MaximumDays} dias.");
+            return SipatProgramErrors.DaysInvalid;
 
         // the videos and games of every day are read at once; a day that has too many is refused below before they are needed
         var videosOf = (await catalogStore.FindVideosAsync(days.Select(day => day.VideoIds ?? [])
@@ -150,32 +144,32 @@ public static class ProgramDayRules
         {
             var dayTitle = day.Title?.Trim();
             if (string.IsNullOrWhiteSpace(dayTitle) || dayTitle.Length > SipatProgramService.MaximumDayTitleLength)
-                return Fail("learning.program.day_title_invalid", $"Cada dia precisa de um título de até {SipatProgramService.MaximumDayTitleLength} caracteres.");
+                return SipatProgramErrors.DayTitleInvalid;
 
             var subject = string.IsNullOrWhiteSpace(day.Subject) ? null : day.Subject.Trim();
             if (subject is { Length: > SipatProgramService.MaximumSubjectLength })
-                return Fail("learning.program.subject_invalid", $"O assunto do dia \"{dayTitle}\" pode ter até {SipatProgramService.MaximumSubjectLength} caracteres.");
+                return SipatProgramErrors.SubjectInvalid(dayTitle);
 
             var videoIds = day.VideoIds ?? [];
             // a draft may keep a day empty (the video editor fills it); publishing checks again without this
             if ((videoIds.Count == 0 && !allowEmptyDays) || videoIds.Count > SipatProgramService.MaximumVideosPerDay)
-                return Fail("learning.program.day_videos_invalid", $"O dia \"{dayTitle}\" precisa ter de 1 a {SipatProgramService.MaximumVideosPerDay} vídeos.");
+                return SipatProgramErrors.DayVideosInvalid(dayTitle);
             if (videoIds.Distinct().Count() != videoIds.Count)
-                return Fail("learning.program.video_repeated", $"O dia \"{dayTitle}\" tem um vídeo repetido.");
+                return SipatProgramErrors.VideoRepeated(dayTitle);
             foreach (var videoId in videoIds)
             {
                 if (videosOf.GetValueOrDefault(videoId) is not { } video)
-                    return Fail("learning.program.video_not_found", $"Um dos vídeos do dia \"{dayTitle}\" não existe mais.");
+                    return SipatProgramErrors.VideoNotFound(dayTitle);
                 if (video.Status != PlatformVideoStatus.Ready)
-                    return Fail("learning.program.video_processing", $"O vídeo \"{video.Title}\" ainda está sendo preparado e não pode entrar num Dia.");
+                    return SipatProgramErrors.VideoProcessing(video.Title);
             }
 
             var gameIds = day.GameIds ?? [];
             if (gameIds.Count > SipatProgramService.MaximumGamesPerDay || gameIds.Distinct().Count() != gameIds.Count)
-                return Fail("learning.program.day_games_invalid", $"O dia \"{dayTitle}\" pode ter até {SipatProgramService.MaximumGamesPerDay} jogos, sem repetir.");
+                return SipatProgramErrors.DayGamesInvalid(dayTitle);
             // all of them read at once; only when one is missing is each day asked again, to say which day it is
             if (!gamesExist && !await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))
-                return Fail("learning.program.game_not_found", $"Um dos jogos do dia \"{dayTitle}\" não existe mais.");
+                return SipatProgramErrors.GameNotFound(dayTitle);
 
             // a day keeps its id across edits; a new day gets one here. The board's places go along, for its games only
             var places = day.GamePlaces?.Where(place => gameIds.Contains(place.GameId)).ToArray();
@@ -183,11 +177,8 @@ public static class ProgramDayRules
         }
 
         if (cleaned.Select(day => day.Id).Distinct().Count() != cleaned.Count)
-            return Fail("learning.program.day_repeated", "Dois dias do programa têm o mesmo identificador.");
+            return SipatProgramErrors.DayRepeated;
 
         return Result<IReadOnlyList<ProgramDay>>.Success(cleaned);
     }
-
-    private static Result<IReadOnlyList<ProgramDay>> Fail(string code, string message) =>
-        Result<IReadOnlyList<ProgramDay>>.Failure(new DomainError(code, message));
 }

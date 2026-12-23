@@ -21,7 +21,7 @@ public sealed class CourseSnapshots(IGameModuleStore modules)
             var game = await modules.FindAsync(id, token);
             if (game is null || (game.GameType is GamificationGameType.Quiz or GamificationGameType.Scenario
                 ? game.Questions.Count == 0 : game.Content is null))
-                return DistributionErrors.Failure<LearningContentSnapshot>("learning.activity_invalid", "Revise os jogos e perguntas antes de associar este curso.");
+                return DistributionErrors.ActivitiesInvalid;
             games.Add(game);
         }
         return Result<LearningContentSnapshot>.Success(new(
