@@ -21,6 +21,7 @@ internal static class DatabaseServices
             prepared ??= Prepare(provider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionName));
             options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
         });
+        services.AddScoped<AfterCommit>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();

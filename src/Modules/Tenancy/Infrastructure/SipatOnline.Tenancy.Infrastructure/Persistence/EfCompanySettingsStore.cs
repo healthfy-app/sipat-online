@@ -10,7 +10,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// writes only the fields that differ from it: the payment notice that renews the access and the operator who turns the draw
 /// on, at the same moment, each keep their change, instead of the last one putting back the other's field as it read it.
 /// </summary>
-public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache hostCache, CompanyAccessCache accessCache) : ICompanySettingsStore
+public sealed class EfCompanySettingsStore(
+    PlatformDbContext db, TenantHostCache hostCache, CompanyAccessCache accessCache, AfterCommit afterCommit) : ICompanySettingsStore
 {
     private readonly Dictionary<Guid, CompanySettings> given = [];
 
@@ -50,8 +51,8 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
         await db.SaveChangesAsync(cancellationToken);
         given[settings.Id] = settings;
         // a company turned off stops answering at once, and one turned on answers again
-        if (statusChanged) hostCache.Forget(tenant.Key);
+        if (statusChanged) afterCommit.Run(() => hostCache.Forget(tenant.Key));
         // a new last day counts on this instance at once; another instance sees it within the cache lifetime
-        if (accessChanged) accessCache.Forget(tenant.Id);
+        if (accessChanged) afterCommit.Run(() => accessCache.Forget(tenant.Id));
     }
 }

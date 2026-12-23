@@ -12,7 +12,7 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 /// The links read here stay tracked until they are saved, and every save forgets what the login page was told about the
 /// company's ways in, so a closed link closes at once.
 /// </summary>
-public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) : ISignupLinkStore
+public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache, AfterCommit afterCommit) : ISignupLinkStore
 {
     private readonly Dictionary<Guid, SignupLinkEntity> tracked = [];
 
@@ -38,7 +38,7 @@ public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) 
     {
         Put(link);
         await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
+        ForgetAvailability(link);
     }
 
     public async Task<bool> SaveKeyAsync(SignupLinkRecord link, CancellationToken cancellationToken)
@@ -61,8 +61,11 @@ public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) 
     {
         db.SignupLinks.Remove(tracked[link.Id]);
         await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
+        ForgetAvailability(link);
     }
+
+    private void ForgetAvailability(SignupLinkRecord link) =>
+        afterCommit.Run(() => cache.Remove(SignupCache.AvailabilityKey(link.TenantId)));
 
     private SignupLinkRecord Track(SignupLinkEntity row)
     {

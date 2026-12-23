@@ -8,7 +8,7 @@ using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
-public sealed class EfBlockedWordList(PlatformDbContext db, IMemoryCache cache) : IBlockedWordList
+public sealed class EfBlockedWordList(PlatformDbContext db, IMemoryCache cache, AfterCommit afterCommit) : IBlockedWordList
 {
     public async Task<IReadOnlyList<ChatBlockedWord>> ListAsync(CancellationToken cancellationToken) =>
         await db.ChatBlockedWords.AsNoTracking().OrderBy(item => item.Word).Select(item => new ChatBlockedWord(item.Id, item.Word)).ToListAsync(cancellationToken);
@@ -34,6 +34,6 @@ public sealed class EfBlockedWordList(PlatformDbContext db, IMemoryCache cache) 
     public async Task SaveAsync(CancellationToken cancellationToken)
     {
         await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(BlockedWords.CacheKey);
+        afterCommit.Run(() => cache.Remove(BlockedWords.CacheKey));
     }
 }
