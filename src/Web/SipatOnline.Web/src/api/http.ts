@@ -95,7 +95,8 @@ export async function request(
   headers.set('Accept', 'application/json');
   const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
     : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
-  if (company) headers.set('X-Sipat-Company', company);
+  // a call that says its company (forCompany) keeps it, whatever the screen is in by now
+  if (company && !headers.has('X-Sipat-Company')) headers.set('X-Sipat-Company', company);
   // the operation names the partner it sees as on the partner's reads only: the server refuses it on anything else
   if (seeingPartner && method === 'GET' && path.startsWith('/api/partner/')) headers.set('X-Sipat-Partner', seeingPartner);
 

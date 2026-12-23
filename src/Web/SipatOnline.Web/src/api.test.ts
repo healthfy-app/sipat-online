@@ -51,6 +51,17 @@ describe('API client', () => {
     expect(new Headers(fetchMock.mock.calls[2][1].headers).has('X-Sipat-Company')).toBe(false);
   });
 
+  it('reads every page of the people from the company it began with', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      configureCompanyAdministration('company-2');
+      return Response.json({ totalCount: 2, items: [{ id: 'p', loginIdentifier: 'p', displayName: 'P', isActive: true }] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    configureCompanyAdministration('company-1');
+    await listAllParticipants();
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get('X-Sipat-Company'))).toEqual(['company-1', 'company-1']);
+  });
+
   it('on the operation\'s page of a company, sends that company to its admin routes even when no screen set it', async () => {
     const fetchMock = vi.fn().mockImplementation(async () => Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] }));
     vi.stubGlobal('fetch', fetchMock);
