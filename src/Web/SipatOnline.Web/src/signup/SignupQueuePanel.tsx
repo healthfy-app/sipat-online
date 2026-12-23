@@ -1,16 +1,13 @@
 import { Check, CheckCheck, ImageOff, MapPinOff, MoreHorizontal, Pencil, Search, TriangleAlert, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  approveSignups, correctSignup, getCompanyRegistry, listCleanSignups, listSignupRequests, refuseSignups, signupsNotMine,
-  type CompanyRegistry, type SignupOutcome, type SignupQueue, type SignupWaiting,
+  approveSignups, listCleanSignups, listSignupRequests, refuseSignups, signupsNotMine,
+  type SignupOutcome, type SignupQueue, type SignupWaiting,
 } from '@/api';
-import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Field } from '@/components/ui/field';
-import { Input, NativeSelect } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import SelectCheck from '@/components/ui/select-check';
 import { pluralize } from '@/courseEditor/courseFormat';
@@ -19,13 +16,12 @@ import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
-import { cardBand, cardTheme } from './cardColors';
-import { Cracha } from './Cracha';
-import { typeface } from './look';
+import BlankBadge from './BlankBadge';
+import CorrectDialog from './CorrectSignupDialog';
 import { ago, alertText, say, signupChanged, whole } from './signupText';
-import { plate, ribbon, steel } from './textures';
+import { SAFETY_NET } from './useSignupPulse';
+import BadgeDialog from './WaitingBadgeDialog';
 
-const refreshEvery = 10_000;
 /** The server decides about up to a hundred at a time. */
 const chunk = 100;
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
@@ -67,10 +63,10 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
   }, [place, search, offset]);
   useEffect(() => { void load(); }, [load]);
-  // who signs up appears at once (see useSignupPulse); the slower round is for what changes without anyone arriving
+  // who signs up appears at once (see useSignupPulse); the slow round is for what changes without anyone arriving
   useEffect(() => {
     const refresh = () => { if (!document.hidden && !working) void load(true); };
-    const timer = window.setInterval(refresh, refreshEvery);
+    const timer = window.setInterval(refresh, SAFETY_NET);
     window.addEventListener(signupChanged, refresh);
     return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load, working]);
@@ -216,108 +212,4 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     {looking && <BadgeDialog color={color} company={company} logo={logo} onApprove={() => approve([looking])} onClose={() => setLooking(null)} onRefuse={() => refuse([looking])} person={looking} />}
     {correcting && <CorrectDialog onClose={() => setCorrecting(null)} onSaved={async () => { setCorrecting(null); setNotice('Dados corrigidos.'); await load(true); }} person={correcting} />}
   </div>;
-}
-
-/** The strap with a badge nobody's yet, over a queue with nobody in it. */
-function BlankBadge({ color }: { color: string | null }) {
-  return <div aria-hidden="true" className="grid justify-items-center" style={cardTheme(color)}>
-    <div className="grid origin-top justify-items-center motion-safe:animate-hang">
-      <div className="grid origin-top justify-items-center motion-safe:animate-sway">
-        <span className="block h-9 w-3" style={ribbon} />
-        <span className="relative z-10 -mt-px block h-2.5 w-4.5 rounded-[3px] shadow-[0_1px_2px_rgb(0_0_0/35%)] ring-1 ring-black/10" style={steel} />
-        <div className="relative -mt-1 grid w-24 justify-items-center overflow-hidden rounded-xl bg-card shadow-card-hover ring-1 ring-black/5">
-          <span className={cn('relative block h-11 w-full', cardBand)}><span className="absolute top-2 left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-[#0b1512]/70" /></span>
-          <span className="relative -mt-5 block size-10 rounded-full border-[3px] border-card bg-(--company-soft)" />
-          <span className="mt-2 block h-2 w-14 rounded-full bg-muted" /><span className="mt-1.5 block h-1.5 w-9 rounded-full bg-muted" />
-          <span className="mt-3 block h-3.5 w-full bg-(--company-soft)" />
-        </div>
-      </div>
-    </div>
-  </div>;
-}
-
-/** The badge of someone who waits, hanging as on their own phone: let in from here, it takes its seal before it goes. */
-function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClose }: {
-  person: SignupWaiting; company: string; logo: string | null; color: string | null; onApprove: () => Promise<boolean | null>; onRefuse: () => Promise<boolean | null>; onClose: () => void;
-}) {
-  const [state, setState] = useState<'pending' | 'approved'>('pending');
-  const [busy, setBusy] = useState(false);
-  const asked = `Pediu ${ago(person.createdAt)}, ${person.atLogin ? 'pela tela de login' : `pelo link ${person.link}`}.`;
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    if (state !== 'approved') return;
-    const timer = window.setTimeout(() => close.current(), 2000);
-    return () => window.clearTimeout(timer);
-  }, [state]);
-  // null: thought better of it, and the badge stays; refused by the server: what it said is on the page behind
-  const act = async (work: () => Promise<boolean | null>, seal: boolean) => {
-    setBusy(true);
-    const done = await work();
-    setBusy(false);
-    if (done === true && seal) setState('approved');
-    else if (done !== null) close.current();
-  };
-  return <Dialog busy={busy} className={cn('grid-rows-[minmax(0,1fr)] bg-forest text-white [&>div]:p-0', '[&>header]:absolute [&>header]:top-0 [&>header]:right-0 [&>header]:z-30 [&>header]:border-0 [&>header>div]:sr-only',
-    '[&>header>button]:text-white/75 [&>header>button]:hover:bg-white/10 [&>header>button]:hover:text-white', typeface)}
-    description={asked} onClose={onClose} size="sm" title={person.name}>
-    <div className="relative isolate grid justify-items-center gap-5 overflow-clip px-5 pb-6" style={cardTheme(color)}>
-      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/20%),transparent_70%)]" />
-      <span aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07]" style={plate} />
-      <Cracha className="origin-top motion-safe:animate-hang" company={company} login={person.login} logo={logo} name={person.name} picture={person.picture}
-        place={[person.sector, person.unit].filter(Boolean).join(' · ')} state={state} />
-      <div className="grid w-full max-w-74 gap-3">
-        {person.alerts.length > 0 && state === 'pending' && <ul aria-label="Alertas" className="m-0 grid list-none gap-1.5 p-0">
-          {person.alerts.map(alert => <li className="flex items-start gap-2 rounded-lg bg-[#fff5d9] px-3 py-2 text-sm leading-snug font-semibold text-[#705300]" key={alert}><TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />{alertText(alert, person)}</li>)}
-        </ul>}
-        <p aria-live="polite" className="m-0 text-center text-sm text-white/80">{state === 'approved' ? `${person.name.split(' ')[0]} já pode entrar.` : asked}</p>
-        <div className={cn('grid grid-cols-2 gap-2', state === 'approved' && 'invisible')}>
-          <Button className="bg-signal text-[#0b241f] hover:bg-[#ffdc85]" disabled={busy} onClick={() => void act(onApprove, true)} size="lg"><Check aria-hidden="true" />Liberar</Button>
-          <Button className="border-white/30 bg-transparent text-white hover:border-white/50 hover:bg-white/10 hover:text-white" disabled={busy} onClick={() => void act(onRefuse, false)} size="lg" variant="outline"><X aria-hidden="true" />Recusar</Button>
-        </div>
-      </div>
-    </div>
-  </Dialog>;
-}
-
-/** A name or a number typed wrong, put right before letting the person in: the login follows the registration. A coordinator keeps them in a unit of theirs. */
-function CorrectDialog({ person, onClose, onSaved }: { person: SignupWaiting; onClose: () => void; onSaved: () => Promise<void> }) {
-  const { mine } = useUnitScope();
-  const [form, setForm] = useState({ name: person.name, registration: person.registration ?? '', unitId: person.unitId ?? '', sectorId: person.sectorId ?? '' });
-  const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => { getCompanyRegistry().then(setRegistry, () => undefined); }, []);
-  const units = registry?.units.filter(unit => unit.isActive || unit.id === person.unitId) ?? [];
-  const sectors = sectorsOfUnit(registry, form.unitId || null, person.unitId === (form.unitId || null) ? person.sectorId : null);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true); setError('');
-    try {
-      await correctSignup(person.id, { name: form.name, registration: form.registration.trim() || null, unitId: form.unitId || null, sectorId: form.sectorId || null });
-      await onSaved();
-    } catch (failed) { setError(say(failed)); } finally { setBusy(false); }
-  }
-  return <Dialog busy={busy} description="A pessoa continua esperando. Se a matrícula mudar, o login muda junto, e a tela dela mostra o novo." onClose={onClose} title="Corrigir os dados">
-    <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-      <Field htmlFor="signup-name" label="Nome completo"><Input data-autofocus id="signup-name" maxLength={150} onChange={event => setForm({ ...form, name: event.target.value })} required value={form.name} /></Field>
-      <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={64} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
-      {units.length > (mine ? 1 : 0) && <Field htmlFor="signup-unit" label="Unidade">
-        <NativeSelect id="signup-unit" onChange={event => setForm({ ...form, unitId: event.target.value, sectorId: '' })} value={form.unitId}>
-          {!mine && <option value="">Sem unidade</option>}{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-        </NativeSelect>
-      </Field>}
-      {sectors.length > 0 && <Field htmlFor="signup-sector" label="Setor">
-        <NativeSelect id="signup-sector" onChange={event => setForm({ ...form, sectorId: event.target.value })} value={form.sectorId}>
-          <option value="">Sem setor</option>{sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
-        </NativeSelect>
-      </Field>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Salvando...' : 'Salvar'}</Button>
-      </DialogActions>
-    </form>
-  </Dialog>;
 }

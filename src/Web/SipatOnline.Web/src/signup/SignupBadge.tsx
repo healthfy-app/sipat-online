@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSignupWaiting } from '@/api';
 import { signupChanged } from './signupText';
+import { pulsing, SAFETY_NET } from './useSignupPulse';
 
 const EVERY = 20_000;
 
@@ -9,10 +10,16 @@ export function SignupBadge() {
   const [count, setCount] = useState(0);
   useEffect(() => {
     let current = true;
-    const load = () => getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, () => undefined);
+    let asked = 0;
+    const load = () => {
+      asked = Date.now();
+      return getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, () => undefined);
+    };
     const look = () => { if (!document.hidden) void load(); };
+    // on the signup screen the pulse already says when to read; a second of slack for the timer's drift
+    const round = () => { if (!pulsing() || Date.now() - asked >= SAFETY_NET - 1_000) look(); };
     void load();
-    const timer = window.setInterval(look, EVERY);
+    const timer = window.setInterval(round, EVERY);
     window.addEventListener(signupChanged, load);
     document.addEventListener('visibilitychange', look);
     return () => { current = false; window.clearInterval(timer); window.removeEventListener(signupChanged, load); document.removeEventListener('visibilitychange', look); };

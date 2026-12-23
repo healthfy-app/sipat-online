@@ -1,4 +1,5 @@
-import { ApiError, platformCatalog, request, requestJson } from './http';
+import { ApiError } from './apiError';
+import { platformCatalog, request, requestJson } from './http';
 import { type PlatformCourseVideo, companyVideos } from './videos';
 
 export let uploadBase = `${platformCatalog}/videos`;

@@ -1,27 +1,22 @@
 import {
   AnimationMixer,
-  CanvasTexture,
-  CylinderGeometry,
-  DoubleSide,
   Group,
   LoopOnce,
   LoopRepeat,
   Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
   PCFShadowMap,
   Scene,
-  TorusGeometry,
-  Vector3,
   WebGLRenderer,
   type AnimationAction,
   type Object3D,
 } from 'three';
 import type { BuddyBrand } from '@/branding';
 import type { BuddyParts } from './catalog';
-import { aimCamera, height, lightStage, loadCharacter, mint, releaseCharacter, restingAt, toSize, type Character } from './character';
+import { aimCamera, lightStage, loadCharacter, releaseCharacter, restingAt, toSize, type Character } from './character';
+import { contactShadow } from './contactShadow';
+import { addPlatform } from './platform';
+import { addConfetti } from './stageConfetti';
 
 /** The stage a character of the library comes alive on (the character itself, and its light, are in character.ts). */
 
@@ -36,29 +31,9 @@ export type BuddyScene = {
   dispose(): void;
 };
 
-const colors = { deep: 0x0b241f, action: 0x0f7a3d, mint, gold: 0xffd166, white: 0xffffff };
 const restYaw = 0;
 const dropHeight = 2.7;
 const dropTime = 430;
-
-function contactShadow() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const context = canvas.getContext('2d');
-  if (context) {
-    const gradient = context.createRadialGradient(64, 64, 4, 64, 64, 62);
-    gradient.addColorStop(0, 'rgba(0,0,0,0.5)');
-    gradient.addColorStop(0.5, 'rgba(0,0,0,0.2)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 128, 128);
-  }
-  const shadow = new Mesh(new PlaneGeometry(1.7, 1.7),
-    new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false, toneMapped: false }));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.004;
-  return shadow;
-}
 
 /**
  * With `calm` the character stands still: for who asked the device for less motion. It is drawn once and again only
@@ -106,36 +81,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     sun.shadow.bias = -0.002;
     sun.shadow.radius = 4;
   }
-  // the platform: a white round card with a mint edge and one marker for each day, lit as the days are done
-  const markers: { part: Mesh; paint: MeshStandardMaterial; size: number; speed: number }[] = [];
-  const paintMarkers = (done: number, pop: boolean) => markers.forEach((marker, index) => {
-    const lit = index < done;
-    if (pop && lit && marker.paint.color.getHex() !== colors.gold) marker.speed += 9;
-    marker.paint.color.set(lit ? colors.gold : 0xcfd8d4);
-    marker.paint.emissive.set(lit ? 0x5a4300 : 0x000000);
-  });
-  if (days) {
-    const top = new Mesh(new CylinderGeometry(1.3, 1.2, 0.26, 56), new MeshStandardMaterial({ color: colors.white, roughness: 0.85, metalness: 0 }));
-    top.position.y = -0.13;
-    top.receiveShadow = true;
-    scene.add(top);
-    const base = new Mesh(new CylinderGeometry(1.45, 1.35, 0.16, 56), new MeshStandardMaterial({ color: platform?.base ?? colors.action, roughness: 0.7, metalness: 0 }));
-    base.position.y = -0.34;
-    scene.add(base);
-    const edge = new Mesh(new TorusGeometry(1.3, 0.035, 10, 72), new MeshStandardMaterial({ color: platform?.rim ?? colors.mint, roughness: 0.5, metalness: 0 }));
-    edge.rotation.x = Math.PI / 2;
-    scene.add(edge);
-    const count = days.total >= 1 && days.total <= 7 ? days.total : 0;
-    for (let index = 0; index < count; index += 1) {
-      const angle = (index - (count - 1) / 2) * 0.4;
-      const paint = new MeshStandardMaterial({ color: 0xcfd8d4, roughness: 0.6, metalness: 0 });
-      const part = new Mesh(new CylinderGeometry(0.11, 0.11, 0.05, 24), paint);
-      part.position.set(Math.sin(angle) * 1.02, 0.025, Math.cos(angle) * 1.02);
-      scene.add(part);
-      markers.push({ part, paint, size: 1, speed: 0 });
-    }
-    paintMarkers(days.done, false);
-  }
+  const markers = days ? addPlatform(scene, days, platform) : null;
   scene.add(contactShadow());
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 40);
@@ -167,26 +113,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   };
   const idle = () => current === actions.Idle;
 
-  // confetti in the colors of the app
-  const confettiShape = new PlaneGeometry(0.09, 0.05);
-  const confettiColors = [colors.mint, colors.gold, colors.white, colors.gold];
-  const confetti = Array.from({ length: 70 }, (_, index) => {
-    const piece = new Mesh(confettiShape, new MeshBasicMaterial({ color: confettiColors[index % confettiColors.length], side: DoubleSide, transparent: true }));
-    piece.visible = false;
-    scene.add(piece);
-    return { piece, speed: new Vector3(), turn: new Vector3(), life: 0 };
-  });
-  const burst = (power: number) => confetti.forEach(item => {
-    item.piece.visible = true;
-    item.piece.position.set((Math.random() - 0.5) * 0.3, height + 0.1, (Math.random() - 0.5) * 0.3);
-    const angle = Math.random() * Math.PI * 2;
-    const push = (0.5 + Math.random() * 1.3) * power;
-    item.speed.set(Math.cos(angle) * push, (1.6 + Math.random() * 2.2) * power, Math.sin(angle) * push * 0.6);
-    item.turn.set(Math.random() * 10 - 5, Math.random() * 10 - 5, Math.random() * 10 - 5);
-    item.life = 1.5 + Math.random() * 0.8;
-    (item.piece.material as MeshBasicMaterial).opacity = 1;
-  });
-
+  const confetti = addConfetti(scene);
   let turns = 0;
   // after a while with nothing to do it sits on the platform, and gets up when tapped or when there is something to cheer
   let sitting = false;
@@ -200,7 +127,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     if (calm) return;
     sitting = false;
     play('Cheer', kind === 'all' ? 3 : 1);
-    burst(kind === 'all' ? 1.25 : 1);
+    confetti.burst(kind === 'all' ? 1.25 : 1);
     if (kind === 'all') turns = Math.PI * 2;
   };
   // what is asked before the character has loaded happens as soon as it arrives
@@ -331,13 +258,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
         headApplied = headTurn;
       }
     }
-    // a marker gives a little hop when it lights; while the character is still coming, they ripple one after the other
-    markers.forEach((marker, index) => {
-      marker.speed += (-160 * (marker.size - 1) - 9 * marker.speed) * step;
-      marker.size += marker.speed * step;
-      const ripple = mixer ? 0 : Math.max(0, Math.sin(now / 170 - index * 0.8));
-      marker.part.scale.set(marker.size, 1 + (marker.size - 1) * 3 + ripple * 2.2, marker.size);
-    });
+    markers?.hop(step, now, !mixer);
     if (turns > 0.001) {
       const turn = Math.min(turns, elapsed * 5);
       turns -= turn;
@@ -346,18 +267,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
       stand.rotation.y += (lookYaw - stand.rotation.y) * Math.min(1, elapsed * 4);
     }
 
-    confetti.forEach(item => {
-      if (item.life <= 0) return;
-      item.life -= elapsed;
-      item.speed.y -= 6 * elapsed;
-      item.speed.multiplyScalar(1 - 1.2 * elapsed);
-      item.piece.position.addScaledVector(item.speed, elapsed);
-      item.piece.rotation.x += item.turn.x * elapsed;
-      item.piece.rotation.y += item.turn.y * elapsed;
-      item.piece.rotation.z += item.turn.z * elapsed;
-      (item.piece.material as MeshBasicMaterial).opacity = Math.min(1, item.life * 2);
-      if (item.life <= 0) item.piece.visible = false;
-    });
+    confetti.fall(elapsed);
 
     renderer.render(scene, camera);
   };
@@ -365,7 +275,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
 
   return {
     greet: () => whenLoaded(greet),
-    setDays(done) { paintMarkers(done, !calm); stale = true; },
+    setDays(done) { markers?.paint(done, !calm); stale = true; },
     celebrate: kind => whenLoaded(() => celebrate(kind)),
     dispose() {
       disposed = true;

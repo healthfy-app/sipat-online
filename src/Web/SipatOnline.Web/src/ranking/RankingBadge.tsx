@@ -2,6 +2,7 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRanking } from '@/api';
+import { keptAnswer } from '@/lib/keptAnswer';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,10 @@ function remember(participantId: string | undefined, standing: Standing | null) 
   } catch { /* no storage: the badge simply waits for the answer next time */ }
 }
 
+const kept = keptAnswer(() => getRanking());
+/** A game may have been played: the next badge asks again. */
+export const forgetRankingStanding = kept.forget;
+
 /**
  * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
  * the screen). Null only while the company keeps the ranking closed: someone with no points yet sees 0 and can open it.
@@ -40,7 +45,7 @@ export function useRankingStanding(participantId?: string, enabled = true): Stan
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    getRanking().then(ranking => {
+    kept.ask(participantId).then(ranking => {
       if (!active) return;
       const next = ranking.visible === false ? null
         : { position: ranking.me?.position ?? null, points: ranking.me?.points ?? 0 };

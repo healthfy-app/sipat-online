@@ -43,27 +43,6 @@
   font-size: 14px;
 }
 
-.portal-layout:not(.portal-layout-learner) .portal-header {
-  position: sticky;
-  z-index: 20;
-  top: 0;
-  height: 64px;
-  gap: var(--admin-space-4);
-  padding-inline: var(--admin-space-4);
-  border-color: var(--admin-border);
-  background: var(--admin-surface);
-  box-shadow: none;
-}
-
-.portal-layout:not(.portal-layout-learner) .header-actions {
-  gap: var(--admin-space-3);
-}
-
-.portal-layout:not(.portal-layout-learner) .user-name {
-  color: var(--admin-muted);
-  font-size: 13px;
-}
-
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
   min-height: calc(100vh - 64px);
   grid-template-columns: 264px minmax(0, 1fr);
@@ -85,10 +64,6 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-}
-
-.portal-layout:not(.portal-layout-learner) .sidebar-label-spaced {
-  margin-top: 0;
 }
 
 .portal-layout:not(.portal-layout-learner) .sidebar-link {
@@ -174,20 +149,6 @@
   color: var(--admin-muted);
   font-size: 14px;
   line-height: 1.45;
-}
-
-.portal-layout:not(.portal-layout-learner) .count-label {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  padding: 4px 10px;
-  border: 1px solid var(--admin-border);
-  border-radius: 999px;
-  color: var(--admin-success);
-  background: var(--admin-success-bg);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
 }
 
 .portal-layout:not(.portal-layout-learner) :is(.form-card, .list-section, .settings-section,
@@ -352,87 +313,6 @@
   background: var(--admin-surface);
 }
 
-.portal-layout:not(.portal-layout-learner) .platform-summary-card {
-  position: relative;
-  min-height: 132px;
-  gap: var(--admin-space-2);
-  padding: var(--admin-space-6);
-  overflow: hidden;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-summary-card::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: linear-gradient(90deg, var(--admin-success), #6eb78a);
-  content: '';
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-summary-card > span {
-  color: var(--admin-muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-summary-card strong {
-  color: var(--admin-ink);
-  font-size: 30px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-summary-card small {
-  color: var(--admin-muted);
-  font-size: 13px;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-company-card {
-  min-height: 144px;
-  gap: var(--admin-space-2);
-  padding: var(--admin-space-4);
-  background: var(--admin-surface);
-  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-company-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--admin-space-4);
-}
-
-.platform-company-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--admin-space-2);
-  margin: 0;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-company-card h3 {
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: 16px;
-  line-height: 1.35;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-company-meta {
-  color: var(--admin-muted);
-  font-size: 13px;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-rank {
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--admin-border);
-  border-radius: 10px;
-  color: var(--admin-success);
-  background: var(--admin-success-bg);
-  font-size: 13px;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-user-directory {
-  background: var(--admin-surface);
-}
-
 .portal-layout:not(.portal-layout-learner) .settings-section {
   padding: var(--admin-space-6);
 }
@@ -460,93 +340,6 @@
   font-size: 14px;
 }
 
-.company-employee-filters {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--admin-space-4);
-  margin: 0;
-  padding: var(--admin-space-4);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-card);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-card);
-}
-
-.company-employee-search {
-  display: flex;
-  min-width: min(100%, 34rem);
-  align-items: end;
-  gap: var(--admin-space-2);
-}
-
-.company-employee-search .field {
-  flex: 1;
-  margin: 0;
-}
-
-.company-employee-inactive-filter {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: var(--admin-space-2);
-  color: var(--admin-muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.company-employee-inactive-filter input {
-  accent-color: var(--admin-success);
-}
-
-.company-employee-table {
-  min-width: 740px;
-}
-
-.portal-layout:not(.portal-layout-learner) .company-employee-table .participant-outcomes-trigger {
-  padding-inline: var(--admin-space-2);
-  border-color: transparent;
-  color: var(--admin-primary);
-  background: transparent;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.portal-layout:not(.portal-layout-learner) .company-employee-table .participant-outcomes-trigger:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--admin-primary);
-  background: var(--admin-success-bg);
-}
-
-.employee-progress {
-  display: flex;
-  min-width: 8rem;
-  align-items: center;
-  gap: var(--admin-space-2);
-}
-
-.employee-progress-track {
-  width: 5rem;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--admin-progress-track);
-}
-
-.employee-progress-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--admin-success);
-}
-
-.employee-progress strong {
-  min-width: 2rem;
-  font-size: 13px;
-}
-
-.company-employee-pagination,
 .pagination {
   display: flex;
   align-items: center;
@@ -557,42 +350,9 @@
   font-size: 13px;
 }
 
-.company-employee-pagination > div,
 .pagination > div {
   display: flex;
   gap: var(--admin-space-2);
-}
-
-.platform-user-directory {
-  min-width: 0;
-  padding: var(--admin-space-4);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-card);
-  background: var(--admin-surface);
-}
-
-.course-page-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--admin-space-3);
-}
-
-.course-page-title h1 {
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.platform-course-card-actions {
-  margin: auto var(--admin-space-4) var(--admin-space-4);
-  padding-top: var(--admin-space-4);
-}
-
-.tenant-dashboard-track-list {
-  max-height: none;
-  overflow: visible;
 }
 
 .course-dialog-backdrop.course-dialog-backdrop-drawer {
@@ -675,32 +435,16 @@
   .portal-layout:not(.portal-layout-learner) .portal-content {
     padding: 24px;
   }
-
-  .portal-layout:not(.portal-layout-learner) .platform-summary-grid {
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  }
-
-  .portal-layout:not(.portal-layout-learner) .platform-company-grid {
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  }
 }
 
 @media (max-width: 600px) {
-  .portal-layout:not(.portal-layout-learner) .portal-header {
-    padding-inline: var(--admin-space-4);
-  }
 
   .portal-layout:not(.portal-layout-learner) .portal-content {
     padding: var(--admin-space-4);
   }
 
-  .portal-layout:not(.portal-layout-learner) .page-heading h1,
-  .portal-layout:not(.portal-layout-learner) .course-page-title h1 {
+  .portal-layout:not(.portal-layout-learner) .page-heading h1 {
     font-size: 23px;
-  }
-
-  .portal-layout:not(.portal-layout-learner) .user-name {
-    display: none;
   }
 
   .company-context-banner {
@@ -712,21 +456,6 @@
     white-space: nowrap;
   }
 
-  .company-employee-filters {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .portal-layout:not(.portal-layout-learner) .platform-summary-grid,
-  .portal-layout:not(.portal-layout-learner) .platform-company-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .company-employee-search {
-    min-width: 0;
-  }
-
-  .company-employee-pagination,
   .pagination {
     align-items: flex-start;
     flex-direction: column;

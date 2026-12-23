@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { LearningParticipantProgress, ParticipantAccount } from '../api';
 import { summarizeCompanyProgress, summarizeParticipants } from '../participantProgress';
 import { completionsByDate, toParticipantRows } from './companyDashboardData';
-import { buildCompanyExcelReport, excelReportFileName, readableBrand } from './companyExcelReport';
+import { buildCompanyExcelReport, excelReportFileName } from './companyExcelReport';
+import { readableBrand } from './excelStyle';
 
 const participants: ParticipantAccount[] = [
   { id: 'p1', displayName: 'Ana Costa', loginIdentifier: 'MAT-001', isActive: true },

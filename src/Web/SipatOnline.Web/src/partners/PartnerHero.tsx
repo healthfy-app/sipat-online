@@ -12,7 +12,7 @@ function Number({ icon: Icon, label, value }: { icon: ComponentType<{ className?
   );
 }
 
-const sinceText = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+const sinceText = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
 
 /**
  * The top of the partner's panel, on its own colour: its logo, who is in, its name, the seal that says it is a partner

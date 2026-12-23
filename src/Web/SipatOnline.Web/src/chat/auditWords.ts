@@ -1,0 +1,20 @@
+/** What each line of the chat's audit trail says, after the name of who did it. */
+export const auditWords: Record<string, string> = {
+  'chat.enabled': 'ligou o chat da empresa',
+  'chat.disabled': 'desligou o chat da empresa',
+  'chat.unit.enabled': 'ligou o grupo de uma unidade',
+  'chat.unit.disabled': 'desligou o grupo de uma unidade',
+  'chat.notice.accepted': 'confirmou o aviso do chat',
+  'chat.message.removed': 'removeu uma mensagem',
+  'chat.message.removed_by_author': 'apagou a própria mensagem',
+  'chat.message.reported': 'denunciou uma mensagem',
+  'chat.message.refused': 'teve recusada uma mensagem com link ou texto que trava o celular',
+  'chat.message.blocked': 'tentou enviar palavra bloqueada',
+  'chat.exported': 'exportou conversas',
+  'chat.exported_and_preserved': 'exportou e preservou conversas',
+  'chat.preservation.released': 'encerrou a preservação de mensagens',
+  'chat.report.dismissed': 'analisou uma denúncia e manteve a mensagem',
+  'chat.person.muted': 'silenciou',
+  'chat.person.unmuted': 'voltou a liberar',
+  'chat.group.opened_by_operation': 'entrou num grupo',
+};

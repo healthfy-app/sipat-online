@@ -1,5 +1,6 @@
 import type { PlayerQualitySummary } from '@sipat/video-player';
-import { forgetAntiforgeryToken, currentAntiforgeryToken, requestJson } from './http';
+import { currentAntiforgeryToken, forgetAntiforgeryToken } from './antiforgery';
+import { requestJson } from './http';
 
 /** The player's quality summary plus the lesson and the API playback session it belongs to. */
 export interface PlaybackQualitySummary extends PlayerQualitySummary { lessonId: string; playbackSessionId: string }

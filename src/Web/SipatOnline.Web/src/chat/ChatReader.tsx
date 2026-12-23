@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { getChatState, readChatOfCompany, type ChatCompanySwitch, type ChatGroup, type ChatState } from '@/api';
 import { cn } from '@/lib/utils';
 import { useChatSound } from './chatSound';
-import { Conversation, Moderation } from './ChatWidget';
+import { Conversation } from './Conversation';
+import { Moderation } from './Moderation';
 
 /**
  * The group chats of many companies, on a wide screen: the companies with the chat on, the groups of the one chosen
