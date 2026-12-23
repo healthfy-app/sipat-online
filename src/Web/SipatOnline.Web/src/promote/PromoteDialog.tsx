@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { cn } from '@/lib/utils';
 import { floor } from '@/signup/formPieces';
-import type { PromotedCompany } from './promoteCard';
+import type { PromotedCompany } from './cardContent';
 
 // the poster (its drawing, the QR Code and the print) comes only when it is asked for: the menu goes on every page
 const PromoteCardDialog = lazy(() => import('./PromoteCardDialog').catch(reloadForNewVersion));
