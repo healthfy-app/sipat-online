@@ -5,6 +5,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Infrastructure.Quotes;
 using SmtpClient = MailKit.Net.Smtp.SmtpClient;

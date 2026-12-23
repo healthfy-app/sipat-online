@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SipatOnline.Api.Middleware;
 using static SipatOnline.IntegrationTests.CatalogCalls;
 using static SipatOnline.IntegrationTests.RankingScenario;
 
@@ -149,7 +150,7 @@ public sealed class RankingApiTests
         var admin = scenario.Company;
         using var ana = await scenario.SignInAsync("ana");
         using var inside = await admin.OperationAsync();
-        inside.DefaultRequestHeaders.Add(SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName, admin.TenantId.ToString());
+        inside.DefaultRequestHeaders.Add(PlatformCompanyContextMiddleware.HeaderName, admin.TenantId.ToString());
         AssertSame(new { visible = true, showGroups = true, firstNameOnly = false, prize = (string?)null }, await admin.Get($"{Company}/settings"));
 
         // only first names, no picture but their own, and no dispute between units

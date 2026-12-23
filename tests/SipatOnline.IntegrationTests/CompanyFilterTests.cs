@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Auditing;
+using SipatOnline.Infrastructure.Context;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Domain.Tenants;

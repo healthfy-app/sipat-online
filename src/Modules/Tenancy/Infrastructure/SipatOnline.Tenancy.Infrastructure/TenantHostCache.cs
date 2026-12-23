@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
-using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Addresses;
 
 namespace SipatOnline.Tenancy.Infrastructure;
 

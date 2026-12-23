@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Quotes;

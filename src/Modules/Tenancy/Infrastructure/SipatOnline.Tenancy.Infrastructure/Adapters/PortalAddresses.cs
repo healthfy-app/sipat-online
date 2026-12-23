@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Adapters;

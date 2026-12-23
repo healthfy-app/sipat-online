@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SipatOnline.DevelopmentData.Demo;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.DevelopmentData.LearningSample;

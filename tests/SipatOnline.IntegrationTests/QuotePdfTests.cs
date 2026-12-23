@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using PdfSharp.Pdf.IO;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;

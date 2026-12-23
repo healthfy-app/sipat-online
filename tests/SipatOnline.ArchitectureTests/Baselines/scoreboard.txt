@@ -1,6 +1,5 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
-endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 file-lines	src/Web/SipatOnline.Web/src/App.tsx	831
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
@@ -31,9 +30,6 @@ file-lines	src/Web/SipatOnline.Web/src/videoLibrary/VideoLibraryPage.tsx	627
 file-lines	src/Web/SipatOnline.Web/src/videoUploads/uploadQueue.ts	762
 file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	441
 file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	419
-file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
-file-types	src/Api/SipatOnline.Api/Endpoints/WebVitalsEndpoints.cs	3
-file-types	src/Api/SipatOnline.Api/Observability.cs	3
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatEntities.cs	12
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Comments/VideoCommentEntities.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Comments/VideoLikeEntities.cs	2
@@ -54,7 +50,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoDubbing.c
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoSubjectEntity.cs	8
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Profile/UserAvatarEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Profile/UserPictureEntity.cs	2
-file-types	src/Infrastructure/SipatOnline.Infrastructure/RequestTenantContext.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupEntities.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
@@ -63,8 +58,6 @@ file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Use
 file-types	src/Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/ProfileText.cs	2
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Quality/PlaybackQualityReport.cs	3
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs	2
-timespans	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	1
-timespans	src/Api/SipatOnline.Api/Program.cs	3
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatPulse.cs	2
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatStorage.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	3

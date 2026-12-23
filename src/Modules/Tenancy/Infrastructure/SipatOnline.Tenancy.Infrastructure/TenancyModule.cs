@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Tenancy.Application.Addresses;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
@@ -15,6 +16,7 @@ using SipatOnline.Tenancy.Application.Market;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Application.Visits;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Orders;
@@ -34,10 +36,15 @@ public static class TenancyModule
     {
         services.AddOptions<TenancyOptions>()
             .Bind(configuration.GetSection(TenancyOptions.SectionName))
-            .Validate(options => options.HostCacheLifetime > TimeSpan.Zero,
-                $"{TenancyOptions.SectionName}:{nameof(TenancyOptions.HostCacheLifetime)} must be greater than zero.")
+            .Validate(options => options.HostCacheLifetime > TimeSpan.Zero && options.VisitWindow > TimeSpan.Zero,
+                $"{TenancyOptions.SectionName}: {nameof(TenancyOptions.HostCacheLifetime)} and {nameof(TenancyOptions.VisitWindow)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
+        services.AddScoped<ITenantAddresses, CachedTenantAddresses>();
+        // whoever works inside a company that is not theirs: whether it opens to them, and the line of who went in
+        services.AddSingleton<IRecentVisits, MemoryRecentVisits>();
+        services.AddScoped<CompanyVisitJournal>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerDirectory, EfPartnerDirectory>();
         services.AddSingleton<CompanyAccessCache>();
         services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddScoped<ITenantStore, EfTenantStore>();
