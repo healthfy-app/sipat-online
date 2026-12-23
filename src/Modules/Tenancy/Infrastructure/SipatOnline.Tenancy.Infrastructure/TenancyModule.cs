@@ -54,6 +54,7 @@ public static class TenancyModule
         // every door that changes a training asks it whether the training ended, or would end after the company's last day
         services.AddScoped<TrainingWindow>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
+        services.AddScoped<SipatOnline.Tenancy.Contracts.ICompanySeats, EfCompanySeats>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
         services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
@@ -71,7 +72,7 @@ public static class TenancyModule
         // the operation's finance: the sales written by hand, read beside the site's paid orders
         services.AddScoped<IDirectSaleStore, EfDirectSaleStore>();
         services.AddScoped<IFinanceQueries, EfFinanceQueries>();
-        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, SipatOnline.Infrastructure.Tenancy.EfPartnerQueries>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, EfPartnerQueries>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerDesk>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerReach>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.ActingPartner>();
@@ -84,7 +85,7 @@ public static class TenancyModule
             .ValidateOnStart();
         services.AddSingleton<SipatOnline.Tenancy.Application.Partners.IPartnerApplicationCeiling, PartnerApplicationCeiling>();
         services.AddScoped<SipatOnline.BuildingBlocks.Application.ICompanyAudience, SipatOnline.Tenancy.Application.Companies.CompanyAudience>();
-        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, SipatOnline.Infrastructure.Tenancy.EfPartnerReports>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, EfPartnerReports>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
     }

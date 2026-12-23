@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Tenancy.Application.Partners;
 
-namespace SipatOnline.Infrastructure.Tenancy;
+namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 /// <summary>
 /// The panel of a partner. Its request is at the partner's address, so the company filter would show the partner's own
@@ -34,9 +35,9 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
             .ToListAsync(cancellationToken);
 
         // who asked on the site and waits: the operation reads who asked and the e-mail they enter with, to decide
-        var waiting = partners.Where(partner => partner.AwaitingApproval).Select(partner => (Guid?)partner.Id).ToArray();
+        var waiting = partners.Where(partner => partner.AwaitingApproval).Select(partner => partner.Id).ToArray();
         if (waiting.Length == 0) return partners;
-        var asked = (await db.Users.AsNoTracking().Where(user => waiting.Contains(user.TenantId))
+        var asked = (await db.Users.AsNoTracking().InScope(CompanyScope.Of(waiting))
                 .OrderBy(user => user.CreatedAt).Select(user => new { user.TenantId, user.DisplayName, user.EmployeeIdentifier })
                 .ToListAsync(cancellationToken))
             .GroupBy(user => user.TenantId!.Value).ToDictionary(group => group.Key, group => group.First());
@@ -67,9 +68,8 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
             .OrderBy(company => company.Name).ThenBy(company => company.Id)
             .ToListAsync(cancellationToken);
 
-        var ids = companies.Select(company => company.Id).ToArray();
-        var trainings = (await db.SipatEvents.AsNoTracking().AcrossCompanies()
-                .Where(item => ids.Contains(item.TenantId) && item.Status == SipatEventStatus.Published && item.StartsAt <= now)
+        var trainings = (await db.SipatEvents.AsNoTracking().AcrossCompanies().InScope(CompanyScope.Of(companies.Select(company => company.Id)))
+                .Where(item => item.Status == SipatEventStatus.Published && item.StartsAt <= now)
                 .Select(item => new { item.TenantId, item.Title, item.StartsAt, item.EndsAt })
                 .ToListAsync(cancellationToken))
             .GroupBy(item => item.TenantId)

@@ -60,7 +60,8 @@ public static class IdentityModule
         services.AddScoped<ISignupQueueQueries, EfSignupQueueQueries>();
         services.AddScoped<ISignupDecisionStore, EfSignupDecisionStore>();
         services.AddScoped<ISignupCorrectionStore, EfSignupCorrectionStore>();
-        services.AddScoped<ISignupSeats, EfSignupSeats>();
+        services.AddScoped<ISignupSeats, TenancySignupSeats>();
+        services.AddScoped<SignupAccounts>();
         services.AddScoped<ISignupAdmissions, LearningSignupAdmissions>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
         services.AddScoped<IRegistryQueries, EfRegistryQueries>();
@@ -99,7 +100,7 @@ public static class IdentityModule
         services.AddScoped<IPersonalDataDocument, PersonalDataPdf>();
         services.AddScoped<IParticipantImportStore, EfParticipantImportStore>();
         services.AddScoped<IPasswordRules, IdentityPasswordRules>();
-        services.AddScoped<IChangePace, ChatPulseChangePace>();
+        services.AddScoped<IChangePace, SharedChangePace>();
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
         services.AddScoped<ManagedUsers>();

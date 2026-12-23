@@ -9,6 +9,7 @@ using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Infrastructure.Context;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Paces;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Security;
 using SipatOnline.Tenancy.Domain.Tenants;
@@ -109,10 +110,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
         services.AddMemoryCache();
-        // the signup by a company's link: the public page, the links, who is waiting and the HR list
-        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
-        // the company's chat: what it keeps in memory is one for the whole API
-        services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
+        services.AddWritingPace();
         services.AddScoped<IDatabaseSeed, DataProtectionKeySeed>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();

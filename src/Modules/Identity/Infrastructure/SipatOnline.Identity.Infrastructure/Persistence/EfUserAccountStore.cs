@@ -8,13 +8,14 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager) : IUserAccountStore
+    UserManager<PlatformIdentityUser> userManager,
+    ICompanySeats seats) : IUserAccountStore
 {
     public async Task<Result<User>> CreateAsync(
         User user,
@@ -26,7 +27,7 @@ public sealed class EfUserAccountStore(
 
         // one person, one access: whoever administers takes a place too
         if (user.IsActive &&
-            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+            await seats.RefusalAsync(user.TenantId.Value, 1, told: true, cancellationToken) is { } full)
         {
             return Result<User>.Failure(full);
         }

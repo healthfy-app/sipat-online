@@ -2,14 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Signup;
 
-namespace SipatOnline.Infrastructure.Signup;
+namespace SipatOnline.Identity.Infrastructure.Signup;
 
 /// <summary>
 /// The row of the login page's door (<see cref="SignupDoor"/>). A company's door is not in the table until someone uses
 /// or changes it: until then it is open, with the settings every company starts with.
 /// </summary>
-public static class SignupDoorRows
+internal static class SignupDoorRows
 {
     private static readonly DateTimeOffset NoEnd = new(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
 
@@ -35,12 +37,12 @@ public static class SignupDoorRows
 
     /// <summary>The door of a company, read only. One that nobody used or changed yet is not in the table, and is open.</summary>
     public static async Task<SignupLinkEntity> ReadAsync(PlatformDbContext db, Guid tenant, DateTimeOffset now, CancellationToken token) =>
-        await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.AtLogin, token) ?? Untouched(tenant, now);
+        await db.SignupLinks.AsNoTracking().OfCompany(tenant).SingleOrDefaultAsync(item => item.AtLogin, token) ?? Untouched(tenant, now);
 
     /// <summary>Puts the door of a company in the table, if it is not there yet. Nothing else may be waiting to be saved.</summary>
     public static async Task KeepAsync(PlatformDbContext db, Guid tenant, DateTimeOffset now, CancellationToken token)
     {
-        if (await db.SignupLinks.AnyAsync(item => item.TenantId == tenant && item.AtLogin, token)) return;
+        if (await db.SignupLinks.OfCompany(tenant).AnyAsync(item => item.AtLogin, token)) return;
         var door = Untouched(tenant, now);
         door.Id = Guid.NewGuid();
         db.SignupLinks.Add(door);

@@ -57,6 +57,9 @@ public static class EngagementModule
         services.AddScoped<ICommentReports, EfCommentReports>();
         services.AddScoped<ICommentLikes, EfCommentLikes>();
         services.AddScoped<IMuteList, EfMuteList>();
+        services.AddOptions<BlockedWordOptions>().BindConfiguration(BlockedWordOptions.SectionName)
+            .Validate(options => options.IsValid, $"{BlockedWordOptions.SectionName}:{nameof(BlockedWordOptions.Kept)} must be greater than zero.")
+            .ValidateOnStart();
         services.AddScoped<IBlockedWords, BlockedWords>();
         services.AddScoped<IVideoLikeStore, EfVideoLikeStore>();
         services.AddScoped<IVideoLikeReport, VideoLikeReportService>();
@@ -76,7 +79,7 @@ public static class EngagementModule
         services.AddScoped<IHelpQueries, EfHelpQueries>();
         services.AddScoped<IHelpDirectory, EfHelpDirectory>();
         services.AddScoped<IFaqStore, EfFaqStore>();
-        services.AddScoped<IWritingPace, ChatWritingPace>();
+        services.AddScoped<IWritingPace, SharedWritingPace>();
         services.AddScoped<HelpAccess>();
         services.AddScoped<HelpAudit>();
         services.AddScoped<HelpWriting>();

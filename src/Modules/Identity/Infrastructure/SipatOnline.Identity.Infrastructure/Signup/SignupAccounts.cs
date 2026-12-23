@@ -4,10 +4,11 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 
-namespace SipatOnline.Infrastructure.Signup;
+namespace SipatOnline.Identity.Infrastructure.Signup;
 
 /// <summary>Turns who signed up into a participant of the company. Never anything but a participant, whatever was sent.</summary>
 public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIdentityUser> users)

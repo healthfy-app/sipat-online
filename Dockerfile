@@ -27,6 +27,7 @@ COPY src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Doma
 COPY src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/
 COPY src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/
 COPY src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/SipatOnline.Tenancy.Application.csproj src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/
+COPY src/Modules/Tenancy/Contracts/SipatOnline.Tenancy.Contracts/SipatOnline.Tenancy.Contracts.csproj src/Modules/Tenancy/Contracts/SipatOnline.Tenancy.Contracts/
 COPY src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/SipatOnline.Tenancy.Domain.csproj src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/
 COPY src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/SipatOnline.Tenancy.Endpoints.csproj src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/
 COPY src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/SipatOnline.Tenancy.Infrastructure.csproj src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/

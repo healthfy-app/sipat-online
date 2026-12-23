@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Tenancy.Application.Partners;
 
-namespace SipatOnline.Infrastructure.Tenancy;
+namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 /// <summary>
 /// The pages of a partner. Its request is at the partner's address, where the company filter would show the partner's

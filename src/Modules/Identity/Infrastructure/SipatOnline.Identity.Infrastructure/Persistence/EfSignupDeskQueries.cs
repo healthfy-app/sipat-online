@@ -6,11 +6,11 @@ using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueries
+public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seats) : ISignupDeskQueries
 {
     public async Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) =>
         await db.Tenants.AsNoTracking().Where(item => item.Id == tenant)
@@ -31,7 +31,7 @@ public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueri
         new(await db.SignupRoster.CountAsync(item => item.TenantId == tenant, cancellationToken),
             await db.SignupRoster.CountAsync(item => item.TenantId == tenant && item.UserId != null, cancellationToken));
 
-    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => PeopleLimit.CountAsync(db, tenant, cancellationToken);
+    public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => seats.TakenAsync(tenant, cancellationToken);
 
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) =>
         db.SignupRequests.CountAsync(item => item.LinkId == linkId && item.Status == SignupStatus.Pending, cancellationToken);

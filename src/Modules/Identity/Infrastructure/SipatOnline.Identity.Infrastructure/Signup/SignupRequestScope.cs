@@ -1,11 +1,12 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Signup;
 
-namespace SipatOnline.Infrastructure.Signup;
+namespace SipatOnline.Identity.Infrastructure.Signup;
 
 /// <summary>The requests of who said they are of the units of a scope.</summary>
-public static class SignupRequestScope
+internal static class SignupRequestScope
 {
     /// <summary>Who waits in a company, of the scope.</summary>
     public static IQueryable<SignupRequestEntity> Pending(PlatformDbContext db, Guid tenant, PeopleScope scope) =>

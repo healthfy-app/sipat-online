@@ -3,7 +3,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
   </ItemGroup>
 
   <ItemGroup>
