@@ -118,6 +118,7 @@ public static class TenancyErrors
     public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
 
     public static DomainError LetterForbidden { get; } = new("letter.forbidden", "Só a operação escreve para as empresas.", ErrorKind.Forbidden);
+    public static DomainError LetterCompanyNotFound { get; } = new("letter.company.not_found", CompanyNotFound, ErrorKind.NotFound);
     public static DomainError LetterInvalid { get; } = new("letter.invalid", $"Escreva a mensagem, com até {CompanyLetterLengths.Text} letras.", ErrorKind.Validation);
     public static DomainError LetterEmailInvalid { get; } = new("letter.email.invalid", "Confira o e-mail: falta algo nele.", ErrorKind.Validation);
     public static DomainError LetterPhoneInvalid { get; } = new("letter.phone.invalid", "Confira o número do WhatsApp, com o DDD.", ErrorKind.Validation);

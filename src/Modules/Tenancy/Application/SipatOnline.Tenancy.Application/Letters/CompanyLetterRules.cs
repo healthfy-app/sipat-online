@@ -13,15 +13,14 @@ public static class CompanyLetterRules
     private const int PhoneDigitsMax = 13;
 
     /// <summary>The letter as it is kept, or what is wrong with it. A WhatsApp goes to the number with the country's code, digits only, and has no subject.</summary>
-    public static Result<CompanyLetter> Check(CompanyLetterDraft draft, string author, DateTimeOffset now)
+    public static Result<CompanyLetter> Check(CompanyLetterDraft draft, LetterCompany company, string author, DateTimeOffset now)
     {
         if (!Enum.TryParse<LetterChannel>(draft.Channel, ignoreCase: true, out var channel) || !Enum.IsDefined(channel))
             return Result<CompanyLetter>.Failure(TenancyErrors.LetterInvalid);
         var look = Enum.TryParse<MailLook>(draft.Look, ignoreCase: true, out var asked) && Enum.IsDefined(asked) ? asked : MailLook.Gray;
 
-        var name = PlaceText.Clean(draft.CompanyName);
         var text = PlaceText.Clean(draft.Text);
-        if (draft.CompanyId == Guid.Empty || name is null || name.Length > CompanyLetterLengths.CompanyName || text is null || text.Length > CompanyLetterLengths.Text)
+        if (text is null || text.Length > CompanyLetterLengths.Text)
             return Result<CompanyLetter>.Failure(TenancyErrors.LetterInvalid);
 
         var to = PlaceText.Clean(draft.To);
@@ -37,6 +36,6 @@ public static class CompanyLetterRules
         }
 
         return Result<CompanyLetter>.Success(new CompanyLetter(
-            Guid.CreateVersion7(), now, author, draft.CompanyId, name, draft.IsClient, channel, to, subject ?? string.Empty, text, look));
+            Guid.CreateVersion7(), now, author, draft.CompanyId, company.Name, company.IsClient, channel, to, subject ?? string.Empty, text, look));
     }
 }
