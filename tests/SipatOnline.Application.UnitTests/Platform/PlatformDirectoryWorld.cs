@@ -23,7 +23,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         Companies = new ListPlatformCompanies(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination()),
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination(), Arrival),
             new AuditedChange(this, this), new AuditLines(this, this, new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
@@ -33,6 +33,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public ListPlatformUsers Users { get; }
     public ListPlatformEmployees Employees { get; }
     public ChangePlatformEmployees Change { get; }
+    public FakeArrival Arrival { get; } = new();
 
     public PlatformUserSearch? AskedUsers { get; private set; }
     public bool CompanyExists { get; set; } = true;

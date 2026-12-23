@@ -205,7 +205,7 @@ public sealed class CompanyAccountUseCaseTests
             var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
             Promote = new PromoteToAdministrator(access, this, Accounts, Coordination, audited, lines);
             Remove = new RemoveAdministrator(access, this, Accounts, audited, lines);
-            Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination), audited, lines);
+            Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination, new FakeArrival()), audited, lines);
             ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
             ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }

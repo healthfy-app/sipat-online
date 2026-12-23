@@ -162,9 +162,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
 
     public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
 
-    public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("The sheet tells the trainings of everyone who arrived at once.");
-
     public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
     {
         Arrived.AddRange(userIds);

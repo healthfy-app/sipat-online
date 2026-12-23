@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Platform;
 
@@ -65,6 +66,8 @@ public sealed class PlatformDirectoryTests
         Assert.Equal([ana, bia], world.AskedStatus!.Value.Ids);
         Assert.Equal(["identity.user.activated", "identity.user.activated"], world.Audit.Select(record => record.Action));
         Assert.All(world.Audit, record => Assert.Equal(("operador", new TenantId(tenant)), (record.ActorId, record.TenantId)));
+        // everyone who came back is told to the live trainings at once
+        Assert.Equal([new UserId(ana), new UserId(bia)], Assert.Single(world.Arrival.Told));
         Assert.True(world.Committed);
     }
 

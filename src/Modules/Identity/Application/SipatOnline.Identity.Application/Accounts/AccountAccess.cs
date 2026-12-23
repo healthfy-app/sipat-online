@@ -1,15 +1,17 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Team;
+using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Accounts;
 
 /// <summary>
 /// Takes people's access away or gives it back, the same way for one person, for many and for the operation: the company
-/// is held meanwhile, never stays without an active administrator, and whoever comes back takes a place again. Whoever
-/// loses the access has their sessions ended and stops coordinating. It runs in the transaction of whoever asks, who
-/// writes the history and commits.
+/// is held meanwhile, never stays without an active administrator, and whoever comes back takes a place again and finds
+/// the trainings already live. Whoever loses the access has their sessions ended and stops coordinating. It runs in the
+/// transaction of whoever asks, who writes the history and commits.
 /// </summary>
-public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore coordination)
+public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore coordination, IParticipantArrival arrival)
 {
     /// <summary>Takes the access of these people of the company.</summary>
     public async Task<Result<AccessChange>> DeactivateAsync(
@@ -44,6 +46,8 @@ public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore 
         if (await store.NoRoomAsync(tenantId, ids.Length, told, cancellationToken) is { } full) return full;
 
         await store.SetActiveAsync(tenantId, ids, isActive: true, cancellationToken);
+        // what went live while they were out reaches them now, not on their next visit
+        await arrival.ArrivedAsync(tenantId, ids.Select(id => new UserId(id)).ToArray(), cancellationToken);
         return Result<AccessChange>.Success(new AccessChange(ids, []));
     }
 }

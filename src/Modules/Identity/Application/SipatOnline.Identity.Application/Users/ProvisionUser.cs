@@ -46,7 +46,7 @@ public sealed class ProvisionUser(
         if (request.Role == PlatformRoles.ClientAdmin)
             await journal.WriteAsync(actorId, user.TenantId, UserAuditActions.LevelGiven, userId, cancellationToken);
         // someone who arrives while a training is live starts with its days already there
-        await arrival.ArrivedAsync(user.TenantId, created.Value.Id, cancellationToken);
+        await arrival.ArrivedAsync(user.TenantId, [created.Value.Id], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return created;
     }

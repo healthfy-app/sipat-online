@@ -46,7 +46,7 @@ public sealed class UserUseCaseTests
             new ProvisionUserRequest("Mat-002", "Bia Lima", "password", PlatformRoles.ClientAdmin),
             CancellationToken.None);
 
-        Assert.Equal(created.Value.Id, Assert.Single(arrival.Arrived));
+        Assert.Equal([created.Value.Id], Assert.Single(arrival.Told));
         Assert.Equal("identity.role.assignment_forbidden", refused.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, refused.Error.Kind);
     }
@@ -160,6 +160,26 @@ public sealed class UserUseCaseTests
 
         Assert.True(result.IsSuccess);
         Assert.False(store.IsActive(person));
+    }
+
+    [Fact]
+    public async Task WhoComesBackReachesTheTrainingsAlreadyLiveOnce_AndANewNameDoesNot()
+    {
+        var (tenantId, store, arrival) = (TenantId.New(), new FakeUserAccountStore(), new FakeArrival());
+        var person = CreateUser(tenantId, "mat-1", "Ana Silva", isActive: false);
+        store.AddExisting(person);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, arrival: arrival);
+
+        var back = await service.ChangeActiveStatusAsync(person.Id, true, CancellationToken.None);
+
+        Assert.True(back.Value.IsActive);
+        Assert.Equal([person.Id], Assert.Single(arrival.Told));
+
+        // already back, renamed, taken out: none of it is an arrival
+        Assert.True((await service.ChangeActiveStatusAsync(person.Id, true, CancellationToken.None)).IsSuccess);
+        Assert.True((await service.RenameAsync(person.Id, "Ana Souza", CancellationToken.None)).IsSuccess);
+        Assert.True((await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).IsSuccess);
+        Assert.Single(arrival.Told);
     }
 
     [Fact]
@@ -339,14 +359,15 @@ public sealed class UserUseCaseTests
         var clock = new FakeTimeProvider(CurrentTime);
         var access = new UserAccess(tenantContext, actor, reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach));
         auditTrail ??= new FakeAuditTrail();
+        arrival ??= new FakeArrival();
         var journal = new UserJournal(new FakeUnitOfWork(), auditTrail, tenantContext, actor, clock);
         var people = new CompanyPeopleAccess(access, store);
         var (audited, lines) = (new AuditedChange(new FakeUnitOfWork(), auditTrail), new AuditLines(actor, tenantContext, clock));
         return new UserUseCases(
             new ListParticipants(access, store),
-            new ProvisionUser(access, store, journal, arrival ?? new FakeArrival(), clock),
+            new ProvisionUser(access, store, journal, arrival, clock),
             new RenameUser(people, store, audited, lines),
-            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination()), audited, lines));
+            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination(), arrival), audited, lines));
     }
 
     private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
@@ -370,23 +391,6 @@ public sealed class UserUseCaseTests
 
         public Task<Result<User>> ChangeActiveStatusAsync(UserId userId, bool isActive, CancellationToken cancellationToken) =>
             status.HandleAsync(new ChangeUserStatusCommand(userId.Value, isActive), cancellationToken);
-    }
-
-    private sealed class FakeArrival : IParticipantArrival
-    {
-        public List<UserId> Arrived { get; } = [];
-
-        public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
-        {
-            Arrived.Add(userId);
-            return Task.CompletedTask;
-        }
-
-        public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
-        {
-            Arrived.AddRange(userIds);
-            return Task.CompletedTask;
-        }
     }
 
     private static User CreateUser(TenantId tenantId, string loginIdentifier, string displayName, bool isActive = true)
