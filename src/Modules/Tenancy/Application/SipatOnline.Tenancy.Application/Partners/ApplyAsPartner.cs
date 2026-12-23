@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Quotes;
@@ -53,7 +54,7 @@ public sealed class ApplyAsPartner(
                     await mails.AddAsync(SiteMailKind.PartnerApplied, partner.Id.Value, TimeSpan.Zero, token);
                     return Result<Guid>.Success(partner.Id.Value);
                 },
-                _ => new AuditRecord(Actor, partner.Id, "partner.applied", "tenant", partner.Id.Value.ToString("D"), clock.GetUtcNow()),
+                _ => new AuditRecord(Actor, partner.Id, PartnerAuditActions.Applied, CompanyAuditActions.Subject, partner.Id.Value.ToString("D"), clock.GetUtcNow()),
                 cancellationToken);
             return applied;
         }

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Appearance;
@@ -15,8 +16,8 @@ public sealed class ChangeCompanyAppearance(
     ICurrentActor actor,
     ICompanyAppearanceStore companies,
     ILogoValidator logos,
-    IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse>
 {
     public async Task<Result<TenantBrandingResponse>> HandleAsync(ChangeCompanyAppearanceCommand command, CancellationToken cancellationToken)
     {
@@ -38,11 +39,14 @@ public sealed class ChangeCompanyAppearance(
         if (!branding.IsSuccess) return Result<TenantBrandingResponse>.Failure(branding.Error);
 
         var look = branding.Value;
-        // the audit first: the store saves it together with the change
-        await audit.WriteAsync(new AuditRecord(actor.UserId, companyId, "tenant.appearance.updated",
-            "tenant", company.Id.ToString("D"), clock.GetUtcNow()), cancellationToken);
-        await companies.SaveAsync(new CompanyAppearanceChange(company.Id, look.LogoReference, look.PrimaryColor.Value, look.SecondaryColor.Value,
-            command.RemoveLogo || logo is not null, logo, command.RemoveBanner || banner is not null, banner, bannerContentType), cancellationToken);
+        await audited.RunAsync(
+            async token =>
+            {
+                await companies.SaveAsync(new CompanyAppearanceChange(company.Id, look.LogoReference, look.PrimaryColor.Value, look.SecondaryColor.Value,
+                    command.RemoveLogo || logo is not null, logo, command.RemoveBanner || banner is not null, banner, bannerContentType), token);
+                return Done.Success;
+            },
+            _ => lines.In(companyId, CompanyAuditActions.AppearanceUpdated, CompanyAuditActions.Subject, company.Id), cancellationToken);
 
         var bannerLength = command.RemoveBanner ? null : banner?.Length ?? company.BannerLength;
         return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(company.Key, company.Name, look.LogoReference,

@@ -20,7 +20,7 @@ public sealed class ChangeCompanyAccessTests
     }
 
     [Fact]
-    public async Task Saves_the_date_and_audits_before_the_save_under_the_operator()
+    public async Task Saves_the_date_with_its_record_under_the_operator()
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = new DateOnly(2027, 1, 15) });
 
@@ -28,7 +28,7 @@ public sealed class ChangeCompanyAccessTests
 
         Assert.Equal(Last, result.Value.AccessUntil);
         Assert.Equal(Last, scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.access_until", "commit" }, scene.Journal);
         var record = Assert.Single(scene.Audit.Records);
         Assert.Equal(("operator-1", "tenant", CompanyScene.CompanyId.ToString("D")), (record.ActorId, record.SubjectType, record.SubjectId));
         Assert.Equal("2027-01-15→2027-02-14 · Renovação de Aurora", record.Detail);
@@ -43,7 +43,7 @@ public sealed class ChangeCompanyAccessTests
 
         Assert.Null(result.Value.AccessUntil);
         Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.access_until", "commit" }, scene.Journal);
         Assert.Equal("2027-02-14→sem prazo", Assert.Single(scene.Audit.Records).Detail);
     }
 
@@ -128,6 +128,6 @@ public sealed class ChangeCompanyAccessTests
     private static DateOnly? Day(string? text) => text is null ? null : DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     private static Task<Result<CompanySettings>> Handle(CompanyScene scene, DateOnly? accessUntil, string? reason = null) =>
-        new ChangeCompanyAccess(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+        new ChangeCompanyAccess(scene.Operator, scene.Store, scene.Clock)
             .HandleAsync(new ChangeCompanyAccessCommand(CompanyScene.CompanyId, accessUntil, reason), CancellationToken.None);
 }

@@ -1,4 +1,6 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Orders;
 
@@ -28,6 +30,7 @@ internal sealed class FinanceScene
         TenantContext = new FakeTenantContext(workingIn);
         Sales = new FakeDirectSaleStore(Journal);
         Audit = new FakeAuditTrail(Journal);
+        Operator = new OperationDesk(Actor, TenantContext, new AuditedChange(new JoiningUnitOfWork(Journal), Audit), new AuditLines(Actor, TenantContext, Clock));
     }
 
     public List<string> Journal { get; } = [];
@@ -41,6 +44,8 @@ internal sealed class FinanceScene
     public FakeFinanceQueries Finance { get; } = new([Aurora, Boreal, Cedro]);
 
     public FakeAuditTrail Audit { get; }
+
+    public OperationDesk Operator { get; }
 
     public TimeProvider Clock { get; } = new FixedClock(Now);
 

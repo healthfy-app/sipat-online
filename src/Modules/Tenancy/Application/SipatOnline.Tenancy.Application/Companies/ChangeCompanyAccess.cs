@@ -7,24 +7,25 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// The operator sets, changes or clears the last day a company is open. Null is no term, and the server never makes up a date:
 /// the screen is what fills in today plus 30. The store makes the access cache forget the company, so the date holds from the next request.
 /// </summary>
-public sealed class ChangeCompanyAccess(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyAccessCommand, CompanySettings>
+public sealed class ChangeCompanyAccess(OperationDesk operation, ICompanySettingsStore companies, TimeProvider clock)
+    : IUseCase<ChangeCompanyAccessCommand, CompanySettings>
 {
     /// <summary>The longest reason the operator may give for the change.</summary>
     public const int ReasonMaxLength = 200;
 
     public async Task<Result<CompanySettings>> HandleAsync(ChangeCompanyAccessCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<CompanySettings>.Failure(TenancyErrors.AccessForbidden);
-        if (command.Reason?.Trim().Length > ReasonMaxLength) return Result<CompanySettings>.Failure(TenancyErrors.AccessReasonTooLong);
-        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<CompanySettings>.Failure(TenancyErrors.AccessNotFound);
+        if (!operation.IsAsking) return TenancyErrors.AccessForbidden;
+        if (command.Reason?.Trim().Length > ReasonMaxLength) return TenancyErrors.AccessReasonTooLong;
+        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company) return TenancyErrors.AccessNotFound;
         if (company.AccessUntil == command.AccessUntil) return Result<CompanySettings>.Success(company);
 
-        await audit.WriteCompanyChangeAsync(actor, company.Id, CompanyAccess.ChangedAction, clock, Detail(company.AccessUntil, command), cancellationToken);
         var changed = company with { AccessUntil = command.AccessUntil };
-        await companies.SaveAsync(changed, cancellationToken);
-        return Result<CompanySettings>.Success(changed);
+        var kept = await operation.KeepAsync(
+            token => companies.SaveAsync(changed, token),
+            lines => lines.In(new TenantId(company.Id), CompanyAccess.ChangedAction, CompanyAuditActions.Subject, company.Id, Detail(company.AccessUntil, command)),
+            cancellationToken);
+        return kept.Map(_ => changed);
     }
 
     /// <summary>

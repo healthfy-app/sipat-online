@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Addresses;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
@@ -29,6 +30,8 @@ public static class TenancyModule
 {
     public static IServiceCollection AddTenancyModule(this IServiceCollection services)
     {
+        // who asks for almost everything here, and the line of what it does
+        services.AddScoped<OperationDesk>();
         services.AddAddresses();
         services.AddCompanies();
         services.AddAppearance();
@@ -67,6 +70,7 @@ public static class TenancyModule
         services.AddSingleton<CompanyAccessCache>();
         services.AddScoped<ICompanyAccessReader, EfCompanyAccessReader>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
+        services.AddScoped<CompanyDesk>();
         services.AddScoped<ICompanySeats, EfCompanySeats>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
@@ -105,7 +109,6 @@ public static class TenancyModule
         services.AddScoped<IPartnerQueries, EfPartnerQueries>();
         services.AddScoped<IPartnerReports, EfPartnerReports>();
         services.AddScoped<IPartnerManagerProvisioner, IdentityPartnerManagers>();
-        services.AddScoped<PartnerDesk>();
         services.AddScoped<PartnerReach>();
         services.AddScoped<ActingPartner>();
         services.AddScoped<NewAddress>();

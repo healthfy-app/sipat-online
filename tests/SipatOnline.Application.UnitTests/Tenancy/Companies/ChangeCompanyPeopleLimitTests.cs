@@ -67,10 +67,10 @@ public sealed class ChangeCompanyPeopleLimitTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(CompanyScene.Company with { MaxPeople = maxPeople }, scene.Store.Row(CompanyScene.CompanyId));
-        Assert.Equal(new[] { "audit:tenant.people_limit.changed", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.people_limit.changed", "commit" }, scene.Journal);
     }
 
     private static Task<Result<Done>> Handle(CompanyScene scene, int? maxPeople) =>
-        new ChangeCompanyPeopleLimit(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+        new ChangeCompanyPeopleLimit(scene.Desk)
             .HandleAsync(new ChangeCompanyPeopleLimitCommand(CompanyScene.CompanyId, maxPeople), CancellationToken.None);
 }

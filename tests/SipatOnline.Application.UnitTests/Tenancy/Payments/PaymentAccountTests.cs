@@ -1,5 +1,7 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Payments;
@@ -33,7 +35,8 @@ public sealed class PaymentAccountTests
         Assert.DoesNotContain(accounts.Kept.NoticeToken, said, StringComparison.Ordinal);
 
         Assert.False((await Disconnect(FakeOperatorPassword.Right)).Value.Connected);
-        Assert.Equal(["audit:payment.account.connected_test", "saved", "prepared new", "audit:payment.account.disconnected", "removed", "left"], journal);
+        Assert.Equal(["begin", "saved", "audit:payment.account.connected_test", "commit", "prepared new",
+            "begin", "removed", "audit:payment.account.disconnected", "commit", "left"], journal);
     }
 
     [Fact]
@@ -45,11 +48,11 @@ public sealed class PaymentAccountTests
         accounts.Changed = page.Cancel;
 
         Assert.True((await Connect(Good, page: page.Token)).IsSuccess);
-        Assert.Equal(["audit:payment.account.connected_test", "saved", "left", "prepared new"], journal);
+        Assert.Equal(["begin", "saved", "audit:payment.account.connected_test", "commit", "left", "prepared new"], journal);
 
         journal.Clear();
         Assert.True((await Disconnect(FakeOperatorPassword.Right, page: page.Token)).IsSuccess);
-        Assert.Equal(["audit:payment.account.disconnected", "removed", "left"], journal);
+        Assert.Equal(["begin", "removed", "audit:payment.account.disconnected", "commit", "left"], journal);
     }
 
     [Theory]
@@ -128,7 +131,7 @@ public sealed class PaymentAccountTests
 
         Assert.Equal(new PaymentWays(true, false, true, 3), (await Set(ways)).Value.Ways);
         Assert.Equal((Key, new PaymentWays(true, false, true, 3)), (accounts.Kept!.ApiKey, accounts.Kept.Ways));
-        Assert.Equal(["audit:payment.account.ways", "ways"], journal);
+        Assert.Equal(["begin", "ways", "audit:payment.account.ways", "commit"], journal);
     }
 
     [Fact]
@@ -154,6 +157,10 @@ public sealed class PaymentAccountTests
     private Task<Result<PaymentAccountView>> Disconnect(string password, FakeCurrentActor? actor = null, Guid? company = null, CancellationToken page = default) =>
         new DisconnectPaymentAccount(Door(actor, company), accounts, desk).HandleAsync(new DisconnectPaymentAccountCommand(password), page);
 
-    private PaymentAccountDoor Door(FakeCurrentActor? actor, Guid? company) =>
-        new(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(company), new FakeOperatorPassword(), new FakeAuditTrail(journal), new FixedClock(FinanceScene.Now));
+    private PaymentAccountDoor Door(FakeCurrentActor? actor, Guid? company)
+    {
+        var (asking, context) = (actor ?? FakeCurrentActor.Operator, new FakeTenantContext(company));
+        return new(new OperationDesk(asking, context, new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
+            new AuditLines(asking, context, new FixedClock(FinanceScene.Now))), asking, new FakeOperatorPassword());
+    }
 }

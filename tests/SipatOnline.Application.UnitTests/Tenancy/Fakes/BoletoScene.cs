@@ -1,4 +1,6 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
@@ -28,10 +30,11 @@ internal sealed class BoletoScene
         Companies = new BoughtCompanies(Journal);
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
-        Work = new FakeUnitOfWork(Journal);
+        Work = new JoiningUnitOfWork(Journal);
         Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
         Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Desk = new EntryDesk(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn), Audit, Clock);
+        var (asking, context) = (actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn));
+        Desk = new EntryDesk(new OperationDesk(asking, context, new AuditedChange(Work, Audit), new AuditLines(asking, context, Clock)), Clock);
     }
 
     public List<string> Journal { get; } = [];
@@ -64,7 +67,7 @@ internal sealed class BoletoScene
 
     public string Ticket => tickets.Issue(Order.Id);
 
-    private FakeUnitOfWork Work { get; }
+    private JoiningUnitOfWork Work { get; }
 
     private RenewalAccess Renewals { get; }
 
@@ -124,10 +127,10 @@ internal sealed class BoletoScene
         new GetBoletoFile(Orders, tickets, boletos).HandleAsync(new GetBoletoFileQuery(Ticket), CancellationToken.None);
 
     public Task<Result<EntryLine>> MoveAsync(string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
     public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Lines).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
 

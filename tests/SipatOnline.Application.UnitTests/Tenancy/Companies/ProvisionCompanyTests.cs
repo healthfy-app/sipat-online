@@ -80,7 +80,7 @@ public sealed class ProvisionCompanyTests
                 new SipatOnline.Tenancy.Application.Partners.NewAddress(new FakeTenantStore(journal) { Refusal = keyRefusal }, new FakeCompanySettingsStore(journal, []),
                     new FakePortalAddresses()),
                 administrators ?? new FakeAdministrators(journal) { Refusal = administratorRefusal }, new AuditedChange(new FakeUnitOfWork(journal), audit),
-                new FixedClock(CompanyScene.Now))
+                new AuditLines(actor, new FakeTenantContext(null), new FixedClock(CompanyScene.Now)), new FixedClock(CompanyScene.Now))
             .HandleAsync(command, CancellationToken.None);
 
     private static ProvisionCompanyCommand Command(string? key = "donima") =>

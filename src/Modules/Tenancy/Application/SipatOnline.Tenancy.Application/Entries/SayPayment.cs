@@ -10,8 +10,7 @@ namespace SipatOnline.Tenancy.Application.Entries;
 /// keeps the mark of who said it until the gateway says the same. Back to waiting or given back, the company's door stays as
 /// it is: that is another decision. A renewal given back is undone too: its company goes back to the date, plan and limit it had.
 /// </summary>
-public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntryStore entries, PaidOrder paid, IApplicationUnitOfWork unitOfWork,
-    EntryLines lines)
+public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntryStore entries, PaidOrder paid, EntryLines lines)
     : IUseCase<SayPaymentCommand, EntryLine>
 {
     public async Task<Result<EntryLine>> HandleAsync(SayPaymentCommand command, CancellationToken cancellationToken)
@@ -24,13 +23,16 @@ public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntr
         if (order.Payment == to) return Result<EntryLine>.Success(await lines.OfAsync(order, cancellationToken));
         if (Refusal(order, to) is { } refusal) return Result<EntryLine>.Failure(refusal);
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await entries.SayPaymentAsync(order.Id, order.Status, to, desk.Now, cancellationToken))
-            return Result<EntryLine>.Failure(EntryErrors.Moved);
-        if (to == OrderPaymentStatus.Paid) await paid.FollowAsync(order.Id, desk.Actor, cancellationToken);
-        if (to == OrderPaymentStatus.Refunded) await paid.GivenBackAsync(order, desk.Actor, cancellationToken);
-        await desk.WriteAsync(order, $"order.payment.{to.ToString().ToLowerInvariant()}", cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var said = await desk.KeepAsync(
+            async token =>
+            {
+                if (!await entries.SayPaymentAsync(order.Id, order.Status, to, desk.Now, token)) return EntryErrors.Moved;
+                if (to == OrderPaymentStatus.Paid) await paid.FollowAsync(order.Id, desk.Actor, token);
+                if (to == OrderPaymentStatus.Refunded) await paid.GivenBackAsync(order, desk.Actor, token);
+                return Result<SiteOrder>.Success(order);
+            },
+            EntryAuditActions.Of(to), cancellationToken);
+        if (!said.IsSuccess) return said.Error;
         return Result<EntryLine>.Success(await lines.OfAsync(await orders.FindAsync(order.Id, cancellationToken) ?? order, cancellationToken));
     }
 

@@ -1,5 +1,7 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
@@ -29,10 +31,10 @@ internal sealed class RenewalScene
         Gateway = new FakePaymentGateway { Clock = Clock };
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
-        Work = new FakeUnitOfWork(Journal);
+        Work = new JoiningUnitOfWork(Journal);
         Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
         Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Desk = new EntryDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), Audit, Clock);
+        Desk = new EntryDesk(new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), new AuditedChange(Work, Audit), new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock)), Clock);
     }
 
     public Guid CompanyId { get; }
@@ -63,7 +65,7 @@ internal sealed class RenewalScene
 
     public SiteOrder Order => Orders.Only;
 
-    private FakeUnitOfWork Work { get; }
+    private JoiningUnitOfWork Work { get; }
 
     private EntryDoor Door { get; }
 
@@ -111,10 +113,10 @@ internal sealed class RenewalScene
     }
 
     public Task<Result<EntryLine>> MoveAsync(string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
             new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)

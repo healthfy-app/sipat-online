@@ -39,7 +39,6 @@ public sealed class LinkCompanyToPartnerTests
     }
 
     private Task<Result<Done>> LinkAsync(Guid? partnerId, DomainError? refusal = null) =>
-        new LinkCompanyToPartner(new PartnerDesk(scene.Actor, scene.TenantContext, scene.Audit, scene.Clock),
-                new FakeTenantStore(scene.Journal, company, partner) { Refusal = refusal }, scene.Audited, scene.Lines)
+        new LinkCompanyToPartner(scene.Operator, new FakeTenantStore(scene.Journal, company, partner) { Refusal = refusal })
             .HandleAsync(new LinkCompanyToPartnerCommand(company.Id.Value, partnerId), CancellationToken.None);
 }

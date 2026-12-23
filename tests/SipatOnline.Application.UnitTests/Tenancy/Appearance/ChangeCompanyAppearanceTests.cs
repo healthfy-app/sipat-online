@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
@@ -64,14 +65,14 @@ public sealed class ChangeCompanyAppearanceTests
     }
 
     [Fact]
-    public async Task A_new_logo_gets_the_address_of_its_hash_and_the_audit_is_saved_with_it()
+    public async Task A_new_logo_gets_the_address_of_its_hash_and_its_record_is_kept_with_it()
     {
         var result = await Change(Command(logo: Convert.ToBase64String(Logo)));
 
         Assert.True(result.IsSuccess);
         var hash = Convert.ToHexString(SHA256.HashData(Logo)).ToLowerInvariant()[..16];
         Assert.Equal($"/api/tenant/logo/donima?v={hash}", result.Value.LogoReference);
-        Assert.Equal(new[] { "audit:tenant.appearance.updated", "save" }, journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.appearance.updated", "commit" }, journal);
         var saved = Assert.Single(store!.Saved);
         Assert.Equal((true, false), (saved.ReplaceLogo, saved.ReplaceBanner));
         Assert.Equal(Logo, saved.Logo);
@@ -156,8 +157,9 @@ public sealed class ChangeCompanyAppearanceTests
         CompanyAppearance[]? companies = null)
     {
         store = new FakeCompanyAppearanceStore(journal, companies ?? [Company]);
-        var useCase = new ChangeCompanyAppearance(new FakeTenantContext(inCompany ? CompanyScene.CompanyId : null), actor ?? FakeCurrentActor.Administrator,
-            store, new FakeLogoValidator(logoIsValid), new FakeAuditTrail(journal), new FixedClock(CompanyScene.Now));
+        var (asking, context) = (actor ?? FakeCurrentActor.Administrator, new FakeTenantContext(inCompany ? CompanyScene.CompanyId : null));
+        var useCase = new ChangeCompanyAppearance(context, asking, store, new FakeLogoValidator(logoIsValid),
+            new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)), new AuditLines(asking, context, new FixedClock(CompanyScene.Now)));
         return useCase.HandleAsync(command, CancellationToken.None);
     }
 }
