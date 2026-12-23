@@ -29,9 +29,8 @@ public sealed class AspNetUserSignInService(
             return false;
         }
 
-        var user = await dbContext.Users.SingleOrDefaultAsync(
-            account => account.TenantId == tenantId.Value &&
-                       account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
+        var user = await dbContext.Users.OfCompany(tenantId.Value).SingleOrDefaultAsync(
+            account => account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
         return user is { IsActive: true } ? await PasswordOpensAsync(user, password) : Refused(password);
     }

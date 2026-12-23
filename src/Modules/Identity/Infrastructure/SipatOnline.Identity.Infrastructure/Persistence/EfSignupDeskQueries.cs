@@ -28,8 +28,8 @@ public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seat
         SignupLinkRows.ToRecord(await SignupDoorRows.ReadAsync(db, tenant, now, cancellationToken));
 
     public async Task<SignupRosterCount> RosterCountAsync(Guid tenant, CancellationToken cancellationToken) =>
-        new(await db.SignupRoster.CountAsync(item => item.TenantId == tenant, cancellationToken),
-            await db.SignupRoster.CountAsync(item => item.TenantId == tenant && item.UserId != null, cancellationToken));
+        new(await db.SignupRoster.OfCompany(tenant).CountAsync(cancellationToken),
+            await db.SignupRoster.OfCompany(tenant).CountAsync(item => item.UserId != null, cancellationToken));
 
     public Task<int> PeopleAsync(Guid tenant, CancellationToken cancellationToken) => seats.TakenAsync(tenant, cancellationToken);
 

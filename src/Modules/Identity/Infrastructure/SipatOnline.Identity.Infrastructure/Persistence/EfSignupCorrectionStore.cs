@@ -21,15 +21,15 @@ public sealed class EfSignupCorrectionStore(PlatformDbContext db) : ISignupCorre
     }
 
     public Task<bool> UnitIsActiveAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.AnyAsync(item => item.Id == unitId && item.TenantId == tenant && item.IsActive, cancellationToken);
+        db.CompanyUnits.OfCompany(tenant).AnyAsync(item => item.Id == unitId && item.IsActive, cancellationToken);
 
     public Task<bool> SectorAllowedAsync(Guid tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
-        db.CompanySectors.AnyAsync(item => item.Id == sectorId && item.TenantId == tenant && item.IsActive &&
+        db.CompanySectors.OfCompany(tenant).AnyAsync(item => item.Id == sectorId && item.IsActive &&
             (wholeCompany || db.CompanyUnitSectors.Any(link => link.UnitId == unitId && link.SectorId == sectorId)), cancellationToken);
 
     public async Task<bool> RegistrationTakenAsync(Guid tenant, Guid exceptRequestId, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
-        await db.Users.AnyAsync(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == normalizedLogin || user.RegistrationNumber == registration), cancellationToken) ||
-        await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Id != exceptRequestId && item.Status == SignupStatus.Pending && item.NormalizedLogin == normalizedLogin,
+        await db.Users.OfCompany(tenant).AnyAsync(user => user.NormalizedEmployeeIdentifier == normalizedLogin || user.RegistrationNumber == registration, cancellationToken) ||
+        await db.SignupRequests.OfCompany(tenant).AnyAsync(item => item.Id != exceptRequestId && item.Status == SignupStatus.Pending && item.NormalizedLogin == normalizedLogin,
             cancellationToken);
 
     public async Task<bool> SaveAsync(SignupDeskRequest request, CancellationToken cancellationToken)

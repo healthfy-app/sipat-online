@@ -9,7 +9,7 @@ public sealed class EfProfileRulesStore(PlatformDbContext db) : IProfileRulesSto
 {
     public async Task<bool> PutAsync(Guid tenant, ProfileRules rules, CancellationToken cancellationToken)
     {
-        var row = await db.CompanyProfileRules.SingleOrDefaultAsync(item => item.TenantId == tenant, cancellationToken);
+        var row = await db.CompanyProfileRules.OfCompany(tenant).SingleOrDefaultAsync(cancellationToken);
         if (row is null)
         {
             row = new CompanyProfileRulesEntity { TenantId = tenant };

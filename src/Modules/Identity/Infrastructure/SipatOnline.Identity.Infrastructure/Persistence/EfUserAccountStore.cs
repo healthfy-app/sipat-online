@@ -71,11 +71,8 @@ public sealed class EfUserAccountStore(
         UserId userId,
         CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                user => user.Id == userId.Value && user.TenantId == tenantId.Value,
-                cancellationToken);
+        var identityUser = await dbContext.Users.AsNoTracking().OfCompany(tenantId.Value)
+            .SingleOrDefaultAsync(user => user.Id == userId.Value, cancellationToken);
         return identityUser is null ? null : ToDomain(identityUser);
     }
 
@@ -131,9 +128,8 @@ public sealed class EfUserAccountStore(
 
     public async Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users.SingleOrDefaultAsync(
-            account => account.Id == user.Id.Value && account.TenantId == user.TenantId.Value,
-            cancellationToken);
+        var identityUser = await dbContext.Users.OfCompany(user.TenantId.Value)
+            .SingleOrDefaultAsync(account => account.Id == user.Id.Value, cancellationToken);
         if (identityUser is null)
         {
             return Result<User>.Failure(

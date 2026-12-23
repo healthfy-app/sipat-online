@@ -26,7 +26,7 @@ public sealed class EfParticipantImportStore(
     private readonly Dictionary<Guid, PlatformIdentityUser> kept = [];
 
     public Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.AnyAsync(unit => unit.Id == unitId && unit.TenantId == tenant.Value && unit.IsActive, cancellationToken);
+        db.CompanyUnits.OfCompany(tenant.Value).AnyAsync(unit => unit.Id == unitId && unit.IsActive, cancellationToken);
 
     public async Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, bool forSaving, CancellationToken cancellationToken)
     {

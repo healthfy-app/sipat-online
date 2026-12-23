@@ -74,7 +74,7 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
 
     public async Task<bool> RemoveLineAsync(Guid tenant, Guid lineId, CancellationToken cancellationToken)
     {
-        var line = await db.SignupRoster.SingleOrDefaultAsync(item => item.Id == lineId && item.TenantId == tenant, cancellationToken);
+        var line = await db.SignupRoster.OfCompany(tenant).SingleOrDefaultAsync(item => item.Id == lineId, cancellationToken);
         if (line is null) return false;
         db.SignupRoster.Remove(line);
         return true;
