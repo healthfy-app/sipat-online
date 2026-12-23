@@ -37,6 +37,18 @@ public sealed class RegisterQuoteRequestTests
         Assert.Equal([SiteMailKind.QuoteRequested], mails.Rows.Select(row => row.Kind));
     }
 
+    [Theory]
+    [InlineData("\"ana\"@empresa.test")]
+    [InlineData("\"a\\na\"@empresa.test")]
+    [InlineData("ana@empresa.test.")]
+    [InlineData("\"ana+2\"@empresa.test")]
+    public async Task The_same_mailbox_written_another_way_counts_once(string email)
+    {
+        Assert.True((await Register(Asked with { Email = email })).IsSuccess);
+
+        Assert.Equal(["ana@empresa.test"], ceiling.Taken);
+    }
+
     [Fact]
     public async Task No_visitor_says_their_own_e_mail_was_held()
     {
