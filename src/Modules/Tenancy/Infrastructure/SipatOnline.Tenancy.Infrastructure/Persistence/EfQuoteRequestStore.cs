@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Quotes;
@@ -35,6 +37,29 @@ public sealed class EfQuoteRequestStore(PlatformDbContext db) : IQuoteRequestSto
     public Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuoteRequests.AsNoTracking().Where(item => item.Id == id).Select(ToRequest).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<QuoteRequest>> LatestAsync(int take, CancellationToken cancellationToken) =>
-        await db.QuoteRequests.AsNoTracking().OrderByDescending(item => item.RequestedAt).Take(take).Select(ToRequest).ToListAsync(cancellationToken);
+    public async Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, CancellationToken cancellationToken)
+    {
+        var found = Found(search);
+        var total = await found.CountAsync(cancellationToken);
+        var requests = await found.OrderByDescending(item => item.RequestedAt).ThenByDescending(item => item.Id)
+            .Skip(page.Offset).Take(page.Limit).Select(ToRequest).ToListAsync(cancellationToken);
+        return page.Of(requests, total);
+    }
+
+    public async Task<QuoteTotals> TotalsAsync(string? search, DateTimeOffset since, CancellationToken cancellationToken) =>
+        await Found(search).GroupBy(_ => 1)
+            .Select(all => new QuoteTotals(all.Count(item => item.RequestedAt >= since), all.Sum(item => (long)item.People)))
+            .SingleOrDefaultAsync(cancellationToken) ?? new QuoteTotals(0, 0);
+
+    /// <summary>The CNPJ of a quote is kept as it was typed on the site, with its dots or without them.</summary>
+    private IQueryable<QuoteRequestEntity> Found(string? typed)
+    {
+        var requests = db.QuoteRequests.AsNoTracking();
+        if (TypedSearch.Of(typed) is not { } search) return requests;
+        var (words, digits) = (search.Words, search.Digits);
+        return requests.Where(item =>
+            Regex.IsMatch(item.Name, words, RegexOptions.IgnoreCase) || Regex.IsMatch(item.Email, words, RegexOptions.IgnoreCase) ||
+            Regex.IsMatch(item.Number, words, RegexOptions.IgnoreCase) || (item.Company != null && Regex.IsMatch(item.Company, words, RegexOptions.IgnoreCase)) ||
+            (digits != null && item.Cnpj != null && item.Cnpj.Replace(".", "").Replace("/", "").Replace("-", "").Contains(digits)));
+    }
 }

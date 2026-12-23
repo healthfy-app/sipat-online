@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Letters;
@@ -126,6 +127,10 @@ public static class TenancyErrors
 
     public static DomainError MarketTextTooLong { get; } =
         new("market.text.too_long", "O contato tem até 200 letras e a observação, até 500.", ErrorKind.Validation);
+
+    /// <summary>A list asked for by pages.</summary>
+    public static DomainError PageInvalid { get; } =
+        new("tenancy.page.invalid", $"Peça uma página que comece em 0 ou mais e tenha de 1 a {PageRequest.MaximumLimit} linhas.");
 
     public static DomainError QuotesForbidden { get; } =
         new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);

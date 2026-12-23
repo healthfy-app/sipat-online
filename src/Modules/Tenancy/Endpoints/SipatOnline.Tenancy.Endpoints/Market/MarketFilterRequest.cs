@@ -15,9 +15,6 @@ public sealed record MarketFilterRequest(
     [FromQuery(Name = "channel")] string? Channel,
     [FromQuery(Name = "letters")] string? Letters)
 {
-    public MarketFilter Filter() => new(Word<MarketSector>(Sector), PeopleFrom, PeopleTo, PeopleUnknown ?? false, CapitalFrom, CapitalTo, OpenedUntil,
-        Word<MarketChannel>(Channel), Word<MarketLetters>(Letters));
-
-    public static T? Word<T>(string? text) where T : struct, Enum =>
-        Enum.TryParse<T>(text, ignoreCase: true, out var found) && Enum.IsDefined(found) ? found : null;
+    public MarketFilter Filter() => new(QueryWord.Of<MarketSector>(Sector), PeopleFrom, PeopleTo, PeopleUnknown ?? false, CapitalFrom, CapitalTo, OpenedUntil,
+        QueryWord.Of<MarketChannel>(Channel), QueryWord.Of<MarketLetters>(Letters));
 }

@@ -28,7 +28,7 @@ public static class MarketCompanyEndpoints
                 int? state, int? city, string? search, int? skip, string? order, [AsParameters] MarketFilterRequest filter,
                 IUseCase<ListMarketCompaniesQuery, MarketCompanyPage> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListMarketCompaniesQuery(state, city, search, skip ?? 0, filter.Filter(),
-                MarketFilterRequest.Word<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(MarketPageAnswer.Of(page))))
+                QueryWord.Of<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(MarketPageAnswer.Of(page))))
             .WithName("ListMarketCompanies");
 
         market.MapPost("/market-companies", async (

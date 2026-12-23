@@ -146,5 +146,8 @@ internal sealed class BoletoScene
 
     public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Lines).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
 
+    public Task<Result<EntryPage>> PageAsync(EntryFilter filter, int offset = 0, int limit = PageRequest.MaximumLimit) =>
+        new ReadEntryPage(Desk, Entries, desk, Lines).HandleAsync(new ReadEntryPageQuery(filter, new PageRequest(offset, limit)), CancellationToken.None);
+
     public Task<Result<int>> CountAsync() => new CountWaitingEntries(Desk, Entries).HandleAsync(new CountWaitingEntriesQuery(), CancellationToken.None);
 }

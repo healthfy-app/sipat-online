@@ -117,8 +117,11 @@ public static class SiteOrderEndpoints
             .WithName("AsaasPaymentNotice");
 
         endpoints.MapGet("/api/platform/site-orders", async (
+                [AsParameters] SiteOrderListRequest asked, IUseCase<ReadSiteOrderPageQuery, Page<EntryLine>> read,
                 IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(OrderLineAnswer.Of))))
+            asked.Page() is { } page
+                ? (await read.HandleAsync(new ReadSiteOrderPageQuery(asked.Filter(), page), cancellationToken)).ToHttp(found => Results.Ok(OrderPageAnswer.Of(found)))
+                : (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(OrderLineAnswer.Of))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
