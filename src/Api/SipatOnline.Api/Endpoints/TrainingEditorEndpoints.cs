@@ -5,6 +5,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Endpoints.Games;
 using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Api.Endpoints;
@@ -28,6 +29,8 @@ public enum TrainingNeed
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
+    private const long MaximumGameImageBytes = CoverImageRules.MaximumSizeBytes;
+
     public static IEndpointRouteBuilder MapTrainingEditorEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var editor = endpoints.MapGroup("/api/admin/training-editor")
@@ -267,6 +270,28 @@ public static partial class PlatformCourseCatalogEndpoints
 
         if (permission is { } granted) services.GetRequiredService<CatalogAccessGrant>().Grant(granted, courseId);
         return (access, sipat, null);
+    }
+
+    /// <summary>Keeps a picture sent for a game and gives its address.</summary>
+    private static async Task<IResult> SaveGameImageAsync(HttpContext context, PlatformDbContext db, TimeProvider clock, CancellationToken token)
+    {
+        {
+            var form = await context.Request.ReadFormAsync(token);
+            var file = form.Files.GetFile("image");
+            if (file is null || file.Length is < 1 or > MaximumGameImageBytes)
+                return Results.Problem(statusCode: 400, title: "game.image_size_invalid", detail: "Escolha uma imagem de até 2 MB.");
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, token);
+            var data = buffer.ToArray();
+            // the type is read from the image itself, not from what the sender says it is
+            var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => CoverImageRules.HasSignature(data, type));
+            if (contentType is null)
+                return Results.Problem(statusCode: 400, title: "game.image_content_invalid", detail: "Envie uma imagem PNG, JPEG ou WebP.");
+            var image = new GameImageEntity { Id = Guid.NewGuid(), ContentType = contentType, Data = data, CreatedAt = clock.GetUtcNow() };
+            db.GameImages.Add(image);
+            await db.SaveChangesAsync(token);
+            return Results.Ok(new GameImageResponse($"/api/game-images/{image.Id:D}"));
+        }
     }
 
     /// <summary>The videos of the training that the company can no longer use.</summary>

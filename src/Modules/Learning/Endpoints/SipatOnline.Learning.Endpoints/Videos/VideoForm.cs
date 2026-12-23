@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Learning.Endpoints.Videos;
 
@@ -21,8 +22,8 @@ internal static class VideoForm
     public static async Task<IResult> ReadVideoFormAsync(
         this HttpContext context, Func<VideoFile, string?, long, Task<IResult>> send, CancellationToken cancellationToken)
     {
-        var form = await context.Request.ReadFormAsync(cancellationToken);
-        if (form.Files.GetFile("video") is not { } file) return Missing("Selecione um arquivo de vídeo.");
+        if (await context.FindFileAsync("video", cancellationToken) is not { } file) return Missing("Selecione um arquivo de vídeo.");
+        var form = context.Request.Form;
         if (!long.TryParse(form["durationMilliseconds"], NumberStyles.None, CultureInfo.InvariantCulture, out var durationMilliseconds))
             return Missing("Informe a duração do vídeo em milissegundos.");
         await using var content = file.OpenReadStream();

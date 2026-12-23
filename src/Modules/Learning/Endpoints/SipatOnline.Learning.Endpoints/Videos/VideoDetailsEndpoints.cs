@@ -26,7 +26,7 @@ public static class VideoDetailsEndpoints
         video.MapPut("/thumbnail", async (
             Guid videoId, HttpContext context, IUseCase<SetVideoPictureCommand, DateTimeOffset> set, CancellationToken cancellationToken) =>
             (await set.HandleAsync(new SetVideoPictureCommand(videoId, await context.ReadPictureAsync(cancellationToken)), cancellationToken))
-                .ToHttp(at => VideoPictureForm.Changed(videoId, at)))
+                .ToHttp(at => VideoPictureAnswers.Changed(videoId, at)))
             .AcceptsPictureForm()
             .WithName("SetPlatformVideoThumbnail");
 

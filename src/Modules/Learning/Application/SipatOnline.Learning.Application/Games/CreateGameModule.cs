@@ -15,7 +15,7 @@ public sealed class CreateGameModule(GameLibraryAccess access, IGameModuleStore 
         var clean = GameRules.Clean(command.Game);
         if (!clean.IsSuccess) return Result<GameModule>.Failure(clean.Error);
 
-        var module = new GameModule(Guid.NewGuid(), clean.Value.Title, command.Game.GameType, clean.Value.Questions, access.Now,
+        var module = new GameModule(Guid.NewGuid(), clean.Value.Title, clean.Value.GameType, clean.Value.Questions, access.Now,
             command.Game.Content, command.OwnerTenantId, command.CountsForRanking, command.Difficulty, access.AuthorId);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(module, cancellationToken);

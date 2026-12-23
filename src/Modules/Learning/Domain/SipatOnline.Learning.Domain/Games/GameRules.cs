@@ -2,14 +2,14 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Domain.Games;
 
-/// <summary>What a game needs to be kept: a name, a known kind, valid questions for a quiz and valid content for the others.</summary>
+/// <summary>What a game needs to be kept: a known kind, a name, valid questions for a quiz and valid content for the others.</summary>
 public static class GameRules
 {
     public static Result<CleanGame> Clean(GameDefinition game)
     {
+        if (game.GameType is not { } type || !Enum.IsDefined(type)) return GameErrors.TypeInvalid;
         var title = game.Title?.Trim();
-        if (string.IsNullOrWhiteSpace(title) || title.Length > GameLimits.MaximumTitleLength) return Result<CleanGame>.Failure(GameErrors.TitleInvalid);
-        if (!Enum.IsDefined(game.GameType)) return Result<CleanGame>.Failure(GameErrors.TypeInvalid);
+        if (string.IsNullOrWhiteSpace(title) || title.Length > GameLimits.MaximumTitleLength) return GameErrors.TitleInvalid;
 
         var cleaned = new List<GameQuestion>();
         foreach (var question in game.Questions ?? [])
@@ -20,15 +20,22 @@ public static class GameRules
                 options.Length is < 2 or > GameLimits.MaximumOptions ||
                 options.Any(option => option.Length is 0 or > 200) ||
                 question.CorrectIndex < 0 || question.CorrectIndex >= options.Length)
-                return Result<CleanGame>.Failure(GameErrors.QuestionInvalid);
+                return GameErrors.QuestionInvalid;
 
             cleaned.Add(new GameQuestion(text, options, question.CorrectIndex));
         }
 
-        var asks = game.GameType is GamificationGameType.Quiz or GamificationGameType.Scenario;
-        if (cleaned.Count > GameLimits.MaximumQuestions || (asks && cleaned.Count == 0)) return Result<CleanGame>.Failure(GameErrors.QuestionsInvalid);
-        if (!asks && !IsContentValid(game.GameType, game.Content)) return Result<CleanGame>.Failure(GameErrors.ContentInvalid);
-        return Result<CleanGame>.Success(new CleanGame(title, cleaned));
+        var asks = type is GamificationGameType.Quiz or GamificationGameType.Scenario;
+        if (cleaned.Count > GameLimits.MaximumQuestions || (asks && cleaned.Count == 0)) return GameErrors.QuestionsInvalid;
+        if (!asks && !IsContentValid(type, game.Content)) return GameErrors.ContentInvalid;
+        return Result<CleanGame>.Success(new CleanGame(title, type, cleaned));
+    }
+
+    /// <summary>The name of a copy: it says so, up to where a name fits.</summary>
+    public static string CopyTitle(string title)
+    {
+        var copy = $"{title} (cópia)";
+        return copy.Length > GameLimits.MaximumTitleLength ? copy[..GameLimits.MaximumTitleLength] : copy;
     }
 
     private static bool IsContentValid(GamificationGameType type, GameContent? content)

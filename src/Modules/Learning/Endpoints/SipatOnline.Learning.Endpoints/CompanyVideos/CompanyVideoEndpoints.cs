@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Endpoints.Shared;
 using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Learning.Endpoints.CompanyVideos;
@@ -89,7 +90,7 @@ public static class CompanyVideoEndpoints
         video.MapPut("/thumbnail", async (
             Guid videoId, HttpContext context, IUseCase<SetCompanyVideoPictureCommand, DateTimeOffset> set, CancellationToken cancellationToken) =>
             (await set.HandleAsync(new SetCompanyVideoPictureCommand(videoId, await context.ReadPictureAsync(cancellationToken)), cancellationToken))
-                .ToHttp(at => VideoPictureForm.Changed(videoId, at)))
+                .ToHttp(at => VideoPictureAnswers.Changed(videoId, at)))
             .AcceptsPictureForm()
             .WithName("SetCompanyVideoThumbnail");
 

@@ -24,6 +24,10 @@ public sealed class EfCourseStore(PlatformDbContext db) : ICourseStore
         return true;
     }
 
+    public async Task<bool> SetCategoryAsync(Guid courseId, Guid? categoryId, CancellationToken cancellationToken) =>
+        await db.PlatformCourses.Where(course => course.Id == courseId)
+            .ExecuteUpdateAsync(set => set.SetProperty(course => course.CategoryId, categoryId), cancellationToken) > 0;
+
     public async Task<bool> DeleteAsync(Guid courseId, CancellationToken cancellationToken)
     {
         var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == courseId, cancellationToken);

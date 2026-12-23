@@ -5,7 +5,9 @@ using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Learning.Endpoints.Categories;
 using SipatOnline.Learning.Endpoints.Programs;
+using SipatOnline.Learning.Endpoints.Subjects;
 using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Api.Endpoints;
@@ -119,112 +121,6 @@ public static partial class PlatformCourseCatalogEndpoints
             return Results.NoContent();
         })
         .WithName("SetPlatformCourseReadySipat");
-
-        // assunto is a classification of the videos (like a genre): a video can be in several, from the operator's fixed list
-        catalog.MapGet("/subjects", async (SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-            Results.Ok(await db.VideoSubjects.AsNoTracking().OrderBy(item => item.Name)
-                .Select(item => new VideoSubjectResponse(item.Id, item.Name)).ToArrayAsync(cancellationToken)))
-        .WithName("ListSubjects");
-
-        // a new assunto for the list; a name already there (ignoring case) gives back that one instead of a twin
-        catalog.MapPost("/subjects", async (CreateSubjectRequest request, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-        {
-            var name = string.Join(' ', (request.Name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries));
-            if (name.Length == 0)
-                return Results.Problem(statusCode: 400, title: "catalog.subject_name_required", detail: "Escreva o nome do assunto.");
-            if (name.Length > 200)
-                return Results.Problem(statusCode: 400, title: "catalog.subject_name_too_long", detail: "O nome do assunto pode ter até 200 letras.");
-            var existing = await db.VideoSubjects.AsNoTracking()
-                .FirstOrDefaultAsync(item => item.Name.ToLower() == name.ToLower(), cancellationToken);
-            if (existing is not null)
-                return Results.Ok(new VideoSubjectResponse(existing.Id, existing.Name));
-            var subject = new VideoSubjectEntity { Id = Guid.NewGuid(), Name = name };
-            db.VideoSubjects.Add(subject);
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.Created($"/api/platform/catalog/subjects/{subject.Id}", new VideoSubjectResponse(subject.Id, subject.Name));
-        })
-        .WithName("CreateSubject");
-
-        // the assunto leaves the list and every video that was in it; the videos themselves stay
-        catalog.MapDelete("/subjects/{subjectId:guid}", async (Guid subjectId, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-        {
-            var subject = await db.VideoSubjects.FirstOrDefaultAsync(item => item.Id == subjectId, cancellationToken);
-            if (subject is null)
-                return Results.NotFound();
-            db.VideoSubjectLinks.RemoveRange(await db.VideoSubjectLinks.Where(link => link.SubjectId == subjectId).ToListAsync(cancellationToken));
-            db.VideoSubjects.Remove(subject);
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.NoContent();
-        })
-        .WithName("DeleteSubject");
-
-        catalog.MapGet("/video-subjects", async (SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-            Results.Ok(await VideoSubjectMapAsync(db, cancellationToken)))
-        .WithName("ListVideoSubjects");
-
-        catalog.MapPut("/videos/{videoId:guid}/subjects", async (
-            Guid videoId,
-            SetVideoSubjectsRequest request,
-            SipatOnline.Infrastructure.PlatformDbContext db,
-            CancellationToken cancellationToken) =>
-        {
-            if (!await db.PlatformCourseVideos.AnyAsync(video => video.Id == videoId, cancellationToken))
-                return Results.NotFound();
-            var wanted = (request.SubjectIds ?? []).Distinct().ToHashSet();
-            if (await db.VideoSubjects.CountAsync(item => wanted.Contains(item.Id), cancellationToken) != wanted.Count)
-                return Results.Problem(statusCode: 400, title: "catalog.subject_not_found", detail: "Um dos assuntos não foi encontrado.");
-            var current = await db.VideoSubjectLinks.Where(link => link.VideoId == videoId).ToListAsync(cancellationToken);
-            db.VideoSubjectLinks.RemoveRange(current.Where(link => !wanted.Contains(link.SubjectId)));
-            foreach (var subjectId in wanted.Where(id => current.All(link => link.SubjectId != id)))
-                db.VideoSubjectLinks.Add(new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = videoId });
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.Ok(new VideoSubjectsResponse(videoId, wanted.ToArray()));
-        })
-        .WithName("SetVideoSubjects");
-
-        // many videos at once: the checked assuntos are added, the unchecked ones removed, the rest stays as it was
-        catalog.MapPut("/videos/subjects", async (BulkVideoChangeRequest request, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-        {
-            var videoIds = (request.VideoIds ?? []).Distinct().ToArray();
-            var add = (request.Add ?? []).Distinct().ToArray();
-            if (await db.VideoSubjects.CountAsync(item => add.Contains(item.Id), cancellationToken) != add.Length)
-                return Results.Problem(statusCode: 400, title: "catalog.subject_not_found", detail: "Um dos assuntos não foi encontrado.");
-            var existing = await db.PlatformCourseVideos.Where(video => videoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
-            var links = await db.VideoSubjectLinks.Where(link => existing.Contains(link.VideoId)).ToListAsync(cancellationToken);
-            db.VideoSubjectLinks.RemoveRange(links.Where(link => (request.Remove ?? []).Contains(link.SubjectId)));
-            foreach (var subjectId in add)
-                foreach (var videoId in existing.Where(id => !links.Any(link => link.VideoId == id && link.SubjectId == subjectId)))
-                    db.VideoSubjectLinks.Add(new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = videoId });
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.NoContent();
-        })
-        .WithName("ChangeVideosSubjects");
-
-        // a video with companies is private to them; with none it is public
-        catalog.MapGet("/video-companies", async (SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-        {
-            var rows = await db.CompanyVideos.AsNoTracking().ToListAsync(cancellationToken);
-            return Results.Ok(rows.GroupBy(row => row.VideoId)
-                .Select(group => new VideoCompaniesResponse(group.Key, group.Select(row => row.TenantId).ToArray())).ToArray());
-        })
-        .WithName("ListVideoCompanies");
-
-        catalog.MapPut("/videos/companies", async (BulkVideoChangeRequest request, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
-        {
-            var videoIds = (request.VideoIds ?? []).Distinct().ToArray();
-            var add = (request.Add ?? []).Distinct().ToArray();
-            if (await SipatOnline.Infrastructure.Tenancy.TenantKinds.Companies(db.Tenants).CountAsync(tenant => add.Contains(tenant.Id), cancellationToken) != add.Length)
-                return Results.Problem(statusCode: 400, title: "catalog.company_not_found", detail: "Uma das empresas não foi encontrada.");
-            var existing = await db.PlatformCourseVideos.Where(video => videoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
-            var rows = await db.CompanyVideos.Where(row => existing.Contains(row.VideoId)).ToListAsync(cancellationToken);
-            db.CompanyVideos.RemoveRange(rows.Where(row => (request.Remove ?? []).Contains(row.TenantId)));
-            foreach (var videoId in existing)
-                foreach (var tenantId in add.Where(id => !rows.Any(row => row.VideoId == videoId && row.TenantId == id)))
-                    db.CompanyVideos.Add(new SipatOnline.Infrastructure.Tenancy.CompanyVideoEntity { VideoId = videoId, TenantId = tenantId });
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.NoContent();
-        })
-        .WithName("ChangeVideosCompanies");
 
         catalog.MapPost("/courses/{courseId:guid}/duplicate", async (
             Guid courseId,
@@ -682,16 +578,6 @@ public sealed record UpdatePlatformCourseRequest(
 
 public sealed record SetPlatformCourseVideosRequest(IReadOnlyList<Guid>? VideoIds);
 
-public sealed record VideoSubjectsResponse(Guid VideoId, Guid[] SubjectIds);
-
-public sealed record SetVideoSubjectsRequest(Guid[]? SubjectIds);
-
-public sealed record CreateSubjectRequest(string? Name);
-
-public sealed record VideoCompaniesResponse(Guid VideoId, Guid[] CompanyIds);
-
-public sealed record BulkVideoChangeRequest(Guid[]? VideoIds, Guid[]? Add, Guid[]? Remove);
-
 public sealed record PlanSubjectsResponse(IReadOnlyList<PlanSubjectCourse> Courses, IReadOnlyDictionary<string, IReadOnlyList<Guid>> Excluded);
 
 /// <summary>An assunto of the catalog; CompanyId is set when it belongs to one company (its internal videos).</summary>
@@ -708,8 +594,6 @@ public sealed record SipatCatalogResponse(
     IReadOnlyList<CourseCategoryResponse>? Categories = null,
     IReadOnlyList<VideoSubjectResponse>? Subjects = null,
     IReadOnlyList<VideoSubjectsResponse>? VideoSubjects = null);
-
-public sealed record VideoSubjectResponse(Guid Id, string Name);
 
 public sealed record PlatformCourseResponse(
     Guid Id,
@@ -776,5 +660,3 @@ public sealed record ProgramResponse(Guid Id, string Title, IReadOnlyList<Progra
 public sealed record SetCourseModulesRequest(IReadOnlyList<CourseModulePlacementDto>? Items);
 
 public sealed record SetVideoCheckpointsRequest(IReadOnlyList<VideoCheckpointDto>? Items);
-
-public sealed record CourseCategoryResponse(Guid Id, string Name, int CourseCount);

@@ -20,7 +20,7 @@ public sealed class UpdateGameModule(GameLibraryAccess access, IGameModuleStore 
         var module = existing with
         {
             Title = clean.Value.Title,
-            GameType = command.Game.GameType,
+            GameType = clean.Value.GameType,
             Questions = clean.Value.Questions,
             Content = command.Game.Content,
             CountsForRanking = command.CountsForRanking ?? existing.CountsForRanking,
