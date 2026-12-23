@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { lastDayOf, trainingEnded } from './dates';
+import { brasiliaEndOfDay, brasiliaToday, lastDayOf, trainingEnded } from './dates';
+
+describe('a day of Brasília, whatever the browser says', () => {
+  it('turns over at 03:00 UTC, and ends one second before it', () => {
+    expect(brasiliaToday(new Date('2026-12-31T02:59:59Z'))).toBe('2026-12-30');
+    expect(brasiliaEndOfDay('2026-12-30')).toBe('2026-12-31T02:59:59.000Z');
+    expect(brasiliaToday(new Date(brasiliaEndOfDay('2026-12-30')))).toBe('2026-12-30');
+  });
+});
 
 // the panel saves a training whose last day is 11/01 as ending at 12/01 00:00 UTC, 21:00 of the 11th in Brasília
 const endsAt = '2027-01-12T00:00:00.000Z';

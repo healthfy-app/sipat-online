@@ -10,7 +10,7 @@ import UpNextCard from '@/learning/UpNextCard';
 import { formatDayDate } from '@/learning/WeekVideos';
 import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
 import { cn } from '@/lib/utils';
-import { opensWhen, todayInBrasilia } from '@/trainings/dayOpening';
+import { opensWhen } from '@/trainings/dayOpening';
 import { ExternalVideoLink } from '@sipat/video-player';
 import type { Catalog, DaySlots } from '../model';
 import { buildPreviewDays, type PreviewDay } from './previewModel';
@@ -18,6 +18,7 @@ import PreviewPlayer, { PlayerState } from './PreviewPlayer';
 import { usePreviewSession, type PreviewSession } from './previewSession';
 // the participant's own look: the preview loads on demand, and with it the styles of the participant's pages
 import '@/LearningCatalog.css';
+import { brasiliaToday } from '@/access/dates';
 
 /**
  * "Visão do participante": the training over the whole screen, the way the participant gets it. The day in the
@@ -72,7 +73,7 @@ function PreviewBar({ days, openDay, word, name, titleId, opensByDay, onDay, onC
   days: PreviewDay[]; openDay: string | null; word: string; name: string; titleId: string; opensByDay: boolean;
   onDay: (dayKey: string) => void; onClose: () => void;
 }) {
-  const today = todayInBrasilia();
+  const today = brasiliaToday();
   const isClosed = (day: PreviewDay) => opensByDay && day.date !== null && day.date > today;
   return <header className="shrink-0 bg-[var(--learner-deep)] text-white shadow-[0_1px_0_rgb(255_255_255/0.08)]">
     <div className="flex items-center gap-x-4 gap-y-2.5 px-5 py-3 max-md:flex-wrap max-md:px-3 max-md:py-2.5">

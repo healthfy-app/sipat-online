@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * The operation writes down a company of the market: its name, its city, how many work there, how to reach it and where all of it

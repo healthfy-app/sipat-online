@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FinanceReport, PriceBracket } from '@/api';
 import { salesSheet } from './exportSheet';
 import { salesHistory } from './salesHistory';
-import { dayText, monthText, parseMoney, perPerson, saleStatus, sitePriceOf } from './format';
+import { monthText, parseMoney, perPerson, saleStatus, sitePriceOf } from './format';
+import { dayLabel } from '@/access/dates';
 
 const prices: PriceBracket[] = [
   { top: 50, values: { Bronze: 100, Prata: 200, Ouro: 300, Diamante: 400 } },
@@ -19,7 +20,7 @@ describe('the money someone types', () => {
 
 describe('the words of the finance', () => {
   it('writes a day and a month without doing the calendar', () => {
-    expect(dayText('2026-12-05')).toBe('05/12/2026');
+    expect(dayLabel('2026-12-05')).toBe('05/12/2026');
     expect(monthText(2027, 12)).toBe('dez/27');
   });
 

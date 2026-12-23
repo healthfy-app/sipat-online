@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { importParticipants, type ImportResult, type ImportRow } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { later, type Mode } from './collaboratorImport';
@@ -10,6 +9,7 @@ import SheetImportPanel from './SheetImportPanel';
 import SingleCollaboratorForm from './SingleCollaboratorForm';
 import { useCollaboratorForm } from './useCollaboratorForm';
 import { useSheetImport } from './useSheetImport';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Adds collaborators: one at a time, or many from the HR sheet (CSV or Excel) with a preview before saving.

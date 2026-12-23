@@ -10,7 +10,7 @@ import {
 } from '../api';
 import { partnerPortalTenant, restorePartnerCompany } from '../partners/partnerPages';
 import { companyContextKey } from './companyAccess';
-import { getErrorMessage } from './errorMessage';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export type AppState =
   | { status: 'loading' }

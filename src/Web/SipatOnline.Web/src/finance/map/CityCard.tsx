@@ -1,6 +1,7 @@
 import type { FinanceReport } from '@/api';
-import { money, plural, whole } from '../format';
+import { money, plural } from '../format';
 import type { ClientPlace } from './places';
+import { whole } from '@/lib/format';
 
 const heading = 'm-0 text-xs font-semibold';
 const shown = 3;

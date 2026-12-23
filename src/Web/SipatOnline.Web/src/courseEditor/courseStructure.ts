@@ -23,9 +23,6 @@ const mapLesson = (drafts: CourseLessonDraft[], id: string | null, change: (less
 export const renameLesson = (drafts: CourseLessonDraft[], id: string, title: string) =>
   mapLesson(drafts, id, (lesson) => ({ ...lesson, title }));
 
-export const describeLesson = (drafts: CourseLessonDraft[], id: string, description: string) =>
-  mapLesson(drafts, id, (lesson) => ({ ...lesson, description: description.trim() || null }));
-
 export const addLesson = (drafts: CourseLessonDraft[]) => [
   ...drafts,
   { id: null, title: `Título ${drafts.length + 1}`, description: null, videos: [] },

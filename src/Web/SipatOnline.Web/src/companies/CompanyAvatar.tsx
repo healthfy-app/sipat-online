@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { leadingInitials } from '@/lib/initials';
 
 const palettes = [
   'bg-accent text-accent-foreground',
@@ -21,7 +22,7 @@ export default function CompanyAvatar({ name, logo, className }: { name: string;
       </span>
     );
   }
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('') || '?';
+  const initials = leadingInitials(name) || '?';
   const palette = palettes[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % palettes.length];
   return (
     <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-md text-sm font-bold', palette, className)}>

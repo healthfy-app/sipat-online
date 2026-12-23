@@ -1,7 +1,8 @@
 import type { FinanceReport } from '@/api';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { money, monthNames, whole, type Scenario } from './format';
+import { money, monthNames, type Scenario } from './format';
+import { whole } from '@/lib/format';
 
 const number = 'text-right tabular-nums';
 

@@ -53,13 +53,6 @@ export async function updateSipatEvent(
   });
 }
 
-export async function publishSipatEvent(id: string): Promise<SipatEvent> {
-  return requestJson<SipatEvent>(`/api/admin/sipats/${id}/publish`, {
-    method: 'POST',
-    body: JSON.stringify({}),
-  });
-}
-
 export async function reactivateSipatEvent(id: string): Promise<SipatEvent> {
   return requestJson<SipatEvent>(`/api/admin/sipats/${id}/reactivate`, {
     method: 'POST',

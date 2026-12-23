@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { dayText, money, perPerson, plural, saleStatus, sitePriceOf } from './format';
+import { money, perPerson, plural, saleStatus, sitePriceOf } from './format';
 import { historyStatusNames, type HistoryStatus } from './salesHistory';
+import { dayLabel } from '@/access/dates';
 
 /** What the page does with a sale: write a new one for a company, change one or take one away. */
 export interface SaleActions {
@@ -45,14 +46,14 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
         const each = perPerson(sale.value, sale.people);
         const table = sitePriceOf(report.prices, company.plan, sale.people);
         const direct = sale.origin === 'Direct';
-        const what = `a venda de ${money(sale.value)} de ${dayText(sale.day)}`;
+        const what = `a venda de ${money(sale.value)} de ${dayLabel(sale.day)}`;
         return <li className="grid gap-3 rounded-md bg-card p-3 shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={sale.id}>
           <div className="grid min-w-0 gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={direct ? 'outline' : 'default'}>{direct ? 'Por fora' : 'Pelo site'}</Badge>
               <StatusBadge status={saleStatus(sale, report.today)} />
               <span className="text-[0.8125rem] text-muted-foreground">
-                {dayText(sale.day)} · {plural(sale.people, 'pessoa', 'pessoas')}{each !== null && ` · ${money(each)} por pessoa`}
+                {dayLabel(sale.day)} · {plural(sale.people, 'pessoa', 'pessoas')}{each !== null && ` · ${money(each)} por pessoa`}
               </span>
             </div>
             {(sale.number || sale.note || (direct && table)) && <p className="m-0 text-[0.8125rem] wrap-anywhere text-muted-foreground">

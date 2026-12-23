@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
 

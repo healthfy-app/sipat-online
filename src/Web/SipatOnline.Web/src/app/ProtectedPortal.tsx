@@ -19,13 +19,13 @@ import TenantIdentity from '../shell/TenantIdentity';
 import { UnitScopeProvider } from '../trainings/unitScope';
 import { useNewVersionReload } from '../versionWatch';
 import { administersCompany, companyContextKey, managesCompany } from './companyAccess';
-import { getErrorMessage } from './errorMessage';
 import { LearnerSidebar } from './LearnerSidebar';
 import { ChatWidget } from './lazyPages';
 import { PortalSidebar } from './PortalSidebar';
 import { SidebarNav } from './SidebarNav';
 import { useLearningSummary } from './useLearningSummary';
 import { usePortalPlan } from './usePortalPlan';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The signed-in portal: the menu of who the person is around the page of the address. */
 export function ProtectedPortal({

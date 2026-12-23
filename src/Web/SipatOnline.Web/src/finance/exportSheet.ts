@@ -1,6 +1,6 @@
 import { downloadCsv } from '@/collaborators/csvFile';
-import { dayText } from './format';
 import { historyStatusNames, type HistorySale } from './salesHistory';
+import { dayLabel } from '@/access/dates';
 
 /**
  * A cell of the sheet. A name or a note that would start a formula in a spreadsheet (a company's name on a site order
@@ -18,7 +18,7 @@ const decimal = (value: number) => value.toLocaleString('pt-BR', { minimumFracti
 export function salesSheet(sales: HistorySale[]): string {
   const head = ['Empresa', 'Origem', 'Data', 'Valor (R$)', 'Pessoas', 'Valor por pessoa (R$)', 'Situação', 'Pedido do site', 'Observação', 'CNPJ', 'Comprador', 'E-mail', 'Telefone'];
   const lines = sales.map(sale => [
-    sale.company, sale.origin === 'Site' ? 'Site' : 'Por fora', dayText(sale.day), decimal(sale.value), sale.people,
+    sale.company, sale.origin === 'Site' ? 'Site' : 'Por fora', dayLabel(sale.day), decimal(sale.value), sale.people,
     sale.people > 0 ? decimal(sale.value / sale.people) : '', historyStatusNames[sale.status], sale.number, sale.note,
     sale.buyer?.cnpj ?? null, sale.buyer?.name ?? null, sale.buyer?.email ?? null, sale.buyer?.phone ?? null,
   ]);

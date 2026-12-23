@@ -1,13 +1,13 @@
 import { Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import {
-  getCompanyRegistry, getTrainingAudience, listParticipantProfiles,
+import { getTrainingAudience, listParticipantProfiles,
   type CompanyRegistry, type ParticipantProfile, type TrainingAudience,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { PlanTag } from '@/plans/PlanPieces';
 import AudienceDialog from './AudienceDialog';
 import { audienceLabel } from './audienceLabel';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /**
  * Who the training is for, in one line on its page, with the way to change it. It reads what it needs by itself and
@@ -33,7 +33,7 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, who
   const held = !!onLocked;
   useEffect(() => {
     let current = true;
-    Promise.all([getTrainingAudience(sipatId), getCompanyRegistry()]).then(([loaded, company]) => {
+    Promise.all([getTrainingAudience(sipatId), companyRegistry()]).then(([loaded, company]) => {
       if (!current) return;
       setAudience(loaded); setRegistry(company);
       if (openAtStart && canEdit && !held) setEditing(true);

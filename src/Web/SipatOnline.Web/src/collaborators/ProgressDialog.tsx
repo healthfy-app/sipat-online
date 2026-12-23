@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { getLearningParticipantReport, type LearningParticipantReport, type ParticipantAccount } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { formatReportDate, formatWatchTime, participantReportCsv, reportFileName } from '@/participantReports';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
 import { downloadCsv } from './csvFile';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * What one collaborator watched: each day (track) with its videos, and the report to download.

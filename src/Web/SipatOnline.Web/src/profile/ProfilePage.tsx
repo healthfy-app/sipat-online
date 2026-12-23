@@ -11,8 +11,7 @@ import { pageArrival } from '@/ui/motion';
 import { Avatar } from './Avatar';
 import { profilePictureBase64 } from './profilePicture';
 
-const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+const say = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
 // in the participant's area a button inherits the font of the page (styles.css): family, size and weight are said with !
 const button = 'm-0 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-0 px-5 font-display! text-[0.9375rem]! font-bold! transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:cursor-default disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)';

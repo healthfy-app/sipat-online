@@ -180,7 +180,7 @@ select[data-slot="select"] {
   }
   & .field-hint { font-size: 0.75rem; }
 
-  & :is(.form-card, .list-section) {
+  & .form-card {
     border: 0;
     border-radius: 0.75rem;
     box-shadow: 0 1px 2px rgb(14 42 34 / 6%), 0 4px 14px -6px rgb(14 42 34 / 12%);
@@ -192,7 +192,6 @@ select[data-slot="select"] {
 html:has([data-course-editor]) { overflow: hidden; }
 
 /* o que fica atrás do editor não deve ser alcançado pelo teclado */
-.portal-layout.portal-layout-course-editor > .portal-header,
 .portal-layout.portal-layout-course-editor .sidebar { display: none; }
 
 /* o aviso de sucesso vira um toast enquanto o editor está aberto */

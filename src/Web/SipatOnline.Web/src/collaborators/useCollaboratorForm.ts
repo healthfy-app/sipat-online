@@ -1,8 +1,9 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { getCompanyRegistry, type CompanyRegistry } from '@/api';
+import { type CompanyRegistry } from '@/api';
 import type { useUnitScope } from '@/trainings/unitScope';
 import { emptyForm } from './collaboratorImport';
 import { sectorsOfUnit } from './unitSectors';
+import { companyRegistry } from './companyPeople';
 
 /** The fields of one person and the units and sectors to choose from, following the unit chosen at the top. */
 export function useCollaboratorForm(companyId: string | undefined, unitScope: ReturnType<typeof useUnitScope>) {
@@ -10,7 +11,7 @@ export function useCollaboratorForm(companyId: string | undefined, unitScope: Re
   const [form, setForm] = useState(emptyForm);
   const scopeUnit = unitScope.unit?.name ?? null;
   useEffect(() => { if (scopeUnit) setForm(current => current.unit ? current : { ...current, unit: scopeUnit }); }, [scopeUnit, registry]);
-  useEffect(() => { void getCompanyRegistry(companyId).then(setRegistry, () => undefined); }, [companyId]);
+  useEffect(() => { void companyRegistry(companyId).then(setRegistry, () => undefined); }, [companyId]);
 
   const field = (key: keyof typeof emptyForm) => ({
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm(current => ({ ...current, [key]: event.target.value })),

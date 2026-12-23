@@ -1,7 +1,7 @@
 import { Check, Copy, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Pencil, QrCode, ShieldAlert, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
-  changeSignupKey, changeSignupLink, getCompanyRegistry, removeSignupLink, trustSignupLink,
+  changeSignupKey, changeSignupLink, removeSignupLink, trustSignupLink,
   type CompanyRegistry, type SignupDesk, type SignupLink,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,10 @@ import LinkDialog from './LinkDialog';
 import { changeOf, gateText } from './linkText';
 import ShareDialog from './ShareLinkDialog';
 import { signupAddress } from './signupKey';
-import { lastDayText, say, stateText, whole } from './signupText';
+import { say, stateText } from './signupText';
+import { companyRegistry } from '@/collaborators/companyPeople';
+import { whole } from '@/lib/format';
+import { brasiliaDay } from '@/lib/format';
 
 /**
  * The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken,
@@ -38,7 +41,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  useEffect(() => { getCompanyRegistry().then(setRegistry, () => undefined); }, []);
+  useEffect(() => { companyRegistry().then(setRegistry, () => undefined); }, []);
   // what is open stays the link as it is now
   const shared = sharing && (desk.links.find(link => link.id === sharing.id) ?? sharing);
 
@@ -126,7 +129,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
             <div className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span><strong className="tabular-nums">{whole(link.usedCount)}</strong> de {whole(link.maxPeople)} vagas</span>
-                <span className="text-muted-foreground">até {lastDayText(link.expiresAt)}</span>
+                <span className="text-muted-foreground">até {brasiliaDay(link.expiresAt)}</span>
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>
             </div>

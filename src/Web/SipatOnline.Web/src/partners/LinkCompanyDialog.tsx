@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { linkCompanyToPartner, type PartnerOverview } from './api';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Puts a company that has no partner under this one. Until the site sells through partners, the operation does it here;

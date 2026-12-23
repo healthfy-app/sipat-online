@@ -1,6 +1,6 @@
 import { reportFailedRequest } from '../telemetry';
 import type { VideoCaptionState } from './captions';
-import { type PlatformCourse, editorBase } from './catalog';
+import { editorBase } from './catalog';
 import { currentAntiforgeryToken } from './antiforgery';
 import { ApiError, readError } from './apiError';
 import { companyEditorLinks, platformCatalog, request, requestJson } from './http';
@@ -74,9 +74,6 @@ export async function listCompanyVideos(): Promise<CompanyVideos> {
 export async function acceptCompanyVideoTerms(): Promise<void> {
   await request(`${companyVideos}/terms`, { method: 'POST', body: '{}' });
 }
-export async function renameCompanyVideo(videoId: string, title: string): Promise<void> {
-  await request(`${companyVideos}/${videoId}`, { method: 'PUT', body: JSON.stringify({ title }) });
-}
 /** Changes the name of a video: any of the library for the operation, its own for a company. */
 export async function renameVideo(videoId: string, title: string, company: boolean): Promise<void> {
   await request(company ? `${companyVideos}/${videoId}` : `${platformCatalog}/videos/${videoId}/title`, { method: 'PUT', body: JSON.stringify({ title }) });
@@ -124,16 +121,6 @@ export function listVideoCompanies(): Promise<VideoCompanies[]> {
 }
 export function changeVideosCompanies(change: BulkVideoChange): Promise<void> {
   return request('/api/platform/catalog/videos/companies', { method: 'PUT', body: JSON.stringify(change) }).then(() => undefined);
-}
-
-export function setPlatformCourseVideos(
-  courseId: string,
-  videoIds: string[],
-): Promise<PlatformCourse> {
-  return requestJson<PlatformCourse>(`/api/platform/catalog/courses/${courseId}/videos`, {
-    method: 'PUT',
-    body: JSON.stringify({ videoIds }),
-  });
 }
 
 export function listPlatformLibraryVideos(): Promise<PlatformLibraryVideo[]> {
