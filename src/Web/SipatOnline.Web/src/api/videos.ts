@@ -1,7 +1,9 @@
 import { reportFailedRequest } from '../telemetry';
 import type { VideoCaptionState } from './captions';
 import { type PlatformCourse, editorBase } from './catalog';
-import { ApiError, companyEditorLinks, currentAntiforgeryToken, platformCatalog, readError, request, requestJson } from './http';
+import { currentAntiforgeryToken } from './antiforgery';
+import { ApiError, readError } from './apiError';
+import { companyEditorLinks, platformCatalog, request, requestJson } from './http';
 import { type UploadProgressOptions, abortError, sendBody, startVideoUpload, uploadBase } from './uploads';
 
 export interface VideoCheckpoint {

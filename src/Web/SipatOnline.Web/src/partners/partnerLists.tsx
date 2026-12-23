@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { sayError } from '@/comments/commentText';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { Badge } from '@/components/ui/badge';
@@ -11,15 +11,15 @@ export type Loaded<T> = { state: 'loading' } | { state: 'done'; value: T } | { s
 /** Loads once (again when `key` changes); a page left before the answer keeps nothing of it. */
 export function useLoaded<T>(load: () => Promise<T>, key: string): Loaded<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
+  // the key says when to load again; the function is a new one at every render
+  const read = useEffectEvent(load);
   useEffect(() => {
     let current = true;
     setLoaded({ state: 'loading' });
-    load().then(
+    read().then(
       value => { if (current) setLoaded({ state: 'done', value }); },
       (failure: unknown) => { if (current) setLoaded({ state: 'failed', error: sayError(failure) }); });
     return () => { current = false; };
-    // the key says when to load again; the function is a new one at every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return loaded;
 }

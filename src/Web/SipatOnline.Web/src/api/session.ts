@@ -1,4 +1,6 @@
-import { ApiError, adminCompany, forgetAntiforgeryToken, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
+import { forgetAntiforgeryToken } from './antiforgery';
+import { ApiError } from './apiError';
+import { adminCompany, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
 
 export interface TenantBranding {
   tenantKey: string;

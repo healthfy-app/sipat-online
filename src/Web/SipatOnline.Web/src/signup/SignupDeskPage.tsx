@@ -13,7 +13,7 @@ import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
 import { say, signupChanged, whole } from './signupText';
-import { useSignupPulse } from './useSignupPulse';
+import { SAFETY_NET, useSignupPulse } from './useSignupPulse';
 
 /**
  * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)
@@ -38,7 +38,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
   useSignupPulse();
   useEffect(() => {
     const refresh = () => void load();
-    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 20_000);
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, SAFETY_NET);
     window.addEventListener(signupChanged, refresh);
     return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load]);
