@@ -28,13 +28,29 @@ public static class MarketCompanyRules
 
     public static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
+    /// <summary>The two sizes the market counts, and the people each one has at work.</summary>
+    private static readonly (MarketCompanySize Size, int From, int To)[] Sizes = [(MarketCompanySize.Small, 20, 99), (MarketCompanySize.Medium, 100, 499)];
+
     /// <summary>The size that goes with a number of people; a number out of the two sizes the market counts keeps none.</summary>
-    public static MarketCompanySize SizeOf(int? employees) => employees switch
+    public static MarketCompanySize SizeOf(int? employees)
     {
-        >= 20 and <= 99 => MarketCompanySize.Small,
-        >= 100 and <= 499 => MarketCompanySize.Medium,
-        _ => MarketCompanySize.Unknown,
-    };
+        foreach (var (size, from, to) in Sizes)
+        {
+            if (employees >= from && employees <= to) return size;
+        }
+
+        return MarketCompanySize.Unknown;
+    }
+
+    /// <summary>
+    /// The sizes a filter by people lets through when a company says only its size: the ones whose people meet the range asked
+    /// for, and the unknown one when the filter asks for it too.
+    /// </summary>
+    public static IReadOnlyList<MarketCompanySize> SizesWithin(int from, int to, bool unknown)
+    {
+        var within = Sizes.Where(size => from <= size.To && to >= size.From).Select(size => size.Size);
+        return unknown ? [.. within, MarketCompanySize.Unknown] : [.. within];
+    }
 
     private static bool Holds(MarketFigures figures, int year) =>
         (figures.Activity is null or (>= 100_000 and <= 9_999_999))
