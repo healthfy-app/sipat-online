@@ -42,9 +42,6 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.ParticipantId == viewer.User && assignment.RevokedAt == null &&
             db.LearningTracks.Any(track => track.Id == assignment.TrackId && track.SipatEventId == trainingId), cancellationToken);
 
-    public Task<bool> MayModerateAsync(CommentViewer viewer, Guid user, CancellationToken cancellationToken) =>
-        CompanyLevels.MayModerateAsync(db, viewer.Tenant, viewer.Reach, user, cancellationToken);
-
     public Task<bool> SwitchedOffAsync(Guid tenant, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.CommentsDisabled).SingleAsync(cancellationToken);
 

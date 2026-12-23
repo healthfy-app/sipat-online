@@ -24,7 +24,7 @@ public sealed class DismissChatReport(
         if (complaint is null || !await posts.ModeratedAsync(viewer, complaint.MessageId, cancellationToken)) return ChatErrors.NoReport;
         var post = await posts.HoldAsync(complaint.MessageId, cancellationToken);
         if (post is null) return ChatErrors.NoReport;
-        if (post.AuthorId == viewer.User) return ChatErrors.OwnReport;
+        if (post.AuthorId == viewer.User) return ChatErrors.OwnKeep;
 
         // already over, or decided by someone else while the message was waited for
         if (!complaint.Resolve(viewer.User, clock.GetUtcNow()) || !await complaints.SettleAsync(complaint, cancellationToken)) return ChangeTrace.None;

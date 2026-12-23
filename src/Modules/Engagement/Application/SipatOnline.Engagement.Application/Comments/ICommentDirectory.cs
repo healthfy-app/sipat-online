@@ -11,9 +11,6 @@ public interface ICommentDirectory
     /// <summary>Whether the training is one the person has.</summary>
     Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken);
 
-    /// <summary>Whether the person is of the company and within the reach of who moderates.</summary>
-    Task<bool> MayModerateAsync(CommentViewer viewer, Guid user, CancellationToken cancellationToken);
-
     /// <summary>Whether the company switched its comments off, whatever its plan says.</summary>
     Task<bool> SwitchedOffAsync(Guid tenant, CancellationToken cancellationToken);
 

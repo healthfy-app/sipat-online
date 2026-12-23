@@ -42,9 +42,6 @@ public sealed class EfChatDirectory(PlatformDbContext db) : IChatDirectory
     public Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken) =>
         db.CompanyUnits.AsNoTracking().AnyAsync(item => item.Id == unit && item.IsActive && !item.ChatDisabled, cancellationToken);
 
-    public Task<bool> MayModerateAsync(ChatViewer viewer, Guid user, CancellationToken cancellationToken) =>
-        CompanyLevels.MayModerateAsync(db, viewer.Tenant, viewer.Reach, user, cancellationToken);
-
     /// <summary>The plan, as it is kept with the company, has the chat; an unknown plan has nothing.</summary>
     public static bool InPlan(int plan) => Enum.IsDefined(typeof(CompanyPlan), plan) && CompanyCapabilities.For((CompanyPlan)plan).Chat;
 

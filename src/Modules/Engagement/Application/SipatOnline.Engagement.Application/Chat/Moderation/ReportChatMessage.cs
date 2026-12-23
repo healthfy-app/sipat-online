@@ -24,6 +24,7 @@ public sealed class ReportChatMessage(
     {
         var post = await posts.HoldAsync(command.MessageId, cancellationToken);
         if (post is null || post.RemovedAt is not null || !await access.SeesAsync(viewer, post.UnitId, cancellationToken)) return ChatErrors.NoMessage;
+        if (post.AuthorId == viewer.User) return ChatErrors.OwnReport;
 
         var now = clock.GetUtcNow();
         var category = ReportCategory.Of(command.About);
