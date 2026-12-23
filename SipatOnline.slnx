@@ -41,6 +41,9 @@
   <Folder Name="/src/Modules/Learning/Application/">
     <Project Path="src/Modules/Learning/Application/SipatOnline.Learning.Application/SipatOnline.Learning.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Learning/Contracts/">
+    <Project Path="src/Modules/Learning/Contracts/SipatOnline.Learning.Contracts/SipatOnline.Learning.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Learning/Domain/">
     <Project Path="src/Modules/Learning/Domain/SipatOnline.Learning.Domain/SipatOnline.Learning.Domain.csproj" />
   </Folder>

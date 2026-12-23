@@ -4,53 +4,25 @@ using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Tracks;
 
-public sealed class PublishTrack(LearningActor actor, ILearningStore learningStore, LearningChanges changes, TimeProvider timeProvider)
+public sealed class PublishTrack(LearningActor actor, ITrackStore tracks, LearningChanges changes, TimeProvider timeProvider)
     : IUseCase<PublishTrackCommand, LearningTrackRevision>
 {
     public async Task<Result<LearningTrackRevision>> HandleAsync(PublishTrackCommand command, CancellationToken cancellationToken)
     {
         var tenant = actor.Administrator();
-        if (!tenant.IsSuccess)
-        {
-            return Result<LearningTrackRevision>.Failure(tenant.Error);
-        }
+        if (!tenant.IsSuccess) return tenant.Error;
 
-        var track = await learningStore.FindTrackAsync(tenant.Value, command.TrackId, cancellationToken);
-        if (track is null)
-        {
-            return Result<LearningTrackRevision>.Failure(LearningErrors.TrackNotFound);
-        }
+        if (await tracks.FindAsync(tenant.Value, command.TrackId, cancellationToken) is not { } track) return LearningErrors.TrackNotFound;
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused) return refused;
+        if (await tracks.FindDraftAsync(tenant.Value, command.TrackId, cancellationToken) is not { } revision) return LearningErrors.DraftNotFound;
 
-        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
-        {
-            return Result<LearningTrackRevision>.Failure(refused);
-        }
+        var published = revision.Publish(timeProvider.GetUtcNow());
+        if (!published.IsSuccess) return published;
+        var shown = track.PublishRevision(revision);
+        if (!shown.IsSuccess) return shown.Error;
 
-        var revision = await learningStore.FindDraftRevisionAsync(tenant.Value, command.TrackId, cancellationToken);
-        if (revision is null)
-        {
-            return Result<LearningTrackRevision>.Failure(LearningErrors.DraftNotFound);
-        }
-
-        var publishResult = revision.Publish(timeProvider.GetUtcNow());
-        if (!publishResult.IsSuccess)
-        {
-            return publishResult;
-        }
-
-        var trackResult = track.PublishRevision(revision);
-        if (!trackResult.IsSuccess)
-        {
-            return Result<LearningTrackRevision>.Failure(trackResult.Error);
-        }
-
-        await changes.PersistAsync(
-            "learning.track.published",
-            "learning_track",
-            track.Id,
-            tenant.Value,
-            () => learningStore.SaveRevisionAsync(track, revision, cancellationToken),
-            cancellationToken);
-        return publishResult;
+        await changes.PersistAsync("learning.track.published", "learning_track", track.Id, tenant.Value,
+            () => tracks.SaveRevisionAsync(track, revision, cancellationToken), cancellationToken);
+        return published;
     }
 }

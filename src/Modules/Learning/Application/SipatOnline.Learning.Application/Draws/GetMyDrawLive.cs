@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Reports;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -8,7 +9,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// their unit's), that was not cancelled and, when set ahead, is already on a day; any other is as if it did not exist. Who
 /// they are is read once and kept for a minute, so a company counting down together does not ask the database at every look.
 /// </summary>
-public sealed class GetMyDrawLive(LearningActor actor, ILearningStore learningStore, IDrawDirectory directory, IShortMemory memory, DrawLiveReading live)
+public sealed class GetMyDrawLive(LearningActor actor, IParticipationReads participation, IDrawDirectory directory, IShortMemory memory, DrawLiveReading live)
     : IUseCase<MyDrawLiveQuery, DrawLive>
 {
     /// <summary>How long who looks is kept, in milliseconds: their unit and their days are this old at most.</summary>
@@ -49,7 +50,7 @@ public sealed class GetMyDrawLive(LearningActor actor, ILearningStore learningSt
     private async Task<DrawViewer?> ViewerAsync(TenantId tenant, Guid me, CancellationToken cancellationToken)
     {
         if ((await directory.PeopleAsync(tenant.Value, [me], cancellationToken)).GetValueOrDefault(me) is not { } person) return null;
-        var days = (await learningStore.ListParticipantProgressAsync(tenant, me, cancellationToken))
+        var days = (await participation.OfPersonAsync(tenant, me, cancellationToken))
             .Where(row => row.SipatEventId is not null)
             .Select(row => (row.SipatEventId!.Value, row.DayPosition, row.IsCompleted))
             .ToArray();

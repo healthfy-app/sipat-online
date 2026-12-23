@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Application.Quality;
@@ -8,7 +9,7 @@ namespace SipatOnline.Learning.Application.Quality;
 /// <summary>Keeps how a video of the participant's own played. The company and the person come from the session, never from the body.</summary>
 public sealed class RecordPlaybackQuality(
     LearningActor actor,
-    ILearningStore learning,
+    IDeliveredDays days,
     IPlaybackQualityStore store,
     TrainingWindow window,
     TimeProvider clock) : IUseCase<RecordPlaybackQualityCommand, Done>
@@ -19,7 +20,7 @@ public sealed class RecordPlaybackQuality(
         if (!who.IsSuccess) return who.Error;
         var (participant, sent) = (who.Value, command.Report);
 
-        var lesson = await learning.FindAssignedLessonAsync(participant.Tenant, participant.Id, command.TrackId, sent.LessonId, cancellationToken);
+        var lesson = await days.FindLessonAsync(participant.Tenant, participant.Id, command.TrackId, sent.LessonId, cancellationToken);
         if (lesson is null) return LearningErrors.LessonNotFound;
 
         // a training that ended is out of the participant's reach: nothing of its videos is recorded any more

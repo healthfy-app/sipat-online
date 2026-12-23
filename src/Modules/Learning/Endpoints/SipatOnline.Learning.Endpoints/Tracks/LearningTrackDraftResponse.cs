@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Tracks;
 
 namespace SipatOnline.Learning.Endpoints.Tracks;
 

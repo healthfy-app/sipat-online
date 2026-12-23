@@ -4,52 +4,28 @@ using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Tracks;
 
-public sealed class CreateTrackRevision(LearningActor actor, ILearningStore learningStore, LearningChanges changes, TimeProvider timeProvider)
+public sealed class CreateTrackRevision(LearningActor actor, ITrackStore tracks, LearningChanges changes, TimeProvider timeProvider)
     : IUseCase<CreateTrackRevisionCommand, LearningTrackRevision>
 {
     public async Task<Result<LearningTrackRevision>> HandleAsync(CreateTrackRevisionCommand command, CancellationToken cancellationToken)
     {
         var tenant = actor.Administrator();
-        if (!tenant.IsSuccess)
+        if (!tenant.IsSuccess) return tenant.Error;
+
+        if (await tracks.FindAsync(tenant.Value, command.TrackId, cancellationToken) is not { } track) return LearningErrors.TrackNotFound;
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused) return refused;
+        if (await tracks.FindCurrentAsync(tenant.Value, command.TrackId, cancellationToken) is not { } current)
         {
-            return Result<LearningTrackRevision>.Failure(tenant.Error);
+            return LearningErrors.PublishedRevisionNotFound;
         }
 
-        var track = await learningStore.FindTrackAsync(tenant.Value, command.TrackId, cancellationToken);
-        if (track is null)
-        {
-            return Result<LearningTrackRevision>.Failure(LearningErrors.TrackNotFound);
-        }
+        if (await tracks.FindDraftAsync(tenant.Value, command.TrackId, cancellationToken) is not null) return LearningErrors.DraftExists;
 
-        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
-        {
-            return Result<LearningTrackRevision>.Failure(refused);
-        }
+        var draft = current.CreateNextDraft(timeProvider.GetUtcNow());
+        if (!draft.IsSuccess) return draft;
 
-        var current = await learningStore.FindCurrentRevisionAsync(tenant.Value, command.TrackId, cancellationToken);
-        if (current is null)
-        {
-            return Result<LearningTrackRevision>.Failure(LearningErrors.PublishedRevisionNotFound);
-        }
-
-        if (await learningStore.FindDraftRevisionAsync(tenant.Value, command.TrackId, cancellationToken) is not null)
-        {
-            return Result<LearningTrackRevision>.Failure(LearningErrors.DraftExists);
-        }
-
-        var draftResult = current.CreateNextDraft(timeProvider.GetUtcNow());
-        if (!draftResult.IsSuccess)
-        {
-            return draftResult;
-        }
-
-        await changes.PersistAsync(
-            "learning.track.revision_created",
-            "learning_track",
-            command.TrackId,
-            tenant.Value,
-            () => learningStore.AddRevisionAsync(draftResult.Value, cancellationToken),
-            cancellationToken);
-        return draftResult;
+        await changes.PersistAsync("learning.track.revision_created", "learning_track", command.TrackId, tenant.Value,
+            () => tracks.AddRevision(draft.Value), cancellationToken);
+        return draft;
     }
 }

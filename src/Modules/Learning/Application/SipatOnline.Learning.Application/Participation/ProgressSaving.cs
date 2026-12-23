@@ -13,7 +13,7 @@ namespace SipatOnline.Learning.Application.Participation;
 /// and the progress are kept or undone together, with a single commit.
 /// </summary>
 public sealed class ProgressSaving(
-    ILearningStore learningStore,
+    ILessonProgressStore store,
     IApplicationUnitOfWork unitOfWork,
     LearningProgressOptions options,
     TimeProvider timeProvider)
@@ -27,21 +27,20 @@ public sealed class ProgressSaving(
     {
         var (participant, lesson) = (found.Participant, found.Lesson);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (check is not null && await check(cancellationToken) is { } refused)
-        {
-            return Result<LearningProgress>.Failure(refused);
-        }
+        if (check is not null && await check(cancellationToken) is { } refused) return refused;
 
-        var progress = await learningStore.FindProgressAsync(participant.Tenant, participant.Id, lesson.LessonId, cancellationToken, holdRow: true);
+        bool IsOfThisDay(LearningProgress progress) => progress.TrackId == trackId && progress.RevisionId == lesson.RevisionId;
+
+        var progress = await store.HoldAsync(participant.Tenant, participant.Id, lesson.LessonId, cancellationToken);
         // read after the row is ours: a save that waited for another one happens after it
         var now = timeProvider.GetUtcNow();
         Result<LearningProgress> result;
         if (progress is not null)
         {
-            if (progress.TrackId != trackId || progress.RevisionId != lesson.RevisionId) return Result<LearningProgress>.Failure(LearningErrors.RevisionMismatch);
+            if (!IsOfThisDay(progress)) return LearningErrors.RevisionMismatch;
             result = apply(progress, now);
             if (!result.IsSuccess) return result;
-            await learningStore.SaveProgressAsync(progress, cancellationToken);
+            store.Save(progress);
         }
         else
         {
@@ -51,18 +50,15 @@ public sealed class ProgressSaving(
 
             result = apply(startResult.Value, now);
             if (!result.IsSuccess) return result;
-            if (!await learningStore.TryAddProgressAsync(startResult.Value, cancellationToken))
+            if (!await store.TryAddAsync(startResult.Value, cancellationToken))
             {
-                var existing = await learningStore.FindProgressAsync(participant.Tenant, participant.Id, lesson.LessonId, cancellationToken, holdRow: true);
-                if (existing is null || existing.TrackId != trackId || existing.RevisionId != lesson.RevisionId)
-                {
-                    return Result<LearningProgress>.Failure(LearningErrors.RevisionMismatch);
-                }
+                var existing = await store.HoldAsync(participant.Tenant, participant.Id, lesson.LessonId, cancellationToken);
+                if (existing is null || !IsOfThisDay(existing)) return LearningErrors.RevisionMismatch;
 
                 // the other save may have stamped a later time than ours: this one happens now
                 result = apply(existing, timeProvider.GetUtcNow());
                 if (!result.IsSuccess) return result;
-                await learningStore.SaveProgressAsync(existing, cancellationToken);
+                store.Save(existing);
             }
         }
 

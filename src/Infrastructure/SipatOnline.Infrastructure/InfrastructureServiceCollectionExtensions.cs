@@ -4,14 +4,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Hosting;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Tenancy.Domain.Tenants;
-using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure;
 
@@ -81,13 +78,6 @@ public static class InfrastructureServiceCollectionExtensions
                 "Development learning participant login, display name, and password must be configured together.")
             .ValidateOnStart();
 
-        services.AddOptions<LearningProgressOptions>()
-            .Bind(configuration.GetSection(LearningProgressOptions.SectionName))
-            .Validate(
-                options => options.CompletionThresholdPercent is >= 1 and <= 100,
-                "Learning completion threshold must be between 1 and 100.")
-            .ValidateOnStart();
-
         // the connection string is the same for the whole life of the process: built once, not on every request's scope
         string? prepared = null;
         services.AddDbContext<PlatformDbContext>((serviceProvider, options) =>
@@ -154,70 +144,20 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
-        services.AddScoped<ILearningStore, EfLearningStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Lessons.ILessonMediaStore, EfLessonMediaStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityStore, EfPlaybackQualityStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityDashboardStore, EfPlaybackQualityDashboardStore>();
         services.AddMemoryCache();
-        services.AddLearningDistribution();
-        services.AddTrainingAudiences();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        ValidatePlaybackProviderSetting(configuration);
-        services.AddSingleton<IHostedService>(provider =>
-            new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));
         services.AddScoped<DevelopmentLearningSampleInitializer>();
         services.AddScoped<DevelopmentDemoPresentationInitializer>();
         services.AddScoped<DevelopmentEngagementInitializer>();
-        services.AddSingleton<DevelopmentSampleVideoProvider>();
-        services.AddScoped<DevelopmentCatalogVideoProvider>();
-        services.AddScoped<CatalogVideoPlaybackProvider>();
-        services.AddScoped<IVideoPlaybackProvider>(provider =>
-            GetVideoPlaybackProvider(provider, configuration));
-        services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
-            GetPlaybackEvidenceVerifier(provider, configuration));
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;
-    }
-
-    private static void ValidatePlaybackProviderSetting(IConfiguration configuration)
-    {
-        var configured = configuration["SipatOnline:Learning:Playback:Provider"];
-        if (!string.IsNullOrEmpty(configured) &&
-            !string.Equals(configured, "Development", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(configured, "Catalog", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                "Configure SipatOnline:Learning:Playback:Provider como Development ou Catalog.");
-        }
-    }
-
-    /// <summary>Stops the API at startup when the development playback provider is set outside development.</summary>
-    private sealed class PlaybackProviderStartupCheck(IHostEnvironment environment, IConfiguration configuration)
-        : IHostedService
-    {
-        public Task StartAsync(CancellationToken cancellationToken)
-        {
-            if (string.Equals(
-                    configuration["SipatOnline:Learning:Playback:Provider"],
-                    "Development",
-                    StringComparison.OrdinalIgnoreCase) &&
-                !environment.IsDevelopment())
-            {
-                throw new InvalidOperationException(
-                    "SipatOnline:Learning:Playback:Provider=Development só pode ser usado em desenvolvimento.");
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private static string Prepare(string? connectionString)
@@ -233,35 +173,4 @@ public static class InfrastructureServiceCollectionExtensions
         if (string.IsNullOrWhiteSpace(builder.Options)) builder.Options = "-c jit=off";
         return builder.ConnectionString;
     }
-
-    private static bool UseDevelopmentPlayback(IServiceProvider provider, IConfiguration configuration)
-    {
-        var configured = configuration["SipatOnline:Learning:Playback:Provider"];
-        if (string.Equals(configured, "Development", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        if (string.Equals(configured, "Catalog", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return provider.GetRequiredService<IWebHostEnvironment>().IsDevelopment() &&
-               configuration.GetValue<bool>("SipatOnline:Learning:DevelopmentSampleEnabled");
-    }
-
-    private static IVideoPlaybackProvider GetVideoPlaybackProvider(
-        IServiceProvider provider,
-        IConfiguration configuration) =>
-        UseDevelopmentPlayback(provider, configuration)
-            ? provider.GetRequiredService<DevelopmentCatalogVideoProvider>()
-            : provider.GetRequiredService<CatalogVideoPlaybackProvider>();
-
-    private static IPlaybackEvidenceVerifier GetPlaybackEvidenceVerifier(
-        IServiceProvider provider,
-        IConfiguration configuration) =>
-        UseDevelopmentPlayback(provider, configuration)
-            ? provider.GetRequiredService<DevelopmentSampleVideoProvider>()
-            : provider.GetRequiredService<CatalogVideoPlaybackProvider>();
 }

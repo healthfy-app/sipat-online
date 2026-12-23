@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Audiences;
+
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>Who takes a company's trainings, who each training is for, and which of its days are live.</summary>

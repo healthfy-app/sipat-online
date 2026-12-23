@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Audiences;
+
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>A training as its card shows it: how much it has, how long it runs, and its cover (the version changes with the photo).</summary>

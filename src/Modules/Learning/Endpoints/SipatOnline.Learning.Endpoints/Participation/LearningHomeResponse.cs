@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Participation;
 
 namespace SipatOnline.Learning.Endpoints.Participation;
 

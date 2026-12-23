@@ -5,12 +5,7 @@ using SipatOnline.Learning.Application.Programs;
 namespace SipatOnline.Learning.Application.Tracks;
 
 /// <summary>An administrator's change to a day and its line in the audit, in one transaction.</summary>
-public sealed class LearningChanges(
-    LearningActor actor,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail auditTrail,
-    ProgramAccess trainings,
-    TimeProvider timeProvider)
+public sealed class LearningChanges(LearningActor actor, AuditedChange change, ProgramAccess trainings, TimeProvider timeProvider)
 {
     /// <summary>
     /// Why the training a day is of may not change now, or null: the same door as its days (<see cref="ProgramAccess"/>),
@@ -22,20 +17,23 @@ public sealed class LearningChanges(
         return training.IsSuccess ? null : training.Error;
     }
 
-    public async Task PersistAsync(
-        string action,
-        string subjectType,
-        Guid subjectId,
-        TenantId tenantId,
-        Func<Task> persist,
-        CancellationToken cancellationToken)
+    public Task PersistAsync(string action, string subjectType, Guid subjectId, TenantId tenantId, Action persist, CancellationToken cancellationToken) =>
+        PersistAsync(action, subjectType, subjectId, tenantId, () =>
+        {
+            persist();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public Task PersistAsync(string action, string subjectType, Guid subjectId, TenantId tenantId, Func<Task> persist, CancellationToken cancellationToken)
     {
         var actorId = actor.AdministratorId;
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await persist();
-        await auditTrail.WriteAsync(
-            new AuditRecord(actorId, tenantId, action, subjectType, subjectId.ToString("D"), timeProvider.GetUtcNow()),
+        return change.RunAsync(
+            async _ =>
+            {
+                await persist();
+                return Done.Success;
+            },
+            _ => new AuditRecord(actorId, tenantId, action, subjectType, subjectId.ToString("D"), timeProvider.GetUtcNow()),
             cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }
