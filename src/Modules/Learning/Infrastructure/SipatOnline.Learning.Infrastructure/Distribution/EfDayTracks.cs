@@ -4,8 +4,8 @@ using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 
-/// <summary>The days of a company's training as rows: found, refreshed, placed and opened, in the transaction of who calls.</summary>
-public sealed class EfDayTracks(PlatformDbContext db, DayTrackRefresh refresh) : IDayTracks
+/// <summary>The days of a company's training as rows: found, placed and opened, in the transaction of who calls.</summary>
+public sealed class EfDayTracks(PlatformDbContext db) : IDayTracks
 {
     public Task<bool> IsOverAsync(Guid tenantId, Guid sipatId, DateTimeOffset now, CancellationToken token) =>
         db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenantId && item.EndsAt <= now, token);
@@ -13,9 +13,6 @@ public sealed class EfDayTracks(PlatformDbContext db, DayTrackRefresh refresh) :
     public async Task<Guid?> FindAsync(Guid tenantId, Guid sipatId, Guid courseId, CancellationToken token) =>
         (await db.LearningTracks.SingleOrDefaultAsync(
             item => item.TenantId == tenantId && item.SipatEventId == sipatId && item.SourceCourseId == courseId, token))?.Id;
-
-    public async Task<bool> RefreshAsync(Guid tenantId, Guid trackId, PlatformCourse course, bool over, CancellationToken token) =>
-        await refresh.RefreshAsync(await TrackAsync(tenantId, trackId, token), course, over, token);
 
     public async Task PlaceAsync(Guid tenantId, Guid trackId, ProgramDay day, int position, CancellationToken token)
     {

@@ -20,6 +20,7 @@ public sealed class CourseVideoRules(ICourseReads courses, IVideoLibraryReads li
         var added = videoIds.Except(course.Videos.Select(video => video.Id)).ToArray();
         var found = (await library.FindManyAsync(added.ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
         var unready = added.Select(id => found.GetValueOrDefault(id)).FirstOrDefault(video => video is not null && video.Status != PlatformVideoStatus.Ready);
-        return unready is null ? null : CatalogErrors.VideoNotReady(unready.Title);
+        if (unready is not null) return CatalogErrors.VideoNotReady(unready.Title);
+        return found.Count == added.Length ? null : CatalogErrors.ListedVideoNotFound;
     }
 }

@@ -11,7 +11,7 @@ internal static class ProgramServices
     {
         services.AddScoped<IProgramTrainings, EfProgramTrainings>();
         services.AddScoped<IProgramQueries, EfProgramQueries>();
-        services.AddScoped<IProgramDays, EfProgramDays>();
+        services.AddScoped<DayBoard>();
         services.AddScoped<IProgramContents, EfProgramContents>();
         services.AddScoped<IProgramPlan, ProgramPlan>();
         services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();

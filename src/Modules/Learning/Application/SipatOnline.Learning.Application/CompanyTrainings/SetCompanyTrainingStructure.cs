@@ -12,7 +12,7 @@ namespace SipatOnline.Learning.Application.CompanyTrainings;
 /// </summary>
 public sealed class SetCompanyTrainingStructure(
     CompanyTrainingDoor door, BlockedVideos blocked, IUseCase<SetCourseStructureCommand, PlatformCourse> structure,
-    ITrainingCheckpointModels checkpoints, IApplicationUnitOfWork unitOfWork)
+    ITrainingGrids grids, ModelCheckpoints models, IApplicationUnitOfWork unitOfWork)
     : IUseCase<SetCompanyTrainingStructureCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(SetCompanyTrainingStructureCommand command, CancellationToken cancellationToken)
@@ -25,12 +25,11 @@ public sealed class SetCompanyTrainingStructure(
             return CompanyTrainingErrors.VideoNotAllowed;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var before = await checkpoints.VideosOfAsync(command.CourseId, cancellationToken);
+        var before = (await grids.FindAsync(command.CourseId, cancellationToken)).Videos.Select(video => video.VideoId).ToArray();
         var set = await structure.HandleAsync(new SetCourseStructureCommand(command.CourseId, command.Lessons), cancellationToken);
         if (!set.IsSuccess) return set;
 
-        var added = set.Value.Videos.Select(video => video.Id).Except(before).ToArray();
-        if (added.Length > 0) await checkpoints.BringFromModelsAsync(command.CourseId, added, cancellationToken);
+        await models.BringAsync(command.CourseId, [.. set.Value.Videos.Select(video => video.Id).Except(before)], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return set;
     }

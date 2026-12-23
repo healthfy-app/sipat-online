@@ -50,6 +50,17 @@ public sealed class GamePlacesTests
     }
 
     [Fact]
+    public void All_of_them_follow_at_once_the_opening_ones_stay_and_the_ones_with_no_place_leave()
+    {
+        GridGame[] games = [new(Guid.NewGuid(), 0, 0), new(Guid.NewGuid(), 1, 1), new(Guid.NewGuid(), 3, 2)];
+
+        var followed = GamePlaces.Follow(games, [First, Second, Third], [New, First, Second]);
+
+        Assert.Equal([games[0], games[1] with { AfterVideoCount = 2 }], followed);
+        Assert.Same(games, GamePlaces.Follow(games, [First, Second, Third], [First, Second, Third]));
+    }
+
+    [Fact]
     public void A_count_past_the_end_is_the_last_video()
     {
         Assert.Equal(2, GamePlaces.Move([First, Second], [First, Second, New], 9));

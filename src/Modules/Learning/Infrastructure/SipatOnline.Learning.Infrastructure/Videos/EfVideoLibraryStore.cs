@@ -2,32 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Infrastructure.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
 public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibraryStore
 {
-    public async Task AddAsync(PlatformCourseVideo video, Guid? courseId, CancellationToken cancellationToken)
+    public async Task AddAsync(PlatformCourseVideo video, CancellationToken cancellationToken)
     {
         db.PlatformCourseVideos.Add(video.ToEntity());
         // a company's video is private to it from the same save that creates it
         if (PrivacyOf(video) is { } privacy) db.CompanyVideos.Add(privacy);
-        if (courseId is { } course)
-        {
-            var nextPosition = await db.PlatformCourseVideoLinks
-                .Where(link => link.CourseId == course)
-                .Select(link => (int?)link.Position)
-                .MaxAsync(cancellationToken) + 1 ?? 0;
-            db.PlatformCourseVideoLinks.Add(new PlatformCourseVideoLinkEntity
-            {
-                CourseId = course,
-                VideoId = video.Id,
-                Position = nextPosition,
-                LessonId = await LastLesson.OfAsync(db, course, cancellationToken)
-            });
-        }
-
         await db.SaveChangesAsync(cancellationToken);
     }
 

@@ -1,4 +1,3 @@
-using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Distribution;
@@ -11,9 +10,6 @@ public interface IDayTracks
 
     /// <summary>The day of the training made from the course given, if it was delivered before.</summary>
     Task<Guid?> FindAsync(Guid tenantId, Guid sipatId, Guid courseId, CancellationToken token);
-
-    /// <summary>Brings the day to what the course has now; false when nothing changed.</summary>
-    Task<bool> RefreshAsync(Guid tenantId, Guid trackId, PlatformCourse course, bool over, CancellationToken token);
 
     /// <summary>Gives the day its title, place and date in the training.</summary>
     Task PlaceAsync(Guid tenantId, Guid trackId, ProgramDay day, int position, CancellationToken token);

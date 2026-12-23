@@ -41,12 +41,15 @@ internal static class TrackRows
         PublishedAt = revision.PublishedAt
     };
 
-    public static LearningLessonEntity ToEntity(LearningLesson lesson, LearningTrackRevision revision, string? sectionTitle = null) => new()
+    public static LearningLessonEntity ToEntity(LearningLesson lesson, LearningTrackRevision revision, string? sectionTitle = null) =>
+        ToEntity(lesson, revision.TenantId.Value, revision.TrackId, revision.Id, sectionTitle);
+
+    public static LearningLessonEntity ToEntity(LearningLesson lesson, Guid companyId, Guid trackId, Guid revisionId, string? sectionTitle) => new()
     {
         Id = lesson.Id,
-        TenantId = revision.TenantId.Value,
-        TrackId = revision.TrackId,
-        RevisionId = revision.Id,
+        TenantId = companyId,
+        TrackId = trackId,
+        RevisionId = revisionId,
         Title = lesson.Title,
         Description = lesson.Description,
         ProviderAssetReference = lesson.ProviderAssetReference,

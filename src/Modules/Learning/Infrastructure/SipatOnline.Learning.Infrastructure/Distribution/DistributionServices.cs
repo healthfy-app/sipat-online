@@ -17,6 +17,8 @@ internal static class DistributionServices
         services.AddScoped<CourseSnapshots>();
         services.AddScoped<DistributionAudit>();
         services.AddScoped<TrackCreation>();
+        services.AddScoped<DayRefresh>();
+        services.AddScoped<DayPublishing>();
         services.AddScoped<DayPreparation>();
         services.AddScoped<DayDelivery>();
 
@@ -24,8 +26,7 @@ internal static class DistributionServices
         services.AddScoped<DistributionPeople>();
         services.AddScoped<IDistributionPeople>(provider => provider.GetRequiredService<DistributionPeople>());
         services.AddScoped<IDistributedTracks, EfDistributedTracks>();
-        services.AddScoped<ITrackExtras, EfTrackExtras>();
-        services.AddScoped<IDayContentReads, EfDayContentReads>();
+        services.AddScoped<IPublishedDays, EfPublishedDays>();
         services.AddScoped<IDayTracks, EfDayTracks>();
         services.AddScoped<MissingDays>();
         services.AddScoped<ILateDays>(provider => provider.GetRequiredService<MissingDays>());
@@ -33,9 +34,6 @@ internal static class DistributionServices
         services.AddScoped<IAssignedDays, EfAssignedDays>();
         services.AddScoped<AssignmentDelivery>();
         services.AddScoped<IDayAssignments>(provider => provider.GetRequiredService<AssignmentDelivery>());
-        services.AddScoped<DayTrackRefresh>();
-        services.AddScoped<BonusLessonMerge>();
-        services.AddScoped<DayMerge>();
         return services;
     }
 }
