@@ -3,7 +3,7 @@ import {
   setPlatformCourseModules, setPlatformCourseStructure, setVideoCheckpoints,
   type CourseLessonDraft, type CourseModulePlacement, type PlatformCourse,
 } from '../api';
-import type { EditorLocks } from './CourseOutlinePanel';
+import type { EditorLocks } from './outlineContract';
 import { getErrorMessage } from './courseFormat';
 import { addLesson, addVideoToLesson, toDrafts } from './courseStructure';
 import type { GameTarget } from './GamePickerDialog';

@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { PlatformCourse } from '../api';
 import type { CourseSettingsValues } from './CourseConfigureStep';
-import type { OutlineActions } from './CourseOutlinePanel';
+import type { OutlineActions } from './outlineContract';
 import { addLesson, moveLesson, moveVideoInStructure, removeLesson, removeVideo, renameLesson, retitleVideo } from './courseStructure';
 import { lessonAt, moveActivity, placementsAfterMove, removeActivity, type groupTrackByLesson } from './courseTrack';
 import { maxGameRows } from '@/sipatBuilder/model';
