@@ -36,8 +36,10 @@ const texts: Record<Way, WayText> = {
  * the largest bracket it asks for a proposal on WhatsApp, and while the platform cannot charge ("off") it closes the sale
  * there too.
  */
-export function PaymentChoice({ renewal = false, proposal, off, busy, error, plan, people, ways, way, onWay, onBack, onPay, heading, className }: {
-  renewal?: boolean; proposal: boolean; off: boolean; busy: boolean; error: string | null; plan: PlanName; people: number;
+export function PaymentChoice({ renewal = false, proposal, off, busy, held = false, error, plan, people, ways, way, onWay, onBack, onPay, heading, className }: {
+  renewal?: boolean; proposal: boolean; off: boolean; busy: boolean;
+  /** The link of a partner has not been read yet: nothing is paid until it is. */
+  held?: boolean; error: string | null; plan: PlanName; people: number;
   ways: Way[]; way: Way; onWay: (way: Way) => void;
   onBack: () => void; onPay: () => void; heading: RefObject<HTMLHeadingElement | null>; className: string;
 }) {
@@ -70,6 +72,7 @@ export function PaymentChoice({ renewal = false, proposal, off, busy, error, pla
         </p>
       )}
       {error && <p role="alert" className={errorText}>{error}</p>}
+      {held && charging && <p role="status" className="text-sm font-semibold text-muted">O pagamento é liberado assim que o link do parceiro abrir.</p>}
       {proposal && (
         <p className="flex items-start gap-2.5 rounded-2xl bg-signal-soft p-4 text-sm font-semibold text-signal-ink">
           <Info aria-hidden="true" className="mt-px size-[18px] shrink-0" />Acima de {largest} pessoas o preço é sob proposta. Fale com a gente e montamos a da sua empresa.
@@ -81,7 +84,7 @@ export function PaymentChoice({ renewal = false, proposal, off, busy, error, pla
           ? <a href={whatsapp(`Oi, somos ${people.toLocaleString('pt-BR')} pessoas e queremos uma proposta do plano ${plan}.`)} target="_blank" rel="noopener noreferrer" className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Pedir a proposta</a>
           : off
             ? <a href={whatsapp(`Oi, quero contratar o plano ${plan} para ${people.toLocaleString('pt-BR')} pessoas.`)} target="_blank" rel="noopener noreferrer" className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Contratar pelo WhatsApp</a>
-            : <button type="button" onClick={onPay} disabled={busy} className={button('signal')}>{busy ? going : go} <ArrowRight aria-hidden="true" className="size-[18px]" /></button>}
+            : <button type="button" onClick={onPay} disabled={busy || held} className={button('signal')}>{busy ? going : go} <ArrowRight aria-hidden="true" className="size-[18px]" /></button>}
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ export default function CheckoutPage() {
   };
 
   const pay = async () => {
-    if (price.kind !== 'value') return;
+    if (price.kind !== 'value' || seller.waiting) return;
     setPlacing(true);
     setRefusal(null);
     try {
@@ -118,12 +118,12 @@ export default function CheckoutPage() {
           )}
           {open && step === 3 && (
             <PaymentChoice key="pagamento" renewal={fixed !== null} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
-              busy={placing || payments === null} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
+              busy={placing || payments === null} held={seller.waiting} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} resale={atResale()} ways={ways} slow={way === 'boleto'}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} resale={atResale() || seller.waiting} ways={ways} slow={way === 'boleto'}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>
