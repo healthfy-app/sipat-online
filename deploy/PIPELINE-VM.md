@@ -11,7 +11,7 @@ O mesmo código sobe em duas VMs separadas. Qualquer VM Ubuntu ou Debian serve (
 | Endereços | `ops.<ip-com-traços>.sslip.io` e `<empresa>.<ip-com-traços>.sslip.io` | `ops.<domínio>` e `<empresa>.<domínio>` |
 | HTTPS | Let's Encrypt por HTTP-01, um nome por empresa | Let's Encrypt coringa (DNS-01) ou HTTP-01 |
 
-Os dois usam o mesmo `deploy-vm.yml`: ele testa (CI), prepara a VM (Docker, rclone, Certbot, pastas e memória de troca, só o que faltar), monta as imagens **no GitHub** (a VM nunca compila), copia as imagens e a pasta `deploy/` por SSH, escreve o `deploy/.env.production` a partir do ambiente do GitHub, roda o `db-init` e sobe `postgres`, `api` e `web`. No fim, confere `https://<PLATFORM_HOST>/health`.
+Os dois usam o mesmo `deploy-vm.yml`: ele testa (CI), prepara a VM (Docker, rclone, Certbot, pastas e memória de troca, só o que faltar), monta as imagens **no GitHub** (a VM nunca compila), copia as imagens e a pasta `deploy/` por SSH, escreve o `deploy/.env.production` a partir do ambiente do GitHub, roda o `db-init` e sobe `postgres`, `api` e `web`. No fim, confere `https://<PLATFORM_HOST>/health/ready`, que só responde com a API de pé e o banco acessível.
 
 O sistema sobe **vazio**. Só existe o dono da plataforma (`PLATFORM_OPERATOR_LOGIN_IDENTIFIER`), criado no primeiro deploy com a senha de `PLATFORM_OPERATOR_PASSWORD`. A senha só é lida enquanto a conta não existe. Trocar o segredo depois não muda a senha.
 
@@ -87,7 +87,7 @@ O workflow `deploy-dev.yml` também precisa da variável `DEPLOY_PLATFORM=linux/
 *Actions → Deploy production* (ou *Deploy dev*) *→ Run workflow → rollback*. Leva segundos: antes de cada deploy a VM guarda a versão que estava no ar (a pasta `deploy` em `releases/previous` e as imagens dela), e o rollback só troca de volta e sobe essas mesmas imagens, sem construir nada. Rodar de novo desfaz a volta.
 
 - O banco não é tocado. As migrações só acrescentam (tabela ou coluna nova), então o código anterior roda no banco mais novo. Uma migração que apague ou renomeie algo quebra isso: ela precisa ir em duas versões (primeiro o código deixa de usar, depois a coluna sai).
-- Se a versão nova não responder em `/health` depois de um deploy, a VM volta sozinha para a anterior e o deploy fica vermelho.
+- Se a versão nova não responder em `/health/ready` depois de um deploy, a VM volta sozinha para a anterior e o deploy fica vermelho.
 - A VM guarda uma versão só: a imediatamente anterior. Para ir mais longe, reverta o merge na `main` (deploy normal).
 - Pela linha de comando: `gh workflow run deploy-production.yml -f rollback=true`.
 

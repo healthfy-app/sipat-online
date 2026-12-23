@@ -3,7 +3,7 @@
 # builds the two images HERE (the VM never builds), copies them and the deploy/ folder over
 # SSH, writes deploy/.env.production on the VM from the environment variables below, runs
 # db-init, starts postgres, api and web, issues the HTTPS certificate (CERTIFICATE_MODE=http01),
-# turns the daily backup to R2 on (R2_BACKUP_BUCKET) and checks https://PLATFORM_HOST/health.
+# turns the daily backup to R2 on (R2_BACKUP_BUCKET) and checks https://PLATFORM_HOST/health/ready.
 #
 # Moving to another VM: point DEPLOY_HOST at it and deploy once with RESTORE_BACKUP=latest
 # (restore-on-new-vm.sh loads the last backup into the new, empty database). See deploy/PIPELINE-VM.md.
@@ -413,10 +413,11 @@ if ! grep -q '^REMOTE-DONE$' "$work/remote.log"; then
 fi
 
 echo "==> Health check"
-if ! curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"; then
+# the API's own answer, with the database asked: /health is the proxy's, and says healthy even with the API down
+if ! curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health/ready"; then
   # the new release does not answer: the one before it comes back by itself, and the deploy still fails
   echo "The new release does not answer: going back to the one before it." >&2
-  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error::The new release did not answer /health; the VM went back to the previous one."
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error::The new release did not answer /health/ready; the VM went back to the previous one."
   remote "bash -s -- '$DEPLOY_APP_PATH'" < deploy/scripts/rollback.sh || echo "Could not go back: the VM needs a look." >&2
   exit 1
 fi
