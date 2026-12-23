@@ -40,7 +40,11 @@ internal sealed class FakeVideoBucket(List<string> journal) : IDirectVideoUpload
         return Task.CompletedTask;
     }
 
-    public Task<string> StartAsync(Guid videoId, string contentType, CancellationToken ct) => Task.FromResult("upload-1");
+    public Task<string> StartAsync(Guid videoId, string contentType, CancellationToken ct)
+    {
+        journal.Add("bucket:start");
+        return Task.FromResult("upload-1");
+    }
 
     public IReadOnlyList<SignedUploadPart> SignParts(Guid videoId, string uploadId, IReadOnlyList<int> partNumbers, TimeSpan validFor)
     {

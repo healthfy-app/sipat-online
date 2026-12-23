@@ -1,22 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Playback;
 
 namespace SipatOnline.Learning.Infrastructure.Playback;
 
 /// <summary>
-/// A playback session is good for a while and was never deleted: one row each time someone opens a video. The ones out of
-/// date for a day go, a batch at a time, so a long backlog does not hold the table in one statement.
+/// A playback session is good for a while, and there is one row each time someone opens a video. The old ones go
+/// (<see cref="PlaybackOptions.OldSessionsKeptFor"/>), a batch at a time, so a long backlog does not hold the table in one statement.
 /// </summary>
-public sealed class PlaybackRetention(PlatformDbContext db) : IRetention
+public sealed class PlaybackRetention(PlatformDbContext db, PlaybackOptions options) : IRetention
 {
-    private const int DaysKept = 1;
     private const int Batch = 5_000;
 
     public string Subject => "playback sessions";
 
     public async Task<int> PurgeAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var before = now.AddDays(-DaysKept);
+        var before = now - options.OldSessionsKeptFor;
         var total = 0;
         int gone;
         do

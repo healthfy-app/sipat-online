@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Application.Companies;
@@ -32,5 +31,5 @@ public static class CompanyPeopleLimit
     public static DomainError? Refusal(int limit, int active, int adding, bool told = true) =>
         adding > 0 && adding > Room(limit, active) ? TenancyErrors.PeopleLimitReached(limit, Room(limit, active), told) : null;
 
-    private static string Text(int value) => value.ToString("N0", CultureInfo.GetCultureInfo("pt-BR"));
+    private static string Text(int value) => value.ToString("N0", Portuguese.Culture);
 }

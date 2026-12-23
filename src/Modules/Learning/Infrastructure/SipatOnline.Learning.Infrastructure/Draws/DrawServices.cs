@@ -11,6 +11,7 @@ internal static class DrawServices
         services.AddScoped<EfDrawStore>();
         services.AddScoped<IDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
         services.AddScoped<IScheduledDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
+        services.AddScoped<IDrawOutlines, EfDrawOutlines>();
         services.AddScoped<IDrawDirectory, EfDrawDirectory>();
         services.AddScoped<DrawAccess>();
         services.AddScoped<DrawUrn>();

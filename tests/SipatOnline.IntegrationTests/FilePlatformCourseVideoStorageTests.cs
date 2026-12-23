@@ -149,6 +149,40 @@ public sealed class FilePlatformCourseVideoStorageTests
         }
     }
 
+    [Fact]
+    public async Task An_upload_takes_its_name_only_when_it_is_the_video_it_says_it_is()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"sipat-file-storage-{Guid.NewGuid():N}");
+        byte[] video = [0, 0, 0, 24, .. "ftypisom"u8, 1, 2, 3, 4];
+        try
+        {
+            var storage = new FilePlatformCourseVideoStorage(directory, isDevelopment: false);
+            var id = Guid.NewGuid();
+
+            Assert.Equal(VideoErrors.TypeInvalid, (await storage.SaveAsync(id, new MemoryStream(video), "image/png", video.Length, default)).Error);
+            Assert.Equal(VideoErrors.SizeInvalid, (await storage.SaveAsync(id, new MemoryStream(video), "video/mp4", 0, default)).Error);
+            // shorter than declared, and another format under the name of an mp4
+            Assert.Equal(VideoErrors.ContentInvalid, (await storage.SaveAsync(id, new MemoryStream(video), "video/mp4", video.Length + 1, default)).Error);
+            Assert.Equal(VideoErrors.ContentInvalid, (await storage.SaveAsync(id, new MemoryStream(video), "video/webm", video.Length, default)).Error);
+            Assert.Empty(Directory.GetFiles(directory));
+
+            var saved = await storage.SaveAsync(id, new MemoryStream(video), "video/mp4", video.Length, default);
+            Assert.Equal(("video/mp4", (long)video.Length), (saved.Value.ContentType, saved.Value.SizeBytes));
+            Assert.Equal(video, await Read(storage, id, VideoRendition.Hd720));
+
+            // the video already there is not written over, and what was sent is not left behind
+            await Assert.ThrowsAsync<IOException>(() => storage.SaveAsync(id, new MemoryStream(video), "video/mp4", video.Length, default));
+            Assert.Single(Directory.GetFiles(directory));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     private static async Task<byte[]> All(Stream stream)
     {
         using var copy = new MemoryStream();

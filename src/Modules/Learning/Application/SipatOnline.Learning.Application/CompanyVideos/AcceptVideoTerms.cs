@@ -10,7 +10,7 @@ public sealed class AcceptVideoTerms(
 {
     public async Task<Result<Done>> HandleAsync(AcceptVideoTermsCommand command, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
         var now = clock.GetUtcNow();
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         // asked again, the first acceptance is the one that stays, and so is its line

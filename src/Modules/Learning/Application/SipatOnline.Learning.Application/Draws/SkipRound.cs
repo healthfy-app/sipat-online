@@ -15,7 +15,7 @@ public sealed class SkipRound(DrawAccess access, IDrawStore store, DrawReading r
         var draw = found.Value;
         if (DrawRules.Current(draw) is not { } round || round.Index != command.Round) return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
         if (DrawRules.Urn(draw, round).Count > 0) return Result<DrawView>.Failure(DrawErrors.RoundNotEmpty);
-        var pick = new DrawPick(draw.Picks.Count, round.Index, null, DrawPickKind.Skipped, clock.GetUtcNow(), By: access.Who);
+        var pick = DrawTicket.Skip(draw, round, clock.GetUtcNow(), access.Who);
         if (!await store.TryAddPickAsync(manager.Value.Company.Value, draw.Id, pick, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
         return Result<DrawView>.Success(await reading.ViewAsync(manager.Value.Company.Value, draw with { Picks = [.. draw.Picks, pick] }, cancellationToken));
     }

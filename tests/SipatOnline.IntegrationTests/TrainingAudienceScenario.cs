@@ -74,6 +74,14 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return id;
     }
 
+    /// <summary>The person, signed in to the company's portal.</summary>
+    public async Task<HttpClient> SignInAsync(string login)
+    {
+        var client = Client(Factory);
+        await SendAs(client, HttpMethod.Post, "/api/identity/login", new LoginRequest(login, "SenhaInicial123"), HttpStatusCode.NoContent);
+        return client;
+    }
+
     /// <summary>The administrator whose session this is.</summary>
     public async Task<Guid> RootAsync() => (await Get("/api/identity/session")).GetProperty("id").GetGuid();
 

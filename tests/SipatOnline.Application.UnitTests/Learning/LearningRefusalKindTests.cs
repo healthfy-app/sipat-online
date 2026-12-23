@@ -15,12 +15,12 @@ public sealed class LearningRefusalKindTests
     {
         [ErrorKind.Forbidden] =
         [
-            "ActivityErrors.NotAllowed", "AudienceErrors.OutOfReach", "CatalogErrors.Forbidden", "CertificateErrors.NotAllowed",
+            "AudienceErrors.OutOfReach", "CatalogErrors.Forbidden",
             "CertificateLogoErrors.PlanRequired", "CompanyGameErrors.InOthersTraining", "CompanyGameErrors.OfTheCompany",
             "CompanyGameErrors.OfTheOperation", "CompanyTrainingErrors.NotTheirs", "CompanyVideoErrors.PlanRequired",
             "DistributionErrors.OperationOnly", "DrawErrors.Forbidden", "DrawErrors.Off", "DrawErrors.UnitsOutOfReach", "LearningErrors.NotAdministrator",
             "LearningErrors.NotParticipant", "LearningErrors.ParticipantUnknown", "LearningErrors.ReportForbidden",
-            "LessonMediaErrors.ParticipantUnknown", "PlaybackQualityErrors.Forbidden", "ProgramErrors.WeekForbidden",
+            "PlaybackQualityErrors.Forbidden", "ProgramErrors.WeekForbidden",
             "RankingErrors.CompanyRequired",
         ],
         [ErrorKind.NotFound] =
@@ -73,7 +73,7 @@ public sealed class LearningRefusalKindTests
             .Select(group => string.Join(" = ", group.Select(item => item.Name).Order())).Order();
 
         // the same words, said of two different things
-        Assert.Equal(["ActivityErrors.NotAllowed = CertificateErrors.NotAllowed", "LearningTrackErrors.CreatedAtRequired = LearningTrackRevisionErrors.CreatedAtRequired"], twice);
+        Assert.Equal(["LearningTrackErrors.CreatedAtRequired = LearningTrackRevisionErrors.CreatedAtRequired"], twice);
     }
 
     /// <summary>Every refusal of the catalogs of the module; one that names something is asked with a name of its own.</summary>

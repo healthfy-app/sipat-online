@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -16,13 +17,29 @@ internal static class WorkersAi
             Content = JsonContent.Create(input)
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiToken);
-        var response = await http.SendAsync(request, cancellationToken);
+        var response = await SendAsync(http, request, cancellationToken);
         if (response.IsSuccessStatusCode) return response;
 
         using (response)
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             throw Refused(response.StatusCode, body, clock.GetUtcNow(), options.BurstWait);
+        }
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient http, HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await http.SendAsync(request, cancellationToken);
+        }
+        catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new WorkFailedException("O Workers AI demorou demais para responder.", exception);
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new WorkFailedException("Não foi possível falar com o Workers AI.", exception);
         }
     }
 
@@ -33,7 +50,14 @@ internal static class WorkersAi
     private static Exception Refused(HttpStatusCode status, string body, DateTimeOffset now, TimeSpan burstWait)
     {
         var message = $"Workers AI respondeu {(int)status}: {body[..Math.Min(body.Length, 300)]}";
-        if (status != HttpStatusCode.TooManyRequests) return new HttpRequestException(message, null, status);
+        if (status != HttpStatusCode.TooManyRequests)
+        {
+            // what it answered goes to the log with the cause; the panel says what it means
+            var meaning = status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                ? "A chave do Workers AI foi recusada (token sem permissão ou expirado)."
+                : $"O Workers AI recusou o pedido (código {(int)status}).";
+            return new WorkFailedException(meaning, new HttpRequestException(message, null, status));
+        }
 
         var daily = body.Contains("4006", StringComparison.Ordinal) || body.Contains("daily free allocation", StringComparison.OrdinalIgnoreCase);
         var resumeAt = daily ? new DateTimeOffset(now.UtcDateTime.Date.AddDays(1).AddMinutes(1), TimeSpan.Zero) : now + burstWait;

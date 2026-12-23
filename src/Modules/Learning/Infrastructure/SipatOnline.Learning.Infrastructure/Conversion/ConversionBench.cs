@@ -39,12 +39,12 @@ public sealed class ConversionBench(
 
         public Task<int?> OriginalLinesAsync(CancellationToken cancellationToken) => tools.Probe.LinesAsync(Original, cancellationToken);
 
-        public async Task<string?> MakeAsync(VideoRendition rendition, CancellationToken cancellationToken)
+        public async Task<ConversionError?> MakeAsync(VideoRendition rendition, CancellationToken cancellationToken)
         {
             var result = await tools.Transcoder.TranscodeAsync(Original, PathOf(rendition), rendition, cancellationToken);
             if (result.Canceled) throw new OperationCanceledException(cancellationToken);
 
-            return result.Succeeded ? null : result.Error ?? string.Empty;
+            return result.Error;
         }
 
         public async Task<MadeVideo> InspectAsync(CancellationToken cancellationToken)

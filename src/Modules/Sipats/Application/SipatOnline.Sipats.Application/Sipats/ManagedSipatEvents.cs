@@ -11,31 +11,29 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal, TrainingWindow window)
 {
     /// <summary>The training, when whoever asks manages trainings and sees it.</summary>
-    public async Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken)
-    {
-        var manages = await access.ManagesAsync(cancellationToken);
-        if (!manages.IsSuccess) return manages.Error;
+    public Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken) => FindAsync(id, hold: false, cancellationToken);
 
-        var company = access.Company();
-        if (!company.IsSuccess) return company.Error;
-
-        return await store.FindAsync(id, cancellationToken) is { } training
-            ? Result<SipatEvent>.Success(training)
-            : Result<SipatEvent>.Failure(SipatsErrors.NotFound);
-    }
-
-    /// <summary>Applies the change to the training when it is theirs to change, and saves it with the audit's <paramref name="action"/>.</summary>
+    /// <summary>
+    /// Applies the change to the training when it is theirs to change, and saves it with the audit's <paramref name="action"/>.
+    /// The training is held meanwhile: two people changing it at the same moment go one after the other, each over what the
+    /// other left.
+    /// </summary>
     public async Task<Result<SipatEvent>> ChangeAsync(
         Guid id,
         string action,
         Func<SipatEvent, Result<SipatEvent>> change,
         CancellationToken cancellationToken)
     {
-        var found = await FindAsync(id, cancellationToken);
-        if (!found.IsSuccess) return found;
-
         var actor = access.Actor();
         if (!actor.IsSuccess) return actor.Error;
+        return await journal.SaveAsync(actor.Value, action, token => ApplyAsync(id, change, token), cancellationToken);
+    }
+
+    private async Task<Result<SipatEvent>> ApplyAsync(
+        Guid id, Func<SipatEvent, Result<SipatEvent>> change, CancellationToken cancellationToken)
+    {
+        var found = await FindAsync(id, hold: true, cancellationToken);
+        if (!found.IsSuccess) return found;
 
         var owned = await store.CheckOwnedAsync(access.Company().Value, id, cancellationToken);
         if (!owned.IsSuccess) return owned.Error;
@@ -52,10 +50,21 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         if ((changed.Value.EndsAt != endsBefore || goesLive) && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late)
             return late;
 
-        return await journal.SaveAsync(changed.Value, actor.Value, action, async token =>
-        {
-            await store.SaveAsync(changed.Value, token);
-            return Done.Success;
-        }, cancellationToken);
+        await store.SaveAsync(changed.Value, cancellationToken);
+        return changed;
+    }
+
+    private async Task<Result<SipatEvent>> FindAsync(Guid id, bool hold, CancellationToken cancellationToken)
+    {
+        var manages = await access.ManagesAsync(cancellationToken);
+        if (!manages.IsSuccess) return manages.Error;
+
+        var company = access.Company();
+        if (!company.IsSuccess) return company.Error;
+
+        if (hold) await store.HoldAsync(id, cancellationToken);
+        return await store.FindAsync(id, cancellationToken) is { } training
+            ? Result<SipatEvent>.Success(training)
+            : Result<SipatEvent>.Failure(SipatsErrors.NotFound);
     }
 }

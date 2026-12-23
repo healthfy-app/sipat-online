@@ -1,36 +1,27 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Application.Quality;
 
-/// <summary>Keeps how a video of the participant's own played. The company and the person come from the session, never from the body.</summary>
-public sealed class RecordPlaybackQuality(
-    LearningActor actor,
-    IDeliveredDays days,
-    IPlaybackQualityStore store,
-    TrainingWindow window,
-    TimeProvider clock) : IUseCase<RecordPlaybackQualityCommand, Done>
+/// <summary>
+/// Keeps how a video of the participant's own played, of one they can watch now. The company and the person come from the
+/// session, never from the body.
+/// </summary>
+public sealed class RecordPlaybackQuality(AssignedLessons lessons, IPlaybackQualityStore store, TimeProvider clock)
+    : IUseCase<RecordPlaybackQualityCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(RecordPlaybackQualityCommand command, CancellationToken cancellationToken)
     {
-        var who = actor.Participant();
-        if (!who.IsSuccess) return who.Error;
-        var (participant, sent) = (who.Value, command.Report);
+        var lesson = await lessons.FindAsync(command.TrackId, command.Report.LessonId, cancellationToken);
+        if (!lesson.IsSuccess) return lesson.Error;
 
-        var lesson = await days.FindLessonAsync(participant.Tenant, participant.Id, command.TrackId, sent.LessonId, cancellationToken);
-        if (lesson is null) return LearningErrors.LessonNotFound;
-
-        // a training that ended is out of the participant's reach: nothing of its videos is recorded any more
-        if (lesson.EndsAt is { } endsAt && await window.RefuseUseAsync(endsAt, cancellationToken) is { } ended) return ended;
-        if (lesson.IsBonus) return BonusLesson.Refused;
-
-        var report = Report(sent);
+        var report = Report(command.Report);
         if (!report.IsSuccess) return report.Error;
 
-        return await store.UpsertAsync(participant.Tenant.Value, participant.Id, report.Value, cancellationToken)
+        var (participantId, tenant) = lesson.Value.Participant;
+        return await store.UpsertAsync(tenant.Value, participantId, report.Value, cancellationToken)
             ? Done.Success
             : PlaybackQualityReportErrors.Invalid;
     }

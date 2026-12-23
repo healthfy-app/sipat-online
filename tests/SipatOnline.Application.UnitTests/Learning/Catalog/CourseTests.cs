@@ -83,7 +83,7 @@ public sealed class CourseTests
         Assert.Equal(("Altura e escadas", "Texto", false, GamificationGameType.Memory),
             (changed.Value.Title, changed.Value.Description, changed.Value.GamificationEnabled, changed.Value.GameType));
         Assert.Equal("Altura e escadas", scene.Courses.Followed[course.Id]);
-        Assert.Equal(["begin", "course:update", "training:title", "audit:learning.platform_course.updated", "commit"], scene.Journal);
+        Assert.Equal(["begin", "training:title", "course:update", "audit:learning.platform_course.updated", "commit"], scene.Journal);
     }
 
     [Theory]

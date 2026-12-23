@@ -13,7 +13,7 @@ public sealed class ProgramSaving(
     IProgramTrainings trainings,
     IProgramContents contents,
     DayBoard board,
-    ProgramAudit audit)
+    ProgramChange change)
 {
     /// <param name="keepLimit">A caller that does not know the limit (an older screen) leaves it as it is.</param>
     /// <param name="opensByDay">Whether the days open each on its own date; not said (an older screen), it stays as it is.</param>
@@ -36,34 +36,46 @@ public sealed class ProgramSaving(
         if (await rules.RepeatedAsync(cleaned.Value, cancellationToken) is { } repeated)
             return Result<IReadOnlyList<ProgramDay>>.Failure(repeated);
 
-        var content = await contents.FindAsync(sipat.CourseId, template: false, cancellationToken)
-            ?? throw new InvalidOperationException("A company's training always has its content.");
-        var limitDate = keepLimit ? content.EndsOn : endsOn;
-        var limit = ProgramRules.Limit(cleaned.Value, limitDate);
-        if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
-
-        // the period the days give it, weighed before anything is written: none ends after the company's last day
-        var dates = cleaned.Value.Where(day => day.Date is not null).Select(day => day.Date!.Value).ToArray();
-        (DateTimeOffset StartsAt, DateTimeOffset EndsAt)? period = null;
-        if (dates.Length > 0)
-        {
-            var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
-            period = (new DateTimeOffset(dates.Min().ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
-            // only a new end is weighed: the same end, after the term was shortened, is not the company's doing
-            if (period.Value.EndsAt != sipat.EndsAt && await access.RefuseEndAsync(period.Value.EndsAt, cancellationToken) is { } late)
-                return Result<IReadOnlyList<ProgramDay>>.Failure(late);
-        }
-
-        contents.SetSchedule(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay);
-        var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
-        await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
-
-        if (period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, cancellationToken) is { } refused)
-            return Result<IReadOnlyList<ProgramDay>>.Failure(refused);
-
-        await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
-        await board.SaveAsync(cancellationToken);
+        var written = await change.OnTrainingAsync("sipat.plan.saved", sipat,
+            async token =>
+            {
+                // asked for once the training is held: what this save says nothing of stays as the last person left it
+                var held = await access.FindAsync(sipatId, changes: true, token);
+                if (!held.IsSuccess) return held.Error;
+                var schedule = await contents.ScheduleAsync(sipat.CourseId, token);
+                return await WriteAsync(
+                    held.Value, cleaned.Value, new TrainingSchedule(keepLimit ? schedule.EndsOn : endsOn, opensByDay ?? schedule.OpensByDay), token);
+            }, cancellationToken);
+        if (!written.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
+
+    private async Task<Result<Done>> WriteAsync(
+        ProgramTraining sipat, IReadOnlyList<ProgramDay> days, TrainingSchedule schedule, CancellationToken cancellationToken)
+    {
+        var limit = ProgramRules.Limit(days, schedule.EndsOn);
+        if (!limit.IsSuccess) return limit.Error;
+        // the period the days give it, weighed before anything is written: none ends after the company's last day. Only a
+        // new end is weighed: the same end, after the term was shortened, is not the company's doing
+        var period = PeriodOf(days, schedule.EndsOn);
+        if (period is { } asked && asked.EndsAt != sipat.EndsAt && await access.RefuseEndAsync(asked.EndsAt, cancellationToken) is { } late)
+            return late;
+
+        await contents.SetScheduleAsync(sipat.CourseId, schedule.EndsOn, schedule.OpensByDay, cancellationToken);
+        var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
+        await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(days, before, cancellationToken), cancellationToken);
+        return period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, cancellationToken) is { } refused
+            ? refused : Done.Success;
+    }
+
+    /// <summary>From its first day to the end of its last one, or of its limit date when that is further ahead; null while no day has a date.</summary>
+    private static (DateTimeOffset StartsAt, DateTimeOffset EndsAt)? PeriodOf(IReadOnlyList<ProgramDay> days, DateOnly? limitDate)
+    {
+        var dates = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).ToArray();
+        if (dates.Length == 0) return null;
+        var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
+        return (StartOf(dates.Min()), StartOf(last.AddDays(1)));
+    }
+
+    private static DateTimeOffset StartOf(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 }

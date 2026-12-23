@@ -16,8 +16,10 @@ public sealed class DeleteScheduledDraw(DrawAccess access, ProgramAccess program
         if (draw.Value.Status != DrawStatus.Scheduled) return Result<bool>.Failure(DrawErrors.ScheduleDrawn);
         var training = await programs.FindAsync(draw.Value.SipatEventId, changes: true, cancellationToken);
         if (!training.IsSuccess) return Result<bool>.Failure(training.Error);
-        if (!await store.DeleteScheduledAsync(manager.Value.Company.Value, draw.Value.Id, cancellationToken)) return Result<bool>.Failure(DrawErrors.ScheduleDrawn);
-        await access.AuditAsync(manager.Value, draw.Value.Id, "unscheduled", cancellationToken);
-        return Result<bool>.Success(true);
+        var deleted = await access.ChangeAsync(
+            manager.Value, "unscheduled",
+            async token => await store.DeleteScheduledAsync(draw.Value.TenantId, draw.Value.Id, token) ? draw : DrawErrors.ScheduleDrawn,
+            cancellationToken);
+        return deleted.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(deleted.Error);
     }
 }

@@ -4,6 +4,7 @@ using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 
@@ -49,7 +50,8 @@ internal sealed class RankingScene
 
     /// <summary>The ranking as this person sees it.</summary>
     public Task<Result<ParticipantRanking>> As(RankingPlayer player, RankingAsked? asked = null, CompanyReach? reach = null) =>
-        new GetRanking(Tenant, new FakeCurrentActor(PlatformRoles.Participant, player.Id.ToString()), new FakeCompanyReach(reach ?? CompanyReach.Collaborator), Settings, Reading)
+        new GetRanking(new LearningActor(Tenant, new FakeCurrentActor(PlatformRoles.Participant, player.Id.ToString())),
+                new FakeCompanyReach(reach ?? CompanyReach.Collaborator), Settings, Reading)
             .HandleAsync(new GetRankingQuery(asked ?? new RankingAsked()), default);
 
     /// <summary>The ranking as the operation sees it, inside the company.</summary>

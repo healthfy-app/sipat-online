@@ -105,6 +105,26 @@ public sealed class CaptionUseCaseTests
         Assert.Equal(2, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("fr"), default)).Value.Asked);
+        // the whole library is read at once, not a query per video
+        Assert.Equal(2, captions.BulkReads);
+    }
+
+    [Fact]
+    public async Task Libras_catches_up_with_the_library_and_leaves_what_a_person_corrected()
+    {
+        captions.Keep(video, CaptionLanguages.Portuguese);
+        var again = Guid.NewGuid();
+        captions.Keep(again, CaptionLanguages.Portuguese);
+        captions.Keep(again, CaptionLanguages.SignLanguage);
+        var corrected = Guid.NewGuid();
+        captions.Keep(corrected, CaptionLanguages.Portuguese);
+        captions.Keep(corrected, CaptionLanguages.SignLanguage).Revised = true;
+        captions.WordByWord.AddRange([again, corrected]);
+
+        await new SignLanguageCatchUp(captions, captions, new MissingTranslations(captions, captions, clock), Settings, clock).QueueAsync(default);
+
+        async Task<string> StatusOf(Guid of) => (await captions.FindAsync(of, CaptionLanguages.SignLanguage, default))!.Status;
+        Assert.Equal((CaptionStatus.Queued, CaptionStatus.Queued, CaptionStatus.Ready), (await StatusOf(video), await StatusOf(again), await StatusOf(corrected)));
     }
 
     [Theory]

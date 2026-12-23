@@ -28,12 +28,14 @@ public sealed class LibraryVideoTests
     public async Task A_video_in_use_stays_and_the_refusal_says_where_it_is()
     {
         var scene = new VideoScene();
-        scene.Library = new FakeVideoLibrary(scene.Journal) { Usage = new VideoUsage(Themes: 2, Programs: 1, DeliveredLessons: 5) };
+        var video = VideoScene.Video();
+        scene.Library = new FakeVideoLibrary(scene.Journal, video) { Usage = new VideoUsage(Themes: 2, Programs: 1, DeliveredLessons: 5) };
 
-        var deleted = await DeleteAsync(scene, Guid.NewGuid());
+        var deleted = await DeleteAsync(scene, video.Id);
 
         Assert.Equal(VideoErrors.InUse("2 temas, 1 treinamento pronto, treinamentos já entregues a empresas"), deleted.Error);
-        Assert.Empty(scene.Journal);
+        // its uses are read while nobody can put it in one more training
+        Assert.Equal(["begin", "library:hold"], scene.Journal);
     }
 
     [Fact]
@@ -44,7 +46,7 @@ public sealed class LibraryVideoTests
 
         Assert.True((await DeleteAsync(scene, video.Id)).IsSuccess);
 
-        Assert.Equal(["begin", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
+        Assert.Equal(["begin", "library:hold", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
     }
 
     [Fact]
@@ -54,7 +56,7 @@ public sealed class LibraryVideoTests
 
         Assert.Equal(VideoErrors.NotFound, (await DeleteAsync(scene, Guid.NewGuid())).Error);
 
-        Assert.Equal(["begin", "library:delete"], scene.Journal);
+        Assert.Equal(["begin", "library:hold"], scene.Journal);
     }
 
     [Fact]

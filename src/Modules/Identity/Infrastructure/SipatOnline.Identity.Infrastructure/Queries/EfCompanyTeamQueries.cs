@@ -56,7 +56,7 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
                 user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture)));
 
         IReadOnlyList<TeamMember> Named(IEnumerable<Guid> ids) => ids.Where(members.ContainsKey).Select(id => members[id])
-            .OrderBy(member => member.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            .OrderBy(member => member.Name, Portuguese.ByName).ToArray();
         return new CompanyTeam(
             Named(administrators),
             // a unit put away shows while someone still coordinates it

@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Infrastructure.Captions;
 
 namespace SipatOnline.IntegrationTests;
@@ -19,7 +20,7 @@ public sealed class CaptionTranslationTests
     [InlineData("")]
     public void An_incomplete_answer_is_refused(string reply)
     {
-        Assert.Throws<InvalidOperationException>(() => TranslationFormat.Read(reply, 3));
+        Assert.Throws<WorkFailedException>(() => TranslationFormat.Read(reply, 3));
     }
 
     [Fact]

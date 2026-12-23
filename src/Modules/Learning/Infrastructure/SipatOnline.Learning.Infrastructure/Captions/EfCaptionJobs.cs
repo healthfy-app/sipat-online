@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -23,11 +22,29 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
 
         var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
             caption => caption.VideoId == videoId && caption.Language == language, cancellationToken);
-        if (row is null)
+        return row is null ? null : Follow(row);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, VideoCaption>> FindManyAsync(
+        IReadOnlyCollection<Guid> videoIds, string language, CancellationToken cancellationToken)
+    {
+        var unread = videoIds.Where(id => !followed.ContainsKey((id, language))).ToArray();
+        if (unread.Length > 0)
         {
-            return null;
+            var rows = await db.PlatformVideoCaptions
+                .Where(caption => unread.Contains(caption.VideoId) && caption.Language == language)
+                .ToListAsync(cancellationToken);
+            foreach (var row in rows)
+            {
+                Follow(row);
+            }
         }
 
+        return videoIds.Distinct().Where(id => followed.ContainsKey((id, language))).ToDictionary(id => id, id => followed[(id, language)].Caption);
+    }
+
+    private VideoCaption Follow(PlatformVideoCaptionEntity row)
+    {
         var found = new VideoCaption(row.VideoId, row.Language)
         {
             Status = row.Status,
@@ -39,7 +56,7 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
             UpdatedAt = row.UpdatedAt,
             PrioritizedAt = row.PrioritizedAt
         };
-        followed[(videoId, language)] = (found, row);
+        followed[(row.VideoId, row.Language)] = (found, row);
         return found;
     }
 

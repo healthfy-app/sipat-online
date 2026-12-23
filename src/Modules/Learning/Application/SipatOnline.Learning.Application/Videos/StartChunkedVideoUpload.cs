@@ -20,27 +20,25 @@ public sealed class StartChunkedVideoUpload(
         if (VideoFileCheck.Refuse(command.ContentType, command.SizeBytes) is { } refused) return refused;
         if (!bucket.IsEnabled) return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(null));
 
+        // a title or a duration that would be refused at the end is refused now, before the whole file is sent for nothing
+        AcceptedVideo? named = null;
+        if (!string.IsNullOrWhiteSpace(command.Title))
+        {
+            var details = new NewVideoDetails(command.Title, Math.Max(command.DurationMilliseconds ?? 1, 1), OwnerId: command.OwnerId);
+            var accepted = await newVideos.AcceptAsync(details, cancellationToken);
+            if (!accepted.IsSuccess) return accepted.Error;
+            named = accepted.Value;
+        }
+
         var videoId = Guid.NewGuid();
         var uploadId = await bucket.StartAsync(videoId, command.ContentType!, cancellationToken);
-        await AnnounceAsync(videoId, command, cancellationToken);
+        if (named is not null) await library.AddAsync(Coming(videoId, named, command), cancellationToken);
         return Result<ChunkedUploadOpening>.Success(new ChunkedUploadOpening(new ChunkedUploadStart(
             videoId, uploadId, VideoUploadParts.SizeBytes, VideoUploadParts.CountFor(command.SizeBytes))));
     }
 
-    /// <summary>
-    /// With a title, the video shows in the library as "Uploading" until <see cref="CompleteVideoUpload"/> puts the real one
-    /// in its place. A title or a duration that will be refused then only leaves it out of the list now.
-    /// </summary>
-    private async Task AnnounceAsync(Guid videoId, StartChunkedVideoUploadCommand command, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(command.Title)) return;
-        var details = new NewVideoDetails(command.Title, Math.Max(command.DurationMilliseconds ?? 1, 1), OwnerId: command.OwnerId);
-        var accepted = await newVideos.AcceptAsync(details, cancellationToken);
-        if (!accepted.IsSuccess) return;
-        await library.AddAsync(
-            new PlatformCourseVideo(
-                videoId, accepted.Value.Title, command.ContentType!, command.SizeBytes, accepted.Value.DurationMilliseconds, access.Now, [],
-                Status: PlatformVideoStatus.Uploading, OwnerTenantId: command.OwnerId),
-            cancellationToken);
-    }
+    /// <summary>With a title, the video shows in the library as "Uploading" until <see cref="CompleteVideoUpload"/> puts the real one in its place.</summary>
+    private PlatformCourseVideo Coming(Guid videoId, AcceptedVideo named, StartChunkedVideoUploadCommand command) => new(
+        videoId, named.Title, command.ContentType!, command.SizeBytes, named.DurationMilliseconds, access.Now, [],
+        Status: PlatformVideoStatus.Uploading, OwnerTenantId: command.OwnerId);
 }

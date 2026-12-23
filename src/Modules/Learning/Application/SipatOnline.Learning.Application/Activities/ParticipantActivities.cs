@@ -12,7 +12,7 @@ public sealed class ParticipantActivities(LearningActor actor, IActivityStore st
     public async Task<Result<ParticipantDay>> FindAsync(Guid trackId, CancellationToken token)
     {
         var participant = actor.Participant();
-        if (!participant.IsSuccess) return ActivityErrors.NotAllowed;
+        if (!participant.IsSuccess) return participant.Error;
         if (await store.FindAsync(participant.Value, trackId, token) is not { } activities) return ActivityErrors.DayNotFound;
         if (activities.EndsAt is { } endsAt && await window.RefuseUseAsync(endsAt, token) is { } ended) return ended;
         if (DayOpening.Refusal(activities.OpensOn, clock) is { } closed) return closed;

@@ -16,7 +16,16 @@ public sealed class ActivityIdsTests
     {
         var moves = ActivityIds.ActivityMoves(Day(Quiz, Puzzle), [], Day(Puzzle, Quiz), [], ["placement-0"]);
 
-        Assert.Equal([("placement-0", "placement-1")], moves);
+        // the puzzle too, which nobody answered yet: who answers it while the day changes finds it in its new place
+        Assert.Equal([("placement-0", "placement-1"), ("placement-1", "placement-0")], moves);
+    }
+
+    [Fact]
+    public void Of_a_game_there_twice_the_one_answered_stays_in_the_day()
+    {
+        var moves = ActivityIds.ActivityMoves(Day(Quiz, Quiz), [], Day(Quiz), [], ["placement-1"]);
+
+        Assert.Equal([("placement-1", "placement-0"), ("placement-0", $"aside-{Quiz:N}-0")], moves);
     }
 
     [Fact]

@@ -108,6 +108,8 @@ public sealed class SipatEventTests
         Assert.True(sipatEvent.Publish().IsSuccess);
         Assert.Equal(SipatEventStatus.Published, sipatEvent.Status);
         Assert.False(sipatEvent.Publish().IsSuccess);
+        // who only needs it out has what they asked for
+        Assert.True(sipatEvent.EnsurePublished().IsSuccess);
     }
 
     [Fact]
@@ -117,6 +119,7 @@ public sealed class SipatEventTests
         Assert.True(sipatEvent.Cancel().IsSuccess);
 
         Assert.False(sipatEvent.Publish().IsSuccess);
+        Assert.False(sipatEvent.EnsurePublished().IsSuccess);
         Assert.False(sipatEvent.Cancel().IsSuccess);
         Assert.Equal(SipatEventStatus.Cancelled, sipatEvent.Status);
     }

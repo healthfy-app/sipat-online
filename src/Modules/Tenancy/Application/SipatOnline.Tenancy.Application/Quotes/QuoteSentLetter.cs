@@ -1,4 +1,4 @@
-using System.Globalization;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 
@@ -11,8 +11,6 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// </summary>
 public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk desk, IPaymentGateway gateway, IQuoteDocument document) : ISiteMailWriter
 {
-    private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
-
     public SiteMailKind Kind => SiteMailKind.QuoteSent;
 
     public async Task<MailLetter?> WriteAsync(Guid reference, CancellationToken cancellationToken)
@@ -20,9 +18,9 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
         if (await quotes.FindAsync(reference, cancellationToken) is not { } request) return null;
 
         var ways = await gateway.StateAsync(cancellationToken);
-        var people = $"até {request.People.ToString("N0", Brazil)} pessoas";
-        var value = request.Value.ToString("C", Brazil);
-        var validUntil = request.RequestedAt.ToOffset(desk.ClockOffset).AddDays(QuoteRequestRules.ValidDays).ToString("dd/MM/yyyy", Brazil);
+        var people = $"até {request.People.ToString("N0", Portuguese.Culture)} pessoas";
+        var value = request.Value.ToString("C", Portuguese.Culture);
+        var validUntil = request.RequestedAt.ToOffset(desk.ClockOffset).AddDays(QuoteRequestRules.ValidDays).ToString("dd/MM/yyyy", Portuguese.Culture);
         List<MailFact> facts =
         [
             new("Plano", request.Plan.ToString()),

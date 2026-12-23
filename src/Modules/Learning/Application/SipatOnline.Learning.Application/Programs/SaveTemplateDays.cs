@@ -13,11 +13,11 @@ public sealed class SaveTemplateDays(
     ProgramRules rules,
     DayBoard board,
     ProgramAccess access,
-    ProgramAudit audit) : IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>>
+    ProgramChange change) : IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>>
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(SaveTemplateDaysCommand command, CancellationToken cancellationToken)
     {
-        var template = await contents.FindAsync(command.CourseId, template: true, cancellationToken);
+        var template = await contents.FindTemplateAsync(command.CourseId, cancellationToken);
         if (template is null) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         var cleaned = await rules.CleanTemplateAsync(command.Days, cancellationToken);
         if (!cleaned.IsSuccess) return cleaned;
@@ -26,10 +26,16 @@ public sealed class SaveTemplateDays(
 
         var limit = ProgramRules.Limit(cleaned.Value, command.EndsOn);
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
-        await board.WriteAsync(command.CourseId, cleaned.Value, cancellationToken);
-        contents.SetSchedule(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay);
-        await audit.WriteAsync(access.AuditTenant, "learning.template.days_saved", "platform_course", command.CourseId, cancellationToken);
-        await board.SaveAsync(cancellationToken);
-        return Result<IReadOnlyList<ProgramDay>>.Success(await board.ReadAsync(command.CourseId, cancellationToken));
+        var written = await change.RunAsync(
+            async token =>
+            {
+                await board.WriteAsync(command.CourseId, cleaned.Value, token);
+                await contents.SetScheduleAsync(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay, token);
+                return Done.Success;
+            },
+            new ProgramAct(access.AuditTenant, "learning.template.days_saved", "platform_course", command.CourseId), cancellationToken);
+        return written.IsSuccess
+            ? Result<IReadOnlyList<ProgramDay>>.Success(await board.ReadAsync(command.CourseId, cancellationToken))
+            : Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
     }
 }

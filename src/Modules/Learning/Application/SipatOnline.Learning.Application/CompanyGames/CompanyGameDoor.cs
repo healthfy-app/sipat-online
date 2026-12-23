@@ -43,7 +43,7 @@ public sealed class CompanyGameDoor(
 
     private async Task<Result<Guid>> CompanyAsync(CancellationToken cancellationToken)
     {
-        if (access.CurrentCompanyId is not { } company || company == Guid.Empty) return LearningErrors.CompanyRequired;
+        if (access.CurrentCompanyId is not { } company || company == Guid.Empty) return LearningErrors.TenantRequired;
         return (await plans.CapabilitiesAsync(cancellationToken)).Quizzes ? Result<Guid>.Success(company) : PlanRefusal.Of(PlanFeature.Games);
     }
 }

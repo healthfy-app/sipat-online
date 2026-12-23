@@ -10,7 +10,7 @@ public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTraining
     public Result<Guid> Company() =>
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant
             ? Result<Guid>.Success(tenant.Value)
-            : Result<Guid>.Failure(LearningErrors.CompanyRequired);
+            : Result<Guid>.Failure(LearningErrors.TenantRequired);
 
     /// <summary>The training, when whoever asks sees it; to change it, when it is theirs and has not ended.</summary>
     public async Task<Result<ProgramTraining>> FindAsync(Guid sipatId, bool changes, CancellationToken cancellationToken)
