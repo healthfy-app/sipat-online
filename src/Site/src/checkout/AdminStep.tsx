@@ -19,12 +19,12 @@ export function AdminStep({ details, onSubmit, onBack, heading, className }: {
         <p className="mt-1.5 text-base text-muted">{fixed ? 'Esta pessoa recebe o recibo. Quem já administra a empresa continua entrando com a conta de sempre.' : 'Esta pessoa entra com o e-mail e cria a senha no fim da compra.'}</p>
       </div>
       <Field id="campo-name" label="Nome completo" error={errors.name}>
-        <input id="campo-name" value={name} onChange={event => details.changeName(event.target.value)} autoComplete="name"
+        <input id="campo-name" value={name} onChange={event => details.changeName(event.target.value)} autoComplete="name" maxLength={120}
           aria-invalid={!!errors.name} aria-describedby={describedBy(errors, 'name')} className={field} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Field id="campo-email" label="E-mail de trabalho" error={errors.email}>
-          <input id="campo-email" type="email" value={email} onChange={event => details.changeEmail(event.target.value)} autoComplete="email" spellCheck={false}
+          <input id="campo-email" type="email" value={email} onChange={event => details.changeEmail(event.target.value)} autoComplete="email" spellCheck={false} maxLength={200}
             aria-invalid={!!errors.email} aria-describedby={describedBy(errors, 'email')} className={field} />
         </Field>
         <Field id="campo-phone" label="Celular (WhatsApp)" error={errors.phone}>
