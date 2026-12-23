@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Playback;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Playback;
 

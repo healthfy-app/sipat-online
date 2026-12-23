@@ -1,5 +1,4 @@
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Signup.Roster;
-using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Signup;
 

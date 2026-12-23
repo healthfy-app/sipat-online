@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Domain.Letters;
 using SipatOnline.Tenancy.Domain.Quotes;
 

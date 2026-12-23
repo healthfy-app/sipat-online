@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Import;
-using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Team;

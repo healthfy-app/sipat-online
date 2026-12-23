@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 

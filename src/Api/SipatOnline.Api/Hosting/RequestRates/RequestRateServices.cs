@@ -2,7 +2,6 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SipatOnline.Api.Endpoints.WebVitals;
-using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.Signup;
 using SipatOnline.Identity.Infrastructure.Security;

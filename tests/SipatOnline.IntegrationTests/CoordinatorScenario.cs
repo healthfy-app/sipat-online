@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Middleware;
 using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;

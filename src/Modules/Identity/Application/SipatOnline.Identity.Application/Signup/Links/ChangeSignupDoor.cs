@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
-using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup.Links;

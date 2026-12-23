@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Branding;

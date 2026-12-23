@@ -1,6 +1,5 @@
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.DevelopmentData.Videos;
 

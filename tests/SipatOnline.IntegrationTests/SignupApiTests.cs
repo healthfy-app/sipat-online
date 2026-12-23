@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Application.Signup;
-using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Infrastructure.Signup;

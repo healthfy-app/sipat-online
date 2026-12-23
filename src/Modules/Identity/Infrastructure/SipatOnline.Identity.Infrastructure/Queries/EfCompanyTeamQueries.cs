@@ -3,7 +3,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 

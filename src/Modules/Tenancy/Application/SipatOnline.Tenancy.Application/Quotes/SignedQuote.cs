@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Application.Quotes;

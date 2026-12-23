@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Infrastructure.Context;
 
 namespace SipatOnline.Api.Middleware;

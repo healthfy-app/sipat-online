@@ -1,5 +1,4 @@
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Playback;
 

@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
-using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 

@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Sessions;
-using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Security;
 

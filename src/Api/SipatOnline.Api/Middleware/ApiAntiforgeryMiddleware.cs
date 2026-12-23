@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.Api.Endpoints.ClientError;
 using SipatOnline.Api.Endpoints.WebVitals;
-using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Endpoints.Orders;
 
 namespace SipatOnline.Api.Middleware;
