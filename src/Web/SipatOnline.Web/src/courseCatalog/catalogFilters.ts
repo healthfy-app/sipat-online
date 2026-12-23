@@ -1,4 +1,4 @@
-import type { CourseCategory, GameModule, PlatformCourse, PlatformLibraryVideo } from '@/api';
+import type { CourseCategory, GameModule, PlatformCourse } from '@/api';
 import { plain } from '@/lib/search';
 import { phaseGroup, sipatPhase, type PhaseGroup, type SipatPhase } from '@/sipatBuilder/sipatPhase';
 
@@ -50,11 +50,6 @@ export function filterCourses(courses: PlatformCourse[], categories: CourseCateg
     && (filters.category === 'all'
       || (filters.category === 'none' ? !course.categoryId || !known.has(course.categoryId) : course.categoryId === filters.category))
     && (!term || fold(course.title).includes(term) || fold(course.description ?? '').includes(term)));
-}
-
-export function filterVideos(library: PlatformLibraryVideo[], query: string): PlatformLibraryVideo[] {
-  const term = fold(query.trim());
-  return term ? library.filter((item) => fold(item.video.title).includes(term)) : library;
 }
 
 /** `subject`: '' every game, 'none' those without an assunto, or one assunto. */

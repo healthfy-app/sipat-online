@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { configureCompanyAdministration, type CompanyLevel } from './api';
-import { sessionOf } from './testSession';
+import { sessionOf } from './test/testSession';
 
 // the chat asks the server for its own state on every page; these tests count and order the portal's own calls
 vi.mock('./chat/ChatWidget', () => ({ ChatWidget: () => null }));

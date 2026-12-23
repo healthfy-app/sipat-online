@@ -73,10 +73,6 @@ export function countAudience(audience: TrainingAudience): Promise<{ receiving: 
   return requestJson<{ receiving: number; leftOutUnplaced: number }>('/api/admin/registry/audience-count', { method: 'POST', body: JSON.stringify(audience) });
 }
 
-export function saveProfileRules(rules: ProfileRules): Promise<ProfileRules> {
-  return requestJson<ProfileRules>('/api/admin/registry/rules', { method: 'PUT', body: JSON.stringify(rules) });
-}
-
 export interface ParticipantProfile {
   id: string; registrationNumber: string | null; email: string | null; phone: string | null; unitId: string | null; sectorId: string | null;
   /** After the unit of someone who coordinates others was changed: the coordination did not change by itself. */

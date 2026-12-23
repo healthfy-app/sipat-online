@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /** A tooltip that follows the hovered or focused mark, inside a relatively positioned container. */
@@ -84,56 +84,6 @@ export function ColumnChart({ points, color, unit, ariaLabel, height = 'h-40' }:
         {points.map((point, index) => (
           <span className="min-w-0 flex-1 text-center" key={point.key}>{index % labelEvery === 0 ? point.label : ''}</span>
         ))}
-      </div>
-      {tooltip.node}
-    </div>
-  );
-}
-
-export interface DonutSlice { key: string; label: string; count: number; color: string }
-
-/**
- * A donut: each slice an arc with a 2px gap of the surface between neighbours, the headline in the middle, a tooltip on
- * hover or focus. Identity is never color alone: the legend beside it names every slice with its count.
- */
-export function Donut({ slices, center, caption, ariaLabel }: {
-  slices: readonly DonutSlice[]; center: ReactNode; caption: string; ariaLabel: string;
-}) {
-  const tooltip = useHoverTooltip();
-  const total = slices.reduce((sum, slice) => sum + slice.count, 0);
-  const radius = 42;
-  const circumference = 2 * Math.PI * radius;
-  // a 2px surface gap between slices, in the units of the 100×100 drawing
-  const gap = slices.filter((slice) => slice.count > 0).length > 1 ? 1.6 : 0;
-  let offset = 0;
-
-  return (
-    <div className="relative mx-auto aspect-square w-full max-w-52" ref={tooltip.containerRef}>
-      <svg aria-label={ariaLabel} className="size-full -rotate-90" role="img" viewBox="0 0 100 100">
-        <circle className="stroke-muted" cx="50" cy="50" fill="none" r={radius} strokeWidth="12" />
-        {total > 0 && slices.map((slice) => {
-          if (slice.count === 0) return null;
-          const length = (slice.count / total) * circumference;
-          const dash = Math.max(0.5, length - gap);
-          const arc = (
-            <circle
-              className="cursor-default outline-none transition-[stroke-width] hover:[stroke-width:14] focus-visible:[stroke-width:14]"
-              cx="50" cy="50" fill="none" key={slice.key} r={radius} stroke={slice.color}
-              strokeDasharray={`${dash} ${circumference - dash}`} strokeDashoffset={-offset} strokeWidth="12"
-              onBlur={tooltip.hide}
-              onFocus={(event) => tooltip.show(event.currentTarget, slice.label, `${slice.count} · ${Math.round((slice.count / total) * 100)}%`)}
-              onMouseEnter={(event) => tooltip.show(event.currentTarget, slice.label, `${slice.count} · ${Math.round((slice.count / total) * 100)}%`)}
-              onMouseLeave={tooltip.hide}
-              tabIndex={0}
-            />
-          );
-          offset += length;
-          return arc;
-        })}
-      </svg>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-        <strong className="text-3xl font-semibold tracking-tight tabular-nums">{center}</strong>
-        <span className="text-xs text-muted-foreground">{caption}</span>
       </div>
       {tooltip.node}
     </div>

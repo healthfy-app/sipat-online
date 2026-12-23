@@ -81,9 +81,6 @@ export async function setTrainingCover(courseId: string, image: File): Promise<v
   form.append('cover', await fitPicture(image));
   await request(`${trainingEditor}/courses/${courseId}/cover`, { method: 'PUT', body: form });
 }
-export async function removeTrainingCover(courseId: string): Promise<void> {
-  await request(`${trainingEditor}/courses/${courseId}/cover`, { method: 'DELETE' });
-}
 
 /** A company's training as its editor needs it: the content, and what the plan allows. */
 export function getTrainingEditor(sipatId: string): Promise<TrainingEditorData> {

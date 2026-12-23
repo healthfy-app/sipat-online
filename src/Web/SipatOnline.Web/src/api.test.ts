@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureCompanyAdministration, createParticipant, forgetAntiforgeryToken, getPlatformCompanyEmployees, getSession, getTenantBranding, uploadPlatformVideo, ApiError, listAllParticipants, signIn, saveLearningPosition, saveTenantAppearance, primeAntiforgeryToken, sendPlaybackQuality, createExternalPlatformVideo, isExtra, videoProvider, recordLearningPlaybackRange } from './api';
+import { configureCompanyAdministration, renameUser, forgetAntiforgeryToken, getPlatformCompanyEmployees, getSession, getTenantBranding, uploadPlatformVideo, ApiError, listAllParticipants, signIn, saveLearningPosition, saveTenantAppearance, primeAntiforgeryToken, sendPlaybackQuality, createExternalPlatformVideo, isExtra, videoProvider, recordLearningPlaybackRange } from './api';
 
 afterEach(() => {
   configureCompanyAdministration(null);
@@ -30,7 +30,7 @@ describe('API client', () => {
       .mockResolvedValueOnce(Response.json({ id: 'p1', displayName: 'Participant', loginIdentifier: 'MAT-1', isActive: true }));
     vi.stubGlobal('fetch', fetchMock);
     configureCompanyAdministration('company-1');
-    await createParticipant({ displayName: 'Participant', loginIdentifier: 'MAT-1', initialPassword: 'RuntimePassword123', role: 'Participant' });
+    await renameUser('p1', 'Participant');
     expect(fetchMock.mock.calls[0][0]).toBe('/api/identity/antiforgery');
     expect(new Headers(fetchMock.mock.calls[0][1].headers).has('X-Sipat-Company')).toBe(false);
     expect(new Headers(fetchMock.mock.calls[1][1].headers).get('X-Sipat-Company')).toBe('company-1');

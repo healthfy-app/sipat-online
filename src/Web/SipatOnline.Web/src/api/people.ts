@@ -20,13 +20,6 @@ export interface ParticipantAccountPage {
   items: ParticipantAccount[];
 }
 
-export interface CreateParticipantData {
-  loginIdentifier: string;
-  displayName: string;
-  initialPassword: string;
-  role: 'Participant';
-}
-
 export interface ParticipantOutcomes {
   completedActivities: number; skippedActivities: number;
   certificates: { id: string; eventTitle: string; issuedAt: string; isDemonstration: boolean }[];
@@ -115,13 +108,6 @@ export async function setCoordination(userId: string, unitIds: string[]): Promis
 /** Units given to many at once, on top of what each already coordinates; with `own`, each one the unit they are of. Who cannot is left out, with the reason. */
 export async function delegateCoordination(data: { userIds: string[]; unitIds?: string[]; own?: boolean }): Promise<{ delegated: number; kept: { id: string; name: string; reason: string }[] }> {
   return registryChanged(await requestJson<{ delegated: number; kept: { id: string; name: string; reason: string }[] }>('/api/admin/users/coordination', { method: 'POST', body: JSON.stringify(data) }));
-}
-
-export function createParticipant(data: CreateParticipantData): Promise<ParticipantAccount> {
-  return requestJson<ParticipantAccount>('/api/admin/users', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
 }
 
 export interface LearningParticipantReport {
