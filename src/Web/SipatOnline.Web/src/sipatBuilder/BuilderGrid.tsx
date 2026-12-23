@@ -1,5 +1,4 @@
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type Announcements, type DragEndEvent, type DragStartEvent, type Modifier } from '@dnd-kit/core';
-import { getEventCoordinates } from '@dnd-kit/utilities';
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,29 +18,17 @@ import type { Draw, GameModule } from '@/api';
 import EmptyDays, { weekDays } from './EmptyDays';
 import GameDialog from './GameDialog';
 import { OpeningMark } from './Opening';
-import { DayBox, DragPreview, dropId, ThemeTray } from './ThemeCards';
+import DayBox from './DayBox';
+import DragPreview from './DragPreview';
+import { dragAnnouncements } from './dragAnnouncements';
+import { dropId } from './dropId';
+import { followPointer } from './followPointer';
+import { placesOf } from './placesOf';
+import ThemeTray from './ThemeTray';
 import { useDayDraws } from './dayDraws';
 import './builder.css';
 
 export { subjectColor };
-
-/**
- * The carried card is smaller than what was grabbed (a whole Título bar is far wider), and it starts at the grabbed
- * element's top-left corner: grabbed from the middle, the card would trail far from the pointer. This keeps the card's
- * icon under the pointer wherever the bar was grabbed. The keyboard has no pointer, so it keeps the plain movement.
- */
-const pointerGrip = 28;
-const followPointer: Modifier = ({ activatorEvent, draggingNodeRect, transform }) => {
-  const pointer = activatorEvent && draggingNodeRect ? getEventCoordinates(activatorEvent) : null;
-  if (!pointer || !draggingNodeRect || activatorEvent instanceof KeyboardEvent) {
-    return transform;
-  }
-  return {
-    ...transform,
-    x: transform.x + pointer.x - draggingNodeRect.left - pointerGrip,
-    y: transform.y + pointer.y - draggingNodeRect.top - draggingNodeRect.height / 2,
-  };
-};
 
 /**
  * Phone (up to 760px): the columns would be too thin to read, so the days stack one below the other, each one a card of
@@ -149,13 +136,8 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
     patchDay(index, { videos: [...current, videoId] });
   };
   // where each video and each game already is, shown on its card in the list
-  const placesOf = (pick: (day: DaySlots) => (string | null)[]) => {
-    const places = new Map<string, string>();
-    days.forEach((day, index) => filled(pick(day)).forEach(id => { if (!places.has(id)) places.set(id, `${word} ${index + 1}`); }));
-    return places;
-  };
-  const usedIn = useMemo(() => placesOf(day => day.videos), [days, word]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gamesUsedIn = useMemo(() => placesOf(day => day.games), [days, word]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usedIn = useMemo(() => placesOf(days, word, day => day.videos), [days, word]);
+  const gamesUsedIn = useMemo(() => placesOf(days, word, day => day.games), [days, word]);
   const looseVideos = useMemo(() => [...catalog.videos.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')), [catalog]);
   // a plan with games (Diamante) puts them on the days one by one, like the videos, and moves them among the videos
   const gamesEditable = canCustomizeGrid && !readOnly && !locked;
@@ -180,28 +162,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   };
   const column = (index: number, order: number): CSSProperties => ({ '--i': index, '--order': order } as CSSProperties);
 
-  // what a screen reader hears while something is carried: the item and the day by their names, in Portuguese
-  const carriedName = (data: { video?: { title?: string }; subject?: { title?: string }; game?: { title?: string }; draw?: { name?: string | null } } | undefined) =>
-    data?.draw?.name ?? data?.video?.title ?? data?.game?.title ?? data?.subject?.title ?? 'O item';
-  const dayName = (id: unknown) => {
-    const index = days.findIndex((_, position) => dropId(position) === id);
-    return index < 0 ? null : `dia ${index + 1}`;
-  };
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => `${carriedName(active.data.current)}: item pego. Leve até um dia e solte.`,
-    onDragOver: ({ active, over }) => {
-      const day = dayName(over?.id);
-      return day ? `${carriedName(active.data.current)} está sobre o ${day}.` : `${carriedName(active.data.current)} está fora dos dias.`;
-    },
-    onDragEnd: ({ active, over }) => {
-      const day = dayName(over?.id);
-      return day ? `${carriedName(active.data.current)} foi colocado no ${day}.` : `${carriedName(active.data.current)} foi solto fora dos dias. Nada mudou.`;
-    },
-    onDragCancel: ({ active }) => `${carriedName(active.data.current)} voltou para a lista. Nada mudou.`,
-  };
-  const screenReaderInstructions = {
-    draggable: 'Para pegar o item, aperte Espaço ou Enter. Com ele pego, use as setas para levar até um dia e aperte Espaço ou Enter para soltar. Esc cancela.',
-  };
+  const { announcements, screenReaderInstructions } = dragAnnouncements(days);
 
   return <DndContext accessibility={{ announcements, screenReaderInstructions }} onDragCancel={() => setCarried(null)} onDragEnd={onDragEnd} onDragStart={onDragStart} sensors={sensors}>
     <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && (carried.draw ? draws.preview(carried.draw) : <DragPreview data={carried} />)}</DragOverlay>{draws.editor}
