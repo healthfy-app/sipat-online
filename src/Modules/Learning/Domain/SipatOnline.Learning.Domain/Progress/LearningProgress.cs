@@ -82,24 +82,22 @@ public sealed class LearningProgress
         if (tenantId.IsEmpty || participantId == Guid.Empty || trackId == Guid.Empty ||
             revisionId == Guid.Empty || lessonId == Guid.Empty)
         {
-            return Failure("learning.progress.identities_required", "Os identificadores do progresso são obrigatórios.");
+            return LearningProgressErrors.IdentitiesRequired;
         }
 
         if (durationMilliseconds <= 0)
         {
-            return Failure("learning.progress.duration_invalid", "A duração do vídeo deve ser positiva.");
+            return LearningProgressErrors.DurationInvalid;
         }
 
         if (completionThresholdPercent is < 1 or > 100)
         {
-            return Failure(
-                "learning.progress.threshold_invalid",
-                "O percentual mínimo de conclusão deve estar entre 1 e 100.");
+            return LearningProgressErrors.ThresholdInvalid;
         }
 
         if (startedAt == default)
         {
-            return Failure("learning.progress.date_required", "A data inicial do progresso é obrigatória.");
+            return LearningProgressErrors.DateRequired;
         }
 
         return Result<LearningProgress>.Success(
@@ -136,7 +134,7 @@ public sealed class LearningProgress
     {
         if (id == Guid.Empty)
         {
-            return Failure("learning.progress.id_required", "O identificador do progresso é obrigatório.");
+            return LearningProgressErrors.IdRequired;
         }
 
         var result = Start(
@@ -165,7 +163,7 @@ public sealed class LearningProgress
             lastAccessedAt < firstStartedAt ||
             (completedAt is not null && completedAt < firstStartedAt))
         {
-            return Failure("learning.progress.persisted_data_invalid", "O progresso persistido é inválido.");
+            return LearningProgressErrors.PersistedDataInvalid;
         }
 
         var progress = new LearningProgress(
@@ -187,7 +185,7 @@ public sealed class LearningProgress
         ((decimal)progress.WatchedMilliseconds * 100 <
          (decimal)durationMilliseconds * completionThresholdPercent))
         {
-            return Failure("learning.progress.completion_invalid", "O estado de conclusão persistido é inválido.");
+            return LearningProgressErrors.CompletionInvalid;
         }
 
         return Result<LearningProgress>.Success(progress);
@@ -197,12 +195,12 @@ public sealed class LearningProgress
     {
         if (positionMilliseconds < 0 || positionMilliseconds > DurationMilliseconds)
         {
-            return Failure("learning.progress.position_invalid", "A posição informada está fora do vídeo.");
+            return LearningProgressErrors.PositionInvalid;
         }
 
         if (accessedAt == default)
         {
-            return Failure("learning.progress.access_date_invalid", "A data de acesso é inválida.");
+            return LearningProgressErrors.AccessDateInvalid;
         }
 
         // a save that arrives after a newer one (requests racing) changes nothing: the newer position stays
@@ -225,13 +223,13 @@ public sealed class LearningProgress
             endMilliseconds <= startMilliseconds ||
             endMilliseconds > DurationMilliseconds)
         {
-            return Failure("learning.progress.range_invalid", "O intervalo reproduzido está fora do vídeo.");
+            return LearningProgressErrors.RangeInvalid;
         }
 
         // a range that arrives after a newer save (requests racing) still counts: what was watched does not depend on order
         if (verifiedAt == default)
         {
-            return Failure("learning.progress.access_date_invalid", "A data de verificação é inválida.");
+            return LearningProgressErrors.VerificationDateInvalid;
         }
 
         var start = startMilliseconds;
@@ -279,7 +277,4 @@ public sealed class LearningProgress
 
         return Result<LearningProgress>.Success(this);
     }
-
-    private static Result<LearningProgress> Failure(string code, string message) =>
-        Result<LearningProgress>.Failure(new DomainError(code, message));
 }

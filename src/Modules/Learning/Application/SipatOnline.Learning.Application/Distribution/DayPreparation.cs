@@ -30,20 +30,20 @@ public sealed class DayPreparation(IDayContentReads reads, IPlatformCourseCatalo
             var isFirstDay = courses.Count == 0;
             // programs saved before days held videos come back without lists: say what to do instead of failing
             if (day.VideoIds is null || day.VideoIds.Count == 0)
-                return DistributionErrors.Failure<List<PlatformCourse>>("learning.program_day_empty", $"O dia \"{day.Title}\" não tem vídeos. Abra o treinamento em Treinamentos, escolha um assunto para cada dia e salve.");
+                return DistributionErrors.DayEmpty(day.Title);
             var videos = new List<PlatformCourseVideo>(day.VideoIds.Count);
             foreach (var videoId in day.VideoIds)
             {
                 var video = await catalog.FindVideoAsync(videoId, token);
                 if (video is null)
-                    return DistributionErrors.Failure<List<PlatformCourse>>("learning.program_video_invalid", $"Um vídeo do dia \"{day.Title}\" não existe mais. Revise o programa.");
+                    return DistributionErrors.DayVideoGone(day.Title);
                 var checkpoints = contentCourseId is { } courseId
                     ? await reads.CheckpointsInAsync(courseId, videoId, token)
                     : fromModels!.GetValueOrDefault(videoId) ?? [];
                 videos.Add(video with { Checkpoints = checkpoints });
             }
             if (!CourseSnapshots.HasHouseVideo(videos))
-                return DistributionErrors.Failure<List<PlatformCourse>>("learning.program_day_empty", $"O dia \"{day.Title}\" não tem vídeos. Abra o treinamento em Treinamentos, escolha um assunto para cada dia e salve.");
+                return DistributionErrors.DayEmpty(day.Title);
             // a game opens after the video of this day it was put after; one with no place here comes after the last video
             int AfterVideoCount(Guid gameId)
             {

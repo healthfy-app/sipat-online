@@ -1,6 +1,3 @@
-using System.Net;
-using Amazon.S3;
-using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 
@@ -18,9 +15,7 @@ public sealed class FileVideoSourceStore(
     {
         if (string.IsNullOrWhiteSpace(options.WorkPath))
         {
-            return Result<StoredPlatformVideo>.Failure(new DomainError(
-                "learning.platform_course.storage_unconfigured",
-                "A pasta de conversão de vídeos não está configurada neste ambiente."));
+            return VideoErrors.ConversionUnconfigured;
         }
 
         var saved = false;

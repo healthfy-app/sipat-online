@@ -15,9 +15,9 @@ public sealed class ProgramApplying(CompanyLearningAccess companies, ISipatProgr
         var access = await companies.GetAsync(tenantId, token);
         if (!access.IsSuccess) return Result<ProgramApplication>.Failure(access.Error);
         var program = await programs.FindAsync(programId, token);
-        if (program is null) return DistributionErrors.Failure<ProgramApplication>("learning.program_not_found", "O programa não foi encontrado.");
+        if (program is null) return DistributionErrors.ProgramNotFound;
         if (!access.Value.Events.Any(item => item.Id == sipatId))
-            return DistributionErrors.Failure<ProgramApplication>("learning.sipat_not_found", "Escolha um treinamento publicado desta empresa.");
+            return DistributionErrors.TrainingNotPublished;
         return await days.ApplyDaysAsync(tenantId, sipatId, program.Days, programId, "learning.program.applied", "sipat_program", token);
     }
 }

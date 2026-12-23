@@ -30,7 +30,7 @@ public sealed class SaveCertificateTemplate(
             pictures[index] = read.Value.Picture;
         }
 
-        if (!await store.ActiveAsync(command.CompanyId, cancellationToken)) return Result<CertificateTemplateView>.Failure(CertificateErrors.NotFound);
+        if (!await store.ActiveAsync(command.CompanyId, cancellationToken)) return Result<CertificateTemplateView>.Failure(CertificateTemplateErrors.NotFound);
         var current = (await store.CurrentAsync(command.CompanyId, cancellationToken))?.Pictures;
         var chosen = new CertificateTemplate(
             Chosen(0, current?.Cover), Chosen(1, current?.Emblem), Chosen(2, current?.Footer));
@@ -50,14 +50,14 @@ public sealed class SaveCertificateTemplate(
     private Result<ReadPicture> Read(SentPicture sent, int maximum, string name)
     {
         if (sent.Base64 is not { } base64) return Result<ReadPicture>.Success(new ReadPicture(null));
-        if (sent.Remove) return Result<ReadPicture>.Failure(CertificateErrors.Both(name));
-        if (base64.Length > maximum * 4 / 3 + 4) return Result<ReadPicture>.Failure(CertificateErrors.TooLarge(name, maximum));
+        if (sent.Remove) return Result<ReadPicture>.Failure(CertificateTemplateErrors.Both(name));
+        if (base64.Length > maximum * 4 / 3 + 4) return Result<ReadPicture>.Failure(CertificateTemplateErrors.TooLarge(name, maximum));
         byte[] data;
         try { data = Convert.FromBase64String(base64); }
-        catch (FormatException) { return Result<ReadPicture>.Failure(CertificateErrors.NotAFile(name)); }
+        catch (FormatException) { return Result<ReadPicture>.Failure(CertificateTemplateErrors.NotAFile(name)); }
         var check = checker.Check(data, maximum);
         return check.ContentType is { } contentType
             ? Result<ReadPicture>.Success(new ReadPicture(new CertificateLogo(data, contentType)))
-            : Result<ReadPicture>.Failure(CertificateErrors.Refused(name, check.Refusal));
+            : Result<ReadPicture>.Failure(CertificateTemplateErrors.Refused(name, check.Refusal));
     }
 }

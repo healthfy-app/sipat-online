@@ -44,8 +44,6 @@ public sealed record PlaybackQualityReport(
     /// <summary>The file came through the API: the viewer's network did not get it from the storage.</summary>
     public const string ServerDelivery = "server";
 
-    public const string InvalidCode = "learning.playback_quality_invalid";
-
     private const long MaxStartupMilliseconds = 600_000;
     private const int MaxStallCount = 10_000;
     private const long MaxDurationMilliseconds = 21_600_000;
@@ -103,8 +101,7 @@ public sealed record PlaybackQualityReport(
 
         if (!valid)
         {
-            return Result<PlaybackQualityReport>.Failure(
-                new DomainError(InvalidCode, "O resumo de qualidade do vídeo é inválido."));
+            return PlaybackQualityReportErrors.Invalid;
         }
 
         return Result<PlaybackQualityReport>.Success(new PlaybackQualityReport(

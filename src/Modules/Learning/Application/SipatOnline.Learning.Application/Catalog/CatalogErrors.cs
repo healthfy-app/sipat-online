@@ -2,37 +2,62 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>The errors the catalog's use cases share.</summary>
+/// <summary>The refusals of the catalog's trainings: what they are, what they hold and their picture.</summary>
 public static class CatalogErrors
 {
-    public const string VideoTypeInvalidCode = "learning.platform_course.video_type_invalid";
-    public const string VideoTypeInvalidMessage = "Envie um vídeo MP4 ou WebM.";
-    public const string VideoSizeInvalidCode = "learning.platform_course.video_size_invalid";
-    public const string VideoSizeInvalidMessage = "O vídeo deve ter entre 1 byte e 2 GB.";
-    public const string UploadNotFoundCode = "learning.platform_course.upload_not_found";
-    public const string UploadNotFoundMessage = "O envio não foi encontrado. Envie o vídeo de novo.";
+    public static DomainError Forbidden { get; } =
+        new("learning.platform_course.forbidden", "Somente a operação global pode gerenciar o catálogo de cursos.", ErrorKind.Forbidden);
 
-    public static DomainError Forbidden { get; } = new(
-        "learning.platform_course.forbidden",
-        "Somente a operação global pode gerenciar o catálogo de cursos.");
+    public static DomainError ActorRequired { get; } =
+        new("learning.platform_course.actor_required", "Não foi possível identificar o operador da plataforma.");
 
-    public static Result<T> Failure<T>(string code, string message)
-        where T : notnull =>
-        Result<T>.Failure(new DomainError(code, message));
+    public static DomainError CourseNotFound { get; } =
+        new("learning.platform_course.not_found", "O curso não foi encontrado.", ErrorKind.NotFound);
 
-    public static Result<T> CourseNotFound<T>()
-        where T : notnull =>
-        Failure<T>("learning.platform_course.not_found", "O curso não foi encontrado.");
+    public static DomainError TitleInvalid { get; } =
+        new("learning.platform_course.title_invalid", "O título do curso deve ter entre 1 e 200 caracteres.");
 
-    public static Result<T> UploadNotFound<T>()
-        where T : notnull =>
-        Failure<T>(UploadNotFoundCode, UploadNotFoundMessage);
+    public static DomainError DescriptionInvalid { get; } =
+        new("learning.platform_course.description_invalid", "A descrição deve ter no máximo 2.000 caracteres.");
 
-    public static Result<T> ActorRequired<T>()
-        where T : notnull =>
-        Failure<T>("learning.platform_course.actor_required", "Não foi possível identificar o operador da plataforma.");
+    public static DomainError StatusInvalid { get; } =
+        new("learning.platform_course.status_invalid", "O status do curso é inválido.");
 
-    public static Result<T> VideoTitleInvalid<T>()
-        where T : notnull =>
-        Failure<T>("learning.platform_course.video_title_invalid", "O título do vídeo deve ter entre 1 e 200 caracteres.");
+    public static DomainError GameTypeInvalid { get; } =
+        new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
+
+    /// <summary>It cannot be published while it has no video.</summary>
+    public static DomainError PublishRequiresVideo { get; } =
+        new("learning.platform_course.publish_requires_video", "Vincule ao menos um vídeo antes de publicar o curso.");
+
+    /// <summary>One already published cannot be left without videos.</summary>
+    public static DomainError PublishedRequiresVideo { get; } =
+        new("learning.platform_course.publish_requires_video", "Um curso publicado precisa ter ao menos um vídeo.");
+
+    public static DomainError VideosRepeated { get; } =
+        new("learning.platform_course.videos_invalid", "Informe cada vídeo no máximo uma vez.");
+
+    public static DomainError ListedVideoNotFound { get; } =
+        new("learning.platform_course.video_not_found", "Um dos vídeos informados não foi encontrado.", ErrorKind.NotFound);
+
+    public static DomainError LessonsInvalid { get; } =
+        new("learning.platform_course.lessons_invalid", "Informe de 0 a 100 aulas.");
+
+    public static DomainError LessonInvalid { get; } =
+        new("learning.platform_course.lesson_invalid", "Cada aula precisa de um título de até 200 caracteres.");
+
+    public static DomainError LessonVideoTitleInvalid { get; } =
+        new("learning.platform_course.video_title_invalid", "O título do vídeo pode ter até 200 caracteres.");
+
+    public static DomainError CoverSizeInvalid { get; } =
+        new("learning.platform_course.cover_size_invalid", "A foto deve ter entre 1 byte e 2 MB.");
+
+    public static DomainError CoverContentInvalid { get; } =
+        new("learning.platform_course.cover_content_invalid", "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");
+
+    public static DomainError CoverNotFound { get; } =
+        new("learning.platform_course.cover_not_found", "O curso não tem foto.", ErrorKind.NotFound);
+
+    public static DomainError VideoNotReady(string video) =>
+        new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num curso.");
 }

@@ -6,8 +6,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Distribution;
-using SipatOnline.Learning.Domain.Progress;
-using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Sipats.Domain.Sipats;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -192,8 +190,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                 var candidates = await GetCertificateCandidatesAsync(certificate.TenantId, certificate.ParticipantId, token);
                 var candidate = candidates.SingleOrDefault(item => item.Snapshot.SipatEventId == certificate.SipatEventId);
                 if (candidate is null || (!candidate.IsEligible && candidate.Snapshot.IssuedAt == default))
-                    return Result<ParticipationCertificate>.Failure(new DomainError("learning.certificate_pending",
-                        "A situação dos cursos ou da logo mudou. Atualize a página antes de emitir o certificado."));
+                    return CertificateErrors.Changed;
                 if (candidate.Snapshot.IssuedAt != default) return Result<ParticipationCertificate>.Success(candidate.Snapshot);
                 var snapshot = candidate.Snapshot with { Id = certificate.Id, IssuedAt = certificate.IssuedAt };
                 var json = JsonSerializer.Serialize(snapshot, JsonOptions);
@@ -216,8 +213,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                     certificate.ParticipantId, attempt + 1);
             }
         }
-        return Result<ParticipationCertificate>.Failure(new DomainError("learning.certificate_busy",
-            "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente."));
+        return CertificateErrors.Busy;
     }
 
     public Task<IReadOnlyList<PendingCertificate>> ListPendingCertificatesAsync(int limit, CancellationToken token) =>

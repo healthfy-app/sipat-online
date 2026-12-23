@@ -44,6 +44,12 @@ public static class PlatformDirectoryEndpoints
                 IUseCase<ListPlatformUsersQuery, PlatformUserDirectoryPage> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListPlatformUsersQuery(tenantId, search, role, offset ?? 0, limit ?? 50), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("ManagePlatform").WithName("ListPlatformUsers");
+        platform.MapPost("/users", async (CreatePlatformUserRequest request,
+                IUseCase<ProvisionPlatformUserCommand, PlatformUserSummary> provision, CancellationToken cancellationToken) =>
+                (await provision.HandleAsync(new ProvisionPlatformUserCommand(request.TenantId,
+                    new ProvisionUserRequest(request.LoginIdentifier, request.DisplayName, request.InitialPassword, request.Role)), cancellationToken))
+                .ToHttp(user => Results.Created($"/api/platform/users/{user.Id:D}", user)))
+            .RequireAuthorization("ManagePlatform").WithName("ProvisionPlatformUser");
         return endpoints;
     }
 }

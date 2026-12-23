@@ -20,7 +20,7 @@ public sealed class CatalogAccess(
 
     /// <summary>The operation outside any company: the whole catalog is its.</summary>
     public Result<bool> Operation() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
+        PlatformOperation.IsAsking(currentActor, tenantContext)
             ? Result<bool>.Success(true)
             : Result<bool>.Failure(CatalogErrors.Forbidden);
 

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Progress;
 
@@ -45,18 +46,12 @@ public sealed class DevelopmentSampleVideoProvider(TimeProvider timeProvider) :
         cancellationToken.ThrowIfCancellationRequested();
         if (participantId == Guid.Empty || lessonId == Guid.Empty)
         {
-            return Task.FromResult(Result<PlaybackSession>.Failure(
-                new DomainError(
-                    "learning.playback.identities_required",
-                    "Não foi possível iniciar esta reprodução.")));
+            return Task.FromResult(Result<PlaybackSession>.Failure(PlaybackErrors.IdentitiesRequired));
         }
 
         if (!SampleVideos.TryGetValue(providerAssetReference, out var video))
         {
-            return Task.FromResult(Result<PlaybackSession>.Failure(
-                new DomainError(
-                    "learning.video_asset_unavailable",
-                    "Este vídeo ainda não está configurado neste ambiente.")));
+            return Task.FromResult(Result<PlaybackSession>.Failure(PlaybackErrors.NotConfigured));
         }
 
         return CreateLocalSession(video.Url, video.ContentType, video.DurationMilliseconds, participantId, lessonId);

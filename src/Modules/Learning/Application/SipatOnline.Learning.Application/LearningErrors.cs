@@ -1,3 +1,4 @@
+using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application;
@@ -19,6 +20,10 @@ public static class LearningErrors
 
     public static DomainError TenantRequired { get; } =
         new("learning.tenant_required", "Não foi possível identificar a empresa.");
+
+    /// <summary>The administration's screens, asked outside any company.</summary>
+    public static DomainError CompanyRequired { get; } =
+        new("tenant.context.required", "Não foi possível identificar a empresa.");
 
     public static DomainError SipatNotFound { get; } =
         new("learning.sipat_not_found", "O treinamento não foi encontrado para esta empresa.", ErrorKind.NotFound);
@@ -52,6 +57,11 @@ public static class LearningErrors
 
     public static DomainError AssignmentExists { get; } =
         new("learning.assignment_exists", "O conteúdo já está atribuído a este participante.", ErrorKind.Conflict);
+
+    /// <summary>Something of a day that has not opened yet.</summary>
+    public static DomainError DayClosed(DateOnly opensOn) =>
+        new("learning.day_closed",
+            $"Este dia abre em {opensOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}. Os dias que já abriram continuam disponíveis.", ErrorKind.Conflict);
 
     public static DomainError EvidenceInvalid { get; } =
         new("learning.evidence_invalid", "Não foi possível validar este trecho de reprodução.");

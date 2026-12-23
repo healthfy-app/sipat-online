@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Lessons;
 
 namespace SipatOnline.IntegrationTests;
 

@@ -9,5 +9,5 @@ public sealed class GetCertificateLogo(ICertificateTemplateStore store) : IUseCa
     public async Task<Result<byte[]>> HandleAsync(CertificateLogoQuery command, CancellationToken cancellationToken) =>
         await store.LogoAsync(command.CompanyId, cancellationToken) is { } data
             ? Result<byte[]>.Success(data)
-            : Result<byte[]>.Failure(CertificateErrors.NotFound);
+            : Result<byte[]>.Failure(CertificateTemplateErrors.NotFound);
 }

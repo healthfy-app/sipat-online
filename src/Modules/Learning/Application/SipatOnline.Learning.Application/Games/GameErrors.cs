@@ -2,34 +2,28 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Games;
 
-/// <summary>The refusals of the game library. The routes give each its status by code.</summary>
+/// <summary>The refusals of the game library, and of putting a game in a training or in the middle of a video.</summary>
 public static class GameErrors
 {
-    public static DomainError Forbidden { get; } =
-        new("learning.platform_course.forbidden", "Somente a operação global pode gerenciar o catálogo de cursos.");
-
-    public static DomainError ModuleNotFound { get; } = new("learning.game_module.not_found", "O módulo de jogo não foi encontrado.");
+    public static DomainError ModuleNotFound { get; } =
+        new("learning.game_module.not_found", "O módulo de jogo não foi encontrado.", ErrorKind.NotFound);
 
     public static DomainError SelectionInvalid { get; } = new("learning.game_module.selection_invalid", "Escolha de 1 a 1000 jogos.");
-
-    public static DomainError CourseNotFound { get; } = new("learning.platform_course.not_found", "O curso não foi encontrado.");
 
     public static DomainError PlacementInvalid { get; } =
         new("learning.game_module.placement_invalid", "Cada módulo deve ser posicionado entre o início e o último vídeo do curso.");
 
     public static DomainError VideoNotInTraining { get; } =
-        new("learning.platform_course.video_not_found", "O vídeo não está neste treinamento.");
+        new("learning.platform_course.video_not_found", "O vídeo não está neste treinamento.", ErrorKind.NotFound);
 
     public static DomainError ExternalNoCheckpoints { get; } =
-        new("learning.catalog.external_no_checkpoints", "Vídeo externo não recebe jogos no meio.");
+        new("learning.catalog.external_no_checkpoints", "Vídeo externo não recebe jogos no meio.", ErrorKind.Conflict);
 
     public static DomainError CheckpointInvalid { get; } =
         new("learning.game_module.checkpoint_invalid", "Cada parada deve estar entre o início e o fim do vídeo.");
 
     public static DomainError TitleInvalid { get; } =
         new("learning.game_module.title_invalid", "O nome do módulo deve ter entre 1 e 200 caracteres.");
-
-    public static DomainError GameTypeInvalid { get; } = new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
 
     public static DomainError QuestionInvalid { get; } =
         new("learning.game_module.question_invalid", "Cada pergunta precisa de texto, de 2 a 6 alternativas e uma resposta correta válida.");

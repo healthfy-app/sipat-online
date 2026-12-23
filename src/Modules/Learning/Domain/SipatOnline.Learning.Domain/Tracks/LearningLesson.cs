@@ -53,39 +53,35 @@ public sealed class LearningLesson
         var normalizedReference = providerAssetReference?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle))
         {
-            return Failure("learning.lesson.title_required", "O título do vídeo é obrigatório.");
+            return LearningLessonErrors.TitleRequired;
         }
 
         if (normalizedTitle.Length > MaximumTitleLength)
         {
-            return Failure("learning.lesson.title_too_long", "O título do vídeo excede o limite permitido.");
+            return LearningLessonErrors.TitleTooLong;
         }
 
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (normalizedDescription?.Length > MaximumDescriptionLength)
         {
-            return Failure(
-                "learning.lesson.description_too_long",
-                "A descrição do vídeo excede o limite permitido.");
+            return LearningLessonErrors.DescriptionTooLong;
         }
 
         if (string.IsNullOrWhiteSpace(normalizedReference) ||
             normalizedReference.Length > MaximumProviderReferenceLength)
         {
-            return Failure(
-                "learning.lesson.provider_reference_invalid",
-                "A referência de mídia do provedor é obrigatória e deve ser válida.");
+            return LearningLessonErrors.ProviderReferenceInvalid;
         }
 
         // an extra may come without a known duration; a house video always has one
         if (durationMilliseconds < 0 || (durationMilliseconds == 0 && !isBonus))
         {
-            return Failure("learning.lesson.duration_invalid", "A duração do vídeo deve ser positiva.");
+            return LearningLessonErrors.DurationInvalid;
         }
 
         if (position < 1)
         {
-            return Failure("learning.lesson.position_invalid", "A posição do vídeo deve ser positiva.");
+            return LearningLessonErrors.PositionInvalid;
         }
 
         return Result<LearningLesson>.Success(
@@ -110,7 +106,7 @@ public sealed class LearningLesson
     {
         if (id == Guid.Empty)
         {
-            return Failure("learning.lesson.id_required", "O identificador do vídeo é obrigatório.");
+            return LearningLessonErrors.IdRequired;
         }
 
         var result = Create(
@@ -145,7 +141,4 @@ public sealed class LearningLesson
             DurationMilliseconds,
             position,
             IsBonus);
-
-    private static Result<LearningLesson> Failure(string code, string message) =>
-        Result<LearningLesson>.Failure(new DomainError(code, message));
 }

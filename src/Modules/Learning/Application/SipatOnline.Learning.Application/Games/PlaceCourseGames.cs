@@ -13,7 +13,7 @@ public sealed class PlaceCourseGames(GameLibraryAccess access, IGameModuleStore 
         var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
         if (!allowed.IsSuccess) return Result<PlatformCourse>.Failure(allowed.Error);
         var course = await catalog.FindCourseAsync(command.CourseId, cancellationToken);
-        if (course is null) return Result<PlatformCourse>.Failure(GameErrors.CourseNotFound);
+        if (course is null) return Result<PlatformCourse>.Failure(CatalogErrors.CourseNotFound);
         var placements = command.Placements;
         if (placements is null || placements.Count > GameLimits.MaximumItems ||
             placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count))
@@ -26,6 +26,6 @@ public sealed class PlaceCourseGames(GameLibraryAccess access, IGameModuleStore 
         await access.WriteAsync("learning.platform_course.modules_changed", "platform_course", command.CourseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         var refreshed = await catalog.FindCourseAsync(command.CourseId, cancellationToken);
-        return refreshed is null ? Result<PlatformCourse>.Failure(GameErrors.CourseNotFound) : Result<PlatformCourse>.Success(refreshed);
+        return refreshed is null ? Result<PlatformCourse>.Failure(CatalogErrors.CourseNotFound) : Result<PlatformCourse>.Success(refreshed);
     }
 }

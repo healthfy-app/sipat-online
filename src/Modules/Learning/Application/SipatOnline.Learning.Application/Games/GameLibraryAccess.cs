@@ -16,9 +16,9 @@ public sealed class GameLibraryAccess(ITenantContext tenantContext, ICurrentActo
 
     /// <summary>The operation outside any company: the whole library is its.</summary>
     public Result<bool> Operation() =>
-        actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
+        PlatformOperation.IsAsking(actor, tenantContext)
             ? Result<bool>.Success(true)
-            : Result<bool>.Failure(GameErrors.Forbidden);
+            : Result<bool>.Failure(CatalogErrors.Forbidden);
 
     public Guid? AuthorId => Guid.TryParse(actor.UserId, out var author) ? author : null;
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application;
@@ -9,8 +8,6 @@ namespace SipatOnline.Learning.Application;
 /// </summary>
 public static class DayOpening
 {
-    public const string ClosedCode = "learning.day_closed";
-
     /// <summary>The date it is now where the participants are.</summary>
     public static DateOnly Today(TimeProvider clock) => Brasilia.Today(clock);
 
@@ -18,8 +15,6 @@ public static class DayOpening
     public static bool IsClosed(DateOnly? opensOn, TimeProvider clock) => opensOn is { } date && date > Today(clock);
 
     /// <summary>The answer to whoever asks for something of a day that has not opened yet; null when it has.</summary>
-    public static DomainError? Refusal(DateOnly? opensOn, TimeProvider clock) => IsClosed(opensOn, clock)
-        ? new DomainError(ClosedCode,
-            $"Este dia abre em {opensOn!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}. Os dias que já abriram continuam disponíveis.", ErrorKind.Conflict)
-        : null;
+    public static DomainError? Refusal(DateOnly? opensOn, TimeProvider clock) =>
+        IsClosed(opensOn, clock) ? LearningErrors.DayClosed(opensOn!.Value) : null;
 }

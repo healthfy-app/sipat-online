@@ -1,6 +1,5 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
-constructor-dependencies	SipatOnline.Identity.Application.Users.PlatformUserManagementService	8
 constructor-dependencies	SipatOnline.Infrastructure.DatabaseInitializer	11
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPresentationInitializer	7
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentEngagementInitializer	8
@@ -13,10 +12,9 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	14
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	5
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
-file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	394
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	446
-file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1162
-file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	347
+file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1143
+file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	343
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
@@ -52,18 +50,12 @@ file-lines	src/Web/SipatOnline.Web/src/videoLibrary/VideoLibraryPage.tsx	627
 file-lines	src/Web/SipatOnline.Web/src/videoUploads/uploadQueue.ts	762
 file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	441
 file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	419
-file-types	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	4
-file-types	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	14
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	3
-file-types	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	2
-file-types	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	48
-file-types	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	2
-file-types	src/Api/SipatOnline.Api/Endpoints/SipatPlanEndpoints.cs	5
-file-types	src/Api/SipatOnline.Api/Endpoints/TrainingAudienceEndpoints.cs	2
+file-types	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	46
 file-types	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	6
 file-types	src/Api/SipatOnline.Api/Endpoints/WebVitalsEndpoints.cs	3
@@ -99,7 +91,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupEntities.c
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PlanSubjectExclusionEntity.cs	2
-file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Users/IPlatformUserManagementStore.cs	2
 file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Users/UserAccountPage.cs	2
 file-types	src/Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/ProfileText.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/ExternalVideo.cs	3
@@ -107,7 +98,7 @@ file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Cat
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/IDirectVideoUploadStore.cs	8
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/IPlatformCourseCatalogStore.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/IPlatformCourseVideoStorage.cs	3
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalog.cs	12
+file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalog.cs	11
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/SipatPrograms.cs	6
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/VideoRendition.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/ILearningStore.cs	2
@@ -115,10 +106,6 @@ file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/IVi
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningEngagement.cs	13
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningTrackCard.cs	9
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningTrackDraft.cs	2
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LessonMediaAccess.cs	4
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityPdfRenderer.cs	2
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityDashboard.cs	19
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityService.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/TrainingAudience.cs	2
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Quality/PlaybackQualityReport.cs	3
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs	2
@@ -126,10 +113,7 @@ interface-methods	SipatOnline.Learning.Application.Catalog.IDirectVideoUploadSto
 interface-methods	SipatOnline.Learning.Application.Catalog.IGameModuleStore	9
 interface-methods	SipatOnline.Learning.Application.Catalog.IPlatformCourseCatalogStore	21
 interface-methods	SipatOnline.Learning.Application.ILearningStore	23
-timespans	src/Api/SipatOnline.Api/Endpoints/LessonMediaEndpoints.cs	2
-timespans	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	3
 timespans	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	1
-timespans	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	1
 timespans	src/Api/SipatOnline.Api/Program.cs	3
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatPulse.cs	2
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatStorage.cs	1
@@ -143,11 +127,11 @@ timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastru
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRetention.cs	2
 timespans	src/Modules/Identity/Application/SipatOnline.Identity.Application/Signup/Links/SignupLinkLimits.cs	1
-timespans	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/CatalogLinkLifetimes.cs	4
-timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VLibrasGlossTranslator.cs	1
-timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/SpeechTranscription.cs	1
-timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionWorker.cs	3
+timespans	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/CatalogLinkLifetimes.cs	6
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/DubSoundtrack.cs	1
+timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/SpeechTranscription.cs	1
+timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VLibrasGlossTranslator.cs	1
+timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionWorker.cs	3
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiError.cs	1
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/FfmpegVideoTranscoder.cs	5
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionWorker.cs	1
@@ -178,11 +162,11 @@ tenant-filters	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	2
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	1
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfCompanyCatalogReads.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentEngagementInitializer.cs	1
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/PendingCertificates.cs	2
+tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfCompanyCatalogReads.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlaybackQualityDashboardStore.cs	1
+tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/PendingCertificates.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/EfPartnerQueries.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentReach.cs	1

@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Application;
 
@@ -97,7 +98,7 @@ public sealed class LearningEngagementService(
     public async Task<Result<IReadOnlyList<CertificateEligibility>>> ListCertificatesAsync(CancellationToken token)
     {
         if (!TryIdentity(out var tenantId, out var participantId) || !actor.IsInRole(PlatformRoles.Participant))
-            return Failure<IReadOnlyList<CertificateEligibility>>("learning.forbidden", "Acesso não autorizado.");
+            return CertificateErrors.NotAllowed;
         var candidates = await store.GetCertificateCandidatesAsync(tenantId, participantId, token);
         return Result<IReadOnlyList<CertificateEligibility>>.Success(candidates.Select(item =>
             new CertificateEligibility(item.Snapshot.SipatEventId, item.Snapshot.EventTitle, item.TotalCourses,
@@ -109,14 +110,14 @@ public sealed class LearningEngagementService(
     public async Task<Result<ParticipationCertificate>> IssueAsync(Guid sipatEventId, CancellationToken token)
     {
         if (!TryIdentity(out var tenantId, out var participantId) || !actor.IsInRole(PlatformRoles.Participant))
-            return Failure<ParticipationCertificate>("learning.forbidden", "Acesso não autorizado.");
+            return CertificateErrors.NotAllowed;
         var candidates = await store.GetCertificateCandidatesAsync(tenantId, participantId, token);
         var candidate = candidates.SingleOrDefault(item => item.Snapshot.SipatEventId == sipatEventId);
         if (candidate is null)
-            return Failure<ParticipationCertificate>("learning.sipat_not_found", "O treinamento não foi encontrado para este participante.");
+            return CertificateErrors.TrainingNotFound;
         if (candidate.Snapshot.IssuedAt != default) return Result<ParticipationCertificate>.Success(candidate.Snapshot);
         if (!candidate.IsEligible)
-            return Failure<ParticipationCertificate>("learning.certificate_pending", "Conclua todos os cursos atribuídos a este treinamento para emitir o certificado.");
+            return CertificateErrors.Pending;
         var issued = await store.IssueAsync(candidate.Snapshot with { Id = Guid.NewGuid(), IssuedAt = timeProvider.GetUtcNow() }, token);
         if (!issued.IsSuccess) return issued;
         await audit.WriteNowAsync(new AuditRecord(actor.UserId!, new TenantId(tenantId),
@@ -127,16 +128,13 @@ public sealed class LearningEngagementService(
     public async Task<Result<ParticipationCertificate>> FindCertificateAsync(Guid id, CancellationToken token)
     {
         if (!TryIdentity(out var tenantId, out var participantId))
-            return Failure<ParticipationCertificate>("learning.forbidden", "Acesso não autorizado.");
+            return CertificateErrors.NotAllowed;
         // the operation reads a company's certificates from its own pages, with the company in the address
         var reach = await companyReach.CurrentAsync(token);
         var others = reach.Level != CompanyLevel.Operation && reach.Manages ? reach.Narrow(PeopleScope.Everyone) : null;
         var certificate = await store.FindCertificateAsync(tenantId, participantId, id, others, token);
         return certificate is null
-            ? Failure<ParticipationCertificate>("learning.certificate_not_found", "Certificado não encontrado.")
+            ? CertificateErrors.NotFound
             : Result<ParticipationCertificate>.Success(certificate);
     }
-
-    private static Result<T> Failure<T>(string code, string message) where T : notnull =>
-        Result<T>.Failure(new DomainError(code, message));
 }

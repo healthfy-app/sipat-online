@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
@@ -13,9 +11,6 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Tenancy.Application.Provisioning;
-using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
@@ -163,12 +158,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
         services.AddScoped<ILearningStore, EfLearningStore>();
         services.AddScoped<ILearningEngagementStore, EfLearningEngagementStore>();
-        services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
-        services.AddScoped<LessonMediaAccessService>();
+        services.AddScoped<SipatOnline.Learning.Application.Lessons.ILessonMediaStore, EfLessonMediaStore>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityStore, EfPlaybackQualityStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.PlaybackQualityService>();
         services.AddScoped<SipatOnline.Learning.Application.Quality.IPlaybackQualityDashboardStore, EfPlaybackQualityDashboardStore>();
-        services.AddScoped<SipatOnline.Learning.Application.Quality.PlaybackQualityDashboardService>();
         services.AddScoped<LearningEngagementService>();
         services.AddMemoryCache();
         services.AddScoped<GameRankingService>();
@@ -208,7 +200,6 @@ public static class InfrastructureServiceCollectionExtensions
             GetVideoPlaybackProvider(provider, configuration));
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
-        services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();

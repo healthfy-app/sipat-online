@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -27,22 +26,18 @@ public sealed class CourseStructure(
 
         if (videoIds is null || videoIds.Count != videoIds.Distinct().Count())
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.videos_invalid",
-                "Informe cada vídeo no máximo uma vez.");
+            return CatalogErrors.VideosRepeated;
         }
 
         var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         if (course is null)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         if (videoIds.Count == 0 && course.Status == PlatformCourseStatus.Published)
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.publish_requires_video",
-                "Um curso publicado precisa ter ao menos um vídeo.");
+            return CatalogErrors.PublishedRequiresVideo;
         }
 
         var unready = await RefuseUnreadyNewVideosAsync(course, videoIds, cancellationToken);
@@ -54,16 +49,14 @@ public sealed class CourseStructure(
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         if (!await catalogStore.SetCourseVideosAsync(courseId, videoIds, cancellationToken))
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.video_not_found",
-                "Um dos vídeos informados não foi encontrado.");
+            return CatalogErrors.ListedVideoNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.videos_changed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         var refreshed = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         return refreshed is null
-            ? CourseNotFound<PlatformCourse>()
+            ? CatalogErrors.CourseNotFound
             : Result<PlatformCourse>.Success(refreshed);
     }
 
@@ -87,22 +80,18 @@ public sealed class CourseStructure(
         var allVideoIds = normalized.Value.SelectMany(item => item.Videos).Select(item => item.VideoId).ToArray();
         if (allVideoIds.Length != allVideoIds.Distinct().Count())
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.videos_invalid",
-                "Informe cada vídeo no máximo uma vez.");
+            return CatalogErrors.VideosRepeated;
         }
 
         var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         if (course is null)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         if (allVideoIds.Length == 0 && course.Status == PlatformCourseStatus.Published)
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.publish_requires_video",
-                "Um curso publicado precisa ter ao menos um vídeo.");
+            return CatalogErrors.PublishedRequiresVideo;
         }
 
         var unready = await RefuseUnreadyNewVideosAsync(course, allVideoIds, cancellationToken);
@@ -114,16 +103,14 @@ public sealed class CourseStructure(
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         if (!await catalogStore.SetCourseStructureAsync(courseId, normalized.Value, cancellationToken))
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.video_not_found",
-                "Um dos vídeos informados não foi encontrado.");
+            return CatalogErrors.ListedVideoNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.structure_changed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         var refreshed = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         return refreshed is null
-            ? CourseNotFound<PlatformCourse>()
+            ? CatalogErrors.CourseNotFound
             : Result<PlatformCourse>.Success(refreshed);
     }
 
@@ -132,9 +119,7 @@ public sealed class CourseStructure(
     {
         if (lessons is null || lessons.Count > MaximumLessons)
         {
-            return Failure<IReadOnlyList<CourseLessonDraft>>(
-                "learning.platform_course.lessons_invalid",
-                "Informe de 0 a 100 aulas.");
+            return CatalogErrors.LessonsInvalid;
         }
 
         var normalized = new List<CourseLessonDraft>(lessons.Count);
@@ -145,9 +130,7 @@ public sealed class CourseStructure(
             if (string.IsNullOrWhiteSpace(title) || title.Length > MaximumTitleLength
                 || description?.Length > MaximumDescriptionLength || lesson.Videos is null)
             {
-                return Failure<IReadOnlyList<CourseLessonDraft>>(
-                    "learning.platform_course.lesson_invalid",
-                    "Cada aula precisa de um título de até 200 caracteres.");
+                return CatalogErrors.LessonInvalid;
             }
 
             var videos = new List<CourseLessonVideoDraft>(lesson.Videos.Count);
@@ -156,9 +139,7 @@ public sealed class CourseStructure(
                 var titleOverride = string.IsNullOrWhiteSpace(video.TitleOverride) ? null : video.TitleOverride.Trim();
                 if (titleOverride?.Length > MaximumTitleLength)
                 {
-                    return Failure<IReadOnlyList<CourseLessonDraft>>(
-                        "learning.platform_course.video_title_invalid",
-                        "O título do vídeo pode ter até 200 caracteres.");
+                    return CatalogErrors.LessonVideoTitleInvalid;
                 }
 
                 videos.Add(new CourseLessonVideoDraft(video.VideoId, titleOverride));
@@ -174,7 +155,7 @@ public sealed class CourseStructure(
     /// A video that is not in the course yet must be ready to be added. A video still converting that
     /// was uploaded straight into this course is already linked, so saving the course keeps it.
     /// </summary>
-    private async Task<Result<PlatformCourse>?> RefuseUnreadyNewVideosAsync(
+    private async Task<DomainError?> RefuseUnreadyNewVideosAsync(
         PlatformCourse course,
         IReadOnlyCollection<Guid> requestedIds,
         CancellationToken cancellationToken)
@@ -185,9 +166,7 @@ public sealed class CourseStructure(
         {
             if (found.GetValueOrDefault(videoId) is { } video && video.Status != PlatformVideoStatus.Ready)
             {
-                return Failure<PlatformCourse>(
-                    "learning.platform_course.video_not_ready",
-                    $"O vídeo \"{video.Title}\" ainda não está pronto e não pode entrar num curso.");
+                return CatalogErrors.VideoNotReady(video.Title);
             }
         }
 

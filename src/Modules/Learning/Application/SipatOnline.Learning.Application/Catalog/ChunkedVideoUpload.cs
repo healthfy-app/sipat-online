@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -47,12 +46,12 @@ public sealed class ChunkedVideoUpload(
 
         if (!VideoUploadRules.IsVideoContentType(contentType))
         {
-            return Failure<ChunkedUploadOpening>(VideoTypeInvalidCode, VideoTypeInvalidMessage);
+            return VideoErrors.TypeInvalid;
         }
 
         if (sizeBytes is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
-            return Failure<ChunkedUploadOpening>(VideoSizeInvalidCode, VideoSizeInvalidMessage);
+            return VideoErrors.SizeInvalid;
         }
 
         if (!directUploads.IsEnabled)
@@ -102,9 +101,7 @@ public sealed class ChunkedVideoUpload(
         if (partNumbers is null || partNumbers.Count is < 1 or > MaximumSignedPartsPerCall
             || partNumbers.Any(number => number < 1 || number > lastPart))
         {
-            return Failure<IReadOnlyList<SignedUploadPart>>(
-                "learning.platform_course.upload_parts_invalid",
-                "As partes pedidas para o envio são inválidas.");
+            return VideoErrors.UploadPartsInvalid;
         }
 
         return Result<IReadOnlyList<SignedUploadPart>>.Success(
@@ -124,7 +121,7 @@ public sealed class ChunkedVideoUpload(
 
         var parts = await directUploads.ListPartsAsync(videoId, uploadId!, cancellationToken);
         return parts is null
-            ? UploadNotFound<IReadOnlyList<StoredUploadPart>>()
+            ? VideoErrors.UploadNotFound
             : Result<IReadOnlyList<StoredUploadPart>>.Success(parts);
     }
 
@@ -149,7 +146,7 @@ public sealed class ChunkedVideoUpload(
             return Result<bool>.Success(true);
         }
 
-        return UploadNotFound<bool>();
+        return VideoErrors.UploadNotFound;
     }
 
     public async Task<Result<bool>> AbortAsync(
@@ -179,7 +176,7 @@ public sealed class ChunkedVideoUpload(
         if (!directUploads.IsEnabled || videoId == Guid.Empty || string.IsNullOrWhiteSpace(uploadId)
             || uploadId.Length > MaximumUploadIdLength)
         {
-            return UploadNotFound<bool>();
+            return VideoErrors.UploadNotFound;
         }
 
         return Result<bool>.Success(true);

@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -26,9 +25,7 @@ public sealed class CourseCovers(
 
         if (declaredSize is < 1 or > CoverImageRules.MaximumSizeBytes)
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.cover_size_invalid",
-                "A foto deve ter entre 1 byte e 2 MB.");
+            return CatalogErrors.CoverSizeInvalid;
         }
 
         var buffer = new byte[declaredSize];
@@ -48,9 +45,7 @@ public sealed class CourseCovers(
             await content.ReadAsync(new byte[1], cancellationToken) != 0 ||
             !CoverImageRules.HasSignature(buffer, contentType))
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.cover_content_invalid",
-                "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");
+            return CatalogErrors.CoverContentInvalid;
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -58,13 +53,13 @@ public sealed class CourseCovers(
             courseId, contentType, buffer, access.Now, cancellationToken);
         if (!saved)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.cover_set", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
-        return course is null ? CourseNotFound<PlatformCourse>() : Result<PlatformCourse>.Success(course);
+        return course is null ? CatalogErrors.CourseNotFound : Result<PlatformCourse>.Success(course);
     }
 
     public async Task<Result<PlatformCourse>> RemoveAsync(
@@ -80,13 +75,13 @@ public sealed class CourseCovers(
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         if (!await catalogStore.RemoveCoverAsync(courseId, cancellationToken))
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.cover_removed", "platform_course", courseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
-        return course is null ? CourseNotFound<PlatformCourse>() : Result<PlatformCourse>.Success(course);
+        return course is null ? CatalogErrors.CourseNotFound : Result<PlatformCourse>.Success(course);
     }
 
     public async Task<Result<PlatformCourseCover>> GetAsync(
@@ -101,7 +96,7 @@ public sealed class CourseCovers(
 
         var cover = await catalogStore.GetCoverAsync(courseId, cancellationToken);
         return cover is null
-            ? Failure<PlatformCourseCover>("learning.platform_course.cover_not_found", "O curso não tem foto.")
+            ? CatalogErrors.CoverNotFound
             : Result<PlatformCourseCover>.Success(cover);
     }
 }

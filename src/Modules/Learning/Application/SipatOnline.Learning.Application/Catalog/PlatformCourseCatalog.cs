@@ -81,12 +81,6 @@ public enum PlatformVideoStatus
     Uploading
 }
 
-/// <summary>
-/// The operator preview: a signed link to follow, or (without one) the version of the file the API hands over itself.
-/// <paramref name="ContentType"/> is the type the video was sent with.
-/// </summary>
-public sealed record PlatformVideoFile(Uri? RedirectTo, VideoRendition Rendition, string ContentType);
-
 public sealed record PlatformLibraryVideo(PlatformCourseVideo Video, int CourseCount);
 
 public sealed record StoredPlatformVideo(string ContentType, long SizeBytes);

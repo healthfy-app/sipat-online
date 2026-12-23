@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -44,15 +43,13 @@ public sealed class VideoLibrary(
             if (usage.Themes > 0) where.Add(usage.Themes == 1 ? "1 tema" : $"{usage.Themes} temas");
             if (usage.Programs > 0) where.Add(usage.Programs == 1 ? "1 treinamento pronto" : $"{usage.Programs} treinamentos prontos");
             if (usage.DeliveredLessons > 0) where.Add("treinamentos já entregues a empresas");
-            return Failure<bool>(
-                "learning.platform_course.video_in_use",
-                $"Este vídeo ainda está em uso ({string.Join(", ", where)}). Tire-o de lá antes de excluir.");
+            return VideoErrors.InUse(string.Join(", ", where));
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         if (!await catalogStore.DeleteVideoAsync(videoId, cancellationToken))
         {
-            return Failure<bool>("learning.platform_course.video_not_found", "O vídeo não foi encontrado.");
+            return VideoErrors.NotFound;
         }
 
         await access.WriteAsync("learning.platform_course.video_deleted", "platform_course_video", videoId, cancellationToken);

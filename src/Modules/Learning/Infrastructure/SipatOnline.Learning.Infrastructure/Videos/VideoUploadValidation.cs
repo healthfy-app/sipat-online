@@ -1,8 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using Microsoft.Extensions.Logging;
-using Amazon.S3;
-using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 
@@ -25,13 +20,13 @@ internal static class VideoUploadValidation
     {
         if (contentType is not ("video/mp4" or "video/webm"))
         {
-            return Failure("learning.platform_course.video_type_invalid", "Envie um vídeo MP4 ou WebM.");
+            return VideoErrors.TypeInvalid;
         }
 
         if (videoId == Guid.Empty ||
             declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
-            return Failure("learning.platform_course.video_size_invalid", "O vídeo deve ter entre 1 byte e 2 GB.");
+            return VideoErrors.SizeInvalid;
         }
 
         var tempPath = Path.Combine(Path.GetTempPath(), $"sipat-r2-{Guid.NewGuid():N}.tmp");
@@ -57,7 +52,7 @@ internal static class VideoUploadValidation
                     totalBytes += bytesRead;
                     if (totalBytes > VideoUploadRules.MaximumSizeBytes)
                     {
-                        return Failure("learning.platform_course.video_size_invalid", "O vídeo excede o limite de 2 GB.");
+                        return VideoErrors.TooLong;
                     }
 
                     var bytesToCopy = Math.Min(bytesRead, header.Length - headerLength);
@@ -74,9 +69,7 @@ internal static class VideoUploadValidation
             if (totalBytes != declaredSize ||
                 !VideoUploadRules.HasSignature(header.AsSpan(0, headerLength), contentType))
             {
-                return Failure(
-                    "learning.platform_course.video_content_invalid",
-                    "O arquivo não corresponde ao formato de vídeo informado.");
+                return VideoErrors.ContentInvalid;
             }
 
             handedOver = true;
@@ -90,7 +83,4 @@ internal static class VideoUploadValidation
             }
         }
     }
-
-    private static Result<StagedVideoUpload> Failure(string code, string message) =>
-        Result<StagedVideoUpload>.Failure(new DomainError(code, message));
 }

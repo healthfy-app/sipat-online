@@ -1,19 +1,18 @@
-using SipatOnline.Learning.Infrastructure.Conversion;
-using SipatOnline.Learning.Infrastructure.Videos;
 using System.Threading.RateLimiting;
 using System.Net;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Identity.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Infrastructure;
 using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Sipats.Endpoints;
 using SipatOnline.Sipats.Infrastructure;
+using SipatOnline.Learning.Endpoints;
 using SipatOnline.Learning.Infrastructure;
 using SipatOnline.Engagement.Infrastructure;
 using SipatOnline.Engagement.Endpoints;
@@ -170,7 +169,7 @@ builder.Services.AddLearningModule();
 builder.Services.AddSipatsModule();
 builder.Services.AddEngagementModule();
 builder.Services.AddIdentityModule();
-builder.Services.AddSingleton<LightPictureConverter>();
+builder.Services.AddLightPictures(builder.Configuration);
 
 var app = builder.Build();
 
@@ -271,16 +270,11 @@ app.MapGet("/health/conversion", (SipatOnline.Learning.Infrastructure.Conversion
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
 app.MapWebVitalsEndpoints();
-app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
 app.MapIdentityModuleEndpoints();
-app.MapTrainingAudienceEndpoints();
-app.MapTenantImageEndpoints();
 app.MapTenancyEndpoints();
-app.MapCertificateTemplateEndpoints();
 app.MapSipatsEndpoints();
-app.MapSipatPlanEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();
 app.MapCompanyVideoEndpoints();
@@ -290,10 +284,7 @@ app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
-app.MapDrawEndpoints();
 app.MapEngagementEndpoints();
-app.MapLessonMediaEndpoints();
-app.MapPlaybackQualityDashboardEndpoints();
 
 app.Run();
 

@@ -5,7 +5,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
@@ -249,7 +248,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var used = await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).SumAsync(video => (long?)video.SizeBytes, token) ?? 0;
             var quota = CompanyVideoQuota.For(company.VideoQuotaBytes);
             if (!CompanyVideoQuota.Fits(used, size, quota))
-                return (tenant, Denied(StatusCodes.Status409Conflict, CompanyVideoUploads.QuotaExceededCode, CompanyVideoQuota.Exceeded(used, quota)));
+                return (tenant, ErrorResults.Problem(CompanyVideoErrors.QuotaExceeded(used, quota)));
         }
         services.GetRequiredService<CatalogAccessGrant>().Grant(CatalogPermission.SendVideos, tenant.Value);
         return (tenant, null);

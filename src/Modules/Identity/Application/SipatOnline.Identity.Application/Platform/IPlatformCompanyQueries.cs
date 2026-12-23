@@ -7,6 +7,9 @@ public interface IPlatformCompanyQueries
 {
     Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken);
 
+    /// <summary>One company, active or not; null when there is none.</summary>
+    Task<PlatformCompanyReference?> FindAsync(Guid companyId, CancellationToken cancellationToken);
+
     /// <summary>Every company, the ones with most collaborators first.</summary>
     Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken);
 }

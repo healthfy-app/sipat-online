@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using static SipatOnline.Learning.Application.Catalog.CatalogErrors;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -43,7 +42,7 @@ public sealed class PlatformCourses(
 
         if (string.IsNullOrWhiteSpace(access.UserId))
         {
-            return ActorRequired<PlatformCourse>();
+            return CatalogErrors.ActorRequired;
         }
 
         var course = new PlatformCourse(
@@ -92,29 +91,23 @@ public sealed class PlatformCourses(
         var course = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         if (course is null)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         if (!Enum.IsDefined(status))
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.status_invalid",
-                "O status do curso é inválido.");
+            return CatalogErrors.StatusInvalid;
         }
 
         if (gameType is { } requestedType && !Enum.IsDefined(requestedType))
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.game_type_invalid",
-                "O tipo de jogo informado é inválido.");
+            return CatalogErrors.GameTypeInvalid;
         }
 
         var resolvedGameType = gameType ?? course.GameType;
         if (status == PlatformCourseStatus.Published && course.Videos.Count == 0)
         {
-            return Failure<PlatformCourse>(
-                "learning.platform_course.publish_requires_video",
-                "Vincule ao menos um vídeo antes de publicar o curso.");
+            return CatalogErrors.PublishRequiresVideo;
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -128,7 +121,7 @@ public sealed class PlatformCourses(
             cancellationToken);
         if (!updated)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.updated", "platform_course", courseId, cancellationToken);
@@ -156,7 +149,7 @@ public sealed class PlatformCourses(
         var source = await catalogStore.FindCourseAsync(courseId, cancellationToken);
         if (source is null)
         {
-            return CourseNotFound<PlatformCourse>();
+            return CatalogErrors.CourseNotFound;
         }
 
         var suffix = " (cópia)";
@@ -190,7 +183,7 @@ public sealed class PlatformCourses(
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         if (!await catalogStore.DeleteCourseAsync(courseId, cancellationToken))
         {
-            return CourseNotFound<bool>();
+            return CatalogErrors.CourseNotFound;
         }
 
         await access.WriteAsync("learning.platform_course.deleted", "platform_course", courseId, cancellationToken);
@@ -206,15 +199,11 @@ public sealed class PlatformCourses(
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle) || normalizedTitle.Length > MaximumTitleLength)
         {
-            return Failure<(string Title, string? Description)>(
-                "learning.platform_course.title_invalid",
-                "O título do curso deve ter entre 1 e 200 caracteres.");
+            return CatalogErrors.TitleInvalid;
         }
 
         return normalizedDescription is { Length: > MaximumDescriptionLength }
-            ? Failure<(string Title, string? Description)>(
-                "learning.platform_course.description_invalid",
-                "A descrição deve ter no máximo 2.000 caracteres.")
+            ? CatalogErrors.DescriptionInvalid
             : Result<(string Title, string? Description)>.Success((normalizedTitle, normalizedDescription));
     }
 }

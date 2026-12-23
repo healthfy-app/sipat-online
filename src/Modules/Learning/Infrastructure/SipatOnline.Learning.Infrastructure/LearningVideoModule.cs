@@ -118,6 +118,7 @@ public static class LearningVideoModule
         services.AddScoped<IDubQueueStore, EfDubQueueStore>();
         services.AddScoped<DubQueue>();
         services.AddScoped<DubCommands>();
+        services.AddScoped<DubDelivery>();
         services.AddScoped<DubResults>();
         services.AddScoped<DubSoundtrack>();
         services.AddScoped<VideoDubPipeline>();
@@ -129,7 +130,7 @@ public static class LearningVideoModule
         services.AddScoped<CaptionQueue>();
         services.AddScoped<CaptionCommands>();
         services.AddScoped<CaptionResults>();
-        services.AddScoped<VideoCaptionReads>();
+        services.AddScoped<IVideoCaptionReads, EfVideoCaptionReads>();
         services.AddScoped<SpeechTranscription>();
         services.AddScoped<CaptionTranslators>();
         services.AddScoped<VideoCaptionPipeline>();
