@@ -8,6 +8,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Retention;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Infrastructure;
@@ -155,6 +156,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();
+        services.AddRetention();
         services.AddScoped<DatabaseInitializer>();
 
         return services;

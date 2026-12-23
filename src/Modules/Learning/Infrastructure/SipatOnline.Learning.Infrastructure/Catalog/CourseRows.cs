@@ -26,7 +26,7 @@ internal static class CourseRows
             .OrderBy(link => link.Position)
             .ToList();
         var groups = new List<(Guid Id, string Title, string? Description, List<PlatformCourseVideoLinkEntity> Links)>();
-        if (orphanLinks.Count > 0) groups.Add((entity.Id, LastLesson.FirstTitle, null, orphanLinks));
+        if (orphanLinks.Count > 0) groups.Add((entity.Id, TrainingGrid.FirstLesson, null, orphanLinks));
         foreach (var lesson in realLessons)
         {
             groups.Add((lesson.Id, lesson.Title, lesson.Description,

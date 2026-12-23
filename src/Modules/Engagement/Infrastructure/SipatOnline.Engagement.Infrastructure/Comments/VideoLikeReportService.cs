@@ -7,9 +7,8 @@ using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -17,7 +16,7 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// What the operation sees of the likes in every company (and a company's administrator, of their own): which videos people like, how much, where, the feedbacks
 /// of the likes and the comments under the videos. The likes of a video are counted per video, whatever training it is in.
 /// </summary>
-public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock) : IVideoLikeReport
+public sealed class VideoLikeReportService(PlatformDbContext db, IVideoCards videos, CommentOptions options, IMemoryCache cache, TimeProvider clock) : IVideoLikeReport
 {
     private const int RowLimit = 200;
     private const int CompaniesPerVideo = 5;
@@ -27,13 +26,13 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     private const int TopCommentCount = 10;
     /// <summary>The chart of "all the time" shows at most this many days.</summary>
     private const int ChartDays = 90;
-    private static readonly TimeSpan Kept = TimeSpan.FromSeconds(30);
+
     public Task<VideoLikeReport> ReportAsync(CompanyScope scope, int? days, CancellationToken token)
     {
         var period = days is > 0 and <= 366 ? days : null;
         return cache.GetOrCreateAsync($"video-like-report:{scope.Key}:{period}", entry =>
         {
-            entry.AbsoluteExpirationRelativeToNow = Kept;
+            entry.AbsoluteExpirationRelativeToNow = options.LikeReportKept;
             return LoadAsync(scope, period, token);
         })!;
     }
@@ -75,12 +74,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var feedbackTotal = await feedbacks.CountAsync(token);
         var series = await DaysAsync(likes, today, days, token);
 
-        // who watched each video, all the time: anyone with progress on a lesson of it
-        var watched = await (from progress in db.LearningProgress.AsNoTracking()
-                             join lesson in db.LearningLessons.AsNoTracking().InScope(scope) on progress.LessonId equals lesson.Id
-                             group progress.ParticipantId by lesson.ProviderAssetReference into watchers
-                             select new { Reference = watchers.Key, People = watchers.Distinct().Count() })
-            .ToDictionaryAsync(item => item.Reference, item => item.People, token);
+        var watched = await videos.WatchersAsync(scope.Companies, token);
         var likedEver = await everLiked.GroupBy(item => item.VideoReference).Select(group => new { group.Key, Likes = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Likes, token);
         int RateOf(string reference) => VideoLikeRates.RateOf(reference, watched, likedEver);
@@ -107,17 +101,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
                 .GroupBy(item => new { item.VideoReference, item.TenantId })
                 .Select(group => new { group.Key.VideoReference, group.Key.TenantId, Likes = group.Count() }).ToListAsync(token))
             .ToLookup(item => item.VideoReference);
-        // the name a company gave a video is that company's: inside one, only its own lessons name the videos
-        var lessons = db.LearningLessons.AsNoTracking().InScope(scope);
-        var titles = await lessons.Where(lesson => references.Contains(lesson.ProviderAssetReference))
-            .GroupBy(lesson => lesson.ProviderAssetReference)
-            .Select(group => new { group.Key, Title = group.Max(lesson => lesson.Title) }).ToDictionaryAsync(item => item.Key, item => item.Title, token);
+        var cards = await videos.OfAsync(references, scope.Companies, token);
         var commentCounts = await comments.Where(item => references.Contains(item.VideoReference)).GroupBy(item => item.VideoReference)
             .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);
-        var catalogIds = references.Select(VideoPictures.CatalogId).OfType<Guid>().ToArray();
-        var library = await db.PlatformCourseVideos.AsNoTracking().Where(video => catalogIds.Contains(video.Id))
-            .Select(video => new { video.Id, video.Title, video.Provider, video.ThumbnailUpdatedAt, HasPicture = video.ThumbnailContentType != null })
-            .ToDictionaryAsync(item => item.Id, token);
         var feedbackRows = await feedbacks.OrderByDescending(item => item.CommentedAt).Take(LatestFeedbackCount)
             .Select(item => new { item.VideoReference, item.TenantId, item.UserId, Body = item.Comment!, At = item.CommentedAt ?? item.LikedAt })
             .ToListAsync(token);
@@ -127,29 +113,17 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         string Company(Guid id) => names.GetValueOrDefault(id) ?? "Empresa removida";
         string Person(Guid id) => authors.GetValueOrDefault(id) ?? "Pessoa removida";
 
-        string TitleOf(string reference) =>
-            (VideoPictures.CatalogId(reference) is Guid id ? library.GetValueOrDefault(id)?.Title : null) ?? titles.GetValueOrDefault(reference) ?? "Vídeo removido";
-        string? PictureOf(string reference)
-        {
-            var external = LessonReference.TryParseExternal(reference, out var provider, out var externalId);
-            var video = VideoPictures.CatalogId(reference) is Guid id ? library.GetValueOrDefault(id) : null;
-            return VideoPictures.Picture(external && provider == VideoProvider.YouTube ? externalId : null, video?.Id, video?.HasPicture == true, video?.ThumbnailUpdatedAt);
-        }
-
-        // without a picture, a frame of the video itself: our own file, or the sample of the demonstration
-        string? FrameOf(string reference) =>
-            (VideoPictures.CatalogId(reference) is Guid id && library.GetValueOrDefault(id) is { } video ? VideoPictures.OwnFile(video.Id, video.Provider) : null)
-                ?? SampleVideos.Find(reference)?.Url;
+        string TitleOf(string reference) => cards.GetValueOrDefault(reference)?.Title ?? "Vídeo removido";
 
         var rows = perVideo.Select(item =>
         {
-            LessonReference.TryParseExternal(item.Reference, out var provider, out _);
+            var card = cards[item.Reference];
             return new VideoLikeRow(
                 item.Reference,
                 TitleOf(item.Reference),
-                PictureOf(item.Reference),
-                FrameOf(item.Reference),
-                provider.ToString(),
+                card.Picture,
+                card.Frame,
+                card.Provider,
                 item.Likes,
                 VideoLikeRates.Viewers(item.Reference, watched, likedEver),
                 RateOf(item.Reference),
@@ -159,12 +133,12 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
                 videoCompanies[item.Reference].OrderByDescending(company => company.Likes).Take(CompaniesPerVideo)
                     .Select(company => new VideoLikeCompany(company.TenantId, Company(company.TenantId), company.Likes)).ToArray());
         }).ToArray();
-        var attention = attentionReferences.Select(item => new VideoLikeAttention(item.Reference, TitleOf(item.Reference), PictureOf(item.Reference), FrameOf(item.Reference),
+        var attention = attentionReferences.Select(item => new VideoLikeAttention(item.Reference, TitleOf(item.Reference), cards[item.Reference].Picture, cards[item.Reference].Frame,
             item.Viewers, likedEver.GetValueOrDefault(item.Reference), item.Rate)).ToArray();
         var latest = feedbackRows
             .Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At, TitleOf(item.VideoReference))).ToArray();
         var topComments = topLiked.Select(item => new VideoLikeTopComment(item.FromOperation ? SpeakerNames.Operation : Person(item.AuthorId), Company(item.TenantId),
-            item.Body, item.SentAt, item.Likes, item.ParentId != null, TitleOf(item.VideoReference), PictureOf(item.VideoReference), FrameOf(item.VideoReference))).ToArray();
+            item.Body, item.SentAt, item.Likes, item.ParentId != null, TitleOf(item.VideoReference), cards[item.VideoReference].Picture, cards[item.VideoReference].Frame)).ToArray();
         return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, replyTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest,
             topComments);
     }

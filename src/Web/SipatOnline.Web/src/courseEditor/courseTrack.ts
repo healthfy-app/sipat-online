@@ -154,3 +154,6 @@ export function groupTrackByLesson(course: PlatformCourse, track: TrackItem[]): 
   });
   return groups;
 }
+
+/** The games between the videos and the ones that stop a video. */
+export const gamesIn = (items: LessonGroup['items']) => items.reduce((total, item) => total + (item.kind === 'activity' ? 1 : item.checkpoints.length), 0);

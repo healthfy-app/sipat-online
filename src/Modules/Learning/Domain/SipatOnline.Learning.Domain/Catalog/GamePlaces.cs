@@ -7,6 +7,12 @@ namespace SipatOnline.Learning.Domain.Catalog;
 /// </summary>
 public static class GamePlaces
 {
+    /// <summary>The games of a training after its videos changed; the ones with no place left are gone.</summary>
+    public static IReadOnlyList<GridGame> Follow(IReadOnlyList<GridGame> games, IReadOnlyList<PlacedVideo> before, IReadOnlyList<PlacedVideo> after) =>
+        !HaveToMove(before, after) ? games
+            : [.. games.Select(game => game.AfterVideoCount == 0 ? game : game with { AfterVideoCount = Move(before, after, game.AfterVideoCount) })
+                .Where((game, index) => game.AfterVideoCount > 0 || games[index].AfterVideoCount == 0)];
+
     /// <summary>Whether the games have to follow: the training had videos, and they are not the same in the same order.</summary>
     public static bool HaveToMove(IReadOnlyList<PlacedVideo> before, IReadOnlyList<PlacedVideo> after) =>
         before.Count > 0 && !before.Select(video => video.VideoId).SequenceEqual(after.Select(video => video.VideoId));
@@ -18,7 +24,7 @@ public static class GamePlaces
     public static int Move(IReadOnlyList<PlacedVideo> before, IReadOnlyList<PlacedVideo> after, int videoCount)
     {
         var index = Math.Min(videoCount, before.Count) - 1;
-        var (videoId, lesson) = before[index];
+        var (videoId, lesson) = (before[index].VideoId, before[index].LessonId);
         var now = after.ToList();
         var own = now.FindIndex(video => video.VideoId == videoId);
         if (own >= 0) return own + 1;

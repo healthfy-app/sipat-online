@@ -20,6 +20,7 @@ internal sealed class VideoScene
         Audit = new FakeAuditTrail(Journal);
         UnitOfWork = new FakeUnitOfWork(Journal);
         Library = new FakeVideoLibrary(Journal);
+        Grids = new FakeGrids(Journal);
         Bucket = new FakeVideoBucket(Journal);
         Conversion = new FakeVideoConversion(Journal, converts);
         Storage = new FakeVideoStorage(journal: Journal);
@@ -44,6 +45,8 @@ internal sealed class VideoScene
 
     public FakeVideoLibrary Library { get; set; }
 
+    public FakeGrids Grids { get; }
+
     public FakeVideoBucket Bucket { get; set; }
 
     public FakeVideoConversion Conversion { get; }
@@ -56,7 +59,7 @@ internal sealed class VideoScene
 
     public VideoLinkOptions Links { get; } = new();
 
-    public NewVideos NewVideos => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course), Library, Conversion, UnitOfWork);
+    public NewVideos NewVideos => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course), Library, Grids, Conversion, UnitOfWork);
 
     public ChunkedUploads Chunked => new(Access, Bucket);
 

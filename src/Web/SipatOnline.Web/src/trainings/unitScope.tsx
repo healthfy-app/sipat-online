@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * is chosen (a collaborator, a training) is made in it. Who has no unit is of none of them: they show in the whole
  * company and in a place of their own.
  */
-interface UnitScope {
+export interface UnitScope {
   /** A unit (its id), who has none (`NO_UNIT`), or everyone (null). */
   place: Place;
   /** The unit chosen, when it is one. */

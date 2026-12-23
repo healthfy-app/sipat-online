@@ -13,6 +13,7 @@ public sealed class NewVideos(
     CatalogAccess access,
     ICourseReads courses,
     IVideoLibraryStore library,
+    ITrainingGrids grids,
     IVideoConversionQueue conversion,
     IApplicationUnitOfWork unitOfWork)
 {
@@ -46,7 +47,8 @@ public sealed class NewVideos(
         await using (var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken))
         {
             if (replacesUploading) await library.DeleteUploadingAsync(videoId, cancellationToken);
-            await library.AddAsync(video, accepted.CourseId, cancellationToken);
+            await library.AddAsync(video, cancellationToken);
+            if (accepted.CourseId is { } courseId) await grids.ChangeAsync(courseId, grid => grid.Adding(videoId), cancellationToken);
             if (Converts) await conversion.EnqueueAsync(videoId, cancellationToken);
             await access.WriteAsync(
                 accepted.SentBy.ToString("D"), "learning.platform_course.video_uploaded", "platform_course_video", videoId, access.Now, cancellationToken);

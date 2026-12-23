@@ -1,4 +1,3 @@
-using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +13,7 @@ using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Market;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Application.Provisioning;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Mail;
@@ -52,6 +52,9 @@ public static class TenancyModule
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();
         services.AddScoped<ILogoValidator, PngLogo>();
+        // who takes care of a company or of a partner: the accounts are the Identity module's
+        services.AddScoped<IInitialClientAdminProvisioner, IdentityCompanyAdministrators>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerManagerProvisioner, IdentityPartnerManagers>();
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
         services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();
@@ -125,6 +128,7 @@ public static class TenancyModule
         services.AddOptions<PaymentVaultOptions>().Bind(configuration.GetSection(PaymentVaultOptions.SectionName));
         services.AddSingleton<PaymentVault>();
         services.AddScoped<IPaymentAccountStore, EfPaymentAccountStore>();
+        services.AddScoped<IOperatorPassword, IdentityOperatorPassword>();
         services.AddScoped<PaymentAccountDoor>();
         services.AddScoped<IPaymentPulse, EfPaymentPulse>();
         services.AddScoped<PaymentCheckup>();

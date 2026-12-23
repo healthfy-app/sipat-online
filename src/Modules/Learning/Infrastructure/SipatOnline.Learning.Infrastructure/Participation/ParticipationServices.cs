@@ -5,6 +5,7 @@ using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Covers;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Infrastructure.Activities;
 using SipatOnline.Learning.Infrastructure.Covers;
 using SipatOnline.Learning.Infrastructure.Lessons;
@@ -31,6 +32,8 @@ internal static class ParticipationServices
         services.AddScoped<ITrainingCovers, EfTrainingCovers>();
         services.AddScoped<IActivityStore, EfActivityStore>();
         services.AddScoped<ParticipantActivities>();
+        // how far people went, told to the other modules
+        services.AddScoped<IPeopleProgress, PeopleProgress>();
         return services;
     }
 }

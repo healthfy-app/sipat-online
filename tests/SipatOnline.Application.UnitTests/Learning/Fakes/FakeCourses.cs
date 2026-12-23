@@ -4,8 +4,8 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>The trainings of the catalog in memory, with what they hold and their pictures; every change goes to the journal.</summary>
-internal sealed class FakeCourses(List<string> journal, FakeVideoLibrary library)
-    : ICourseReads, ICourseStore, ICourseContentStore, ICourseCoverStore, ICourseTrainingTitles
+internal sealed class FakeCourses(List<string> journal, FakeVideoLibrary library, FakeGrids grids)
+    : ICourseReads, ICourseStore, ICourseCoverStore, ICourseTrainingTitles
 {
     public Dictionary<Guid, PlatformCourse> Kept { get; } = [];
 
@@ -14,13 +14,20 @@ internal sealed class FakeCourses(List<string> journal, FakeVideoLibrary library
     /// <summary>The names the companies' trainings took from their contents.</summary>
     public Dictionary<Guid, string> Followed { get; } = [];
 
-    /// <summary>The lessons as they were last kept.</summary>
-    public IReadOnlyList<CourseLessonDraft> Lessons { get; private set; } = [];
-
     public Task<IReadOnlyList<PlatformCourse>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCourse>>([.. Kept.Values.OrderBy(course => course.Title, StringComparer.Ordinal)]);
 
-    Task<PlatformCourse?> ICourseReads.FindAsync(Guid courseId, CancellationToken cancellationToken) => Task.FromResult(Kept.GetValueOrDefault(courseId));
+    /// <summary>With the videos it holds now.</summary>
+    Task<PlatformCourse?> ICourseReads.FindAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        if (!Kept.TryGetValue(courseId, out var course) || !grids.Kept.TryGetValue(courseId, out var grid)
+            || grid.Videos.Select(video => video.VideoId).SequenceEqual(course.Videos.Select(video => video.Id))) return Task.FromResult(course);
+        var its = course.Videos.ToDictionary(video => video.Id);
+        return Task.FromResult<PlatformCourse?>(course with
+        {
+            Videos = [.. grid.Videos.Select(video => its.GetValueOrDefault(video.VideoId) ?? library.Videos[video.VideoId])]
+        });
+    }
 
     public Task<bool> ExistsAsync(Guid courseId, CancellationToken cancellationToken) => Task.FromResult(Kept.ContainsKey(courseId));
 
@@ -47,31 +54,10 @@ internal sealed class FakeCourses(List<string> journal, FakeVideoLibrary library
     public Task<bool> SetReadySipatAsync(Guid courseId, bool ready, CancellationToken cancellationToken) =>
         Change("course:ready", courseId, course => course with { IsReadySipat = ready });
 
-    public Task DuplicateAsync(Guid sourceCourseId, PlatformCourse copy, CancellationToken cancellationToken)
-    {
-        journal.Add("course:duplicate");
-        Kept.Add(copy.Id, copy);
-        return Task.CompletedTask;
-    }
-
     public Task<bool> DeleteAsync(Guid courseId, CancellationToken cancellationToken)
     {
         journal.Add("course:delete");
         return Task.FromResult(Kept.Remove(courseId));
-    }
-
-    public Task<bool> SetStructureAsync(Guid courseId, IReadOnlyList<CourseLessonDraft> lessons, CancellationToken cancellationToken)
-    {
-        Lessons = lessons;
-        return SetVideosAsync(courseId, [.. lessons.SelectMany(lesson => lesson.Videos).Select(video => video.VideoId)], cancellationToken);
-    }
-
-    public Task<bool> SetVideosAsync(Guid courseId, IReadOnlyList<Guid> videoIds, CancellationToken cancellationToken)
-    {
-        if (videoIds.All(library.Videos.ContainsKey))
-            return Change("course:videos", courseId, course => course with { Videos = [.. videoIds.Select(id => library.Videos[id])] });
-        journal.Add("course:videos");
-        return Task.FromResult(false);
     }
 
     Task<PlatformCourseCover?> ICourseCoverStore.FindAsync(Guid courseId, CancellationToken cancellationToken) =>

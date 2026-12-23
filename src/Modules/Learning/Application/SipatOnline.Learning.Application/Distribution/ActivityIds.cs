@@ -47,6 +47,25 @@ public static class ActivityIds
         return moves;
     }
 
+    /// <summary>
+    /// Where the answers to the games in the middle of a video go when the video has another place in the day. Every game
+    /// of the video moves, answered so far or not: an answer given while the day changes goes along.
+    /// </summary>
+    public static IReadOnlyList<(string From, string To)> VideoMoves(
+        LearningContentSnapshot content, IEnumerable<(int From, int To)> videos, IReadOnlyCollection<string> answered)
+    {
+        var moves = new List<(string From, string To)>();
+        foreach (var (from, to) in videos.Where(video => video.From != video.To))
+        {
+            var place = $"{CheckpointPrefix}{from}-";
+            moves.AddRange(content.Videos[from].Checkpoints.Select((_, index) => $"{place}{index}")
+                .Union(answered.Where(id => id.StartsWith(place, StringComparison.Ordinal)))
+                .Select(id => (id, $"{CheckpointPrefix}{to}-{id[place.Length..]}")));
+        }
+
+        return moves;
+    }
+
     private static List<ActivityPlace> Activities(LearningContentSnapshot content, IReadOnlyList<string> references)
     {
         var result = content.Placements.Select((item, index) => new ActivityPlace($"placement-{index}", item.ModuleId, "between")).ToList();
@@ -71,6 +90,9 @@ public static class ActivityIds
     public const int AsideRevisionNumber = int.MaxValue;
 
     public const string CheckpointPrefix = "checkpoint-";
+
+    /// <summary>A game in the middle of a video, not between two of them.</summary>
+    public static bool IsInTheMiddle(string activityId) => activityId.StartsWith(CheckpointPrefix, StringComparison.Ordinal);
 
     /// <summary>The 0-based lesson index of a checkpoint activity id (<c>checkpoint-{index}-{n}</c>), or null when it is not one.</summary>
     public static int? CheckpointLessonIndex(string activityId)

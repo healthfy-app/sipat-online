@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { GameTypeIcon } from '@/courseCatalog/GameTypeGrid';
 import { PlanTag } from '@/plans/PlanPieces';
 import { pluralize } from './courseFormat';
-import { noLocks, type EditorLocks } from './CourseOutlinePanel';
+import { noLocks, type EditorLocks } from './outlineContract';
 import { gameTypeLabel, type TrackItem } from './courseTrack';
 
 export interface ItemBarActions {

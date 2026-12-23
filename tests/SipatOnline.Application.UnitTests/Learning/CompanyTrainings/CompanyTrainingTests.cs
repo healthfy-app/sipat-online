@@ -58,27 +58,28 @@ public sealed class CompanyTrainingTests
     public async Task A_video_new_in_the_training_brings_its_games_in_the_same_transaction()
     {
         var added = scene.Catalog.Video("Escadas");
-        var models = new FakeCheckpointModels(scene.Catalog.Journal, scene.Video.Id);
+        Model(scene.Video.Id);
+        Model(added.Id);
 
-        var changed = await Structure(models, scene.Video.Id, added.Id);
+        var changed = await Structure(scene.Video.Id, added.Id);
 
         Assert.Equal([scene.Video, added], changed.Value.Videos);
-        Assert.Equal([added.Id], models.Brought);
+        Assert.Equal([added.Id], scene.Catalog.Stops.Of(scene.Course.Id).Keys);
         // the inner transaction joins the outer one, which commits last
-        Assert.Equal(["begin", "begin", "course:videos", "audit:learning.platform_course.structure_changed", "commit", "games:brought", "commit"],
+        Assert.Equal(["begin", "begin", "course:grid", "audit:learning.platform_course.structure_changed", "commit", "course:stops", "commit"],
             scene.Catalog.Journal);
     }
 
     [Fact]
     public async Task With_nothing_new_nothing_is_brought_and_a_refused_change_commits_nothing()
     {
-        var models = new FakeCheckpointModels(scene.Catalog.Journal, scene.Video.Id);
+        Model(scene.Video.Id);
 
-        Assert.True((await Structure(models, scene.Video.Id)).IsSuccess);
-        Assert.Empty(models.Brought);
+        Assert.True((await Structure(scene.Video.Id)).IsSuccess);
+        Assert.DoesNotContain("course:stops", scene.Catalog.Journal);
 
         scene.Catalog.Journal.Clear();
-        Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure(models)).Error);
+        Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure()).Error);
         Assert.Equal(["begin"], scene.Catalog.Journal);
     }
 
@@ -88,7 +89,7 @@ public sealed class CompanyTrainingTests
         var hidden = scene.Catalog.Video();
         scene.Kept.Add(hidden.Id);
 
-        Assert.Equal(CompanyTrainingErrors.VideoNotAllowed, (await Structure(new FakeCheckpointModels([], scene.Video.Id), hidden.Id)).Error);
+        Assert.Equal(CompanyTrainingErrors.VideoNotAllowed, (await Structure(hidden.Id)).Error);
         Assert.Empty(scene.Catalog.Journal);
     }
 
@@ -98,8 +99,8 @@ public sealed class CompanyTrainingTests
         var (its, foreign) = (scene.Catalog.Game(company: scene.Company), scene.Catalog.Game(company: Guid.NewGuid()));
         var trainings = new ForeignGames(foreign.Id);
         var (games, at) = (scene.Catalog.Games, scene.Catalog);
-        var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, at.Courses, games, games, at.CourseChanges));
-        var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, games, at.Changes));
+        var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, at.Courses, games, at.CourseChanges));
+        var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, at.Stops, at.Changes));
         PlaceCompanyTrainingGamesCommand Between(Guid game) => new(scene.Course.Id, [new CourseModulePlacement(game, 1)]);
         PlaceCompanyTrainingCheckpointsCommand Middle(Guid game) => new(scene.Course.Id, scene.Video.Id, [new VideoCheckpoint(5, game)]);
 
@@ -135,28 +136,18 @@ public sealed class CompanyTrainingTests
 
     private GetCompanyTraining Open() => new(scene.Door, scene.Catalog.Courses, scene.Blocked);
 
-    private Task<Result<PlatformCourse>> Structure(FakeCheckpointModels models, params Guid[] videos)
+    /// <summary>A model of the operation with a game in the middle of this video.</summary>
+    private void Model(Guid video) =>
+        scene.Catalog.Stops.Models.Add(new ModelCheckpoint(video, Guid.NewGuid(), DateTimeOffset.UnixEpoch, new VideoCheckpoint(5, Guid.NewGuid())));
+
+    private Task<Result<PlatformCourse>> Structure(params Guid[] videos)
     {
         var at = scene.Catalog;
         return new SetCompanyTrainingStructure(
-                scene.Door, scene.Blocked, new SetCourseStructure(at.Access, at.VideoRules, at.Courses, at.CourseChanges), models, at.UnitOfWork)
+                scene.Door, scene.Blocked, new SetCourseStructure(at.Access, at.VideoRules, at.CourseChanges),
+                at.Grids, new ModelCheckpoints(at.Stops), at.UnitOfWork)
             .HandleAsync(new SetCompanyTrainingStructureCommand(scene.Course.Id,
                 [new CourseLessonDraft(null, "Dia 1", null, [.. videos.Select(id => new CourseLessonVideoDraft(id, null))])]), default);
-    }
-
-    /// <summary>The games the models have in the middle of their videos.</summary>
-    private sealed class FakeCheckpointModels(List<string> journal, params Guid[] videos) : ITrainingCheckpointModels
-    {
-        public List<Guid> Brought { get; } = [];
-
-        public Task<IReadOnlyList<Guid>> VideosOfAsync(Guid courseId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Guid>>(videos);
-
-        public Task BringFromModelsAsync(Guid courseId, IReadOnlyCollection<Guid> addedVideoIds, CancellationToken cancellationToken)
-        {
-            journal.Add("games:brought");
-            Brought.AddRange(addedVideoIds);
-            return Task.CompletedTask;
-        }
     }
 
     /// <summary>Knows only which game is another company's.</summary>
@@ -174,9 +165,9 @@ public sealed class CompanyTrainingTests
 
         public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public void Publish(Guid sipatId) => throw new NotSupportedException();
+        public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public void SetPeriod(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt) => throw new NotSupportedException();
+        public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

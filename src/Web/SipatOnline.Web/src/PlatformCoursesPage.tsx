@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { CourseOwner } from './courseCatalog/catalogFilters';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -123,16 +123,16 @@ export default function PlatformCoursesPage() {
   const changed = useRef(false);
   const weeksNow = useRef(weeks);
   weeksNow.current = weeks;
+  // what the address brought counts when the editor opens
+  const broughtUndelivered = useEffectEvent(() => cameUndelivered(location.state));
   useEffect(() => {
-    changed.current = cameUndelivered(location.state);
+    changed.current = broughtUndelivered();
     return () => {
       // left by another way (the browser's own back): what was saved goes to the participants all the same
       const left = weeksNow.current.find((item) => item.courseId === courseId);
       if (changed.current && left?.sipatStatus === 'Published') inCompany(left.tenantId, () => launchSipat(left.sipatEventId)).catch(() => undefined);
       changed.current = false;
     };
-    // what the address brought counts when the editor opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId]);
   async function leaveEditor(saved: boolean) {
     setError('');

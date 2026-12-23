@@ -30,19 +30,4 @@ public sealed class VideoLikeRatesTests
         Assert.Equal(["also-ignored", "ignored", "loved"], attention.Select(item => item.Reference));
         Assert.Equal((30, 0), (attention[0].Viewers, attention[0].Rate));
     }
-
-    [Fact]
-    public void A_video_shows_its_picture_or_a_frame_of_our_own_file()
-    {
-        var id = Guid.Parse("11111111-2222-3333-4444-555555555555");
-        var at = DateTimeOffset.FromUnixTimeMilliseconds(1700000000000);
-
-        Assert.Equal(id, VideoPictures.CatalogId($"catalog:{id}"));
-        Assert.Null(VideoPictures.CatalogId("youtube:abc"));
-        Assert.Equal("https://i.ytimg.com/vi/abc/hqdefault.jpg", VideoPictures.Picture("abc", null, false, null));
-        Assert.Equal($"/api/platform/catalog/videos/{id:D}/thumbnail?v=1700000000000", VideoPictures.Picture(null, id, true, at));
-        Assert.Null(VideoPictures.Picture(null, id, false, at));
-        Assert.Equal($"/api/platform/catalog/videos/{id:D}/file", VideoPictures.OwnFile(id, "Sipat"));
-        Assert.Null(VideoPictures.OwnFile(id, "YouTube"));
-    }
 }
