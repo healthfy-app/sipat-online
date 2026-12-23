@@ -20,7 +20,7 @@ public sealed class ChangeCompanyAppearanceTests
     // the shortest banner the portal recognizes as a PNG
     private static readonly byte[] Banner = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0];
 
-    private static readonly CompanyAppearance Company = new(CompanyScene.CompanyId, "donima", "Dônima", SavedLogo, null, false, SavedBanner);
+    private static readonly CompanyAppearance Company = new(CompanyScene.CompanyId, "donima", "Dônima", SavedLogo, false, SavedBanner);
 
     private readonly List<string> journal = [];
 

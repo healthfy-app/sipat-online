@@ -69,7 +69,6 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             LogoReference = tenant.LogoReference,
             PrimaryColor = tenant.PrimaryColor,
             SecondaryColor = tenant.SecondaryColor,
-            CustomDomain = tenant.CustomDomain,
             CreatedAt = tenant.CreatedAt,
             IsActive = tenant.IsActive,
             Plan = tenant.Plan,
@@ -83,8 +82,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         var branding = TenantBranding.Reconstitute(
             entity.LogoReference,
             entity.PrimaryColor,
-            entity.SecondaryColor,
-            entity.CustomDomain);
+            entity.SecondaryColor);
         if (!branding.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -119,7 +117,6 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             LogoReference = tenant.Branding.LogoReference,
             PrimaryColor = tenant.Branding.PrimaryColor.Value,
             SecondaryColor = tenant.Branding.SecondaryColor.Value,
-            CustomDomain = tenant.Branding.CustomDomain,
             CreatedAt = tenant.CreatedAt,
             IsActive = tenant.IsActive,
             Kind = (int)tenant.Kind,

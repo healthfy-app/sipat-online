@@ -4,6 +4,8 @@ namespace SipatOnline.Domain.UnitTests.Tenants;
 
 public sealed class TenantTests
 {
+    private const string Logo = "/api/tenant/logo/empresa-xpto?v=0123456789abcdef";
+
     private static readonly DateTimeOffset CreatedAt =
         new(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
 
@@ -50,20 +52,23 @@ public sealed class TenantTests
     }
 
     [Fact]
-    public void Branding_NormalizesColorsAndDomain()
+    public void Branding_NormalizesColorsAndKeepsThePortalsLogo()
     {
-        var branding = TenantBranding.Create("https://cdn.example.com/logo.svg", "#aabbcc", "#010203", "Cursos.Example.com.").Value;
+        var branding = TenantBranding.Create(Logo, "#aabbcc", "#010203").Value;
 
-        Assert.Equal(("#AABBCC", "#010203"), (branding.PrimaryColor.Value, branding.SecondaryColor.Value));
-        Assert.Equal(("cursos.example.com", "https://cdn.example.com/logo.svg"), (branding.CustomDomain, branding.LogoReference));
+        Assert.Equal(("#AABBCC", "#010203", Logo), (branding.PrimaryColor.Value, branding.SecondaryColor.Value, branding.LogoReference));
     }
 
+    /// <summary>The logo once could be an address of another site: it is not taken any more, and one kept from then does not break the portal.</summary>
+    [Fact]
+    public void A_logo_of_another_site_kept_from_before_reads_as_none() =>
+        Assert.Null(TenantBranding.Reconstitute("https://cdn.example.com/logo.svg", "#123456", "#ffffff").Value.LogoReference);
+
     [Theory]
-    [InlineData("javascript:alert(1)", "#123456", "#ffffff", null, "tenant.logo_reference.invalid")]
-    [InlineData(null, "red", "#ffffff", null, "tenant.brand_color.invalid")]
-    [InlineData(null, "#123456", "#fff", null, "tenant.brand_color.invalid")]
-    [InlineData(null, "#123456", "#ffffff", "https://example.com", "tenant.custom_domain.invalid")]
-    [InlineData(null, "#123456", "#ffffff", "bad domain", "tenant.custom_domain.invalid")]
-    public void Branding_WithInvalidValue_IsRefused(string? logoReference, string primaryColor, string secondaryColor, string? customDomain, string expectedErrorCode) =>
-        Assert.Equal(expectedErrorCode, TenantBranding.Create(logoReference, primaryColor, secondaryColor, customDomain).Error.Code);
+    [InlineData("javascript:alert(1)", "#123456", "#ffffff", "tenant.logo_reference.invalid")]
+    [InlineData("https://cdn.example.com/logo.svg", "#123456", "#ffffff", "tenant.logo_reference.invalid")]
+    [InlineData(null, "red", "#ffffff", "tenant.brand_color.invalid")]
+    [InlineData(null, "#123456", "#fff", "tenant.brand_color.invalid")]
+    public void Branding_WithInvalidValue_IsRefused(string? logoReference, string primaryColor, string secondaryColor, string expectedErrorCode) =>
+        Assert.Equal(expectedErrorCode, TenantBranding.Create(logoReference, primaryColor, secondaryColor).Error.Code);
 }

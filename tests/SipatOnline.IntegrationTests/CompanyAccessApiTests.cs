@@ -166,7 +166,6 @@ public sealed class CompanyAccessApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             var entity = await db.Tenants.SingleAsync(item => item.Id == company.Id);
-            entity.CustomDomain = "brand.example";
             entity.CertificateLogoData = png;
             entity.CertificateLogoContentType = "image/png";
             await db.SaveChangesAsync();
@@ -183,7 +182,6 @@ public sealed class CompanyAccessApiTests
             saved = (await response.Content.ReadFromJsonAsync<TenantBrandingResponse>())!;
             Assert.Equal("#123456", saved.PrimaryColor);
             Assert.Equal("#FFFFFF", saved.SecondaryColor);
-            Assert.Equal("brand.example", saved.CustomDomain);
             Assert.Matches(@"^/api/tenant/logo/appearance-company\?v=[a-f0-9]{16}$", saved.LogoReference);
         }
         using var anonymous = Client(factory, "appearance-company.localhost");

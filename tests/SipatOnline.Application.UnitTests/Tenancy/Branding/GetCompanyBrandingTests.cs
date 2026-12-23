@@ -8,11 +8,11 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Branding;
 
 public sealed class GetCompanyBrandingTests
 {
-    private const string Logo = "https://cdn.example.com/logo.svg";
+    private const string Logo = "/api/tenant/logo/donima?v=0123456789abcdef";
     private const string Banner = "fedcba9876543210";
 
     private static CompanyBrandingView Company(CompanyPlan plan = CompanyPlan.Ouro, string? bannerVersion = null, bool avatar3dDisabled = false) =>
-        new(CompanyScene.CompanyId, "donima", "Dônima", Logo, "#AABBCC", "#FFFFFF", null, plan, avatar3dDisabled, bannerVersion);
+        new(CompanyScene.CompanyId, "donima", "Dônima", Logo, "#AABBCC", "#FFFFFF", plan, avatar3dDisabled, bannerVersion);
 
     private static Task<Result<TenantBrandingResponse>> Look(Guid? workingIn, bool onPlatformHost, params CompanyBrandingView[] companies) =>
         new GetCompanyBranding(new FakeTenantContext(workingIn), new FakeCompanyBrandingQueries(companies))
@@ -25,7 +25,7 @@ public sealed class GetCompanyBrandingTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(new TenantBrandingResponse("platform", "SIPAT Online", null, TenantBranding.Default.PrimaryColor.Value,
-            TenantBranding.Default.SecondaryColor.Value, null, PlatformPortal: true), result.Value);
+            TenantBranding.Default.SecondaryColor.Value, PlatformPortal: true), result.Value);
     }
 
     [Fact]

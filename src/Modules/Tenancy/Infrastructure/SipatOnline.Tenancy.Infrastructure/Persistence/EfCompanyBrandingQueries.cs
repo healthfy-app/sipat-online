@@ -11,7 +11,7 @@ public sealed class EfCompanyBrandingQueries(PlatformDbContext db) : ICompanyBra
     public Task<CompanyBrandingView?> FindAsync(TenantId companyId, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId.Value)
             .Select(item => new CompanyBrandingView(item.Id, item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.SecondaryColor,
-                item.CustomDomain, (CompanyPlan)item.Plan, item.Avatar3dDisabled,
+                (CompanyPlan)item.Plan, item.Avatar3dDisabled,
                 item.PortalBannerVersion, item.Kind == TenantKinds.Partner))
             .SingleOrDefaultAsync(cancellationToken);
 }

@@ -33,8 +33,8 @@ public sealed class ChangeCompanyAppearance(
 
         var company = await companies.FindAsync(companyId.Value, cancellationToken);
         if (company is null) return Result<TenantBrandingResponse>.Failure(AppearanceErrors.NotFound);
-        var logoReference = command.RemoveLogo ? null : logo is null ? company.LogoReference : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(logo));
-        var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor, company.CustomDomain);
+        var logoReference = command.RemoveLogo ? null : logo is null ? TenantBranding.OwnLogo(company.LogoReference) : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(logo));
+        var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor);
         if (!branding.IsSuccess) return Result<TenantBrandingResponse>.Failure(branding.Error);
 
         var look = branding.Value;
@@ -49,7 +49,7 @@ public sealed class ChangeCompanyAppearance(
 
         var bannerVersion = command.RemoveBanner ? null : banner is null ? company.BannerVersion : TenantImageAddress.VersionOf(banner);
         return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(company.Key, company.Name, look.LogoReference,
-            look.PrimaryColor.Value, look.SecondaryColor.Value, company.CustomDomain,
+            look.PrimaryColor.Value, look.SecondaryColor.Value,
             bannerVersion is null ? null : TenantImageAddress.Banner(company.Key, bannerVersion),
             Avatar3d: !company.Avatar3dDisabled));
     }

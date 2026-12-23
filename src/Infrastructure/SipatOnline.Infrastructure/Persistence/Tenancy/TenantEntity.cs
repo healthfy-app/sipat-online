@@ -31,8 +31,6 @@ public sealed class TenantEntity
 
     public string SecondaryColor { get; set; } = string.Empty;
 
-    public string? CustomDomain { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public bool IsActive { get; set; }

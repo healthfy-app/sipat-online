@@ -6,6 +6,5 @@ public sealed record CompanyAppearance(
     string Key,
     string Name,
     string? LogoReference,
-    string? CustomDomain,
     bool Avatar3dDisabled,
     string? BannerVersion);

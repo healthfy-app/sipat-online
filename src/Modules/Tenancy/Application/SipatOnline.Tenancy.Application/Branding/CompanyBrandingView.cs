@@ -8,7 +8,6 @@ public sealed record CompanyBrandingView(
     string? LogoReference,
     string PrimaryColor,
     string SecondaryColor,
-    string? CustomDomain,
     CompanyPlan Plan,
     bool Avatar3dDisabled,
     string? BannerVersion,

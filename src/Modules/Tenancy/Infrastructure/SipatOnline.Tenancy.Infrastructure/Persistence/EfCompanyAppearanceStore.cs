@@ -8,7 +8,7 @@ public sealed class EfCompanyAppearanceStore(PlatformDbContext db) : ICompanyApp
 {
     public Task<CompanyAppearance?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId && item.IsActive)
-            .Select(item => new CompanyAppearance(item.Id, item.Key, item.Name, item.LogoReference, item.CustomDomain, item.Avatar3dDisabled,
+            .Select(item => new CompanyAppearance(item.Id, item.Key, item.Name, item.LogoReference, item.Avatar3dDisabled,
                 item.PortalBannerVersion))
             .SingleOrDefaultAsync(cancellationToken);
 
