@@ -33,7 +33,8 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next)
             tenantOptions.Value.SubdomainOf(request.Host.Host) is not { } subdomain
                 ? null
                 : await addresses.OwnerOfAsync(subdomain, context.RequestAborted);
-        if (tenant is null || (tenant.Kind == TenantKind.Partner && !PartnerDoors.Open(request)))
+        if (tenant?.Kind == TenantKind.Partner) PartnerDoors.TakeCompanyOfTheScreen(request);
+        if (tenant is null || (tenant.Kind == TenantKind.Partner && !PartnerDoors.AreOpenTo(request)))
         {
             await ErrorResults.Problem(AccessErrors.CompanyNotFound).ExecuteAsync(context);
             return;

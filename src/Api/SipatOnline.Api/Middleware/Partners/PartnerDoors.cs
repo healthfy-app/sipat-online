@@ -26,16 +26,20 @@ public static class PartnerDoors
     /// <summary>The company the manager's screen is in, for what an image or a video asks: they send no header.</summary>
     public const string CompanyCookie = "sipat-company";
 
-    public static bool Open(HttpRequest request)
+    /// <summary>
+    /// A file of the company (a cover, a video) is read by the browser itself: its company comes by the cookie and is written
+    /// in the header, for reading only. Who may read it is decided after sign-in, as for a header the page sent.
+    /// </summary>
+    public static void TakeCompanyOfTheScreen(HttpRequest request)
     {
-        // a file of the company (a cover, a video) is read by the browser itself: its company comes by the cookie, for
-        // reading only; who may read it is decided after sign-in, as for the header
         if (!request.Headers.ContainsKey(PlatformCompanyContextMiddleware.HeaderName) && HttpMethods.IsGet(request.Method) &&
             request.Path.StartsWithSegments("/api/admin", StringComparison.OrdinalIgnoreCase) &&
             request.Cookies.TryGetValue(CompanyCookie, out var company) && Guid.TryParse(company, out _))
             request.Headers[PlatformCompanyContextMiddleware.HeaderName] = company;
-        return request.Headers.ContainsKey(PlatformCompanyContextMiddleware.HeaderName)
-            ? OfItsCompanies.Any(path => request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase))
-            : Own.Any(path => request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Whether the request goes to a door that exists at a partner's address.</summary>
+    public static bool AreOpenTo(HttpRequest request) =>
+        (request.Headers.ContainsKey(PlatformCompanyContextMiddleware.HeaderName) ? OfItsCompanies : Own)
+            .Any(path => request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase));
 }
