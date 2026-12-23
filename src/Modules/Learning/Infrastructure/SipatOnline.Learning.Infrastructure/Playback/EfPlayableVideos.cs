@@ -18,7 +18,7 @@ public sealed class EfPlayableVideos(PlatformDbContext db) : IPlayableVideos
     public async Task<VideoLanguages> LanguagesAsync(Guid videoId, CancellationToken cancellationToken)
     {
         var subtitles = await db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.VideoId == videoId && caption.Vtt != null && caption.Status != PlatformVideoCaptionEntity.Disabled)
+            .Where(caption => caption.VideoId == videoId && caption.Vtt != null && caption.Status != CaptionStatus.Disabled)
             .Select(caption => caption.Language).ToListAsync(cancellationToken);
         // a dub counts once it has sound
         var dubs = await db.PlatformVideoDubs.AsNoTracking().Where(dub => dub.VideoId == videoId && dub.Speaker != null)

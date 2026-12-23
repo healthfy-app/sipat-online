@@ -10,21 +10,13 @@ namespace SipatOnline.Infrastructure.Learning;
 /// </summary>
 public sealed class PlatformVideoCaptionEntity
 {
-    public const string Portuguese = CaptionLanguages.Portuguese;
-    public const string Ready = CaptionStatus.Ready;
-    /// <summary>Transcribed, but nobody speaks in the video (music only): nothing to show.</summary>
-    public const string Empty = CaptionStatus.Empty;
-    public const string Failed = CaptionStatus.Failed;
-    /// <summary>Asked for by hand from the library: goes ahead of the rest of the queue.</summary>
-    public const string Queued = CaptionStatus.Queued;
-    /// <summary>Made, but turned off by the operation: kept (and downloadable), not shown in the player.</summary>
-    public const string Disabled = CaptionStatus.Disabled;
-
     public Guid VideoId { get; set; }
 
-    public string Language { get; set; } = Portuguese;
+    /// <summary>One of <see cref="CaptionLanguages"/>.</summary>
+    public string Language { get; set; } = CaptionLanguages.Portuguese;
 
-    public string Status { get; set; } = Ready;
+    /// <summary>One of <see cref="CaptionStatus"/>.</summary>
+    public string Status { get; set; } = CaptionStatus.Ready;
 
     public string? Vtt { get; set; }
 
@@ -32,7 +24,7 @@ public sealed class PlatformVideoCaptionEntity
 
     public int Attempts { get; set; }
 
-    /// <summary>What made a translation: the model's name, or <see cref="Manual"/> for a file sent by the operation.</summary>
+    /// <summary>What made a translation: the model's name, or <see cref="VideoCaption.ManualEngine"/> for a file sent by the operation.</summary>
     public string? Engine { get; set; }
 
     /// <summary>Corrected by a person: the automatic translation leaves it alone unless someone asks for a new one.</summary>
@@ -45,17 +37,6 @@ public sealed class PlatformVideoCaptionEntity
     /// than <see cref="UpdatedAt"/>: asked again or tried, the item goes back to its normal turn.
     /// </summary>
     public DateTimeOffset? PrioritizedAt { get; set; }
-
-    public const string Manual = VideoCaption.ManualEngine;
-
-    /// <summary>
-    /// Libras, kept like one more language of the subtitles: the same sentences in the same times, each written as the
-    /// signs the avatar makes (the gloss). The player never shows it as text.
-    /// </summary>
-    public const string SignLanguage = CaptionLanguages.SignLanguage;
-
-    /// <summary>The languages a video can be translated to.</summary>
-    public static bool IsTranslation(string language) => CaptionLanguages.IsTranslation(language);
 }
 
 public sealed class PlatformVideoCaptionEntityConfiguration : IEntityTypeConfiguration<PlatformVideoCaptionEntity>
