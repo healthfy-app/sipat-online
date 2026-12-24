@@ -1280,7 +1280,7 @@ const es: Dictionary = {
   "Baixar relatório Excel": "Descargar informe en Excel",
   "Baixar resumo": "Descargar resumen",
   "Baixar todos ({})": "Descargar todos ({})",
-  "Baixe um PDF com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários, mensagens do chat e pedidos de ajuda.": "Descarga un PDF con lo que la plataforma guarda sobre ti: registro, capacitaciones, comentarios, mensajes del chat y pedidos de ayuda.",
+  "Baixe um PDF com o que a plataforma guarda sobre você: cadastro, avatar, treinamentos, jogos, sorteios, comentários, mensagens do chat e pedidos de ajuda.": "Descarga un PDF con lo que la plataforma guarda sobre ti: registro, avatar, capacitaciones, juegos, sorteos, comentarios, mensajes del chat y pedidos de ayuda.",
   "Baixou o PDF": "Descargó el PDF",
   "Barulho alto": "Ruido fuerte",
   "Beatriz Souza": "Beatriz Souza",

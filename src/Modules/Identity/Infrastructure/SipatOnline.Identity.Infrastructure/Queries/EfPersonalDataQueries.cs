@@ -20,6 +20,7 @@ public sealed class EfPersonalDataQueries(PlatformDbContext db, IPersonWritings 
                           where item.Id == userId
                           select new
                           {
+                              item.TenantId,
                               item.DisplayName,
                               item.EmployeeIdentifier,
                               item.RegistrationNumber,
@@ -40,16 +41,22 @@ public sealed class EfPersonalDataQueries(PlatformDbContext db, IPersonWritings 
                                  orderby place.Name
                                  select place.Name).ToListAsync(cancellationToken);
         var hasPicture = await db.UserPictures.AsNoTracking().AnyAsync(item => item.UserId == userId, cancellationToken);
+        var hasAvatar = await db.UserAvatars.AsNoTracking().AnyAsync(item => item.UserId == userId, cancellationToken);
         var said = await writings.OfAsync(userId, cancellationToken);
-        var trainings = await progress.OfPersonAsync(userId, cancellationToken);
+        // whoever has no company (the operation) is given no training
+        var trainings = user.TenantId is { } companyId
+            ? await progress.OfPersonAsync(companyId, userId, cancellationToken)
+            : new TrainingTally(0, 0, 0, 0, 0, 0);
         return new PersonalData(
             generatedAt,
             user.Company,
             new PersonalRegistration(user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.Email, user.Phone, unit, sector,
                 user.CreatedAt, coordinates.Count == 0 ? null : coordinates),
             hasPicture,
+            hasAvatar,
             said.ChatNoticeAcceptedAt,
-            new PersonalTrainings(trainings.Videos, trainings.Games, trainings.Certificates),
+            said.MutedAt,
+            new PersonalTrainings(trainings.Videos, trainings.Games, trainings.Answers, trainings.Certificates, trainings.Draws, trainings.Playbacks),
             said.InChat.Select(item => new PersonalMessage(item.SentAt, item.Body, item.Removed)).ToArray(),
             said.OnVideos.Select(item => new PersonalComment(item.SentAt, item.VideoTitle, item.Body, item.Removed)).ToArray(),
             new PersonalLikes(said.Likes, said.OnLikes.Select(item => new PersonalLikeComment(item.WrittenAt, item.Body)).ToArray()),
