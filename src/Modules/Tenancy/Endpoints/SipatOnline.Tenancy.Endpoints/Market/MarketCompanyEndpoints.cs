@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Market;
 
 namespace SipatOnline.Tenancy.Endpoints.Market;
@@ -28,7 +29,7 @@ public static class MarketCompanyEndpoints
                 int? state, int? city, string? search, int? skip, string? order, [AsParameters] MarketFilterRequest filter,
                 IUseCase<ListMarketCompaniesQuery, MarketCompanyPage> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListMarketCompaniesQuery(state, city, search, skip ?? 0, filter.Filter(),
-                QueryWord.Of<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(MarketPageAnswer.Of(page))))
+                Choice.Of<MarketOrder>(order) ?? MarketOrder.Name), cancellationToken)).ToHttp(page => Results.Ok(MarketPageAnswer.Of(page))))
             .WithName("ListMarketCompanies");
 
         market.MapPost("/market-companies", async (

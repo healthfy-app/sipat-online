@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Endpoints.Orders;
@@ -17,5 +18,5 @@ public sealed record SiteOrderListRequest(
 
     public PageRequest? Page() => PageAsked.Of(Offset, Limit);
 
-    public SiteOrderFilter Filter() => new(Search, QueryWord.Of<SiteOrderStatus>(Status), Year is >= FirstYear and <= LastYear ? Year : null);
+    public SiteOrderFilter Filter() => new(Search, Choice.Of<SiteOrderStatus>(Status), Year is >= FirstYear and <= LastYear ? Year : null);
 }

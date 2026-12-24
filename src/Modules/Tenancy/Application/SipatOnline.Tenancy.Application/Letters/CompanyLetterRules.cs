@@ -15,9 +15,9 @@ public static class CompanyLetterRules
     /// <summary>The letter as it is kept, or what is wrong with it. A WhatsApp goes to the number with the country's code, digits only, and has no subject.</summary>
     public static Result<CompanyLetter> Check(CompanyLetterDraft draft, LetterCompany company, string author, DateTimeOffset now)
     {
-        if (!Enum.TryParse<LetterChannel>(draft.Channel, ignoreCase: true, out var channel) || !Enum.IsDefined(channel))
+        if (Choice.Of<LetterChannel>(draft.Channel) is not { } channel)
             return Result<CompanyLetter>.Failure(TenancyErrors.LetterInvalid);
-        var look = Enum.TryParse<MailLook>(draft.Look, ignoreCase: true, out var asked) && Enum.IsDefined(asked) ? asked : MailLook.Gray;
+        var look = Choice.Of<MailLook>(draft.Look) ?? MailLook.Gray;
 
         var text = PlaceText.Clean(draft.Text);
         if (text is null || text.Length > CompanyLetterLengths.Text)

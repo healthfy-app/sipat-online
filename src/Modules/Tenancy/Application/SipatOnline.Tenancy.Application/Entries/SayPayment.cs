@@ -16,7 +16,7 @@ public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntr
     public async Task<Result<EntryLine>> HandleAsync(SayPaymentCommand command, CancellationToken cancellationToken)
     {
         if (!desk.IsOperation) return Result<EntryLine>.Failure(EntryErrors.Forbidden);
-        if (!Enum.TryParse<OrderPaymentStatus>(command.Payment, true, out var to) || !Enum.IsDefined(to))
+        if (Choice.Of<OrderPaymentStatus>(command.Payment) is not { } to)
             return Result<EntryLine>.Failure(EntryErrors.Invalid);
         if (await orders.FindAsync(command.Id, cancellationToken) is not { Entry: not EntryStatus.None } order)
             return Result<EntryLine>.Failure(EntryErrors.NotFound);

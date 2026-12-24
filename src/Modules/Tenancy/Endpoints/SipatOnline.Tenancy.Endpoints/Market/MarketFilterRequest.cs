@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Market;
 
 namespace SipatOnline.Tenancy.Endpoints.Market;
@@ -15,6 +16,6 @@ public sealed record MarketFilterRequest(
     [FromQuery(Name = "channel")] string? Channel,
     [FromQuery(Name = "letters")] string? Letters)
 {
-    public MarketFilter Filter() => new(QueryWord.Of<MarketSector>(Sector), PeopleFrom, PeopleTo, PeopleUnknown ?? false, CapitalFrom, CapitalTo, OpenedUntil,
-        QueryWord.Of<MarketChannel>(Channel), QueryWord.Of<MarketLetters>(Letters));
+    public MarketFilter Filter() => new(Choice.Of<MarketSector>(Sector), PeopleFrom, PeopleTo, PeopleUnknown ?? false, CapitalFrom, CapitalTo, OpenedUntil,
+        Choice.Of<MarketChannel>(Channel), Choice.Of<MarketLetters>(Letters));
 }

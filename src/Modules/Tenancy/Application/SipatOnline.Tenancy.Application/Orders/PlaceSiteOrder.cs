@@ -43,7 +43,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         }
 
         if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People, resale) is not { } price ||
-            !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !state.Takes(method))
+            Choice.Of<PaymentMethod>(command.Method) is not { } method || !state.Takes(method))
         {
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         }

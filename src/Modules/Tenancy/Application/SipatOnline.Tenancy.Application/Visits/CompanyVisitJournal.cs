@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Application.Visits;
 
@@ -16,7 +17,7 @@ public sealed class CompanyVisitJournal(IRecentVisits recent, IAuditTrail audit,
         var by = visit.Partner is { } partner ? $"partner:{partner.Value:D}" : "operation";
         // nothing else is pending this early in the request: the line is saved on its own, also for a request that only reads
         await audit.WriteNowAsync(
-            new AuditRecord(visitor, visit.Company, "tenant.entered", by, visit.Company.Value.ToString("D"), clock.GetUtcNow()),
+            new AuditRecord(visitor, visit.Company, CompanyAuditActions.Entered, by, visit.Company.Value.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
         // only once it is kept: a line that failed is tried again by the next request, and two requests at the same moment may
         // leave two lines, which is better than a day with none

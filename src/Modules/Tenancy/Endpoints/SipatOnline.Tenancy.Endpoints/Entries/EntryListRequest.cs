@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Entries;
 
 namespace SipatOnline.Tenancy.Endpoints.Entries;
@@ -14,5 +15,5 @@ public sealed record EntryListRequest(
 {
     public PageRequest? Page() => PageAsked.Of(Offset, Limit);
 
-    public EntryFilter Filter() => new(QueryWord.Of<EntryGroup>(Group), Search, CompanyId);
+    public EntryFilter Filter() => new(Choice.Of<EntryGroup>(Group), Search, CompanyId);
 }

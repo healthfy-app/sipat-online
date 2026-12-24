@@ -62,7 +62,7 @@ public static class MarketCompanyRules
         var name = PlaceText.Clean(command.Name);
         if (name is null || name.Length > MarketCompanyLengths.Name) return Result<MarketCompany>.Failure(TenancyErrors.MarketNameInvalid);
         if (command.CityCode is < FirstCityCode or > LastCityCode) return Result<MarketCompany>.Failure(TenancyErrors.CityInvalid);
-        if (!Enum.TryParse<MarketCompanySize>(command.Size, ignoreCase: true, out var size) || !Enum.IsDefined(size))
+        if (Choice.Of<MarketCompanySize>(command.Size) is not { } size)
             return Result<MarketCompany>.Failure(TenancyErrors.MarketSizeInvalid);
 
         var source = PlaceText.Clean(command.Source);

@@ -14,7 +14,7 @@ public sealed class ChangeEntry(EntryDesk desk, ISiteOrderStore orders, EntryDoo
     public async Task<Result<EntryLine>> HandleAsync(ChangeEntryCommand command, CancellationToken cancellationToken)
     {
         if (!desk.IsOperation) return Result<EntryLine>.Failure(EntryErrors.Forbidden);
-        if (!Enum.TryParse<EntryStatus>(command.Entry, true, out var to) || !Enum.IsDefined(to) || to == EntryStatus.None)
+        if (Choice.Of<EntryStatus>(command.Entry) is not { } to || to == EntryStatus.None)
             return Result<EntryLine>.Failure(EntryErrors.Invalid);
         if (await orders.FindAsync(command.Id, cancellationToken) is not { Entry: not EntryStatus.None } order)
             return Result<EntryLine>.Failure(EntryErrors.NotFound);
