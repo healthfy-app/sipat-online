@@ -44,15 +44,15 @@ public sealed class ProgramSaving(
                 if (!held.IsSuccess) return held.Error;
                 var before = await contents.ScheduleAsync(sipat.CourseId, token);
                 var schedule = new TrainingSchedule(keepLimit ? before.EndsOn : endsOn, opensByDay ?? before.OpensByDay);
-                return (await WriteAsync(held.Value, cleaned.Value, schedule, token)).Map(changed => changed || schedule != before);
+                return (await WriteAsync(held.Value, cleaned.Value, schedule, token)).Map(saved => saved with { Changed = saved.Changed || schedule != before });
             },
-            changed => changed ? new ProgramAct("sipat.plan.saved", ProgramWords.Of(cleaned.Value)) : null, cancellationToken);
+            saved => saved.Changed ? new ProgramAct("sipat.plan.saved", ProgramWords.Of(saved.Days)) : null, cancellationToken);
         if (!written.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
 
-    /// <summary>Whether the days, or the period they give the training, are others than before.</summary>
-    private async Task<Result<bool>> WriteAsync(
+    /// <summary>The days as they were kept, and whether they, or the period they give the training, are others than before.</summary>
+    private async Task<Result<(IReadOnlyList<ProgramDay> Days, bool Changed)>> WriteAsync(
         ProgramTraining sipat, IReadOnlyList<ProgramDay> days, TrainingSchedule schedule, CancellationToken cancellationToken)
     {
         var limit = ProgramRules.Limit(days, schedule.EndsOn);
@@ -64,9 +64,11 @@ public sealed class ProgramSaving(
 
         await contents.SetScheduleAsync(sipat.CourseId, schedule.EndsOn, schedule.OpensByDay, cancellationToken);
         var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
-        var changed = await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(days, before, cancellationToken), cancellationToken);
-        if ((startsAt, endsAt) == (sipat.StartsAt, sipat.EndsAt)) return Result<bool>.Success(changed);
-        return await trainings.SetPeriodAsync(sipat.Id, startsAt, endsAt, cancellationToken) is { } refused ? refused : Result<bool>.Success(true);
+        var kept = await rules.KeepGamesAsync(days, before, cancellationToken);
+        var changed = await board.WriteAsync(sipat.CourseId, kept, cancellationToken);
+        if ((startsAt, endsAt) == (sipat.StartsAt, sipat.EndsAt)) return Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, changed));
+        return await trainings.SetPeriodAsync(sipat.Id, startsAt, endsAt, cancellationToken) is { } refused
+            ? refused : Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, true));
     }
 
     /// <summary>From its first day to the end of its last one, or of its limit date when that is further ahead; null while no day has a date.</summary>

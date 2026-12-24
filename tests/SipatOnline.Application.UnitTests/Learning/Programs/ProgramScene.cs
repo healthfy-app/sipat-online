@@ -9,6 +9,8 @@ namespace SipatOnline.Application.UnitTests.Learning.Programs;
 /// <summary>What reads and changes the days of a company's trainings, over a catalog.</summary>
 internal sealed class ProgramScene(CatalogScene catalog, JournaledTrainings trainings, FakeProgramContents contents)
 {
+    public bool HasGames { get; init; } = true;
+
     public ProgramAccess Access => new(catalog.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(), catalog.Actor, catalog.Clock));
 
     public DayBoard Board => new(catalog.Grids, new ModelCheckpoints(catalog.Stops));
@@ -17,7 +19,7 @@ internal sealed class ProgramScene(CatalogScene catalog, JournaledTrainings trai
     {
         get
         {
-            var plan = new FakeProgramPlan();
+            var plan = new FakeProgramPlan { HasGames = HasGames };
             return new ProgramRules(plan, catalog.DayRules, catalog.Library, new BlockedVideos(plan, new FakeProgramQueries(), catalog.Tenant));
         }
     }
