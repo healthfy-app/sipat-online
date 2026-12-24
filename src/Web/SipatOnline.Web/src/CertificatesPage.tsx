@@ -35,7 +35,7 @@ function Available({ certificate, isNew }: { certificate: NonNullable<Certificat
     <p className={line}>{certificate.participantName} · {certificate.companyName}</p>
     <p className={line}>Emitido em {brasiliaDay(certificate.issuedAt)}</p>
     {certificate.isDemonstration && <p className={cn('m-0 rounded-[0.5rem] border border-solid border-[var(--line)] bg-[var(--surface-soft)] p-[0.75rem] text-[0.875rem] leading-[1.5] text-[var(--ink)] max-[681px]:text-[0.62rem]', isNew && 'text-white/82')}>Documento demonstrativo, sem comprovação de participação oficial.</p>}
-    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
+    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep hover:text-white')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
     <small className={cn(isNew && 'text-white/82')}>Identificador: {certificate.id}</small>
   </div>;
 }
