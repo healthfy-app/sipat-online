@@ -101,9 +101,9 @@ public sealed class VideoDetailsApiTests
             Assert.Contains("Bom dia, equipe.", await file.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         }
 
-        // not made yet: 404 with nothing else, as the players expect
+        // not made yet
         using (var file = await operation.GetAsync($"{Library}/{video}/captions/es"))
-            Assert.Equal((HttpStatusCode.NotFound, ""), (file.StatusCode, await file.Content.ReadAsStringAsync()));
+            await AssertRefused(file, HttpStatusCode.NotFound, "learning.platform_course.video_file_not_made");
 
         // "passar na frente": only what waits
         await Post($"{video}/queue/front", new { language = "es", dub = false });

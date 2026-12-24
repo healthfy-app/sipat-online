@@ -13,10 +13,8 @@ public sealed class EfCertificateLogoStore(PlatformDbContext db) : ICertificateL
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId && item.CertificateLogoData != null)
             .Select(item => (int?)item.CertificateLogoData!.Length).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task SetAsync(Guid companyId, byte[] png, CancellationToken cancellationToken)
-    {
-        var company = await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken);
-        company.CertificateLogoData = png;
-        company.CertificateLogoContentType = "image/png";
-    }
+    public Task SetAsync(Guid companyId, byte[] png, CancellationToken cancellationToken) =>
+        db.Tenants.Where(item => item.Id == companyId).ExecuteUpdateAsync(set => set
+            .SetProperty(item => item.CertificateLogoData, png)
+            .SetProperty(item => item.CertificateLogoContentType, "image/png"), cancellationToken);
 }

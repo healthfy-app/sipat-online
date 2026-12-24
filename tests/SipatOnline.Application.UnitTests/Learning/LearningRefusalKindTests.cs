@@ -16,7 +16,7 @@ public sealed class LearningRefusalKindTests
         [ErrorKind.Forbidden] =
         [
             "AudienceErrors.OutOfReach", "CatalogErrors.Forbidden",
-            "CertificateLogoErrors.PlanRequired", "CompanyGameErrors.InOthersTraining", "CompanyGameErrors.OfTheCompany",
+            "CertificateLogoErrors.PlanRequired", "CertificateTemplateErrors.CompanyRequired", "CompanyGameErrors.InOthersTraining", "CompanyGameErrors.OfTheCompany",
             "CompanyGameErrors.OfTheOperation", "CompanyTrainingErrors.NotTheirs", "CompanyVideoErrors.PlanRequired",
             "DrawErrors.Forbidden", "DrawErrors.Off", "DrawErrors.UnitsOutOfReach",
             "LearningErrors.NotParticipant", "LearningErrors.OperationOnly", "LearningErrors.ParticipantUnknown", "LearningErrors.ReportForbidden",

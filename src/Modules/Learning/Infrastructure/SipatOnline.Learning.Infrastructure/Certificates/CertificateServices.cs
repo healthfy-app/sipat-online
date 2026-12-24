@@ -30,6 +30,8 @@ internal static class CertificateServices
         services.AddScoped<CertificateIssuing>();
         services.AddScoped<CertificateAutoIssuer>();
         services.AddScoped<CertificateDecoration>();
+        services.AddScoped<CertificateTemplateDoor>();
+        services.AddScoped<SentPictures>();
         services.AddScoped<CertificateOpening>();
         services.AddScoped<CertificateBundle>();
         return services.AddCertificateArchive();
