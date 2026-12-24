@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { whole } from '@/test/whole';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import CollaboratorsPage from './CollaboratorsPage';
 
@@ -213,7 +214,7 @@ describe('collaborators', () => {
       expect(screen.queryByRole('menuitem', { name: 'Tornar administrador' })).not.toBeInTheDocument();
       await user.click(await screen.findByRole('menuitem', { name: 'Delegar coordenação' }));
       const dialog = within(await screen.findByRole('dialog', { name: 'Delegar coordenação' }));
-      expect(await dialog.findByText('Ana Lima · trabalha em Matriz')).toBeVisible();
+      expect(await dialog.findByText(whole('Ana Lima · trabalha em Matriz'))).toBeVisible();
       expect(dialog.getByRole('checkbox', { name: /Matriz/ })).toBeChecked();
       expect(dialog.getByText('a unidade da pessoa · já coordena: Caio Coordenador')).toBeVisible();
       await user.click(dialog.getByRole('button', { name: 'Delegar coordenação' }));
