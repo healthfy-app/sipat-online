@@ -109,13 +109,16 @@ export function usePlaybackSaves({
       return true;
     }
     const identity = `${assignedTrackId}/${lesson.id}/${session.sessionId}`;
+    // the player saves its last stretch as it goes away, with the page already on another video: it is sent all the same,
+    // to the video it is of, and only what the page shows waits for the video to be the one on stage
+    const onStage = () => playbackIdentityRef.current === identity;
     while (pendingSaveRef.current) {
       await pendingSaveRef.current;
     }
-    if (playbackIdentityRef.current !== identity || goneSessionRef.current === session.sessionId) return true;
+    if (goneSessionRef.current === session.sessionId) return true;
 
     const { positionMilliseconds, watched } = savedSpan(lesson, reason, positionMs, range);
-    if (!watched && Math.abs(positionMilliseconds - lastSavePositionRef.current) < 1) {
+    if (!watched && onStage() && Math.abs(positionMilliseconds - lastSavePositionRef.current) < 1) {
       return true;
     }
 
@@ -133,7 +136,7 @@ export function usePlaybackSaves({
       applyProgress(progress);
       saveWorked(progress, lesson.id);
       // a save that worked says nothing: the bar of the video in the list is what moves
-      if (playbackIdentityRef.current === identity) {
+      if (onStage()) {
         lastSavePositionRef.current = positionMilliseconds;
         setSaveMessage('');
         setSaveFailed(false);
@@ -141,6 +144,8 @@ export function usePlaybackSaves({
       return true;
     } catch (saveError) {
       saveDidNotWork(reason);
+      // nobody is on that video any more to try again, and the one on stage has nothing to do with it
+      if (!onStage()) return false;
       // nothing left to save: whoever waits for this save to leave the video goes on
       if (dayWasRead(saveError, assignedTrackId)) {
         goneSessionRef.current = session.sessionId;

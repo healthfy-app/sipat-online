@@ -69,7 +69,8 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
 /** One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start. */
 function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: number; highlight: string | null; onQuote: () => void }) {
   const recommended = highlight !== null;
-  const price = priceOf(plan.name, people);
+  // the page's own table, always: on the way back from a partner's purchase that one is still in place for a moment
+  const price = priceOf(plan.name, people, 'cliente');
   const top = bracketOf(people);
   const card = (
     <div className="flex h-full flex-col gap-4 rounded-[26px] bg-surface p-6">

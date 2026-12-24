@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getAssignedTrack, listAssignedTracks, startPlayback, recordRange } from '@/test/learningApiDouble';
-import { trackCard, lesson, renderAt, playableCourse, prepareLearningPageTests } from '@/test/learningPageScene';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import LearningPage from './LearningPage';
+import { atTime, trackCard, lesson, longLesson, renderAt, playableCourse, prepareLearningPageTests } from '@/test/learningPageScene';
 
 vi.mock('./api', async () => (await import('@/test/learningApiDouble')).learningApi());
 
@@ -39,6 +41,45 @@ describe('learning experience', () => {
     expect(document.querySelector('video')).not.toBeInTheDocument();
     expect(recordRange).not.toHaveBeenCalled();
   });
+  const watched = (track: string, lessonId: string) => [track, lessonId, `session-${lessonId}`, 0, 2000, 2000];
+
+  it('saves what was watched when the video fails in the middle', async () => {
+    const { video } = await playableCourse(longLesson);
+    atTime(video, 0); fireEvent.playing(video);
+    atTime(video, 2); fireEvent.timeUpdate(video);
+    expect(recordRange).not.toHaveBeenCalled();
+    fireEvent.error(video);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o vídeo.');
+    await waitFor(() => expect(recordRange).toHaveBeenCalledWith(...watched('track-1', 'lesson-1')));
+  });
+
+  it('saves what was watched to its own day when the phone goes back to another one', async () => {
+    const other = { ...trackCard, id: 'track-2', title: 'Outro dia' };
+    listAssignedTracks.mockResolvedValue([trackCard, other]);
+    getAssignedTrack.mockImplementation((id: string) => Promise.resolve(id === 'track-2'
+      ? { track: other, lessons: [{ ...longLesson[0], id: 'lesson-2' }] } : { track: trackCard, lessons: longLesson }));
+    startPlayback.mockReset().mockImplementation((_track: string, id: string) => Promise.resolve({
+      url: `https://media.example.test/${id}.mp4`, sessionId: `session-${id}`, expiresAt: '2099-01-01T00:00:00Z', isDevelopmentDemo: false,
+    }));
+    recordRange.mockReset().mockResolvedValue({ ...lesson, lessonId: 'lesson-2', lastPlaybackPositionMilliseconds: 2000, watchedPercentage: 3 });
+    // the phone's own Back: it does not pass by the page's way out, which saves before leaving
+    const PhoneBack = () => { const go = useNavigate(); return <button onClick={() => go(-1)}>Voltar do celular</button>; };
+    const { container } = render(<MemoryRouter initialEntries={['/learning/tracks/track-1', '/learning/tracks/track-2']}>
+      <PhoneBack />
+      <Routes><Route element={<LearningPage />} path="/learning/tracks/:trackId" /></Routes>
+    </MemoryRouter>);
+    const playing = (id: string) => waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', `https://media.example.test/${id}.mp4`));
+    await playing('lesson-2');
+    const video = container.querySelector('video')!;
+    atTime(video, 0); fireEvent.playing(video);
+    atTime(video, 2); fireEvent.timeUpdate(video);
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar do celular' }));
+    await waitFor(() => expect(recordRange).toHaveBeenCalledWith(...watched('track-2', 'lesson-2')));
+    await playing('lesson-1');
+    expect(recordRange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('retries a failed media download with a fresh playback session', async () => {
     const user = userEvent.setup();
     listAssignedTracks.mockResolvedValue([trackCard]);

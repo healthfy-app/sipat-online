@@ -45,6 +45,8 @@ describe('the price', () => {
     sellAt('revenda', partner);
     expect(atResale()).toBe(true);
     expect(priceOf('Ouro', 200)).toEqual({ kind: 'value', value: 10 });
+    // the landing page names its table, so it never shows the partner's
+    expect(priceOf('Ouro', 200, 'cliente')).toEqual({ kind: 'value', value: 1780 });
     sellAt('cliente');
     expect(atResale()).toBe(false);
     expect(priceOf('Ouro', 200)).toEqual({ kind: 'value', value: 1780 });
