@@ -5,20 +5,28 @@ using System.Xml.Linq;
 
 namespace SipatOnline.Api.Docs;
 
-/// <summary>What the code says of its own types: the comments the build leaves in a file beside each assembly.</summary>
+/// <summary>What the code says of its own types and of what they hold: the comments the build leaves in a file beside each assembly.</summary>
 internal sealed partial class CodeComments
 {
     private readonly ConcurrentDictionary<Assembly, IReadOnlyDictionary<string, string>> read = new();
 
     /// <summary>The summary written on the type; none when it has no comment, or the build left no file.</summary>
-    public string? Of(Type type) => read.GetOrAdd(type.Assembly, Read).GetValueOrDefault($"T:{type.FullName}");
+    public string? Of(Type type) => Find(type, $"T:{NameOf(type)}");
+
+    /// <summary>The summary written on the property, or beside its name where the record declares it.</summary>
+    public string? Of(PropertyInfo property) => property.DeclaringType is { } type ? Find(type, $"P:{NameOf(type)}.{property.Name}") : null;
+
+    /// <summary>How the file calls a type: a generic one by its open form, and one inside another after a dot.</summary>
+    private static string NameOf(Type type) => (type.IsGenericType ? type.GetGenericTypeDefinition() : type).FullName!.Replace('+', '.');
+
+    private string? Find(Type type, string member) => read.GetOrAdd(type.Assembly, Read).GetValueOrDefault(member);
 
     private static IReadOnlyDictionary<string, string> Read(Assembly assembly)
     {
         var file = Path.ChangeExtension(assembly.Location, ".xml");
         if (!File.Exists(file)) return new Dictionary<string, string>();
         return XDocument.Load(file).Descendants("member")
-            .Where(member => member.Attribute("name")?.Value.StartsWith("T:", StringComparison.Ordinal) is true && member.Element("summary") is not null)
+            .Where(member => member.Attribute("name")?.Value is ['T' or 'P', ':', ..] && member.Element("summary") is not null)
             .ToDictionary(member => member.Attribute("name")!.Value, member => Said(member.Element("summary")!));
     }
 

@@ -23,6 +23,7 @@ internal static class ApiDocs
         services.AddSingleton<CodeComments>();
         return services.AddOpenApi(options =>
         {
+            options.AddSchemaTransformer<ShapeDescription>();
             options.AddOperationTransformer<RouteDescription>();
             options.AddDocumentTransformer<ApiOverview>();
         });
