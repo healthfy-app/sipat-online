@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Quotes;
 
@@ -32,8 +33,27 @@ public sealed class RegisterQuoteRequestTests
         var taken = await Register(Asked);
 
         Assert.False(taken.Value.Emailed);
-        Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        Assert.Equal(QuoteRequestRules.HeldDelivery, Assert.Single(await store.LatestAsync(10, CancellationToken.None)).Delivery);
         Assert.Equal([SiteMailKind.QuoteRequested], mails.Rows.Select(row => row.Kind));
+    }
+
+    [Theory]
+    [InlineData("\"ana\"@empresa.test")]
+    [InlineData("\"a\\na\"@empresa.test")]
+    [InlineData("ana@empresa.test.")]
+    [InlineData("\"ana+2\"@empresa.test")]
+    public async Task The_same_mailbox_written_another_way_counts_once(string email)
+    {
+        Assert.True((await Register(Asked with { Email = email })).IsSuccess);
+
+        Assert.Equal(["ana@empresa.test"], ceiling.Taken);
+    }
+
+    [Fact]
+    public async Task No_visitor_says_their_own_e_mail_was_held()
+    {
+        Assert.Equal(TenancyErrors.QuoteInvalid, (await Register(Asked with { Delivery = QuoteRequestRules.HeldDelivery })).Error);
+        Assert.True(QuoteRequestRules.HeldDelivery.Length <= QuoteRequestRules.DeliveryLength);
     }
 
     [Fact]

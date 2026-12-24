@@ -7,6 +7,9 @@ afterEach(() => sellAt('cliente'));
 
 const issued = new Date(2026, 11, 23, 12);
 
+/** Nothing written in the dialog by hand. */
+const untouched = new Set<never>();
+
 describe('the quote', () => {
   it('takes the price of the bracket and holds it for its days', () => {
     const quote = makeQuote('Ouro', 180, noClient, false, issued)!;
@@ -26,12 +29,21 @@ describe('the quote', () => {
     expect(makeQuote('Ouro', 200, noClient, false, issued)).toBeNull();
   });
 
-  it('keeps what was written in the dialog when it opens again, unless whoever opens it knows better', () => {
-    const kept = { company: 'Empresa antiga', cnpj: '11.222.333/0001-81', name: 'Ana', email: 'ana@empresa.test' };
-    expect(reopened(kept, noClient)).toEqual(kept);
-    expect(reopened(kept, { company: 'Boa Safra', cnpj: '44.555.666/0001-81', name: 'Bia', email: '' }))
-      .toEqual({ company: 'Boa Safra', cnpj: '44.555.666/0001-81', name: 'Bia', email: 'ana@empresa.test' });
+  it('keeps what was written in the dialog when it opens again', () => {
+    const kept = { company: 'Outra', cnpj: '', name: 'Carlos, Compras', email: 'compras@empresa.test' };
+    const known = { company: 'Boa Safra', cnpj: '', name: 'Ana', email: 'ana@empresa.test' };
+    // whoever opens it knows what it knew the time before: the dialog stays as it was left
+    expect(reopened(kept, known, known, untouched)).toEqual(kept);
+    expect(reopened(kept, noClient, noClient, untouched)).toEqual(kept);
+  });
+
+  it('takes what changed where it was opened from since the time before', () => {
+    const kept = { company: 'Empresa antiga', cnpj: '11.222.333/0001-81', name: 'Carlos', email: 'compras@empresa.test' };
+    const before = { company: '', cnpj: '11.222.333/0001-81', name: 'Ana', email: 'ana@empresa.test' };
+    expect(reopened(kept, { ...before, name: 'Bia' }, before, untouched)).toEqual({ ...kept, name: 'Bia' });
     // another CNPJ and no name yet: the name of the company before does not stay beside it
-    expect(reopened(kept, { company: '', cnpj: '44.555.666/0001-81', name: '', email: '' }).company).toBe('');
+    expect(reopened(kept, { ...before, cnpj: '44.555.666/0001-81' }, before, untouched)).toEqual({ ...kept, cnpj: '44.555.666/0001-81', company: '' });
+    // what was emptied there does not empty the dialog
+    expect(reopened(kept, noClient, before, untouched)).toEqual(kept);
   });
 });

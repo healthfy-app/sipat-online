@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeQuote, noClient } from './quote';
-import { register } from './register';
+import { answerWithin, register } from './register';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,5 +19,19 @@ describe('telling SIPAT Online of a quote', () => {
   it('holds nothing back of a quote downloaded', async () => {
     answering(200, { id: '3', emailed: false });
     expect(await register(quote, 'pdf', 'planos')).toEqual({ ok: true, held: false });
+  });
+});
+
+describe('a platform that does not answer', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('gives up on the e-mail after a while, so that the buttons come back', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', (_: string, init: RequestInit) => new Promise((_done, fail) => init.signal?.addEventListener('abort', () => fail(new Error('aborted')))));
+    const asked = register(quote, 'email', 'planos');
+
+    await vi.advanceTimersByTimeAsync(answerWithin);
+
+    await expect(asked).resolves.toEqual({ ok: false });
   });
 });

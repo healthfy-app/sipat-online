@@ -3,6 +3,9 @@ import type { Quote } from './quote';
 /** The platform's door for the site's quotes; the nginx in front of the site passes it to the API. */
 const path = '/api/site/quote-requests';
 
+/** How long the buyer waits for the platform to take a quote by e-mail before the dialog says it did not. */
+export const answerWithin = 20_000;
+
 /** `held`: the quote arrived, but the e-mail to the visitor did not leave. */
 export interface Registered { ok: boolean; held?: boolean; detail?: string }
 
@@ -28,10 +31,13 @@ export function register(quote: Quote, delivery: 'pdf' | 'email', origin: 'plano
     delivery,
     origin,
   });
-  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).then(
+  // only who waits for an e-mail has a deadline: the one of a download goes on by itself, however long the platform takes
+  const deadline = new AbortController();
+  const timer = delivery === 'email' ? setTimeout(() => deadline.abort(), answerWithin) : undefined;
+  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, signal: deadline.signal }).then(
     async (response): Promise<Registered> => {
       const said = await response.json().catch(() => null) as { detail?: string; emailed?: boolean } | null;
       return response.ok ? { ok: true, held: delivery === 'email' && said?.emailed === false } : { ok: false, detail: said?.detail };
     },
-    (): Registered => ({ ok: false }));
+    (): Registered => ({ ok: false })).finally(() => clearTimeout(timer));
 }

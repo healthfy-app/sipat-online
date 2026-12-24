@@ -66,6 +66,11 @@ export default function CheckoutPage() {
 
   const go = (next: Step) => { setErrors({}); setRefusal(null); moveTo(next); };
 
+  // the page of the order is fetched before it is needed: paying leads straight to it
+  useEffect(() => {
+    if (step === 3) void import('./OrderPage').catch(() => undefined);
+  }, [step]);
+
   // the browser's "forward" reaches a step without the checks of the ones before
   useEffect(() => {
     const short = missing(step, { cnpj, company, address }, fixed !== null, details);

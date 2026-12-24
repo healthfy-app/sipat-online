@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export type Step = 1 | 2 | 3;
@@ -27,12 +27,15 @@ export function useCheckoutSteps() {
   const location = useLocation();
   const navigate = useNavigate();
   const [visit] = useState(() => Math.random().toString(36).slice(2));
-  const { step } = readMark(location.state, visit);
+  // once the purchase is taken the payment stays on screen, whatever the history says on the way out
+  const [leaving, setLeaving] = useState(false);
+  const step: Step = leaving ? 3 : readMark(location.state, visit).step;
   // which way the step came in, for the side it slides from
   const [shown, setShown] = useState({ step, forward: true });
   if (shown.step !== step) setShown({ step, forward: step > shown.step });
 
   const go = (next: Step) => {
+    if (leaving) return;
     const here = current(visit);
     if (next === here.step) return;
     // back to a step that is under this one: the browser walks there
@@ -44,15 +47,31 @@ export function useCheckoutSteps() {
     void navigate({ search: window.location.search, hash: window.location.hash }, { state: mark, replace: next < here.step });
   };
 
+  // what is left to do if the screen goes before the order's page arrives, or once it has
+  const drawn = useRef(false);
+  const stop = useRef<() => void>(undefined);
+  useEffect(() => {
+    drawn.current = true;
+    return () => { drawn.current = false; stop.current?.(); };
+  }, []);
   /**
    * Leaves the checkout for good, to the page of what was bought: the entries of the steps go first, so that "back" from
    * there stops once in the checkout and then leaves it.
    */
   const finish = (to: string) => {
+    setLeaving(true);
     const { trail } = current(visit);
-    if (!trail.length) { void navigate(to); return; }
-    window.addEventListener('popstate', () => void navigate(to), { once: true });
-    void navigate(-trail.length);
+    stop.current?.();
+    const out = () => void navigate(to);
+    if (!drawn.current) {
+      if (!trail.length) { out(); return; }
+      window.addEventListener('popstate', out, { once: true });
+    } else {
+      // while the page of the order is on its way, the browser's "back" leads to it again
+      window.addEventListener('popstate', out);
+      stop.current = () => window.removeEventListener('popstate', out);
+    }
+    if (trail.length) void navigate(-trail.length); else out();
   };
 
   return { step, forward: shown.step === step ? shown.forward : step > shown.step, go, finish };

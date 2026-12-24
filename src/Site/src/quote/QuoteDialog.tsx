@@ -36,6 +36,10 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   const [data, setData] = useState<Client>(client);
   const companyTyped = useRef(false);
   const written = useRef(new Set<keyof Client>());
+  // what the one who opens the dialog knew the time before
+  const known = useRef(noClient);
+  // the last whole CNPJ the company name in the field stood beside
+  const namedFor = useRef('');
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState<'pdf' | 'mail' | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -51,10 +55,14 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      const shown = reopened(data, client);
+      const shown = reopened(data, client, known.current, written.current);
+      known.current = client;
+      // a name taken from where it was opened is no longer one typed here
+      if (shown.company !== data.company) written.current.delete('company');
+      if (isCnpj(shown.cnpj)) namedFor.current = shown.cnpj;
       setData(shown);
       // a name given or written by hand stays; one the Receita filled gives way to another CNPJ
-      companyTyped.current = client.company.trim() !== '' || (written.current.has('company') && shown.company.trim() !== '');
+      companyTyped.current = shown.company.trim() !== '' && (shown.company === client.company || written.current.has('company'));
       setErrors({});
       setResult(null);
       dialog.showModal();
@@ -66,8 +74,12 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
 
   const change = (key: keyof Client, value: string) => {
     if (key === 'company') companyTyped.current = value.trim() !== '';
+    // a name not typed here goes with the CNPJ that was there: the Receita's takes its place, and none stays meanwhile
+    const another = key === 'cnpj' && !written.current.has('company') && isCnpj(value) && namedFor.current !== '' && value !== namedFor.current;
+    if (key === 'cnpj' && !written.current.has('company')) companyTyped.current = false;
+    if (key === 'cnpj' && isCnpj(value)) namedFor.current = value;
     written.current.add(key);
-    setData(current => ({ ...current, [key]: value }));
+    setData(current => ({ ...current, [key]: value, ...(another ? { company: '' } : {}) }));
     if (key !== 'company') setErrors(current => ({ ...current, [key]: undefined }));
     setResult(null);
   };
