@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
@@ -15,7 +17,7 @@ internal sealed class MyDrawCards(
     {
         var ofTraining = draws[training.Id].ToArray();
         var days = ofTraining.Any(outline => outline.Draw.IsScheduled) ? company.Days.GetValueOrDefault(training.Id) : null;
-        var told = ofTraining.Select(outline => (Outline: outline, ScheduledAt: days is null ? null : DrawSchedule.At(outline.Draw, days)))
+        var told = ofTraining.Select(outline => (Outline: outline, ScheduledAt: days is null ? null : outline.Draw.MomentOn(days)))
             .Where(item => item.Outline.Draw.IsTold(item.ScheduledAt))
             .ToArray();
         return told.Length == 0 ? [Waiting(training)] : told.Select(item => Card(training, item.Outline, days, item.ScheduledAt));
@@ -36,7 +38,7 @@ internal sealed class MyDrawCards(
         var won = winners.FirstOrDefault(winner => winner.PersonId == viewer.PersonId);
         return new MyDraw(training.Id, training.Title, training.EndsAt, place.DaysDone, place.DaysTotal, StageOf(draw.Status), place.InUrn, place.Chances,
             viewer.UnitIn(draw), won is not null, won?.Prize, won?.PrizeName, draw.PublishedAt, winners,
-            draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, outline.UrnPeople, DrawRules.Prizes(draw, DrawAddresses.Participants),
+            draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, outline.UrnPeople, DrawPrizeView.Of(draw, DrawAddresses.Participants),
             draw.Id, draw.Name, day?.Number, scheduledAt);
     }
 

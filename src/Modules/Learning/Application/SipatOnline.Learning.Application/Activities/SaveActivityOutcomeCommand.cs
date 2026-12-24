@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Activities;
+
 namespace SipatOnline.Learning.Application.Activities;
 
 /// <param name="LessonId">

@@ -1,6 +1,7 @@
 using SipatOnline.Learning.Application.Playback;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Participation;
 
 namespace SipatOnline.Learning.Application.Participation;
 

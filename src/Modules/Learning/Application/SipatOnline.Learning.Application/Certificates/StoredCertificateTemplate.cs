@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Certificates;
+
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>A company's certificate template: a row never changes, a change is a new one.</summary>

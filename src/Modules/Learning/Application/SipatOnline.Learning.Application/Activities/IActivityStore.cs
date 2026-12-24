@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Activities;
+
 namespace SipatOnline.Learning.Application.Activities;
 
 /// <summary>The games of a participant's day and what they made of each.</summary>

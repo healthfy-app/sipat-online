@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Participation;
+
 namespace SipatOnline.Learning.Application.Participation;
 
 /// <summary>A day with its videos, as its participant is told of it.</summary>

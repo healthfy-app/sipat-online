@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Activities;
 
 namespace SipatOnline.Learning.Endpoints.Activities;
 

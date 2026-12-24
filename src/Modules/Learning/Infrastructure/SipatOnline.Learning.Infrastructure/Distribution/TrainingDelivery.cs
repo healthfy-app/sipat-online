@@ -1,5 +1,6 @@
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Contracts;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 

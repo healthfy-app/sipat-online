@@ -1,8 +1,9 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Infrastructure.Quality;
 

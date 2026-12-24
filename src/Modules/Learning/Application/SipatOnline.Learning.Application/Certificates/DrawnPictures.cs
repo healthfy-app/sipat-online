@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Certificates;
+
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>The pictures a certificate is drawn with.</summary>

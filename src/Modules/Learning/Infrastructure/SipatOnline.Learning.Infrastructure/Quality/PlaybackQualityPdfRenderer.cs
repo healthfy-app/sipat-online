@@ -4,6 +4,7 @@ using PdfSharp.Pdf;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Infrastructure.Quality;
 
