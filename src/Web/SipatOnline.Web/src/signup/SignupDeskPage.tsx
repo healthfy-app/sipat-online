@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { getCompanyAdministrationId, getSignupDesk, type SignupDesk } from '@/api';
 import { addressBeside } from '@/companies/insideCompanyAddress';
 import { Button } from '@/components/ui/button';
-import { Page, PageHeader, Stat } from '@/components/ui/page';
+import { Page, PageHeader, Stat, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -64,7 +64,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
   const guarded = desk?.links.filter(link => link.guarded && link.state === 'open') ?? [];
   const full = desk?.maxPeople !== null && desk !== null && desk.people >= (desk.maxPeople ?? Infinity);
 
-  return <div className="page-content xl:-mb-8 xl:h-[calc(100dvh-3rem)] xl:min-h-[34rem] xl:grid-rows-[minmax(0,1fr)]">
+  return <PageContent className="xl:-mb-8 xl:h-[calc(100dvh-3rem)] xl:min-h-[34rem] xl:grid-rows-[minmax(0,1fr)]">
     <Page className="xl:flex xl:flex-col">
       <PageHeader actions={<Button data-write onClick={() => setCreating(true)}><Link2 aria-hidden="true" />Novo link</Button>}
         description={mine ? 'As pessoas da unidade se cadastram sozinhas. Isso só deixa pedir: quem põe para dentro é você.'
@@ -73,7 +73,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
       {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 text-sm font-medium text-destructive">{error}</p><Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
-      {!desk && !error && <LoadingState className="list-state">Carregando o autocadastro...</LoadingState>}
+      {!desk && !error && <LoadingState>Carregando o autocadastro...</LoadingState>}
       {desk && <section aria-label="Resumo do autocadastro" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 max-[720px]:grid-cols-2 xl:[@media(max-height:820px)]:*:flex! xl:[@media(max-height:820px)]:*:items-baseline! xl:[@media(max-height:820px)]:*:justify-between! xl:[@media(max-height:820px)]:*:py-2 xl:[@media(max-height:820px)]:[&_strong]:text-lg! xl:[@media(max-height:820px)]:[&_strong+span]:hidden!">
         <Stat className="content-start" label="Esperando você" value={whole(desk.waiting)} />
         {/* how many fit and the HR list are of the whole company */}
@@ -100,7 +100,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
         {!mine && <Column count={desk.rosterTotal} label="Lista do RH" ref={list}><SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} /></Column>}
       </div>}
     </Page>
-  </div>;
+  </PageContent>;
 }
 
 /** One of the three parts of the signup: its name and count stay, and what it has scrolls under them. */

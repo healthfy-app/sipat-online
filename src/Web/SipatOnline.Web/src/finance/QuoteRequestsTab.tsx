@@ -47,7 +47,7 @@ export function QuoteRequestsTab() {
       {rows.length === 0
         ? <EmptyState title="Nenhum pedido ainda" description="Cada orçamento gerado no site aparece aqui, do mais novo para o mais antigo." />
         : (
-          <div className="ops-table"><Table aria-label="Pedidos de orçamento">
+          <div><Table panel aria-label="Pedidos de orçamento">
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Quando</TableHead>

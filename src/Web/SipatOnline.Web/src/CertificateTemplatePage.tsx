@@ -7,7 +7,7 @@ import { slots } from './certificate/certificateSlots';
 import { useCertificateDraft } from './certificate/useCertificateDraft';
 import LoadingState from './LoadingState';
 import { Button } from '@/components/ui/button';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 
 const samplePdf = '/api/tenant/certificate-template/preview';
@@ -90,7 +90,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
   </>;
   if (embedded) return content;
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           description="Personalize o certificado que os colaboradores recebem ao concluir um treinamento."
@@ -99,6 +99,6 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
         />
         {content}
       </Page>
-    </div>
+    </PageContent>
   );
 }

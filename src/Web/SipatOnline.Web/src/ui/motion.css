@@ -87,4 +87,29 @@
   @keyframes login-rise { from { opacity: 0; transform: translateY(0.8rem); } }
 
   /* ---- the management screens ---- */
+
+  /* the gear of a wait: it turns, or only breathes for who asked for less movement */
+  --animate-loading-gear: loading-orbit 2400ms linear infinite;
+  --animate-loading-pulse: loading-pulse 1600ms ease-in-out infinite alternate;
+  @keyframes loading-orbit { to { transform: rotate(360deg); } }
+  @keyframes loading-pulse { to { opacity: 0.45; } }
+
+  /* the header of an operations page rises into place */
+  --animate-ops-rise: ops-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes ops-rise { from { opacity: 0; transform: translateY(8px); } }
+
+  /* the planner board: its columns arrive, a new day grows in, and the "day removed, undo" bar rises */
+  --animate-builder-col: builder-col-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-builder-fade: builder-fade 300ms ease both;
+  --animate-builder-undo: builder-undo-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-builder-undo-fade: builder-fade 200ms ease both;
+  @keyframes builder-col-in { from { opacity: 0; transform: translateX(14px); } }
+  @keyframes builder-fade { from { opacity: 0; } }
+  /* the notice of what was just done */
+  --animate-feedback-arrive: feedback-arrive 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
+  @keyframes builder-undo-in { from { opacity: 0; translate: 0 0.75rem; } }
 }
+
+/* asked for by name only, on the phone (BuilderGrid), so it lives outside the theme: there it would be left out */
+@keyframes builder-col-up { from { opacity: 0; transform: translateY(10px); } }

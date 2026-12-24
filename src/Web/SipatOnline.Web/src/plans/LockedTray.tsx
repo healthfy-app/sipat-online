@@ -1,4 +1,5 @@
 import { LayoutGrid, Play } from 'lucide-react';
+import { opsCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { metalButton } from './metal';
 import { planOf } from './offers';
@@ -9,7 +10,7 @@ const shelf = ['Boa postura no trabalho', 'Pausa que protege', 'Riscos invisíve
 
 /** The list of videos the board has above its days, on a plan that takes the days as they come. */
 export default function LockedTray({ onBuild }: { onBuild: () => void }) {
-  return <section aria-label="Lista de vídeos" className="ops-card relative grid gap-3 overflow-hidden p-4">
+  return <section aria-label="Lista de vídeos" className={cn(opsCard, 'relative grid gap-3 overflow-hidden p-4')}>
     <div aria-hidden="true" className="flex items-center gap-2 max-[760px]:invisible"><LayoutGrid className="size-4 text-muted-foreground" /><span className="text-base font-extrabold tracking-[-0.01em] text-foreground/60">Lista completa</span></div>
     <ul aria-hidden="true" className="m-0 flex list-none gap-2 overflow-hidden p-0 blur-[2.5px] select-none max-[760px]:invisible">
       {shelf.map(name => <li className="flex h-[4.25rem] w-60 shrink-0 items-center gap-2.5 rounded-[0.875rem] border border-border bg-card py-2 pr-2.5 pl-3 opacity-70" key={name}>

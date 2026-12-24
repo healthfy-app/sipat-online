@@ -79,7 +79,7 @@ function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBac
     {people.state === 'done' && (people.value.total === 0
       ? <EmptyState description={search ? 'Ninguém com esse nome ou login.' : 'Quando a empresa cadastrar pessoas, elas aparecem aqui.'} title="Nenhum colaborador" />
       : <>
-        <div className="ops-table"><Table aria-label={`Colaboradores da ${company.name}`}>
+        <div><Table panel aria-label={`Colaboradores da ${company.name}`}>
           <TableHeader><TableRow>
             <TableHead scope="col">Nome</TableHead>
             <TableHead className="max-lg:hidden" scope="col">Unidade</TableHead>

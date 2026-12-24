@@ -7,7 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
@@ -125,7 +125,7 @@ export default function CommentsPage() {
       }} />
   );
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
@@ -156,7 +156,7 @@ export default function CommentsPage() {
         <p className="m-0 text-sm font-medium text-destructive">{error}</p>
         <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
-      {!desk && loading && <LoadingState className="list-state">Carregando os comentários...</LoadingState>}
+      {!desk && loading && <LoadingState>Carregando os comentários...</LoadingState>}
 
       {/* the rows of one tab never show under another, with that one's buttons */}
       {desk && <Tabs onValueChange={value => { setView(value as CommentView | 'muted'); setItems([]); setLoading(true); setNotice(''); }} value={view}>
@@ -177,7 +177,7 @@ export default function CommentsPage() {
         </TabsContent>)}
         <TabsContent className="data-[state=inactive]:hidden" value="muted">
           <p className="m-0 text-sm text-muted-foreground">Quem está silenciado lê, mas não escreve nos comentários nem no chat.</p>
-          {muted === null ? <LoadingState className="list-state">Carregando...</LoadingState>
+          {muted === null ? <LoadingState>Carregando...</LoadingState>
             : muted.length === 0 ? <EmptyState title="Ninguém está silenciado" />
               : <ul className="m-0 grid list-none divide-y divide-border overflow-hidden rounded-lg bg-card p-0 shadow-card">
                 {muted.map(person => <li className="flex items-center gap-3 px-4 py-3" key={person.userId}>
@@ -191,5 +191,5 @@ export default function CommentsPage() {
         </TabsContent>
       </Tabs>}
     </Page>
-  </div>;
+  </PageContent>;
 }

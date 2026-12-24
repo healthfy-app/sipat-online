@@ -87,26 +87,13 @@
   line-height: 1.45;
 }
 
-.portal-layout:not(.portal-layout-learner) :is(.form-card, .settings-section) {
+.portal-layout:not(.portal-layout-learner) :is(.form-card) {
   min-width: 0;
   padding: var(--admin-space-5);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-card);
   background: var(--admin-surface);
   box-shadow: var(--admin-shadow-card);
-}
-
-.portal-layout:not(.portal-layout-learner) .section-heading {
-  gap: var(--admin-space-3);
-  margin-bottom: var(--admin-space-3);
-}
-
-.portal-layout:not(.portal-layout-learner) :is(.section-heading h2, .section-heading h3) {
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 .portal-layout:not(.portal-layout-learner) :is(.muted-copy, .field-hint) {
@@ -134,12 +121,6 @@
 :where(.portal-layout:not(.portal-layout-learner) :is(input:not([type="checkbox"]):not([type="radio"]), select)) {
   min-height: 44px;
   background: var(--admin-surface);
-}
-
-.portal-layout:not(.portal-layout-learner) .field label {
-  color: var(--admin-ink);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 :where(.portal-layout:not(.portal-layout-learner) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) {
@@ -175,33 +156,6 @@
 
 .portal-layout:not(.portal-layout-learner) .form-error {
   color: var(--admin-danger);
-}
-
-.portal-layout:not(.portal-layout-learner) .settings-section {
-  border-color: var(--admin-border);
-  border-radius: var(--admin-radius-card);
-  box-shadow: var(--admin-shadow-card);
-  background: var(--admin-surface);
-  padding: var(--admin-space-6);
-}
-
-.portal-layout:not(.portal-layout-learner) .settings-list dt {
-  color: var(--admin-muted);
-  font-size: 14px;
-}
-
-.portal-layout:not(.portal-layout-learner) .settings-list dd {
-  color: var(--admin-ink);
-  font-size: 15px;
-}
-
-.portal-layout:not(.portal-layout-learner) .platform-data-note {
-  padding: var(--admin-space-4) var(--admin-space-5);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-control);
-  color: var(--admin-muted);
-  background: var(--admin-table-head);
-  font-size: 14px;
 }
 
 @media (max-width: 600px) {

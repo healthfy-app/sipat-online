@@ -3,22 +3,11 @@
   --motion-state: 240ms;
   --motion-arrive: cubic-bezier(0.16, 1, 0.3, 1);
 }
-.loading-state { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 7rem; padding: 1.5rem; color: var(--muted, #52635b); text-align: left; }
-.loading-state-mark { position: relative; display: grid; place-items: center; flex: 0 0 3rem; width: 3rem; height: 3rem; color: var(--green, #176b52); }
-.loading-brand-gear { display: block; width: 3rem; height: 3rem; transform-origin: center; }
-.loading-state-compact { justify-content: flex-start; min-height: 0; padding: 0.75rem 0; }
-.loading-state-compact .loading-state-mark { flex-basis: 2rem; width: 2rem; height: 2rem; }
-.loading-state-compact .loading-brand-gear { width: 2rem; height: 2rem; }
 .button[aria-busy="true"]::before { content: ''; width: 0.9rem; height: 0.9rem; flex-shrink: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .loading-brand-gear { animation: loading-orbit 2400ms linear infinite; }
   .button[aria-busy="true"]::before { animation: loading-orbit 900ms linear infinite; }
-  .loading-state[data-motion-paused="true"] .loading-brand-gear { animation-play-state: paused; }
-  /* the portal and the learner page only show the spinning gear when the wait is real: a fast load never flashes it */
-  :is(.app-loading, .learning-page) .loading-state { animation: loading-appear 200ms 300ms var(--motion-arrive) backwards; }
   .page-content:not(.learning-page), .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
-  .success-message { animation: feedback-arrive 220ms var(--motion-arrive); }
   .button, .sidebar-link, .course-dialog-close {
     transition: background-color var(--motion-feedback) ease, border-color var(--motion-feedback) ease,
       color var(--motion-feedback) ease, box-shadow var(--motion-feedback) ease, transform var(--motion-feedback) var(--motion-arrive);
@@ -31,18 +20,14 @@
   .button:active:not(:disabled) { transform: translateY(1px); }
 }
 @keyframes loading-orbit { to { transform: rotate(360deg); } }
-@keyframes loading-appear { from { opacity: 0; } }
 @keyframes surface-arrive { from { opacity: 0.65; } }
-@keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
 @keyframes progress-arrive { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .loading-brand-gear, .achievement-mark,
+  .achievement-mark,
   .achievement-mark *, .course-dialog, .course-dialog-backdrop, .page-content {
     animation: none !important;
   }
-  .loading-brand-gear { animation: loading-pulse 1600ms ease-in-out infinite alternate !important; }
 }
-@keyframes loading-pulse { to { opacity: 0.45; } }
 
 /*
  * The mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,

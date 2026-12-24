@@ -32,7 +32,7 @@ export interface CompanyRowActions {
 /** One table of companies: the clients and the demonstrations are drawn the same way, apart. */
 export default function CompaniesTable({ actions, items, label, sort }: { actions: CompanyRowActions; items: PlatformCompanyOverview[]; label: string; sort: Sort<CompanySortKey> }) {
   return (
-      <div className="ops-table"><Table aria-label={label}>
+      <div><Table panel aria-label={label}>
         <TableHeader>
           <TableRow>
             <SortHead column="name" sort={sort}>Empresa</SortHead>

@@ -10,7 +10,7 @@ describe('loading feedback', () => {
     render(<LoadingState>Carregando participantes...</LoadingState>);
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('Carregando participantes...');
-    expect(status.querySelector('.loading-brand-gear')).toHaveAttribute('src', '/favicon.svg');
+    expect(status.querySelector('img')).toHaveAttribute('src', '/favicon.svg');
     expect(status).toHaveAttribute('data-motion-paused', 'false');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     visibility.mockReturnValue('hidden');

@@ -90,7 +90,7 @@ export default function CoursePreviewCanvas({
           {item?.kind === 'video' && <>
             <h2 className="m-0 text-[1.375rem] font-medium leading-snug text-white [text-wrap:balance]">{item.video.title}</h2>
             {/* the video is as tall as the screen leaves, so the bar, the name and the player show without scrolling */}
-            <div className="[&_video]:max-h-[max(14rem,min(40rem,calc(100dvh-20.5rem)))] [&_video]:w-full [&_video]:rounded-md [&_video]:bg-black [&_.video-preview-error]:text-white">
+            <div className="[&_video]:max-h-[max(14rem,min(40rem,calc(100dvh-20.5rem)))] [&_video]:w-full [&_video]:rounded-md [&_video]:bg-black">
               {isExternal(item.video)
                 ? <ExternalVideoPreview key={item.video.id} title={`Prévia de ${item.video.title}`} video={item.video} />
                 : <VideoPreview checkpoints={item.checkpoints} key={item.video.id} src={item.video.fileUrl} title={`Prévia de ${item.video.title}`} versions={item.video} />}
