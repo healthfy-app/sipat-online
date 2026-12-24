@@ -9,8 +9,8 @@ namespace SipatOnline.Tenancy.Application.Partners;
 
 /// <summary>
 /// SIPAT Online answers a partner that asked on the site. Approved, its address starts to answer and its manager is told by
-/// e-mail; refused, it stays turned off and leaves the waiting list. Only a partner that waits is answered: the answer given
-/// twice changes nothing.
+/// e-mail; refused, it stays turned off, leaves the waiting list and gives back the address it asked for, which another
+/// request may take. Only a partner that waits is answered: the answer given twice changes nothing.
 /// </summary>
 public sealed class DecidePartnerApplication(
     OperationDesk operation,
@@ -29,13 +29,21 @@ public sealed class DecidePartnerApplication(
 
         if (!settings.AwaitingApproval) return PartnerErrors.NotWaiting;
 
-        return await operation.KeepAsync(
+        return await (command.Approve ? ApproveAsync(partner, settings, cancellationToken) : RefuseAsync(partner, settings, cancellationToken));
+    }
+
+    private Task<Result<Done>> ApproveAsync(Tenant partner, CompanySettings settings, CancellationToken cancellationToken) =>
+        operation.KeepAsync(
             async token =>
             {
-                await companies.SaveAsync(settings with { IsActive = command.Approve, AwaitingApproval = false }, token);
-                if (command.Approve) await mails.AddAsync(SiteMailKind.PartnerApproved, partner.Id.Value, TimeSpan.Zero, token);
+                await companies.SaveAsync(settings with { IsActive = true, AwaitingApproval = false }, token);
+                await mails.AddAsync(SiteMailKind.PartnerApproved, partner.Id.Value, TimeSpan.Zero, token);
             },
-            lines => lines.In(partner.Id, command.Approve ? PartnerAuditActions.Approved : PartnerAuditActions.Refused, CompanyAuditActions.Subject, partner.Id.Value),
-            cancellationToken);
-    }
+            lines => lines.In(partner.Id, PartnerAuditActions.Approved, CompanyAuditActions.Subject, partner.Id.Value), cancellationToken);
+
+    /// <summary>The line of the history says which address it had asked for.</summary>
+    private Task<Result<Done>> RefuseAsync(Tenant partner, CompanySettings settings, CancellationToken cancellationToken) =>
+        operation.KeepAsync(
+            token => companies.SaveAsync(settings with { Key = partner.Key.GivenBack(partner.Id).Value, IsActive = false, AwaitingApproval = false }, token),
+            lines => lines.In(partner.Id, PartnerAuditActions.Refused, CompanyAuditActions.Subject, partner.Id.Value, partner.Key.Value), cancellationToken);
 }

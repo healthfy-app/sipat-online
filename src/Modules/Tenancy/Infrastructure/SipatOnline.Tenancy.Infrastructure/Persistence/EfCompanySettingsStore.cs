@@ -37,6 +37,7 @@ public sealed class EfCompanySettingsStore(
         // one update, sent on its own: the row holds the company's pictures, and none is read to change a number
         var kept = await db.Tenants.Where(item => item.Id == id).ExecuteUpdateAsync(set =>
         {
+            if (Changed(item => item.Key)) set.SetProperty(item => item.Key, settings.Key);
             if (Changed(item => item.Plan)) set.SetProperty(item => item.Plan, (int)settings.Plan);
             if (Changed(item => item.MaxPeople)) set.SetProperty(item => item.MaxPeople, settings.MaxPeople);
             if (Changed(item => item.Avatar3dDisabled)) set.SetProperty(item => item.Avatar3dDisabled, settings.Avatar3dDisabled);
@@ -52,8 +53,13 @@ public sealed class EfCompanySettingsStore(
         if (kept == 0) throw new InvalidOperationException($"The company {id:D} was read and is not there any more.");
 
         given[id] = settings;
-        // a company turned off stops answering at once, and one turned on answers again
-        if (Changed(item => item.IsActive)) afterCommit.Run(() => hostCache.Forget(settings.Key));
+        // a company turned off stops answering at once, one turned on answers again, and an address given back is nobody's
+        if (Changed(item => (item.Key, item.IsActive)))
+        {
+            afterCommit.Run(() => hostCache.Forget(settings.Key));
+            if (before is not null) afterCommit.Run(() => hostCache.Forget(before.Key));
+        }
+
         // a new last day counts on this instance at once; another instance sees it within the cache lifetime
         if (Changed(item => item.AccessUntil)) afterCommit.Run(() => accessCache.Forget(id));
     }

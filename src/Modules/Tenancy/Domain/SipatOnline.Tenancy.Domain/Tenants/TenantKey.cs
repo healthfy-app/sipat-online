@@ -44,4 +44,14 @@ public sealed record TenantKey
 
         return Result<TenantKey>.Success(new TenantKey(key));
     }
+
+    /// <summary>
+    /// What is left in the place of an address given back, for somebody else to take it: the same name, marked, with the end
+    /// of the id of whose it was, so that two given back never meet.
+    /// </summary>
+    public TenantKey GivenBack(TenantId holder)
+    {
+        var mark = $"-recusado-{holder.Value.ToString("N")[^8..]}";
+        return new TenantKey(Value[..Math.Min(Value.Length, MaximumLength - mark.Length)] + mark);
+    }
 }

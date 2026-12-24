@@ -21,6 +21,9 @@ public sealed class ApplyAsPartner(
     IPartnerApplicationCeiling ceiling,
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
+    /// <summary>What the site asks of this password, over what the platform asks of any: its account takes care of other companies.</summary>
+    public const int PasswordLength = 8;
+
     /// <summary>Who the partner's history says asked: nobody of the operation did.</summary>
     private const string Actor = AuditActors.Site;
 
@@ -29,7 +32,8 @@ public sealed class ApplyAsPartner(
         var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
         var manager = QuoteRequestRules.Optional(command.ManagerName);
         if (email is null || !QuoteRequestRules.IsEmail(email) || manager is null || manager.Length > QuoteRequestRules.NameLength ||
-            manager.Any(char.IsControl) || SiteOrderRules.Phone(command.Phone) is not { } phone || command.Password is not { Length: >= 8 and <= 128 })
+            manager.Any(char.IsControl) || SiteOrderRules.Phone(command.Phone) is not { } phone ||
+            command.Password is not { Length: >= PasswordLength } password || !await managers.AcceptsAsync(password))
         {
             return Result<Guid>.Failure(PartnerErrors.ApplicationInvalid);
         }
@@ -49,7 +53,7 @@ public sealed class ApplyAsPartner(
                 {
                     var opened = await address.OpenAsync(partner, born => born with { IsActive = false, AwaitingApproval = true, Contact = phone }, token);
                     if (!opened.IsSuccess) return Result<Guid>.Failure(opened.Error);
-                    var account = await managers.ProvisionAsync(partner.Id, email, manager, command.Password, token);
+                    var account = await managers.ProvisionAsync(partner.Id, email, manager, password, token);
                     if (!account.IsSuccess) return Result<Guid>.Failure(account.Error);
                     await mails.AddAsync(SiteMailKind.PartnerApplied, partner.Id.Value, TimeSpan.Zero, token);
                     return Result<Guid>.Success(partner.Id.Value);

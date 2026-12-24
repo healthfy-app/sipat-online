@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Domain.UnitTests.Tenants;
@@ -51,13 +52,25 @@ public sealed class TenantTests
     /// <summary>A name reserved after somebody had it is still theirs: the portal reads it as it was kept.</summary>
     [Fact]
     public void A_reserved_name_somebody_already_has_is_read() =>
-        Assert.Equal("ops", Tenant.Reconstitute(SipatOnline.BuildingBlocks.Domain.TenantId.New(), "ops", "Empresa XPTO", TenantBranding.Default, CreatedAt, true).Value.Key.Value);
+        Assert.Equal("ops", Tenant.Reconstitute(TenantId.New(), "ops", "Empresa XPTO", TenantBranding.Default, CreatedAt, true).Value.Key.Value);
+
+    /// <summary>Who was refused leaves its address to others, and what it keeps is still an address nobody else has.</summary>
+    [Fact]
+    public void What_is_left_of_an_address_given_back_still_fits_and_is_another_one()
+    {
+        var holder = TenantId.New();
+        var left = TenantKey.Create(new string('a', TenantKey.MaximumLength)).Value.GivenBack(holder);
+
+        Assert.Equal(TenantKey.MaximumLength, left.Value.Length);
+        Assert.EndsWith($"a-recusado-{holder.Value.ToString("N")[^8..]}", left.Value, StringComparison.Ordinal);
+        Assert.Equal(left, TenantKey.Kept(left.Value).Value);
+    }
 
     /// <summary>One read from the database goes through the same checks as a new one, and keeps how it was found.</summary>
     [Fact]
     public void Reconstitute_checks_what_Create_checks_and_keeps_its_state()
     {
-        var id = SipatOnline.BuildingBlocks.Domain.TenantId.New();
+        var id = TenantId.New();
 
         var kept = Tenant.Reconstitute(id, "empresa-xpto", "Empresa XPTO", TenantBranding.Default, CreatedAt, isActive: false).Value;
 
