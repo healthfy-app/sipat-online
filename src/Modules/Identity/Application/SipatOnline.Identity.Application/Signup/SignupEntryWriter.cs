@@ -36,14 +36,9 @@ public sealed class SignupEntryWriter(
     private async Task<Result<Entry>> WriteAsync(SignupLinkState link, SignupCandidate candidate, string passwordHash, string receipt, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var tenant = link.TenantId;
-        // takes a place, if the link is still this one, open and with room; who comes at the same moment waits here
-        if (!await store.TakePlaceAsync(link.Id, link.KeyHash, candidate.Missed, now, cancellationToken))
-            return await finder.WhyClosedAsync(link, cancellationToken);
-        // the line of the door has an end: past it, nobody else asks by it until someone of the company looks at who is there
-        if (link.AtLogin && await store.DoorLineAsync(tenant, link.Id, cancellationToken) is var line && line.Waiting >= SignupDoor.WaitingLimit(line.MaxPeople))
-            return SignupErrors.DoorFull;
+        if (await NoPlaceAsync(link, candidate, now, cancellationToken) is { } refusal) return refusal;
 
+        var tenant = link.TenantId;
         var login = candidate.Login ?? await freeLogins.ForAsync(tenant, candidate.Person.Name, [], cancellationToken);
         NewSignupAccount? account = null;
         if (await EntersAsync(link, candidate, cancellationToken))
@@ -55,16 +50,29 @@ public sealed class SignupEntryWriter(
                 account = made.Value;
         }
 
-        var user = account?.Person.Account.Id;
-        var request = new SignupRequestRecord(Guid.NewGuid(), tenant, link.Id, link.Name, user is null ? SignupStatus.Pending : SignupStatus.Approved, receipt,
-            now, user is null ? null : now, user?.Value, user is null ? Waiting(candidate, login, passwordHash) : null);
+        var request = account is null
+            ? SignupRequestRecord.Waits(link, receipt, now, Waiting(candidate, login, passwordHash))
+            : SignupRequestRecord.Enters(link, receipt, now, account.Person.Account.Id);
         var saved = await store.SaveAsync(request, account, cancellationToken);
         if (!saved.IsSuccess) return saved.Error;
-        if (user is not { } entered) return Result<Entry>.Success(new Entry(request.Id, SignupAuditActions.Received));
+        if (account is null) return Result<Entry>.Success(new Entry(request.Id, SignupAuditActions.Received));
 
         // someone who arrives while a training is live starts with its days already there
-        await arrival.ArrivedAsync(tenant, [entered], cancellationToken);
+        await arrival.ArrivedAsync(tenant, [account.Person.Account.Id], cancellationToken);
         return Result<Entry>.Success(new Entry(request.Id, candidate.Known is null ? SignupAuditActions.EnteredByLink : SignupAuditActions.EnteredByList));
+    }
+
+    /// <summary>Takes a place in the link, or says why there is none.</summary>
+    private async Task<DomainError?> NoPlaceAsync(
+        SignupLinkState link, SignupCandidate candidate, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // if the link is still this one, open and with room; who comes at the same moment waits here
+        if (!await store.TakePlaceAsync(link.Id, link.KeyHash, candidate.Missed, now, cancellationToken))
+            return await finder.WhyClosedAsync(link, cancellationToken);
+        if (!link.AtLogin) return null;
+        // the line of the door has an end: past it, nobody else asks by it until someone of the company looks at who is there
+        var line = await store.DoorLineAsync(link.TenantId, link.Id, cancellationToken);
+        return line.Waiting >= SignupDoor.WaitingLimit(line.MaxPeople) ? SignupErrors.DoorFull : null;
     }
 
     /// <summary>

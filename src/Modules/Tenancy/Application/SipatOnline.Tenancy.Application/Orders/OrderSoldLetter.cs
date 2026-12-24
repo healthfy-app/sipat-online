@@ -21,17 +21,7 @@ public sealed class OrderSoldLetter(ISiteOrderStore orders, ISiteMailDesk desk) 
             [$"{Paid(order)} {Next(order)}"])
         {
             FactsTitle = "Dados da venda",
-            Facts =
-            [
-                new("Empresa", buyer.Company),
-                new("CNPJ", buyer.Cnpj),
-                new("Quem comprou", buyer.Name),
-                new("E-mail", buyer.Email),
-                new("Celular", buyer.Phone),
-                new("Plano", OrderWords.Plan(order)),
-                new("Valor", OrderWords.Money(order.Value)),
-                new("Pedido", order.Number),
-            ],
+            Facts = OrderWords.Sale(order),
             Closing = ["Para falar com o comprador, é só responder a este e-mail."],
         };
         return new MailLetter(desk.Operation, buyer.Email, buyer.Name,

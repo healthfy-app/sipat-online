@@ -17,6 +17,14 @@ public static class SipatEventEndpoints
             .WithTags("SIPAT events")
             .RequireAuthorization("ManageUnits");
 
+        MapReading(group);
+        MapWriting(group);
+        MapCancellation(group);
+        return endpoints;
+    }
+
+    private static void MapReading(RouteGroupBuilder group)
+    {
         group.MapGet("/", async (
                 int? offset,
                 int? limit,
@@ -37,7 +45,11 @@ public static class SipatEventEndpoints
             (await getTraining.HandleAsync(new GetSipatEventQuery(sipatEventId), cancellationToken))
                 .ToHttp(training => Results.Ok(ToResponse(training))))
             .WithName("GetSipatEvent");
+    }
 
+    /// <summary>A new training, and the name and the dates of one.</summary>
+    private static void MapWriting(RouteGroupBuilder group)
+    {
         group.MapPost("/", async (
                 SipatEventDataRequest request,
                 IUseCase<SipatEventDataRequest, SipatEvent> createTraining,
@@ -57,7 +69,11 @@ public static class SipatEventEndpoints
                 .ToHttp(training => Results.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("UpdateSipatEvent");
+    }
 
+    /// <summary>A training called off, and one that comes back.</summary>
+    private static void MapCancellation(RouteGroupBuilder group)
+    {
         group.MapPost("/{sipatEventId:guid}/cancel", async (
                 Guid sipatEventId,
                 IUseCase<CancelSipatEventCommand, SipatEvent> cancelTraining,
@@ -75,8 +91,6 @@ public static class SipatEventEndpoints
                 .ToHttp(training => Results.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("ReactivateSipatEvent");
-
-        return endpoints;
     }
 
     private static SipatEventResponse ToResponse(SipatEvent sipatEvent) =>
