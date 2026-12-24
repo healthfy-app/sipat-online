@@ -1,9 +1,8 @@
 import {
-  cancelSipatEvent, copySipatPlan, createSipatEvent, deletePlatformCourse, deleteSipat, inCompany, launchSipat, reactivateSipatEvent,
+  cancelSipatEvent, deletePlatformCourse, deleteSipat, inCompany, launchSipat, reactivateSipatEvent,
   type PlatformCourse,
 } from '@/api';
-import { addDays, brasiliaToday } from '@/access/dates';
-import { copyTitle } from '@/trainings/duplicateTraining';
+import { copyTitle, duplicateTraining } from '@/trainings/duplicateTraining';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import type { CourseOwner } from './catalogFilters';
 import type { CourseActions } from './CoursesPanel';
@@ -35,11 +34,9 @@ export function useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDup
       const owner = owners.get(course.id);
       if (!owner) { onDuplicate(course); return; }
       void change(async () => {
-        const today = brasiliaToday();
-        const tomorrow = addDays(today, 1);
-        const copy = await inCompany(owner.tenantId, () => createSipatEvent({ title: copyTitle(course.title), description: course.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`, audienceFrom: owner.sipatEventId }));
-        if ((owner.days ?? 0) > 0) await inCompany(owner.tenantId, () => copySipatPlan(copy.id, owner.sipatEventId));
-        return `"${copy.title}" foi criado como rascunho em ${owner.companyName}. Abra para acertar as datas.`;
+        await duplicateTraining({ id: owner.sipatEventId, title: course.title, description: course.description },
+          { hasDays: (owner.days ?? 0) > 0, run: call => inCompany(owner.tenantId, call) });
+        return `"${copyTitle(course.title)}" foi criado como rascunho em ${owner.companyName}. Abra para acertar as datas.`;
       });
     },
     onDelete: (course) => {

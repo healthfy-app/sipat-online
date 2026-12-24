@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Contracts;
-using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity;
 
@@ -15,7 +14,7 @@ namespace SipatOnline.Identity.Infrastructure.Security;
 public sealed class AccountPasswords(UserManager<PlatformIdentityUser> users, IPasswordRules rules, IOptions<PasswordRecoveryOptions> options) : IAccountPasswords
 {
     public async Task<bool> AcceptsAsync(string? password) =>
-        password is { Length: > 0 and <= SignupPassword.MaximumLength } && await rules.AcceptsAsync(password);
+        !string.IsNullOrEmpty(password) && await rules.AcceptsAsync(password);
 
     public async Task<PasswordReset?> StartResetAsync(Guid accountId)
     {

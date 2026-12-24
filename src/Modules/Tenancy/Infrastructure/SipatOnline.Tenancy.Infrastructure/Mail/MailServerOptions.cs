@@ -8,9 +8,6 @@ public sealed class MailServerOptions
 {
     public const string SectionName = "SipatOnline:Mail";
 
-    /// <summary>What the environments still call it, from when only the quotes sent e-mail: read first, so that the right name wins.</summary>
-    public const string FormerSectionName = "SipatOnline:QuoteMail";
-
     /// <summary>The SMTP server, as mail.sipatonline.com.br; empty turns the e-mail off.</summary>
     public string Host { get; set; } = string.Empty;
 

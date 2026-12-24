@@ -1,7 +1,7 @@
 import { addDays, brasiliaToday } from '../access/dates';
 import type { LearningParticipantProgress } from '../api';
 import { brasiliaShortDay } from '../lib/format';
-import type { ParticipantProgressStatus, ParticipantProgressSummary } from '../participantProgress';
+import type { ParticipantProgressStatus, ParticipantProgressSummary } from './participantProgress';
 
 export const statusLabels: Record<ParticipantProgressStatus, string> = {
   completed: 'Concluíram todos os dias',

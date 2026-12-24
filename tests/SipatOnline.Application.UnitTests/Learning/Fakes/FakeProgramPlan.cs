@@ -15,4 +15,6 @@ internal sealed class FakeProgramPlan(params Guid[] hiddenVideos) : IProgramPlan
 
     public Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<Guid>>(hiddenVideos.ToHashSet());
+
+    public Task<bool> HidesVideoAsync(Guid videoId, CancellationToken cancellationToken) => Task.FromResult(hiddenVideos.Contains(videoId));
 }

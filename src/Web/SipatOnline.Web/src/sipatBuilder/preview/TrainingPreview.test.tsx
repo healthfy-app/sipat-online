@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameModule, PlatformCourseVideo } from '@/api';
 import { placedGames, type Catalog, type CatalogVideo, type DaySlots } from '../model';
-import { videoVersions } from '@/videoVersions';
+import { videoVersions } from '@/videoPreview/videoVersions';
 import { buildPreviewDays } from './previewModel';
 import { reducePreview, startPreview, withWatched } from './previewSession';
 import TrainingPreview from './TrainingPreview';

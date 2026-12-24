@@ -10,7 +10,7 @@ public sealed class AddBlockedWords(ChatOperation operation, IBlockedWordList wo
 {
     public async Task<Result<IReadOnlyList<ChatBlockedWord>>> HandleAsync(AddBlockedWordsCommand command, CancellationToken cancellationToken)
     {
-        var who = operation.Who(ChatErrors.OperationSwitches);
+        var who = operation.Who(ChatErrors.OperationWords);
         if (!who.IsSuccess) return who.Error;
         var wanted = ChatWords.Blocked(command.Words);
         if (wanted.Count == 0) return ChatErrors.WordInvalid;

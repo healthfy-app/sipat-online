@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Endpoints.Profile;
 
 namespace SipatOnline.Identity.Endpoints.Signup;
 
@@ -43,7 +44,7 @@ public static class PublicSignupEndpoints
             var command = new RegisterSignupCommand(form.Key, form.Receipt, form.Name, form.Registration, form.Email, form.Phone, form.UnitId, form.SectorId,
                 form.Password, form.PictureBase64, form.Door, context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
             return (await register.HandleAsync(command, cancellationToken)).ToHttp(result => TypedResults.Ok(result));
-        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000)).WhenCompanyCloses(StillAnswers.NoOne);
+        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(PictureRequestLimit.Bytes)).WhenCompanyCloses(StillAnswers.NoOne);
 
         // the waiting screen asks with the receipt its own device drew; nothing else says who it is
         open.MapPost("/status", async (SignupStatusRequest request, HttpContext context, IUseCase<GetSignupStatusQuery, SignupReceipt> status,

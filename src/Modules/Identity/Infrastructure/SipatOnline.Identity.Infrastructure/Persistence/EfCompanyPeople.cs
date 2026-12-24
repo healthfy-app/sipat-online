@@ -44,8 +44,9 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
             .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant)));
         if (search.Words is { } typed)
         {
-            var words = typed.ToLower();
-            people = people.Where(user => user.DisplayName.ToLower().Contains(words) || user.EmployeeIdentifier.ToLower().Contains(words));
+            var pattern = SearchPattern.Containing(typed);
+            people = people.Where(user =>
+                EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) || EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
         }
 
         var total = await people.CountAsync(cancellationToken);

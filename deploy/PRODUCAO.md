@@ -10,7 +10,7 @@ Este é **o** roteiro para subir e manter a produção. Ele junta, na ordem cert
 | DNS | Cloudflare, **conta de produção**, registros **sem proxy** (nuvem cinza) | |
 | Vídeos | Cloudflare R2, bucket **privado** `sipat-videos` | o participante assiste por link assinado de 2 h direto do R2, então a banda da VM não é o gargalo |
 | Backup do banco | Cloudflare R2, bucket **privado** `sipat-backups` | todo dia às 03:00, 30 dias de histórico |
-| HTTPS | Let's Encrypt na VM | um certificado com o host da operação e o de cada empresa, atualizado sozinho |
+| HTTPS | Let's Encrypt na VM | um certificado coringa (`*.<domínio>`, com `CERTIFICATE_MODE=dns-cloudflare`): empresa nova já nasce com HTTPS. Com `http01`, um nome por empresa, em até 10 min |
 
 Custo do R2 numa SIPAT de 600 pessoas: cerca de US$ 0,60/mês (só o armazenamento acima de 10 GB). A saída de dados é grátis, e as leituras ficam dentro da camada gratuita.
 
@@ -30,14 +30,8 @@ Custo do R2 numa SIPAT de 600 pessoas: cerca de US$ 0,60/mês (só o armazenamen
 - Ubuntu 24.04 e IP público fixo. **Recomendação:** 2 vCPU, 4 GB de RAM mais 4 GB de swap, 40 GB de disco (banco, fila de conversão e imagens). A conversão de vídeo é o que mais pesa em CPU. Com o R2, a banda da VM quase não importa.
 - Portas 80 e 443 abertas para todos. SSH só por chave e só do seu IP.
 - Anote a arquitetura (`uname -m`): `x86_64` é `DEPLOY_PLATFORM=linux/amd64` (o padrão) e `aarch64` é `linux/arm64`.
-- **Se a VM não foi criada pelo Terraform deste repositório**, faça à mão o que o `deploy/terraform/cloud-init.yaml.tftpl` faria:
-  - instalar Docker e Docker Compose e pôr o usuário do deploy no grupo `docker`;
-  - `sudo install -d -o <usuario> -g <usuario> -m 0750 /opt/sipat-online /opt/sipat-online/app`;
-  - `sudo install -d -m 0755 /var/www/certbot`;
-  - certbot em `/opt/certbot`: `python3 -m venv /opt/certbot && /opt/certbot/bin/pip install certbot` (é o caminho que `issue-certificates.sh` usa);
-  - o timer de renovação, que roda `certbot renew` com um *deploy hook* que recarrega o Nginx (copie `sipat-online-certbot-renew.service`/`.timer` e `deploy/terraform/reload-nginx.sh` do cloud-init);
-  - o swap.
-- O usuário do deploy precisa de `sudo` sem senha para `install`, `sed` e `systemctl`: o script instala o timer dos certificados.
+- Nada a instalar à mão: a cada deploy o `deploy/scripts/prepare-vm.sh` instala o que faltar (Docker, rclone, Certbot, cosign), cria as pastas e, com pouca memória, o swap. A renovação do certificado é ligada pelo próprio deploy (`sipat-certbot-renew.timer`).
+- O usuário do deploy precisa de `sudo` sem senha para `install`, `sed` e `systemctl`: o script prepara a VM e instala os timers.
 
 ### 1.2 DNS (Cloudflare, conta de produção)
 Na zona do domínio (aqui `exemplo.com.br`), crie estes registros, todos **DNS only**:
@@ -76,7 +70,8 @@ export DEPLOY_KNOWN_HOSTS_FILE=~/.sipat-online/prod-known-hosts   # ssh-keyscan 
 export DEPLOY_PLATFORM=linux/amd64                                 # ou linux/arm64
 export TENANT_BASE_DOMAIN=exemplo.com.br
 export PLATFORM_HOST=ops.exemplo.com.br
-export CERTIFICATE_MODE=http01
+export CERTIFICATE_MODE=dns-cloudflare                             # coringa; http01 = um nome por empresa, sem token
+export CLOUDFLARE_DNS_API_TOKEN=<token com Zone > DNS > Edit só no domínio>
 export ACME_EMAIL=<seu e-mail>
 export PLATFORM_OPERATOR_LOGIN_IDENTIFIER=<login do dono>
 export PLATFORM_OPERATOR_DISPLAY_NAME="<nome do dono>"
@@ -106,10 +101,7 @@ Com `DEPLOY_ENVIRONMENT=production`, o script **para** se faltar alguma variáve
    dotnet format whitespace SipatOnline.slnx --verify-no-changes
    ```
    O CI da `main` no GitHub precisa estar verde.
-2. Suba, no Git Bash, com o Docker Desktop ligado (cerca de 10 min):
-   ```bash
-   source ~/.sipat-online/prod.env && bash deploy/scripts/deploy-vm.sh
-   ```
+2. Suba: o merge na `main` já faz isso (*Actions → Deploy production*, cerca de 5 min). Para subir de novo a mesma `main`, *Run workflow*. Da sua máquina a produção é recusada, porque as imagens não saem assinadas (seção 5, "Imagens assinadas").
    Na saída, confira a linha `... settings; video storage: R2; images: <commit>` e o `/health/ready` respondendo `Healthy` no fim.
 3. Marque a versão, para saber sempre o que está no ar:
    ```powershell
@@ -122,7 +114,7 @@ Com `DEPLOY_ENVIRONMENT=production`, o script **para** se faltar alguma variáve
 ## 3. Teste de fumaça (depois de toda subida)
 
 - [ ] `https://ops.<domínio>` abre com cadeado e o dono entra.
-- [ ] Na primeira subida: cadastre a primeira empresa e, em até 10 min, `https://<chave>.<domínio>` abre com cadeado.
+- [ ] Na primeira subida: cadastre a primeira empresa e `https://<chave>.<domínio>` abre com cadeado (na hora com o certificado coringa; em até 10 min com `http01`).
 - [ ] Envie um vídeo pela biblioteca. Ele passa de "Processando" para pronto e aparece no bucket em `videos/<id>/720p.mp4` e `480p.mp4`.
 - [ ] Um participante de teste assiste **no celular, pelo 4G**: o vídeo toca, avança e volta. No DevTools, o link do vídeo é `https://<ACCOUNT_ID>.r2.cloudflarestorage.com/...` e **nunca** `r2.dev`.
 - [ ] O certificado de conclusão sai em PDF.
@@ -160,7 +152,7 @@ Para saber de onde a API tirou um vídeo entregue pelo servidor, olhe o cabeçal
 
 ## 5. Atualizar
 
-É o mesmo passo da primeira subida (2.1 a 2.3), sempre a partir da `main` e fora do horário de uso. O `db-init` roda sozinho antes da API nova. O que muda entre uma versão e outra (comandos de migração de dados, como `--convert-catalog-videos`) vem descrito no PR. Leia antes de subir.
+É um merge na `main`, fora do horário de uso: o GitHub monta, assina, sobe e confere (*Actions → Deploy production*). Se a versão nova não responder, a VM volta sozinha para a anterior. Um aviso amarelo no deploy sobre o backup diz que o último falhou ou tem mais de 2 dias. O `db-init` roda sozinho antes da API nova. O que muda entre uma versão e outra (comandos de migração de dados, como `--convert-catalog-videos`) vem descrito no PR. Leia antes de subir.
 
 ### Imagens assinadas (Sigstore)
 Todo deploy pelo GitHub Actions **assina** o pacote com as imagens da API e do site antes de mandar para a VM, com a identidade do próprio workflow (token OIDC do GitHub, sem chave privada guardada em lugar nenhum). A assinatura fica registrada no log público de transparência da Sigstore (Rekor). Na VM, o deploy **confere a assinatura antes de carregar as imagens**: o pacote tem de ser exatamente o que o workflow `deploy-vm.yml` deste repositório assinou, a partir da branch do ambiente (`main` na produção). Se não conferir, o deploy para e a VM continua com a versão anterior.
@@ -184,8 +176,8 @@ Com a variável `ASPIRE_DASHBOARD=true` no ambiente `production` do GitHub (ou n
 
 ## 6. Quando algo dá errado
 
-- **A versão nova quebrou e a versão não teve migração de banco:** volte para a tag anterior e rode o script de novo (`git switch --detach prod-<data anterior>` e o passo 2.2). Volte para a `main` depois.
-- **A versão teve migração:** **não** volte o código. A versão antiga não conhece as tabelas novas. Corrija para frente (um commit com a correção, pelo mesmo caminho). Se o banco em si ficou ruim, restaure o backup da noite ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), passo 7 do backup) sabendo que se perde o que aconteceu desde as 03:00.
+- **A versão nova quebrou:** *Actions → Deploy production → Run workflow → rollback*. Leva segundos e volta para a versão que estava no ar, com ou sem migração: as migrações só acrescentam, e o código anterior roda no banco mais novo ([PIPELINE-VM.md](PIPELINE-VM.md), "Voltar para a versão anterior"). Depois corrija na `main`, pelo caminho normal.
+- **O banco em si ficou ruim:** restaure o backup da noite ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), passo 7 do backup), sabendo que se perde o que aconteceu desde as 03:00.
 - **O R2 ficou fora do ar:** com a cópia dos vídeos na VM (`VIDEO_COPY=true`, seção 4) os vídeos já copiados continuam tocando, pelo servidor, sem ninguém fazer nada; envio e conversão de vídeo novo esperam o R2 voltar. Sem a cópia, os vídeos enviados com o R2 só existem no R2: existe `VIDEO_STORAGE_PROVIDER=File`, mas leia o aviso em [CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 5, antes de usar.
 - **Log de antes de um deploy:** cada deploy troca os containers, e o Docker apaga o log junto. Por isso o deploy guarda antes o log do nginx (`web`) e da API em `logs/`, na pasta da aplicação na VM, por 30 dias. Para achar os 5xx do nginx: `zcat logs/<data>-web-*.log.gz | grep '" 50'`. Os horários são UTC, e os arquivos têm o IP das pessoas: não os copie para fora da VM.
 - **Logs e saúde:** `curl -f https://ops.<domínio>/health/ready` (`/health` é do nginx e responde mesmo com a API fora) e `docker compose ... logs --tail 200 api web postgres`. Para ver traces e erros do navegador num painel, ligue o Grafana Cloud grátis ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 7). É recomendado antes da primeira SIPAT.

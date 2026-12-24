@@ -1,4 +1,5 @@
 import { frame, projection } from './brazil';
+import { plain as unaccented } from '@/lib/search';
 
 /** A city of the IBGE's list: its seven-digit code, its name, its state and where it is. */
 export interface City { code: number; name: string; uf: string; latitude: number; longitude: number }
@@ -47,7 +48,7 @@ export function place(city: Pick<City, 'latitude' | 'longitude'>): { x: number; 
 }
 
 /** A name as a search compares it: no accents, no capitals. */
-export const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export const plain = (text: string) => unaccented(text).trim();
 
 /** The cities a search finds, the ones that start with what was typed first. "campinas sp" narrows by state. */
 export function searchCities(cities: City[], text: string, limit = 8): City[] {

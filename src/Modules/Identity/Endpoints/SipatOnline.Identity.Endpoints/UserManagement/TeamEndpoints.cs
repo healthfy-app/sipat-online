@@ -18,7 +18,7 @@ public static class TeamEndpoints
 
         // who takes care of the company and of each unit of it, and what was given and taken
         endpoints.MapGet("/api/admin/team", async (
-                IUseCase<GetCompanyTeamQuery, CompanyTeam> getTeam,
+                IUseCase<GetCompanyTeamQuery, CompanyTeamView> getTeam,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {

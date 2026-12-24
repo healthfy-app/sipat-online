@@ -22,7 +22,7 @@ public sealed class EfCompanyReach(PlatformDbContext db, ITenantContext tenantCo
         if (actor.IsInRole(PlatformRoles.ActingPartner)) return CompanyReach.PartnerManager;
         if (actor.IsInRole(PlatformRoles.ClientAdmin)) return CompanyReach.Administrator;
         if (!actor.IsInRole(PlatformRoles.Coordinator) ||
-            tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
+            tenantContext.CurrentTenantId is not { } tenant || !Guid.TryParse(actor.UserId, out var user))
             return CompanyReach.Collaborator;
         return CompanyReach.Coordinator(await db.UnitCoordinators.AsNoTracking().OfCompany(tenant.Value)
             .Where(item => item.UserId == user)

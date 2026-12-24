@@ -38,7 +38,6 @@ public sealed class GetSession(
             units,
             Learns: account.Roles.Contains(PlatformRoles.Participant),
             videoStorage.Origin,
-            account.Roles,
             Resells: account.Roles.Contains(PlatformRoles.PartnerManager),
             ClosedUntil: await closed.UntilAsync(company, cancellationToken)));
     }

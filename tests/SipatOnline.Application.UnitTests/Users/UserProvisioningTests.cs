@@ -15,8 +15,8 @@ public sealed class UserProvisioningTests : UserUseCaseScene
     {
         var tenantId = TenantId.New();
         var store = new FakeUserAccountStore();
-        var auditTrail = new FakeAuditTrail();
-        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, auditTrail: auditTrail);
+        var journal = new List<string>();
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, journal: journal);
 
         var result = await service.ProvisionAsync(
             new ProvisionUserRequest("Mat-001", "Ana Silva", "not-logged", PlatformRoles.Participant),
@@ -27,7 +27,7 @@ public sealed class UserProvisioningTests : UserUseCaseScene
         Assert.Equal("MAT-001", result.Value.LoginIdentifier.NormalizedValue);
         Assert.Equal("not-logged", store.LastInitialPassword);
         Assert.Equal(PlatformRoles.Participant, store.LastRole);
-        Assert.Equal("identity.user.provisioned", Assert.Single(auditTrail.Records).Action);
+        Assert.Equal(["begin", "audit:identity.user.provisioned", "commit"], journal);
     }
 
     [Fact]

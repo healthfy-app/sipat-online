@@ -12,7 +12,7 @@ public interface ILooseCharges
     /// <summary>
     /// Takes back every charge of the order that could still be paid but one (<paramref name="but"/>): the one that paid it, or
     /// the one it holds now. It does not throw, and a buyer who leaves does not stop it: one that stays and is paid is told to
-    /// the operation (<see cref="IPaidTwiceAlarm"/>).
+    /// the operation (<see cref="IPaymentAlarm"/>).
     /// </summary>
     Task TakeBackAsync(SiteOrder order, string? but);
 }

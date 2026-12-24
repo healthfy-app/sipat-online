@@ -3,6 +3,12 @@ namespace SipatOnline.Engagement.Domain.Help;
 /// <summary>How much the help holds: the size of what is written, and how many requests and messages may pile up.</summary>
 public static class HelpLimits
 {
+    /// <summary>
+    /// How many days a request is kept after its last message: a year, so what was asked in one SIPAT is still there in the
+    /// next. The privacy notice says it, so it is not a setting: it changes with the text.
+    /// </summary>
+    public const int KeptDays = 365;
+
     /// <summary>A message, as it is kept.</summary>
     public const int MaximumLength = 2000;
 

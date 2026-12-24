@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CompanyCapabilities, IdentitySession, TenantBranding } from '../api';
-import PlanMedal from '../companies/PlanMedal';
+import PlanMedal from '@/companies/plan/PlanMedal';
 import { SideFrame } from '../shell/SideFrame';
 import { getLandingPage } from './companyAccess';
 

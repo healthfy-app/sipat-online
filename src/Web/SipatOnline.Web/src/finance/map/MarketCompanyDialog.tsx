@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { registerMarketCompany, type MarketCompany } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -9,6 +8,7 @@ import type { City } from './cities';
 import { CityPicker } from './CityPicker';
 import { useSending } from '@/lib/useSending';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /**
  * The operation writes down a company of the market: its name, its city, how many work there, how to reach it and where all of it
@@ -62,10 +62,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
       <Field htmlFor="market-note" label="Observação">
         <Textarea id="market-note" maxLength={limits.marketNote} onChange={event => setNote(event.target.value)} rows={2} value={note} />
       </Field>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || !ready} type="submit">{busy ? 'Salvando...' : 'Salvar empresa'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar empresa" busy={busy} busyAction="Salvando..." disabled={!ready} onCancel={onClose} />
     </form>
   </Dialog>;
 }

@@ -13,4 +13,7 @@ internal sealed class FakePrivateVideos(Guid others, Guid own) : IPrivateVideos
         Reads++;
         return Task.FromResult<IReadOnlySet<Guid>>(withItsOwn ? new HashSet<Guid> { others, own } : new HashSet<Guid> { others });
     }
+
+    public async Task<bool> IsHiddenFromAsync(Guid companyId, bool withItsOwn, Guid videoId, CancellationToken cancellationToken) =>
+        (await HiddenFromAsync(companyId, withItsOwn, cancellationToken)).Contains(videoId);
 }

@@ -1,8 +1,8 @@
 import { Suspense, type ReactNode } from 'react';
 import { isInsideCompany, type IdentitySession, type TenantBranding } from '../api';
 import { PlanProvider } from '../plans/PlanContext';
-import { UnitScopeProvider } from '../trainings/unitScope';
-import { ChatWidget } from './lazyPages';
+import { UnitScopeProvider } from '@/trainings/audience/unitScope';
+import { ChatWidget } from './learnerLazyPages';
 import type { PortalPlace } from './portalPlace';
 import type { usePortalPlan } from './usePortalPlan';
 
@@ -16,9 +16,9 @@ type Props = {
   children: ReactNode;
 };
 
-/** What every page of the portal stands on: the company's plan, the unit chosen at the top and the chat. */
+/** What every page of the management's portal stands on: the company's plan, the unit chosen at the top and the chat. */
 export function PortalScopes({ tenant, session, place, plan, manages, pathname, children }: Props) {
-  const { isLearnerOnly, mine, isPlatformOperator, companyWorkspaceId, isPlatformCompanyContext, companyPages, unitScopeCompany } = place;
+  const { mine, isPlatformOperator, companyWorkspaceId, isPlatformCompanyContext, companyPages, unitScopeCompany } = place;
   const { capabilities, planSettled } = plan;
   return (
     // the operation's own pages are held by no plan, not even while they look at one company
@@ -26,7 +26,7 @@ export function PortalScopes({ tenant, session, place, plan, manages, pathname, 
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages} mine={mine}
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
-    {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
+    {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={false} key={isPlatformOperator ? pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
     {children}
     </UnitScopeProvider>
     </PlanProvider>

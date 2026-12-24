@@ -12,6 +12,7 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 
@@ -271,15 +272,6 @@ public sealed class CompanyRegistryApiTests
             new LoginRequest(loginIdentifier, password),
             token);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    private static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
-    {
-        using var response = await client.GetAsync("/api/identity/antiforgery");
-        response.EnsureSuccessStatusCode();
-        var token = await response.Content.ReadFromJsonAsync<AntiforgeryTokenResponse>();
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     private static async Task<HttpResponseMessage> SendJsonWithAntiforgeryAsync<TRequest>(

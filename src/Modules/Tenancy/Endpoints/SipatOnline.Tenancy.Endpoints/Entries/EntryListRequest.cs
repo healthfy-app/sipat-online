@@ -13,7 +13,7 @@ public sealed record EntryListRequest(
     [FromQuery(Name = "search")] string? Search,
     [FromQuery(Name = "companyId")] Guid? CompanyId)
 {
-    public PageRequest? Page() => PageAsked.Of(Offset, Limit);
+    public PageRequest Page() => PageAsked.Of(Offset, Limit);
 
     public EntryFilter Filter() => new(Choice.Of<EntryGroup>(Group), Search, CompanyId);
 }

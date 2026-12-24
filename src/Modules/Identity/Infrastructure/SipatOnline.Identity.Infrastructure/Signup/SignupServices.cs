@@ -20,8 +20,8 @@ internal static class SignupServices
         services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName)
             .Validate(options => options.AvailabilityKept > TimeSpan.Zero,
                 $"{SignupOptions.SectionName}:{nameof(SignupOptions.AvailabilityKept)} must be greater than zero.")
-            .Validate(options => options.PendingKept > TimeSpan.Zero && options.RefusedKept > TimeSpan.Zero,
-                $"{SignupOptions.SectionName}: {nameof(SignupOptions.PendingKept)} and {nameof(SignupOptions.RefusedKept)} must be greater than zero.")
+            .Validate(options => options.RefusedKept > TimeSpan.Zero,
+                $"{SignupOptions.SectionName}:{nameof(SignupOptions.RefusedKept)} must be greater than zero.")
             .ValidateOnStart();
         services.AddOptions<SignupLimitOptions>().BindConfiguration(SignupLimitOptions.SectionName)
             .Validate(options => options.IsValid, $"{SignupLimitOptions.SectionName}: every limit must be greater than zero.")
@@ -38,7 +38,6 @@ internal static class SignupServices
     {
         services.AddScoped<IPendingSignups, PendingSignups>();
         services.AddScoped<ISignupLinks, EfSignupLinks>();
-        services.AddScoped<ISignupPlaceChecks, EfSignupPlaceChecks>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
@@ -73,6 +72,7 @@ internal static class SignupServices
         services.AddScoped<ISignupQueueQueries, EfSignupQueueQueries>();
         services.AddScoped<ISignupDecisionStore, EfSignupDecisionStore>();
         services.AddScoped<ISignupCorrectionStore, EfSignupCorrectionStore>();
+        services.AddScoped<SignupRequestEditor>();
         services.AddScoped<ISignupSeats, TenancySignupSeats>();
         services.AddScoped<ISignupChecks, EfSignupChecks>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();

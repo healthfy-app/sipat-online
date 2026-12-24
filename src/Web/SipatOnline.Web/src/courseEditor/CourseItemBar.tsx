@@ -1,12 +1,13 @@
 import { Gamepad2, RotateCcw, Trophy, X } from 'lucide-react';
 import { isExternal, isExtra } from '@/api';
 import { Button } from '@/components/ui/button';
-import { GameTypeIcon } from '@/courseCatalog/GameTypeGrid';
+import { GameTypeIcon } from '@/courseCatalog/games/GameTypeGrid';
 import { LockTag } from '@/plans/PlanPieces';
 import { whereItIs } from '@/plans/offers';
 import { pluralize } from './courseFormat';
 import { noLocks, type EditorLocks } from './outlineContract';
 import { gameTypeLabel, type TrackItem } from './courseTrack';
+import { clock } from './clock';
 
 export interface ItemBarActions {
   /** Opens the choice of a game for the middle of a video, starting at the moment its preview is at. */
@@ -16,11 +17,6 @@ export interface ItemBarActions {
   /** Gives the video back the title it has in the library. */
   onRestoreTitle: (videoId: string) => void;
 }
-
-const moment = (milliseconds: number) => {
-  const total = Math.floor(milliseconds / 1000);
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-};
 
 /**
  * What the item on the preview has that the list of the training does not say, in the bar over the preview. For a
@@ -82,7 +78,7 @@ export default function CourseItemBar({ item, busy, actions, locks = noLocks }: 
       <ul aria-label="Jogos no meio deste vídeo" className="m-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0">
         {item.checkpoints.map((checkpoint) => (
           <li className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pl-1 pr-0.5 text-[0.8125rem] motion-safe:animate-arrive" key={checkpoint.id}>
-            <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-warning">{moment(checkpoint.timeMilliseconds)}</span>
+            <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-warning">{clock(checkpoint.timeMilliseconds / 1000)}</span>
             <span className="max-w-44 truncate" data-no-translate title={checkpoint.module.title}>{checkpoint.module.title}</span>
             <button
               aria-label={`Tirar ${checkpoint.module.title} do vídeo`}

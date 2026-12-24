@@ -1,23 +1,23 @@
 import { useState } from 'react';
-import AudienceNames from '@/trainings/AudienceNames';
+import AudienceNames from '@/trainings/audience/AudienceNames';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
-import { useUnitScope } from '@/trainings/unitScope';
-import { useAudiences } from '@/trainings/useAudiences';
+import { useUnitScope } from '@/trainings/audience/unitScope';
+import { useAudiences } from '@/trainings/audience/useAudiences';
 import { useTrainingFilter } from '@/trainings/useTrainingFilter';
 import type { ParticipantAccount } from '@/api';
 import { Page } from '@/components/ui/page';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
-import { companyReportCsv, reportFileName } from '@/participantReports';
+import { companyReportCsv, reportFileName } from './participantReports';
 import { offeredFor } from './chosenCollaborators';
-import { CollaboratorDialogs } from './CollaboratorDialogs';
+import { CollaboratorDialogs } from './dialogs/CollaboratorDialogs';
 import CollaboratorSelectionBar from './CollaboratorSelectionBar';
 import { CollaboratorsHeader } from './CollaboratorsHeader';
 import { CollaboratorsList } from './CollaboratorsList';
 import { CollaboratorsSummary } from './CollaboratorsSummary';
-import { downloadCsv } from './csvFile';
+import { downloadCsv } from './sheet/csvFile';
 import { ListFiltering } from './ListFiltering';
 import UnplacedNotice from './UnplacedNotice';
-import { useCollaboratorDialogs, type AccountAction } from './useCollaboratorDialogs';
+import { useCollaboratorDialogs, type AccountAction } from './dialogs/useCollaboratorDialogs';
 import { useCollaboratorFilters } from './useCollaboratorFilters';
 import { useCompanyPeople } from './useCompanyPeople';
 import { useListedCollaborators } from './useListedCollaborators';
@@ -28,7 +28,11 @@ import { useStatusChange } from './useStatusChange';
  * the SIPAT, and what can be done about them — correct their data and password, give or take away access, delegate a
  * unit, download the report. Whoever administrates is one of them too; a button that would be refused is not shown.
  */
-export default function CollaboratorsPage({ canAppoint = false, canDelegate = false }: { canAppoint?: boolean; canDelegate?: boolean }) {
+export default function CollaboratorsPage({ canAppoint = false, canDelegate = false, me }: {
+  canAppoint?: boolean; canDelegate?: boolean;
+  /** The account of whoever is signed in. */
+  me?: string;
+}) {
   const [notice, setNotice] = useState('');
   const dialogs = useCollaboratorDialogs();
   const unitScope = useUnitScope();
@@ -88,7 +92,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={dialogs.setViewing} page={list.page} people={people?.length ?? null}
       placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={dialogs.readOnly} rows={list.rows} selected={selected} size={list.size} total={list.total} visible={visible} />
 
-    <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} onAccountsChanged={accountsChanged}
+    <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} me={me} onAccountsChanged={accountsChanged}
       onMoved={async message => { setNotice(message); await reload(); }} onPlaced={changedChosen} onRefresh={refreshWith} onRegistryChanged={setRegistry}
       profiles={profiles} registry={registry} trainingId={training.selectedId} />
   </Page>;

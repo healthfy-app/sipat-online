@@ -10,5 +10,7 @@ internal sealed class FakeProgramQueries : IProgramQueries
 
     public Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SubjectVideos>>([]);
 
+    public Task<IReadOnlyList<SubjectVideos>> OperationSubjectsWithAsync(Guid videoId, CancellationToken cancellationToken) => OperationSubjectsAsync(cancellationToken);
+
     public Task<IReadOnlyList<ProgramSummaryRow>> SummariesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProgramSummaryRow>>([]);
 }

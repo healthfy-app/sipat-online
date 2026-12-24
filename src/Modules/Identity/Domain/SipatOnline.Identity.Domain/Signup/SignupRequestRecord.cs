@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Domain.Signup;
@@ -11,10 +12,10 @@ public sealed record SignupRequestRecord(Guid Id, TenantId TenantId, Guid LinkId
     DateTimeOffset CreatedAt, DateTimeOffset? DecidedAt, Guid? UserId, SignupWaitingData? Waiting)
 {
     /// <summary>A new request, of who waits for someone to look.</summary>
-    public static SignupRequestRecord Waits(SignupLinkState link, string receiptHash, DateTimeOffset now, SignupWaitingData person) =>
+    public static SignupRequestRecord Waits(SignupLinkRecord link, string receiptHash, DateTimeOffset now, SignupWaitingData person) =>
         new(Guid.NewGuid(), link.TenantId, link.Id, link.Name, SignupStatus.Pending, receiptHash, now, null, null, person);
 
     /// <summary>A new request, of who is let in with it.</summary>
-    public static SignupRequestRecord Enters(SignupLinkState link, string receiptHash, DateTimeOffset now, UserId account) =>
+    public static SignupRequestRecord Enters(SignupLinkRecord link, string receiptHash, DateTimeOffset now, UserId account) =>
         new(Guid.NewGuid(), link.TenantId, link.Id, link.Name, SignupStatus.Approved, receiptHash, now, now, account.Value, null);
 }

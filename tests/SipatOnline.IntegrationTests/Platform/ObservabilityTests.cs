@@ -56,5 +56,8 @@ public sealed class ObservabilityTests
         });
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        // nginx names the browser's own report as JSON (deploy/nginx/https.conf)
+        var blocked = new Dictionary<string, object> { ["csp-report"] = new Dictionary<string, string> { ["effective-directive"] = "img-src", ["blocked-uri"] = "https://example.com/a.png?key=secret" } };
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/client-errors/csp", blocked)).StatusCode);
     }
 }

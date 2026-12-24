@@ -8,7 +8,7 @@ public sealed class SaveVideoLike(VideoLikePlace places, IVideoLikeStore likes, 
 {
     public async Task<Result<VideoLike>> HandleAsync(SaveVideoLikeCommand command, CancellationToken cancellationToken)
     {
-        var found = await places.FindAsync(command.TrackId, command.LessonId, cancellationToken);
+        var found = await places.FindOpenAsync(command.TrackId, command.LessonId, cancellationToken);
         if (!found.IsSuccess) return Result<VideoLike>.Failure(found.Error);
         var (viewer, place) = found.Value;
         await likes.SetAsync(viewer, place, command.Liked, clock.GetUtcNow(), cancellationToken);

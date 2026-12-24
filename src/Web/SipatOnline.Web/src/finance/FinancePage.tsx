@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { OverviewTab } from './OverviewTab';
 import { PaymentAccountTab } from './PaymentAccountTab';

@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { disconnectPaymentAccount, type PaymentAccount } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { PasswordField } from './PasswordField';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** The site stops charging, and what was already paid stays as it is. */
 export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: () => void; onDisconnected: (account: PaymentAccount) => void }) {
@@ -21,10 +21,7 @@ export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: 
     <form className="grid gap-4" noValidate onSubmit={save}>
       <ErrorNote>{error}</ErrorNote>
       <PasswordField autoFocused onChange={setPassword} value={password} />
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || !password} type="submit" variant="danger">{busy ? 'Desconectando...' : 'Desconectar'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Desconectar" busy={busy} busyAction="Desconectando..." disabled={!password} onCancel={onClose} variant="danger" />
     </form>
   </Dialog>;
 }

@@ -7,7 +7,7 @@ import { companyAddress } from '@/addresses';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cnpjText } from '@/finance/format';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddManagerDialog from './AddManagerDialog';
 import { decidePartner, linkCompanyToPartner, listPartners, type PartnerOverview } from './api';
@@ -15,10 +15,11 @@ import PartnerRequests from './PartnerRequests';
 import CreatePartnerDialog from './CreatePartnerDialog';
 import LinkCompanyDialog from './LinkCompanyDialog';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/format';
 
 type Action = { kind: 'create' } | { kind: 'manager' | 'link'; partner: PartnerOverview };
 
-const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+const count = plural;
 
 /**
  * The operation's partners (resellers): one wide card each, with its companies under it, the way to see its panel as it

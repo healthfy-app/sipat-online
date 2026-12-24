@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Search, Users } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import OpenCompany from '@/companies/OpenCompany';
 import { Badge } from '@/components/ui/badge';
@@ -10,8 +10,10 @@ import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { sayError } from '@/lib/errorMessage';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { getPartnerPanel, getPartnerPeople, type PartnerCompanyCard } from './api';
+import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 
 const peopleText = (card: PartnerCompanyCard) => `${card.people.toLocaleString('pt-BR')} ${card.people === 1 ? 'pessoa' : 'pessoas'}${card.maxPeople ? ` de ${card.maxPeople.toLocaleString('pt-BR')}` : ''}`;
 
@@ -56,11 +58,11 @@ export default function PartnerPeoplePage() {
 /** The people of one company of the partner, 100 at a time, with the way into the company's own list. */
 function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBack: () => void }) {
   const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const search = useDebounced(typed.trim(), 300);
+    const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
   // the words are asked for when the typing stops, not at every letter
-  useEffect(() => { const timer = window.setTimeout(() => { setSearch(typed); setPage(0); }, 300); return () => window.clearTimeout(timer); }, [typed]);
+  useResetOn([search], () => setPage(0));
   const read = useCallback(() => getPartnerPeople({ companyId: company.id, search, page, size }), [company.id, search, page, size]);
   const { answer: people, down } = useLoaded(read, sayError);
   return <>

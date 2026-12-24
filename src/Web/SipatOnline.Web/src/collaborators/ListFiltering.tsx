@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { CompanyRegistry } from '@/api';
-import type { useUnitScope } from '@/trainings/unitScope';
+import type { useUnitScope } from '@/trainings/audience/unitScope';
 import CollaboratorFilters from './CollaboratorFilters';
 import type { useCollaboratorFilters } from './useCollaboratorFilters';
 import type { useListedCollaborators } from './useListedCollaborators';

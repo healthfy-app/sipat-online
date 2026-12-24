@@ -1,15 +1,7 @@
-import { downloadCsv } from '@/collaborators/csvFile';
+import { downloadCsv } from '@/collaborators/sheet/csvFile';
 import { historyStatusNames, type HistorySale } from './salesHistory';
 import { dayLabel } from '@/access/dates';
-
-/**
- * A cell of the sheet. A name or a note that would start a formula in a spreadsheet (a company's name on a site order
- * is written by whoever bought) gets an apostrophe in front, so it stays text.
- */
-function cell(value: string | number | null): string {
-  const text = String(value ?? '');
-  return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
-}
+import { csv } from '@/lib/csv';
 
 /** 3000,5 as a spreadsheet in Portuguese reads a number: 3000,50 */
 const decimal = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
@@ -22,7 +14,7 @@ export function salesSheet(sales: HistorySale[]): string {
     sale.people > 0 ? decimal(sale.value / sale.people) : '', historyStatusNames[sale.status], sale.number, sale.note,
     sale.buyer?.cnpj ?? null, sale.buyer?.name ?? null, sale.buyer?.email ?? null, sale.buyer?.phone ?? null,
   ]);
-  return `﻿${[head, ...lines].map(line => line.map(cell).join(';')).join('\r\n')}`;
+  return csv([head, ...lines]);
 }
 
 /** Hands the sales over as a file. */

@@ -1,4 +1,4 @@
-import LearningActivitiesPanel from '@/LearningActivitiesPanel';
+import LearningActivitiesPanel from '@/learning/LearningActivitiesPanel';
 import type { LearningExperience } from '@/api';
 import { cn } from '@/lib/utils';
 import { DayPlaylist } from './DayPlaylist';

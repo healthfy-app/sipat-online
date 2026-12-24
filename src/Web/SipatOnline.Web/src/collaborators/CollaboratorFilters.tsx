@@ -3,7 +3,7 @@ import { NO_UNIT, type CompanyLevel, type CompanyRegistry } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { unplacedName } from '@/trainings/unitScope';
+import { unplacedName } from '@/trainings/audience/unitScope';
 import { filters, levelFilters, type ListFilter } from './collaboratorsLists';
 import type { PlacementFilter } from './profileFilter';
 

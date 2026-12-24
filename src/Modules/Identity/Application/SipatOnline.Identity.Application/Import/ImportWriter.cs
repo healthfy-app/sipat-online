@@ -44,7 +44,7 @@ public sealed class ImportWriter(
         }
 
         var resetHashes = passwords.Hash(plan.NewPasswords.Select(change => change.Password).ToArray());
-        var resets = plan.NewPasswords.Select((change, index) => new PasswordReset(change.Person.Id, change.Person.Version, resetHashes[index])).ToArray();
+        var resets = plan.NewPasswords.Select((change, index) => new ImportedPassword(change.Person.Id, change.Person.Version, resetHashes[index])).ToArray();
         return new ImportChanges(company.Tenant, report.NewUnits, report.NewSectors, plan.Changed, resets, accounts);
     }
 

@@ -39,10 +39,4 @@ public sealed class EfCompanyPeopleStore(PlatformDbContext db) : ICompanyPeopleS
             person.EmployeeIdentifier,
             person.NormalizedEmployeeIdentifier)).ToArray();
     }
-
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        CompanyLevels.LockCompanyAsync(db, tenantId.Value, cancellationToken);
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
-        CompanyLevels.OthersAdministerAsync(db, tenantId.Value, leaving, cancellationToken);
 }

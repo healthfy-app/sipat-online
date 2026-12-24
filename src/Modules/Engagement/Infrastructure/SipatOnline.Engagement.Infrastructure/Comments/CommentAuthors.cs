@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -22,6 +22,6 @@ public sealed class CommentAuthors(PlatformDbContext db)
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
         }).ToListAsync(cancellationToken);
         return people.ToDictionary(person => person.Id, person =>
-            new CommentAuthor(person.DisplayName, person.Picture is null ? null : UserPictureEntity.Link(person.Id, person.Picture), person.UnitId));
+            new CommentAuthor(person.DisplayName, ProfilePictureAddress.Of(person.Id, person.Picture), person.UnitId));
     }
 }

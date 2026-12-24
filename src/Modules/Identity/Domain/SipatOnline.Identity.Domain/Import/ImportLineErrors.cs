@@ -35,7 +35,7 @@ public static class ImportLineErrors
 
     public static DomainError SectorNameTooLong { get; } = Line("sector", $"O nome do setor pode ter até {RegistryName.MaximumLength} caracteres.");
 
-    public static DomainError PasswordRefused { get; } = Line("password", "A senha não atende aos requisitos.");
+    public static DomainError PasswordRefused { get; } = Line("password", $"A senha precisa ter de {PasswordLength.Minimum} a {PasswordLength.Maximum} caracteres.");
 
     private static DomainError RegistrationOfAnother { get; } = Line("registration", "A matrícula pertence a outro colaborador.");
 

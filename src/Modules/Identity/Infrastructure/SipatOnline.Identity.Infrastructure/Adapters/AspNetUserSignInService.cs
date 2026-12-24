@@ -4,12 +4,16 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 
-/// <summary>The session cookie of ASP.NET Identity. A wrong password counts toward the lockout of the account.</summary>
+/// <summary>
+/// The session cookie of ASP.NET Identity. A wrong password counts toward the lockout of the account. Each password is
+/// checked in its turn (<see cref="AccountManager"/>).
+/// </summary>
 public sealed class AspNetUserSignInService(
     PlatformDbContext dbContext,
     UserManager<PlatformIdentityUser> userManager,
@@ -32,7 +36,9 @@ public sealed class AspNetUserSignInService(
         var user = await dbContext.Users.OfCompany(tenantId.Value).SingleOrDefaultAsync(
             account => account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
-        return user is { IsActive: true } ? await PasswordOpensAsync(user, password) : Refused(password);
+        return user is { IsActive: true }
+            ? await PasswordOpensAsync(user, password)
+            : await RefusedAsync(password, cancellationToken);
     }
 
     public async Task<bool> SignInOperatorAsync(string loginIdentifier, string password, CancellationToken cancellationToken)
@@ -50,17 +56,18 @@ public sealed class AspNetUserSignInService(
             cancellationToken);
         return user is { IsActive: true } && await userManager.IsInRoleAsync(user, PlatformRoles.PlatformOperator)
             ? await PasswordOpensAsync(user, password)
-            : Refused(password);
+            : await RefusedAsync(password, cancellationToken);
     }
 
     /// <summary>
     /// A login that is not there, or is turned off, takes as long to refuse as a wrong password: the password is checked
     /// against a hash of nothing. Answered at once, the time alone would tell which logins of a company exist.
     /// </summary>
-    private bool Refused(string password)
+    private async Task<bool> RefusedAsync(string password, CancellationToken cancellationToken)
     {
         var hasher = userManager.PasswordHasher;
-        hasher.VerifyHashedPassword(Nobody, Decoy ??= hasher.HashPassword(Nobody, Guid.NewGuid().ToString("N")), password);
+        await PasswordTurns.TakeAsync(() => Task.FromResult(
+            hasher.VerifyHashedPassword(Nobody, Decoy ??= hasher.HashPassword(Nobody, Guid.NewGuid().ToString("N")), password)), cancellationToken);
         return false;
     }
 

@@ -1,5 +1,5 @@
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
-import { PlanBadge } from '@/companies/PlanSelect';
+import { PlanBadge } from '@/companies/plan/PlanSelect';
 import { planInfo } from './planCatalog';
 import { usePlan } from './PlanContext';
 import PlanLadder from './PlanLadder';

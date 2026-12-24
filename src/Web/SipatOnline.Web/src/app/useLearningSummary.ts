@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { LearningSummary } from '../LearningPage';
+import type { LearningSummary } from '@/learning/LearningPage';
 
 const same = (one: LearningSummary | null, other: LearningSummary | null) => one === other
   || (!!one && !!other && one.percentage === other.percentage && one.completed === other.completed && one.total === other.total && one.word === other.word);

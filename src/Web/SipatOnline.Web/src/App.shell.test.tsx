@@ -6,9 +6,9 @@ import { sessionOf } from './test/testSession';
 import { prepareAppTests } from '@/test/appScene';
 
 vi.mock('./chat/ChatWidget', async () => (await import('@/test/appDoubles')).chatWidget());
-vi.mock('./comments/CommentsBadge', async () => (await import('@/test/appDoubles')).commentsBadge());
+vi.mock('./comments/desk/CommentsBadge', async () => (await import('@/test/appDoubles')).commentsBadge());
 vi.mock('./chat/help/SupportBadge', async () => (await import('@/test/appDoubles')).supportBadge());
-vi.mock('./signup/SignupBadge', async () => (await import('@/test/appDoubles')).signupBadge());
+vi.mock('./signup/desk/SignupBadge', async () => (await import('@/test/appDoubles')).signupBadge());
 vi.mock('./entries/EntriesBadge', async () => (await import('@/test/appDoubles')).entriesBadge());
 vi.mock('./signup/SignupWay', async () => (await import('@/test/appDoubles')).signupWay());
 
@@ -103,7 +103,7 @@ describe('tenant portal', () => {
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
     // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation?table=true', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });
@@ -129,8 +129,10 @@ describe('tenant portal', () => {
       )
       // the person's own picture, by the greeting
       .mockResolvedValueOnce(Response.json({ picture: null }))
-      // the participant's home, in one answer
-      .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }));
+      // the participant's home, in one answer, and what shows over it: the place in the ranking and the draws
+      .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }))
+      .mockResolvedValueOnce(Response.json({ visible: false }))
+      .mockResolvedValueOnce(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
 
@@ -149,7 +151,7 @@ describe('tenant portal', () => {
     expect(screen.getByRole('link', { name: 'Meus treinamentos' })).toHaveAttribute('href', '/learning');
     expect(screen.queryByText('Fórum')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(9));
   });
 
   it('shows assigned learning progress in the learner sidebar', async () => {

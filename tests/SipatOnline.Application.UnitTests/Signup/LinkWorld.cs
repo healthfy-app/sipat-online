@@ -1,4 +1,4 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Registry;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -16,7 +16,7 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// "sealed:" and the key; one sealed as "lost:" cannot be opened again. A change is only seen once it is committed.
 /// </summary>
 internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ICompanyPeopleStore,
-    ISignupLinkStore, ISignupDeskQueries, ISignupPlaceChecks, ISignupKeySeal
+    ISignupLinkStore, ISignupDeskQueries, ISignupKeySeal
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
     private readonly List<AuditRecord> written = [];
@@ -32,7 +32,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
         var audited = new AuditedChange(this, this);
         var lines = new AuditLines(this, this, clock);
         var access = new SignupLinkAccess(people, this, Limits);
-        var editor = new SignupLinkEditor(this, Limits, clock);
+        var editor = new SignupLinkEditor(Places, Limits, clock);
         var saver = new SignupLinkSaver(this, audited, lines, this, views);
         Desk = new GetSignupDesk(people, this, views, clock);
         Door = new ChangeSignupDoor(people, this, audited, lines, this, clock);
@@ -58,8 +58,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
 
     public Dictionary<Guid, SignupLinkRecord> Links { get; } = [];
     public SignupLinkRecord? StoredDoor { get; set; }
-    public HashSet<Guid> ActiveUnits { get; } = [];
-    public HashSet<(Guid Unit, Guid Sector)> UnitSectors { get; } = [];
+    public FakeCompanyPlaces Places { get; } = new();
     public HashSet<string> KeysElsewhere { get; } = [];
     public bool KeyRace { get; set; }
     public List<SignupLinkWaiting> Waiting { get; } = [];
@@ -123,10 +122,6 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
 
     public bool IsInRole(string role) => false;
 
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) => throw new NotSupportedException();
-
     public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
@@ -185,10 +180,6 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) => Task.FromResult(WaitingPeople.Count(person => person.Link == linkId));
 
     public Task<int?> MaxPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(MaxPeople);
-
-    public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
-
-    public Task<bool> SectorOfUnitAsync(TenantId tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(UnitSectors.Contains((unitId, sectorId)));
 
     public string Seal(string key) => "sealed:" + key;
 

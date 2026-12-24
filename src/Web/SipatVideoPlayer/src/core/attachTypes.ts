@@ -35,6 +35,8 @@ export interface AttachedPlayer {
   seekTo(seconds: number): void;
   /** For 'hidden' and 'leave' the quality report goes out first, while the page is still there. */
   requestSave(reason: SaveReason): Promise<boolean>;
+  /** After an error, asks the file again, going on from the point where it stopped; both ways may be tried once more. */
+  retry(): void;
   /** Plays another rendition from the same position; the lock and what was watched stay. */
   switchQuality(quality: SourceQuality): void;
   /** Closes the open activity and plays on. */

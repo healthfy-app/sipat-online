@@ -36,7 +36,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     return duration ? unlockedSeconds(rules, coverage.furthestS, video.currentTime, duration) : 0;
   };
 
-  const { save, saveOnLeaving } = createPlayerSaves({
+  const { save, saveClosed, saveOnLeaving } = createPlayerSaves({
     coverage, emit, positionS, durationS,
     played: () => viewing.played(),
     detached: () => detached,
@@ -95,7 +95,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   });
 
   followLoading(video, on, { rendition, watch, file, rules, resumeAt: () => options.resumeAt });
-  const viewing = followViewing(video, on, { rules, coverage, file, watch, emit, durationS, positionS, save });
+  const viewing = followViewing(video, on, { rules, coverage, file, watch, emit, durationS, positionS, save, saveClosed });
 
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') { void requestSave('hidden'); return; }
@@ -131,6 +131,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
       video.currentTime = clamp(result.seconds, 0, limit);
     },
     requestSave,
+    retry: rendition.askAgain,
     switchQuality: quality => rendition.switchTo(quality, false),
     resumeAfterActivity() {
       if (!activityOpen) return;

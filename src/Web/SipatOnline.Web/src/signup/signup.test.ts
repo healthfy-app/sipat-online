@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { colorContrast } from '@/branding';
-import { cardColors } from './cardColors';
-import { dragged, firstFraming, framed, keepInside, MAX_ZOOM } from './framing';
+import { cardColors } from './badge/cardColors';
+import { dragged, firstFraming, framed, keepInside, MAX_ZOOM } from './badge/framing';
 import { isLongEnough, isTheLogin } from './ownPassword';
-import { posterPage } from './poster';
-import { pastedRecords, readRoster } from './rosterText';
+import { posterPage } from './desk/poster';
+import { pastedRecords, readRoster } from './roster/rosterText';
 import { cleanKey, drawReceipt, keyInAddress, shownKey, signupAddress, writtenKey } from './signupKey';
 
 describe('the key of a link', () => {

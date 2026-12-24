@@ -55,11 +55,11 @@ internal static class CodeHygieneRules
         Count(CSharp().Concat(TypeScript()).Concat(Tests()), text => RepositoryFiles.CountLines(text), above: MaxLines);
 
     /// <summary>
-    /// Folders with more C# files side by side than somebody finds their way in, the tests too: past the limit the subject
+    /// Folders with more files side by side than somebody finds their way in, the tests too: past the limit the subject
     /// has parts, and each part a folder. The migrations stay in one, as the tool that applies them expects.
     /// </summary>
     public static IReadOnlyDictionary<string, int> FolderFiles() =>
-        CSharp().Concat(CSharpTests()).GroupBy(path => path[..path.LastIndexOf('/')])
+        CSharp().Concat(TypeScript()).Concat(Tests()).GroupBy(path => path[..path.LastIndexOf('/')])
             .Where(folder => folder.Count() > MaxFilesInAFolder)
             .ToDictionary(folder => folder.Key, folder => folder.Count());
 

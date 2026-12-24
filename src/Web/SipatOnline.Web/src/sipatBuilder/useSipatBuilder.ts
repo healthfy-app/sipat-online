@@ -2,24 +2,24 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { PlatformCourse } from '@/api';
 import { usePlan } from '@/plans/PlanContext';
-import { useUnitScope } from '@/trainings/unitScope';
+import { useUnitScope } from '@/trainings/audience/unitScope';
 import { datesOf, totalsOf } from './builderDays';
 import { findIssues } from './builderIssues';
 import { builderMode } from './builderMode';
 import { useAutoSave } from './useAutoSave';
-import { useBoardEdits } from './useBoardEdits';
+import { useBoardEdits } from './board/useBoardEdits';
 import { useBuilderContent } from './useBuilderContent';
 import { useBuilderLoad } from './useBuilderLoad';
 import { useBuilderSave } from './useBuilderSave';
 import { useBuilderState } from './useBuilderState';
-import { useCopyTraining } from './useCopyTraining';
-import { useDayUploads, type PreparingVideo } from './useDayUploads';
+import { useCopyTraining } from './list/useCopyTraining';
+import { useDayUploads, type PreparingVideo } from './day/useDayUploads';
 import { useExpiring } from './useExpiring';
 import { useLeaveGuard } from './useLeaveGuard';
-import { useNewAudience } from './useNewAudience';
-import { useRename } from './useRename';
+import { useNewAudience } from './list/useNewAudience';
+import { useRename } from './list/useRename';
 import { useTaste } from './useTaste';
-import { useTrainingActions } from './useTrainingActions';
+import { useTrainingActions } from './list/useTrainingActions';
 
 /** Everything the board of one training knows and does, put together from its parts; the page only draws it. */
 export function useSipatBuilder({ basePath, canEditThemes, template }: { basePath: string; canEditThemes: boolean; template: boolean }) {

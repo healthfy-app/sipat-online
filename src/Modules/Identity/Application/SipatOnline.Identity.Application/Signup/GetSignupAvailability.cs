@@ -9,7 +9,7 @@ public sealed class GetSignupAvailability(ITenantContext tenantContext, ISignupL
     : IUseCase<GetSignupAvailabilityQuery, SignupAvailability>
 {
     public async Task<Result<SignupAvailability>> HandleAsync(GetSignupAvailabilityQuery query, CancellationToken cancellationToken) =>
-        Result<SignupAvailability>.Success(tenantContext.CurrentTenantId is { IsEmpty: false } tenant
+        Result<SignupAvailability>.Success(tenantContext.CurrentTenantId is { } tenant
             ? await links.AvailabilityAsync(tenant, clock.GetUtcNow(), cancellationToken)
             : new SignupAvailability(false, false));
 }

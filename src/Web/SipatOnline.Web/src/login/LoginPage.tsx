@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
+import { usePortalAhead } from '@/app/portals';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { cn } from '@/lib/utils';
 import { LoginBrandPanel } from './LoginBrandPanel';
@@ -32,12 +33,14 @@ export default function LoginPage({
   // a piece wider than tall is shorter than the square it sits in: the phone's strip follows the piece
   const [ratio, setRatio] = useState(1);
   const strip = coverStrip(edge);
+  // a partner's managers go to the partner's own pages
+  usePortalAhead(platform ? 'management' : tenant.partnerPortal ? null : 'learner');
 
   return (
     <section
       aria-label={platform ? 'Acesso à plataforma' : 'Acesso ao portal da empresa'}
       className={cn(
-        'grid min-h-[calc(100svh-0.25rem)] font-[Plus_Jakarta_Sans,Inter,Arial,sans-serif] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_1fr]',
+        'grid min-h-[calc(100svh-0.25rem)] font-learner max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_1fr]',
         art ? 'grid-cols-[min(calc(100svh-0.25rem),56vw)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.04fr)_minmax(25rem,0.96fr)]',
       )}
       style={{ background: art ? edge?.color ?? 'var(--surface-soft)' : 'var(--color-forest-deep)' }}

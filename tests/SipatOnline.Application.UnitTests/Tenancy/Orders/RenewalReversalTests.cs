@@ -1,3 +1,4 @@
+using System.Globalization;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Domain.Orders;
@@ -72,9 +73,9 @@ public sealed class RenewalReversalTests : RenewalCases
         Assert.Equal(Open, scene.Company.AccessUntil);
 
         // let in again, the money that went back opens nothing, and nobody hears that it did
-        var told = scene.Mails.Rows.Select(row => row.Id).ToList();
+        scene.Journal.Clear();
         Assert.True((await scene.MoveAsync("Allowed")).IsSuccess);
-        Assert.Equal(told, scene.Mails.Rows.Select(row => row.Id));
+        Assert.DoesNotContain(scene.Journal, line => line.StartsWith("mail:", StringComparison.Ordinal));
         await scene.Renewals.ApplyAsync(scene.Order, "site", CancellationToken.None);
 
         Assert.Equal((Open, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
@@ -85,13 +86,7 @@ public sealed class RenewalReversalTests : RenewalCases
     public async Task Undoing_an_older_renewal_after_a_newer_one_takes_back_only_its_own_days()
     {
         var scene = new RenewalScene(Open);
-        await scene.PlacedAsync("pix");
-        await scene.PayAsync();
-        var first = scene.Order;
-        // another SIPAT, of the Diamante plan for 300 people, reopened the company after the first
-        var second = first with { Id = Guid.NewGuid(), Plan = CompanyPlan.Diamante, People = 300, PreviousAccessUntil = null, PreviousPlan = null, PreviousPeople = null, RenewedAccessUntil = null };
-        await scene.Orders.AddAsync(second, CancellationToken.None);
-        await scene.Renewals.ApplyAsync(second, "site", CancellationToken.None);
+        var (first, second) = await RenewedTwiceAsync(scene);
         Assert.Equal(new DateOnly(2027, 2, 18), scene.Company.AccessUntil);
 
         await scene.Renewals.RevertAsync(first, "operator-1", CancellationToken.None);
@@ -101,6 +96,28 @@ public sealed class RenewalReversalTests : RenewalCases
         Assert.Contains(scene.Audit.Records, record => record.Detail == "2027-02-18→2027-01-19 · renovação desfeita (só os dias desta renovação)");
         Assert.Equal(AccessOrigin.RenewalDaysTaken, scene.History.Changes[^1].Origin);
         Assert.DoesNotContain(scene.Audit.Records, record => record.Action == "tenant.plan.changed" && record.Detail!.Contains("desfeita", StringComparison.Ordinal));
+        // and the second gave, and keeps, what it would have without the first
+        var left = scene.Orders.All.Single(order => order.Id == second.Id);
+        Assert.Equal((new CompanyTerm(new DateOnly(2027, 1, 19), CompanyPlan.Diamante, 300), new CompanyTerm(Open, CompanyPlan.Prata, 50)), (left.Given, left.Previous));
+    }
+
+    [Theory]
+    [InlineData("2026-12-20", true)]
+    [InlineData("2026-12-20", false)]
+    [InlineData("2026-12-01", true)]
+    [InlineData("2026-12-01", false)]
+    [InlineData(null, true)]
+    [InlineData(null, false)]
+    public async Task With_every_renewal_given_back_the_company_is_as_it_was_before_the_first(string? until, bool inOrderOfPurchase)
+    {
+        var start = until is null ? (DateOnly?)null : DateOnly.ParseExact(until, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var scene = new RenewalScene(start);
+        var (first, second) = await RenewedTwiceAsync(scene);
+
+        foreach (var undone in inOrderOfPurchase ? [first, second] : new[] { second, first })
+            await scene.Renewals.RevertAsync(undone, "operator-1", CancellationToken.None);
+
+        Assert.Equal((start, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
     }
 
     [Fact]
@@ -154,5 +171,17 @@ public sealed class RenewalReversalTests : RenewalCases
         Assert.Equal(isActive, scene.Company.IsActive);
         Assert.Equal(EntryStatus.Allowed, scene.Order.Entry);
         Assert.DoesNotContain(scene.Audit.Records, record => record.Action is "tenant.reactivated" or "tenant.deactivated");
+    }
+
+    /// <summary>One of the Ouro plan for 150 people and, after it, another of the Diamante plan for 300, both paid.</summary>
+    private static async Task<(SiteOrder First, SiteOrder Second)> RenewedTwiceAsync(RenewalScene scene)
+    {
+        var placed = await scene.PlacedAsync("pix");
+        await scene.PayAsync();
+        var first = scene.Order;
+        var second = placed with { Id = Guid.NewGuid(), Plan = CompanyPlan.Diamante, People = 300, Status = SiteOrderStatus.Active };
+        await scene.Orders.AddAsync(second, CancellationToken.None);
+        await scene.Renewals.ApplyAsync(second, "site", CancellationToken.None);
+        return (first, second);
     }
 }

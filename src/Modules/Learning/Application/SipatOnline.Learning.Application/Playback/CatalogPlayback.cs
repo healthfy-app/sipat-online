@@ -34,7 +34,7 @@ public sealed class CatalogPlayback(IPlayableVideos videos, PlaybackSources sour
         var languages = await videos.LanguagesAsync(video.Id, cancellationToken);
         return Result<PlaybackSession>.Success(new PlaybackSession(
             PlaybackSources.Standard(versions), video.ContentType, grant.ExpiresAt, grant.Id, false, versions,
-            Captions(lessonId, languages.Subtitles), AudioTracks(lessonId, languages.Dubs),
+            Captions(lessonId, languages.Subtitles), AudioTracks(lessonId, languages.Dubs, versions.Any(version => version.FallbackUrl is not null)),
             languages.Subtitles.Contains(CaptionLanguages.SignLanguage) ? LessonAddresses.Captions(lessonId, CaptionLanguages.SignLanguage) : null));
     }
 
@@ -81,8 +81,11 @@ public sealed class CatalogPlayback(IPlayableVideos videos, PlaybackSources sour
         .Select(language => new PlaybackCaption(LessonAddresses.Captions(lessonId, language), language, CaptionWords.NameOf(language)))
         .ToArray();
 
-    private static PlaybackAudioTrack[] AudioTracks(Guid lessonId, IEnumerable<string> languages) => languages
+    /// <param name="fromStorage">The files come from a storage by link, and some networks do not reach it.</param>
+    private static PlaybackAudioTrack[] AudioTracks(Guid lessonId, IEnumerable<string> languages, bool fromStorage) => languages
         .Where(language => DubLanguages.RenditionOf(language) is not null)
-        .Select(language => new PlaybackAudioTrack(LessonAddresses.Audio(lessonId, language), language, CaptionWords.NameOf(language)))
+        .Select(language => new PlaybackAudioTrack(
+            LessonAddresses.Audio(lessonId, language), language, CaptionWords.NameOf(language),
+            fromStorage ? LessonAddresses.Audio(lessonId, language, viaServer: true) : null))
         .ToArray();
 }

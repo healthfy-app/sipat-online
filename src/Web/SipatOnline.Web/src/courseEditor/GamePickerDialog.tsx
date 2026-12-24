@@ -6,16 +6,17 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
-import { gameTypeOptions } from '@/gamificationGames';
+import { gameTypeOptions } from '@/games/gamificationGames';
 import { levelLabel, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
 import type { GameModule, GamificationGameType } from '../api';
-import GameModuleForm from '../courseCatalog/GameModuleForm';
-import GameTypeGrid, { GameTypeIcon } from '../courseCatalog/GameTypeGrid';
+import GameModuleForm from '@/courseCatalog/games/GameModuleForm';
+import GameTypeGrid, { GameTypeIcon } from '@/courseCatalog/games/GameTypeGrid';
 import { plain } from '@/lib/search';
 import { pluralize } from './courseFormat';
 import { gameTypeLabel } from './courseTrack';
+import { clock } from './clock';
 
 /**
  * Where the chosen game goes: after a number of videos, or at a moment of one video. `taken` are the games that place
@@ -24,8 +25,6 @@ import { gameTypeLabel } from './courseTrack';
 export type GameTarget =
   | { kind: 'after'; position: number; label: string; taken: string[]; takenNote: string }
   | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number; taken: string[] };
-
-const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /**
  * Choosing a game for a place of the training, in the order one thinks of it: the kind of game, then the game.

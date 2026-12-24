@@ -1,6 +1,6 @@
 # ADR 0001 — Padrão de acesso a dados
 
-- **Situação:** aceito em 09/12/2026, na Fase 1 da refatoração. Tenancy é o módulo piloto; os outros entram na Fase 3.
+- **Situação:** aceito em 09/12/2026, na Fase 1 da refatoração. Tenancy foi o módulo piloto; os outros quatro entraram na Fase 3.
 - **Roteiro:** `docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md` (seções 4 a 6).
 
 ## Contexto
@@ -37,8 +37,8 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
 | P2 | Um caso de uso por classe, `sealed`, com nome de ação e `HandleAsync(pedido, ct)` → `Result<T>` | `IUseCase<TRequest, TResponse>`, teste de forma dos casos de uso, travas `file-lines` e `constructor-dependencies` |
 | P3 | Escrita só por `I<Agregado>Store`, até 8 métodos | Trava `interface-methods` |
 | P4 | Leitura por `I<Assunto>Queries`, que devolve DTO; entidade não sai da `Infrastructure` | O Application não referencia a `Infrastructure` |
-| P5 | A empresa é filtrada por um filtro global; desligá-lo só numa lista fechada de consultas da operação | Fase 2: trava `tenant-filters` e a sonda entre empresas |
-| P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`), e o `ErrorKind` decide o status HTTP num tradutor só (`ErrorResults`) | Teste de que os erros moram nos catálogos |
+| P5 | A empresa é filtrada por um filtro global; desligá-lo só numa lista fechada de consultas, cada uma com o motivo | Trava `tenant-filters`, `CompanyFilterExceptionsTests` e a sonda entre empresas |
+| P6 | Erro de regra é `Result` com um `DomainError` de um catálogo do módulo (`*Errors`, ver "Nomes"), e o `ErrorKind` decide o status HTTP num tradutor só (`ErrorResults`) | Teste de que os erros moram nos catálogos |
 | P7 | Valor ajustável fica em `Options` com `ValidateOnStart`; constante de negócio fica num tipo só (`PlatformRoles`, `PlanCatalog`) | Travas `timespans`, `urls` e `plan-names` |
 | P8 | Um módulo não usa o interior de outro; quando precisar, usa `<Outro>.Contracts` | `ModuleDependencyTests` |
 | P9 | Até 300 linhas, um tipo por arquivo, namespace igual à pasta, até 45 arquivos numa pasta, até 6 dependências no construtor. Um método tem até 60 linhas, 7 parâmetros, 15 decisões e 3 blocos um dentro do outro | Travas `file-lines`, `file-types`, `folder-files` e `constructor-dependencies`, e `MethodShapeTests` |
@@ -48,38 +48,41 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
 
 ### Peças comuns
 
-- **`BuildingBlocks.Domain`:** `Result<T>`, `DomainError(Code, Message, Kind)` e `ErrorKind`. Os tipos são `Validation` (400), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Gone` (410), `TooLarge` (413), `Unprocessable` (422), `TooManyRequests` (429) e `Unavailable` (503). Sem tipo, um erro é `Validation`. Moram aqui também os conceitos que mais de um módulo usa:
+- **`BuildingBlocks.Domain`:** `Result<T>`, `DomainError(Code, Message, Kind)` e `ErrorKind`. Os tipos são `Validation` (400), `Unauthorized` (401), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Gone` (410), `TooLarge` (413), `Unprocessable` (422), `TooManyRequests` (429) e `Unavailable` (503). Sem tipo, um erro é `Validation`. Moram aqui também os conceitos que mais de um módulo usa:
   - o vocabulário dos planos em `Plans/` (`CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `PlanCatalog`). Sipats, Learning e o host leem o plano; se ele morasse num módulo, os outros dependeriam do interior dele;
   - o alcance de quem age (`CompanyReach`, `CompanyScope`, `PeopleScope`, `CompanyLevel`, `AccountPower`) e as regras de texto e de imagem comuns (`PlaceText`, `Choice`, `PictureType`).
 - **`BuildingBlocks.Application`:**
   - `IUseCase<TRequest, TResponse>`;
   - as portas que todos os módulos usam (`ITenantContext`, `ICurrentActor`, `IAuditTrail`, `IApplicationUnitOfWork`, `IPlatformHost`);
   - `IRetention`, o que um módulo apaga depois de um tempo. Cada módulo registra as suas, e um trabalhador só, na `Infrastructure` compartilhada, roda todas uma vez por dia;
-  - a porta de leitura do plano de uma empresa, `ICompanyPlans`.
+  - as portas de leitura do plano e do prazo de uma empresa, `ICompanyPlans` e `ICompanyAccessReader`.
 - **`BuildingBlocks.Endpoints`:**
   - `ErrorResults.Problem(DomainError)`: status pelo tipo, `title` com o código, `detail` com a mensagem e a extensão `code`;
   - `ResultHttp.ToHttp`;
   - o `PlanGate`, cujo `RequirePlan` grava o recurso do plano como metadado da rota, para o contrato de rotas mostrá-lo.
 - **Registro:** `AddUseCases(assembly)` registra como `Scoped` cada caso de uso do assembly, por ele mesmo e pela interface.
-- **Entrada de cada módulo:** `Add<Módulo>Module()` chama um registro por assunto (`AddChat`, `AddSignup`), que mora em `<Assunto>Services.cs`, na pasta do assunto, e registra as portas e as `Options` dele. `Map<Módulo>Endpoints()` mapeia as rotas.
+- **Entrada de cada módulo:** `Add<Módulo>Module()` chama um registro por assunto (`AddChat`, `AddSignup`), que mora em `<Assunto>Services.cs`, na pasta do assunto, ou no próprio arquivo do módulo, e registra as portas e as `Options` dele. O Learning tem uma segunda entrada, `AddLearningVideos(configuration)`, porque é a configuração que diz se os vídeos ficam no R2 ou numa pasta. `Map<Módulo>Endpoints()` mapeia as rotas; a do Identity se chama `MapIdentityModuleEndpoints()`.
 - **Host:** o `Program.cs` só compõe, em quatro chamadas (log, observabilidade, HTTP e módulos). A ordem dos passos de um pedido, as rotas e os comandos de linha ficam em `Api/Hosting`.
-- **`Infrastructure` compartilhada:** só o que é de todos, como o contexto, as entidades, o filtro da empresa, a auditoria, a retenção e as chaves. Ela referencia os `BuildingBlocks` e o `Domain` dos módulos, e mais nada. Consulta ou regra de um módulo só mora no módulo.
+- **`Infrastructure` compartilhada:** só o que é de todos, como o contexto, as entidades, o filtro da empresa, a auditoria, a retenção e as chaves. Ela referencia os `BuildingBlocks`, o `Domain` dos módulos e o `Identity.Contracts`, este só pelo endereço da foto de perfil (`ProfilePictureAddress`), e mais nada. Consulta ou regra de um módulo só mora no módulo.
 - **O que o banco tem no começo:** cada módulo oferece os seus `IDatabaseSeed`, que rodam depois das migrations, na ordem do registro. O que só existe em desenvolvimento (amostra, demonstração, vídeos públicos) fica no projeto `SipatOnline.DevelopmentData`, que o host só registra em desenvolvimento.
 - **Opção ou constante (P7):** é `Options` o que alguém pode precisar mudar sem código novo, como tempo, limite de uso e endereço. Tamanho de página, de texto ou de lote é constante com nome, no tipo do assunto.
 
 ### Contratos entre módulos (P8)
 
-Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num projeto `SipatOnline.<Módulo>.Contracts` que no máximo referencia o `BuildingBlocks.Domain`, e o implementa na própria `Infrastructure`. Quem precisa dele mantém a porta que já tinha no Application e a implementa com um adaptador sobre o contrato do outro. Sem nada a traduzir, usa o contrato direto.
+Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num projeto `SipatOnline.<Módulo>.Contracts` que no máximo referencia o `BuildingBlocks.Domain`, e o implementa na própria `Infrastructure`. O `ITrainingWindow`, que é só regra, é implementado no `Sipats.Application`. Quem precisa dele mantém a porta que já tinha no Application e a implementa com um adaptador sobre o contrato do outro. Sem nada a traduzir, usa o contrato direto.
 
 | Contrato | Publicado por | Usado por | Para quê |
 | --- | --- | --- | --- |
-| `ITrainingReach`, `ITrainingGroups`, `ITrainingContents` | Learning | Sipats | os treinamentos que a pessoa alcança, para quem o treinamento é e o conteúdo que nasce com ele |
+| `ITrainingReach` | Learning | Sipats e Engagement | os treinamentos que a pessoa alcança |
+| `ITrainingGroups`, `ITrainingContents` | Learning | Sipats | para quem o treinamento é e o conteúdo que nasce com ele |
 | `ITrainingDelivery`, `IPeopleProgress`, `IVideoFileHost` | Learning | Identity | entregar os treinamentos a quem chega ou muda de lugar, o andamento de cada pessoa e de onde vêm os arquivos de vídeo |
 | `IVideoCards` | Learning | Engagement | como um vídeo aparece fora do treinamento e quantas pessoas o viram |
 | `ITrainingTraces` | Learning | Engagement, que o implementa | apagar, junto com o treinamento, o que se disse e se curtiu nele |
 | `ITrainingDrafts`, `ITrainingRecords` | Sipats | Learning | criar, publicar, datar, renomear e apagar o registro do treinamento ([ADR 0002](0002-fronteira-sipats-learning.md)) |
+| `ITrainingWindow` | Sipats | Learning | se o treinamento já terminou, e por isso não muda mais, e se ele terminaria depois do último dia da empresa |
 | `IPublishedTrainings` | Sipats | Tenancy | os treinamentos no ar das empresas de um parceiro |
 | `ICompanySeats` | Tenancy | Identity | se cabe mais gente na empresa, dentro da transação de quem acrescenta |
+| `ICompanyLooks`, `IRenewalCounts` | Tenancy | Identity | o logo e a cor que as pessoas veem da empresa, conforme o plano dela, e quantas vezes ela foi reaberta |
 | `IPersonWritings` | Engagement | Identity | o que a pessoa escreveu, para a cópia dos dados dela |
 | `ICompanyAccounts`, `ISignedInPassword` | Identity | Tenancy | abrir a conta de quem cuida da empresa ou do parceiro e conferir de novo a senha de quem está na tela |
 | `ICompanyPeople`, `IAccountContacts` | Identity | Tenancy | quantas pessoas cada empresa tem, quem são elas e quem está por trás de uma conta |
@@ -101,8 +104,8 @@ O que fica fora dos contratos, de propósito:
 | Porta de escrita | `I<Agregado>Store` | `ICompanySettingsStore` |
 | Porta de leitura | `I<Assunto>Queries` | `ICompanyBrandingQueries` |
 | Implementação | `Ef<Porta sem o I>` | `EfCompanySettingsStore` |
-| Erros | `<Módulo>Errors` no Application, `<Agregado>Errors` no Domain | `TenancyErrors`, `TenantErrors` |
-| Configuração | `<Módulo>Options`, seção `SipatOnline:<Módulo>` | `TenancyOptions` |
+| Erros | no Application, `<Assunto>Errors`, e `<Módulo>Errors` para o que é de mais de um assunto; no Domain, `<Agregado>Errors` | `AppearanceErrors`, `TenancyErrors`, `TenantErrors` |
+| Configuração | `<Assunto>Options`, com a seção escrita no próprio tipo (`SectionName`), dentro de `SipatOnline:`. `Chat`, `Comments`, `Help` e `Retention` ficam fora dela | `SignupOptions`, seção `SipatOnline:Signup` |
 
 ## Alternativas descartadas
 

@@ -11,6 +11,7 @@ public sealed class VideoLikeReportView
     private readonly IReadOnlyDictionary<string, int> watched;
     private readonly CommentOptions options;
     private readonly Dictionary<string, int> liked;
+    private readonly int videos;
     private readonly LikedVideo[] most;
     private readonly (string Reference, int Viewers, int Rate)[] attention;
 
@@ -19,8 +20,9 @@ public sealed class VideoLikeReportView
     {
         (this.figures, this.watched, this.options) = (figures, watched, options);
         liked = figures.Likes.GroupBy(count => count.Video).ToDictionary(video => video.Key, video => video.Sum(count => count.Ever));
-        most = figures.Likes.Where(count => count.Likes > 0).GroupBy(count => count.Video).Select(LikedVideo.Of)
-            .OrderByDescending(video => video.Likes).ThenByDescending(video => video.LastLikedAt).Take(options.LikeReportVideos).ToArray();
+        var inPeriod = figures.Likes.Where(count => count.Likes > 0).GroupBy(count => count.Video).Select(LikedVideo.Of).ToArray();
+        videos = inPeriod.Length;
+        most = inPeriod.OrderByDescending(video => video.Likes).ThenByDescending(video => video.LastLikedAt).Take(options.LikeReportVideos).ToArray();
         attention = VideoLikeRates.Attention(watched, liked);
     }
 
@@ -35,7 +37,7 @@ public sealed class VideoLikeReportView
         return new VideoLikeReport(
             Likes: figures.Likes.Sum(count => count.Likes),
             PreviousLikes: period.Days is null ? null : figures.LikesBefore,
-            Videos: most.Length,
+            Videos: videos,
             People: figures.People,
             Comments: figures.Talk.Sum(video => video.Comments),
             Replies: figures.Talk.Sum(video => video.Answers),

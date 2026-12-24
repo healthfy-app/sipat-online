@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
@@ -127,6 +126,6 @@ public sealed class SaveActivityTests
     {
         actor ??= new FakeCurrentActor(PlatformRoles.Participant, Participant.ToString());
         var clock = new FixedClock(Now);
-        return new(new LearningActor(new FakeTenantContext(Company), actor), store, new TrainingWindow(new FakeCompanyAccess(access), actor, clock), clock);
+        return new(new LearningActor(new FakeTenantContext(Company), actor), store, new TrainingWindow(new FakeCompanyAccess(access), actor, clock), new FakeProgramPlan(), clock);
     }
 }

@@ -16,6 +16,41 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.72.0', date: '25/12/2026', title: 'O progresso não se perde quando a internet cai',
+    changes: [
+      { kind: 'novo', text: 'Se a internet cair no meio do vídeo, o trecho já assistido fica guardado no aparelho e é enviado quando a conexão voltar. "Tentar de novo" continua de onde a pessoa parou.' },
+      { kind: 'novo', text: 'Quando a rede da empresa bloqueia o YouTube ou o Vimeo, a tela avisa que o progresso não está sendo registrado.' },
+      { kind: 'novo', text: 'Quando a sessão expira, a tela diz isso e leva de volta à entrada.' },
+      { kind: 'novo', text: 'A equipe do parceiro que cuida da empresa lê o chat e os comentários, sem moderar e sem ver o que foi removido. O aviso do chat e a página de privacidade agora dizem isso, e cada pessoa confirma o aviso de novo.' },
+      { kind: 'melhoria', text: 'A dublagem em espanhol tem um segundo caminho quando a rede bloqueia o primeiro. Se nenhum funcionar, o vídeo segue com o som original e avisa.' },
+      { kind: 'melhoria', text: 'A lista do RH aceita até 20.000 linhas, e o sorteio, até 100 unidades.' },
+      { kind: 'melhoria', text: 'O arquivo "Meus dados" traz também o avatar, as respostas dos jogos, os sorteios e as medições de vídeo.' },
+      { kind: 'melhoria', text: 'Uma fábrica inteira pode abrir o link do treinamento no mesmo minuto, e importar uma planilha grande não atrasa mais a entrada das outras pessoas.' },
+      { kind: 'correcao', text: 'O treinamento começa e termina à meia-noite de Brasília. Antes ele podia encerrar três horas mais cedo.' },
+      { kind: 'correcao', text: 'No editor de treinamento, o que se muda enquanto o "Salvar" anterior está indo não se perde mais.' },
+      { kind: 'correcao', text: 'Mudar a ordem das perguntas ou das opções de um jogo não troca mais as respostas já dadas nem a resposta certa.' },
+      { kind: 'correcao', text: 'Quem está na lista do RH entra com o nome, a unidade e o setor da lista.' },
+      { kind: 'correcao', text: 'Um administrador não muda mais o e-mail de outro administrador.' },
+      { kind: 'correcao', text: 'No chat, uma frase bloqueada com mais de uma palavra passa a ser bloqueada de verdade.' },
+      { kind: 'correcao', text: 'Treinamento terminado não recebe mais comentário nem curtida.' },
+      { kind: 'correcao', text: 'Logo e capa grandes podem ser enviadas juntas.' },
+      { kind: 'correcao', text: 'Nas planilhas baixadas, um texto que começa com "=", "+", "-" ou "@" sai como texto, e não como fórmula. Os certificados baixados juntos abrem no Windows com qualquer nome.' },
+      { kind: 'correcao', text: 'Quando a tela de sorteios, a do parceiro ou a de funcionalidades falha, dá para tentar de novo sem sair dela.' },
+      { kind: 'correcao', text: 'No site, o celular colado com +55 é entendido certo, e o endereço com "www" abre.' },
+      { kind: 'correcao', text: 'A empresa comprada no site e liberada depois de um bloqueio recebe os 30 dias dela, a partir da liberação.' },
+    ],
+  },
+  {
+    version: '1.71.1', date: '24/12/2026', title: 'As telas abrem mais rápido',
+    changes: [
+      { kind: 'melhoria', text: 'A primeira visita abre mais rápido, principalmente no celular: a tela de entrada e a lista de treinamentos baixam só o que aquela pessoa vai usar.' },
+      { kind: 'melhoria', text: 'A tela não pula mais enquanto termina de carregar: os textos, a posição no ranking e os sorteios já aparecem no lugar.' },
+      { kind: 'melhoria', text: 'Quando muita gente entra ao mesmo tempo, quem já está dentro continua navegando sem esperar.' },
+      { kind: 'melhoria', text: 'Os números de empresas com muita gente chegam mais rápido e gastam menos internet na Visão geral, em Colaboradores e nos relatórios.' },
+      { kind: 'correcao', text: 'Baixar a planilha simples (CSV) de uma empresa grande não trava mais a página.' },
+    ],
+  },
+  {
     version: '1.71.0', date: '24/12/2026', title: 'Espanhol em todas as telas e uma voz para cada pessoa',
     changes: [
       { kind: 'novo', text: 'O portal inteiro em espanhol: as telas de quem faz o treinamento, da empresa, do parceiro e da operação, e também os avisos do sistema, que antes apareciam em português no meio da tela.' },

@@ -19,6 +19,7 @@ export const platformCoursesApi = async (importOriginal: <T>() => Promise<T>) =>
     listGameModules: vi.fn(),
     listPlatformCourses: vi.fn(),
     listPlatformLibraryVideos: vi.fn(),
+    listSipatWeeks: vi.fn().mockResolvedValue([]),
     setPlatformCourseCover: vi.fn(),
     setPlatformCourseModules: vi.fn(),
     setPlatformCourseStructure: vi.fn(),

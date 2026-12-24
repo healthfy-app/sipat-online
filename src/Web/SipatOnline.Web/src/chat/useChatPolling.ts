@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { whenIdle } from '@/lib/whenIdle';
 
 /** How often a tab nobody looks at asks, when it is the one that sounds. */
 const HIDDEN_EVERY = 5 * 60_000;
@@ -7,16 +8,6 @@ const BACK_AFTER = 5_000;
 /** The first question waits for the page to be idle, at most this long; where idleness is not told, a short wait. */
 const IDLE_AT_MOST = 2_000;
 const WITHOUT_IDLE = 200;
-
-/** Runs `work` when the page has nothing more urgent to do; gives back how to call it off. */
-function whenIdle(work: () => void): () => void {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(work, { timeout: IDLE_AT_MOST });
-    return () => window.cancelIdleCallback(id);
-  }
-  const timer = window.setTimeout(work, WITHOUT_IDLE);
-  return () => window.clearTimeout(timer);
-}
 
 /**
  * Asks the server for the chat (the first time once the page is idle, later at once), then every `every` ms while the tab is in sight. With the tab hidden only the
@@ -34,7 +25,7 @@ export function useChatPolling(refresh: () => unknown, every: number, listening:
     // only the first load competes with the page; a chat that opens or changes pace asks at once
     let callOff: (() => void) | undefined;
     if (asked.current) ask();
-    else callOff = whenIdle(() => { if (!last) ask(); });
+    else callOff = whenIdle(() => { if (!last) ask(); }, IDLE_AT_MOST, WITHOUT_IDLE);
     const timer = window.setInterval(() => {
       // just asked on coming back to the tab: this turn is skipped
       if (Date.now() - last < every / 2) return;

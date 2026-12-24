@@ -8,6 +8,8 @@ public sealed class LearningProgressTests
     private static readonly TenantId TenantId =
         new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
+    private static readonly DateTimeOffset KeptAt = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public void SavingEndPosition_DoesNotCountAsWatchedOrComplete()
     {
@@ -77,11 +79,53 @@ public sealed class LearningProgressTests
         Assert.Equal(100, progress.LastPlaybackPositionMilliseconds);
     }
 
+    [Fact]
+    public void APositionThatArrivesLate_DoesNotReplaceTheNewerOne()
+    {
+        var progress = CreateProgress();
+        var now = DateTimeOffset.UtcNow.AddMinutes(1);
+        Assert.True(progress.SavePlaybackPosition(800, now).IsSuccess);
+
+        var late = progress.SavePlaybackPosition(300, now.AddSeconds(-5));
+
+        Assert.True(late.IsSuccess);
+        Assert.Equal((800, now), (progress.LastPlaybackPositionMilliseconds, progress.LastAccessedAt));
+    }
+
+    [Theory]
+    [InlineData(900, true, null)]
+    [InlineData(899, false, null)]
+    [InlineData(899, true, "learning.progress.completion_invalid")]
+    [InlineData(900, false, "learning.progress.completion_invalid")]
+    public void KeptProgress_IsCompletedOnlyWhenEnoughWasWatched(long watched, bool completed, string? refusal)
+    {
+        var result = Reopen(new KeptProgress(500, KeptAt, KeptAt, completed ? KeptAt : null, [new WatchedRange(0, watched)]));
+
+        Assert.Equal(refusal, result.IsSuccess ? null : result.Error.Code);
+    }
+
+    [Fact]
+    public void KeptProgress_ThatCannotBeOfTheVideo_IsRefused()
+    {
+        KeptProgress[] impossible =
+        [
+            new(1001, KeptAt, KeptAt, null, []),
+            new(0, KeptAt, KeptAt, null, [new WatchedRange(500, 1001)]),
+            new(0, KeptAt, KeptAt, null, [new WatchedRange(0, 300), new WatchedRange(200, 400)]),
+            new(0, KeptAt, KeptAt.AddSeconds(-1), null, []),
+            new(0, KeptAt, KeptAt, KeptAt.AddSeconds(-1), [new WatchedRange(0, 900)]),
+        ];
+
+        Assert.All(impossible, kept => Assert.Equal(LearningProgressErrors.PersistedDataInvalid, Reopen(kept).Error));
+    }
+
+    private static Result<LearningProgress> Reopen(KeptProgress kept) => LearningProgress.Reconstitute(Guid.NewGuid(), Lesson(), kept);
+
+    private static WatchedLesson Lesson() => new(TenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1000, 90);
+
     private static LearningProgress CreateProgress()
     {
-        var result = LearningProgress.Start(
-            new WatchedLesson(TenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1000, 90),
-            DateTimeOffset.UtcNow);
+        var result = LearningProgress.Start(Lesson(), DateTimeOffset.UtcNow);
         Assert.True(result.IsSuccess);
         return result.Value;
     }

@@ -1,12 +1,13 @@
+using SipatOnline.Engagement.Domain.Text;
+
 namespace SipatOnline.Engagement.Domain.Chat;
 
 /// <summary>What one person reported about a message; over once the moderation decides.</summary>
 public sealed class ChatComplaint
 {
-    public ChatComplaint(Guid id, Guid tenantId, long messageId, Guid reporterId, ChatComplaintGrounds grounds, DateTimeOffset createdAt, ChatComplaintDecision decision)
+    public ChatComplaint(Guid id, Guid tenantId, long messageId, Guid reporterId, string category, DateTimeOffset createdAt, ChatComplaintDecision decision)
     {
-        (Id, TenantId, MessageId, ReporterId, CreatedAt) = (id, tenantId, messageId, reporterId, createdAt);
-        (Category, Reason) = grounds;
+        (Id, TenantId, MessageId, ReporterId, Category, CreatedAt) = (id, tenantId, messageId, reporterId, category, createdAt);
         (ResolvedAt, ResolvedBy) = decision;
     }
 
@@ -14,8 +15,10 @@ public sealed class ChatComplaint
     public Guid TenantId { get; }
     public long MessageId { get; }
     public Guid ReporterId { get; }
+
+    /// <summary>What it is about (see <see cref="ReportCategory"/>).</summary>
     public string Category { get; }
-    public string? Reason { get; }
+
     public DateTimeOffset CreatedAt { get; }
     public DateTimeOffset? ResolvedAt { get; private set; }
     public Guid? ResolvedBy { get; private set; }

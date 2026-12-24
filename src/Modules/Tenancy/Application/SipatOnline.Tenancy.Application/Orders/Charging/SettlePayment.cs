@@ -71,10 +71,13 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
     /// <summary>
     /// A first charge given back after the buyer paid by another one does not undo the purchase; and an order that was never
     /// paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting, for another charge.
+    /// One the operation marked as paid was paid some other way: it goes on paid, and the operation hears of the charge.
     /// </summary>
     private async Task ReturnedAsync(SiteOrder order, GatewayPayment payment, CancellationToken cancellationToken)
     {
-        if (payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending) await RefundAsync(order, cancellationToken);
+        if (payment.Id != order.Charge?.Id || order.Status == SiteOrderStatus.Pending) return;
+        if (order is { PaidByHand: true, Payment: OrderPaymentStatus.Paid }) left.TellGivenBack(order, payment);
+        else await RefundAsync(order, cancellationToken);
     }
 
     /// <summary>

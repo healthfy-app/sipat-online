@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { filled } from './boardCells';
-import { boardWord } from './boardModel';
+import { filled } from './board/boardCells';
+import { boardWord } from './board/boardModel';
 import { addDays, maxVideoRows, newDay, withDayWord, type DaySlots, type Subject } from './model';
 
 /** What the board itself changes on the days: a day more or less, an assunto or a video dropped, the games moved. */

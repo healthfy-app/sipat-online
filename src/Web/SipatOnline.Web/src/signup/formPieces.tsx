@@ -3,7 +3,7 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { fieldText } from './signupText';
-import { plate } from './textures';
+import { plate } from './badge/textures';
 
 /** What a link, or the door of the login page, asks besides the name and the password. */
 type AskedFields = Record<'registration' | 'picture' | 'email' | 'phone', SignupFieldRule>;

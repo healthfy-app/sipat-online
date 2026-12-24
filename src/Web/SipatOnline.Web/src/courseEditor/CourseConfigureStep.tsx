@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { gameTypeOptions } from '@/gamificationGames';
+import { gameTypeOptions } from '@/games/gamificationGames';
 import CategorySelect from '@/courseCatalog/CategorySelect';
 import { useCourseCategories } from '@/courseCatalog/useCourseCategories';
 import { limits } from '@/lib/limits';
@@ -100,7 +100,6 @@ export default function CourseConfigureStep({
                       <span className="grid gap-0.5">
                         <strong className="text-sm">{option.label}</strong>
                         <small className="text-xs leading-snug text-muted-foreground">{option.description}</small>
-                        {!option.playable && <em className="text-[0.6875rem] font-semibold not-italic text-warning">Configurável agora · jogável em breve</em>}
                       </span>
                     </label>
                   ))}

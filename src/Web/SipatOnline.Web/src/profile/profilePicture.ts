@@ -1,3 +1,4 @@
+import { base64Of } from '@/lib/base64';
 /** The side, in pixels, of the profile picture as it is sent. */
 const SIDE = 512;
 
@@ -18,10 +19,7 @@ export async function profilePictureBase64(file: File): Promise<string> {
     context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, SIDE, SIDE);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
     if (!blob) throw new Error('Não foi possível preparar a foto neste navegador.');
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-    return btoa(binary);
+    return await base64Of(blob);
   } finally {
     image.close();
   }

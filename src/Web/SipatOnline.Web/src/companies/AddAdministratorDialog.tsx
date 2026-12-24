@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { createPlatformUser, type PlatformUserSummary } from '@/api';
 import { blankAccount, NewAccountFields } from '@/components/NewAccountFields';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** Cria um administrador para a empresa, sem sair da tela onde a pessoa está. */
 export default function AddAdministratorDialog({ companyId, companyName, onClose, onCreated }: {
@@ -25,10 +25,7 @@ export default function AddAdministratorDialog({ companyId, companyName, onClose
       <form className="grid gap-4" onSubmit={save}>
         <ErrorNote>{error}</ErrorNote>
         <NewAccountFields account={account} id="admin" onChange={setAccount} passwordLabel="Senha inicial temporária" />
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy} type="submit">{busy ? 'Adicionando...' : 'Adicionar administrador'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Adicionar administrador" busy={busy} busyAction="Adicionando..." onCancel={onClose} />
       </form>
     </Dialog>
   );

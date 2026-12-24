@@ -1,6 +1,5 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Conversion;
 
 namespace SipatOnline.Application.UnitTests.Learning.Conversion;

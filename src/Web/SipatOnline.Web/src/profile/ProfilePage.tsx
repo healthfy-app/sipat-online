@@ -181,7 +181,7 @@ function MyData() {
     <div className="grid gap-2">
       <h2 className={panelTitle}><FileDown aria-hidden="true" className="size-5 shrink-0 text-(--rank-tint)" />Meus dados</h2>
       <p className="m-0 max-w-[40rem] text-[0.9375rem] leading-relaxed text-white/75">
-        Baixe um PDF com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários, mensagens do chat e pedidos de ajuda.
+        Baixe um PDF com o que a plataforma guarda sobre você: cadastro, avatar, treinamentos, jogos, sorteios, comentários, mensagens do chat e pedidos de ajuda.
       </p>
     </div>
     <div className="grid justify-items-start gap-1 md:justify-items-end">

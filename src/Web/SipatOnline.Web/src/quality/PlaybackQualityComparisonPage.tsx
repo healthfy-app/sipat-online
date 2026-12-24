@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getPlaybackQualityComparison, type PlaybackQualityComparison } from '@/api';
 import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { useSort } from '@/components/ui/sort';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import CompanyComparisonTable, { sortCompanies, type SortKey } from './CompanyComparisonTable';
 import { getErrorMessage } from '@/lib/errorMessage';
 

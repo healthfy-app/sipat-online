@@ -74,10 +74,6 @@ export function listPersonCertificates(participantId: string, training?: string 
   return requestJson<PersonCertificate[]>(`/api/admin/learning/certificates/people/${participantId}${training ? `?training=${training}` : ''}`);
 }
 
-/**
- * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
- * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
- */
 /** Every certificate of the place, training and search the page shows, in one .zip. */
 export async function downloadCertificatesZip(place: Place | undefined, { training, search }: { training?: string | null; search?: string }): Promise<Blob> {
   const query = new URLSearchParams(placeParams(place));
@@ -87,8 +83,11 @@ export async function downloadCertificatesZip(place: Place | undefined, { traini
   return (await request(`/api/admin/learning/certificates/zip${text ? `?${text}` : ''}`)).blob();
 }
 
-export function certificatePdfUrl(certificateId: string, view = false): string {
-  const companyId = adminCompany();
+/**
+ * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
+ * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
+ */
+export function certificatePdfUrl(certificateId: string, view = false, companyId: string | null | undefined = adminCompany()): string {
   const path = companyId
     ? `/api/platform/companies/${companyId}/learning/certificates/${certificateId}/pdf`
     : `/api/learning/certificates/${certificateId}/pdf`;
@@ -125,3 +124,10 @@ export async function saveCertificateTemplate(data: CertificateTemplateData): Pr
   return withCertificatePictures(
     await requestJson<CertificateTemplate>('/api/tenant/certificate-template', { method: 'PUT', body: JSON.stringify(data) }));
 }
+
+/** The company's logo for its certificates, as a picture; `version` changes with the file. */
+export const companyCertificateLogoUrl = (companyId: string, version: number): string =>
+  `/api/platform/companies/${companyId}/learning/certificate-logo/image?v=${version}`;
+
+/** A sample certificate with the company's template. */
+export const certificateSampleUrl = '/api/tenant/certificate-template/preview';

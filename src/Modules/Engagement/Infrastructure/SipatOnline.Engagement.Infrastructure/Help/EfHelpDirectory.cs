@@ -29,7 +29,7 @@ public sealed class EfHelpDirectory(PlatformDbContext db) : IHelpDirectory
         if (place.Training is { } trainingId)
         {
             var title = await db.SipatEvents.AsNoTracking().Where(item => item.Id == trainingId).Select(item => item.Title).SingleOrDefaultAsync(cancellationToken);
-            return title is null ? null : HelpPlaceNames.Training(title);
+            return title is null ? null : HelpPlaceNames.Training(title, place.Learning);
         }
 
         return place.Name;

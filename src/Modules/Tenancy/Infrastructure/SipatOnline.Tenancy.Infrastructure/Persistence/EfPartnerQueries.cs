@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Contracts;
-using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
 
@@ -69,7 +70,7 @@ public sealed class EfPartnerQueries(PlatformDbContext db, IPublishedTrainings p
             .Where(item => item.StartsAt <= now)
             .GroupBy(item => item.CompanyId)
             .ToDictionary(group => group.Key, group =>
-                group.Where(item => item.EndsAt >= now).OrderBy(item => item.EndsAt).FirstOrDefault()
+                group.Where(item => item.EndsAt > CompanyAccess.EndedBy(now)).OrderBy(item => item.EndsAt).FirstOrDefault()
                 ?? group.OrderByDescending(item => item.EndsAt).First());
 
         return [.. companies.Select(company =>

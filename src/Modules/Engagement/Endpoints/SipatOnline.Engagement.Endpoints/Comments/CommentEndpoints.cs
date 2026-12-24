@@ -81,7 +81,9 @@ public static class CommentEndpoints
     private static void MapManyCompanies(IEndpointRouteBuilder endpoints)
     {
         Delegate likes = async (string? companyId, string? days, HttpContext context, IUseCase<VideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
-            EngagementHttp.Fresh(context, await report.HandleAsync(new VideoLikeReportQuery(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null), token));
+            EngagementHttp.Fresh(context, (await report.HandleAsync(new VideoLikeReportQuery(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null), token))
+                // the operation opens the covers at its own address; a partner has only its companies'
+                .Map(found => context.User.IsInRole(PlatformRoles.PlatformOperator) ? found : found.WithPartnerAddresses()));
         // everything said about one video: every feedback of its likes and every comment under it, with the answers
         Delegate conversation = async (string? reference, string? companyId, HttpContext context,
             IUseCase<VideoLikeConversationQuery, VideoLikeConversation> said, CancellationToken token) =>

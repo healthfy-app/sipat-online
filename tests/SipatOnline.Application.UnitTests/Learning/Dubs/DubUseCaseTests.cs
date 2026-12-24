@@ -1,7 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
 using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Learning.Videos;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Dubs;
@@ -71,10 +70,10 @@ public sealed class DubUseCaseTests
         var storage = new FakeVideoStorage();
         var get = new GetDub(new DubDelivery(new FakeDubs { WithSound = [video] }, new VideoHandover(storage)), new VideoLinkOptions());
 
-        var sound = await get.HandleAsync(new GetDubQuery(video, "es"), default);
+        var sound = await get.HandleAsync(new GetDubQuery(video, "es", ThroughServer: false), default);
 
         Assert.Equal((VideoRendition.DubEs, "audio/mp4"), (sound.Value.Rendition, sound.Value.ContentType));
         Assert.Equal((video, VideoRendition.DubEs, TimeSpan.FromMinutes(10)), Assert.Single(storage.Links));
-        Assert.Equal(VideoErrors.FileNotMade, (await get.HandleAsync(new GetDubQuery(Guid.NewGuid(), "es"), default)).Error);
+        Assert.Equal(VideoErrors.FileNotMade, (await get.HandleAsync(new GetDubQuery(Guid.NewGuid(), "es", ThroughServer: false), default)).Error);
     }
 }

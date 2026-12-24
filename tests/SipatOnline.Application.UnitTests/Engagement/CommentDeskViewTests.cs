@@ -51,6 +51,16 @@ public sealed class CommentDeskViewTests
     }
 
     [Fact]
+    public void The_partner_s_manager_reads_and_neither_moderates_nor_silences()
+    {
+        var partner = Viewer(CompanyReach.PartnerManager);
+
+        Assert.True(partner.Partner);
+        Assert.False(CommentDeskView.MayModerate(partner, Other, fromOperation: false, MyUnit));
+        Assert.False(CommentDeskView.MayMute(partner, Other, fromOperation: false, authorModerated: true));
+    }
+
+    [Fact]
     public void A_coordinator_moderates_their_own_and_the_people_of_their_units_and_never_mutes_the_operation()
     {
         var coordinator = Viewer(CompanyReach.Coordinator([MyUnit]));

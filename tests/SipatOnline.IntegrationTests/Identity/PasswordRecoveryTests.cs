@@ -92,6 +92,12 @@ public sealed class PasswordRecoveryTests
         Assert.Equal(1, (await aurora.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());
         await SendAsync(visitor, Forgot, new { loginIdentifier = "aurora-ana" });
         Assert.Equal(1, (await aurora.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());
+        // hours later too, while nobody answers it
+        using (var scope = host.Factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().HelpRequests.IgnoreQueryFilters()
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.OpenedAt, item => item.OpenedAt.AddHours(-5)));
+        await SendAsync(visitor, Forgot, new { loginIdentifier = "aurora-ana" });
+        Assert.Equal(1, (await aurora.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());
         // and the password is the same
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(Client(host), "/api/identity/login", new LoginRequest("aurora-ana", Password))).Status);
     }

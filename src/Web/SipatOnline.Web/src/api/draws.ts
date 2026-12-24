@@ -1,4 +1,4 @@
-import { request, requestJson } from './http';
+import { json, okJson, request, requestJson, takeBoot } from './http';
 
 // ---------- the prize draw at the end of each training
 
@@ -52,8 +52,6 @@ export interface DrawSchedule {
   unitIds: string[]; prizeNames: string[]; prizePhotos: (string | null)[];
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
-
 export const listDrawTrainings = (): Promise<DrawTraining[]> => requestJson<DrawTraining[]>('/api/admin/draws');
 export const previewDraw = (sipatEventId: string, rule: DrawRule, chances: DrawChances, dayId?: string): Promise<DrawPreview> =>
   requestJson<DrawPreview>(`/api/admin/draws/preview?sipatEventId=${sipatEventId}&rule=${rule}&chances=${chances}${dayId ? `&dayId=${dayId}` : ''}`);
@@ -91,7 +89,7 @@ export interface MyDraw {
   /** The draw (none: the training has no draw yet), and of a draw set ahead its name, day and the moment it is drawn. */
   drawId?: string | null; name?: string | null; dayNumber?: number | null; scheduledAt?: string | null;
 }
-export const listMyDraws = (): Promise<MyDraw[]> => requestJson<MyDraw[]>('/api/learning/draws');
+export const listMyDraws = async (): Promise<MyDraw[]> => (await takeBoot('draws', okJson<MyDraw[]>)) ?? await requestJson<MyDraw[]>('/api/learning/draws');
 
 /** What the draw is for the one looking at its screen: their days, whether they are in the urn, and what they won. */
 export interface DrawLiveMine { daysDone: number; daysTotal: number; inUrn: boolean; chances: number; prize: number | null; prizeName: string | null; unitName: string | null }

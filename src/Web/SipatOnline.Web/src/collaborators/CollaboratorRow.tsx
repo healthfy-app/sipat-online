@@ -4,11 +4,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
-import type { ParticipantProgressSummary } from '@/participantProgress';
-import { unplacedName } from '@/trainings/unitScope';
+import type { ParticipantProgressSummary } from '@/dashboard/participantProgress';
+import { unplacedName } from '@/trainings/audience/unitScope';
 import { initials, statusText } from './collaboratorsLists';
 import { LevelBadge, may } from './levels';
-import type { AccountAction } from './useCollaboratorDialogs';
+import type { AccountAction } from './dialogs/useCollaboratorDialogs';
 
 const nameOf = (items: { id: string; name: string }[] | undefined, id: string | null | undefined) => items?.find(item => item.id === id)?.name ?? '—';
 

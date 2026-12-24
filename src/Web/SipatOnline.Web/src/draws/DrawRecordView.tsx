@@ -1,9 +1,11 @@
 import { ArrowLeft, Printer, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { getDrawRecord, type DrawPickKind, type DrawRecord } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
-import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
+import { useLoaded } from '@/lib/useLoaded';
+import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
 import { chancesLabel, prizeLabel, ruleLabel } from './drawWords';
@@ -11,6 +13,8 @@ import { plural, whole, brasiliaExact } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 const what: Record<DrawPickKind, string> = { Winner: 'Sorteado', Absent: 'Ausente', Skipped: 'Rodada pulada' };
+
+const sayUnread = (failure: unknown) => getErrorMessage(failure, 'Não foi possível abrir a ata.');
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="grid gap-0.5">
@@ -24,10 +28,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * order it happened (with the ticket each winner was drawn by), and the whole urn as it was fixed, so anyone can check it.
  */
 export default function DrawRecordView({ id, onBack }: { id: string; onBack: () => void }) {
-  const [record, setRecord] = useState<DrawRecord | null>(null);
-  const [failure, setFailure] = useState('');
-  useEffect(() => { getDrawRecord(id).then(setRecord, problem => setFailure(getErrorMessage(problem, 'Não foi possível abrir a ata.'))); }, [id]);
-  if (failure) return <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">{failure}</p></Page>;
+  const read = useCallback(() => getDrawRecord(id), [id]);
+  const { answer: record, down, load } = useLoaded<DrawRecord>(read, sayUnread);
+  const back = <Button onClick={onBack} size="sm" variant="ghost"><ArrowLeft aria-hidden="true" />Voltar ao sorteio</Button>;
+  if (!record && down) return <Page><div className="justify-self-start">{back}</div><ErrorNote retry={load}>{down}</ErrorNote></Page>;
   if (!record) return <LoadingState>Abrindo a ata...</LoadingState>;
 
   const { draw } = record;
@@ -36,7 +40,7 @@ export default function DrawRecordView({ id, onBack }: { id: string; onBack: () 
   const status = draw.status === 'Published' ? 'Publicado' : draw.status === 'Cancelled' ? 'Cancelado' : 'Em andamento';
   return <Page>
     <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-      <Button onClick={onBack} size="sm" variant="ghost"><ArrowLeft aria-hidden="true" />Voltar ao sorteio</Button>
+      {back}
       <Button onClick={() => window.print()} size="sm" variant="outline"><Printer aria-hidden="true" />Imprimir ou salvar em PDF</Button>
     </div>
     <PageHeader description={`${byUnit ? 'Por unidade' : 'Empresa inteira'} · ${ruleLabel(draw.rule)} · ${chancesLabel(draw.chances)}`} eyebrow="Ata do sorteio" title={<span data-no-translate>{draw.trainingTitle}</span>} />

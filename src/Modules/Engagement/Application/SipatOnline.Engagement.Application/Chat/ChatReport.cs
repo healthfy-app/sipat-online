@@ -1,4 +1,4 @@
 namespace SipatOnline.Engagement.Application.Chat;
 
-public sealed record ChatReport(Guid Id, long MessageId, string Group, string Author, Guid AuthorId, string Body, string Category, string? Reason,
+public sealed record ChatReport(Guid Id, long MessageId, string Group, string Author, Guid AuthorId, string Body, string Category,
     DateTimeOffset CreatedAt, bool Removed, bool Hidden, bool Mine, bool MayMute);

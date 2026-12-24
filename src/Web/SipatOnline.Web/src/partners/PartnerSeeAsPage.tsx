@@ -4,14 +4,14 @@ import { seeAsPartner } from '@/api';
 import { CompanyDoorContext, type CompanyDoor } from '@/companies/companyDoor';
 import { Button } from '@/components/ui/button';
 import { PageBoundary } from '@/components/ErrorBoundary';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { cn } from '@/lib/utils';
 import { listPartners, type PartnerOverview } from './api';
 import PartnerHomePage from './PartnerHomePage';
 import { partnerSections } from './partnerSections';
 
-const ReactionsPage = lazy(() => import('@/comments/ReactionsPage').catch(reloadForNewVersion));
+const ReactionsPage = lazy(() => import('@/comments/likes/ReactionsPage').catch(reloadForNewVersion));
 const PartnerTrainingsPage = lazy(() => import('./PartnerTrainingsPage').catch(reloadForNewVersion));
 const PartnerPeoplePage = lazy(() => import('./PartnerPeoplePage').catch(reloadForNewVersion));
 const PartnerChatPage = lazy(() => import('./PartnerChatPage').catch(reloadForNewVersion));

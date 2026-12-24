@@ -16,8 +16,6 @@ public sealed class ChatReportEntity
     /// <summary>What the report is about (see <see cref="ReportCategory"/>).</summary>
     public string Category { get; set; } = ReportCategory.Other;
 
-    public string? Reason { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ResolvedAt { get; set; }

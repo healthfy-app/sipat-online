@@ -30,11 +30,11 @@ export const brasiliaInstant = (date: string, time: string) => Date.parse(`${dat
 
 /** Said by the Funcionalidades page when the operation turns the draw on or off, for the menu to ask again. */
 export const DRAW_CHANGED = 'sipat:draw-changed';
-/** What a prize is called on the screens: its name when given, else its place ("1º prêmio"). */
 /** The urn a round is drawn from, as it is said. */
 export const whereDrawn = (round: DrawRound) => round.unitName ?? 'Empresa inteira';
 export const prizePhotoOf = (list: DrawPrize[], prize: number) => list.find(item => item.prize === prize)?.photo ?? null;
 
+/** What a prize is called on the screens: its name when given, else its place ("1º prêmio"). */
 export const prizeLabel = (prize: number, name?: string | null) => (name ? `${prize}º prêmio: ${name}` : `${prize}º prêmio`);
 
 export const rules: { value: DrawRule; label: string; hint: string }[] = [

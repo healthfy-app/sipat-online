@@ -1,11 +1,13 @@
+import { limits } from '@/lib/limits';
+
 /**
  * The key of a link. A drawn one is three groups of five, without the letters taken for one another (I, L, O, U); the
  * company may write its own instead, 6 to 20 letters and numbers. O, I and L are read as 0, 1 and 1 either way, so a key
  * on a poster is never typed wrong. The server has the same rule.
  */
 const KEY_LENGTH = 15;
-export const KEY_MIN = 6;
-export const KEY_MAX = 20;
+export const KEY_MIN = limits.shortestKey;
+export const KEY_MAX = limits.longestKey;
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** What was typed or came in the address, as the characters of a key; what cannot be in one is left out. */

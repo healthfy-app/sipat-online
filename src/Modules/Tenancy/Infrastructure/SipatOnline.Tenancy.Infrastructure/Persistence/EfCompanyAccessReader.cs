@@ -12,7 +12,7 @@ public sealed class EfCompanyAccessReader(PlatformDbContext db, ITenantContext t
         (await CachedAsync(tenantId, cancellationToken)).Access;
 
     public async Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? await GetAsync(tenant.Value, cancellationToken) : CompanyAccess.Open;
+        tenantContext.CurrentTenantId is { } tenant ? await GetAsync(tenant.Value, cancellationToken) : CompanyAccess.Open;
 
     public async Task<string> NameAsync(Guid tenantId, CancellationToken cancellationToken) =>
         (await CachedAsync(tenantId, cancellationToken)).Name;

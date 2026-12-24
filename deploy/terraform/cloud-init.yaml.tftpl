@@ -23,29 +23,6 @@ write_files:
     permissions: "0750"
     content: |
       ${indent(6, reload_script)}
-  - path: /usr/local/bin/sipat-online-backup
-    owner: root:root
-    permissions: "0750"
-    content: |
-      #!/bin/sh
-      set -eu
-
-      app_dir=/opt/sipat-online/app
-      compose_file=$app_dir/deploy/compose.production.yaml
-      environment_file=$app_dir/deploy/.env.production
-      backup_dir=/var/backups/sipat-online
-
-      if [ ! -f "$compose_file" ] || [ ! -f "$environment_file" ]; then
-          echo "SIPAT Online production deployment is not configured." >&2
-          exit 1
-      fi
-
-      install -d -m 0700 "$backup_dir"
-      backup_file="$backup_dir/postgres-$(date -u +%Y%m%dT%H%M%SZ).dump.gz"
-      docker compose --env-file "$environment_file" -f "$compose_file" exec -T postgres \
-          sh -ec 'pg_dump --format=custom --no-owner --username="$POSTGRES_USER" "$POSTGRES_DB"' \
-          | gzip > "$backup_file"
-      find "$backup_dir" -type f -name 'postgres-*.dump.gz' -mtime +14 -delete
   - path: /etc/systemd/system/sipat-online-certbot-renew.service
     owner: root:root
     permissions: "0644"
@@ -66,30 +43,6 @@ write_files:
       [Timer]
       OnCalendar=daily
       RandomizedDelaySec=12h
-      Persistent=true
-
-      [Install]
-      WantedBy=timers.target
-  - path: /etc/systemd/system/sipat-online-backup.service
-    owner: root:root
-    permissions: "0644"
-    content: |
-      [Unit]
-      Description=Create a local SIPAT Online PostgreSQL backup
-
-      [Service]
-      Type=oneshot
-      ExecStart=/usr/local/bin/sipat-online-backup
-  - path: /etc/systemd/system/sipat-online-backup.timer
-    owner: root:root
-    permissions: "0644"
-    content: |
-      [Unit]
-      Description=Run a daily SIPAT Online PostgreSQL backup
-
-      [Timer]
-      OnCalendar=daily
-      RandomizedDelaySec=2h
       Persistent=true
 
       [Install]
@@ -115,4 +68,3 @@ runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, --now, docker]
   - [systemctl, enable, --now, sipat-online-certbot-renew.timer]
-  - [systemctl, enable, --now, sipat-online-backup.timer]

@@ -1,6 +1,6 @@
 import { forgetAntiforgeryToken } from './antiforgery';
 import { ApiError } from './apiError';
-import { adminCompany, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
+import { adminCompany, companyAdministrationId, forgetBoot, okJson, request, requestJson, takeBoot } from './http';
 
 export interface TenantBranding {
   tenantKey: string;
@@ -61,7 +61,7 @@ export interface LearningPlaybackSession {
   /** The subtitles the video has, one per language ("pt-BR" first); absent or empty: none yet. */
   captions?: { url: string; language: string; label: string }[];
   /** The dubbed sound the video has, one audio file per language; absent or empty: only the original. */
-  audioTracks?: { url: string; language: string; label: string }[];
+  audioTracks?: { url: string; language: string; label: string; fallbackUrl?: string | null }[];
   /** Where the signs of Libras of the video are, when it has them. */
   signLanguageUrl?: string | null;
 }
@@ -115,8 +115,11 @@ function noteLearner(session: IdentitySession | null) {
   } catch { /* no storage: the home waits for the session */ }
 }
 
+/** `public/boot.js` reads it: whose portal opened last on this device (app/portals.tsx), so that its code comes with the page. */
+export const portalKey = 'sipat:portal';
+
 /** What the pages keep on the device about one person, to open at once: it leaves with them (a shared phone). */
-const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey];
+const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', 'sipat:my-draws:', learnsKey, portalKey];
 function forgetPersonalCopies() {
   try {
     Object.keys(localStorage)
@@ -168,8 +171,12 @@ export async function signOut(platform = false): Promise<void> {
     await request(platform ? '/api/platform/identity/logout' : '/api/identity/logout', {
       method: 'POST',
     });
+  } catch (error) {
+    // no session to end: they are out already
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
   } finally {
     forgetAntiforgeryToken();
+    forgetBoot();
     forgetPersonalCopies();
   }
 }

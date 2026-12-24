@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import type { CompanyCertificate, LearningParticipantProgress } from '../api';
-import { receiving, summarizeCompanyProgress, summarizeParticipants, type CompanyLearningOverview } from '../participantProgress';
-import { inPlace, type UnitScope } from '../trainings/unitScope';
+import { receiving, summarizeCompanyProgress, summarizeParticipants, type CompanyLearningOverview } from './participantProgress';
+import { inPlace, type UnitScope } from '@/trainings/audience/unitScope';
 import { filterByTraining, type useTrainingFilter } from '../trainings/useTrainingFilter';
 import { totalWatchedMilliseconds } from './activity';
-import { byUnit, type UnitGroup } from './byUnit';
+import { byUnit, type UnitGroup } from './units/byUnit';
 import { toParticipantRows, type ParticipantRow } from './companyDashboardData';
 import type { useCompanyOverview } from './useCompanyOverview';
 import { standingOf, type Standing } from './whereAreThey';

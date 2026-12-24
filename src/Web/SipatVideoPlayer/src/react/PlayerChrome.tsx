@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Gamepad2, Lock, Maximize, Minimize, RotateCcw } from 'lucide-react';
 import { loadMediaChrome } from './loadMediaChrome';
+import PlayerNotice from './PlayerNotice';
 import Scrubber, { type ScrubberMarker } from './Scrubber';
 import { texts } from './texts';
 import { useScreenAwake } from './useScreenAwake';
@@ -129,7 +130,9 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
 
   const expanded = fullscreen || filling;
   return <div className={`sipat-player${filling ? ' is-filling' : ''}`} onPointerUp={onTap} ref={frame}>
-    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt" nomutedpref="">
+    {/* the keys Media Chrome does not answer: right (no skipping ahead), F (the full screen is ours), C (the browser's own
+        subtitles would come over ours), up and down (under a dub they raise the silenced video), Shift+? (its list of keys) */}
+    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof noc noarrowup noarrowdown noshift+/" lang="pt" nomutedpref="">
       {children}
       {title && <div className="sipat-player-top" data-no-translate slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />
@@ -157,13 +160,7 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
         </media-control-bar>
       </div>
     </media-controller>
-    {noticed > 0 && <div className="sipat-player-notice" key={noticed} role="status">
-      <span aria-hidden="true" className="sipat-player-notice-icon"><Lock /></span>
-      <span className="sipat-player-notice-text">
-        <strong>{texts.watchToUnlock}</strong>
-        <span>{texts.seekBlocked}</span>
-      </span>
-    </div>}
+    {noticed > 0 && <PlayerNotice icon={<Lock />} key={noticed} text={texts.seekBlocked} title={texts.watchToUnlock} />}
     {rewound > 0 && <span aria-hidden="true" className="sipat-player-rewind" key={rewound}><RotateCcw />10 s</span>}
     <span aria-live="polite" className="sipat-player-sr-only">{rewound > 0 ? texts.back10 : ''}</span>
     {overlay}

@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
-using System.Security.Cryptography;
-using System.Text;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Domain.Signup;
@@ -23,12 +19,6 @@ public static class SignupDoor
     public static int WaitingLimit(int? maxPeople) => Math.Clamp(maxPeople ?? WaitingOfUnlimited, FewestWaiting, MostWaiting);
 
     /// <summary>Where the forms an address sends by the door are counted, this minute.</summary>
-    public static (string Key, DateTimeOffset Minute) Forms(TenantId tenant, string address, DateTime now) =>
-        (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"signup-door|{tenant.Value:D}|{Network(address)}"))),
-            new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero));
-
-    /// <summary>One connection has a whole network of IPv6 addresses to change between: the network is what counts.</summary>
-    private static string Network(string address) =>
-        IPAddress.TryParse(address, out var found) && found is { AddressFamily: AddressFamily.InterNetworkV6, IsIPv4MappedToIPv6: false }
-            ? Convert.ToHexString(found.GetAddressBytes().AsSpan(0, 8)) : address;
+    public static MinuteWindow Forms(TenantId tenant, string address, DateTimeOffset now) =>
+        MinuteWindow.Of($"signup-door|{tenant.Value:D}|{AddressOwner.Of(address)}", now);
 }

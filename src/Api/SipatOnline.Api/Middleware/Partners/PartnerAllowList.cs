@@ -18,6 +18,7 @@ public static class PartnerAllowList
         // reads
         "GET /api/admin/capabilities",
         "GET /api/admin/team",
+        "GET /api/profile/picture/{userId:guid}",
         "GET /api/admin/chat/messages",
         "GET /api/admin/chat/state",
         // what the people asked the administration: read and closed, never answered; the support of SIPAT Online stays out
@@ -141,7 +142,6 @@ public static class PartnerAllowList
         "POST /api/admin/signup/requests/not-mine",
         "POST /api/admin/signup/requests/refuse",
         "POST /api/admin/signup/roster",
-        "PUT /api/admin/signup/door",
         "PUT /api/admin/signup/links/{id:guid}",
         "PUT /api/admin/signup/requests/{id:guid}",
         "DELETE /api/admin/signup/links/{id:guid}",

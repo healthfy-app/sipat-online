@@ -28,7 +28,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             new("Plano", request.Plan.ToString()),
             new("Participantes", people),
             new("Valor", value),
-            new("Inclui", "Uma SIPAT, com 30 dias de acesso à plataforma"),
+            new("Inclui", $"Uma SIPAT, com {CompanyAccess.Days} dias de acesso à plataforma"),
             new("Pagamento", OrderWords.Ways(ways)),
             new("Número", request.Number),
             new("Validade", $"até {validUntil}"),

@@ -96,7 +96,7 @@ export async function listAllParticipants(place?: Place): Promise<ParticipantAcc
 export interface TeamMember { id: string; name: string; login: string; isActive: boolean; unitId: string | null; unitName: string | null; picture: string | null }
 /** One level that was given or taken: when, by whom, whose, and of which unit. */
 export interface TeamEvent { at: string; what: 'admin.given' | 'admin.removed' | 'unit.given' | 'unit.removed'; by: string; whose: string; unit: string | null }
-/** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation). */
+/** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation, or the partner's manager). */
 export interface CompanyTeam { administrators: TeamMember[]; units: TeamUnit[]; history: TeamEvent[]; appoints: boolean }
 export function getCompanyTeam(): Promise<CompanyTeam> {
   return requestJson<CompanyTeam>('/api/admin/team');
@@ -154,9 +154,9 @@ export async function deleteUsers(userIds: string[]): Promise<DeletedUsers> {
 /** Someone who changed unit and coordinates some that is not the one they are of now. */
 export interface MovedCoordinator { id: string; name: string; unitId: string | null; unitName: string | null; coordinates: CoordinatedUnit[] }
 
-/** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 /** What moving people did: how many moved, the days of trainings they received and lost, and the trainings received. */
 export interface PlacementResult { changed: number; added: number; removed: number; receivedTrainings: string[]; coordinators?: MovedCoordinator[] | null }
+/** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 export async function changePlacement(userIds: string[], field: 'unit' | 'sector', valueId: string | null): Promise<PlacementResult> {
   return registryChanged(await requestJson<PlacementResult>('/api/admin/users/placement', { method: 'PUT', body: JSON.stringify({ userIds, field, valueId }) }));
 }
