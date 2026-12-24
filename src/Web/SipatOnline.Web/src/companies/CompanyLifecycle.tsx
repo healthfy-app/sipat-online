@@ -34,8 +34,8 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
   // the orders of Pendentes say if the purchase that opened it, or another SIPAT of it, waits for the operation
   useEffect(() => {
     let current = true;
-    listEntries().then(
-      found => { if (current) { setEntries(found.entries.filter(row => row.companyId === company.id)); setEntriesDown(false); } },
+    listEntries({ offset: 0, limit: 100, companyId: company.id }).then(
+      found => { if (current) { setEntries(found.items); setEntriesDown(false); } },
       () => { if (current) { setEntries([]); setEntriesDown(true); } });
     return () => { current = false; };
   }, [company.id, version]);

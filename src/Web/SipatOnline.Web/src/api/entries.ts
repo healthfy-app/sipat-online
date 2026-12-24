@@ -45,8 +45,33 @@ export interface EntryRow {
 
 const address = '/api/platform/entries';
 
-/** The newest ones, up to the last 500, and where a WhatsApp conversation opens. */
-export const listEntries = () => requestJson<{ chatAddress: string; entries: EntryRow[] }>(address);
+/** The lists of Pendentes: to decide about or owing, in and paid, out. */
+export type EntryGroup = 'Pending' | 'Settled' | 'Closed';
+
+/** How many entries there are in each place, among the ones the search finds. */
+export interface EntryCounts { deciding: number; owing: number; settled: number; closed: number }
+
+/** The numbers at the top, of all the entries, whatever was searched. */
+export interface EntryNumbers {
+  ready: number; unready: number; settled: number;
+  due: { count: number; value: number }; late: { count: number; value: number };
+}
+
+/** A page of the entries, where a WhatsApp conversation opens, and the numbers around the list. */
+export interface EntryPage {
+  chatAddress: string; items: EntryRow[]; offset: number; limit: number; totalCount: number;
+  counts: EntryCounts; numbers: EntryNumbers;
+}
+
+export function listEntries({ offset, limit, group, search, companyId }: {
+  offset: number; limit: number; group?: EntryGroup; search?: string; companyId?: string;
+}) {
+  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
+  if (group) query.set('group', group);
+  if (search) query.set('search', search);
+  if (companyId) query.set('companyId', companyId);
+  return requestJson<EntryPage>(`${address}?${query}`);
+}
 
 /** How many the operation has to decide about. */
 export const getEntriesWaiting = () => requestJson<{ waiting: number }>(`${address}/waiting`);

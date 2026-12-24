@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import CompanyLifecyclePage from './CompanyLifecyclePage';
+import { entryPageOf } from '@/test/entryPage';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()), getPlatformDashboard: vi.fn(), listEntries: vi.fn(), getCompanyRenewals: vi.fn(),
@@ -19,7 +20,7 @@ describe('the lifecycle page of a company', () => {
       { id: 'b1', key: 'boreal', name: 'Boreal', isActive: true, employeeCount: 1, administratorCount: 1, totalUserCount: 2, accessUntil: null },
       { id: 'a1', key: 'aurora', name: 'Aurora', isActive: true, employeeCount: 1, administratorCount: 1, totalUserCount: 2, accessUntil: null, renewals: 1 },
     ] as never);
-    vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: '', entries: [] });
+    vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf([], asked));
     vi.mocked(api.getCompanyRenewals).mockResolvedValue({ renewals: [], changes: [] });
     show();
 
