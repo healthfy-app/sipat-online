@@ -12,7 +12,7 @@ public sealed class SignupLinkEditor(ICompanyPlaces places, SignupLimitOptions l
     public async Task<Result<SignupLinkRecord>> ApplyAsync(SignupLinkRecord link, SignupLinkSettings change, CompanyReach reach, CancellationToken cancellationToken)
     {
         var name = ProfileText.Tidy(change.Name);
-        var refusal = OutOfReach(change, reach) ?? OutOfLimits(link, change, name) ?? await NotAPlaceAsync(link.TenantId, change, cancellationToken);
+        var refusal = OutOfReach(change, reach) ?? OutOfLimits(link, change, name) ?? await NotAPlaceAsync(link, change, cancellationToken);
         if (refusal is not null) return refusal;
         if (SignupLinkFields.TryReadAll(change.Registration, change.Email, change.Phone, change.Picture) is not { } fields) return SignupLinkErrors.Fields;
         // the list is checked by the registration: without asking for it nobody would be found there
@@ -54,11 +54,15 @@ public sealed class SignupLinkEditor(ICompanyPlaces places, SignupLimitOptions l
         return change.ExpiresAt <= now || change.ExpiresAt > now.AddDays(SignupLinkLimits.LongestLifeDays) ? SignupLinkErrors.Expires : null;
     }
 
-    /// <summary>Whether the unit is not one the company uses, or the sector is not of that unit.</summary>
-    private async Task<DomainError?> NotAPlaceAsync(TenantId tenant, SignupLinkSettings change, CancellationToken cancellationToken)
+    /// <summary>
+    /// Whether the unit is not one the company uses, or the sector is not of that unit. A link that keeps its place may be
+    /// closed, or renamed, after the company put the place away.
+    /// </summary>
+    private async Task<DomainError?> NotAPlaceAsync(SignupLinkRecord link, SignupLinkSettings change, CancellationToken cancellationToken)
     {
-        if (change.UnitId is { } unit && !await places.UnitListedAsync(tenant, unit, cancellationToken)) return SignupLinkErrors.UnknownUnit;
+        if ((change.UnitId, change.SectorId) == (link.UnitId, link.SectorId)) return null;
+        if (change.UnitId is { } unit && !await places.UnitListedAsync(link.TenantId, unit, cancellationToken)) return SignupLinkErrors.UnknownUnit;
         if (change.SectorId is not { } sector) return null;
-        return change.UnitId is { } itsUnit && await places.SectorOfferedAsync(tenant, [itsUnit], sector, cancellationToken) ? null : SignupLinkErrors.Sector;
+        return change.UnitId is { } itsUnit && await places.SectorOfferedAsync(link.TenantId, [itsUnit], sector, cancellationToken) ? null : SignupLinkErrors.Sector;
     }
 }

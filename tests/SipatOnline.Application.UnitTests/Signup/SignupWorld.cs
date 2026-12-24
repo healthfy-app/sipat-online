@@ -190,7 +190,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public Task<IReadOnlyList<SignupUnit>> UnitsAsync(TenantId tenant, Guid? onlyUnit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupUnit>>(Units.Where(unit => onlyUnit is null || unit.Id == onlyUnit).ToArray());
 
-    public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
+    public Task<SignupPlace?> SectorAsync(TenantId tenant, Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
 
     public Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(Roster.GetValueOrDefault(registration));

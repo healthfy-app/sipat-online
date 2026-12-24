@@ -27,8 +27,9 @@ public sealed class EfSignupDirectory(PlatformDbContext db) : ISignupDirectory
         return units.Select(unit => new SignupUnit(unit.Id, unit.Name, byUnit[unit.Id].ToArray())).ToArray();
     }
 
-    public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) =>
-        db.CompanySectors.AsNoTracking().Where(item => item.Id == sectorId).Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(cancellationToken);
+    public Task<SignupPlace?> SectorAsync(TenantId tenant, Guid sectorId, CancellationToken cancellationToken) =>
+        db.CompanySectors.AsNoTracking().OfCompany(tenant.Value).Where(item => item.Id == sectorId && item.IsActive)
+            .Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
         (await ListedPeople.ReadAsync(db, tenant, [registration], cancellationToken)).SingleOrDefault();

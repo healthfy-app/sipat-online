@@ -42,6 +42,22 @@ public sealed class SignupLookupTests
     }
 
     [Fact]
+    public async Task By_a_link_whose_unit_was_put_away_the_person_says_theirs()
+    {
+        var world = new SignupWorld();
+        var unit = new SignupUnit(Guid.NewGuid(), "Obra Sul", [new SignupPlace(Guid.NewGuid(), "Elétrica")]);
+        world.Units.Add(unit);
+        world.Link = world.Link with { AskPlace = true, UnitId = Guid.NewGuid(), SectorId = Guid.NewGuid() };
+
+        var opening = (await world.Open.HandleAsync(new OpenSignupQuery(Key, false), None)).Value;
+        await world.RegisterAsync(Form(unitId: unit.Id, sectorId: unit.Sectors[0].Id));
+
+        Assert.Equal(((SignupPlace?)null, (SignupPlace?)null, unit), (opening.Unit, opening.Sector, Assert.Single(opening.Units)));
+        var waiting = Assert.Single(world.Saved).Waiting!;
+        Assert.Equal((unit.Id, unit.Sectors[0].Id), (waiting.UnitId, waiting.SectorId));
+    }
+
+    [Fact]
     public async Task A_link_that_does_not_ask_the_place_offers_no_units()
     {
         var world = new SignupWorld();

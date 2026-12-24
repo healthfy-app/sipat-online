@@ -11,7 +11,8 @@ public interface ISignupDirectory
     /// <summary>The active units, by name, each with its active sectors; only <paramref name="onlyUnit"/> when there is one.</summary>
     Task<IReadOnlyList<SignupUnit>> UnitsAsync(TenantId tenant, Guid? onlyUnit, CancellationToken cancellationToken);
 
-    Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken);
+    /// <summary>A sector of the company, while it uses it.</summary>
+    Task<SignupPlace?> SectorAsync(TenantId tenant, Guid sectorId, CancellationToken cancellationToken);
 
     /// <summary>The line of the HR list with this registration, without a place the company put away since.</summary>
     Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken);

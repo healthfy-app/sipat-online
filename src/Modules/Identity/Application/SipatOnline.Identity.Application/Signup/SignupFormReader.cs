@@ -49,11 +49,10 @@ public sealed class SignupFormReader(ISignupDirectory directory)
     private async Task<Result<(Guid? UnitId, Guid? SectorId)>> PlaceAsync(
         RegisterSignupCommand form, SignupLinkState link, CancellationToken cancellationToken)
     {
-        var units = await directory.UnitsForAsync(link, cancellationToken);
-        var unitId = link.UnitId ?? form.UnitId;
-        var unit = units.FirstOrDefault(item => item.Id == unitId);
-        if (units.Count > 0 && unit is null) return SignupErrors.UnitMissing;
-        var sectorId = link.SectorId;
+        var offer = await SignupOffer.OfAsync(directory, link, cancellationToken);
+        var unit = offer.Unit ?? offer.Units.FirstOrDefault(item => item.Id == form.UnitId);
+        if (offer.Units.Count > 0 && unit is null) return SignupErrors.UnitMissing;
+        var sectorId = offer.Sector?.Id;
         if (sectorId is null && unit is { Sectors.Count: > 0 })
         {
             if (unit.Sectors.All(item => item.Id != form.SectorId)) return SignupErrors.SectorMissing;
