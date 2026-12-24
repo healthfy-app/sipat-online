@@ -19,6 +19,9 @@ export function useDayLoad(
   const [retry, setRetry] = useState(0);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const reload = useCallback(() => setRetry((value) => value + 1), []);
+  // a day read again because it changed goes on from where the person is, not from the video the address asked for
+  const changed = useRef(false);
+  const readAgain = useCallback(() => { changed.current = true; reload(); }, [reload]);
 
   useEffect(() => {
     let active = true;
@@ -36,7 +39,8 @@ export function useDayLoad(
           setAssignedTracks(tracks);
           setApiTrackId(resolvedTrackId);
           setExperience(data);
-          setSelectedLessonId(askedLesson(data.lessons, asked.current)?.id ?? getNextLesson(data.lessons)?.id ?? null);
+          setSelectedLessonId((changed.current ? undefined : askedLesson(data.lessons, asked.current)?.id) ?? getNextLesson(data.lessons)?.id ?? null);
+          changed.current = false;
         }
       })
       .catch((loadError: unknown) => { if (active) setError(getLearningErrorMessage(loadError)); })
@@ -65,6 +69,6 @@ export function useDayLoad(
   return {
     assignedTracks, experience, setExperience, experienceRef, apiTrackId,
     selectedLessonId, setSelectedLessonId, selectedLesson, selectedLessonRef,
-    activities, setActivities, isLoading, error, reload,
+    activities, setActivities, isLoading, error, reload, readAgain,
   };
 }

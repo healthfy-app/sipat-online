@@ -55,7 +55,7 @@ export default function LearningTrackPage({
   const {
     assignedTracks, experience, setExperience, experienceRef, apiTrackId,
     selectedLessonId, setSelectedLessonId, selectedLesson, selectedLessonRef,
-    activities, setActivities, isLoading, error, reload,
+    activities, setActivities, isLoading, error, reload, readAgain,
   } = useDayLoad(trackId, participantId, asked);
   const {
     isPlaying, setIsPlaying, playingGame, handlePlayingGame, openedGames, setOpenedGames,
@@ -64,7 +64,7 @@ export default function LearningTrackPage({
   const {
     activeSession, isStartingPlayback, playbackError, isSaving, saveFailed, saveMessage, saveInFlightRef,
     savePlayback, handleVideoEnded, sendQuality, dropSession, retryPlayback, dayChangedMessage, dismissDayChanged,
-  } = usePlaybackSaves({ apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter, reload });
+  } = usePlaybackSaves({ apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter, reload: readAgain });
   const {
     switchingLesson, startingDay, leaveTo, selectLesson, unsavedExit, retryUnsavedExit, stay, leaveUnsaved,
   } = useLeaveGuard({ playerRef, videoRef, saveInFlightRef, saveFailed, selectedLessonId, setSelectedLessonId, setOpenedGames });
