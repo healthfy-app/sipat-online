@@ -96,7 +96,7 @@ export default function ChatOperationPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-companies">Empresas</h2>
-            <p className="m-0 max-w-3xl text-sm text-muted-foreground">Os grupos do chat fazem parte do plano {planOf('chat')} e começam desligados. Ligada a empresa, cada unidade ativa ganha o seu; desligue as que ficam de fora. Os pedidos de ajuda, do participante ao administrador da empresa, começam ligados em todos os planos. O suporte do administrador fica sempre ligado.</p>
+            <p className="m-0 max-w-3xl text-sm text-muted-foreground">{`Os grupos do chat fazem parte do plano ${planOf('chat')} e começam desligados. Ligada a empresa, cada unidade ativa ganha o seu; desligue as que ficam de fora. Os pedidos de ajuda, do participante ao administrador da empresa, começam ligados em todos os planos. O suporte do administrador fica sempre ligado.`}</p>
           </div>
           <input aria-label="Buscar empresa" className="h-9 w-56 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary max-sm:w-full"
             onChange={event => setSearch(event.target.value)} placeholder="Buscar empresa" type="search" value={search} />
