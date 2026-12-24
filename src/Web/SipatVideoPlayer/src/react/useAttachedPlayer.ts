@@ -12,7 +12,7 @@ export interface SipatVideoPlayerHandle {
   pause(): void;
 }
 
-const sameSet =(a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every(id => b.has(id));
+const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every(id => b.has(id));
 
 /** Keeps attachPlayer on the `<video>` while the component lives, and gives the screen what it reports. */
 export function useAttachedPlayer(video: RefObject<HTMLVideoElement | null>, player: {
