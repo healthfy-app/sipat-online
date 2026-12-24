@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 

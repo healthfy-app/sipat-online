@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Domain.Entries;
 
 namespace SipatOnline.Tenancy.Application.Entries;
 

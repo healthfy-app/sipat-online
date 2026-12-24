@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Domain.Quality;
 using SipatOnline.Sipats.Application.Window;
 
@@ -23,7 +24,7 @@ public sealed class RecordPlaybackQualityTests
         Assert.True(recorded.IsSuccess);
         var (company, person, report) = Assert.Single(store.Kept);
         Assert.Equal((scene.Participant.Tenant.Value, scene.Participant.Id), (company, person));
-        Assert.Equal((lesson.LessonId, PlaybackDevice.Phone, PlaybackErrorKind.Network), (report.LessonId, report.Device, report.ErrorKind));
+        Assert.Equal((lesson.LessonId, PlaybackDevice.Phone, PlaybackErrorKind.Network), (report.Session.LessonId, report.Viewer.Device, report.Flow.ErrorKind));
     }
 
     [Fact]
@@ -36,7 +37,7 @@ public sealed class RecordPlaybackQualityTests
 
         Assert.Equal(LearningErrors.LessonNotFound, (await Record(lesson with { TrackId = Guid.NewGuid() }, Report(lesson))).Error);
         Assert.Equal(TrainingWindowErrors.Ended, (await Record(ended, Report(ended))).Error);
-        Assert.Equal(LearningErrors.DayClosed(ParticipationScene.Today.AddDays(1)), (await Record(closed, Report(closed))).Error);
+        Assert.Equal(ProgramDayErrors.Closed(ParticipationScene.Today.AddDays(1)), (await Record(closed, Report(closed))).Error);
         Assert.Equal(BonusLessonErrors.Refused, (await Record(extra, Report(extra))).Error);
         Assert.Empty(store.Kept);
     }

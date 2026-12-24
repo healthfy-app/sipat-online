@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Identity.Application.Import;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Import;
 using static SipatOnline.Application.UnitTests.Import.ImportWorld;
 
 namespace SipatOnline.Application.UnitTests.Import;

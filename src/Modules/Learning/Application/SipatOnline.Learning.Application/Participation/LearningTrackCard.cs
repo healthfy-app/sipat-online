@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Domain.Participation;
 using SipatOnline.Learning.Domain.Progress;
 
 namespace SipatOnline.Learning.Application.Participation;

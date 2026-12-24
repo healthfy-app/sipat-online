@@ -16,18 +16,17 @@ public static class CertificateArchivePath
     public const string NoUnit = "sem-unidade";
     public const string NoSector = "sem-setor";
 
-    /// <param name="issuedAt">The date of the folder is the one printed on the certificate.</param>
-    public static string For(string companyKey, string? unitName, string? sectorName, string personName, string login,
-        DateTimeOffset issuedAt, string eventTitle, Guid certificateId) =>
+    public static string For(CertificatePlace place) =>
         string.Join('/',
             Root,
-            Slug(companyKey, "empresa"),
-            unitName is null ? NoUnit : Slug(unitName, "unidade"),
-            sectorName is null ? NoSector : Slug(sectorName, "setor"),
+            Slug(place.CompanyKey, "empresa"),
+            place.UnitName is null ? NoUnit : Slug(place.UnitName, "unidade"),
+            place.SectorName is null ? NoSector : Slug(place.SectorName, "setor"),
             // the login keeps two people of the same name apart
-            $"{Slug(personName, "colaborador")}-{Slug(login, "login", 40)}",
-            issuedAt.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            $"{Slug(eventTitle, "treinamento")}-{certificateId.ToString("N")[..8]}.pdf");
+            $"{Slug(place.DisplayName, "colaborador")}-{Slug(place.EmployeeIdentifier, "login", 40)}",
+            // the day it was issued, in UTC
+            place.IssuedAt.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            $"{Slug(place.EventTitle, "treinamento")}-{place.Id.ToString("N")[..8]}.pdf");
 
     /// <summary>"Tecnologia da Informação" → "tecnologia-da-informacao": no accents, lower case, a dash between words.</summary>
     private static string Slug(string? text, string fallback, int maximumLength = 60)

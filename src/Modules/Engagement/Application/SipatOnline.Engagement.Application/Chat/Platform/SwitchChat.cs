@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Engagement.Application.Auditing;
 using SipatOnline.Engagement.Domain.Chat;
 

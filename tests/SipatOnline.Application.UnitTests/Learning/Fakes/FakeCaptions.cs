@@ -55,10 +55,12 @@ internal sealed class FakeCaptions(List<string>? journal = null) : ICaptionJobs,
     /// <summary>What a failed try needs to be made again, as the queue asked: to have failed before this, and fewer times than this.</summary>
     public (DateTimeOffset FailedBefore, int Tries) Retry { get; private set; }
 
-    public VideoCaption Keep(Guid videoId, string language, string status = CaptionStatus.Ready, string? vtt = "WEBVTT")
+    public VideoCaption Keep(
+        Guid videoId, string language, string status = CaptionStatus.Ready, string? vtt = "WEBVTT", int attempts = 0, bool revised = false)
     {
         Ready.Add(videoId);
-        return kept[(videoId, language)] = new VideoCaption(videoId, language) { Status = status, Vtt = vtt };
+        return kept[(videoId, language)] = VideoCaption.Kept(
+            videoId, language, new KeptCaption(status, vtt, Error: null, attempts, Engine: null, revised, UpdatedAt: default, PrioritizedAt: null));
     }
 
     /// <summary>The video leaves the library, with every subtitle it had.</summary>

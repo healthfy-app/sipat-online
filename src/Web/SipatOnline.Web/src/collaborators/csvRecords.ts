@@ -37,76 +37,77 @@ export function detectDelimiter(content: string): string {
   return semicolons > commas ? ';' : ',';
 }
 
+/** The CSV being read: what is done, the line and the cell in hand, and where the reader is about the quotes. */
+interface Reading { records: string[][]; record: string[]; cell: string; place: 'open' | 'quoted' | 'closed' }
+
+/** Takes one character: how many of the next ones went with it, or what is wrong with the file. */
+type Take = (reading: Reading, character: string, next: string | undefined, delimiter: string) => number | string;
+
+function endCell(reading: Reading): void {
+  reading.record.push(reading.cell);
+  reading.cell = '';
+  reading.place = 'open';
+}
+
+function endRecord(reading: Reading): void {
+  endCell(reading);
+  reading.records.push(reading.record);
+  reading.record = [];
+}
+
+const isBreak = (character: string) => character === '\r' || character === '\n';
+
+/** "\r\n" ends one line, not two. */
+function endLine(reading: Reading, character: string, next: string | undefined): number {
+  endRecord(reading);
+  return character === '\r' && next === '\n' ? 1 : 0;
+}
+
+/** Between quotes everything is of the cell; two quotes are one. */
+const takeQuoted: Take = (reading, character, next) => {
+  if (character !== '"') reading.cell += character;
+  else if (next === '"') { reading.cell += '"'; return 1; }
+  else reading.place = 'closed';
+  return 0;
+};
+
+/** After the closing quote only the end of the cell is left. */
+const takeClosed: Take = (reading, character, next, delimiter) => {
+  if (character === delimiter) endCell(reading);
+  else if (isBreak(character)) return endLine(reading, character, next);
+  else if (character !== ' ' && character !== '\t') return 'O CSV contém aspas ou caracteres inválidos após um campo entre aspas.';
+  return 0;
+};
+
+const takeOpen: Take = (reading, character, next, delimiter) => {
+  if (character === '"') {
+    if (reading.cell.trim() !== '') return 'O CSV contém aspas em posição inválida.';
+    reading.cell = '';
+    reading.place = 'quoted';
+  } else if (character === delimiter) endCell(reading);
+  else if (isBreak(character)) return endLine(reading, character, next);
+  else reading.cell += character;
+  return 0;
+};
+
+const takers: Record<Reading['place'], Take> = { open: takeOpen, quoted: takeQuoted, closed: takeClosed };
+
 /** Keeps blank records so the line numbers stay those of the sheet. */
 export function parseRecords(content: string, delimiter: string): { records: string[][]; error?: string } {
-  const records: string[][] = [];
-  let record: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-  let afterQuote = false;
-
-  const finishCell = () => {
-    record.push(cell);
-    cell = '';
-    afterQuote = false;
-  };
-  const finishRecord = () => {
-    finishCell();
-    records.push(record);
-    record = [];
-  };
+  const reading: Reading = { records: [], record: [], cell: '', place: 'open' };
 
   for (let index = 0; index < content.length; index++) {
-    const character = content[index];
-
-    if (inQuotes) {
-      if (character === '"') {
-        if (content[index + 1] === '"') {
-          cell += '"';
-          index++;
-        } else {
-          inQuotes = false;
-          afterQuote = true;
-        }
-      } else {
-        cell += character;
-      }
-      continue;
-    }
-
-    if (afterQuote) {
-      if (character === delimiter) {
-        finishCell();
-      } else if (character === '\r' || character === '\n') {
-        finishRecord();
-        if (character === '\r' && content[index + 1] === '\n') index++;
-      } else if (character !== ' ' && character !== '\t') {
-        return { records: [], error: 'O CSV contém aspas ou caracteres inválidos após um campo entre aspas.' };
-      }
-      continue;
-    }
-
-    if (character === '"' && cell.trim() === '') {
-      cell = '';
-      inQuotes = true;
-    } else if (character === '"') {
-      return { records: [], error: 'O CSV contém aspas em posição inválida.' };
-    } else if (character === delimiter) {
-      finishCell();
-    } else if (character === '\r' || character === '\n') {
-      finishRecord();
-      if (character === '\r' && content[index + 1] === '\n') index++;
-    } else {
-      cell += character;
-    }
+    const taken = takers[reading.place](reading, content[index], content[index + 1], delimiter);
+    if (typeof taken === 'string') return { records: [], error: taken };
+    index += taken;
   }
 
-  if (inQuotes) {
+  if (reading.place === 'quoted') {
     return { records: [], error: 'O CSV termina com aspas sem fechamento.' };
   }
-  if (cell.length > 0 || record.length > 0 || afterQuote) {
-    finishRecord();
+  if (reading.cell.length > 0 || reading.record.length > 0 || reading.place === 'closed') {
+    endRecord(reading);
   }
 
-  return { records };
+  return { records: reading.records };
 }

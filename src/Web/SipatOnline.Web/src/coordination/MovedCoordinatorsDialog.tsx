@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { inWords } from './DelegateDialog';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 type Choice = 'keep' | 'move' | 'remove';
 
@@ -14,23 +14,19 @@ type Choice = 'keep' | 'move' | 'remove';
  */
 export default function MovedCoordinatorsDialog({ moved, onDone }: { moved: MovedCoordinator[]; onDone: (message: string) => void | Promise<void> }) {
   const [choices, setChoices] = useState<ReadonlyMap<string, Choice>>(new Map());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const choiceOf = (id: string) => choices.get(id) ?? 'keep';
 
-  async function save() {
-    setBusy(true); setError('');
-    try {
-      const said: string[] = [];
-      for (const person of moved) {
-        const choice = choiceOf(person.id);
-        if (choice === 'keep') continue;
-        await setCoordination(person.id, choice === 'move' && person.unitId ? [person.unitId] : []);
-        said.push(choice === 'move' ? `${person.name} passou a coordenar ${person.unitName}.` : `${person.name} não coordena mais ${inWords(person.coordinates.map(unit => unit.name))}.`);
-      }
-      await onDone(said.join(' '));
-    } catch (failure) { setError(getErrorMessage(failure)); setBusy(false); }
-  }
+  const save = () => send(async () => {
+    const said: string[] = [];
+    for (const person of moved) {
+      const choice = choiceOf(person.id);
+      if (choice === 'keep') continue;
+      await setCoordination(person.id, choice === 'move' && person.unitId ? [person.unitId] : []);
+      said.push(choice === 'move' ? `${person.name} passou a coordenar ${person.unitName}.` : `${person.name} não coordena mais ${inWords(person.coordinates.map(unit => unit.name))}.`);
+    }
+    await onDone(said.join(' '));
+  });
 
   return <Dialog busy={busy} description="A pessoa mudou de unidade, e a coordenação não muda sozinha." onClose={() => void onDone('')} title="E a coordenação?">
     <div className="grid gap-4">

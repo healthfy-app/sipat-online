@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Activities;
 
 namespace SipatOnline.Learning.Endpoints.Activities;
 
@@ -21,7 +22,7 @@ public static class ActivityEndpoints
         day.MapGet("/activities", async (
                 Guid trackId, IUseCase<DayActivitiesQuery, LearningActivities> getActivities, CancellationToken cancellationToken) =>
             (await getActivities.HandleAsync(new DayActivitiesQuery(trackId), cancellationToken))
-                .ToHttp(activities => Results.Ok(DayActivitiesResponse.From(activities))));
+                .ToHttp(activities => TypedResults.Ok(DayActivitiesResponse.From(activities))));
 
         day.MapPut("/activities/{activityId}/outcome", async (
                 Guid trackId,
@@ -30,7 +31,7 @@ public static class ActivityEndpoints
                 IUseCase<SaveActivityOutcomeCommand, Done> saveOutcome,
                 CancellationToken cancellationToken) =>
             (await saveOutcome.HandleAsync(request.On(trackId, activityId), cancellationToken))
-                .ToHttp(_ => Results.Ok(new ActivitySavedResponse(true))));
+                .ToHttp(_ => TypedResults.Ok(new ActivitySavedResponse(true))));
 
         // what the participant says of the game on its result screen: liked it, did not, or took it back
         day.MapPut("/activities/{activityId}/reaction", async (
@@ -40,7 +41,7 @@ public static class ActivityEndpoints
                 IUseCase<SaveActivityReactionCommand, Done> saveReaction,
                 CancellationToken cancellationToken) =>
             (await saveReaction.HandleAsync(new SaveActivityReactionCommand(trackId, activityId, request.Liked, request.GameId), cancellationToken))
-                .ToHttp(_ => Results.Ok(new ActivitySavedResponse(true))));
+                .ToHttp(_ => TypedResults.Ok(new ActivitySavedResponse(true))));
 
         return endpoints;
     }

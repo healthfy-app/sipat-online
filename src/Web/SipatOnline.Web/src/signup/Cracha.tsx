@@ -37,6 +37,56 @@ function Papers() {
   </span>;
 }
 
+/** Whether the person was let in before our eyes, and not already in when the screen opened: worth a celebration. */
+function useCelebration(state: CrachaState, push: (force: number) => void) {
+  const before = useRef(state);
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    const came = before.current;
+    before.current = state;
+    if (state !== 'approved' || came !== 'pending') return;
+    setCelebrating(true);
+    const timer = window.setTimeout(() => push(30), 380);
+    try { navigator.vibrate?.([14, 60, 26]); } catch { /* a device without it */ }
+    return () => window.clearTimeout(timer);
+  }, [state, push]);
+  return celebrating;
+}
+
+/** The strap comes from above the screen, and its steel clasp goes through the slot of the card. */
+function Strap({ centred }: { centred: boolean }) {
+  return <>
+    <span aria-hidden="true" className={cn('relative z-0 block w-4.5 shrink-0', centred ? 'min-h-20 flex-1' : 'h-11')} style={ribbon} />
+    <span aria-hidden="true" className="relative z-20 -mt-px block h-4 w-7 shrink-0 rounded-[5px] shadow-[0_1px_3px_rgb(0_0_0/45%)] ring-1 ring-black/15" style={steel} />
+    <span aria-hidden="true" className="relative z-20 -mt-1 block h-7 w-4 shrink-0 rounded-b-full border-[3px] border-t-0 border-steel-234 shadow-[inset_0_-1px_1px_rgb(255_255_255/80%),0_1px_2px_rgb(0_0_0/35%)]" />
+  </>;
+}
+
+/** The person's picture in its circle, with the seal over it once they are in. */
+function Portrait({ picture, approved, celebrating }: { picture: string | null; approved: boolean; celebrating: boolean }) {
+  return <span className="relative block size-28">
+    <span className="grid size-28 place-items-center overflow-hidden rounded-full border-[5px] border-white bg-(--company-soft) text-(--company) shadow-[0_5px_14px_-4px_rgb(0_0_0/40%)]">
+      {picture ? <img alt="" className="block size-full object-cover motion-safe:animate-settle" draggable={false} key={picture.length} src={picture} /> : <User aria-hidden="true" className="size-10" strokeWidth={1.75} />}
+    </span>
+    {approved && <span aria-hidden="true" className={cn('absolute -right-2 -bottom-1 block size-12 -rotate-8', celebrating && 'motion-safe:animate-seal')}>
+      {celebrating && <span className="absolute inset-0 hidden rounded-full border-2 border-signal motion-safe:block motion-safe:animate-ripple" />}
+      <svg className="relative block size-full drop-shadow-[0_2px_3px_rgb(0_0_0/35%)]" viewBox="0 0 48 48">
+        <path d={sealPath} fill="var(--color-signal)" /><circle cx="24" cy="24" fill="none" r="17.5" stroke="var(--color-gold-338)" strokeDasharray="1.5 2" strokeWidth="1" />
+        <path d="m16.5 24.5 5.2 5.2 10-11" fill="none" stroke="var(--color-forest-deep)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
+      </svg>
+    </span>}
+  </span>;
+}
+
+/** What is written under the picture: the name, where they work and the login. */
+function Holder({ name, place, login }: { name: string; place: string; login: string | null }) {
+  return <>
+    <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-moss-303')} data-no-translate={name ? true : undefined}>{name || 'Seu nome'}</strong>
+    {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-ink-muted wrap-anywhere" data-no-translate>{place}</span>}
+    {login && <span className="mt-1.5 max-w-full text-base leading-snug text-ink-muted wrap-anywhere">Login <strong className="font-bold text-ink">{login}</strong></span>}
+  </>;
+}
+
 /**
  * The badge the person puts together while they fill the form in, hanging from its strap: the company's name, logo and
  * colour (from `cardTheme`, around it), their picture, name, where they work and the login. At the end it takes the seal of how the request stands. It is made
@@ -51,27 +101,13 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
 }) {
   const strip = strips[state];
   const { body, card, light, push, hands } = useSwing();
-  // it was let in before our eyes, and not already in when the screen opened: the moment is worth a celebration
-  const before = useRef(state);
-  const [celebrating, setCelebrating] = useState(false);
-  useEffect(() => {
-    const came = before.current;
-    before.current = state;
-    if (state !== 'approved' || came !== 'pending') return;
-    setCelebrating(true);
-    const timer = window.setTimeout(() => push(30), 380);
-    try { navigator.vibrate?.([14, 60, 26]); } catch { /* a device without it */ }
-    return () => window.clearTimeout(timer);
-  }, [state, push]);
+  const celebrating = useCelebration(state, push);
 
   return (
     <div className={cn('flex w-full flex-col items-center', centred && 'h-full', className)}>
       <div className={cn('flex w-full origin-top flex-col items-center', centred && 'flex-auto', sways && 'motion-safe:animate-sway')}>
         <div className={cn('relative flex w-full origin-top flex-col items-center', centred && 'min-h-0 flex-1')} ref={body}>
-          {/* the strap comes from above the screen, and its steel clasp goes through the slot of the card */}
-          <span aria-hidden="true" className={cn('relative z-0 block w-4.5 shrink-0', centred ? 'min-h-20 flex-1' : 'h-11')} style={ribbon} />
-          <span aria-hidden="true" className="relative z-20 -mt-px block h-4 w-7 shrink-0 rounded-[5px] shadow-[0_1px_3px_rgb(0_0_0/45%)] ring-1 ring-black/15" style={steel} />
-          <span aria-hidden="true" className="relative z-20 -mt-1 block h-7 w-4 shrink-0 rounded-b-full border-[3px] border-t-0 border-steel-234 shadow-[inset_0_-1px_1px_rgb(255_255_255/80%),0_1px_2px_rgb(0_0_0/35%)]" />
+          <Strap centred={centred} />
 
           <div className="relative z-10 -mt-5.5 w-full max-w-74 shrink-0 touch-pan-y select-none" {...hands}>
             <div aria-label={`Crachá: ${[name, place, login ? `login ${login}` : '', strip.text].filter(Boolean).join(', ')}`}
@@ -85,21 +121,8 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
               <div className="relative">
                 <span aria-hidden="true" className="absolute inset-0 opacity-[0.06]" style={guillocheOnWhite} />
                 <div className="relative -mt-14 grid justify-items-center px-5 pb-5">
-                  <span className="relative block size-28">
-                    <span className="grid size-28 place-items-center overflow-hidden rounded-full border-[5px] border-white bg-(--company-soft) text-(--company) shadow-[0_5px_14px_-4px_rgb(0_0_0/40%)]">
-                      {picture ? <img alt="" className="block size-full object-cover motion-safe:animate-settle" draggable={false} key={picture.length} src={picture} /> : <User aria-hidden="true" className="size-10" strokeWidth={1.75} />}
-                    </span>
-                    {state === 'approved' && <span aria-hidden="true" className={cn('absolute -right-2 -bottom-1 block size-12 -rotate-8', celebrating && 'motion-safe:animate-seal')}>
-                      {celebrating && <span className="absolute inset-0 hidden rounded-full border-2 border-signal motion-safe:block motion-safe:animate-ripple" />}
-                      <svg className="relative block size-full drop-shadow-[0_2px_3px_rgb(0_0_0/35%)]" viewBox="0 0 48 48">
-                        <path d={sealPath} fill="var(--color-signal)" /><circle cx="24" cy="24" fill="none" r="17.5" stroke="var(--color-gold-338)" strokeDasharray="1.5 2" strokeWidth="1" />
-                        <path d="m16.5 24.5 5.2 5.2 10-11" fill="none" stroke="var(--color-forest-deep)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
-                      </svg>
-                    </span>}
-                  </span>
-                  <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-moss-303')} data-no-translate={name ? true : undefined}>{name || 'Seu nome'}</strong>
-                  {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-ink-muted wrap-anywhere" data-no-translate>{place}</span>}
-                  {login && <span className="mt-1.5 max-w-full text-base leading-snug text-ink-muted wrap-anywhere">Login <strong className="font-bold text-ink">{login}</strong></span>}
+                  <Portrait approved={state === 'approved'} celebrating={celebrating} picture={picture} />
+                  <Holder login={login} name={name} place={place} />
                 </div>
               </div>
               {/* the strip turns over like a plate when what it says changes */}

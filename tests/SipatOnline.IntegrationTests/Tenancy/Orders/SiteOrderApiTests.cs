@@ -4,12 +4,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.IntegrationTests.Tenancy.Payments;
 using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Payments;
 using SipatOnline.Tenancy.Infrastructure.Orders;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Orders;

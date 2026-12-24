@@ -31,6 +31,10 @@ internal sealed class FakeDubs(List<string>? journal = null) : IDubJobs, IDubQue
     /// <summary>The videos deleted, with every dub they had.</summary>
     public HashSet<Guid> Deleted { get; } = [];
 
+    public VideoDub Keep(Guid videoId, string language, string status, string voice, string? speaker = null) =>
+        Kept[(videoId, language)] = VideoDub.Kept(
+            videoId, language, new KeptDub(status, Error: null, Attempts: 0, speaker, voice, Characters: 0, UpdatedAt: default, PrioritizedAt: null));
+
     /// <summary>The video leaves the library, with its dubs.</summary>
     public void Delete(Guid videoId)
     {

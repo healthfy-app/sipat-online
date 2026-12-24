@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Payments;
+
 namespace SipatOnline.Tenancy.Application.Payments;
 
 /// <summary>The key as the operation pasted it and the ways to pay it wants, with its own password to confirm.</summary>

@@ -1,5 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Application.UnitTests.Engagement;

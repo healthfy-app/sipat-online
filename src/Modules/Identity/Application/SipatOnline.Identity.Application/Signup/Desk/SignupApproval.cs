@@ -1,7 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Signup.Desk;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
@@ -15,7 +15,7 @@ public sealed class SignupApproval(
     IParticipantArrival arrival,
     TimeProvider clock)
 {
-    public async Task<Result<SignupApproved>> AdmitAsync(CompanyManager manager, IReadOnlyCollection<Guid> ids, bool withoutPicture, CancellationToken cancellationToken)
+    public async Task<Result<SignupDecided>> AdmitAsync(CompanyManager manager, IReadOnlyCollection<Guid> ids, bool withoutPicture, CancellationToken cancellationToken)
     {
         var (tenant, reach, me) = manager;
         var waiting = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
@@ -32,7 +32,7 @@ public sealed class SignupApproval(
             await arrival.ArrivedAsync(tenant, admitted.Select(item => item.Account.Person.Account.Id).ToArray(), cancellationToken);
         }
 
-        return Result<SignupApproved>.Success(new SignupApproved(admitted.Select(item => item.RequestId).ToArray(), left));
+        return Result<SignupDecided>.Success(new SignupDecided(admitted.Select(item => item.RequestId).ToArray(), left));
     }
 
     /// <summary>Who can be let in, with the account they get, and who cannot.</summary>

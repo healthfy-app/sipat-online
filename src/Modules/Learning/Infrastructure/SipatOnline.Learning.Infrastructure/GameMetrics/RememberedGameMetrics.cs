@@ -1,4 +1,4 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.GameMetrics;
 using SipatOnline.Learning.Infrastructure.Ranking;
 

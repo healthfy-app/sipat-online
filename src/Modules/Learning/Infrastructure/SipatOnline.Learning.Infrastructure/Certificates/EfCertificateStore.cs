@@ -2,10 +2,10 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 

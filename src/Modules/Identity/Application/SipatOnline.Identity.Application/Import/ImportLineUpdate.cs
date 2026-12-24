@@ -1,5 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 
@@ -30,48 +31,7 @@ public sealed class ImportLineUpdate(IPasswordRules passwords)
     /// <summary>Puts in the person what the line informs; whether anything was different.</summary>
     private static bool Change(ImportPerson person, LineFacts facts, ImportSheet sheet)
     {
-        var (line, place) = (facts.Line, facts.Place);
-        var changed = false;
-        if (line.Name is { } name && !person.DisplayNameLocked && person.DisplayName != name)
-        {
-            person.DisplayName = name;
-            changed = true;
-        }
-
-        if (line.Registration is { } registration && person.RegistrationNumber != registration)
-        {
-            // the number it leaves is free again for a later line of the sheet
-            if (person.RegistrationNumber is { } previous && sheet.Registrations.TryGetValue(previous, out var previousHolder) && previousHolder.Person?.Id == person.Id)
-                sheet.Registrations.Remove(previous);
-            person.RegistrationNumber = registration;
-            sheet.Registrations[registration] = new RegistrationOwner(person, facts.Row.Row);
-            changed = true;
-        }
-
-        if (line.Email is { } email && person.Email != email)
-        {
-            person.Email = email;
-            changed = true;
-        }
-
-        if (line.Phone is { } phone && person.Phone != phone)
-        {
-            person.Phone = phone;
-            changed = true;
-        }
-
-        if (place.UnitId is { } unit && person.UnitId != unit)
-        {
-            person.UnitId = unit;
-            changed = true;
-        }
-
-        if (place.SectorId is { } sector && person.SectorId != sector)
-        {
-            person.SectorId = sector;
-            changed = true;
-        }
-
-        return changed;
+        if (facts.Line.Registration is { } registration && person.RegistrationNumber != registration) sheet.Renumber(person, registration, facts.Row.Row);
+        return person.Take(facts.Line, facts.Place);
     }
 }

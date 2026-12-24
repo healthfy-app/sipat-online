@@ -1,13 +1,18 @@
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>A company with the draw on and these active people.</summary>
 internal sealed class FakeDrawDirectory(params DrawPerson[] people) : IDrawDirectory
 {
+    /// <summary>Its published trainings, for a test that reads them.</summary>
+    public IReadOnlyList<DrawTraining>? Trainings { get; init; }
+
     public Task<bool> IsOnAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(true);
 
-    public Task<IReadOnlyList<DrawTraining>> TrainingsAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DrawTraining>> TrainingsAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult(Trainings ?? throw new NotSupportedException());
 
     public Task<IReadOnlyList<DrawUnit>> UnitsAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

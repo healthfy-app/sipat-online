@@ -1,6 +1,5 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 

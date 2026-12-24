@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>What the chat reads as it is shown.</summary>

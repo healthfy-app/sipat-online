@@ -2,21 +2,22 @@ using System.Globalization;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
 /// Sets a draw ahead in a training, at an hour, with its rules and prizes, or changes one that still waits: on a day of it,
 /// or on none yet (it is kept, and is put on a day later). Who changes the training does it, with the draw on; a training has
-/// up to <see cref="DrawRules.MaxScheduled"/> of them. The urn is not fixed now: the platform fixes it and draws the winners at the hour.
+/// up to <see cref="PrizeDraw.MaximumAhead"/> of them. The urn is not fixed now: the platform fixes it and draws the winners at the hour.
 /// </summary>
 public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs, IDrawStore store, IScheduledDrawStore scheduled, DrawSchedule schedule, DrawReading reading)
     : IUseCase<SaveScheduledDrawCommand, DrawView>
 {
     public async Task<Result<DrawView>> HandleAsync(SaveScheduledDrawCommand command, CancellationToken cancellationToken)
     {
-        var name = DrawRules.Name(command.Name);
-        if (name.Length is 0 or > DrawRules.MaxScheduledName) return Result<DrawView>.Failure(DrawErrors.ScheduleNameInvalid);
+        var name = DrawNames.Read(command.Name);
+        if (!name.IsSuccess || name.Value.Length == 0) return Result<DrawView>.Failure(PrizeDrawErrors.NameInvalid);
         if (!TimeOnly.TryParseExact((command.Time ?? string.Empty).Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
             return Result<DrawView>.Failure(DrawErrors.ScheduleTimeInvalid);
 
@@ -25,17 +26,16 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
         var training = await programs.FindAsync(command.SipatEventId, changes: true, cancellationToken);
         if (!training.IsSuccess) return Result<DrawView>.Failure(training.Error);
 
-        var units = (command.UnitIds ?? []).Distinct().ToArray();
-        if (command.Mode == DrawMode.Unit && units.Length == 0) return Result<DrawView>.Failure(DrawErrors.UnitsRequired);
-        if (!manager.Value.Owns(units)) return Result<DrawView>.Failure(DrawErrors.UnitsOutOfReach);
+        var terms = DrawTerms.Read(command.Mode, command.Rule, command.Chances, command.UnitIds);
+        if (!terms.IsSuccess) return Result<DrawView>.Failure(terms.Error);
+        if (!manager.Value.Owns(terms.Value.UnitIds)) return Result<DrawView>.Failure(DrawErrors.UnitsOutOfReach);
 
-        var tenantId = manager.Value.Company.Value;
-        var asked = new PrizeDraw(Guid.NewGuid(), tenantId, command.SipatEventId, command.Mode, command.Rule, command.Chances, 0, units,
-            DrawStatus.Scheduled, access.Now, access.Who, null, [], [], [], string.Empty, [], name, command.DayId, time);
+        var origin = new DrawOrigin(manager.Value.Company.Value, command.SipatEventId, access.Now, access.Who);
+        var asked = PrizeDraw.Ahead(origin, terms.Value, name.Value, command.DayId, time);
         var saved = await access.ChangeAsync(
             manager.Value, command.Id is null ? "scheduled" : "rescheduled", token => SaveAsync(manager.Value, asked, command, token), cancellationToken);
         return saved.IsSuccess
-            ? Result<DrawView>.Success(await reading.ViewAsync(tenantId, saved.Value, cancellationToken))
+            ? Result<DrawView>.Success(await reading.ViewAsync(asked.TenantId, saved.Value, cancellationToken))
             : Result<DrawView>.Failure(saved.Error);
     }
 
@@ -51,7 +51,7 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
 
         var prizes = DrawPrizes.Read(command.PrizeNames, 0, command.PrizePhotos, await PhotosAsync(before, cancellationToken));
         if (!prizes.IsSuccess) return prizes.Error;
-        if (prizes.Value.Names.Count == 0) return DrawErrors.PrizeNameInvalid;
+        if (prizes.Value.Names.Count == 0) return PrizeDrawErrors.PrizeNameInvalid;
 
         var days = await schedule.DaysAsync(draw.SipatEventId, cancellationToken);
         // with no day it is kept as it is, to be put on one later: only then are the day and the moment looked at
@@ -61,16 +61,8 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
             if (day.Date is null) return DrawErrors.ScheduleDayUndated;
         }
 
-        draw = draw with
-        {
-            Id = before?.Id ?? draw.Id,
-            CreatedAt = before?.CreatedAt ?? draw.CreatedAt,
-            CreatedBy = before?.CreatedBy ?? draw.CreatedBy,
-            Prizes = prizes.Value.Count,
-            PrizeNames = prizes.Value.Names,
-            PhotoPrizes = prizes.Value.Photos.Select(photo => photo.Prize).ToArray(),
-        };
-        if (DrawSchedule.At(draw, days) <= access.Now) return DrawErrors.SchedulePast;
+        draw = draw.WithPrizes(prizes.Value).InPlaceOf(before);
+        if (draw.MomentOn(days) <= access.Now) return DrawErrors.SchedulePast;
 
         await scheduled.SaveScheduledAsync(draw, prizes.Value.Photos, cancellationToken);
         return Result<PrizeDraw>.Success(draw);
@@ -81,7 +73,7 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
     {
         var existing = await store.ListAsync(draw.TenantId, draw.SipatEventId, cancellationToken);
         if (id is null)
-            return existing.Count(item => item.IsScheduled) < DrawRules.MaxScheduled ? Result<WaitingDraw>.Success(new WaitingDraw(null)) : DrawErrors.ScheduleFull;
+            return existing.Count(item => item.IsScheduled) < PrizeDraw.MaximumAhead ? Result<WaitingDraw>.Success(new WaitingDraw(null)) : DrawErrors.ScheduleFull;
 
         if (!existing.Any(item => item.Id == id && manager.Owns(item.UnitIds))) return DrawErrors.NotFound;
         return await scheduled.HoldAsync(draw.TenantId, id.Value, cancellationToken) is { } held

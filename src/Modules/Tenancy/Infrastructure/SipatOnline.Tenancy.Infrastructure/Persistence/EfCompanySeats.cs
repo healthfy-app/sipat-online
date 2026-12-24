@@ -2,9 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Tenancy.Application;
-using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Contracts;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -16,7 +15,7 @@ public sealed class EfCompanySeats(PlatformDbContext db, ICompanyPeople people) 
 
     public async Task<FreeSeats?> FreeAsync(Guid companyId, bool told, CancellationToken cancellationToken) =>
         await LimitAsync(companyId, cancellationToken) is { } limit
-            ? new FreeSeats(CompanyPeopleLimit.Room(limit, await TakenAsync(companyId, cancellationToken)), TenancyErrors.PeopleLimitReached(limit, 0, told).Message)
+            ? new FreeSeats(CompanyPeopleLimit.Room(limit, await TakenAsync(companyId, cancellationToken)), CompanyPeopleLimitErrors.Reached(limit, 0, told).Message)
             : null;
 
     public async Task<DomainError?> RefusalAsync(Guid companyId, int adding, bool told, CancellationToken cancellationToken)

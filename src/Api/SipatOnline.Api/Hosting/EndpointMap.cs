@@ -1,3 +1,4 @@
+using SipatOnline.Api.Docs;
 using SipatOnline.Api.Endpoints.ClientError;
 using SipatOnline.Api.Endpoints.WebVitals;
 using SipatOnline.Api.Hosting.Health;
@@ -14,7 +15,7 @@ internal static class EndpointMap
 {
     public static WebApplication MapSipatEndpoints(this WebApplication app)
     {
-        if (app.Environment.IsDevelopment()) app.MapOpenApi();
+        app.MapApiDocs();
         app.MapSipatHealthChecks();
         app.MapClientErrorEndpoints();
         app.MapWebVitalsEndpoints();

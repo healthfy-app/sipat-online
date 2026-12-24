@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Application.Participants;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Participants;
 using SipatOnline.Identity.Endpoints.Registry;

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.GameMetrics;
+using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Infrastructure.Games;
 
 namespace SipatOnline.Learning.Infrastructure.GameMetrics;

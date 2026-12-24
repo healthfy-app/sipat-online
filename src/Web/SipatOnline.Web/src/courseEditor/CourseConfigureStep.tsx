@@ -9,7 +9,7 @@ import CategorySelect from '@/courseCatalog/CategorySelect';
 import { useCourseCategories } from '@/courseCatalog/useCourseCategories';
 import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
-import { CourseCoverEditor } from './CourseMediaForms';
+import { CourseCoverEditor } from './CourseCoverEditor';
 import CourseStepHeading, { StepPage } from './CourseStepHeading';
 
 export interface CourseSettingsValues {

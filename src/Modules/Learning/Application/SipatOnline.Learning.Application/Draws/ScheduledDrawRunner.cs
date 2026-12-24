@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -35,7 +36,7 @@ public sealed class ScheduledDrawRunner(IScheduledDrawStore scheduled, DrawUrn u
 
             foreach (var draw in training)
             {
-                if (DrawSchedule.At(draw, days) is not { } at) continue;
+                if (draw.MomentOn(days) is not { } at) continue;
                 if (at > now)
                 {
                     if (next is null || at < next) next = at;
@@ -58,34 +59,22 @@ public sealed class ScheduledDrawRunner(IScheduledDrawStore scheduled, DrawUrn u
             async token =>
             {
                 if (await scheduled.HoldAsync(due.TenantId, due.Id, token) is not { } draw) return DrawErrors.Closed;
-                if (DrawSchedule.At(draw, days) is not { } at || at > clock.GetUtcNow()) return DrawErrors.Closed;
-                var result = Draw(draw, await EntriesAsync(draw, days[draw.DayId!.Value].Number, token));
+                if (draw.MomentOn(days) is not { } at || at > clock.GetUtcNow()) return DrawErrors.Closed;
+                var candidates = await urn.OfAsync(new TenantId(draw.TenantId), draw.SipatEventId, draw.Scope(), days[draw.DayId!.Value].Number, token);
+                var result = Draw(draw.WithUrn(candidates));
                 await scheduled.PublishAsync(result, token);
                 return Result<PrizeDraw>.Success(result);
             },
-            draw => new AuditRecord(DrawRules.Automatic, new TenantId(draw.TenantId), "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"),
+            draw => new AuditRecord(PrizeDraw.Automatic, new TenantId(draw.TenantId), "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"),
                 draw.PublishedAt!.Value),
             cancellationToken);
         return drawn.IsSuccess;
     }
 
-    private async Task<IReadOnlyList<DrawEntry>> EntriesAsync(PrizeDraw draw, int dayNumber, CancellationToken cancellationToken)
-    {
-        var scope = draw.UnitIds.Count == 0 ? PeopleScope.Everyone : PeopleScope.Of(draw.UnitIds);
-        return DrawRules.Entries(await urn.OfAsync(new TenantId(draw.TenantId), draw.SipatEventId, scope, dayNumber, cancellationToken), draw.Rule, draw.Chances);
-    }
-
     /// <summary>Every round, one after the other, and published.</summary>
-    private PrizeDraw Draw(PrizeDraw draw, IReadOnlyList<DrawEntry> entries)
+    private PrizeDraw Draw(PrizeDraw draw)
     {
-        draw = draw with { Entries = entries, UrnCode = DrawRules.UrnCode(entries) };
-        while (DrawRules.Current(draw) is { } round)
-        {
-            var now = clock.GetUtcNow();
-            var pick = DrawTicket.Winner(draw, round, now, DrawRules.Automatic) ?? DrawTicket.Skip(draw, round, now, DrawRules.Automatic);
-            draw = draw with { Picks = [.. draw.Picks, pick] };
-        }
-
-        return draw with { Status = DrawStatus.Published, PublishedAt = clock.GetUtcNow() };
+        while (draw.Current() is { } round) draw = draw.With(draw.End(round, clock.GetUtcNow(), PrizeDraw.Automatic));
+        return draw.Publish(clock.GetUtcNow()).Value;
     }
 }

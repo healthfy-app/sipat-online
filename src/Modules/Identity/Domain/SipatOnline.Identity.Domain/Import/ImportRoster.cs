@@ -1,0 +1,13 @@
+namespace SipatOnline.Identity.Domain.Import;
+
+/// <summary>
+/// The company as the import reads it: everyone of it, its units and sectors, and how many more fit (null: it has no
+/// limit). <c>ParticipantRoleId</c>: the role new people get; null when the platform has none, and then nobody new can be
+/// saved.
+/// </summary>
+public sealed record ImportRoster(
+    Guid? ParticipantRoleId,
+    IReadOnlyList<ImportPerson> People,
+    IReadOnlyList<CatalogEntry> Units,
+    IReadOnlyList<CatalogEntry> Sectors,
+    CompanySeats? Seats);

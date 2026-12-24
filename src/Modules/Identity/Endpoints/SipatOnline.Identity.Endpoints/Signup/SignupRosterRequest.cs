@@ -1,4 +1,4 @@
-using SipatOnline.Identity.Application.Signup.Roster;
+using SipatOnline.Identity.Domain.Signup.Roster;
 
 namespace SipatOnline.Identity.Endpoints.Signup;
 

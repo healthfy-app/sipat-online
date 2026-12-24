@@ -14,12 +14,12 @@ public static class PlatformOperatorEndpoints
     {
         var operators = endpoints.MapGroup("/api/platform/operators").WithTags("Platform operations").RequireAuthorization("ManagePlatform");
         operators.MapGet("", async (IUseCase<ListPlatformOperatorsQuery, IReadOnlyList<PlatformOperator>> list, CancellationToken cancellationToken) =>
-                (await list.HandleAsync(new ListPlatformOperatorsQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+                (await list.HandleAsync(new ListPlatformOperatorsQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .WithName("ListPlatformOperators");
         operators.MapPost("", async (CreatePlatformOperatorRequest request, IUseCase<CreatePlatformOperatorCommand, PlatformOperator> create,
                 CancellationToken cancellationToken) =>
                 (await create.HandleAsync(new CreatePlatformOperatorCommand(request.LoginIdentifier, request.DisplayName, request.InitialPassword), cancellationToken))
-                .ToHttp(value => Results.Created($"/api/platform/operators/{value.Id:D}", value)))
+                .ToHttp(value => TypedResults.Created($"/api/platform/operators/{value.Id:D}", value)))
             .WithName("CreatePlatformOperator");
         return endpoints;
     }

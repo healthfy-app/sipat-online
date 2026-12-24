@@ -7,13 +7,13 @@ namespace SipatOnline.Engagement.Domain.Help;
 /// </summary>
 public sealed class HelpRequest
 {
-    public HelpRequest(long id, Guid tenantId, Guid requesterId, bool toOperation, long? originId, string subject, string excerpt, HelpStatus status,
-        DateTimeOffset openedAt, DateTimeOffset lastMessageAt, DateTimeOffset? waitingSince, DateTimeOffset? firstAnsweredAt, DateTimeOffset? closedAt,
-        Guid? closedBy, long lastAnswerId, long requesterReadId, string? page, string? device, Guid? articleId)
+    public HelpRequest(long id, HelpRequester requester, HelpMatter matter, HelpTurn turn, HelpAnswers answers)
     {
-        (Id, TenantId, RequesterId, ToOperation, OriginId, Subject, Excerpt, Status) = (id, tenantId, requesterId, toOperation, originId, subject, excerpt, status);
-        (OpenedAt, LastMessageAt, WaitingSince, FirstAnsweredAt, ClosedAt, ClosedBy) = (openedAt, lastMessageAt, waitingSince, firstAnsweredAt, closedAt, closedBy);
-        (LastAnswerId, RequesterReadId, Page, Device, ArticleId) = (lastAnswerId, requesterReadId, page, device, articleId);
+        Id = id;
+        (TenantId, RequesterId, ToOperation) = requester;
+        (Subject, Excerpt, OriginId, Page, Device) = matter;
+        (Status, OpenedAt, LastMessageAt, WaitingSince, FirstAnsweredAt, ClosedAt, ClosedBy) = turn;
+        (LastAnswerId, RequesterReadId, ArticleId) = answers;
     }
 
     public long Id { get; private set; }
@@ -42,9 +42,7 @@ public sealed class HelpRequest
     public bool HasUnreadAnswer => LastAnswerId > RequesterReadId;
 
     /// <summary>A new request, waiting for who answers. It has its number once it is kept (<see cref="Numbered"/>).</summary>
-    public static HelpRequest Open(Guid tenant, Guid requester, bool toOperation, long? originId, string subject, string body, string? page, string? device,
-        DateTimeOffset now) => new(0, tenant, requester, toOperation, originId, subject, HelpWords.ExcerptOf(body), HelpStatus.Waiting, now, now, now,
-        null, null, null, 0, 0, page, device, null);
+    public static HelpRequest Open(HelpRequester requester, HelpMatter matter, DateTimeOffset now) => new(0, requester, matter, HelpTurn.Opened(now), HelpAnswers.None);
 
     public void Numbered(long id)
     {

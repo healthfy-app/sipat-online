@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -22,7 +23,7 @@ public static class CourseEndpoints
         catalog.MapGet("/courses", async (
             IUseCase<ListCoursesQuery, IReadOnlyList<PlatformCourse>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListCoursesQuery(), cancellationToken))
-                .ToHttp(courses => Results.Ok(courses.Select(PlatformCourseResponse.From).ToArray())))
+                .ToHttp(courses => TypedResults.Ok(courses.Select(PlatformCourseResponse.From).ToArray())))
             .WithName("ListPlatformCourses");
 
         catalog.MapPost("/courses", async (
@@ -39,18 +40,18 @@ public static class CourseEndpoints
 
         catalog.MapDelete("/courses/{courseId:guid}", async (
             Guid courseId, IUseCase<DeleteCourseCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteCourseCommand(courseId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteCourseCommand(courseId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("DeletePlatformCourse");
 
         // the week copies of the SIPATs (trainings opened from a company's planner): Conteúdo hides them, the editor says whose week it is
         catalog.MapGet("/sipat-weeks", async (
             IUseCase<SipatWeeksQuery, IReadOnlyList<SipatWeekInfo>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new SipatWeeksQuery(), cancellationToken)).ToHttp(weeks => Results.Ok(weeks)))
+            (await list.HandleAsync(new SipatWeeksQuery(), cancellationToken)).ToHttp(weeks => TypedResults.Ok(weeks)))
             .WithName("ListSipatWeeks");
 
         catalog.MapPut("/courses/{courseId:guid}/ready-sipat", async (
             Guid courseId, SetReadySipatRequest request, IUseCase<OfferReadySipatCommand, Done> offer, CancellationToken cancellationToken) =>
-            (await offer.HandleAsync(new OfferReadySipatCommand(courseId, request.Ready), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await offer.HandleAsync(new OfferReadySipatCommand(courseId, request.Ready), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("SetPlatformCourseReadySipat");
 
         catalog.MapPost("/courses/{courseId:guid}/duplicate", async (
@@ -67,6 +68,6 @@ public static class CourseEndpoints
         return endpoints;
     }
 
-    private static IResult Created(PlatformCourse course) =>
-        Results.Created($"/api/platform/catalog/courses/{course.Id:D}", PlatformCourseResponse.From(course));
+    private static Created<PlatformCourseResponse> Created(PlatformCourse course) =>
+        TypedResults.Created($"/api/platform/catalog/courses/{course.Id:D}", PlatformCourseResponse.From(course));
 }

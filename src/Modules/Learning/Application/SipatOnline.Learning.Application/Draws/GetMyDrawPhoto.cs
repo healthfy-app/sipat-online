@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -19,7 +20,7 @@ public sealed class GetMyDrawPhoto(LearningActor actor, IDrawDirectory directory
             (await directory.PeopleAsync(tenantId, [me], cancellationToken)).GetValueOrDefault(me) is not { } person ||
             await store.FindAsync(tenantId, query.DrawId, cancellationToken) is not { } draw ||
             draw.Status == DrawStatus.Cancelled ||
-            (draw.UnitIds.Count > 0 && (person.UnitId is not { } unit || !draw.UnitIds.Contains(unit))))
+            !draw.IsFor(person.UnitId))
         {
             return Result<DrawPhoto>.Failure(DrawErrors.NotFound);
         }

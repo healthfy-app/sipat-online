@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>Where the draws are kept, each with its urn and what happened in its rounds.</summary>

@@ -36,7 +36,7 @@ public sealed class ListDrawTrainings(DrawAccess access, IReachedTrainings reach
                     draw.UnitIds.Select(unit => units.TryGetValue(unit, out var name) ? name : string.Empty).ToArray(),
                     urnPeople[draw.Id], draw.CreatedAt, draw.PublishedAt, draw.Name,
                     days is not null && draw.DayId is { } day && days.TryGetValue(day, out var found) ? found.Number : null,
-                    days is null ? null : DrawSchedule.At(draw, days), draw.Prizes))
+                    days is null ? null : draw.MomentOn(days), draw.Prizes))
                 .OrderBy(summary => summary.ScheduledAt ?? summary.CreatedAt)
                 .ToArray();
             rows.Add(new DrawTrainingRow(training.Id, training.Title, training.StartsAt, training.EndsAt, summaries));

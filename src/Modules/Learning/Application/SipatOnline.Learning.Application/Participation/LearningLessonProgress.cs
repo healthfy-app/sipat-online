@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Participation;
 
 namespace SipatOnline.Learning.Application.Participation;
 

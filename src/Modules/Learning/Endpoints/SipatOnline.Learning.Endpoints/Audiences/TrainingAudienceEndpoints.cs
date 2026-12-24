@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Audiences;
+using SipatOnline.Learning.Domain.Audiences;
 
 namespace SipatOnline.Learning.Endpoints.Audiences;
 
@@ -21,7 +22,7 @@ public static class TrainingAudienceEndpoints
 
         group.MapGet("/sipats/{sipatId:guid}/audience", async (
                 Guid sipatId, IUseCase<TrainingAudienceQuery, AudienceView> getAudience, CancellationToken cancellationToken) =>
-            (await getAudience.HandleAsync(new TrainingAudienceQuery(sipatId), cancellationToken)).ToHttp(audience => Results.Ok(audience)))
+            (await getAudience.HandleAsync(new TrainingAudienceQuery(sipatId), cancellationToken)).ToHttp(audience => TypedResults.Ok(audience)))
             .WithName("GetTrainingAudience");
 
         group.MapPut("/sipats/{sipatId:guid}/audience", async (
@@ -30,14 +31,14 @@ public static class TrainingAudienceEndpoints
                 IUseCase<SaveTrainingAudienceCommand, AudienceView> saveAudience,
                 CancellationToken cancellationToken) =>
             (await saveAudience.HandleAsync(new SaveTrainingAudienceCommand(sipatId, request.Targets), cancellationToken))
-                .ToHttp(audience => Results.Ok(audience)))
+                .ToHttp(audience => TypedResults.Ok(audience)))
             .RequirePlan(PlanFeature.Grid)
             .WithName("SaveTrainingAudience");
 
         // how many people an audience reaches, before it is saved
         group.MapPost("/registry/audience-count", async (
                 TrainingAudienceRequest request, IUseCase<AudienceCountQuery, AudienceCount> countAudience, CancellationToken cancellationToken) =>
-            (await countAudience.HandleAsync(new AudienceCountQuery(request.Targets), cancellationToken)).ToHttp(count => Results.Ok(count)))
+            (await countAudience.HandleAsync(new AudienceCountQuery(request.Targets), cancellationToken)).ToHttp(count => TypedResults.Ok(count)))
             .WithName("CountTrainingAudience");
 
         return endpoints;

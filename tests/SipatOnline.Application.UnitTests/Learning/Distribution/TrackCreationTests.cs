@@ -2,9 +2,10 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Audiences;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;

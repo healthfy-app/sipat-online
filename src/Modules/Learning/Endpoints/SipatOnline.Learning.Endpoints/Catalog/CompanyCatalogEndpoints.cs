@@ -17,7 +17,7 @@ public static class CompanyCatalogEndpoints
             .RequireAuthorization("ManageUnits");
 
         catalog.MapGet("/", async (IUseCase<CompanyCatalogQuery, CompanyCatalog> get, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new CompanyCatalogQuery(), cancellationToken)).ToHttp(offered => Results.Ok(SipatCatalogResponse.From(offered))))
+            (await get.HandleAsync(new CompanyCatalogQuery(), cancellationToken)).ToHttp(offered => TypedResults.Ok(SipatCatalogResponse.From(offered))))
             .WithName("GetSipatCatalog");
 
         catalog.MapGet("/courses/{courseId:guid}/cover", async (

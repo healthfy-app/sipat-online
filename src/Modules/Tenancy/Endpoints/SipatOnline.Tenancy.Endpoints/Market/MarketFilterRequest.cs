@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using SipatOnline.Tenancy.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Market;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Endpoints.Market;
 

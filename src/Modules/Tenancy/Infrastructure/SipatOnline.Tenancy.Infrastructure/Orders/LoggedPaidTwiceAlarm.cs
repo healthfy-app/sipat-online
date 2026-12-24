@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 

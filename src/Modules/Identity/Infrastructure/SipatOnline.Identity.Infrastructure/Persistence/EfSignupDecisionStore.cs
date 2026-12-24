@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup;
@@ -25,14 +24,7 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
     {
         var participantRole = await accounts.ParticipantRoleAsync(cancellationToken);
         foreach (var (_, account) in admitted) accounts.Add(account, participantRole);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            return false;
-        }
+        if (!await db.TrySaveAsync(cancellationToken)) return false;
 
         // wherever someone is, their sector is one of their unit's
         await PlacedSectorLinks.LinkPlacedAsync(db, tenant.Value, cancellationToken);

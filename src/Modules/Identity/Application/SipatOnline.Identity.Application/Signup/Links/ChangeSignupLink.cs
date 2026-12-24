@@ -4,6 +4,7 @@ using SipatOnline.Identity.Application.People;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
+/// <summary>Changes what the company says a link is: name, place, limit, date and what its form asks. The key in its address stays.</summary>
 public sealed class ChangeSignupLink(CompanyPeopleAccess people, SignupLinkAccess access, SignupLinkEditor editor, SignupLinkSaver saver)
     : IUseCase<ChangeSignupLinkCommand, SignupLinkView>
 {

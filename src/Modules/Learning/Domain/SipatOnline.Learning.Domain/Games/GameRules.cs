@@ -12,24 +12,17 @@ public static class GameRules
         var title = game.Title?.Trim();
         if (string.IsNullOrWhiteSpace(title) || title.Length > GameLimits.MaximumTitleLength) return GameErrors.TitleInvalid;
 
-        var cleaned = new List<GameQuestion>();
+        var questions = new List<GameQuestion>();
         foreach (var question in game.Questions ?? [])
         {
-            var text = question.Text?.Trim();
-            var options = (question.Options ?? []).Select(option => option?.Trim() ?? string.Empty).ToArray();
-            if (string.IsNullOrWhiteSpace(text) || text.Length > GameLimits.MaximumQuestionLength ||
-                options.Length is < GameLimits.MinimumOptions or > GameLimits.MaximumOptions ||
-                options.Any(option => option.Length is 0 or > GameLimits.MaximumTextLength) ||
-                question.CorrectIndex < 0 || question.CorrectIndex >= options.Length)
-                return GameErrors.QuestionInvalid;
-
-            cleaned.Add(new GameQuestion(text, options, question.CorrectIndex));
+            if (Clean(question) is not { } clean) return GameErrors.QuestionInvalid;
+            questions.Add(clean);
         }
 
         var asks = type is GamificationGameType.Quiz or GamificationGameType.Scenario;
-        if (cleaned.Count > GameLimits.MaximumQuestions || (asks && cleaned.Count == 0)) return GameErrors.QuestionsInvalid;
-        if (!asks && !IsContentValid(type, game.Content)) return GameErrors.ContentInvalid;
-        return Result<CleanGame>.Success(new CleanGame(title, type, cleaned));
+        if (questions.Count > GameLimits.MaximumQuestions || (asks && questions.Count == 0)) return GameErrors.QuestionsInvalid;
+        if (!asks && !GameContentRules.AreMet(type, game.Content)) return GameErrors.ContentInvalid;
+        return Result<CleanGame>.Success(new CleanGame(title, type, questions));
     }
 
     /// <summary>The name of a copy: it says so, up to where a name fits.</summary>
@@ -39,28 +32,16 @@ public static class GameRules
         return copy.Length > GameLimits.MaximumTitleLength ? copy[..GameLimits.MaximumTitleLength] : copy;
     }
 
-    private static bool IsContentValid(GamificationGameType type, GameContent? content)
+    /// <summary>The question with its texts trimmed; none when it has no text, no options to choose from or no right one among them.</summary>
+    private static GameQuestion? Clean(GameQuestion question)
     {
-        if (content is null) return false;
-        static bool Text(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= GameLimits.MaximumTextLength;
-        var image = content.ImageUrl;
-        var validImage = image is { Length: > 0 and <= GameLimits.MaximumImageAddressLength } &&
-            ((image.StartsWith('/') && !image.StartsWith("//") && !image.Contains('\\')) ||
-             (Uri.TryCreate(image, UriKind.Absolute, out var uri) && uri.Scheme == "https"));
-        return type switch
-        {
-            GamificationGameType.Puzzle => validImage && content.Columns is >= GameLimits.MinimumColumns and <= GameLimits.MaximumColumns,
-            GamificationGameType.Memory => content.Pairs is { Count: >= GameLimits.MinimumPieces and <= GameLimits.MaximumPieces } pairs &&
-                pairs.All(pair => pair is not null && Text(pair.First) && Text(pair.Second)),
-            GamificationGameType.Ordering => content.Items is { Count: >= GameLimits.MinimumPieces and <= GameLimits.MaximumPieces } items &&
-                items.All(Text) && items.Distinct(StringComparer.Ordinal).Count() == items.Count,
-            GamificationGameType.RiskSpotting => validImage && content.Risks is { Count: >= 1 and <= GameLimits.MaximumRisks } risks &&
-                risks.All(risk => risk is not null && Text(risk.Label) &&
-                    risk.X >= 0 && risk.Y >= 0 && risk.Width > 0 && risk.Height > 0 &&
-                    risk.X + risk.Width <= 100 && risk.Y + risk.Height <= 100),
-            GamificationGameType.SafeOrRisky => content.Cards is { Count: >= GameLimits.MinimumCards and <= GameLimits.MaximumCards } cards &&
-                cards.All(card => card is not null && Text(card.Text) && (card.Explanation is null || card.Explanation.Length <= GameLimits.MaximumReasonLength)),
-            _ => false
-        };
+        var text = question.Text?.Trim();
+        var options = (question.Options ?? []).Select(option => option?.Trim() ?? string.Empty).ToArray();
+        if (string.IsNullOrWhiteSpace(text) || text.Length > GameLimits.MaximumQuestionLength) return null;
+        if (options.Length is < GameLimits.MinimumOptions or > GameLimits.MaximumOptions ||
+            options.Any(option => option.Length is 0 or > GameLimits.MaximumTextLength)) return null;
+        return question.CorrectIndex >= 0 && question.CorrectIndex < options.Length
+            ? new GameQuestion(text, options, question.CorrectIndex)
+            : null;
     }
 }
