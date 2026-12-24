@@ -1,10 +1,8 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Middleware;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
@@ -23,11 +21,13 @@ namespace SipatOnline.IntegrationTests.Support;
 /// of the other unit, of who has no unit, or of a draft of the company has <see cref="Hidden"/> in it: the coordinator of
 /// Vila Velha reads it nowhere.
 /// </summary>
-internal sealed class CoordinatorScenario : IAsyncDisposable
+internal sealed class CoordinatorScenario : CoordinatorRequests, IAsyncDisposable
 {
     public const string Hidden = "Zserra";
     public const string Password = "SenhaInicial123";
     public static readonly Guid Tenant = SipatOnlineApiFactory.DefaultTenantId;
+
+    private Dictionary<Guid, Guid> courses = [];
 
     private CoordinatorScenario(TrainingAudienceScenario company) => Company = company;
 
@@ -108,6 +108,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
         await scenario.TrainingsAsync();
         await scenario.EntryAsync();
         await scenario.WordsAsync();
+        scenario.courses = await scenario.QueryAsync(db => db.SipatEvents.ToDictionaryAsync(item => item.Id, item => item.CourseId));
         scenario.Cida = await scenario.SignInAsync("cida");
         return scenario;
     }
@@ -128,72 +129,17 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
     public Task<JsonElement> SendAsync(HttpMethod method, string path, object? body, HttpStatusCode expected = HttpStatusCode.OK) =>
         SendAsync(Cida, method, path, body, expected);
 
-    /// <param name="company">The company the operation is inside of, at its own address.</param>
-    public static async Task<JsonElement> SendAsync(HttpClient client, HttpMethod method, string path, object? body, HttpStatusCode expected = HttpStatusCode.OK, Guid? company = null)
-    {
-        using var response = await RespondAsync(client, method, path, body, company);
-        return await ReadAsync(response, $"{method} {path}", expected);
-    }
-
-    public static async Task<HttpResponseMessage> RespondAsync(HttpClient client, HttpMethod method, string path, object? body, Guid? company = null)
-    {
-        var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
-        using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body ?? new { }) };
-        request.Headers.Add("X-CSRF-TOKEN", token);
-        if (company is { } id) request.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, id.ToString());
-        return await client.SendAsync(request);
-    }
-
     public async Task<T> QueryAsync<T>(Func<PlatformDbContext, Task<T>> read)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         return await read(scope.ServiceProvider.GetRequiredService<PlatformDbContext>());
     }
 
+    /// <summary>The content of a training of the scenario, known since it started.</summary>
+    public Guid CourseOf(Guid training) => courses[training];
+
     /// <summary>The content of a training, as the editor names it.</summary>
     public Task<Guid> CourseAsync(Guid training) => QueryAsync(db => db.SipatEvents.Where(item => item.Id == training).Select(item => item.CourseId).SingleAsync());
-
-    /// <summary>
-    /// Everything that is not of Vila Velha, as it is kept: the same before and after whatever its coordinator tries.
-    /// </summary>
-    public Task<string> OthersAsync() => QueryAsync(async db =>
-    {
-        Guid[] trainings = [Theirs, Draft, Everyones, Both];
-        var courses = await db.SipatEvents.AsNoTracking().Where(item => trainings.Contains(item.Id)).OrderBy(item => item.Id).Select(item => item.CourseId).ToListAsync();
-        return JsonSerializer.Serialize(new
-        {
-            people = await db.Users.AsNoTracking().Where(item => item.TenantId == Tenant && item.UnitId != VilaVelha).OrderBy(item => item.Id)
-                .Select(item => new { item.Id, item.DisplayName, item.EmployeeIdentifier, item.RegistrationNumber, item.Email, item.Phone, item.UnitId, item.SectorId, item.IsActive, item.PasswordHash, item.SecurityStamp }).ToListAsync(),
-            everyone = await db.Users.CountAsync(item => item.TenantId == Tenant),
-            roles = await db.UserRoles.AsNoTracking().OrderBy(item => item.UserId).ThenBy(item => item.RoleId).ToListAsync(),
-            coordinators = await db.UnitCoordinators.AsNoTracking().OrderBy(item => item.UserId).ThenBy(item => item.UnitId).ToListAsync(),
-            units = await db.CompanyUnits.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.Name, item.IsActive }).ToListAsync(),
-            sectors = await db.CompanyUnitSectors.AsNoTracking().Where(item => item.UnitId != VilaVelha).OrderBy(item => item.UnitId).ThenBy(item => item.SectorId).Select(item => new { item.UnitId, item.SectorId }).ToListAsync(),
-            trainings = await db.SipatEvents.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.Title, item.Status, item.StartsAt, item.EndsAt, item.CourseId }).ToListAsync(),
-            targets = await db.SipatEventTargets.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.SipatEventId, item.UnitId, item.SectorId }).ToListAsync(),
-            videos = await db.PlatformCourseVideoLinks.AsNoTracking().Where(item => courses.Contains(item.CourseId)).OrderBy(item => item.CourseId).ThenBy(item => item.Position)
-                .Select(item => new { item.CourseId, item.VideoId, item.TitleOverride }).ToListAsync(),
-            contents = await db.PlatformCourses.AsNoTracking().Where(item => courses.Contains(item.Id)).OrderBy(item => item.Id).Select(item => new { item.Id, item.Title, item.Status }).ToListAsync(),
-            games = await db.PlatformCourseModuleLinks.AsNoTracking().OrderBy(item => item.CourseId).ThenBy(item => item.Order).Select(item => new { item.CourseId, item.ModuleId }).ToListAsync(),
-            modules = await db.GameModules.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.Title }).ToListAsync(),
-            days = await db.LearningTracks.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.SipatEventId, item.CurrentRevisionId }).ToListAsync(),
-            requests = await db.SignupRequests.AsNoTracking().Where(item => item.UnitId != VilaVelha).OrderBy(item => item.Id).Select(item => new { item.Id, item.Name, item.Status, item.UnitId, item.RegistrationNumber }).ToListAsync(),
-            links = await db.SignupLinks.AsNoTracking().Where(item => item.UnitId != VilaVelha).OrderBy(item => item.Id).Select(item => new { item.Id, item.Name, item.UnitId, item.IsOpen, item.KeyHash, item.Misses, item.Instant, item.Gate }).ToListAsync(),
-            roster = await db.SignupRoster.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.Name, item.UnitId }).ToListAsync(),
-            help = await db.HelpRequests.AsNoTracking().Where(item => item.RequesterId != Vera).OrderBy(item => item.Id).Select(item => new { item.Id, item.Status, item.LastAnswerId }).ToListAsync(),
-            comments = await db.VideoComments.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.RemovedAt, item.HiddenAt, item.ParentId }).ToListAsync(),
-            reports = await db.VideoCommentReports.AsNoTracking().OrderBy(item => item.Id).Select(item => new { item.Id, item.ResolvedAt }).ToListAsync(),
-            muted = await db.ChatMutes.AsNoTracking().OrderBy(item => item.UserId).Select(item => item.UserId).ToListAsync(),
-            pictures = await db.UserPictures.AsNoTracking().OrderBy(item => item.UserId).Select(item => item.UserId).ToListAsync(),
-            certificates = await db.ParticipationCertificates.CountAsync()
-        });
-    });
-
-    /// <summary>What identifies the other unit, its people and what is theirs: none of it comes in an answer.</summary>
-    public IReadOnlyList<string> HiddenIds() =>
-    [
-        .. new[] { Serra, SerraSector, Sergio, Selma, Unplaced, Theirs, Draft, Link, Request, RequestWithoutUnit, RosterLine, Certificate, ChatReport }.Select(id => id.ToString("D"))
-    ];
 
     public async ValueTask DisposeAsync()
     {
@@ -313,29 +259,6 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
             new() { TenantId = Tenant, RequesterId = person, Subject = "video", Excerpt = text, OpenedAt = now, LastMessageAt = now, WaitingSince = now };
     }
 
-    public static Dictionary<string, object?> SignupLink(string name, Guid? unit, bool instant = false, bool rosterOnly = false) => new()
-    {
-        ["name"] = name,
-        ["unitId"] = unit,
-        ["sectorId"] = null,
-        ["rosterOnly"] = rosterOnly,
-        ["instant"] = instant,
-        ["maxPeople"] = 50,
-        ["expiresAt"] = DateTimeOffset.UtcNow.AddDays(30),
-        ["isOpen"] = true,
-        ["registration"] = "required",
-        ["email"] = "none",
-        ["phone"] = "none",
-        ["picture"] = "optional"
-    };
-
-    public static object Quiz(string title) => new
-    {
-        title,
-        gameType = "Quiz",
-        questions = new[] { new { text = "Usar o capacete é obrigatório?", options = new[] { "Sim", "Não" }, correctIndex = 0 } }
-    };
-
     private static SignupRequestEntity Waiting(Guid id, string name, string registration, Guid? unit) => new()
     {
         Id = id,
@@ -354,13 +277,4 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
         ReceiptHash = $"recibo-{registration}",
         CreatedAt = DateTimeOffset.UtcNow
     };
-
-    private static async Task<JsonElement> ReadAsync(HttpResponseMessage response, string what, HttpStatusCode expected)
-    {
-        var text = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == expected, $"{what}: expected {expected}, received {response.StatusCode}: {text}");
-        if (text.Length == 0 || response.Content.Headers.ContentType?.MediaType?.Contains("json") != true) return default;
-        using var json = JsonDocument.Parse(text);
-        return json.RootElement.Clone();
-    }
 }

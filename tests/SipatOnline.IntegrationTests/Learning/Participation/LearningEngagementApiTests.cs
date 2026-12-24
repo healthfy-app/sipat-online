@@ -8,24 +8,22 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Infrastructure.Certificates;
 
 namespace SipatOnline.IntegrationTests.Learning.Participation;
 
-public sealed class LearningEngagementApiTests
+/// <summary>
+/// A published training from playing with its activities to the certificate with the brand of the company, issued from
+/// verified coverage.
+/// </summary>
+public sealed class LearningEngagementApiTests : LearningEngagementScene
 {
-    private static readonly byte[] Logo = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
-
     [DockerFact]
     public async Task PublishedCourse_PlaysWithImmutableActivitiesAndIssuesBrandedCertificateFromVerifiedCoverage()
     {
@@ -275,211 +273,6 @@ public sealed class LearningEngagementApiTests
         finally { await storage.DeleteAsync(videoId, CancellationToken.None); }
     }
 
-    [DockerFact]
-    public async Task Certificate_is_ready_without_watching_the_extra()
-    {
-        await using var scenario = await BonusLessonScenario.StartAsync();
-        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Tenants
-                .Where(item => item.Id == SipatOnlineApiFactory.DefaultTenantId)
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.CertificateLogoData, Logo)
-                    .SetProperty(item => item.CertificateLogoContentType, "image/png"));
-        }
-
-        var lessonIds = (await scenario.Experience()).GetProperty("lessons").EnumerateArray()
-            .Select(item => item.GetProperty("id").GetGuid()).ToArray();
-        await scenario.CompleteAsync(lessonIds[0]);
-        await scenario.Call(scenario.Participant, $"/api/learning/sipats/{scenario.SipatId}/certificate", HttpMethod.Post,
-            new { }, HttpStatusCode.Conflict);
-        await scenario.CompleteAsync(lessonIds[2]);
-
-        var candidate = Assert.Single(
-            (await scenario.Participant.GetFromJsonAsync<JsonElement>("/api/learning/certificates")).EnumerateArray(),
-            item => item.GetProperty("sipatEventId").GetGuid() == scenario.SipatId);
-        Assert.True(candidate.GetProperty("isEligible").GetBoolean());
-        var certificate = await scenario.Call(scenario.Participant, $"/api/learning/sipats/{scenario.SipatId}/certificate",
-            HttpMethod.Post, new { });
-        Assert.Equal(2 * BonusLessonScenario.HouseDuration, certificate.GetProperty("durationMilliseconds").GetInt64());
-    }
-
-    [DockerFact]
-    public async Task Certificate_already_issued_is_unchanged_after_an_extra()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Tenants
-                .Where(item => item.Id == SipatOnlineApiFactory.DefaultTenantId)
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.CertificateLogoData, Logo)
-                    .SetProperty(item => item.CertificateLogoContentType, "image/png"));
-        }
-        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
-        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
-        var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        await scenario.ApplyDayAsync(a, b);
-        var lessonIds = await scenario.LessonIdsAsync();
-        await scenario.CompleteAsync(lessonIds[0]);
-        await scenario.CompleteAsync(lessonIds[1]);
-        var issued = await scenario.Call(scenario.Participant, $"/api/learning/sipats/{scenario.SipatId}/certificate",
-            HttpMethod.Post, new { });
-
-        var applied = await scenario.ApplyDayAsync(a, x, b);
-
-        Assert.Equal(1, applied.GetProperty("updated").GetInt32());
-        var candidate = Assert.Single(
-            (await scenario.Participant.GetFromJsonAsync<JsonElement>("/api/learning/certificates")).EnumerateArray(),
-            item => item.GetProperty("sipatEventId").GetGuid() == scenario.SipatId);
-        Assert.True(candidate.GetProperty("isEligible").GetBoolean());
-        var certificate = candidate.GetProperty("certificate");
-        Assert.Equal(issued.GetProperty("id").GetGuid(), certificate.GetProperty("id").GetGuid());
-        Assert.Equal(issued.GetProperty("issuedAt").GetDateTimeOffset(), certificate.GetProperty("issuedAt").GetDateTimeOffset());
-        Assert.Equal(2 * BonusLessonScenario.HouseDuration, certificate.GetProperty("durationMilliseconds").GetInt64());
-        var reissued = await scenario.Call(scenario.Participant, $"/api/learning/sipats/{scenario.SipatId}/certificate",
-            HttpMethod.Post, new { });
-        Assert.Equal(issued.GetProperty("id").GetGuid(), reissued.GetProperty("id").GetGuid());
-        var track = (await scenario.Experience()).GetProperty("track");
-        Assert.Equal(100, track.GetProperty("progressPercentage").GetInt32());
-        Assert.Equal(3, (await scenario.LessonIdsAsync()).Length);
-    }
-
-    [DockerFact]
-    public async Task Answer_from_a_page_opened_before_an_extra_moved_the_videos_is_refused()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
-        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
-        var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        await scenario.PlaceCheckpointAsync(a);
-        await scenario.PlaceCheckpointAsync(b);
-        await scenario.ApplyDayAsync(a, b);
-        var before = await scenario.LessonIdsAsync();
-        await scenario.CompleteAsync(before[0]);
-        Assert.Equal(1, (await scenario.ApplyDayAsync(x, a, b)).GetProperty("updated").GetInt32());
-
-        // B's game was checkpoint-1-0 on the old page; that id now names A's game
-        var stale = await scenario.AnswerAsync("checkpoint-1-0", before[1], HttpStatusCode.Conflict);
-
-        Assert.Equal("learning.activity.stale", stale.GetProperty("code").GetString());
-        Assert.Equal("A lista de atividades mudou. Atualize a página.", stale.GetProperty("detail").GetString());
-        Assert.Equal(new string?[] { null, null }, await OutcomesAsync());
-
-        await scenario.AnswerAsync("checkpoint-2-0", before[1]);
-        Assert.Equal(new string?[] { null, "completed" }, await OutcomesAsync());
-
-        // a page that does not say which video it shows is answered as before
-        await scenario.AnswerAsync("checkpoint-1-0");
-        Assert.Equal(new string?[] { "completed", "completed" }, await OutcomesAsync());
-
-        async Task<string?[]> OutcomesAsync()
-        {
-            var items = (await scenario.Activities()).GetProperty("items").EnumerateArray().ToArray();
-            Assert.Equal([before[0], before[1]], items.Select(item => item.GetProperty("lessonId").GetGuid()));
-            return items.Select(item => item.GetProperty("outcome").GetString()).ToArray();
-        }
-    }
-
-    [DockerFact]
-    public async Task Failing_day_takes_back_the_whole_application()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
-        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
-        var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        // a house video without a duration cannot become a lesson, so its day fails after the day before it was saved
-        var broken = await scenario.SeedHouseVideoAsync("Vídeo sem duração", 0);
-
-        var refusedFirst = await scenario.ApplyDaysAsync("Dia 1", [a, b], [broken], HttpStatusCode.BadRequest);
-
-        Assert.Equal("learning.lesson.duration_invalid", refusedFirst.GetProperty("code").GetString());
-        Assert.Equal((0, 0), await CountAsync());
-
-        await scenario.ApplyDayAsync(a, b);
-        var before = await scenario.LessonIdsAsync();
-        await scenario.CompleteAsync(before[0]);
-        Assert.Equal((1, 1), await CountAsync());
-
-        var refusedMerge = await scenario.ApplyDaysAsync("Dia 1 renomeado", [a, x, b], [broken], HttpStatusCode.BadRequest);
-
-        Assert.Equal("learning.lesson.duration_invalid", refusedMerge.GetProperty("code").GetString());
-        Assert.Equal((1, 1), await CountAsync());
-        Assert.Equal(before, await scenario.LessonIdsAsync());
-        var experience = await scenario.Experience();
-        Assert.Equal("Dia 1", experience.GetProperty("track").GetProperty("dayTitle").GetString());
-        Assert.True(experience.GetProperty("lessons")[0].GetProperty("isCompleted").GetBoolean());
-
-        async Task<(int Tracks, int Audits)> CountAsync()
-        {
-            await using var scope = scenario.Factory.Services.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            return (await db.LearningTracks.CountAsync(item => item.SipatEventId == scenario.SipatId),
-                await db.AuditEntries.CountAsync(item => item.Action == "learning.sipat.launched"));
-        }
-    }
-
-    [DockerFact]
-    public async Task End_game_after_a_trailing_extra_is_due_after_the_last_house_video()
-    {
-        await using var scenario = await BonusLessonScenario.StartWithTrailingExtraAsync();
-
-        var lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Equal([false, true], lessons.Select(item => item.GetProperty("isBonus").GetBoolean()));
-        Assert.Equal(0, lessons[1].GetProperty("durationMilliseconds").GetInt64());
-        var activities = await scenario.Participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{scenario.TrackId}/activities");
-
-        var activity = Assert.Single(activities.GetProperty("items").EnumerateArray());
-        Assert.Equal(1, activity.GetProperty("afterVideoCount").GetInt32());
-    }
-
-    [DockerFact]
-    public async Task Day_of_only_extras_is_not_delivered()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        var extra = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-
-        var refused = await scenario.ApplyDaysAsync("Dia 1", [extra], null, HttpStatusCode.BadRequest);
-
-        Assert.Equal("learning.program_day_empty", refused.GetProperty("code").GetString());
-        Assert.Empty(await LaunchedTraining.TracksAsync(scenario.Factory.Services, scenario.SipatId));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CertificatePdf_EmbedsCompanyLogoAndFontsWithinOnePortraitPageForLongNames(bool demonstration)
-    {
-        var certificate = new ParticipationCertificate(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            new string('W', 150), new string('M', 150), string.Join(" ", Enumerable.Repeat("Segurança e prevenção", 9)),
-            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), 5055, DateTimeOffset.UtcNow, demonstration, "",
-            new CertificateLogo(Logo, "image/png"));
-        var bytes = new CertificatePdfRenderer().Render(certificate);
-        using var stream = new MemoryStream(bytes);
-        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Import);
-        Assert.Single(pdf.Pages);
-        Assert.Equal(595, pdf.Pages[0].Width.Point);
-        Assert.Equal(842, pdf.Pages[0].Height.Point);
-        Assert.Contains(certificate.EventTitle, pdf.Info.Title);
-        Assert.Contains(pdf.Internals.GetAllObjects().OfType<PdfDictionary>(), item => item.Elements.ContainsKey("/FontFile2"));
-        Assert.Contains(pdf.Internals.GetAllObjects().OfType<PdfDictionary>(),
-            item => item.Elements.GetName("/Subtype") == "/Image" && item.Elements.GetInteger("/Width") == 1);
-    }
-
-    private static async Task CreateParticipant(UserManager<PlatformIdentityUser> users, Guid tenantId, string identifier)
-    {
-        var user = new PlatformIdentityUser
-        {
-            Id = Guid.NewGuid(),
-            UserName = $"account-{Guid.NewGuid():N}",
-            TenantId = tenantId,
-            EmployeeIdentifier = identifier,
-            NormalizedEmployeeIdentifier = identifier.ToUpperInvariant(),
-            DisplayName = identifier,
-            IsActive = true,
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        Assert.True((await users.CreateAsync(user, "ParticipantPassword123")).Succeeded);
-        Assert.True((await users.AddToRoleAsync(user, PlatformRoles.Participant)).Succeeded);
-    }
     private static HttpClient Client(SipatOnlineApiFactory factory, string host = "integration-test.localhost") =>
         factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
@@ -497,20 +290,5 @@ public sealed class LearningEngagementApiTests
         if (expected == HttpStatusCode.NoContent) return default;
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.Clone();
-    }
-
-    private static async Task<string> Token(HttpClient client)
-    {
-        var result = await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery");
-        Assert.NotNull(result?.RequestToken);
-        return result.RequestToken;
-    }
-
-    private static async Task<HttpResponseMessage> UploadLogo(HttpClient client, string path, byte[] bytes)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = new ByteArrayContent(bytes) };
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        request.Headers.Add("X-CSRF-TOKEN", await Token(client));
-        return await client.SendAsync(request);
     }
 }
