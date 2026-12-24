@@ -37,6 +37,9 @@ internal sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
     /// <summary>The browser's error reports: anonymous, log-only and rate-limited, sent even when there is no session.</summary>
     private static readonly PathString ClientErrorsPath = ClientErrorEndpoints.Path;
 
+    /// <summary>What the content policy would block: the browser posts it by itself, with no header of ours.</summary>
+    private static readonly PathString CspReportsPath = ClientErrorEndpoints.CspPath;
+
     /// <summary>The page's speed on the device: anonymous, metrics only, sent by sendBeacon (which carries no header).</summary>
     private static readonly PathString ClientVitalsPath = WebVitalsEndpoints.Path;
 
@@ -46,6 +49,7 @@ internal sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
     private static bool RequiresToken(HttpRequest request) =>
         request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientErrorsPath, StringComparison.OrdinalIgnoreCase) &&
+        !request.Path.Equals(CspReportsPath, StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientVitalsPath, StringComparison.OrdinalIgnoreCase) &&
         !request.Path.StartsWithSegments(SitePath, StringComparison.OrdinalIgnoreCase) &&
         HttpWrites.IsWrite(request.Method);

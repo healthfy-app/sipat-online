@@ -266,6 +266,7 @@ POST /api/chat/messages/{messageId:long}/report | auth=user | rate=- | csrf=- | 
 POST /api/chat/read | auth=user | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Administrators } | in=request:Body:{group:String,lastId:Int64}
 POST /api/chat/reports/{reportId:guid}/dismiss | auth=user | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
 POST /api/client-errors | auth=anonymous | rate=client-errors | csrf=- | limits=body:16384 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{kind:String,message:String,source:String,stack:String,url:String}
+POST /api/client-errors/csp | auth=anonymous | rate=client-errors | csrf=- | limits=body:16384 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{violation:CspViolation}
 POST /api/client-vitals | auth=anonymous | rate=client-vitals | csrf=- | limits=body:4096 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{connection:String,device:String,metrics:IReadOnlyList<VitalMeasurement>,page:String}
 POST /api/help/requests | auth=user | rate=- | csrf=- | limits=body:65536 | meta=- | in=ask:Body:{device:String,originId:Int64?,page:String,subject:String,text:String}
 POST /api/help/requests/{id:long}/close | auth=user | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
