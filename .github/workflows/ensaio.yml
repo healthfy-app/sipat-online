@@ -1,0 +1,61 @@
+# Ramo descartável: ensaia a subida de produção numa máquina do GitHub, sem nenhum segredo (senhas sorteadas na hora).
+name: Ensaio da subida
+on:
+  push:
+    branches: [test/ensaio-da-subida]
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Preparar a máquina
+        run: bash ensaio/prepara.sh
+      - name: Subir a versão que está no ar
+        run: bash ensaio/sobe.sh /tmp/antes antes
+      - name: Dados de exemplo
+        run: bash ensaio/dados.sh
+      - name: Uso na versão que está no ar
+        run: bash ensaio/roda.sh uso.mjs ensaio1
+      - name: O que ela responde e mostra
+        run: |
+          bash ensaio/banco.sh uso
+          bash ensaio/roda.sh le.mjs antes
+          bash ensaio/roda.sh carga.mjs antes
+          bash ensaio/roda.sh telas.mjs antes
+      - name: Subir a nova por cima
+        run: bash ensaio/sobe.sh "$GITHUB_WORKSPACE" depois
+      - name: O que a nova responde e mostra, com os mesmos logins
+        if: ${{ !cancelled() }}
+        run: |
+          bash ensaio/banco.sh depois
+          bash ensaio/roda.sh le.mjs depois
+          bash ensaio/roda.sh compara.mjs antes depois
+          bash ensaio/roda.sh carga.mjs depois
+          bash ensaio/roda.sh telas.mjs depois
+          bash ensaio/roda.sh compara-telas.mjs antes depois
+      - name: Uso na versão nova
+        if: ${{ !cancelled() }}
+        run: bash ensaio/roda.sh uso.mjs ensaio2
+      - name: Registros de erro da nova
+        if: ${{ !cancelled() }}
+        run: bash ensaio/erros.sh
+      - name: Voltar para a anterior e avançar de novo
+        if: ${{ !cancelled() }}
+        run: bash ensaio/volta.sh
+      - name: Uma versão que não abre volta sozinha
+        if: ${{ !cancelled() }}
+        run: bash ensaio/quebrada.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ensaio
+          path: /tmp/saida
+          retention-days: 3
