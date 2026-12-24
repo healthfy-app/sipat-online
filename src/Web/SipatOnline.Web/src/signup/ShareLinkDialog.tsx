@@ -6,6 +6,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
+import { useBriefly } from '@/lib/useBriefly';
 import { floor } from './formPieces';
 import Code from './LinkCode';
 import { posterPage, printPage, saveQrPicture } from './poster';
@@ -20,20 +21,20 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
   /** Gives the link the key written, or a drawn one without it; fails with why it cannot be that one. */
   onKey: (key?: string) => Promise<void>;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useBriefly(false, 1800);
   const [error, setError] = useState('');
   // the key being written; null while it is only shown
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [keyError, setKeyError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useBriefly(false, 2400);
   const saveKey = async (key?: string) => {
     const written = key?.replace(/-$/, '');
     if (written !== undefined && !isWholeKey(written)) { setKeyError(`Use de ${KEY_MIN} a ${KEY_MAX} letras e números.`); return; }
     setSaving(true); setKeyError('');
     try {
       await onKey(written);
-      setDraft(null); setSaved(true); window.setTimeout(() => setSaved(false), 2400);
+      setDraft(null); setSaved(true);
     } catch (failed) { setKeyError(say(failed)); } finally { setSaving(false); }
   };
   const short = origin.replace(/^https?:\/\//, '');
@@ -49,7 +50,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
         <Field htmlFor="signup-address" label="Link">
           <div className="flex gap-2">
             <Input id="signup-address" onFocus={event => event.target.select()} readOnly value={address} />
-            <Button data-autofocus onClick={() => attempt(async () => { await navigator.clipboard.writeText(address); setCopied(true); window.setTimeout(() => setCopied(false), 1800); })}>
+            <Button data-autofocus onClick={() => attempt(async () => { await navigator.clipboard.writeText(address); setCopied(true); })}>
               {copied ? <><Check aria-hidden="true" />Copiado</> : <><Copy aria-hidden="true" />Copiar</>}
             </Button>
           </div>

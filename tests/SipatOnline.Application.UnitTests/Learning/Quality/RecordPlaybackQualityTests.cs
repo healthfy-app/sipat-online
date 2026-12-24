@@ -23,7 +23,7 @@ public sealed class RecordPlaybackQualityTests
         Assert.True(recorded.IsSuccess);
         var (company, person, report) = Assert.Single(store.Kept);
         Assert.Equal((scene.Participant.Tenant.Value, scene.Participant.Id), (company, person));
-        Assert.Equal((lesson.LessonId, PlaybackDevice.Phone, PlaybackErrorKind.Network), (report.LessonId, report.Device, report.ErrorKind));
+        Assert.Equal((lesson.LessonId, PlaybackDevice.Phone, PlaybackErrorKind.Network), (report.Session.LessonId, report.Viewer.Device, report.Flow.ErrorKind));
     }
 
     [Fact]

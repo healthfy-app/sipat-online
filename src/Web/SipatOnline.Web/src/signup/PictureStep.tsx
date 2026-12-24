@@ -1,17 +1,24 @@
-import { Camera, Image as ImageIcon, User } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { Camera, Image as ImageIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { dragged, drawFramed, firstFraming, keepInside, layout, MAX_ZOOM, readPicture, type ChosenPicture, type Framing } from './framing';
+import { CircleView } from './CircleView';
+import { drawFramed, firstFraming, MAX_ZOOM, readPicture } from './framing';
 import { failure, hint, outlineButton } from './look';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useCamera } from './useCamera';
+import { useFramingGestures, type PictureSource } from './useFramingGestures';
 
-/** The picture being framed, kept by the page so that coming back to this step finds it as it was left. */
-export interface PictureSource { picture: ChosenPicture; framing: Framing }
+export type { PictureSource };
 
 const say = (error: unknown) => getErrorMessage(error, 'Não foi possível usar essa foto. Escolha outra.');
-/** A phone takes the picture with its own camera app; a computer shows the camera right in the circle. */
-const hasLiveCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
-  && typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/** What to do now, or what is happening, under the circle. */
+function caption(busy: boolean, live: boolean, framing: boolean, has: boolean): string {
+  if (busy) return 'Preparando a foto…';
+  if (live) return 'Olhe para a câmera e toque em Capturar';
+  if (framing) return 'Arraste e aproxime para enquadrar o rosto';
+  return has ? 'Esta é a sua foto. Se quiser, troque.' : 'De frente, em lugar claro, sem capacete nem óculos escuros';
+}
 
 /**
  * The person's picture: taken now or chosen, then dragged and brought closer until the face fits the circle. What is
@@ -28,12 +35,9 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
   const circle = useRef<HTMLDivElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
   const [shown, setShown] = useState(240);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const [stream, setStream] = useState<MediaStream | null>(null);
 
   useEffect(() => {
     const element = circle.current;
@@ -57,12 +61,7 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
     return () => window.clearTimeout(timer);
   }, [source]);
 
-  // the camera is let go when it is no longer on screen
-  useEffect(() => {
-    if (!stream) return;
-    if (video.current) { video.current.srcObject = stream; void video.current.play().catch(() => undefined); }
-    return () => stream.getTracks().forEach(track => track.stop());
-  }, [stream]);
+  const { stream, video, take, shoot, stop } = useCamera(camera, blob => void takePicture(blob), setProblem);
 
   async function takePicture(file: Blob) {
     setBusy(true);
@@ -77,56 +76,8 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
     event.target.value = '';
     if (file) void takePicture(file);
   };
+  const { press, drag, release, nudge, zoom } = useFramingGestures({ source, onSource, shown, live: stream !== null });
 
-  async function take() {
-    setProblem('');
-    if (!hasLiveCamera()) { camera.current?.click(); return; }
-    try {
-      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }));
-    } catch { setProblem('Não conseguimos abrir a câmera. Libere o acesso a ela no navegador ou escolha uma foto da galeria.'); }
-  }
-  function shoot() {
-    const element = video.current;
-    if (!element || element.videoWidth === 0) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = element.videoWidth;
-    canvas.height = element.videoHeight;
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    // as in a mirror, the way the person saw themselves
-    context.translate(canvas.width, 0);
-    context.scale(-1, 1);
-    context.drawImage(element, 0, 0);
-    setStream(null);
-    canvas.toBlob(blob => { if (blob) void takePicture(blob); }, 'image/jpeg', 0.92);
-  }
-
-  const move = (change: (current: PictureSource) => Framing) => { if (source) onSource({ ...source, framing: change(source) }); };
-  const press = (event: PointerEvent<HTMLDivElement>) => {
-    if (!source || stream) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  };
-  const drag = (event: PointerEvent<HTMLDivElement>) => {
-    const before = pointers.current.get(event.pointerId);
-    if (!source || !before) return;
-    const now = { x: event.clientX, y: event.clientY };
-    const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
-    pointers.current.set(event.pointerId, now);
-    if (!other) { move(current => dragged(current.picture, current.framing, now.x - before.x, now.y - before.y, shown)); return; }
-    // two fingers: apart brings closer, together takes away
-    const distance = (point: { x: number; y: number }) => Math.max(1, Math.hypot(point.x - other.x, point.y - other.y));
-    move(current => keepInside(current.picture, { ...current.framing, zoom: current.framing.zoom * (distance(now) / distance(before)) }));
-  };
-  const release = (event: PointerEvent<HTMLDivElement>) => { pointers.current.delete(event.pointerId); };
-  const nudge = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[event.key];
-    if (!source || !step) return;
-    event.preventDefault();
-    move(current => dragged(current.picture, current.framing, step[0], step[1], shown));
-  };
-
-  const laid = source ? layout(source.picture, source.framing, shown) : null;
   return (
     <div className="grid justify-items-center gap-4 text-center">
       <div aria-label={source ? 'Enquadramento da foto. Arraste, ou use as setas, para mover.' : 'A sua foto'}
@@ -134,24 +85,18 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
           'focus-visible:outline-3 focus-visible:outline-offset-8 focus-visible:outline-(--company)', source && !stream && 'cursor-grab active:cursor-grabbing')}
         onKeyDown={nudge} onPointerCancel={release} onPointerDown={press} onPointerMove={drag} onPointerUp={release} ref={circle}
         role={source ? 'group' : 'img'} tabIndex={source && !stream ? 0 : undefined}>
-        {stream ? <video aria-label="Imagem da câmera" className="size-full -scale-x-100 object-cover" muted playsInline ref={video} />
-          : laid && source ? <img alt="" className="pointer-events-none absolute block max-w-none" draggable={false} src={source.picture.address}
-            style={{ width: laid.width, height: laid.height, left: laid.left, top: laid.top }} />
-            : value ? <img alt="" className="block size-full object-cover" src={value} />
-              : <User aria-hidden="true" className="size-14" strokeWidth={1.6} />}
+        <CircleView live={stream !== null} shown={shown} source={source} value={value} videoRef={video} />
       </div>
       <p aria-live="polite" className={cn(hint, 'max-w-[19rem] text-balance')}>
-        {busy ? 'Preparando a foto…' : stream ? 'Olhe para a câmera e toque em Capturar'
-          : source ? 'Arraste e aproxime para enquadrar o rosto'
-            : value ? 'Esta é a sua foto. Se quiser, troque.' : 'De frente, em lugar claro, sem capacete nem óculos escuros'}
+        {caption(busy, stream !== null, source !== null, Boolean(value))}
       </p>
       {source && !stream && <input aria-label="Aproximar a foto" className="m-0 h-8 w-full max-w-[22rem] cursor-pointer accent-(--company)" max={MAX_ZOOM} min={1} step={0.01} type="range"
-        onChange={event => move(current => keepInside(current.picture, { ...current.framing, zoom: Number(event.target.value) }))} value={source.framing.zoom} />}
+        onChange={event => zoom(Number(event.target.value))} value={source.framing.zoom} />}
       <input accept="image/*" aria-hidden="true" capture="user" className="hidden" onChange={chosen} ref={camera} tabIndex={-1} type="file" />
       <input accept="image/*" aria-label="Escolher uma foto" className="hidden" data-testid="signup-gallery" onChange={chosen} ref={gallery} tabIndex={-1} type="file" />
       <div className="grid w-full grid-cols-2 gap-3">
         {stream ? <>
-          <button className={outlineButton} onClick={() => setStream(null)} type="button">Cancelar</button>
+          <button className={outlineButton} onClick={stop} type="button">Cancelar</button>
           <button className={cn(outlineButton, 'border-(--company)! bg-(--company)! text-white! hover:bg-(--company-deep)!')} onClick={shoot} type="button"><Camera aria-hidden="true" />Capturar</button>
         </> : <>
           <button className={outlineButton} disabled={busy} onClick={() => void take()} type="button"><Camera aria-hidden="true" />Tirar foto</button>

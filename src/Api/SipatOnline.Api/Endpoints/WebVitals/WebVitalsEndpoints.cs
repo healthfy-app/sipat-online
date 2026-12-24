@@ -25,7 +25,7 @@ internal static class WebVitalsEndpoints
                 IUseCase<RecordWebVitalsCommand, Done> recordVitals,
                 CancellationToken cancellationToken) =>
             (await recordVitals.HandleAsync(new RecordWebVitalsCommand(report, context.Request.Host.Host), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone)
             .RequireRateLimiting(RateLimitPolicy)

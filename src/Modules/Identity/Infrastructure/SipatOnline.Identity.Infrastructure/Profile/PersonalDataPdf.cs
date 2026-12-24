@@ -1,193 +1,84 @@
 using System.Globalization;
-using System.Text;
-using PdfSharp.Drawing;
-using PdfSharp.Pdf;
-using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Profile;
 
 namespace SipatOnline.Identity.Infrastructure.Profile;
 
 /// <summary>What the platform keeps about a person, as a document they can read and print. Made for the download and kept nowhere.</summary>
 public sealed class PersonalDataPdf : IPersonalDataDocument
 {
-    private const double Width = 595, Height = 842, Margin = 48, Bottom = Height - 64, Column = Width - Margin * 2;
-    private const string Family = "SipatCertificate";
     public byte[] Render(PersonalData data)
     {
-        PdfFonts.Ensure();
-        using var document = new PdfDocument();
-        document.Info.Title = "Meus dados - SIPAT Online";
-        document.Info.Author = "SIPAT Online";
-        var ink = new XSolidBrush(XColor.FromArgb(16, 45, 38));
-        var green = new XSolidBrush(XColor.FromArgb(20, 105, 75));
-        var muted = new XSolidBrush(XColor.FromArgb(90, 105, 100));
-        var title = new XFont(Family, 24, XFontStyleEx.Bold);
-        var heading = new XFont(Family, 14, XFontStyleEx.Bold);
-        var text = new XFont(Family, 11);
-        var strong = new XFont(Family, 11, XFontStyleEx.Bold);
-        var small = new XFont(Family, 9);
-        XGraphics? graphics = null;
-        var y = 0d;
+        using var paper = new PersonalDataPaper("Meus dados - SIPAT Online", page => $"SIPAT Online · Meus dados · página {page}");
+        paper.Title("Meus dados");
+        paper.Note("O que a SIPAT Online guarda sobre você.");
+        paper.Note($"Gerado em {When(data.GeradoEm)}, horário de Brasília.");
+        Registration(paper, data);
+        Trainings(paper, data);
+        WhatWasSaidLiking(paper, data.CurtidasNosVideos.Comentarios);
+        Comments(paper, data.ComentariosNosVideos);
+        Help(paper, data.PedidosDeAjuda);
+        Chat(paper, data);
+        return paper.Save();
+    }
 
-        void NewPage()
-        {
-            graphics?.Dispose();
-            var page = document.AddPage();
-            page.Width = XUnit.FromPoint(Width);
-            page.Height = XUnit.FromPoint(Height);
-            graphics = XGraphics.FromPdfPage(page);
-            if (document.PageCount == 1)
-            {
-                PdfAccentGlyphs.Embed(graphics, Family);
-                PdfAccentGlyphs.Embed(graphics, Family, bold: true);
-            }
+    private static void Registration(PersonalDataPaper paper, PersonalData data)
+    {
+        paper.Section("Cadastro");
+        paper.Line("Nome", data.Cadastro.Nome);
+        paper.Line("Empresa", data.Empresa);
+        paper.Line("Login", data.Cadastro.Login);
+        paper.Line("Matrícula", data.Cadastro.Matricula);
+        paper.Line("E-mail", data.Cadastro.Email);
+        paper.Line("Telefone", data.Cadastro.Telefone);
+        paper.Line("Unidade", data.Cadastro.Unidade);
+        paper.Line("Setor", data.Cadastro.Setor);
+        if (data.Cadastro.Coordena is { } coordinated) paper.Line("Coordena", string.Join(", ", coordinated));
+        paper.Line("Cadastrado em", When(data.Cadastro.CriadoEm));
+        paper.Line("Foto de perfil", data.FotoDePerfil ? "Sim" : "Não");
+    }
 
-            graphics.DrawString($"SIPAT Online · Meus dados · página {document.PageCount}", small, muted,
-                new XRect(Margin, Height - 44, Column, 14), XStringFormats.TopCenter);
-            y = Margin;
-        }
+    private static void Trainings(PersonalDataPaper paper, PersonalData data)
+    {
+        paper.Section("Treinamentos");
+        paper.Line("Vídeos com andamento", Number(data.Treinamentos.VideosComAndamento));
+        paper.Line("Jogos e atividades", Number(data.Treinamentos.JogosEAtividades));
+        paper.Line("Certificados", Number(data.Treinamentos.Certificados));
+        paper.Line("Vídeos curtidos", Number(data.CurtidasNosVideos.Quantidade));
+    }
 
-        void Write(string content, XFont font, XBrush brush, double x = Margin, double width = Column)
-        {
-            var lineHeight = font.GetHeight();
-            foreach (var line in Wrap(graphics!, content, font, width))
-            {
-                if (y + lineHeight > Bottom) NewPage();
-                graphics!.DrawString(line, font, brush, new XRect(x, y, width, lineHeight), XStringFormats.TopLeft);
-                y += lineHeight;
-            }
-        }
+    private static void WhatWasSaidLiking(PersonalDataPaper paper, IReadOnlyList<PersonalLikeComment> likes)
+    {
+        if (likes.Count == 0) return;
+        paper.Section("O que você escreveu ao curtir");
+        foreach (var like in likes) paper.Entry(like.EscritoEm is { } at ? When(at) : "Sem data", like.Texto ?? "");
+    }
 
-        void Section(string name)
-        {
-            // a heading never stays alone at the foot of a page
-            if (y + 80 > Bottom) NewPage();
-            else y += 18;
-            Write(name, heading, green);
-            graphics!.DrawLine(new XPen(XColor.FromArgb(200, 214, 206), 0.6), Margin, y + 3, Margin + Column, y + 3);
-            y += 10;
-        }
+    private static void Comments(PersonalDataPaper paper, IReadOnlyList<PersonalComment> comments)
+    {
+        if (comments.Count == 0) return;
+        paper.Section("Comentários nos vídeos");
+        foreach (var comment in comments)
+            paper.Entry($"{When(comment.EnviadoEm)} · {comment.Video}{(comment.Removido ? " · removido" : "")}", comment.Texto);
+    }
 
-        void Line(string label, string? value)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return;
-            if (y + 20 > Bottom) NewPage();
-            graphics!.DrawString(label, text, muted, new XRect(Margin, y, 180, 16), XStringFormats.TopLeft);
-            Write(value, strong, ink, Margin + 190, Column - 190);
-            y += 4;
-        }
+    private static void Help(PersonalDataPaper paper, IReadOnlyList<PersonalHelp> messages)
+    {
+        if (messages.Count == 0) return;
+        paper.Section("Ajuda e suporte");
+        foreach (var message in messages) paper.Entry($"{When(message.EnviadoEm)} · {message.Assunto}", message.Texto);
+    }
 
-        void Entry(string about, string body)
-        {
-            if (y + 34 > Bottom) NewPage();
-            Write(about, small, muted);
-            Write(body, text, ink);
-            y += 8;
-        }
-
-        NewPage();
-        Write("Meus dados", title, ink);
-        Write("O que a SIPAT Online guarda sobre você.", text, muted);
-        Write($"Gerado em {When(data.GeradoEm)}, horário de Brasília.", text, muted);
-
-        Section("Cadastro");
-        Line("Nome", data.Cadastro.Nome);
-        Line("Empresa", data.Empresa);
-        Line("Login", data.Cadastro.Login);
-        Line("Matrícula", data.Cadastro.Matricula);
-        Line("E-mail", data.Cadastro.Email);
-        Line("Telefone", data.Cadastro.Telefone);
-        Line("Unidade", data.Cadastro.Unidade);
-        Line("Setor", data.Cadastro.Setor);
-        if (data.Cadastro.Coordena is { } coordinated) Line("Coordena", string.Join(", ", coordinated));
-        Line("Cadastrado em", When(data.Cadastro.CriadoEm));
-        Line("Foto de perfil", data.FotoDePerfil ? "Sim" : "Não");
-
-        Section("Treinamentos");
-        Line("Vídeos com andamento", Number(data.Treinamentos.VideosComAndamento));
-        Line("Jogos e atividades", Number(data.Treinamentos.JogosEAtividades));
-        Line("Certificados", Number(data.Treinamentos.Certificados));
-        Line("Vídeos curtidos", Number(data.CurtidasNosVideos.Quantidade));
-
-        if (data.CurtidasNosVideos.Comentarios.Count > 0)
-        {
-            Section("O que você escreveu ao curtir");
-            foreach (var like in data.CurtidasNosVideos.Comentarios)
-                Entry(like.EscritoEm is { } at ? When(at) : "Sem data", like.Texto ?? "");
-        }
-
-        if (data.ComentariosNosVideos.Count > 0)
-        {
-            Section("Comentários nos vídeos");
-            foreach (var comment in data.ComentariosNosVideos)
-                Entry($"{When(comment.EnviadoEm)} · {comment.Video}{(comment.Removido ? " · removido" : "")}", comment.Texto);
-        }
-
-        if (data.PedidosDeAjuda.Count > 0)
-        {
-            Section("Ajuda e suporte");
-            foreach (var message in data.PedidosDeAjuda)
-                Entry($"{When(message.EnviadoEm)} · {message.Assunto}", message.Texto);
-        }
-
-        if (data.AvisoDoChatConfirmadoEm is not null || data.MensagensDoChat.Count > 0)
-        {
-            Section("Chat");
-            if (data.AvisoDoChatConfirmadoEm is { } accepted) Line("Aviso confirmado em", When(accepted));
-            foreach (var message in data.MensagensDoChat)
-                Entry($"{When(message.EnviadaEm)}{(message.Removida ? " · removida" : "")}", message.Texto);
-        }
-
-        graphics!.Dispose();
-        using var output = new MemoryStream();
-        document.Save(output, false);
-        return output.ToArray();
+    private static void Chat(PersonalDataPaper paper, PersonalData data)
+    {
+        if (data.AvisoDoChatConfirmadoEm is null && data.MensagensDoChat.Count == 0) return;
+        paper.Section("Chat");
+        if (data.AvisoDoChatConfirmadoEm is { } accepted) paper.Line("Aviso confirmado em", When(accepted));
+        foreach (var message in data.MensagensDoChat)
+            paper.Entry($"{When(message.EnviadaEm)}{(message.Removida ? " · removida" : "")}", message.Texto);
     }
 
     private static string When(DateTimeOffset at) => at.ToOffset(Brasilia.Offset).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-    /// <summary>The lines of a text in a width: its own line breaks are kept, and a word wider than the line is broken.</summary>
-    private static List<string> Wrap(XGraphics graphics, string content, XFont font, double width)
-    {
-        var lines = new List<string>();
-        foreach (var paragraph in Readable(content).Split('\n'))
-        {
-            var line = "";
-            foreach (var word in paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var candidate = line.Length == 0 ? word : $"{line} {word}";
-                if (graphics.MeasureString(candidate, font).Width <= width) { line = candidate; continue; }
-                if (line.Length > 0) { lines.Add(line); line = ""; }
-                var elements = StringInfo.GetTextElementEnumerator(word);
-                while (elements.MoveNext())
-                {
-                    var element = elements.GetTextElement();
-                    if (line.Length > 0 && graphics.MeasureString(line + element, font).Width > width) { lines.Add(line); line = ""; }
-                    line += element;
-                }
-            }
-
-            lines.Add(line);
-        }
-
-        return lines;
-    }
-
-    /// <summary>The font has no emoji: one is said in words instead of leaving an empty box on the page.</summary>
-    private static string Readable(string content)
-    {
-        var result = new StringBuilder(content.Length);
-        var elements = StringInfo.GetTextElementEnumerator(content.ReplaceLineEndings("\n"));
-        while (elements.MoveNext())
-        {
-            var element = elements.GetTextElement();
-            var emoji = element.EnumerateRunes().Any(rune => rune.Value is >= 0x1F000 or (>= 0x2600 and <= 0x27BF) or 0xFE0F or 0x20E3);
-            result.Append(emoji ? " (emoji) " : element);
-        }
-
-        return result.ToString();
-    }
 }

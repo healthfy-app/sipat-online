@@ -32,10 +32,10 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
         var width = PageWidth - Margin * 2;
 
         graphics.DrawRectangle(new XSolidBrush(XColor.FromArgb(247, 249, 246)), 0, 0, PageWidth, PageHeight);
-        Line(graphics, "Monitor de Desempenho", 26, ink, Margin, 52, width, 34);
-        Line(graphics, content.CompanyName, 15, ink, Margin, 94, width, 22);
-        Line(graphics, $"Treinamento: {content.SipatTitle}", 12, muted, Margin, 120, width, 18);
-        Line(graphics, content.DayLabel, 12, muted, Margin, 140, width, 18);
+        Line(graphics, "Monitor de Desempenho", 26, ink, new XRect(Margin, 52, width, 34));
+        Line(graphics, content.CompanyName, 15, ink, new XRect(Margin, 94, width, 22));
+        Line(graphics, $"Treinamento: {content.SipatTitle}", 12, muted, new XRect(Margin, 120, width, 18));
+        Line(graphics, content.DayLabel, 12, muted, new XRect(Margin, 140, width, 18));
 
         var top = 180d;
         var rowHeight = 56d;
@@ -51,20 +51,20 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
         {
             var y = top + index * rowHeight;
             graphics.DrawRectangle(new XPen(XColor.FromArgb(200, 210, 204), 1), Margin, y, width, rowHeight - 8);
-            Line(graphics, rows[index].Name, 13, ink, Margin + 14, y + 16, 250, 20);
-            Line(graphics, rows[index].Value, 18, ink, Margin + 270, y + 12, 110, 26);
+            Line(graphics, rows[index].Name, 13, ink, new XRect(Margin + 14, y + 16, 250, 20));
+            Line(graphics, rows[index].Value, 18, ink, new XRect(Margin + 270, y + 12, 110, 26));
             var (label, color) = Light(rows[index].Level);
             graphics.DrawEllipse(new XSolidBrush(color), Margin + 392, y + 17, 12, 12);
-            Line(graphics, label, 12, ink, Margin + 410, y + 16, width - 420, 20);
+            Line(graphics, label, 12, ink, new XRect(Margin + 410, y + 16, width - 420, 20));
         }
 
         Line(graphics, $"{indicators.Sessions} sessões de vídeo, {indicators.StartedSessions} começaram.", 11, muted,
-            Margin, top + rows.Length * rowHeight, width, 18);
+            new XRect(Margin, top + rows.Length * rowHeight, width, 18));
 
         DrawHours(graphics, content.ByHour, ink, muted, top + rows.Length * rowHeight + 36, width);
 
-        Paragraph(graphics, content.Conclusion, 14, ink, Margin, 640, width, 100);
-        Line(graphics, $"Gerado em {content.GeneratedAt:dd/MM/yyyy}", 10, muted, Margin, PageHeight - 56, width, 16);
+        Paragraph(graphics, content.Conclusion, 14, ink, new XRect(Margin, 640, width, 100));
+        Line(graphics, $"Gerado em {content.GeneratedAt:dd/MM/yyyy}", 10, muted, new XRect(Margin, PageHeight - 56, width, 16));
 
         using var output = new MemoryStream();
         document.Save(output, false);
@@ -73,7 +73,7 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
 
     private static void DrawHours(XGraphics graphics, IReadOnlyList<HourBucket> byHour, XBrush ink, XBrush muted, double top, double width)
     {
-        Line(graphics, "Sessões por hora (parte escura: com travamento)", 12, ink, Margin, top, width, 18);
+        Line(graphics, "Sessões por hora (parte escura: com travamento)", 12, ink, new XRect(Margin, top, width, 18));
         var chartTop = top + 28;
         var chartHeight = 130d;
         var slot = width / 24;
@@ -101,12 +101,12 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
             if (bucket.Hour % 3 == 0)
             {
                 Line(graphics, bucket.Hour.ToString("00", CultureInfo.InvariantCulture), 8, muted,
-                    x - 2, chartTop + chartHeight + 4, slot + 4, 12);
+                    new XRect(x - 2, chartTop + chartHeight + 4, slot + 4, 12));
             }
         }
 
         graphics.DrawLine(new XPen(XColor.FromArgb(200, 210, 204), 1), Margin, chartTop + chartHeight, Margin + width, chartTop + chartHeight);
-        Line(graphics, $"Hora do dia (maior barra: {peak} sessões)", 9, muted, Margin, chartTop + chartHeight + 18, width, 14);
+        Line(graphics, $"Hora do dia (maior barra: {peak} sessões)", 9, muted, new XRect(Margin, chartTop + chartHeight + 18, width, 14));
     }
 
     private static string Percent(QualityIndicator indicator) =>
@@ -123,50 +123,28 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
         _ => ("Sem dados", XColor.FromArgb(150, 160, 156))
     };
 
-    private static void Line(XGraphics graphics, string text, double size, XBrush brush, double x, double y, double width, double height)
+    private static void Line(XGraphics graphics, string text, double size, XBrush brush, XRect box)
     {
         var font = new XFont(Family, size);
         // keep a long company or SIPAT name on the page: cut it with an ellipsis instead of running over the margin
         var shown = text;
-        while (shown.Length > 1 && graphics.MeasureString(shown, font).Width > width)
+        while (shown.Length > 1 && graphics.MeasureString(shown, font).Width > box.Width)
         {
             shown = shown[..^2].TrimEnd() + "…";
         }
 
-        graphics.DrawString(shown, font, brush, new XRect(x, y, width, height), XStringFormats.TopLeft);
+        graphics.DrawString(shown, font, brush, box, XStringFormats.TopLeft);
     }
 
-    private static void Paragraph(XGraphics graphics, string text, double size, XBrush brush, double x, double y, double width, double height)
+    /// <summary>Writes a text line under line, up to the lines that fit whole in the box.</summary>
+    private static void Paragraph(XGraphics graphics, string text, double size, XBrush brush, XRect box)
     {
         var font = new XFont(Family, size);
-        var lines = new List<string>();
-        var line = "";
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (graphics.MeasureString(candidate, font).Width <= width)
-            {
-                line = candidate;
-                continue;
-            }
-
-            if (line.Length > 0)
-            {
-                lines.Add(line);
-            }
-
-            line = word;
-        }
-
-        if (line.Length > 0)
-        {
-            lines.Add(line);
-        }
-
+        var lines = TextLines.Of(text, line => graphics.MeasureString(line, font).Width <= box.Width);
         var lineHeight = font.GetHeight();
-        for (var index = 0; index < lines.Count && (index + 1) * lineHeight <= height; index++)
+        for (var index = 0; index < lines.Count && (index + 1) * lineHeight <= box.Height; index++)
         {
-            graphics.DrawString(lines[index], font, brush, new XRect(x, y + index * lineHeight, width, lineHeight), XStringFormats.TopLeft);
+            graphics.DrawString(lines[index], font, brush, new XRect(box.X, box.Y + index * lineHeight, box.Width, lineHeight), XStringFormats.TopLeft);
         }
     }
 }

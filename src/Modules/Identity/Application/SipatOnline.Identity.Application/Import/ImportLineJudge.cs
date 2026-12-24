@@ -24,30 +24,39 @@ public sealed class ImportLineJudge(ImportLineUpdate update, ImportLineCreation 
             login = named.Value;
         }
 
-        if (Find(row, line, login, company, sheet, out var person) is { } unknown) return new LineRefused(login?.Value, unknown.Message);
+        if (Find(row, line, login, company, sheet, out var person) is { } unknown) return Refused(login, unknown);
+        if (person is not null && KeptFrom(person, company, sheet) is { } kept) return Refused(login, kept);
 
-        // who is out of reach is not even said to exist; who is above is not changed by a sheet of who is below
-        if (person is not null && company.Reach.Over(person.Level, person.PlacedAt, person.Id == company.Me) is var power and < AccountPower.Record)
-            return new LineRefused(login?.Value, (power == AccountPower.None ? ImportLineErrors.InUse : ImportLineErrors.AdministratorKeeps).Message);
-
-        // the form of one person creates; it never overwrites someone who already exists
-        if (sheet.CreateOnly && person is not null) return new LineRefused(login?.Value, ImportLineErrors.AlreadyExists.Message);
-
-        var sheetKey = person is not null ? "login:" + person.NormalizedLogin
-            : login is not null ? "login:" + login.NormalizedValue
-            : line.Name is not null ? "name:" + ProfileText.CatalogKey(line.Name) : null;
-        if (sheetKey is not null && sheet.FirstRowOf.TryGetValue(sheetKey, out var firstRow))
-            return new LineRefused(login?.Value, (person is not null ? ImportLineErrors.PersonRepeated(firstRow)
-                : login is not null ? ImportLineErrors.LoginRepeated(firstRow)
-                : ImportLineErrors.NameRepeated(firstRow)).Message);
+        var whose = WhoseLine(person, login, line);
+        if (whose is { } known && sheet.FirstRowOf.TryGetValue(known.Key, out var firstRow)) return Refused(login, known.Repeated(firstRow));
 
         var place = LinePlace.Resolve(row, person, company);
-        if (!place.IsSuccess) return new LineRefused(login?.Value, place.Error.Message);
+        if (!place.IsSuccess) return Refused(login, place.Error);
 
-        var facts = new LineFacts(row, line, login, place.Value, sheetKey);
+        var facts = new LineFacts(row, line, login, place.Value, whose?.Key);
         return person is not null
             ? await update.ApplyAsync(facts, person, company, sheet)
             : await creation.CreateAsync(facts, company, sheet);
+    }
+
+    private static LineRefused Refused(LoginIdentifier? login, DomainError why) => new(login?.Value, why.Message);
+
+    /// <summary>Why this sheet does not touch the person the line names, or null when it does.</summary>
+    private static DomainError? KeptFrom(ImportPerson person, ImportCompany company, ImportSheet sheet)
+    {
+        // who is out of reach is not even said to exist; who is above is not changed by a sheet of who is below
+        var power = company.Reach.Over(person.Level, person.PlacedAt, person.Id == company.Me);
+        if (power < AccountPower.Record) return power == AccountPower.None ? ImportLineErrors.InUse : ImportLineErrors.AdministratorKeeps;
+        // the form of one person creates; it never overwrites someone who already exists
+        return sheet.CreateOnly ? ImportLineErrors.AlreadyExists : null;
+    }
+
+    /// <summary>What makes the line someone's in the sheet, and what a second line of the same one is told. Null when it says neither who nor a name.</summary>
+    private static (string Key, Func<int, DomainError> Repeated)? WhoseLine(ImportPerson? person, LoginIdentifier? login, SheetLine line)
+    {
+        if (person is not null) return ("login:" + person.NormalizedLogin, ImportLineErrors.PersonRepeated);
+        if (login is not null) return ("login:" + login.NormalizedValue, ImportLineErrors.LoginRepeated);
+        return line.Name is { } name ? ("name:" + ProfileText.CatalogKey(name), ImportLineErrors.NameRepeated) : null;
     }
 
     /// <summary>

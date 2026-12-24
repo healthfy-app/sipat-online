@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -21,7 +22,7 @@ public static class VideoLibraryEndpoints
 
         catalog.MapGet("/videos", async (IUseCase<ListLibraryVideosQuery, IReadOnlyList<PlatformLibraryVideo>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListLibraryVideosQuery(), cancellationToken))
-                .ToHttp(videos => Results.Ok(videos.Select(PlatformLibraryVideoResponse.From).ToArray())))
+                .ToHttp(videos => TypedResults.Ok(videos.Select(PlatformLibraryVideoResponse.From).ToArray())))
             .WithName("ListPlatformLibraryVideos");
 
         catalog.MapPost("/videos", (HttpContext context, IUseCase<UploadVideoCommand, PlatformCourseVideo> upload, CancellationToken cancellationToken) =>
@@ -40,7 +41,7 @@ public static class VideoLibraryEndpoints
             CreateExternalVideoRequest request, IUseCase<RegisterExternalVideoCommand, PlatformCourseVideo> register, CancellationToken cancellationToken) =>
             (await register.HandleAsync(
                 new RegisterExternalVideoCommand(request.Provider, request.Url, request.Title, request.DurationMilliseconds), cancellationToken))
-                .ToHttp(video => Results.Created(VideoAddresses.Of(video.Id), PlatformCourseVideoResponse.From(video))))
+                .ToHttp(video => TypedResults.Created(VideoAddresses.Of(video.Id), PlatformCourseVideoResponse.From(video))))
             .WithName("CreatePlatformExternalVideo");
 
         // ?quality= offers the versions a participant gets; ?via=server: the player did not reach the storage (see VideoRelay)
@@ -48,16 +49,17 @@ public static class VideoLibraryEndpoints
             Guid videoId, string? quality, string? via, IUseCase<GetVideoFileQuery, VideoDelivery> file,
             CancellationToken cancellationToken) =>
             (await file.HandleAsync(new GetVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer())
+            .HandsOverVideo()
             .WithName("StreamPlatformCourseVideo");
 
         catalog.MapDelete("/videos/{videoId:guid}", async (Guid videoId, IUseCase<DeleteVideoCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteVideoCommand(videoId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteVideoCommand(videoId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("DeletePlatformVideo");
 
         return endpoints;
     }
 
-    private static Task<IResult> UploadAsync(
+    private static Task<Results<Created<PlatformCourseVideoResponse>, ProblemHttpResult>> UploadAsync(
         HttpContext context, Guid? courseId, IUseCase<UploadVideoCommand, PlatformCourseVideo> upload, CancellationToken cancellationToken) =>
         context.ReadVideoFormAsync(
             async (file, title, durationMilliseconds) =>

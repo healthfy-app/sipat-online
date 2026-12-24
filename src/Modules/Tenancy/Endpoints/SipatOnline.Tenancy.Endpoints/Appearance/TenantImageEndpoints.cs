@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -32,7 +33,7 @@ public static class TenantImageEndpoints
     }
 
     /// <summary>The version is the hash of the picture, so an address that carries one never shows another picture.</summary>
-    private static IResult Picture(Result<CompanyImage> found, string? version, int width, HttpContext context) => found.ToHttp(image =>
+    private static Results<LightPicture, ProblemHttpResult> Picture(Result<CompanyImage> found, string? version, int width, HttpContext context) => found.ToHttp(image =>
     {
         context.Response.Headers.CacheControl = string.IsNullOrEmpty(version) ? "no-cache" : "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";

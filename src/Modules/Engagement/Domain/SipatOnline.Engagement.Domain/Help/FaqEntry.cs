@@ -15,18 +15,17 @@ public sealed class FaqEntry(Guid id, int position, DateTimeOffset createdAt)
     public Guid UpdatedBy { get; private set; }
 
     /// <summary>What it says and who it is for, as the operation wrote it now.</summary>
-    public void Write(string question, string answer, string subject, HelpAudience audience, bool published, Guid by, DateTimeOffset now)
+    public void Write(FaqContent content, Guid by, DateTimeOffset now)
     {
-        (Question, Answer, Subject, Audience, Published) = (question, answer, subject, audience, published);
+        (Question, Answer, Subject, Audience, Published) = content;
         (UpdatedAt, UpdatedBy) = (now, by);
     }
 
     /// <summary>One already kept, as it was.</summary>
-    public static FaqEntry Kept(Guid id, string question, string answer, string subject, HelpAudience audience, int position, bool published,
-        DateTimeOffset createdAt, DateTimeOffset updatedAt, Guid updatedBy)
+    public static FaqEntry Kept(Guid id, int position, DateTimeOffset createdAt, FaqContent content, Guid updatedBy, DateTimeOffset updatedAt)
     {
         var entry = new FaqEntry(id, position, createdAt);
-        entry.Write(question, answer, subject, audience, published, updatedBy, updatedAt);
+        entry.Write(content, updatedBy, updatedAt);
         return entry;
     }
 

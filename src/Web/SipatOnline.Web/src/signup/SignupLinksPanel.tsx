@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/page';
+import { useBriefly } from '@/lib/useBriefly';
+import { useSending } from '@/lib/useSending';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
@@ -38,17 +40,16 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [editing, setEditing] = useState<SignupLink | null>(null);
   const [sharing, setSharing] = useState<SignupLink | null>(null);
-  const [copied, setCopied] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [copied, setCopied] = useBriefly('', 1800);
+  const { busy, error, setError, send } = useSending(say);
   const [notice, setNotice] = useState('');
   useEffect(() => { companyRegistry().then(setRegistry, () => undefined); }, []);
   // what is open stays the link as it is now
   const shared = sharing && (desk.links.find(link => link.id === sharing.id) ?? sharing);
 
-  const run = async (work: () => Promise<unknown>, said: string) => {
-    setBusy(true); setError(''); setNotice('');
-    try { await work(); setNotice(said); await onChanged(); } catch (failed) { setError(say(failed)); } finally { setBusy(false); }
+  const run = (work: () => Promise<unknown>, said: string) => {
+    setNotice('');
+    return send(async () => { await work(); setNotice(said); await onChanged(); });
   };
   const changeKey = (link: SignupLink) => {
     if (window.confirm(`Trocar a chave de “${link.name}”? O link e o cartaz atuais param de funcionar na hora. Quem já se cadastrou continua.`)) void run(() => changeSignupKey(link.id), 'Chave trocada. O link anterior não abre mais.');
@@ -64,7 +65,6 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     try {
       await navigator.clipboard.writeText(signupAddress(origin, link.key));
       setCopied(link.id);
-      window.setTimeout(() => setCopied(current => (current === link.id ? '' : current)), 1800);
     } catch { setSharing(link); }
   };
 

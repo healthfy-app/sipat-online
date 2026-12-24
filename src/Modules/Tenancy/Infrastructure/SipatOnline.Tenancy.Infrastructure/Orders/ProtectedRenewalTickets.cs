@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Orders;
@@ -17,28 +15,14 @@ public sealed class ProtectedRenewalTickets(IDataProtectionProvider protection, 
     /// <summary>Room for a long name and e-mail once sealed; anything longer is not one of these.</summary>
     private const int MaximumLength = 2048;
 
-    private readonly IDataProtector protector = protection.CreateProtector("sipat.renewal");
+    private readonly TicketSeal<Sealed> seal = new(protection.CreateProtector("sipat.renewal"), MaximumLength, clock);
 
-    public string Issue(RenewalTicketData data) => protector.Protect(JsonSerializer.Serialize(
-        new Sealed(data.CompanyId, data.Name, data.Email, (clock.GetUtcNow() + options.Value.RenewalTicketLifetime).ToUnixTimeSeconds())));
+    public string Issue(RenewalTicketData data) =>
+        seal.Close(new Sealed(data.CompanyId, data.Name, data.Email, seal.EndAfter(options.Value.RenewalTicketLifetime)));
 
-    public RenewalTicketData? Read(string? ticket)
-    {
-        if (string.IsNullOrWhiteSpace(ticket) || ticket.Length > MaximumLength) return null;
-        Sealed? text;
-        try
-        {
-            text = JsonSerializer.Deserialize<Sealed>(protector.Unprotect(ticket));
-        }
-        catch (Exception exception) when (exception is CryptographicException or JsonException)
-        {
-            return null;
-        }
+    public RenewalTicketData? Read(string? ticket) => seal.Open(ticket) is { CompanyId: var company } said && company != Guid.Empty
+        ? new RenewalTicketData(company, said.Name, said.Email)
+        : null;
 
-        return text is { CompanyId: var company, Ends: var ends } && company != Guid.Empty && clock.GetUtcNow().ToUnixTimeSeconds() < ends
-            ? new RenewalTicketData(company, text.Name, text.Email)
-            : null;
-    }
-
-    private sealed record Sealed(Guid CompanyId, string? Name, string? Email, long Ends);
+    private sealed record Sealed(Guid CompanyId, string? Name, string? Email, long Ends) : IEndingTicket;
 }

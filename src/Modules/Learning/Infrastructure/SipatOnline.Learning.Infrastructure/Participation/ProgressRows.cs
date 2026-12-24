@@ -9,18 +9,10 @@ internal static class ProgressRows
 {
     public static LearningProgress ToDomain(LearningProgressEntity row) => LearningProgress.Reconstitute(
             row.Id,
-            new TenantId(row.TenantId),
-            row.ParticipantId,
-            row.TrackId,
-            row.RevisionId,
-            row.LessonId,
-            row.DurationMilliseconds,
-            row.CompletionThresholdPercent,
-            row.LastPlaybackPositionMilliseconds,
-            row.FirstStartedAt,
-            row.LastAccessedAt,
-            row.CompletedAt,
-            Ranges(row.WatchedRangesJson))
+            new WatchedLesson(new TenantId(row.TenantId), row.ParticipantId, row.TrackId, row.RevisionId, row.LessonId,
+                row.DurationMilliseconds, row.CompletionThresholdPercent),
+            new KeptProgress(row.LastPlaybackPositionMilliseconds, row.FirstStartedAt, row.LastAccessedAt, row.CompletedAt,
+                Ranges(row.WatchedRangesJson)))
         .Kept("progress", row.Id);
 
     public static LearningProgressEntity ToEntity(LearningProgress progress)

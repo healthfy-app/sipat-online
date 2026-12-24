@@ -26,6 +26,17 @@ public static class CommentEndpoints
         var participant = endpoints.MapGroup("/api/learning").RequireAuthorization("ParticipateInLearning").WithTags("Comments");
         // the page of a video closes with the company; what the panel reads of the comments does not
         var video = participant.MapGroup("/tracks/{trackId:guid}/lessons/{lessonId:guid}").WhenCompanyCloses(StillAnswers.NoOne);
+        MapConversation(participant, video);
+        MapVideoLikes(participant, video);
+        MapManyCompanies(endpoints);
+        MapCompanyLikes(endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes"));
+        MapDesk(endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation"));
+        return endpoints;
+    }
+
+    /// <summary>The comments under a video: a page of them, the answers of one, and what a participant writes, takes back, reports and likes.</summary>
+    private static void MapConversation(RouteGroupBuilder participant, RouteGroupBuilder video)
+    {
         video.MapGet("/comments", async (Guid trackId, Guid lessonId, long? before,
             HttpContext context, IUseCase<VideoCommentsQuery, VideoCommentPage> list, CancellationToken token) =>
             EngagementHttp.Fresh(context, await list.HandleAsync(new VideoCommentsQuery(trackId, lessonId, before), token)));
@@ -42,7 +53,11 @@ public static class CommentEndpoints
             CancellationToken token) => EngagementHttp.Done(await report.HandleAsync(new ReportCommentCommand(commentId, request.Category), token)));
         participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, IUseCase<LikeCommentCommand, CommentLike> like,
             CancellationToken token) => EngagementHttp.Shown(await like.HandleAsync(new LikeCommentCommand(commentId, request.Liked), token)));
-        // the like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos
+    }
+
+    /// <summary>The like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos.</summary>
+    private static void MapVideoLikes(RouteGroupBuilder participant, RouteGroupBuilder video)
+    {
         video.MapGet("/like", async (Guid trackId, Guid lessonId, HttpContext context,
             IUseCase<VideoLikeQuery, VideoLike> like, CancellationToken token) =>
             EngagementHttp.Fresh(context, await like.HandleAsync(new VideoLikeQuery(trackId, lessonId), token)));
@@ -56,10 +71,15 @@ public static class CommentEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         participant.MapGet("/video-reactions", async (HttpContext context, IUseCase<MyReactionsQuery, IReadOnlyList<MyVideoReaction>> mine, CancellationToken token) =>
             EngagementHttp.Fresh(context, await mine.HandleAsync(new MyReactionsQuery(), token)));
+    }
 
-        // the likes and comments of many companies: every company for the operation, at its address; a partner's companies for
-        // its managers (and the operation seeing as it), at the partner's. The same pages, and who asks decides the companies
-        // (ICompanyAudience). What does not read as a company or a number of days is no filter at all, never an error.
+    /// <summary>
+    /// The likes and comments of many companies: every company for the operation, at its address; a partner's companies for
+    /// its managers (and the operation seeing as it), at the partner's. The same pages, and who asks decides the companies
+    /// (ICompanyAudience). What does not read as a company or a number of days is no filter at all, never an error.
+    /// </summary>
+    private static void MapManyCompanies(IEndpointRouteBuilder endpoints)
+    {
         Delegate likes = async (string? companyId, string? days, HttpContext context, IUseCase<VideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
             EngagementHttp.Fresh(context, await report.HandleAsync(new VideoLikeReportQuery(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null), token));
         // everything said about one video: every feedback of its likes and every comment under it, with the answers
@@ -75,17 +95,22 @@ public static class CommentEndpoints
             endpoints.MapGet(root + "/video-likes/conversation", conversation).RequireAuthorization(policy).WithTags("Video likes");
             endpoints.MapGet(root + "/comments", comments).RequireAuthorization(policy).WithTags("Comments");
         }
+    }
 
-        // the company's administrator reads the likes of their own company: no company is asked for, it is the session's
-        var companyLikes = endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes");
+    /// <summary>The company's administrator reads the likes of their own company: no company is asked for, it is the session's.</summary>
+    private static void MapCompanyLikes(RouteGroupBuilder companyLikes)
+    {
         companyLikes.MapGet("", async (string? days, HttpContext context, IUseCase<CompanyVideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
             EngagementHttp.Fresh(context, (await report.HandleAsync(new CompanyVideoLikeReportQuery(int.TryParse(days, out var length) ? length : null), token))
                 .Map(found => found.WithCompanyAddresses())));
         companyLikes.MapGet("/conversation", async (string? reference, HttpContext context,
             IUseCase<CompanyVideoLikeConversationQuery, VideoLikeConversation> conversation, CancellationToken token) =>
             EngagementHttp.Fresh(context, await conversation.HandleAsync(new CompanyVideoLikeConversationQuery(reference ?? string.Empty), token)));
+    }
 
-        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
+    /// <summary>The moderation's desk: what waits for it, what it decides, and who it silences.</summary>
+    private static void MapDesk(RouteGroupBuilder admin)
+    {
         // view: all | questions | reported | removed
         admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, bool? unplaced, string? q, long? before, HttpContext context,
             IUseCase<CommentDeskQuery, CommentDesk> desk, CancellationToken token) =>
@@ -104,8 +129,6 @@ public static class CommentEndpoints
             EngagementHttp.Fresh(context, await muted.HandleAsync(new MutedPeopleQuery(), token)));
         admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, IUseCase<MutePersonCommand, Done> mute, CancellationToken token) =>
             EngagementHttp.Done(await mute.HandleAsync(new MutePersonCommand(userId, request.Muted), token)));
-
-        return endpoints;
     }
 
     /// <summary>One thing the moderation does to one comment.</summary>

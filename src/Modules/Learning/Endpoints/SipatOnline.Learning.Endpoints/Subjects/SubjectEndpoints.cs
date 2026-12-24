@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -24,7 +25,7 @@ public static class SubjectEndpoints
 
         catalog.MapGet("/subjects", async (IUseCase<ListSubjectsQuery, IReadOnlyList<VideoSubject>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListSubjectsQuery(), cancellationToken))
-                .ToHttp(subjects => Results.Ok(subjects.Select(VideoSubjectResponse.From).ToArray())))
+                .ToHttp(subjects => TypedResults.Ok(subjects.Select(VideoSubjectResponse.From).ToArray())))
             .WithName("ListSubjects");
 
         catalog.MapPost("/subjects", async (
@@ -34,27 +35,27 @@ public static class SubjectEndpoints
 
         catalog.MapDelete("/subjects/{subjectId:guid}", async (
             Guid subjectId, IUseCase<DeleteSubjectCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteSubjectCommand(subjectId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteSubjectCommand(subjectId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("DeleteSubject");
 
         catalog.MapGet("/video-subjects", async (
             IUseCase<ListVideoSubjectsQuery, IReadOnlyList<VideoSubjects>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListVideoSubjectsQuery(), cancellationToken))
-                .ToHttp(videos => Results.Ok(videos.Select(VideoSubjectsResponse.From).ToArray())))
+                .ToHttp(videos => TypedResults.Ok(videos.Select(VideoSubjectsResponse.From).ToArray())))
             .WithName("ListVideoSubjects");
 
         catalog.MapPut("/videos/subjects", async (
             BulkVideoChangeRequest request, IUseCase<ChangeVideosSubjectsCommand, Done> change, CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangeVideosSubjectsCommand(request.VideoIds, request.Add, request.Remove), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .WithName("ChangeVideosSubjects");
 
         return endpoints;
     }
 
-    private static IResult Kept(KeptSubject kept)
+    private static Results<Created<VideoSubjectResponse>, Ok<VideoSubjectResponse>> Kept(KeptSubject kept)
     {
         var subject = VideoSubjectResponse.From(kept.Subject);
-        return kept.IsNew ? Results.Created($"/api/platform/catalog/subjects/{subject.Id}", subject) : Results.Ok(subject);
+        return kept.IsNew ? TypedResults.Created($"/api/platform/catalog/subjects/{subject.Id}", subject) : TypedResults.Ok(subject);
     }
 }

@@ -8,9 +8,9 @@ namespace SipatOnline.BuildingBlocks.Endpoints;
 /// </summary>
 public static class VersionedPicture
 {
-    public static IResult File(HttpContext context, string? version, byte[] data, string contentType, bool light = true)
+    public static LightPicture File(HttpContext context, string? version, byte[] data, string contentType)
     {
         VersionedFile.Cache(context, version);
-        return light ? new LightPicture(data, contentType, LightPicture.CoverWidth) : Results.File(data, contentType);
+        return new LightPicture(data, contentType, LightPicture.CoverWidth);
     }
 }

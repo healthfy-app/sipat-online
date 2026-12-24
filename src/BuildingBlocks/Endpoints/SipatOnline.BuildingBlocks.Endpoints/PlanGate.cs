@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
@@ -28,10 +29,10 @@ public static class PlanGate
             return PlanFeatures.Includes(plan, feature) ? await next(context) : Refused(feature);
         });
 
-    public static IResult Refused(PlanFeature feature, string? detail = null, string code = Code) =>
+    public static ProblemHttpResult Refused(PlanFeature feature, string? detail = null, string code = Code) =>
         Refused(detail is null ? PlanRefusal.Of(feature) with { Code = code } : new PlanRefusal(feature, detail, code));
 
-    public static IResult Refused(PlanRefusal refusal) => Results.Problem(
+    public static ProblemHttpResult Refused(PlanRefusal refusal) => TypedResults.Problem(
         statusCode: StatusCodes.Status403Forbidden,
         title: refusal.Code,
         detail: refusal.Message,

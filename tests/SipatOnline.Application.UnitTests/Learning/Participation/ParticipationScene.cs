@@ -71,8 +71,9 @@ internal sealed class ParticipationScene
     /// <summary>How far the participant is in a video of <paramref name="duration"/>: watched from the start up to <paramref name="until"/>.</summary>
     public LearningProgress Watched(long until, long duration = 100_000, LearningLessonContext? of = null)
     {
-        var progress = LearningProgress.Start(Participant.Tenant, Participant.Id, of?.TrackId ?? Guid.NewGuid(), of?.RevisionId ?? Guid.NewGuid(),
-            of?.LessonId ?? Guid.NewGuid(), duration, 90, Now.AddMinutes(-10)).Value;
+        var video = new WatchedLesson(Participant.Tenant, Participant.Id, of?.TrackId ?? Guid.NewGuid(), of?.RevisionId ?? Guid.NewGuid(),
+            of?.LessonId ?? Guid.NewGuid(), duration, 90);
+        var progress = LearningProgress.Start(video, Now.AddMinutes(-10)).Value;
         if (until > 0) Assert.True(progress.RecordVerifiedRange(0, until, Now.AddMinutes(-5)).IsSuccess);
         return progress;
     }

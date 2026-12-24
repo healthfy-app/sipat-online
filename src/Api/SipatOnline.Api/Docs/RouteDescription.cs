@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -10,7 +11,7 @@ internal sealed class RouteDescription(CodeComments comments) : IOpenApiOperatio
 {
     public const string Refusal = "Refusal";
 
-    public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         var route = new RouteFacts(context.Description);
         operation.Description = ApiDocsWords.Route(operation.Description ?? (route.UseCase is { } useCase ? comments.Of(useCase) : null), route);
@@ -20,8 +21,27 @@ internal sealed class RouteDescription(CodeComments comments) : IOpenApiOperatio
             new(ApiMenu.Entry(ApiAreaNames.Of(route.Path), ApiAreaNames.Subject(route.Tag)), context.Document)
         };
         if (route.TakesCompany) (operation.Parameters ??= []).Add(Company());
-        Answer(operation, route, context.Document);
-        return Task.CompletedTask;
+        foreach (var same in route.Shapes)
+        {
+            if (operation.Responses?.GetValueOrDefault(same.Key.ToString(CultureInfo.InvariantCulture))?.Content is not { } bodies) continue;
+            var shapes = await ShapesAsync(same, context, cancellationToken);
+            foreach (var body in bodies.Values) body.Schema = new OpenApiSchema { AnyOf = shapes };
+        }
+
+        (operation.Responses ??= [])["4XX"] = new OpenApiResponseReference(Refusal, context.Document);
+    }
+
+    /// <summary>Every shape an answer may come in: left alone, the generator keeps only the last one.</summary>
+    private static async Task<List<IOpenApiSchema>> ShapesAsync(IEnumerable<Type> types, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        var shapes = new List<IOpenApiSchema>();
+        foreach (var type in types.Distinct())
+        {
+            context.Document!.AddComponent(type.Name, await context.GetOrCreateSchemaAsync(type, null, cancellationToken));
+            shapes.Add(new OpenApiSchemaReference(type.Name, context.Document));
+        }
+
+        return shapes;
     }
 
     private static JsonArray Badges(RouteFacts route)
@@ -40,17 +60,4 @@ internal sealed class RouteDescription(CodeComments comments) : IOpenApiOperatio
         Description = ApiDocsWords.Company,
         Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" }
     };
-
-    /// <summary>A route that does not say what it answers is not said to answer 200 with nothing.</summary>
-    private static void Answer(OpenApiOperation operation, RouteFacts route, OpenApiDocument? document)
-    {
-        operation.Responses ??= [];
-        if (!route.SaysAnswer)
-        {
-            operation.Responses.Clear();
-            operation.Responses["2XX"] = new OpenApiResponse { Description = ApiDocsWords.Success };
-        }
-
-        operation.Responses["4XX"] = new OpenApiResponseReference(Refusal, document);
-    }
 }

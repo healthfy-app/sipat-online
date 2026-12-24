@@ -12,25 +12,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
         PlaybackQualityReport report,
         CancellationToken cancellationToken)
     {
-        var lesson = await dbContext.LearningLessons.AsNoTracking()
-            .OfCompany(tenantId).Where(item => item.Id == report.LessonId && !item.IsBonus)
-            .Select(item => new { item.TrackId, item.ProviderAssetReference })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (lesson is null)
-        {
-            return false;
-        }
-
-        var track = await dbContext.LearningTracks.AsNoTracking()
-            .OfCompany(tenantId).Where(item => item.Id == lesson.TrackId)
-            .Select(item => new { item.SipatEventId, item.DayPosition })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (track is null)
-        {
-            return false;
-        }
-
-        var videoId = LessonReference.LibraryVideo(lesson.ProviderAssetReference);
+        if (await PlaceAsync(tenantId, report.Session.LessonId, cancellationToken) is not { } place) return false;
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -47,7 +29,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
                 TenantId = tenantId,
                 ParticipantId = participantId
             };
-            Fill(entity, report, lesson.TrackId, track.SipatEventId, track.DayPosition, videoId);
+            Fill(entity, report, place);
             if (existing is null)
             {
                 dbContext.PlaybackQualitySessions.Add(entity);
@@ -68,35 +50,51 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
         return false;
     }
 
-    private void Fill(
-        PlaybackQualitySessionEntity entity,
-        PlaybackQualityReport report,
-        Guid trackId,
-        Guid sipatEventId,
-        int? dayPosition,
-        Guid? videoId)
+    /// <summary>Where the video is in the company's trainings; none when it is not in any of them, or is an extra.</summary>
+    private async Task<Place?> PlaceAsync(Guid tenantId, Guid lessonId, CancellationToken cancellationToken)
     {
-        entity.TrackId = trackId;
-        entity.SipatEventId = sipatEventId;
-        entity.DayPosition = dayPosition;
-        entity.LessonId = report.LessonId;
-        entity.VideoId = videoId;
-        entity.PlaybackSessionId = report.PlaybackSessionId;
-        entity.StartedAt = report.StartedAt;
-        entity.TimezoneOffsetMinutes = report.TimezoneOffsetMinutes;
-        entity.StartupMilliseconds = report.StartupMilliseconds;
-        entity.NeverStarted = report.NeverStarted;
-        entity.StallCount = report.StallCount;
-        entity.StallMilliseconds = report.StallMilliseconds;
-        entity.WatchedMilliseconds = report.WatchedMilliseconds;
-        entity.ErrorKind = report.ErrorKind?.ToString();
-        entity.Quality = report.Quality;
-        entity.QualitySwitches = report.QualitySwitches;
-        entity.ConnectionType = report.ConnectionType;
-        entity.DownlinkMbps = report.DownlinkMbps;
-        entity.Device = report.Device.ToString();
-        entity.Delivery = report.Delivery;
-        entity.FallbackReason = report.FallbackReason;
+        var lesson = await dbContext.LearningLessons.AsNoTracking()
+            .OfCompany(tenantId).Where(item => item.Id == lessonId && !item.IsBonus)
+            .Select(item => new { item.TrackId, item.ProviderAssetReference })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (lesson is null) return null;
+
+        var track = await dbContext.LearningTracks.AsNoTracking()
+            .OfCompany(tenantId).Where(item => item.Id == lesson.TrackId)
+            .Select(item => new { item.SipatEventId, item.DayPosition })
+            .FirstOrDefaultAsync(cancellationToken);
+        return track is null
+            ? null
+            : new Place(lesson.TrackId, track.SipatEventId, track.DayPosition, LessonReference.LibraryVideo(lesson.ProviderAssetReference));
+    }
+
+    private void Fill(PlaybackQualitySessionEntity entity, PlaybackQualityReport report, Place place)
+    {
+        var (session, flow, picture, viewer, delivery) = (report.Session, report.Flow, report.Picture, report.Viewer, report.Delivery);
+        entity.TrackId = place.TrackId;
+        entity.SipatEventId = place.SipatEventId;
+        entity.DayPosition = place.DayPosition;
+        entity.LessonId = session.LessonId;
+        entity.VideoId = place.VideoId;
+        entity.PlaybackSessionId = session.PlaybackSessionId;
+        entity.StartedAt = session.StartedAt;
+        entity.TimezoneOffsetMinutes = session.TimezoneOffsetMinutes;
+        entity.StartupMilliseconds = flow.StartupMilliseconds;
+        entity.NeverStarted = flow.NeverStarted;
+        entity.StallCount = flow.StallCount;
+        entity.StallMilliseconds = flow.StallMilliseconds;
+        entity.WatchedMilliseconds = flow.WatchedMilliseconds;
+        entity.ErrorKind = flow.ErrorKind?.ToString();
+        entity.Quality = picture.Quality;
+        entity.QualitySwitches = picture.QualitySwitches;
+        entity.ConnectionType = viewer.ConnectionType;
+        entity.DownlinkMbps = viewer.DownlinkMbps;
+        entity.Device = viewer.Device.ToString();
+        entity.Delivery = delivery.Way;
+        entity.FallbackReason = delivery.FallbackReason;
         entity.ReceivedAt = clock.GetUtcNow();
     }
+
+    /// <summary>The training, the day and the video of the library a report is of.</summary>
+    private sealed record Place(Guid TrackId, Guid SipatEventId, int? DayPosition, Guid? VideoId);
 }

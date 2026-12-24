@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { correctSignup, type CompanyRegistry, type SignupWaiting } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { useSending } from '@/lib/useSending';
 import { useUnitScope } from '@/trainings/unitScope';
+import { SaveActions } from './SaveActions';
 import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { ErrorNote } from '@/components/ui/note';
@@ -16,22 +17,20 @@ export default function CorrectDialog({ person, onClose, onSaved }: { person: Si
   const { mine } = useUnitScope();
   const [form, setForm] = useState({ name: person.name, registration: person.registration ?? '', unitId: person.unitId ?? '', sectorId: person.sectorId ?? '' });
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending(say);
   useEffect(() => { companyRegistry().then(setRegistry, () => undefined); }, []);
   const units = registry?.units.filter(unit => unit.isActive || unit.id === person.unitId) ?? [];
   const sectors = sectorsOfUnit(registry, form.unitId || null, person.unitId === (form.unitId || null) ? person.sectorId : null);
 
-  async function save(event: FormEvent) {
+  function save(event: FormEvent) {
     event.preventDefault();
-    setBusy(true); setError('');
-    try {
+    void send(async () => {
       await correctSignup(person.id, { name: form.name, registration: form.registration.trim() || null, unitId: form.unitId || null, sectorId: form.sectorId || null });
       await onSaved();
-    } catch (failed) { setError(say(failed)); } finally { setBusy(false); }
+    });
   }
   return <Dialog busy={busy} description="A pessoa continua esperando. Se a matrícula mudar, o login muda junto, e a tela dela mostra o novo." onClose={onClose} title="Corrigir os dados">
-    <form className="grid gap-4" onSubmit={event => void save(event)}>
+    <form className="grid gap-4" onSubmit={save}>
       <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="signup-name" label="Nome completo"><Input data-autofocus id="signup-name" maxLength={limits.personName} onChange={event => setForm({ ...form, name: event.target.value })} required value={form.name} /></Field>
       <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={limits.registration} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
@@ -45,10 +44,7 @@ export default function CorrectDialog({ person, onClose, onSaved }: { person: Si
           <option value="">Sem setor</option>{sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
         </NativeSelect>
       </Field>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Salvando...' : 'Salvar'}</Button>
-      </DialogActions>
+      <SaveActions busy={busy} onClose={onClose} />
     </form>
   </Dialog>;
 }

@@ -32,7 +32,7 @@ public static class GamePlacementEndpoints
             Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo> place,
             CancellationToken cancellationToken) =>
             (await place.HandleAsync(new PlaceVideoCheckpointsCommand(courseId, videoId, request.ToCheckpoints()), cancellationToken))
-                .ToHttp(video => Results.Ok(PlatformCourseVideoResponse.From(video))))
+                .ToHttp(video => TypedResults.Ok(PlatformCourseVideoResponse.From(video))))
             .WithName("SetVideoCheckpoints");
 
         return endpoints;

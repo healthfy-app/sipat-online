@@ -28,8 +28,8 @@ public sealed class ReportChatMessage(
 
         var now = clock.GetUtcNow();
         var category = ReportCategory.Of(command.About);
-        var complaint = new ChatComplaint(Guid.NewGuid(), viewer.Tenant, post.Id, viewer.User, category,
-            ChatWords.Short(command.Reason, ChatLimits.ReportReasonLength), now);
+        var grounds = new ChatComplaintGrounds(category, ChatWords.Short(command.Reason, ChatLimits.ReportReasonLength));
+        var complaint = new ChatComplaint(Guid.NewGuid(), viewer.Tenant, post.Id, viewer.User, grounds, now, ChatComplaintDecision.None);
         // the same person reports a message once: asked again, the first report stays
         if (!await complaints.TryAddAsync(complaint, cancellationToken)) return ChangeTrace.None;
         if (ReportCategory.IsSerious(category))
