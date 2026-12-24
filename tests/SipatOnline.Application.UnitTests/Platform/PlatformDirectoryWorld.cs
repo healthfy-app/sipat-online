@@ -10,7 +10,7 @@ namespace SipatOnline.Application.UnitTests.Platform;
 
 /// <summary>The operation's lists, seen by someone with the roles and the company given.</summary>
 internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IPlatformCompanyQueries, IPlatformUserQueries, IPlatformEmployeeQueries,
-    IAccountAccessStore, IApplicationUnitOfWork, IAuditTrail
+    IAccountAccessStore, IAdministrationGuard, IApplicationUnitOfWork, IAuditTrail
 {
     private readonly HashSet<string> roles;
 
@@ -24,7 +24,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         Company = new GetPlatformCompany(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination(), Arrival),
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, this, new FakeCoordination(), Arrival),
             new AuditedChange(this, this), new AuditLines(this, this, new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 

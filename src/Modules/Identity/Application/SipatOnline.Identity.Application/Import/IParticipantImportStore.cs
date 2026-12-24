@@ -6,9 +6,6 @@ namespace SipatOnline.Identity.Application.Import;
 /// <summary>The company as the sheet reads it, and where what the sheet changes is saved.</summary>
 public interface IParticipantImportStore
 {
-    /// <summary>Whether the unit is one the company lists and still uses.</summary>
-    Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken);
-
     /// <summary>Everyone of the company and its lists, with the refusal of a line that does not fit worded for whoever imports.</summary>
     Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken);
 

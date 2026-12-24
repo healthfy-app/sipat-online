@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
@@ -15,6 +16,7 @@ namespace SipatOnline.Identity.Application.Import;
 /// </summary>
 public sealed class ImportParticipants(
     CompanyPeopleAccess people,
+    ICompanyPlaces places,
     IParticipantImportStore store,
     ImportPlanner planner,
     ImportWriter writer) : IUseCase<ImportParticipantsCommand, ImportResult>
@@ -31,7 +33,7 @@ public sealed class ImportParticipants(
 
         // a coordinator of one unit has nothing to choose: whoever comes without a unit goes into it
         var defaultUnit = command.DefaultUnitId ?? (reach.Units is { Count: 1 } only ? only.Single() : null);
-        if (defaultUnit is { } chosen && (!reach.Covers(chosen) || !await store.UnitListedAsync(tenant, chosen, cancellationToken)))
+        if (defaultUnit is { } chosen && (!reach.Covers(chosen) || !await places.UnitListedAsync(tenant, chosen, cancellationToken)))
             return Result<ImportResult>.Failure(reach.WholeCompany ? ImportErrors.UnitNotListed : ImportErrors.NotYourUnit);
 
         var roster = await store.LoadAsync(tenant, reach, cancellationToken);

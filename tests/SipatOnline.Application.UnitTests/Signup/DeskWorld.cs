@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Registry;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
@@ -42,7 +43,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Approve = new ApproveSignups(decisions, new SignupApproval(this, this, this, free, Arrival, clock));
         Refuse = new RefuseSignups(decisions, this, clock);
         Unplace = new UnplaceSignups(decisions, this);
-        Correct = new CorrectSignup(people, this, this, free, audited, lines);
+        Correct = new CorrectSignup(people, this, this, new SignupRequestEditor(Places, this, free), audited, lines);
     }
 
     public CompanyReach Reach { get; }
@@ -64,9 +65,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Dictionary<Guid, (SignupStatus Status, Guid? UserId, Guid? DecidedBy)> Decided { get; } = [];
     public List<Person> People { get; } = [];
     public Dictionary<string, SignupRosterMatch> Roster { get; } = new(StringComparer.Ordinal);
-    public HashSet<Guid> ActiveUnits { get; } = [];
-    public HashSet<Guid> ActiveSectors { get; } = [];
-    public HashSet<(Guid? Unit, Guid Sector)> UnitSectors { get; } = [];
+    public FakeCompanyPlaces Places { get; } = new();
     public Guid? DoorId { get; set; }
     public DomainError? SeatsFull { get; set; }
     public bool? SeatsToldTheNumbers { get; private set; }
@@ -119,10 +118,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) => throw new NotSupportedException();
-
     // IApplicationUnitOfWork, IApplicationTransaction
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(this);
 
@@ -168,8 +163,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<Guid?> DoorIdAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
 
     public Task<SignupPlaceNames> PlaceNamesAsync(TenantId tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
-        Task.FromResult(new SignupPlaceNames(ActiveUnits.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
-            ActiveSectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
+        Task.FromResult(new SignupPlaceNames(Places.Units.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
+            Places.Sectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
 
     public TenantId? PictureAskedOf { get; private set; }
 
@@ -231,11 +226,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     }
 
     // ISignupCorrectionStore
-    public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
-
-    public Task<bool> SectorAllowedAsync(TenantId tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
-        Task.FromResult(ActiveSectors.Contains(sectorId) && (wholeCompany || UnitSectors.Contains((unitId, sectorId))));
-
     public Task<bool> RegistrationTakenAsync(TenantId tenant, Guid exceptRequestId, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(People.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration) ||
             Pending(PeopleScope.Everyone).Any(item => item.Id != exceptRequestId && item.NormalizedLogin == normalizedLogin));

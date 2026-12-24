@@ -203,7 +203,7 @@ public sealed class SignupDeskTests
     {
         var world = new DeskWorld(CompanyReach.Administrator);
         var (unit, door) = (Guid.NewGuid(), Guid.NewGuid());
-        world.ActiveUnits.Add(unit);
+        world.Places.Units.Add(unit);
         world.DoorId = door;
         world.Roster["100"] = new SignupRosterMatch("Ana Lima", null);
         var ana = world.Add("Ana Lima", "100", unit, door, pictureVersion: "v9");

@@ -98,7 +98,7 @@ public sealed class ParticipantProfileUseCaseTests
     public async Task A_coordinator_gives_only_their_own_units()
     {
         var world = new ParticipantWorld(CompanyReach.Coordinator([UnitA]));
-        world.Units.Add(UnitB);
+        world.Places.Units.Add(UnitB);
         var person = world.Add(CompanyLevel.Collaborator, unit: UnitA);
 
         var result = await world.Change.HandleAsync(Form(person, unit: UnitB), CancellationToken.None);
@@ -129,35 +129,35 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector, phone: "(27) 99999-1234"), CancellationToken.None);
 
         Assert.Equal("27999991234", result.Value.Phone);
-        Assert.Empty(world.Records.SectorAsks);
+        Assert.Empty(world.Places.SectorAsks);
     }
 
     [Fact]
     public async Task A_coordinator_s_sector_is_one_of_the_unit_asked_for()
     {
         var world = new ParticipantWorld(CompanyReach.Coordinator([UnitA, UnitB]));
-        world.Units.UnionWith([UnitA, UnitB]);
-        world.Sectors.Add(Sector);
-        world.SectorsOfUnits.Add((UnitB, Sector));
+        world.Places.Units.UnionWith([UnitA, UnitB]);
+        world.Places.Sectors.Add(Sector);
+        world.Places.SectorsOfUnits.Add((UnitB, Sector));
         var person = world.Add(CompanyLevel.Collaborator, unit: UnitB);
 
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector), CancellationToken.None);
 
         Assert.Equal(("profile.sector.invalid", "O setor não está na lista da empresa."), (result.Error.Code, result.Error.Message));
-        Assert.Equal([UnitA], Assert.Single(world.Records.SectorAsks));
+        Assert.Equal([UnitA], Assert.Single(world.Places.SectorAsks));
     }
 
     [Fact]
     public async Task An_administrator_gives_any_sector_of_the_company()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Sectors.Add(Sector);
+        world.Places.Sectors.Add(Sector);
         var person = world.Add(CompanyLevel.Collaborator);
 
         var result = await world.Change.HandleAsync(Form(person, sector: Sector), CancellationToken.None);
 
         Assert.Equal(Sector, result.Value.SectorId);
-        Assert.Null(Assert.Single(world.Records.SectorAsks));
+        Assert.Null(Assert.Single(world.Places.SectorAsks));
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class ParticipantProfileUseCaseTests
     public async Task A_new_unit_brings_its_trainings_and_tells_what_the_person_coordinates()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Units.Add(UnitB);
+        world.Places.Units.Add(UnitB);
         var person = world.Add(CompanyLevel.Coordinator, unit: UnitA, sector: Sector);
         var coordinates = new MovedCoordinator(person, "Pessoa", UnitB, "Unidade B", []);
         world.Coordinators.Add(coordinates);
@@ -194,7 +194,7 @@ public sealed class ParticipantProfileUseCaseTests
     public async Task A_new_sector_alone_asks_nothing_about_the_coordination()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Sectors.Add(Sector);
+        world.Places.Sectors.Add(Sector);
         var person = world.Add(CompanyLevel.Coordinator, unit: UnitA);
 
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector), CancellationToken.None);

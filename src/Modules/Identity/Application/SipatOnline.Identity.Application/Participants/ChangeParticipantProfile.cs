@@ -15,8 +15,7 @@ namespace SipatOnline.Identity.Application.Participants;
 public sealed class ChangeParticipantProfile(
     CompanyPeopleAccess people,
     IParticipantRecordStore store,
-    IParticipantProfileQueries queries,
-    IPlacementSync placement,
+    ParticipantPlacement placement,
     AuditedChange audited,
     AuditLines lines) : IUseCase<ChangeParticipantProfileCommand, ParticipantProfile>
 {
@@ -38,10 +37,10 @@ public sealed class ChangeParticipantProfile(
         if (!email.IsSuccess) return Result<ParticipantProfile>.Failure(email.Error);
         if (registration.Value.Value is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
             return Result<ParticipantProfile>.Failure(ParticipantErrors.RegistrationTaken(reach));
-        if (await PlaceRefusalAsync(tenant, reach, record, command, cancellationToken) is { } refusal)
+        var before = new PlacementMove(record.Id, record.UnitId, record.SectorId);
+        if (await placement.RefusalAsync(tenant, reach, before, new PlacementMove(record.Id, command.UnitId, command.SectorId), cancellationToken) is { } refusal)
             return Result<ParticipantProfile>.Failure(refusal);
 
-        var before = new PlacementMove(record.Id, record.UnitId, record.SectorId);
         var changed = new ParticipantProfile(
             record.Id, registration.Value.Value, email.Value.Value, phone.Value.Value, command.UnitId, command.SectorId);
         // the record and its trainings in one transaction: a delivery that fails leaves the person where they were
@@ -51,7 +50,7 @@ public sealed class ChangeParticipantProfile(
                 await store.ChangeAsync(tenant, changed, token);
                 // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
                 if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
-                    await placement.ChangedAsync(tenant, [before], token);
+                    await placement.FollowAsync(tenant, [before], token);
                 return Done.Success;
             },
             _ => lines.Account(tenant, UserAuditActions.ProfileChanged, record.Id),
@@ -60,27 +59,7 @@ public sealed class ChangeParticipantProfile(
 
         return Result<ParticipantProfile>.Success(before.UnitId == changed.UnitId ? changed : changed with
         {
-            Moved = (await queries.MovedCoordinatorsAsync(tenant, [record.Id], cancellationToken)).FirstOrDefault()
+            Moved = (await placement.CoordinatingElsewhereAsync(tenant, [record.Id], cancellationToken)).FirstOrDefault()
         });
-    }
-
-    /// <summary>
-    /// Why the unit or the sector cannot be given, or null. A coordinator moves people only among their own units, and only
-    /// to the sectors those have; what the person already has stays even if it was put away since.
-    /// </summary>
-    private async Task<DomainError?> PlaceRefusalAsync(
-        TenantId tenant,
-        CompanyReach reach,
-        ParticipantProfile record,
-        ChangeParticipantProfileCommand command,
-        CancellationToken cancellationToken)
-    {
-        if (!reach.Covers(command.UnitId)) return ParticipantErrors.NotYourUnit;
-        if (command.UnitId is { } unitId && unitId != record.UnitId && !await store.UnitListedAsync(tenant, unitId, cancellationToken))
-            return ParticipantErrors.UnitNotListed;
-        if (command.SectorId is { } sectorId && sectorId != record.SectorId &&
-            !await store.SectorOfferedAsync(tenant, SectorChoice.Units(reach, command.UnitId), sectorId, cancellationToken))
-            return ParticipantErrors.SectorNotListed;
-        return null;
     }
 }

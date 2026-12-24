@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
@@ -6,7 +7,7 @@ using SipatOnline.Identity.Domain.Users;
 namespace SipatOnline.Identity.Application.Signup.Links;
 
 /// <summary>Gives a link what the company says it is, when it may be: a coordinator only of their units, and never to let people in by themselves.</summary>
-public sealed class SignupLinkEditor(ISignupPlaceChecks places, SignupLimitOptions limits, TimeProvider clock)
+public sealed class SignupLinkEditor(ICompanyPlaces places, SignupLimitOptions limits, TimeProvider clock)
 {
     public async Task<Result<SignupLinkRecord>> ApplyAsync(SignupLinkRecord link, SignupLinkSettings change, CompanyReach reach, CancellationToken cancellationToken)
     {
@@ -56,8 +57,8 @@ public sealed class SignupLinkEditor(ISignupPlaceChecks places, SignupLimitOptio
     /// <summary>Whether the unit is not one the company uses, or the sector is not of that unit.</summary>
     private async Task<DomainError?> NotAPlaceAsync(TenantId tenant, SignupLinkSettings change, CancellationToken cancellationToken)
     {
-        if (change.UnitId is { } unit && !await places.UnitIsActiveAsync(tenant, unit, cancellationToken)) return SignupLinkErrors.UnknownUnit;
+        if (change.UnitId is { } unit && !await places.UnitListedAsync(tenant, unit, cancellationToken)) return SignupLinkErrors.UnknownUnit;
         if (change.SectorId is not { } sector) return null;
-        return change.UnitId is { } itsUnit && await places.SectorOfUnitAsync(tenant, itsUnit, sector, cancellationToken) ? null : SignupLinkErrors.Sector;
+        return change.UnitId is { } itsUnit && await places.SectorOfferedAsync(tenant, [itsUnit], sector, cancellationToken) ? null : SignupLinkErrors.Sector;
     }
 }

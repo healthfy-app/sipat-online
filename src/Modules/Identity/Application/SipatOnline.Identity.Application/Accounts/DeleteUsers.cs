@@ -13,6 +13,7 @@ namespace SipatOnline.Identity.Application.Accounts;
 public sealed class DeleteUsers(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
+    IAdministrationGuard guard,
     AccountAccess access,
     AuditedChange audited,
     AuditLines lines) : IUseCase<DeleteUsersCommand, DeletedAccounts>
@@ -36,7 +37,8 @@ public sealed class DeleteUsers(
     private async Task<Result<TakenOut>> TakeOutAsync(CompanyManager manager, Guid[] asked, CancellationToken cancellationToken)
     {
         var (tenant, reach, me) = manager;
-        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
+        // held before the levels are read: nobody starts or stops administrating between being judged and leaving
+        await guard.LockCompanyAsync(tenant, cancellationToken);
         var kept = new List<KeptAccount>();
         var going = new List<Guid>();
         foreach (var person in await peopleStore.FindManyAsync(tenant, asked, cancellationToken))

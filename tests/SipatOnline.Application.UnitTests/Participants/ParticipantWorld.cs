@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Registry;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -25,17 +26,16 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
         Records = new RecordStore(this);
         List = new ListParticipantProfiles(access, this);
-        Change = new ChangeParticipantProfile(people, Records, this, this, audited, lines);
-        Place = new ChangeParticipantsPlacement(people, Records, this, this, audited, lines);
+        var placement = new ParticipantPlacement(Places, this, this);
+        Change = new ChangeParticipantProfile(people, Records, placement, audited, lines);
+        Place = new ChangeParticipantsPlacement(people, Records, placement, audited, lines);
     }
 
     public TenantId? CurrentTenantId { get; }
     public Guid Me { get; } = Guid.NewGuid();
     public string? UserId => Me.ToString();
     public List<Person> People { get; } = [];
-    public HashSet<Guid> Units { get; } = [];
-    public HashSet<Guid> Sectors { get; } = [];
-    public List<(Guid Unit, Guid Sector)> SectorsOfUnits { get; } = [];
+    public FakeCompanyPlaces Places { get; } = new();
     public List<MovedCoordinator> Coordinators { get; } = [];
     public RecordStore Records { get; }
     public ListParticipantProfiles List { get; }
@@ -89,11 +89,6 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         Task.FromResult<IReadOnlyList<PersonStanding>>(
             People.Where(person => userIds.Contains(person.Id)).Select(person => Standing(tenantId, person)).ToArray());
 
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
-        Task.FromResult(true);
-
     public Task<IReadOnlyList<ParticipantProfile>> ProfilesAsync(TenantId tenantId, PeopleScope scope, CancellationToken cancellationToken)
     {
         ListedScope = scope;
@@ -132,7 +127,6 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
     {
         public List<ParticipantProfile> Changed { get; } = [];
         public List<(IReadOnlyCollection<Guid> People, PlacementField Field, Guid? Value)> Placed { get; } = [];
-        public List<IReadOnlyCollection<Guid>?> SectorAsks { get; } = [];
 
         public Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.SingleOrDefault(person => person.Id == userId)?.Profile);
@@ -156,20 +150,6 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
 
         public Task<bool> RegistrationTakenAsync(TenantId tenantId, Guid userId, string registrationNumber, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.Any(person => person.Id != userId && person.Registration == registrationNumber));
-
-        public Task<bool> UnitListedAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken) =>
-            Task.FromResult(world.Units.Contains(unitId));
-
-        public Task<bool> SectorOfferedAsync(
-            TenantId tenantId,
-            IReadOnlyCollection<Guid>? units,
-            Guid sectorId,
-            CancellationToken cancellationToken)
-        {
-            SectorAsks.Add(units);
-            return Task.FromResult(world.Sectors.Contains(sectorId) &&
-                (units is null || world.SectorsOfUnits.Any(link => link.Sector == sectorId && units.Contains(link.Unit))));
-        }
 
         public Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken)
         {

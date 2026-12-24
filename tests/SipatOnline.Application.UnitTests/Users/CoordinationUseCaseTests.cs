@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
@@ -175,7 +176,7 @@ public sealed class CoordinationUseCaseTests
     }
 
     /// <summary>One company with units A and B in use and one put away, and whoever asks with the reach given.</summary>
-    private sealed class World : ICompanyPeopleStore, ICompanyTeamQueries, ITenantContext, ICurrentActor, IAuditTrail,
+    private sealed class World : ICompanyPeopleStore, IAdministrationGuard, ICompanyTeamQueries, ITenantContext, ICurrentActor, IAuditTrail,
         IApplicationUnitOfWork, IApplicationTransaction
     {
         private readonly TenantId tenant = TenantId.New();
@@ -187,7 +188,7 @@ public sealed class CoordinationUseCaseTests
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
             var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
             Set = new SetCoordination(access, this, Coordination, audited, lines);
-            Delegate = new DelegateCoordination(access, this, Coordination, audited, lines);
+            Delegate = new DelegateCoordination(access, this, this, Coordination, audited, lines);
             Team = new GetCompanyTeam(access, this);
         }
 

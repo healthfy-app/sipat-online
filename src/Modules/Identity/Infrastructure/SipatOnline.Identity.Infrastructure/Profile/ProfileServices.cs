@@ -15,6 +15,7 @@ internal static class ProfileServices
         services.AddScoped<IParticipantRecordStore, EfParticipantRecordStore>();
         services.AddScoped<IParticipantProfileQueries, EfParticipantProfileQueries>();
         services.AddScoped<IPlacementSync, LearningPlacementSync>();
+        services.AddScoped<ParticipantPlacement>();
         services.AddScoped<IProfileQueries, EfProfileQueries>();
         services.AddScoped<IProfileStore, EfProfileStore>();
         services.AddScoped<IChangePace, SharedChangePace>();

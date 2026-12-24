@@ -22,9 +22,6 @@ public sealed class EfParticipantImportStore(
     ICompanySeats seats,
     TimeProvider clock) : IParticipantImportStore
 {
-    public Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.OfCompany(tenant.Value).AnyAsync(unit => unit.Id == unitId && unit.IsActive, cancellationToken);
-
     public async Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken)
     {
         var participantRole = await db.Roles.AsNoTracking()

@@ -43,6 +43,7 @@ public static class IdentityModule
         services.AddScoped<ICompanyPeopleStore, EfCompanyPeopleStore>();
         services.AddScoped<ICompanyAccountStore, EfCompanyAccountStore>();
         services.AddScoped<IAccountAccessStore, EfAccountAccessStore>();
+        services.AddScoped<IAdministrationGuard, EfAdministrationGuard>();
         services.AddScoped<ICoordinationStore, EfCoordinationStore>();
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
@@ -62,6 +63,7 @@ public static class IdentityModule
     {
         services.AddScoped<IRegistryQueries, EfRegistryQueries>();
         services.AddScoped<IRegistryStore, EfRegistryStore>();
+        services.AddScoped<ICompanyPlaces, EfCompanyPlaces>();
         services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
         services.AddScoped<RegistryAccess>();
         services.AddScoped<IParticipantImportStore, EfParticipantImportStore>();
