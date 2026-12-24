@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Application.Orders.Renewals;
