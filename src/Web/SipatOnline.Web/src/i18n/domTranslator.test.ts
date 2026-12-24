@@ -34,10 +34,13 @@ describe('the language laid over the page', () => {
   });
 
   it('does not touch what is marked as not to be translated', () => {
-    document.body.innerHTML = '<div data-no-translate><span>Sair</span></div><textarea>Sair</textarea>';
+    document.body.innerHTML = '<div data-no-translate title="Sair"><span>Sair</span></div><textarea placeholder="Digite seu login">Sair</textarea>';
     stop = translatePage(translate);
 
     expect(document.querySelector('span')!.textContent).toBe('Sair');
+    expect(document.querySelector('div')!.title).toBe('Sair');
     expect(document.querySelector('textarea')!.textContent).toBe('Sair');
+    // the hint of a long field is ours, what is written in it is not
+    expect(document.querySelector('textarea')!.placeholder).toBe('Escribe tu usuario');
   });
 });

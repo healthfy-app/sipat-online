@@ -1,10 +1,12 @@
 /**
  * Lays a language over the page: every text the screens write in Portuguese is swapped for its translation as it
  * appears, and again whenever React writes a new one. The screens themselves are not touched and know nothing of it.
- * What a person typed or named (a field's value, an editor, anything under `data-no-translate`) is left alone.
+ * What a person typed or named (a field's value, an editor, anything under `data-no-translate`) is left alone; the
+ * hints of the field are ours, and are translated.
  */
 const attributes = ['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-valuetext'];
 const skipped = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
+const notOurs = '[data-no-translate],[contenteditable="true"]';
 // what changes many times a second while a video plays (the player's clock, a countdown) has no words to translate:
 // the clock of the timeline ("1:02 de 5:00") is written the same in Spanish
 const hasLetters = /\p{L}/u;
@@ -14,13 +16,10 @@ export function translatePage(translate: (text: string) => string, root: HTMLEle
   // what we wrote in each node, to tell our own change from a new text of the screen's
   const written = new WeakMap<Node, string>();
 
-  function off(element: Element | null): boolean {
-    return !!element && (skipped.has(element.tagName) || element.closest('[data-no-translate],[contenteditable="true"]') !== null);
-  }
-
   function text(node: Text) {
     const value = node.nodeValue ?? '';
-    if (written.get(node) === value || off(node.parentElement)) return;
+    const parent = node.parentElement;
+    if (written.get(node) === value || (parent && (skipped.has(parent.tagName) || parent.closest(notOurs)))) return;
     const translated = translate(value);
     if (translated !== value) {
       written.set(node, translated);
@@ -29,7 +28,7 @@ export function translatePage(translate: (text: string) => string, root: HTMLEle
   }
 
   function element(target: Element) {
-    if (off(target)) return;
+    if (target.closest(notOurs)) return;
     for (const name of attributes) {
       const value = target.getAttribute(name);
       if (!value) continue;

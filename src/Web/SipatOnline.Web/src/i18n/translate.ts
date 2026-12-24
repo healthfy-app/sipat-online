@@ -2,12 +2,13 @@
  * Portuguese text to another language, by a dictionary keyed by the Portuguese itself. Three ways, in order: the
  * whole text; the text with its numbers taken out ("3 de 10 vídeos" finds "{} de {} vídeos"); a text with names in
  * it ("Capa de Trabalho em altura" finds "Capa de {}"). What the screens put side by side with a middle dot
- * ("1 dia · 2 vídeos") is read piece by piece. A text the dictionary does not know stays as it is.
+ * ("1 dia · 2 vídeos", "· 2 vídeos") is read piece by piece. A text the dictionary does not know stays as it is.
  */
 export type Dictionary = Record<string, string>;
 
 const slot = '{}';
-const between = ' · ';
+// between two pieces, or at the end of one whose neighbour is another element of the page
+const dot = /((?:^| )·(?: |$))/;
 const numbers = /\d+(?:[.,]\d+)*/g;
 // "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos")
 const count = /^\{\} \p{L}+$/u;
@@ -44,14 +45,14 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     if (known !== undefined) return known;
     for (const pattern of patterns) {
       const match = pattern.test.exec(text);
-      if (!match || match.slice(1).some(value => value.includes(between))) continue;
+      if (!match || match.slice(1).some(value => dot.test(value))) continue;
       // what is inside a sentence is itself translated when the dictionary has it: a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})"
       const values = match.slice(1).map(value => ({ value, translation: whole(value) }));
       if (pattern.isCount && values.some(({ translation }) => translation === undefined)) continue;
       return fill(pattern.translation, values.map(({ value, translation }) => translation ?? value));
     }
-    const pieces = text.split(between);
-    return pieces.length > 1 ? pieces.map(piece => lookup(piece) ?? piece).join(between) : null;
+    const pieces = text.split(dot);
+    return pieces.length > 1 ? pieces.map((piece, index) => (index % 2 === 0 && lookup(piece)) || piece).join('') : null;
   }
 
   return function translate(text: string): string {

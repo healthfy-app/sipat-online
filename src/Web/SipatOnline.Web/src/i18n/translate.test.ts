@@ -31,6 +31,9 @@ describe('the dictionary of the site', () => {
   it('reads piece by piece what a middle dot puts side by side', () => {
     expect(translate('Ana Souza · 3 de 10 vídeos · 2 treinamentos')).toBe('Ana Souza · 3 de 10 videos · 2 capacitaciones');
     expect(translate('Capa de Altura · Sair')).toBe('Portada de Altura · Salir');
+    // the other side of the dot is another element of the page
+    expect(translate(' · 2 treinamentos')).toBe(' · 2 capacitaciones');
+    expect(translate('Sair · ')).toBe('Salir · ');
   });
 
   it('finds a text with a name in it, and translates the name when it knows it', () => {
