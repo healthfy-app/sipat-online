@@ -12,7 +12,7 @@ import { Closed } from './Closed';
 import { administersCompany, managesCompany } from './companyAccess';
 import {
   AdministrationPage, BrandingPage, CertificatesRepositoryPage, ChatOperationPage, ChatTaste, CollaboratorsPage,
-  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage, PlatformCompaniesPage,
+  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage,
   PlatformCompanyEmployeesPage, PlatformCoursesPage, PlatformHomePage, PlatformSettingsPage,
   PlaybackQualityComparisonPage, PlaybackQualityPage, RankingTaste, RegistryPage, SignupDeskPage, SipatBuilderPage,
   SipatsPage, TenantLearningDashboardPage, TrainingEditorPage, VideoLibraryPage, VideoLikesPage,
@@ -156,7 +156,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route path="/platform" element={operated(<PlatformHomePage />)} />
     {/* the operator's overview left the menu: the companies list already says what it said */}
     <Route path="/platform/dashboard" element={operated(<Navigate replace to="/platform" />)} />
-    <Route path="/platform/companies" element={operated(<PlatformCompaniesPage />)} />
+    <Route path="/platform/companies" element={operated(<Navigate replace to="/platform?nova-empresa=1" />)} />
     <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
     <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
     <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />

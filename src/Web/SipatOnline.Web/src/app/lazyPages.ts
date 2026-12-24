@@ -11,7 +11,6 @@ export const CollaboratorsPage = lazy(() => import('../collaborators/Collaborato
 export const CertificatesRepositoryPage = lazy(() => import('../collaborators/CertificatesRepositoryPage').catch(reloadForNewVersion));
 export const RegistryPage = lazy(() => import('../registry/RegistryPage').catch(reloadForNewVersion));
 export const TenantLearningDashboardPage = lazy(() => import('@/dashboard/TenantLearningDashboardPage').catch(reloadForNewVersion));
-export const PlatformCompaniesPage = lazy(() => import('../PlatformCompaniesPage').catch(reloadForNewVersion));
 export const PlatformCompanyEmployeesPage = lazy(() => import('@/companies/page/CompanyPage').catch(reloadForNewVersion));
 export const PlatformHomePage = lazy(() => import('@/companies/list/CompaniesPage').catch(reloadForNewVersion));
 export const PlatformCoursesPage = lazy(() => import('../courseCatalog/PlatformCoursesPage').catch(reloadForNewVersion));
