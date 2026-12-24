@@ -32,7 +32,7 @@ export interface DayStanding {
  * How a training stands today. `before`: no day has opened yet; `running`: some are open and some still to come; `open`:
  * every day is open (the last one came, or the training opens all at once).
  */
-export type Phase = 'before' | 'running' | 'open';
+type Phase = 'before' | 'running' | 'open';
 
 export interface Standing {
   phase: Phase;

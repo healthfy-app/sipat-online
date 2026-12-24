@@ -28,7 +28,7 @@ export const warningDays = 7;
 export const addDays = (day: string, days: number): string => new Date((dayNumber(day) + days) * 86_400_000).toISOString().slice(0, 10);
 
 /** The days left of a term in words: "vence hoje", "vence em 4 dias"; nothing while it is far or gone. */
-export const dueText = (day: string, now: Date = new Date()): string | null => {
+const dueText = (day: string, now: Date = new Date()): string | null => {
   const left = daysUntil(day, now);
   if (left < 0 || left > warningDays) return null;
   return left === 0 ? 'vence hoje' : `vence em ${left} ${left === 1 ? 'dia' : 'dias'}`;

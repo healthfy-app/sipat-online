@@ -46,7 +46,7 @@ export function starsFor(hits: number, misses: number, level: GameDifficulty = '
   return 1;
 }
 
-export interface ScoreState { score: number; streak: number; hits: number; misses: number; lastGain: number; gainId: number }
+interface ScoreState { score: number; streak: number; hits: number; misses: number; lastGain: number; gainId: number }
 
 /**
  * Points with a combo: every hit in a row multiplies the base (x1, x2, x3 at most).

@@ -5,7 +5,7 @@ import { phaseGroup, sipatPhase, type PhaseGroup, type SipatPhase } from '@/sipa
 /** 'active' (what the list opens on: everything but the ended and the finished), 'all', or one group of phases. */
 export type StatusFilter = 'active' | 'all' | PhaseGroup;
 /** 'all', 'none' (subjects without a category) or the id of a category. */
-export type CategoryFilter = string;
+type CategoryFilter = string;
 
 export interface CatalogFilters {
   query: string;

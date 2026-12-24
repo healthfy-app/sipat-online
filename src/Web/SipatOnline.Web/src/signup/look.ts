@@ -15,7 +15,7 @@ export const mainButton = `${button} bg-(--company) text-white hover:bg-(--compa
 export const yellowButton = `${button} bg-signal text-forest-deep hover:bg-gold-96 focus-visible:outline-signal`;
 /** Two side by side under the picture. */
 export const outlineButton = `${button} border! border-edge-deep! bg-white text-ink font-semibold! text-base! hover:border-(--company)! hover:bg-(--company-soft) focus-visible:outline-(--company)`;
-export const quietButton = [
+const quietButton = [
   'm-0 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-base leading-tight font-medium no-underline underline-offset-4 hover:underline',
   'focus-visible:outline-3 focus-visible:outline-offset-1 [&_svg]:size-4.5',
 ].join(' ');

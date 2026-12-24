@@ -40,7 +40,7 @@ const everything: UnitScope = { place: null, unitId: null, unit: null, unplaced:
 const Context = createContext<UnitScope>(everything);
 
 /** What "no unit chosen" is called: the whole company, or the units of who is looking. */
-export const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
+const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
 export const unplacedName = 'Sem unidade';
 
 export { registryChangedEvent };

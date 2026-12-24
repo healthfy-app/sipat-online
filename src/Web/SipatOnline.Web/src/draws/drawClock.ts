@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, type DrawLive } from '@/api';
 
 /** What one answer tells of the server's clock: how far ahead of this device's it runs, and how long the trip took. */
-export interface ClockSample { offset: number; trip: number }
+interface ClockSample { offset: number; trip: number }
 
 /**
  * The server's clock read from one answer. The server wrote `now` as the answer left, and the answer took about half
@@ -56,7 +56,7 @@ export function nextLook(live: DrawLive, now: number, spread: number): number | 
 /** How the screen stands with the server: asking for the first time, in step with its clock, or out of reach for now. */
 export type DrawLink = 'opening' | 'synced' | 'lost';
 
-export interface LiveDraw {
+interface LiveDraw {
   live: DrawLive | null;
   /** The server's clock now, in milliseconds: the same instant on every screen. */
   now: () => number;

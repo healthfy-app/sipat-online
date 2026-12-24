@@ -1,7 +1,7 @@
 import { Brain, Layers, ListOrdered, MessageCircleQuestion, Puzzle, Search, Signpost, type LucideIcon } from 'lucide-react';
 import type { GamificationGameType } from '@/api';
 
-export interface GameTypeLook {
+interface GameTypeLook {
   label: string;
   icon: LucideIcon;
   /** Short how-to shown on the opening screen. */

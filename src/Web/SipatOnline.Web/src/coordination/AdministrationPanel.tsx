@@ -24,7 +24,7 @@ import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /** One line of what was given and taken, as it is told. */
-export const eventText = ({ what, by, whose, unit }: TeamEvent): string => ({
+const eventText = ({ what, by, whose, unit }: TeamEvent): string => ({
   'unit.given': `${by} delegou ${unit} a ${whose}`,
   'unit.removed': `${by} retirou ${unit} de ${whose}`,
   'admin.given': `${by} deu a administração a ${whose}`,

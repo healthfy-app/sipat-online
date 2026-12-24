@@ -26,7 +26,7 @@ export function exact(canvas: HTMLCanvasElement, numbers = false) {
 }
 
 export type Cell = [number, number];
-export const boxOf = (canvas: { width: number; height: number }, [column, row]: Cell) =>
+const boxOf = (canvas: { width: number; height: number }, [column, row]: Cell) =>
   [(column * canvas.width) / 8, (row * canvas.height) / 4, canvas.width / 8, canvas.height / 4] as const;
 
 /** The palette of the file, four times as large (between its points, as the 3D reads it), with nothing in the cells left out. */

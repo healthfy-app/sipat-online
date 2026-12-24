@@ -6,7 +6,7 @@ import { keepUnchanged, type LibraryItem } from './libraryItem';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /** A company's own videos: the room it has, whether it accepted the terms for sending, and whether its plan sends at all. */
-export interface LibraryRoom { usedBytes: number; quotaBytes: number; termsAccepted: boolean; canSend: boolean }
+interface LibraryRoom { usedBytes: number; quotaBytes: number; termsAccepted: boolean; canSend: boolean }
 
 /** The videos of the page and what goes with them, loaded and kept up to date while uploads finish and videos are prepared. */
 export function useLibraryVideos(company: boolean, setError: (error: string) => void) {

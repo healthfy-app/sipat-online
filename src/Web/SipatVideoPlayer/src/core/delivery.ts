@@ -43,7 +43,7 @@ export const HOLD_AFTER_PROBE_MS = 10 * 60_000;
 /** A file that failed while playing keeps the tab on the server for this long, whatever the checks say. */
 export const HOLD_AFTER_PLAYBACK_MS = 30 * 60_000;
 
-export interface ServerHold { until: number; reason: FallbackReason }
+interface ServerHold { until: number; reason: FallbackReason }
 
 const REASONS: readonly FallbackReason[] = ['probe', 'error', 'timeout', 'stall'];
 

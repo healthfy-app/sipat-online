@@ -10,7 +10,7 @@ function mixed(color: string, other: string, share: number): string {
 }
 
 /** The company's colours on the signup's cards: the badge, the form, the poster. The page behind them is always SIPAT's green. */
-export interface CardColors {
+interface CardColors {
   /** The company's own colour, darkened only as far as white written over it needs. */
   solid: string;
   light: string; deep: string;

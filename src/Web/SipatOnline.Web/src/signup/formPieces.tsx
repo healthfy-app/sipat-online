@@ -6,7 +6,7 @@ import { fieldText } from './signupText';
 import { plate } from './textures';
 
 /** What a link, or the door of the login page, asks besides the name and the password. */
-export type AskedFields = Record<'registration' | 'picture' | 'email' | 'phone', SignupFieldRule>;
+type AskedFields = Record<'registration' | 'picture' | 'email' | 'phone', SignupFieldRule>;
 
 const asked: [keyof AskedFields, string][] = [['registration', 'Login (matrícula)'], ['picture', 'Foto'], ['email', 'E-mail'], ['phone', 'Celular']];
 
