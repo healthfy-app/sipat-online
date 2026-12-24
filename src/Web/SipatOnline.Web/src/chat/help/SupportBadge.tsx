@@ -4,7 +4,7 @@ import { MenuCount } from '@/shell/MenuCount';
 
 /** Said by whatever changes what waits for the operation, so the number in the menu follows without a reload. */
 export const supportChanged = 'sipat:support-changed';
-const EVERY = 60_000;
+const EVERY = 30_000;
 const read = () => getSupportAttention().then(value => value.waiting);
 
 /**
