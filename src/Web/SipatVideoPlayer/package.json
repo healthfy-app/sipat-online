@@ -7,7 +7,7 @@
   "scripts": {
     "playground": "vite --config vite.playground.config.ts",
     "libras-lab": "vite --config vite.libras-lab.config.ts",
-    "lint": "tsc --noEmit -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json && eslint . --max-warnings 0",
     "test": "vitest run"
   },
   "peerDependencies": {
@@ -25,8 +25,11 @@
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^27.4.0",
     "typescript": "^5.9.2",
+    "typescript-eslint": "^8.77.0",
     "vite": "^7.3.8",
     "vitest": "^4.1.11"
   }
