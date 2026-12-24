@@ -27,6 +27,7 @@ public static class LearningReportEndpoints
             (await listParticipation.HandleAsync(new ParticipationQuery(PeopleScope.Asked(unitId, unplaced)), cancellationToken))
                 .ToHttp<IReadOnlyList<LearningParticipantProgress>, IResult>(rows =>
                     table == true ? TypedResults.Ok(ParticipationTable.Of(rows)) : TypedResults.Ok(rows)))
+            .Produces<ParticipationTable>()
             .WithName("ListLearningParticipation");
 
         reports.MapGet("/participants/{participantId:guid}/report", async (
