@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { configureCompanyAdministration, type CompanyLevel } from './api';
+import { participationTable } from './test/participationTable';
 import { sessionOf } from './testSession';
 
 // the chat asks the server for its own state on every page; these tests count and order the portal's own calls
@@ -88,7 +89,8 @@ describe('tenant portal', () => {
         if (url === '/api/identity/session') return Response.json(session);
         if (url === '/api/admin/registry') return Response.json(registry);
         if (url.startsWith('/api/admin/users/participants?')) return Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] });
-        if (url === '/api/admin/learning/participation' || url === '/api/admin/learning/tracks') return Response.json([]);
+        if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable());
+        if (url === '/api/admin/learning/tracks') return Response.json([]);
         throw new Error(`Unexpected request: ${url}`);
       }));
       render(<App />);
@@ -191,7 +193,7 @@ describe('tenant portal', () => {
       if (url.startsWith('/api/admin/users/participants?')) return Response.json({
         offset: 0, limit: 100, totalCount: 0, items: [],
       });
-      if (url === '/api/admin/learning/participation') return Response.json([]);
+      if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable());
       throw new Error(`Unexpected request: ${url}`);
     }));
     render(<App />);
@@ -210,7 +212,7 @@ describe('tenant portal', () => {
     // the dashboard asks for its numbers after the heading is on screen
     await waitFor(() => expect(requests.filter(request => request.url.startsWith('/api/admin/')))
       .toEqual(expect.arrayContaining([
-        { url: '/api/admin/learning/participation', company: 'company-1' },
+        { url: '/api/admin/learning/participation?table=true', company: 'company-1' },
         { url: '/api/admin/users/participants?offset=0&limit=1000', company: 'company-1' },
       ])));
   });
@@ -439,7 +441,7 @@ describe('tenant portal', () => {
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
     // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation?table=true', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });

@@ -35,14 +35,14 @@ public static class LearningEndpoints
         .WithName("ListTenantLearningTracks");
 
         reports.MapGet("/learning/participation", async (
-            Guid? unitId,
-            bool? unplaced,
+            Guid? unitId, bool? unplaced,
+            bool? table, // how the screens ask for it; without it, row by row, as a page opened before that still reads it
             IUseCase<ParticipationQuery, IReadOnlyList<LearningParticipantProgress>> listParticipation,
             CancellationToken cancellationToken) =>
         {
             var result = await listParticipation.HandleAsync(
                 new ParticipationQuery(SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced)), cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
+            return !result.IsSuccess ? ErrorResults.Problem(result.Error) : table == true ? Results.Ok(ParticipationTable.Of(result.Value)) : Results.Ok(result.Value);
         })
         .WithName("ListLearningParticipation");
 

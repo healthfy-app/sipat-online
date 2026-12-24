@@ -29,6 +29,13 @@ public sealed class UnitFilterApiTests
         // two days each, and nobody of another unit
         Assert.Equal(4, progress.GetArrayLength());
         Assert.All(progress.EnumerateArray(), row => Assert.Contains(row.GetProperty("participantId").GetGuid(), ofSaoPaulo));
+        // the table the screens ask for: each person and each day once, and the same rows pointing at them
+        var table = await company.Get($"/api/admin/learning/participation?unitId={saoPaulo}&table=true");
+        Assert.Equal((2, 2), (table.GetProperty("people").GetArrayLength(), table.GetProperty("days").GetArrayLength()));
+        Guid[] Pointed(string column, string list, string id) =>
+            [.. table.GetProperty("rows").GetProperty(column).EnumerateArray().Select(place => table.GetProperty(list)[place.GetInt32()].GetProperty(id).GetGuid())];
+        Assert.Equal(progress.EnumerateArray().Select(row => row.GetProperty("participantId").GetGuid()), Pointed("person", "people", "participantId"));
+        Assert.Equal(progress.EnumerateArray().Select(row => row.GetProperty("trackId").GetGuid()), Pointed("day", "days", "trackId"));
         Assert.Equal(ofSaoPaulo.Order(), profiles.EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).Order());
 
         // without a unit, everyone comes, as before

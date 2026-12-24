@@ -55,7 +55,7 @@ GET /api/admin/learning/certificates/people/{participantId:guid} | auth=policy:M
 GET /api/admin/learning/certificates/zip | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,training:Query:Guid?,search:Query:String
 GET /api/admin/learning/participants/{participantId:guid}/outcomes | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=participantId:Path:Guid
 GET /api/admin/learning/participants/{participantId:guid}/report | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=participantId:Path:Guid
-GET /api/admin/learning/participation | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?
+GET /api/admin/learning/participation | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,table:Query:Boolean?
 GET /api/admin/learning/ranking/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?,period:Query:String,q:Query:String,skip:Query:Int32?,take:Query:Int32?
 GET /api/admin/learning/ranking/as-participant | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=by:Query:String,scope:Query:String,period:Query:String,top:Query:Int32?
 GET /api/admin/learning/ranking/games | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?
