@@ -134,7 +134,7 @@ public sealed class EfParticipantImportStore(
     }
 
     /// <summary>The individual reset's way: the old sessions stop being valid and a lockout by the wrong password ends.</summary>
-    private static void Reset(PlatformIdentityUser user, PasswordReset reset)
+    private static void Reset(PlatformIdentityUser user, ImportedPassword reset)
     {
         user.PasswordHash = reset.PasswordHash;
         user.SecurityStamp = CompanyLevels.NewStamp();

@@ -16,14 +16,14 @@ public sealed class AccountOpeningTests
     private readonly FakeNewAccounts accounts = new();
 
     [Theory]
-    [InlineData(PlatformRoles.ClientAdmin)]
-    [InlineData(PlatformRoles.PartnerManager)]
-    public async Task The_history_of_the_company_starts_with_who_was_given_it(string role)
+    [InlineData(PlatformRoles.ClientAdmin, UserAuditActions.LevelGiven)]
+    [InlineData(PlatformRoles.PartnerManager, UserAuditActions.PartnerManagementGiven)]
+    public async Task The_history_of_the_company_starts_with_who_was_given_it(string role, string given)
     {
         var opened = await Opening().OpenAsync(Company, "admin", "Ana Silva", "a senha", role, CancellationToken.None);
 
         var record = Assert.Single(world.Audit);
-        Assert.Equal(UserAuditActions.LevelGiven, record.Action);
+        Assert.Equal(given, record.Action);
         Assert.Equal(Company, record.TenantId);
         Assert.Equal(opened.Value.ToString("D"), record.SubjectId);
     }
