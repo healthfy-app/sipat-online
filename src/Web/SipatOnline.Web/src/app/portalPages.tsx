@@ -108,7 +108,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/platform/companies/:companyId/comentarios"
-      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage key={companyId} /></>}</CompanyContext>)}
+      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage /></>}</CompanyContext>)}
     />
     <Route
       path="/admin/autocadastro"
@@ -138,7 +138,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/learning"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} />)}
     />
     {/* each person's own page; the operation's accounts belong to no company and have none */}
     <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={tenant.primaryColor} live3d={tenant.avatar3d === true} /> : <Closed session={session} />} />
@@ -146,11 +146,11 @@ export function portalPages({ tenant, session, onTenant }: {
     {/* the page of one training, by its name (or its id) */}
     <Route
       path="/learning/treinamentos/:trainingId"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} />)}
     />
     <Route
       path="/learning/tracks/:trackId"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} />)}
     />
     <Route path="/platform" element={operated(<PlatformHomePage />)} />
     {/* the operator's overview left the menu: the companies list already says what it said */}
@@ -159,7 +159,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
     <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
     <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
-    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} key={companyId} /></>}</CompanyContext>)} />
+    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} /></>}</CompanyContext>)} />
     <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
     <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
     <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />

@@ -55,7 +55,7 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
         <p className="m-0 text-sm text-muted-foreground">Excel com as mensagens do período, inclusive as removidas. Use para apurar um caso, a pedido da empresa ou de autoridade. O arquivo nunca mostra quem denunciou.</p>
       </div>
       <form className="grid grid-cols-2 gap-3 max-sm:grid-cols-1" onSubmit={submit}>
-        <Field label="Empresa"><select className={field} onChange={event => { setCompanyId(event.target.value); setGroup('todos'); }} value={companyId}>
+        <Field label="Empresa"><select className={field} disabled={busy} onChange={event => { setCompanyId(event.target.value); setGroup('todos'); }} value={companyId}>
           {companies.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <Field label="Grupo"><select className={field} onChange={event => setGroup(event.target.value)} value={group}>
           <option value="todos">Todos</option><option value="geral">Geral</option>

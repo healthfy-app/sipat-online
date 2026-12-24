@@ -27,7 +27,7 @@ export default function LearningPage({
 }: {
   participantName?: string;
   participantId?: string;
-  tenantName?: string;
+
 }) {
   const { trackId, trainingId } = useParams();
   const [searchParams] = useSearchParams();

@@ -8,13 +8,14 @@ import { configureCompanyAdministration } from '@/api';
  */
 export default function CompanyContext({ children }: { children: (companyId: string) => ReactNode }) {
   const { companyId = '' } = useParams<{ companyId: string }>();
-  const [ready, setReady] = useState(false);
+  // the company the calls are set for: until it is the one of the address the pages are not there, so none keeps what it read of another
+  const [ready, setReady] = useState<string | null>(null);
 
   useEffect(() => {
     configureCompanyAdministration(companyId);
-    setReady(true);
-    return () => { configureCompanyAdministration(null); setReady(false); };
+    setReady(companyId);
+    return () => { configureCompanyAdministration(null); setReady(null); };
   }, [companyId]);
 
-  return ready ? <>{children(companyId)}</> : null;
+  return ready === companyId ? <>{children(companyId)}</> : null;
 }

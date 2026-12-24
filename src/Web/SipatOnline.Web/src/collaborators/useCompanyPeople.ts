@@ -28,6 +28,7 @@ export function useCompanyPeople(place: string | null) {
       if (!current()) return;
       setPeople(accounts); setRows(participation);
     } catch (failure) {
+      if (!current()) return;
       setError(getErrorMessage(failure));
       setPeople(current => current ?? []);
     }
