@@ -22,12 +22,10 @@ public static class TenancyErrors
     public static DomainError KeyDuplicate { get; } =
         new("tenant.key.duplicate", "Já existe uma empresa com esse identificador.", ErrorKind.Conflict);
 
-    public static DomainError PlanInvalid { get; } = new("tenant.plan.invalid", $"Escolha um plano válido: {PlanCatalog.Names}.");
 
     public static DomainError PlanForbidden { get; } =
         new("tenant.plan.forbidden", "Somente a operação pode alterar o plano de uma empresa.", ErrorKind.Forbidden);
 
-    public static DomainError PlanNotFound { get; } = new("tenant.plan.not_found", CompanyNotFound, ErrorKind.NotFound);
 
     public static DomainError PeopleLimitInvalid { get; } = new("tenant.people_limit.invalid",
         "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite.");

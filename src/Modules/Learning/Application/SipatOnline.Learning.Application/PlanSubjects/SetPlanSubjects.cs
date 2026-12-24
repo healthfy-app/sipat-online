@@ -12,7 +12,7 @@ public sealed class SetPlanSubjects(CatalogAccess access, IPlanSubjectStore subj
     {
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
-        if (!PlanCatalog.TryParse(command.Plan, out var plan)) return PlanSubjectErrors.PlanInvalid;
+        if (!PlanCatalog.TryParse(command.Plan, out var plan)) return PlanErrors.Invalid;
 
         return await changes.RunAsync(
             async token =>
