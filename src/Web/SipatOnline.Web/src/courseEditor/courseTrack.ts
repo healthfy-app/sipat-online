@@ -12,17 +12,18 @@ export type TrackItem =
 export type GamePlace = Pick<CourseModulePlacement, 'afterVideoCount' | 'opensLessonId'>;
 
 /**
- * Where games really are: how many videos come before each, and the título it opens, if any. Only a título after the
- * first one, with videos, can be opened by a game; any other is placed by its count of videos alone.
+ * Where games really are: how many videos come before each, and the título it opens, if any. Any título after the first
+ * one can be opened by a game, even with no videos yet; what comes before every video is of the first.
  */
 export function placing(course: PlatformCourse) {
-  const starts = new Map<string, { slot: number; lesson: ReturnType<typeof courseLessons>[number] }>();
-  courseLessons(course).slice(1).forEach((lesson) => {
-    const slot = course.videos.findIndex((video) => lesson.videoIds.includes(video.id));
-    if (slot >= 0) starts.set(lesson.id, { slot, lesson });
-  });
+  const lessons = courseLessons(course);
+  const firstVideos = lessons.map((lesson) => course.videos.findIndex((video) => lesson.videoIds.includes(video.id)));
+  // in their order; one with no videos starts where the next one that has them does
+  const starts = lessons.map((lesson, index) => ({
+    lesson, slot: firstVideos.slice(index).find((slot) => slot >= 0) ?? course.videos.length,
+  })).slice(1);
   const of = (placement: GamePlace) => {
-    const start = starts.get(placement.opensLessonId ?? '');
+    const start = starts.find((item) => item.lesson.id === placement.opensLessonId);
     return { slot: start?.slot ?? Math.min(placement.afterVideoCount, course.videos.length), opens: start?.lesson };
   };
   return { starts, of };
@@ -35,7 +36,8 @@ export function placing(course: PlatformCourse) {
 export function buildTrack(course: PlatformCourse, modules: GameModule[]): TrackItem[] {
   const moduleById = new Map(modules.map((module) => [module.id, module]));
   const lastSlot = course.videos.length;
-  const { of } = placing(course);
+  const { starts, of } = placing(course);
+  const turnOf = (lessonId: string | null) => starts.findIndex((start) => start.lesson.id === lessonId);
 
   const activitiesAt = (slot: number) =>
     course.modules.flatMap((placement, placementIndex) => {
@@ -51,8 +53,8 @@ export function buildTrack(course: PlatformCourse, modules: GameModule[]): Track
         opensLessonId: place.opens?.id ?? null,
         opensLessonTitle: place.opens?.title ?? null,
       }];
-      // at the same place, the games closing a título come before the ones opening the next
-    }).sort((a, b) => Number(!!a.opensLessonId) - Number(!!b.opensLessonId));
+      // at the same place, the games closing a título come before the ones opening the next, and those título by título
+    }).sort((a, b) => turnOf(a.opensLessonId) - turnOf(b.opensLessonId));
 
   const items: TrackItem[] = [];
   course.videos.forEach((video, videoIndex) => {

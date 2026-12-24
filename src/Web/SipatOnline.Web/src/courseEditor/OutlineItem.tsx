@@ -20,10 +20,10 @@ const momentOf = (milliseconds: number) => {
 };
 
 /** A video or a game in its place in the list, with the games that stop the video under it. */
-export default function OutlineItem({ item, selected, flatIndex, lastIndex, lastVideoIndex, gridBusy, actBusy, actions }: {
+export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, actBusy, actions }: {
   item: LessonGroup['items'][number]; selected: boolean;
-  /** Its place among the videos (a video) or among every item (a game), and the last place of each. */
-  flatIndex: number; lastIndex: number; lastVideoIndex: number;
+  /** It is at an end of the training: there is nowhere to go that way. */
+  atStart: boolean; atEnd: boolean;
   gridBusy: boolean; actBusy: boolean; actions: OutlineActions;
 }) {
   return (
@@ -59,8 +59,8 @@ export default function OutlineItem({ item, selected, flatIndex, lastIndex, last
             {durationLabel(item.video)}
           </span>
           <span className={cn(rowActions, selected && 'flex')}>
-            <MiniButton disabled={gridBusy || flatIndex === 0} label={`Mover ${item.title} para cima`} onClick={() => actions.onMoveVideo(item.video.id, -1)}>↑</MiniButton>
-            <MiniButton disabled={gridBusy || flatIndex === lastVideoIndex} label={`Mover ${item.title} para baixo`} onClick={() => actions.onMoveVideo(item.video.id, 1)}>↓</MiniButton>
+            <MiniButton disabled={gridBusy || atStart} label={`Mover ${item.title} para cima`} onClick={() => actions.onMoveVideo(item.video.id, -1)}>↑</MiniButton>
+            <MiniButton disabled={gridBusy || atEnd} label={`Mover ${item.title} para baixo`} onClick={() => actions.onMoveVideo(item.video.id, 1)}>↓</MiniButton>
             <MiniButton danger disabled={gridBusy} label={`Remover ${item.title} do treinamento`} onClick={() => actions.onRemoveVideo(item.video.id)}>×</MiniButton>
           </span>
         </> : <>
@@ -75,8 +75,8 @@ export default function OutlineItem({ item, selected, flatIndex, lastIndex, last
           </button>
           {/* a game moves like a video: past a video it changes place, past another game it changes turn */}
           <span className={cn(rowActions, selected && 'flex')}>
-            <MiniButton disabled={actBusy || flatIndex === 0} label={`Mover ${item.title} para cima`} onClick={() => actions.onMoveActivity(placementOf(item), -1)}>↑</MiniButton>
-            <MiniButton disabled={actBusy || flatIndex === lastIndex} label={`Mover ${item.title} para baixo`} onClick={() => actions.onMoveActivity(placementOf(item), 1)}>↓</MiniButton>
+            <MiniButton disabled={actBusy || atStart} label={`Mover ${item.title} para cima`} onClick={() => actions.onMoveActivity(placementOf(item), -1)}>↑</MiniButton>
+            <MiniButton disabled={actBusy || atEnd} label={`Mover ${item.title} para baixo`} onClick={() => actions.onMoveActivity(placementOf(item), 1)}>↓</MiniButton>
             <MiniButton danger disabled={actBusy} label={`Tirar ${item.title} do treinamento`} onClick={() => actions.onRemoveActivity(placementOf(item))}>×</MiniButton>
           </span>
         </>}

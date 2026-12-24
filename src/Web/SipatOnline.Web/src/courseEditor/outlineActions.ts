@@ -4,9 +4,14 @@ import type { CourseSettingsValues } from './CourseConfigureStep';
 import type { OutlineActions } from './outlineContract';
 import { addLesson, moveLesson, moveVideoInStructure, removeLesson, removeVideo, renameLesson, retitleVideo } from './courseStructure';
 import { moveActivity, placementsAfterMove, removeActivity } from './activityMoves';
-import { lessonAt, type groupTrackByLesson } from './courseTrack';
+import { gamesIn, lessonAt, type groupTrackByLesson } from './courseTrack';
 import { maxGameRows } from '@/sipatBuilder/model';
 import type { useCourseChanges } from './useCourseChanges';
+
+/** What leaves the training with a título, as the question says it. */
+const takenOut = (videos: number, games: number) =>
+  videos > 0 && games > 0 ? `${videos} vídeo(s) e ${games} jogo(s) do treinamento? Os vídeos continuam na biblioteca, e os jogos, na lista de jogos.`
+    : videos > 0 ? `${videos} vídeo(s) do treinamento? Eles continuam na biblioteca.` : `${games} jogo(s) do treinamento? Eles continuam na lista de jogos.`;
 
 /** What the list of títulos, videos and games does, each change asked about first when it takes something with it. */
 export function outlineActionsOf({ course, groups, week, dirty, changes, setSelectedKey, setValues, onDuplicate, onError }: {
@@ -37,8 +42,9 @@ export function outlineActionsOf({ course, groups, week, dirty, changes, setSele
     onRemoveLesson: (lessonId) => {
       const lesson = groups.find((group) => group.id === lessonId);
       const videos = lesson?.items.filter((item) => item.kind === 'video').length ?? 0;
+      const games = gamesIn(lesson?.items ?? []);
       if (held('grid')) return;
-      if (videos > 0 && !window.confirm(`Remover o título "${lesson?.title}" e tirar ${videos} vídeo(s) do treinamento? Eles continuam na biblioteca.`)) return;
+      if (videos + games > 0 && !window.confirm(`Remover o título "${lesson?.title}" e tirar ${takenOut(videos, games)}`)) return;
       void changeStructure(removeLesson(drafts(), lessonId), 'O título foi removido; os vídeos continuam na biblioteca.');
     },
     onRenameVideo: (videoId, title) => void changeStructure(retitleVideo(drafts(), videoId, title), 'O título do vídeo foi atualizado neste treinamento.'),
@@ -51,15 +57,7 @@ export function outlineActionsOf({ course, groups, week, dirty, changes, setSele
       if (held('grid')) return;
       const video = course.videos.find((item) => item.id === videoId);
       const games = video?.checkpoints.length ?? 0;
-      // the last video of a título takes the games that come after it too: without videos there is no place for them
-      const titulo = groups.find((group) => group.items.some((item) => item.kind === 'video' && item.video.id === videoId));
-      const alone = titulo?.items.filter((item) => item.kind === 'video').length === 1;
-      if (alone && titulo.items.some((item) => item.kind === 'activity')) {
-        if (!window.confirm(`Tirar “${video?.title}” do treinamento? “${titulo.title}” fica sem vídeos, e os jogos que estão nele saem junto.`)) return;
-        void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.');
-        return;
-      }
-      // the games in the middle of a video leave the training with it: that is asked first
+      // the games in the middle of a video leave the training with it: that is asked first. The ones around it stay in the título
       if (games > 0 && !window.confirm(`Tirar “${video?.title}” do treinamento? ${games === 1 ? 'O jogo que está no meio dele sai junto.' : `Os ${games} jogos que estão no meio dele saem junto.`}`)) return;
       void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.');
     },

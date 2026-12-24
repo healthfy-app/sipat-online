@@ -27,13 +27,13 @@ public sealed class TrainingGridTests
     }
 
     [Fact]
-    public void With_no_video_the_titulos_and_the_opening_games_are_what_is_left()
+    public void With_no_video_the_titulos_and_their_games_are_what_is_left()
     {
         var emptied = Week.WithVideos([]);
 
         Assert.Equal(Week.Lessons, emptied.Lessons);
         Assert.Empty(emptied.Videos);
-        Assert.Equal([0], emptied.Games.Select(game => game.AfterVideoCount));
+        Assert.Equal([new GridGame(Quiz, 0, 0), new GridGame(Quiz, 0, 1)], emptied.Games);
         Assert.Empty(TrainingGrid.Empty.WithVideos([]).Lessons);
     }
 
@@ -69,11 +69,12 @@ public sealed class TrainingGridTests
         GridLesson only = new(Guid.NewGuid(), "Dia único");
 
         var changed = Week.Holding([only], [Third with { LessonId = only.Id }, First with { LessonId = only.Id }, Second with { LessonId = only.Id }]);
-        var same = Week.Holding([Tuesday, Monday], Week.Videos);
+        var turned = Week.Holding([Tuesday, Monday], [Third, First, Second]);
 
-        Assert.Equal([0, 3], changed.Games.Select(game => game.AfterVideoCount));
-        Assert.Equal(Week.Games, same.Games);
-        Assert.Equal([Tuesday, Monday], same.Lessons);
+        // the one that opened "Segunda" left with it; the other is after its video
+        Assert.Equal([3], changed.Games.Select(game => game.AfterVideoCount));
+        Assert.Equal([new GridGame(Quiz, 1, 0, Monday.Id), new GridGame(Quiz, 3, 1)], turned.Games);
+        Assert.Equal([Tuesday, Monday], turned.Lessons);
     }
 
     [Fact]

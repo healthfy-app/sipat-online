@@ -70,3 +70,26 @@ describe('a game that opens a day', () => {
     expect(removeActivity(at(closes, opens), 0)).toEqual([opens]);
   });
 });
+
+describe('a day with no videos yet', () => {
+  const lessons = [{ id: 'Aula 1', videoIds: ['A'] }, { id: 'Aula 2', videoIds: [] }, { id: 'Aula 3', videoIds: ['B'] }, { id: 'Aula 4', videoIds: [] }];
+  const at = (...modules: PlatformCourse['modules']) => ({ ...course(lessons, 0), modules }) as PlatformCourse;
+  const inside = (id: string, afterVideoCount: number) => ({ moduleId: 'g', afterVideoCount, opensLessonId: id });
+
+  it('shows the games that are in it, and another game moving leaves them there', () => {
+    const training = at(inside('Aula 2', 1), { moduleId: 'h', afterVideoCount: 0 });
+    expect(shape(training)).toEqual([['A'], ['jogo'], ['B'], []]);
+    expect(moveActivity(training, 1, 1)).toStrictEqual([{ moduleId: 'h', afterVideoCount: 1 }, inside('Aula 2', 1)]);
+  });
+
+  it('is a step of the way of a game, going and coming back', () => {
+    const steps = [{ moduleId: 'g', afterVideoCount: 0 }, { moduleId: 'g', afterVideoCount: 1 }, inside('Aula 2', 1), inside('Aula 3', 1),
+      { moduleId: 'g', afterVideoCount: 2 }, inside('Aula 4', 2)];
+    steps.slice(1).forEach((next, index) => {
+      expect(moveActivity(at(steps[index]), 0, 1)).toStrictEqual([next]);
+      expect(moveActivity(at(next), 0, -1)).toStrictEqual([steps[index]]);
+    });
+    expect(moveActivity(at(steps[0]), 0, -1)).toBeNull();
+    expect(moveActivity(at(steps[steps.length - 1]), 0, 1)).toBeNull();
+  });
+});

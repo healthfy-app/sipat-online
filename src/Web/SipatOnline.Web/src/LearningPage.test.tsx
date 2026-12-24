@@ -401,11 +401,12 @@ describe('learning experience', () => {
     atTime(video, 2); fireEvent.pause(video);
 
     await waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', 'https://media.example.test/lesson-2.mp4'));
-    expect(screen.getByText('O dia mudou. Siga pelos vídeos da lista.')).toBeVisible();
+    const said = 'Este dia mudou enquanto a página estava aberta. Já está atualizado: é só continuar.';
+    expect(screen.getByText(said)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Tentar salvar progresso' })).not.toBeInTheDocument();
     expect(getAssignedTrack).toHaveBeenCalledTimes(2);
     fireEvent.playing(container.querySelector('video')!);
-    expect(screen.queryByText('O dia mudou. Siga pelos vídeos da lista.')).not.toBeInTheDocument();
+    expect(screen.queryByText(said)).not.toBeInTheDocument();
   });
 
   it('does not read the day twice in a row: a start refused after it is an ordinary error', async () => {

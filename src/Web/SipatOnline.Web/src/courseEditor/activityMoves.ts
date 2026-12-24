@@ -4,7 +4,7 @@ import { placing } from './courseTrack';
 type Step = { kind: 'video' } | { kind: 'lesson'; id: string } | { kind: 'activity'; index: number };
 
 /**
- * The participant's path (videos, the start of each título a game can open, and activities by their placement) after
+ * The participant's path (videos, the start of each título after the first, and activities by their placement) after
  * one activity moves a step; null at an end. The start of a título is a step: that is how a game crosses into a day.
  */
 function movedSteps(course: PlatformCourse, placementIndex: number, delta: -1 | 1): Step[] | null {
@@ -17,11 +17,11 @@ function movedSteps(course: PlatformCourse, placementIndex: number, delta: -1 | 
   });
   for (let slot = 0; slot <= course.videos.length; slot++) {
     at(slot);
-    const start = [...starts.values()].find(item => item.slot === slot);
-    if (start) {
-      steps.push({ kind: 'lesson', id: start.lesson.id });
-      at(slot, start.lesson.id);
-    }
+    // more than one when a título has no videos
+    starts.filter(start => start.slot === slot).forEach(({ lesson }) => {
+      steps.push({ kind: 'lesson', id: lesson.id });
+      at(slot, lesson.id);
+    });
     if (slot < course.videos.length) steps.push({ kind: 'video' });
   }
   const from = steps.findIndex(step => step.kind === 'activity' && step.index === placementIndex);
