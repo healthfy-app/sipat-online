@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { companyAddress } from '@/addresses';
 import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
+import { portalKey } from './portalKey';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
@@ -17,11 +18,6 @@ import { firstPlan } from '@/plans/planCatalog';
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
 const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), 30) });
 
-/** Sugere o identificador do portal a partir do nome (sem acentos, minúsculo, com hífens). */
-function suggestKey(name: string) {
-  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63);
-}
 
 export default function CreateCompanyDialog({
   onClose,
@@ -79,7 +75,7 @@ export default function CreateCompanyDialog({
             <Input autoComplete="organization" data-autofocus id="company-name" maxLength={limits.companyName} required value={form.name}
               onChange={(event) => {
                 update('name', event.target.value);
-                if (!keyEdited) update('key', suggestKey(event.target.value));
+                if (!keyEdited) update('key', portalKey(event.target.value));
               }} />
           </Field>
           <Field hint={<>Endereço do portal: <strong className="font-semibold text-foreground">{companyAddress(form.key.trim().toLowerCase() || 'identificador')}</strong></>}

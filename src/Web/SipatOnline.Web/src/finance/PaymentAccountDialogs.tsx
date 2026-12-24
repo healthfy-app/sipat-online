@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { KeySteps } from './KeySteps';
 import { everyWay, hasAnyWay, PaymentWaysFields } from './PaymentWaysFields';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** The key is all Asaas asks for, and the rest is set up by the server. It never comes back: to change it is to paste another. */
 export function ConnectAccountDialog({ ways: kept, onClose, onConnected }: {
@@ -17,12 +17,12 @@ export function ConnectAccountDialog({ ways: kept, onClose, onConnected }: {
   const [apiKey, setApiKey] = useState('');
   const [ways, setWays] = useState(kept ?? everyWay);
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending<PaymentAccount>();
+  const { busy, error, send } = useSending();
   const ready = apiKey.trim() && password.trim() && hasAnyWay(ways);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (ready) void send(() => connectPaymentAccount({ ...ways, apiKey, password }), onConnected);
+    if (ready) void send(async () => onConnected(await connectPaymentAccount({ ...ways, apiKey, password })));
   };
 
   return <Dialog busy={busy} description="A chave fica cifrada no servidor e não aparece de novo nesta tela." onClose={onClose} size="md"
@@ -47,11 +47,11 @@ export function ConnectAccountDialog({ ways: kept, onClose, onConnected }: {
 export function ChangeWaysDialog({ ways: kept, onClose, onChanged }: { ways: PaymentWays; onClose: () => void; onChanged: (account: PaymentAccount) => void }) {
   const [ways, setWays] = useState(kept);
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending<PaymentAccount>();
+  const { busy, error, send } = useSending();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (password && hasAnyWay(ways)) void send(() => setPaymentWays({ ...ways, password }), onChanged);
+    if (password && hasAnyWay(ways)) void send(async () => onChanged(await setPaymentWays({ ...ways, password })));
   };
 
   return <Dialog busy={busy} description="Vale para as próximas compras. O que já foi cobrado continua podendo ser pago." onClose={onClose} size="md" title="Formas de pagamento">
@@ -70,11 +70,11 @@ export function ChangeWaysDialog({ ways: kept, onClose, onChanged }: { ways: Pay
 /** The site stops charging, and what was already paid stays as it is. */
 export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: () => void; onDisconnected: (account: PaymentAccount) => void }) {
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending<PaymentAccount>();
+  const { busy, error, send } = useSending();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (password) void send(() => disconnectPaymentAccount(password), onDisconnected);
+    if (password) void send(async () => onDisconnected(await disconnectPaymentAccount(password)));
   };
 
   return <Dialog busy={busy} description="O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp. Um Pix ou boleto já gerado ainda pode ser pago, mas o sistema deixa de saber: para isso, conecte a mesma conta de novo."
@@ -96,20 +96,4 @@ function PasswordField({ value, onChange, autoFocused }: { value: string; onChan
       <Input autoComplete="current-password" data-autofocus={autoFocused} id="payment-password" onChange={event => onChange(event.target.value)} type="password" value={value} />
     </Field>
   );
-}
-
-/** One change at a time: what was refused is said in the dialog, which stays open with what was typed. */
-function useSending<Account>() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const send = async (work: () => Promise<Account>, done: (account: Account) => void) => {
-    setBusy(true); setError('');
-    try {
-      done(await work());
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-      setBusy(false);
-    }
-  };
-  return { busy, error, send };
 }
