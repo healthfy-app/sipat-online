@@ -5,7 +5,7 @@ import LoginPage from '../login/LoginPage';
 import { afterSignIn } from '../stagePages';
 import { appVersion } from './appVersion';
 import { getLandingPage } from './companyAccess';
-import { LegalPage, PasswordRecoveryPage, PatchNotesPage, SignupPage } from './lazyPages';
+import { LegalPage, PasswordRecoveryPage, PatchNotesPage, SignupPage } from './publicLazyPages';
 
 /** The pages that stand by themselves, outside the portal's menus: signing in and signing up, passwords, the legal notice, the version notes. */
 export function publicPages({ tenant, session, isPlatformPortal, onSignIn, onSignOut }: {

@@ -15,4 +15,4 @@ export const itemMeta = 'text-[0.8125rem] leading-[1.55] font-semibold text-mute
 /** What is read in it. */
 export const boxText = 'text-[0.9375rem] leading-normal font-medium';
 /** A menu opens outside the participant's area, so it says the type itself. */
-export const boxMenu = "font-['Plus_Jakarta_Sans',Inter,Arial,sans-serif]! [&_[data-slot=dropdown-menu-item]]:text-[0.9375rem] [&_[data-slot=dropdown-menu-item]]:font-semibold";
+export const boxMenu = "font-learner! [&_[data-slot=dropdown-menu-item]]:text-[0.9375rem] [&_[data-slot=dropdown-menu-item]]:font-semibold";
