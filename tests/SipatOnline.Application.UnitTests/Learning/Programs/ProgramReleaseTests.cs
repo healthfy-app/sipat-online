@@ -22,6 +22,13 @@ public sealed class ProgramReleaseTests
     }
 
     [Fact]
+    public void The_history_says_what_became_of_the_days()
+    {
+        Assert.Equal("3 dias: 1 novo, 2 atualizados, 0 iguais", ProgramWords.Of(new ProgramApplication(3, 1, 2, 0)));
+        Assert.Equal("1 dia: 0 novos, 0 atualizados, 1 igual", ProgramWords.Of(new ProgramApplication(1, 0, 0, 1)));
+    }
+
+    [Fact]
     public async Task One_already_out_only_gets_its_days()
     {
         await ReleaseAsync(Training(published: true));
@@ -59,5 +66,5 @@ public sealed class ProgramReleaseTests
     }
 
     private static ProgramTraining Training(bool published = false) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Cancelled: false, published, DateTimeOffset.UtcNow.AddDays(5));
+        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Cancelled: false, published, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(5));
 }

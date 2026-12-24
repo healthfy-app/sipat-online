@@ -87,5 +87,6 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
         db.LearningTrackRevisions.Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id).ToListAsync(cancellationToken);
 
     private static ProgramTraining Of(SipatEventEntity sipat) =>
-        new(sipat.Id, sipat.TenantId, sipat.CourseId, sipat.Status == SipatEventStatus.Cancelled, sipat.Status == SipatEventStatus.Published, sipat.EndsAt);
+        new(sipat.Id, sipat.TenantId, sipat.CourseId, sipat.Status == SipatEventStatus.Cancelled, sipat.Status == SipatEventStatus.Published,
+            sipat.StartsAt, sipat.EndsAt);
 }

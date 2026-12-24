@@ -13,7 +13,7 @@ public sealed class ProgramRelease(IProgramTrainings trainings, ProgramChange ch
     /// <param name="read">What goes out, asked for once the training is held: nobody changes it until it is out.</param>
     public Task<Result<ProgramApplication>> ReleaseAsync(
         ProgramTraining training, Func<CancellationToken, Task<Result<ProgramLaunch>>> read, CancellationToken cancellationToken) =>
-        change.OnTrainingAsync("learning.sipat.launched", training,
+        change.OnTrainingAsync(training,
             async token =>
             {
                 var found = await read(token);
@@ -22,12 +22,14 @@ public sealed class ProgramRelease(IProgramTrainings trainings, ProgramChange ch
                 // one already out has nothing to publish: only its days are delivered
                 if (!held.Published && await PublishAsync(held, token) is { } refused) return refused;
                 return await delivery.DeliverAsync(held, days, token);
-            }, cancellationToken);
+            },
+            made => new ProgramAct("learning.sipat.launched", ProgramWords.Of(made)), cancellationToken);
 
     private async Task<DomainError?> PublishAsync(ProgramTraining training, CancellationToken cancellationToken)
     {
-        var published = await change.OnTrainingAsync("sipat.published", training,
-            async token => await trainings.PublishAsync(training.Id, token) is { } refused ? refused : Done.Success, cancellationToken);
+        var published = await change.OnTrainingAsync(training,
+            async token => await trainings.PublishAsync(training.Id, token) is { } refused ? refused : Done.Success,
+            _ => new ProgramAct("sipat.published"), cancellationToken);
         return published.IsSuccess ? null : published.Error;
     }
 }

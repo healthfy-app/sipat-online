@@ -14,14 +14,16 @@ public sealed class DayBoard(ITrainingGrids grids, ModelCheckpoints models)
 
     /// <summary>
     /// Writes the days, kept by the commit of the caller's transaction: a day that was there keeps its Título, a new one gets
-    /// its own, one taken out goes. A video new in the training brings the games in the middle it has in the models.
+    /// its own, one taken out goes. A video new in the training brings the games in the middle it has in the models. False
+    /// when the days were already these.
     /// </summary>
-    public async Task WriteAsync(Guid courseId, IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken)
+    public async Task<bool> WriteAsync(Guid courseId, IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken)
     {
         // a Título of another training stays there: a day that came with its id gets one of its own
         var taken = await grids.TakenAsync(courseId, [.. days.Select(day => day.Id)], cancellationToken);
         ProgramDay[] own = [.. days.Select(day => taken.Contains(day.Id) ? day with { Id = Guid.NewGuid() } : day)];
-        var added = await grids.ChangeAsync(courseId, grid => grid.WithDays(own), cancellationToken);
-        await models.BringAsync(courseId, added, cancellationToken);
+        var change = await grids.ChangeAsync(courseId, grid => grid.WithDays(own), cancellationToken);
+        await models.BringAsync(courseId, change.NewVideos, cancellationToken);
+        return change.Changed;
     }
 }

@@ -16,9 +16,8 @@ internal sealed class FakeCompanyVideoAccounts(bool termsAccepted = true) : ICom
     /// <summary>The video left out of the last count.</summary>
     public Guid? Except { get; private set; }
 
-    public (Guid Company, long? Bytes)? QuotaSet { get; private set; }
-
-    public bool CompanyExists { get; init; } = true;
+    /// <summary>The room the operation gave a company; null while it has the standard one.</summary>
+    public (Guid Company, long Bytes)? QuotaSet { get; set; }
 
     public Task<bool> HasAcceptedTermsAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(TermsAccepted);
 
@@ -43,7 +42,8 @@ internal sealed class FakeCompanyVideoAccounts(bool termsAccepted = true) : ICom
 
     public Task<bool> SetQuotaAsync(Guid companyId, long? bytes, CancellationToken cancellationToken)
     {
-        if (CompanyExists) QuotaSet = (companyId, bytes);
-        return Task.FromResult(CompanyExists);
+        var before = QuotaSet;
+        QuotaSet = bytes is { } room ? (companyId, room) : null;
+        return Task.FromResult(QuotaSet != before);
     }
 }

@@ -27,11 +27,11 @@ internal sealed class FakeGrids(List<string> journal) : ITrainingGrids
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
+    public Task<GridChange> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
     {
         journal.Add("course:grid");
         var before = Kept.GetValueOrDefault(courseId, TrainingGrid.Empty);
         var after = Kept[courseId] = change(before);
-        return Task.FromResult<IReadOnlyList<Guid>>([.. after.Videos.Select(video => video.VideoId).Except(before.Videos.Select(video => video.VideoId))]);
+        return Task.FromResult(GridChange.Between(before, after));
     }
 }

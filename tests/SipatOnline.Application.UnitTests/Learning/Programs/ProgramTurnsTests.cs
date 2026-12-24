@@ -23,7 +23,8 @@ public sealed class ProgramTurnsTests
 
     public ProgramTurnsTests()
     {
-        training = new ProgramTraining(Guid.NewGuid(), scene.Tenant.CurrentTenantId!.Value.Value, Guid.NewGuid(), false, false, EndOf(Monday));
+        training = new ProgramTraining(
+            Guid.NewGuid(), scene.Tenant.CurrentTenantId!.Value.Value, Guid.NewGuid(), false, false, EndOf(Monday.AddDays(-1)), EndOf(Monday));
         trainings = new JournaledTrainings(scene.Journal) { Training = training };
         delivery = new FakeProgramDelivery(scene.Journal);
         day = new ProgramDay(Guid.NewGuid(), "Segunda", Monday, null, [scene.Video().Id], []);
@@ -96,6 +97,24 @@ public sealed class ProgramTurnsTests
         Assert.True(saved.IsSuccess);
         Assert.Equal(changed, contents.Schedule);
         Assert.Equal(EndOf(Monday.AddDays(11)), trainings.Training!.EndsAt);
+    }
+
+    [Fact]
+    public async Task Each_save_says_what_it_left_and_one_that_changes_nothing_says_nothing()
+    {
+        var longer = day with { VideoIds = [.. day.VideoIds, scene.Video("Altura").Id] };
+
+        await SaveAsync(day);
+        await SaveAsync(longer);
+        await SaveAsync(longer);
+        await SaveAsync(longer, Monday.AddDays(4));
+
+        Assert.Equal(
+            [("sipat.plan.saved", "1 dia, 2 vídeos, 0 jogos"), ("sipat.plan.saved", "1 dia, 2 vídeos, 0 jogos")],
+            scene.Audit.Records.Select(line => (line.Action, line.Detail)));
+
+        async Task SaveAsync(ProgramDay asked, DateOnly? endsOn = null) =>
+            Assert.True((await Saving.SaveAsync(training.Id, [asked], endsOn, keepLimit: false, opensByDay: null, default)).IsSuccess);
     }
 
     [Fact]

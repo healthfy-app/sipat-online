@@ -20,14 +20,15 @@ public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, IT
             async (course, token) =>
             {
                 if (await refusal(course, token) is { } refused) return refused;
-                await grids.ChangeAsync(courseId, change, token);
-                return Done.Success;
+                return Result<bool>.Success((await grids.ChangeAsync(courseId, change, token)).Changed);
             }, cancellationToken);
 
     /// <param name="action">What the history says was done.</param>
-    /// <param name="change">Changes the training, given as it is now, or says why not.</param>
+    /// <param name="change">
+    /// Changes the training, given as it is now, or says why not. False when it already was as asked: the history says nothing.
+    /// </param>
     public async Task<Result<PlatformCourse>> RunAsync(
-        Guid courseId, string action, Func<PlatformCourse, CancellationToken, Task<Result<Done>>> change, CancellationToken cancellationToken)
+        Guid courseId, string action, Func<PlatformCourse, CancellationToken, Task<Result<bool>>> change, CancellationToken cancellationToken)
     {
         var changed = await changes.RunAsync(
             async token =>
@@ -35,7 +36,7 @@ public sealed class CourseChanges(CatalogAccess access, ICourseReads courses, IT
                 await grids.HoldAsync(courseId, token);
                 return await courses.FindAsync(courseId, token) is { } held ? await change(held, token) : CatalogErrors.CourseNotFound;
             },
-            _ => access.Line(action, "platform_course", courseId),
+            anything => anything ? [access.Line(action, "platform_course", courseId)] : [],
             cancellationToken);
         if (!changed.IsSuccess) return changed.Error;
         return await courses.FindAsync(courseId, cancellationToken) is { } course

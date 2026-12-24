@@ -39,7 +39,7 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
     public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
     {
         journal.Add("period");
-        Training = Training! with { EndsAt = endsAt };
+        Training = Training! with { StartsAt = startsAt, EndsAt = endsAt };
         return Task.FromResult<DomainError?>(null);
     }
 

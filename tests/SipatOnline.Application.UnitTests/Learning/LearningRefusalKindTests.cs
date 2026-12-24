@@ -28,7 +28,7 @@ public sealed class LearningRefusalKindTests
             "ActivityErrors.DayNotFound", "CaptionErrors.LanguageUnknown", "CaptionErrors.NotMade", "CaptionErrors.VideoNotReady",
             "CatalogErrors.CourseNotFound", "CatalogErrors.CoverNotFound", "CatalogErrors.ListedVideoNotFound", "CategoryErrors.NotFound",
             "CertificateErrors.NotFound", "CertificateErrors.TrainingNotFound", "CertificateLogoErrors.NotSent", "CertificateTemplateErrors.NotFound",
-            "CompanyCertificateErrors.NothingToDownload", "CompanyGameErrors.NotFound", "CompanyVideoErrors.CompanyNotFound", "CompanyVideoErrors.UploadNotFound",
+            "CompanyCertificateErrors.NothingToDownload", "CompanyGameErrors.NotFound", "CompanyVideoErrors.UploadNotFound",
             "CoverErrors.NotSent",
             "DrawErrors.NotFound", "DrawErrors.TrainingNotFound",
             "GameErrors.ImageNotFound", "GameErrors.ModuleNotFound", "GameErrors.VideoNotInTraining", "LearningErrors.AssignedTrackNotFound", "LearningErrors.CompanyNotFound", "LearningErrors.LessonNotFound",

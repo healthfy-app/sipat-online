@@ -16,6 +16,6 @@ public interface ICompanyVideoAccounts
     /// <summary>The room of the company and what its videos take, without <paramref name="except"/>.</summary>
     Task<CompanyVideoRoom> RoomAsync(Guid companyId, Guid? except, CancellationToken cancellationToken);
 
-    /// <summary>Null puts the standard room back. False when there is no such company.</summary>
+    /// <summary>Null puts the standard room back. False when it was the room the company already had.</summary>
     Task<bool> SetQuotaAsync(Guid companyId, long? bytes, CancellationToken cancellationToken);
 }
