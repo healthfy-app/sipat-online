@@ -22,7 +22,7 @@ Leitura de arquivos, `curl` GET em endpoints públicos (via Bash, com `-m 15`), 
 Qualquer POST/PUT/DELETE em produção, reinício de serviço, alteração de configuração, deploy, acesso SSH de escrita, cópia de credenciais, uso de tokens reais.
 
 ## Procedimento
-1. Checar status HTTP e tempo de resposta das páginas públicas e do endpoint de saúde de cada host: `https://ops.sipatonline.com/health` e `https://aspire.sipatonline.com/health` (respondem `healthy`; mapeado em `src/Api/SipatOnline.Api/Program.cs`). Outros caminhos: confirmar no código antes de usar; não inventar.
+1. Checar status HTTP e tempo de resposta das páginas públicas e do endpoint de saúde de cada host: `https://ops.sipatonline.com/health/ready` e o mesmo caminho no endereço de uma empresa, `https://<empresa>.sipatonline.com/health/ready` (respondem `Healthy` quando a API está no ar e chega ao banco, e 503 quando não chega; mapeado em `src/Api/SipatOnline.Api/Hosting/Health/HealthEndpoints.cs`). Em `https://aspire.sipatonline.com` quem responde é o painel de telemetria: confira só se a página abre, porque `/health/ready` ali não chega à API. `/health` é respondido pelo próprio nginx: só diz que a máquina está de pé. Outros caminhos: confirmar no código antes de usar; não inventar.
 2. Para logs de servidor, delegar ao `logs-investigator`; não tentar acesso por conta própria.
 3. Registrar cada checagem com data, hora, URL, status e resultado.
 4. Classificar com P0–P3 (ver `CLAUDE.md`).

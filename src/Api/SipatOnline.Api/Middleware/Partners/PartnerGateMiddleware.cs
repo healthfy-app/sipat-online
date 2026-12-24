@@ -24,8 +24,7 @@ internal sealed class PartnerGateMiddleware(RequestDelegate next)
         if (key is null || !PartnerAllowList.Doors.Contains(key) ||
             (PartnerAllowList.AdministratorTargets.Contains(key) && await IsAdministratorAsync(context)))
         {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            await context.Response.WriteAsJsonAsync(new { title = "Empresa não encontrada." }, context.RequestAborted);
+            await ErrorResults.Problem(AccessErrors.CompanyNotFound).ExecuteAsync(context);
             return;
         }
 

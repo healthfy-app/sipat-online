@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Shared;
@@ -22,13 +23,11 @@ internal static class VideoForm
     public static async Task<IResult> ReadVideoFormAsync(
         this HttpContext context, Func<VideoFile, string?, long, Task<IResult>> send, CancellationToken cancellationToken)
     {
-        if (await context.FindFileAsync("video", cancellationToken) is not { } file) return Missing("Selecione um arquivo de vídeo.");
+        if (await context.FindFileAsync("video", cancellationToken) is not { } file) return ErrorResults.Problem(VideoErrors.FileRequired);
         var form = context.Request.Form;
         if (!long.TryParse(form["durationMilliseconds"], NumberStyles.None, CultureInfo.InvariantCulture, out var durationMilliseconds))
-            return Missing("Informe a duração do vídeo em milissegundos.");
+            return ErrorResults.Problem(VideoErrors.DurationRequired);
         await using var content = file.OpenReadStream();
         return await send(new VideoFile(content, file.ContentType, file.Length), form["title"], durationMilliseconds);
     }
-
-    private static IResult Missing(string title) => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: title);
 }

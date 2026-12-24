@@ -39,6 +39,20 @@ public sealed class CoverTests
         Assert.Equal(LearningErrors.AssignedTrackNotFound, (await OfTraining(covers, other)).Error);
     }
 
+    [Fact]
+    public async Task The_pictures_of_a_training_that_ended_close_with_it_when_the_company_has_a_term()
+    {
+        var ending = new ParticipationScene { Term = ParticipationScene.WithTerm };
+        var day = ending.Give(endsAt: ParticipationScene.Now.AddDays(-2));
+        var covers = new Covers { [day.TrackId] = new("image/webp", [1]), [day.SipatEventId] = new("image/webp", [2]) };
+
+        var whole = await ending.Tracks.FindAsync(day.TrackId, CancellationToken.None);
+
+        Assert.False(whole.IsSuccess);
+        Assert.Equal(whole.Error, (await new GetDayCover(ending.Tracks, covers).HandleAsync(new(day.TrackId), CancellationToken.None)).Error);
+        Assert.Equal(whole.Error, (await new GetTrainingCover(ending.Tracks, covers).HandleAsync(new(day.TrackId), CancellationToken.None)).Error);
+    }
+
     private Task<Result<PlatformCourseCover>> OfDay(Covers covers, Guid trackId) =>
         new GetDayCover(scene.Tracks, covers).HandleAsync(new(trackId), CancellationToken.None);
 

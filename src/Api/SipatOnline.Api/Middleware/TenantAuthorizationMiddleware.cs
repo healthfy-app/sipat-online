@@ -28,7 +28,7 @@ internal sealed class TenantAuthorizationMiddleware(RequestDelegate next)
                 if (tenantContext.CurrentTenantId is not null &&
                     !context.Request.Headers.ContainsKey(PlatformCompanyContextMiddleware.HeaderName))
                 {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await ErrorResults.Problem(AccessErrors.CompanyDenied).ExecuteAsync(context);
                     return;
                 }
                 await next(context);
@@ -40,11 +40,7 @@ internal sealed class TenantAuthorizationMiddleware(RequestDelegate next)
                 (tenantContext.PartnerPortalId ?? tenantContext.CurrentTenantId) is not { IsEmpty: false } currentTenantId ||
                 currentTenantId.Value != authenticatedTenantId)
             {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    title = "A sessão não pertence a esta empresa."
-                }, context.RequestAborted);
+                await ErrorResults.Problem(AccessErrors.SessionOfAnotherCompany).ExecuteAsync(context);
                 return;
             }
         }
