@@ -8,7 +8,7 @@ import { guillocheOnColor, plate } from './textures';
 /** The checker plate of the floor, barely there on the green, with the light falling on it from above. */
 export function Floor() {
   return <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-    <span className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/17%),transparent_70%)] lg:bg-[radial-gradient(70%_90%_at_24%_-10%,rgb(127_224_166/20%),transparent_70%)]" />
+    <span className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_-8%,--alpha(var(--color-mint)/17%),transparent_70%)] lg:bg-[radial-gradient(70%_90%_at_24%_-10%,--alpha(var(--color-mint)/20%),transparent_70%)]" />
     <span className="absolute inset-0 opacity-[0.07]" style={plate} />
   </span>;
 }

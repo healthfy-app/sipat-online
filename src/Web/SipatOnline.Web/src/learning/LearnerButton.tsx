@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
-export type LearnerButtonVariant = 'primary' | 'secondary' | 'quiet';
+export type LearnerButtonVariant = 'primary' | 'secondary' | 'outline' | 'quiet';
 
 // the focus ring and, on a button, the type come from the participant's base rules
 const base = 'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-solid px-4 py-2 transition-[background-color,border-color,transform] [transition-duration:120ms] [transition-timing-function:ease] '
@@ -13,6 +13,7 @@ const base = 'inline-flex min-h-[44px] cursor-pointer items-center justify-cente
 const variants: Record<LearnerButtonVariant, string> = {
   primary: 'border-forest bg-forest text-white not-disabled:hover:border-forest-deep not-disabled:hover:bg-forest-deep not-disabled:hover:[filter:brightness(1.12)]',
   secondary: 'border-edge-strong bg-white text-forest not-disabled:hover:bg-paper',
+  outline: 'border-2 border-edge-strong bg-white text-forest not-disabled:hover:bg-forest not-disabled:hover:text-white',
   quiet: 'border-transparent bg-transparent text-ink-soft not-disabled:hover:border-edge not-disabled:hover:bg-paper',
 };
 // a link does not inherit the type of the page, as a button does

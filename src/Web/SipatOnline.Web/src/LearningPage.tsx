@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import './LearningCatalog.css';
+
 // the look of the page of a training and of a day stays with the first page, in the order it always had: only their
 // code waits until they are opened (a sheet loaded later would win over the ones before it and change the look)
-import './PlatformCourses.css';
+
 import '@sipat/video-player/style.css';
 import LoadingState from './LoadingState';
 import { reloadForNewVersion } from './lib/newVersion';

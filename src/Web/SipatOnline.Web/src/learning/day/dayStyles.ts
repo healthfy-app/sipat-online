@@ -10,7 +10,7 @@ import { learningPage } from '../pageStyles';
 export const dayPage = cn(learningPage, 'grid gap-5 max-[641px]:gap-[0.9rem]');
 export const dayLayout = 'grid grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)] [align-items:start] gap-5 max-[1101px]:grid-cols-[minmax(0,1fr)]';
 export const dayTop = 'grid grid-cols-[auto_minmax(0,1fr)_minmax(12rem,20rem)] items-center gap-x-6 gap-y-4 motion-safe:animate-day-top max-[1101px]:grid-cols-[auto_minmax(0,1fr)] max-[641px]:grid-cols-[minmax(0,1fr)]';
-export const dayStage = 'grid min-w-0 gap-4 rounded-[24px] p-[clamp(1rem,2vw,1.5rem)] text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/55%)] '
+export const dayStage = 'grid min-w-0 gap-4 rounded-[24px] p-[clamp(1rem,2vw,1.5rem)] text-white shadow-[0_24px_48px_-28px_--alpha(var(--color-forest-deep)/55%)] '
   + '[background:radial-gradient(120%_90%_at_100%_0%,color-mix(in_srgb,var(--color-forest)_86%,var(--color-white))_0%,var(--color-forest-deep)_60%)] '
   + 'motion-safe:animate-day-stage max-[641px]:mx-[-0.5rem] max-[641px]:my-0 max-[641px]:rounded-[18px] max-[641px]:p-[0.9rem]';
 export const dayRail = 'grid min-w-0 gap-4 motion-safe:animate-day-rail';

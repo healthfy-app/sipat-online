@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { colors, faded } from '@/ui/colors';
 import { steelShade } from './cardColors';
 
 /*
@@ -41,14 +42,15 @@ export const guillocheForPrint = (): string => image(braid('white', 11, 26, 2, 0
 export const plateForPrint = (): string => image(plateTile).replace(/"/g, "'");
 
 /** Woven ribbon: the twill of the threads, a seam along each edge, and the roundness of the fabric in the light. */
+const thread = (percent: number) => faded(colors.copper552, percent);
 export const ribbon: CSSProperties = {
   background: [
     'linear-gradient(90deg, rgb(0 0 0 / 22%) 0 1px, transparent 1px calc(100% - 1px), rgb(0 0 0 / 28%) calc(100% - 1px))',
-    'repeating-linear-gradient(0deg, rgb(120 72 0 / 42%) 0 2px, transparent 2px 5px) 3px 0 / 1px 100% no-repeat',
-    'repeating-linear-gradient(0deg, rgb(120 72 0 / 42%) 0 2px, transparent 2px 5px) calc(100% - 3px) 0 / 1px 100% no-repeat',
-    'repeating-linear-gradient(45deg, rgb(140 86 0 / 13%) 0 1px, transparent 1px 3px)',
+    `repeating-linear-gradient(0deg, ${thread(42)} 0 2px, transparent 2px 5px) 3px 0 / 1px 100% no-repeat`,
+    `repeating-linear-gradient(0deg, ${thread(42)} 0 2px, transparent 2px 5px) calc(100% - 3px) 0 / 1px 100% no-repeat`,
+    `repeating-linear-gradient(45deg, ${thread(13)} 0 1px, transparent 1px 3px)`,
     'repeating-linear-gradient(-45deg, rgb(255 255 255 / 20%) 0 1px, transparent 1px 3px)',
-    'linear-gradient(90deg, rgb(255 255 255 / 32%), transparent 40%, rgb(120 72 0 / 20%)) var(--color-signal)',
+    `linear-gradient(90deg, ${faded(colors.white, 32)}, transparent 40%, ${thread(20)}) var(--color-signal)`,
   ].join(', '),
 };
 

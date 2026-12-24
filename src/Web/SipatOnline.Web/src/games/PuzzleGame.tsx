@@ -92,7 +92,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
     <DndContext onDragCancel={() => setDragging(null)} onDragEnd={drop} onDragStart={event => { setSelected(null); setDragging(Number(event.active.id)); }} sensors={sensors}>
       <div className="relative mx-auto w-full max-w-[30rem]">
         <div className={cn('grid aspect-square w-full rounded-xl bg-foreground/90', solved
-          ? 'gap-0 p-0 shadow-[0_0_0_4px_var(--color-fern-270),0_18px_40px_-12px_rgb(20_104_58/60%)] transition-[gap,padding] duration-400 ease-[ease] motion-reduce:transition-none'
+          ? 'gap-0 p-0 shadow-[0_0_0_4px_var(--color-fern-270),0_18px_40px_-12px_--alpha(var(--color-success)/60%)] transition-[gap,padding] duration-400 ease-[ease] motion-reduce:transition-none'
           : 'gap-1 p-1')}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {order.map((piece, index) => <PuzzlePiece index={index} key={piece} locked={piece === index} onPick={() => pick(index)}
@@ -119,7 +119,7 @@ function PuzzlePiece({ index, piece, locked, selected, solved, style, onPick }: 
     aria-label={`Peça ${piece + 1}, posição ${index + 1}${locked ? ', encaixada' : ''}`} aria-pressed={selected}
     className={cn('relative min-w-0 touch-none overflow-hidden rounded-md border-0 bg-cover p-0 transition-[transform,box-shadow,filter] duration-160 ease-[ease] motion-reduce:transition-none',
       'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-signal focus-visible:outline-solid',
-      locked ? 'cursor-default shadow-[inset_0_0_0_2px_rgb(62_194_143/85%)]' : 'cursor-grab active:cursor-grabbing',
+      locked ? 'cursor-default shadow-[inset_0_0_0_2px_--alpha(var(--color-fern-270)/85%)]' : 'cursor-grab active:cursor-grabbing',
       selected && '[transform:scale(.94)] shadow-[inset_0_0_0_4px_var(--color-signal)]',
       dropZone.isOver && !drag.isDragging && 'shadow-[inset_0_0_0_4px_var(--color-white)] [filter:brightness(1.15)]',
       drag.isDragging && 'opacity-30', solved && 'rounded-none shadow-none')}

@@ -71,7 +71,7 @@ export default function CoursePreviewCanvas({
       <div
         className={cn(
           // centred in what the bar leaves; when it does not fit, it starts under the bar and the canvas scrolls
-          'my-auto flex shrink-0 flex-col overflow-hidden bg-forest text-white shadow-[0_24px_48px_-24px_rgb(14_42_34/0.45)]',
+          'my-auto flex shrink-0 flex-col overflow-hidden bg-forest text-white shadow-[0_24px_48px_-24px_--alpha(var(--color-ink)/45%)]',
           'transition-[width,border-radius,min-height] duration-300 ease-out-soft',
           desktop
             ? 'min-h-[min(34rem,calc(100dvh-10rem))] w-[min(100%,72rem)] rounded-lg'

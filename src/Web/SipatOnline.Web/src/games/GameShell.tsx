@@ -17,12 +17,12 @@ const singular: Record<string, string> = { perguntas: 'pergunta', 'situações':
  * The games have one look, the forest green and gold of the ranking, whatever the company's colour: the boards drawn
  * with the design system's tokens (primary, accent, muted...) read these values inside the stage.
  */
-const stageTokens = '[--brand-primary:var(--color-action)] [--green-soft:var(--color-moss-48)] [--ink:var(--color-forest)] [--muted:var(--color-ink-quiet)] [--surface:var(--color-white)] [--surface-soft:var(--color-mist-33)] [--line:var(--color-moss-91)] [--line-strong:var(--color-moss-188)]';
+const stageTokens = '[--brand-primary:var(--color-action)] [--brand-soft:var(--color-moss-48)] [--ink:var(--color-forest)] [--muted:var(--color-ink-quiet)] [--surface:var(--color-white)] [--surface-soft:var(--color-mist-33)] [--line:var(--color-moss-91)] [--line-strong:var(--color-moss-188)]';
 
 /** The buttons of the stage: the golden one is the way forward, the quiet one is everything else. */
 export const stageButton = {
   gold: cn('m-0 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-signal px-6 font-display text-base font-bold text-forest-deep',
-    'shadow-[0_14px_30px_-14px_rgb(255_209_102/70%)] transition-[translate,scale,filter] duration-150 ease-out-soft hover:-translate-y-0.5 hover:brightness-105',
+    'shadow-[0_14px_30px_-14px_--alpha(var(--color-signal)/70%)] transition-[translate,scale,filter] duration-150 ease-out-soft hover:-translate-y-0.5 hover:brightness-105',
     'active:translate-y-0 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'),
   quiet: cn('m-0 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-solid border-white/25 bg-transparent px-5 font-display text-base font-semibold text-white',
     'transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal'),
@@ -42,7 +42,7 @@ const pop: Variants = {
  * (answered options and turned cards stay readable). Zero weight, so the other classes win.
  * --game-deep is the dark end of the back of a card.
  */
-const frameType = '[--game-deep:color-mix(in_srgb,var(--brand-primary,var(--color-sipat))_55%,rgb(4_20_14))] [:where(&)_:where(h3,h4,p,ol,ul,dl,dd,button)]:[font-family:inherit] [:where(&_button)]:text-inherit';
+const frameType = '[--game-deep:color-mix(in_srgb,var(--brand-primary,var(--color-sipat))_55%,var(--color-moss-815))] [:where(&)_:where(h3,h4,p,ol,ul,dl,dd,button)]:[font-family:inherit] [:where(&_button)]:text-inherit';
 
 /** Stage shared by every game: the green ground with its light and stars, the game's name, and the way out. */
 export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
@@ -85,7 +85,7 @@ export function GameIntro({ module, onStart, ranked = false }: {
   const Icon = look.icon;
   return <motion.div animate="shown" className="grid justify-items-center gap-5 px-5 pt-2 pb-8 text-center @lg:px-10"
     initial={prefersReducedMotion() ? false : 'hidden'} transition={{ staggerChildren: 0.08 }}>
-    <motion.span aria-hidden="true" className="relative grid size-20 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_18px_40px_-14px_rgb(255_209_102/65%)]" variants={pop}>
+    <motion.span aria-hidden="true" className="relative grid size-20 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_18px_40px_-14px_--alpha(var(--color-signal)/65%)]" variants={pop}>
       <Icon className="size-9" strokeWidth={1.75} />
       <Sparkle className="absolute -top-1.5 -right-2.5 size-3.5 text-signal opacity-0 motion-safe:animate-twinkle" />
       <Sparkle className="absolute bottom-1 -left-4 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:1100ms]" />
@@ -123,7 +123,7 @@ export function GameCountdown({ onDone }: { onDone: () => void }) {
   return <div aria-live="assertive" className="grid min-h-72 place-items-center" role="status">
     <AnimatePresence mode="popLayout">
       {step >= 0 && <motion.span animate={{ opacity: 1, scale: 1 }}
-        className="font-display text-8xl leading-none font-bold tracking-tight text-signal drop-shadow-[0_12px_32px_rgb(255_209_102/45%)]"
+        className="font-display text-8xl leading-none font-bold tracking-tight text-signal drop-shadow-[0_12px_32px_--alpha(var(--color-signal)/45%)]"
         exit={{ opacity: 0, scale: 1.6 }} initial={{ opacity: 0, scale: 0.4 }} key={step} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
         {step === 0 ? 'Vai!' : step}
       </motion.span>}
@@ -200,7 +200,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
         return <motion.span animate={{ scale: 1, rotate: 0, opacity: 1 }} className={cn('relative grid place-items-center', position === 2 && '-translate-y-2')}
           initial={reduced ? false : { scale: 0, rotate: -40, opacity: 0 }} key={position}
           transition={{ delay: 0.15 + position * 0.18, type: 'spring', stiffness: 380, damping: 16 }}>
-          <Star aria-hidden="true" className={cn(position === 2 ? 'size-[4.5rem]' : 'size-14', lit ? 'text-gold-139 drop-shadow-[0_8px_18px_rgb(255_201_51/55%)]' : 'text-white/20')}
+          <Star aria-hidden="true" className={cn(position === 2 ? 'size-[4.5rem]' : 'size-14', lit ? 'text-gold-139 drop-shadow-[0_8px_18px_--alpha(var(--color-gold-139)/55%)]' : 'text-white/20')}
             fill={lit ? 'currentColor' : 'none'} strokeWidth={1.5} />
           {lit && starSparkles.map(place => <Sparkle className={cn(place, 'text-white opacity-0 motion-safe:animate-twinkle')} key={place} />)}
         </motion.span>;
@@ -210,7 +210,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
       <p className="m-0 font-display text-4xl leading-tight font-bold tracking-tight text-white">{verdicts[result.stars]}</p>
       <p className="m-0 text-[0.9375rem] text-white/65">Atividade concluída.</p>
     </motion.div>
-    {ranking && <motion.p className="relative m-0 inline-flex items-center gap-2 overflow-hidden rounded-full bg-signal px-4 py-2 font-display text-[0.9375rem] font-bold text-forest-deep shadow-[0_14px_30px_-14px_rgb(255_209_102/70%)]" variants={pop}>
+    {ranking && <motion.p className="relative m-0 inline-flex items-center gap-2 overflow-hidden rounded-full bg-signal px-4 py-2 font-display text-[0.9375rem] font-bold text-forest-deep shadow-[0_14px_30px_-14px_--alpha(var(--color-signal)/70%)]" variants={pop}>
       <Trophy aria-hidden="true" className="size-4 shrink-0" />
       <span>{ranking.improved
         ? <><span className="tabular-nums">{ranking.points.toLocaleString('pt-BR')}</span> pontos no ranking dos jogos</>

@@ -64,7 +64,7 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
           <Input aria-label="Buscar na lista por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
         </label>
         <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <input checked={missing} className="size-4 accent-[var(--brand-primary)]" onChange={event => { setMissing(event.target.checked); setOffset(0); }} type="checkbox" />Só quem ainda não entrou
+          <input checked={missing} className="size-4 accent-primary" onChange={event => { setMissing(event.target.checked); setOffset(0); }} type="checkbox" />Só quem ainda não entrou
         </label>
         <span className="text-sm text-muted-foreground tabular-nums">{whole(page.claimed)} já entraram · {whole(left)} {left === 1 ? 'falta' : 'faltam'}</span>
         <div className="flex w-full flex-wrap gap-2 *:flex-1">
@@ -96,4 +96,3 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
     }} />}
   </div>;
 }
-

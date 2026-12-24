@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils';
  * pointer, never the browser's grey one (the standard properties where they exist, the webkit ones elsewhere).
  */
 export const scroll = [
-  'overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgb(18_51_44/22%)_transparent] hover:[scrollbar-color:rgb(18_51_44/42%)_transparent]',
-  '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/22%)]',
-  'hover:[&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/42%)]',
+  'overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:--alpha(var(--color-forest)/22%)_transparent] hover:[scrollbar-color:--alpha(var(--color-forest)/42%)_transparent]',
+  '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-forest/22',
+  'hover:[&::-webkit-scrollbar-thumb]:bg-forest/42',
 ].join(' ');
 
 /** Gold, silver and bronze for the first three, as in the ranking. */

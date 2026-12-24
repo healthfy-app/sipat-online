@@ -30,11 +30,10 @@ export function Sheet({
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgb(8_26_21/0.4)] animate-overlay-in" style={theme} />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim/40 animate-overlay-in" style={theme} />
         <DialogPrimitive.Content
           className={cn(
-            'fixed inset-y-0 right-0 z-50 flex w-[min(30rem,100vw)] flex-col bg-card text-card-foreground shadow-overlay outline-none',
-            'animate-[sheet-in_240ms_cubic-bezier(0.16,1,0.3,1)]',
+            'fixed inset-y-0 right-0 z-50 flex w-[min(30rem,100vw)] flex-col bg-card font-sans text-card-foreground shadow-overlay outline-none animate-sheet-in',
             className,
           )}
           data-slot="sheet"

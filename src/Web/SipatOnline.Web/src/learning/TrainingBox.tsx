@@ -29,7 +29,7 @@ export function StatePill({ state, className }: { state: TrainingState; classNam
  */
 function Ball({ state, title, percentage, to, className }: { state: TrainingState; title: string; percentage: number; to: string | null; className?: string }) {
   const done = state === 'done';
-  const look = cn('z-20 grid size-14 place-items-center rounded-full text-white shadow-[0_0_0_4px_var(--color-white),0_14px_28px_-10px_rgb(11_36_31/55%)]',
+  const look = cn('z-20 grid size-14 place-items-center rounded-full text-white shadow-[0_0_0_4px_var(--color-white),0_14px_28px_-10px_--alpha(var(--color-forest-deep)/55%)]',
     done ? 'bg-action' : 'bg-forest-deep', className);
   const face = <>
     <svg aria-hidden="true" className="col-start-1 row-start-1 size-full -rotate-90" fill="none" strokeWidth="5" viewBox="0 0 72 72">
@@ -77,9 +77,9 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
   const { action } = trainingWords[state === 'progress' && !ongoing ? 'soon' : state];
   return <article className={cn(
     'group relative flex h-full min-w-0 flex-col rounded-[1.5rem] bg-white text-forest',
-    'shadow-[0_0_0_1px_rgb(11_36_31/6%),0_2px_4px_rgb(11_36_31/5%),0_22px_44px_-26px_rgb(11_36_31/45%)]',
+    'shadow-[0_0_0_1px_--alpha(var(--color-forest-deep)/6%),0_2px_4px_--alpha(var(--color-forest-deep)/5%),0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]',
     'transition-[translate,scale,box-shadow] duration-300 ease-out-soft active:scale-[0.99] motion-safe:hover:-translate-y-1.5',
-    'hover:shadow-[0_0_0_1px_rgb(11_36_31/10%),0_4px_8px_rgb(11_36_31/6%),0_36px_60px_-30px_rgb(11_36_31/60%)]',
+    'hover:shadow-[0_0_0_1px_--alpha(var(--color-forest-deep)/10%),0_4px_8px_--alpha(var(--color-forest-deep)/6%),0_36px_60px_-30px_--alpha(var(--color-forest-deep)/60%)]',
     'has-[h2_a:focus-visible]:outline-3 has-[h2_a:focus-visible]:outline-offset-3 has-[h2_a:focus-visible]:outline-action',
     alone && '@min-[56rem]:flex-row',
   )}>
@@ -89,8 +89,8 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
       <TrainingCover className="transition-[scale] duration-700 ease-out-soft motion-safe:group-hover:scale-[1.045]" cover={training.cover} eager={eager} id={training.id} title={title} />
       {/* the covers come in any color: a little shade at both ends keeps what is over them readable */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-forest-deep/35 via-transparent via-40% to-forest-deep/30" />
-      <StatePill className="absolute top-4 left-4 shadow-[0_6px_16px_-6px_rgb(11_36_31/60%)]" state={state} />
-      {draw && <span className="absolute top-4 right-4 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-signal px-3 text-[0.8125rem] leading-none font-extrabold whitespace-nowrap text-forest-deep shadow-[0_6px_16px_-6px_rgb(11_36_31/60%)]">
+      <StatePill className="absolute top-4 left-4 shadow-[0_6px_16px_-6px_--alpha(var(--color-forest-deep)/60%)]" state={state} />
+      {draw && <span className="absolute top-4 right-4 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-signal px-3 text-[0.8125rem] leading-none font-extrabold whitespace-nowrap text-forest-deep shadow-[0_6px_16px_-6px_--alpha(var(--color-forest-deep)/60%)]">
         <Gift aria-hidden="true" className="size-3.5" strokeWidth={2.5} />Vale sorteio
       </span>}
     </div>

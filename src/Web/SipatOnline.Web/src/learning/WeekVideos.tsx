@@ -134,8 +134,8 @@ export default function WeekVideos({ days, allTracks, known }: {
                     <WithMyComment reaction={reaction}>
                     <Link className={cn(videoCard, ring, state === 'next'
                       // the next video to watch: a firmer edge and a filled play, never an outline of another colour
-                      ? 'border-forest shadow-[0_10px_24px_-16px_rgb(11_36_31/55%)]'
-                      : 'border-edge hover:shadow-[0_10px_24px_-14px_rgb(18_51_44/45%)]')} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
+                      ? 'border-forest shadow-[0_10px_24px_-16px_--alpha(var(--color-forest-deep)/55%)]'
+                      : 'border-edge hover:shadow-[0_10px_24px_-14px_--alpha(var(--color-forest)/45%)]')} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
                       <span className="relative block aspect-video overflow-hidden bg-forest">
                         <LessonPicture className={cn('size-full object-cover', state === 'done' && '[filter:saturate(0.55)_brightness(0.8)]')} cover={cover} lesson={lesson} />
                         {reaction && <ReactionMarks reaction={reaction} />}
@@ -205,7 +205,7 @@ function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | und
   return <Tooltip>
     <TooltipTrigger asChild>{children}</TooltipTrigger>
     <TooltipContent
-      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-forest-deep px-4 py-3 text-white shadow-[0_24px_48px_-16px_rgb(11_36_31/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
+      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-forest-deep px-4 py-3 text-white shadow-[0_24px_48px_-16px_--alpha(var(--color-forest-deep)/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
       side="top"
       sideOffset={10}
     >

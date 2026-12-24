@@ -50,7 +50,7 @@ function Comparison() {
     <Reveal delay={120} className="relative isolate mt-8 overflow-clip rounded-[32px] bg-forest-900 text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_75%_80%_at_85%_10%,black,transparent)]" />
-        <div className="absolute -top-48 -right-40 size-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)]" />
+        <div className="absolute -top-48 -right-40 size-[560px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)]" />
       </div>
       <table className="w-full border-collapse text-left text-base sm:text-[17px]">
         <caption className="sr-only">Contratar uma SIPAT do jeito antigo e com a SIPAT Online</caption>

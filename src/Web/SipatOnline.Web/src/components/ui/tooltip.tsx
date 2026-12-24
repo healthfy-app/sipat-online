@@ -19,7 +19,7 @@ export function TooltipContent({ className, sideOffset = 8, children, ...props }
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         className={cn(
-          'z-50 rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-overlay',
+          'z-50 rounded-lg border border-border bg-popover px-3 py-2 font-sans text-sm text-popover-foreground shadow-overlay',
           'origin-(--radix-tooltip-content-transform-origin) data-[state=delayed-open]:animate-tooltip-in',
           className,
         )}

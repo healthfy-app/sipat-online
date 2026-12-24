@@ -28,7 +28,7 @@ function iconFor(text: string, fallback: LucideIcon) {
 /** The back of a card: a soft light and stripes over the company's colour. */
 const cardBack = 'absolute inset-0 grid place-items-center rounded-xl [-webkit-backface-visibility:hidden] [backface-visibility:hidden] '
   + '[background:radial-gradient(circle_at_30%_20%,rgb(255_255_255/18%),transparent_45%),repeating-linear-gradient(45deg,rgb(255_255_255/6%)_0_8px,transparent_8px_16px),linear-gradient(150deg,var(--brand-primary,var(--color-sipat)),var(--game-deep))] '
-  + 'shadow-[inset_0_0_0_3px_rgb(255_255_255/14%),0_6px_14px_-6px_rgb(4_20_14/50%)]';
+  + 'shadow-[inset_0_0_0_3px_rgb(255_255_255/14%),0_6px_14px_-6px_--alpha(var(--color-moss-815)/50%)]';
 
 export default function MemoryGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;

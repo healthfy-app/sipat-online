@@ -5,15 +5,15 @@ import TenantIdentity from '@/shell/TenantIdentity';
 
 // without a cover: the brand's own panel, with the soft light and the rings in its corner
 const plain = cn(
-  '[background:radial-gradient(ellipse_at_82%_28%,rgb(127_224_166/18%),transparent_37%),linear-gradient(145deg,color-mix(in_srgb,var(--brand-primary)_22%,var(--color-forest-deep)),var(--color-forest-deep))]',
+  '[background:radial-gradient(ellipse_at_82%_28%,--alpha(var(--color-mint)/18%),transparent_37%),linear-gradient(145deg,color-mix(in_srgb,var(--brand-primary)_22%,var(--color-forest-deep)),var(--color-forest-deep))]',
   'before:inset-0 before:[background:radial-gradient(circle_at_15%_92%,rgb(255_255_255/8%),transparent_29%),linear-gradient(120deg,transparent_53%,rgb(255_255_255/3%)_53.1%,transparent_53.3%)]',
-  'after:absolute after:-z-1 after:top-[12%] after:-right-52 after:block after:size-124 after:rounded-[50%] after:border after:border-[rgb(255_255_255/14%)] after:content-[\'\']',
+  'after:absolute after:-z-1 after:top-[12%] after:-right-52 after:block after:size-124 after:rounded-[50%] after:border after:border-white/14 after:content-[\'\']',
   'after:shadow-[0_0_0_2.5rem_rgb(255_255_255/3%),0_0_0_5.5rem_rgb(255_255_255/2%)]',
 );
 // the operation's way in: its picture, blurred under a dark veil, is the background of the panel
 const banner = cn(
   '[background:var(--color-forest-deep)]',
-  'before:-inset-8 before:[background:linear-gradient(180deg,rgb(8_26_21/55%),rgb(8_26_21/82%)),var(--login-banner)_center/cover_no-repeat] before:[filter:blur(18px)_saturate(1.05)]',
+  'before:-inset-8 before:[background:linear-gradient(180deg,--alpha(var(--color-scrim)/55%),--alpha(var(--color-scrim)/82%)),var(--login-banner)_center/cover_no-repeat] before:[filter:blur(18px)_saturate(1.05)]',
 );
 
 /**

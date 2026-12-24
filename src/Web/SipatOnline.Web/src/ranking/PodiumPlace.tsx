@@ -27,7 +27,7 @@ export function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; pe
     <motion.div animate={{ opacity: 1, y: 0, scale: 1 }} className="relative grid justify-items-center" initial={reduced ? false : { opacity: 0, y: 18, scale: 0.8 }}
       transition={{ delay: delay + 0.2, type: 'spring', stiffness: 320, damping: 20 }}>
       {entry.position === 1 && <>
-        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className={cn('absolute z-10 text-signal drop-shadow-[0_4px_10px_rgb(255_209_102/55%)]', figure ? '-top-5' : '-top-7')}
+        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className={cn('absolute z-10 text-signal drop-shadow-[0_4px_10px_--alpha(var(--color-signal)/55%)]', figure ? '-top-5' : '-top-7')}
           initial={reduced ? false : { opacity: 0, y: -22, rotate: -18 }} transition={{ delay: delay + 0.55, type: 'spring', stiffness: 300, damping: 14 }}>
           <Crown className="size-7" fill="currentColor" />
         </motion.span>

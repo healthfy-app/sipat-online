@@ -81,7 +81,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
         <img alt="Ambiente de trabalho para identificar situações de risco" className="block w-full" draggable={false} src={module.content?.imageUrl ?? undefined} />
         {/* the flashlight that follows the pointer while there is something left to find */}
         <div aria-hidden="true" className={cn('pointer-events-none absolute inset-0 opacity-0 transition-[opacity] duration-200 ease-[ease] motion-reduce:transition-none',
-          !allFound && 'pointer-fine:group-hover/scene:opacity-100 pointer-fine:group-hover/scene:bg-[radial-gradient(circle_110px_at_var(--lens-x)_var(--lens-y),transparent_0_70%,rgb(4_16_12/55%)_100%)]')} />
+          !allFound && 'pointer-fine:group-hover/scene:opacity-100 pointer-fine:group-hover/scene:bg-[radial-gradient(circle_110px_at_var(--lens-x)_var(--lens-y),transparent_0_70%,--alpha(var(--color-moss-815)/55%)_100%)]')} />
         {risks.map((risk, index) => {
           const isFound = found.includes(index);
           return <button
@@ -94,7 +94,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
             style={{ left: `${risk.x}%`, top: `${risk.y}%`, width: `${risk.width}%`, height: `${risk.height}%` }}
             type="button">
             {isFound && <motion.span animate={{ scale: 1, opacity: 1 }} aria-hidden="true"
-              className="absolute inset-0 grid place-items-center rounded-lg border-3 border-white bg-success/38 shadow-[0_0_0_3px_rgb(20_104_58/70%),0_8px_24px_rgb(0_0_0/35%)]"
+              className="absolute inset-0 grid place-items-center rounded-lg border-3 border-white bg-success/38 shadow-[0_0_0_3px_--alpha(var(--color-success)/70%),0_8px_24px_rgb(0_0_0/35%)]"
               initial={reduced ? false : { scale: 1.6, opacity: 0 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }}>
               <span className="grid size-7 place-items-center rounded-full bg-success text-xs font-bold text-white shadow-lg">{found.indexOf(index) + 1}</span>
             </motion.span>}

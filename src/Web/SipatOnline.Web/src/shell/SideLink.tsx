@@ -31,5 +31,5 @@ export function SideLink({ to, icon: Icon, children, trail, end, active }: {
 /** The name of a group of lines; the first group of the menu needs no room above it. */
 export function SideGroup({ children }: { children: ReactNode }) {
   const place = useContext(MenuPlace);
-  return <p className={cn('mt-4 text-[11px] font-semibold tracking-[0.08em] first:mt-0', place === 'bar' ? 'mx-[8px] mb-[4px] text-(--admin-muted)' : 'mx-2 mb-1 text-muted-foreground')}>{children}</p>;
+  return <p className={cn('mt-4 text-[11px] font-semibold tracking-[0.08em] first:mt-0', place === 'bar' ? 'mx-[8px] mb-[4px] text-desk-quiet' : 'mx-2 mb-1 text-muted-foreground')}>{children}</p>;
 }

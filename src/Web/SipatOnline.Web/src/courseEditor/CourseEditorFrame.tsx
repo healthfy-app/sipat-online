@@ -113,7 +113,7 @@ export default function CourseEditorFrame({
                   className={cn(
                     'grid size-4 place-items-center rounded-full bg-border text-[0.625rem] font-bold text-transparent transition-[background-color,transform] duration-200',
                     (done || current) && 'bg-primary text-primary-foreground',
-                    current && 'scale-110 shadow-[0_0_0_4px_var(--green-soft)]',
+                    current && 'scale-110 shadow-[0_0_0_4px_var(--brand-soft)]',
                   )}
                 >
                   {index + 1}

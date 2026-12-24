@@ -20,7 +20,7 @@ export function FinanceHero({ report, scenario }: { report: FinanceReport; scena
   const each = perPerson(sold, totals.people);
 
   return <section aria-label={`Números de ${year}`}
-    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
+    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_--alpha(var(--color-forest-deep)/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
     <div className="flex items-center gap-5">
       <span aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-white/12 ring-inset">
         <CircleDollarSign className="size-8 text-signal" />

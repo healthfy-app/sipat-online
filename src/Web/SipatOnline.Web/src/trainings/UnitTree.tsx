@@ -63,7 +63,7 @@ export default function UnitTree({ registry, units, choice, disabled, sectorCoun
       const sectors = marked ? sectorsIn(unit.id, marked) : [];
       return <div className={cn('rounded-md', marked ? 'bg-accent/60' : 'hover:bg-muted')} key={unit.id}>
         <label className="m-0 flex cursor-pointer items-center gap-2.5 px-2 py-2 text-sm max-[640px]:py-2.5">
-          <input checked={!!marked} className="size-4 shrink-0 accent-[var(--brand-primary)]" disabled={disabled} onChange={() => onToggleUnit(unit.id)} type="checkbox" />
+          <input checked={!!marked} className="size-4 shrink-0 accent-primary" disabled={disabled} onChange={() => onToggleUnit(unit.id)} type="checkbox" />
           <span className="min-w-0 flex-1 font-medium">{unit.name}{!unit.isActive && <span className="ml-1.5 text-xs font-normal text-muted-foreground">desativada</span>}</span>
           <span aria-hidden="true" className="shrink-0 text-xs tabular-nums text-muted-foreground">{people(unit.peopleCount)}</span>
         </label>

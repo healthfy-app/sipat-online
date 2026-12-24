@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
+import { ErrorNote } from './components/ui/error-note';
+import LoadingState from './LoadingState';
 
 const fileInput = 'min-h-9 w-full rounded-md border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';
 
@@ -47,13 +49,14 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
     {openRequest === undefined && <button className={classicButton({ variant: 'secondary' })} onClick={() => void load()} type="button">Logo do certificado</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title="Logo da empresa no certificado">
       <p>Envie a logo oficial da empresa contratante. Ela será incorporada ao PDF, sem depender de links externos.</p>
-      {configured && <figure className="certificate-company-logo"><img
+      {configured && <figure className="mx-0 my-[20px] rounded-[12px] border border-edge bg-white p-[20px]"><img
         alt="Logo da empresa cadastrada para os certificados"
+        className="block h-[96px] w-full max-w-[260px] object-contain object-left"
         src={`/api/platform/companies/${companyId}/learning/certificate-logo/image?v=${version}`}
         onError={() => setError('Não foi possível exibir a logo cadastrada. Tente recarregar ou enviar o arquivo novamente.')} /></figure>}
       {busy && <LoadingState compact>Processando logo...</LoadingState>}
-      {error && <div className="m-0 rounded-[0.5625rem] border border-(--danger-line) bg-destructive-soft px-3.5 py-3 text-[0.84rem] leading-[1.5] text-destructive" role="alert"><p>{error}</p>
-        <button className={classicButton({ variant: 'quiet' })} onClick={() => void load()} disabled={busy} type="button">Recarregar logo</button></div>}
+      {error && <ErrorNote framed><p>{error}</p>
+        <button className={classicButton({ variant: 'quiet' })} onClick={() => void load()} disabled={busy} type="button">Recarregar logo</button></ErrorNote>}
       {notice && <p role="status">{notice}</p>}
       <form className="mt-[1.4375rem] grid grid-cols-[1fr] gap-x-[1.125rem] gap-y-[0.9375rem]" onSubmit={event => { event.preventDefault(); void save(); }}>
         <div className="grid content-start gap-1.5 max-[681px]:col-start-1"><label className="m-0 text-[0.8125rem] font-semibold text-foreground" htmlFor="certificate-company-logo">Arquivo da logo (PNG)</label>
@@ -74,4 +77,3 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
     </CourseDialog>}
   </>;
 }
-import LoadingState from './LoadingState';

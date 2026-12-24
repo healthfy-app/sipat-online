@@ -163,7 +163,7 @@ export default function CompanyPage() {
                   value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
               </label>
               <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-                <input checked={includeInactive} className="size-4 accent-[var(--brand-primary)]" type="checkbox"
+                <input checked={includeInactive} className="size-4 accent-primary" type="checkbox"
                   onChange={(event) => { setOffset(0); setIncludeInactive(event.target.checked); }} />
                 Incluir inativos
               </label>

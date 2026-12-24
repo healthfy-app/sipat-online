@@ -230,7 +230,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
     {(notice || removed) && <BuilderToasts days={days} notice={notice} onCloseNotice={() => setNotice('')} onCloseRemoved={() => setRemoved(null)} onUndo={undoRemove} removed={removed} />}
 
-    {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(11_36_31/0.55)] animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
+    {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-forest-deep/55 animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
       <TrainingPreview catalog={catalog} days={days} games={capabilities?.quizzes !== false} name={name} onClose={() => setPreviewing(false)} opensByDay={opensByDay} word={partWord(days.map(day => day.date))} />
     </Suspense>}
 

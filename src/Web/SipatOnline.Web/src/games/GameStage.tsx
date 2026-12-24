@@ -27,7 +27,7 @@ export default function GameStage({ label, onClose, busy = false, children }: {
   }, []);
   useIsolatedLayer(panel, { focus: ['[autofocus], button'], keepInnerFocus: true });
 
-  return createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-[rgb(4_16_12/68%)] p-2 [-webkit-backdrop-filter:blur(10px)_saturate(.9)] [backdrop-filter:blur(10px)_saturate(.9)] motion-safe:animate-stage-in sm:p-6" style={theme}>
+  return createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-moss-815/68 p-2 [-webkit-backdrop-filter:blur(10px)_saturate(.9)] [backdrop-filter:blur(10px)_saturate(.9)] motion-safe:animate-stage-in sm:p-6" style={theme}>
     <div aria-label={label} aria-modal="true" className="relative w-full max-w-3xl outline-none motion-safe:animate-stage-panel-in"
       onKeyDown={event => {
         if (event.key === 'Escape') { event.stopPropagation(); if (!busy) onClose(); }

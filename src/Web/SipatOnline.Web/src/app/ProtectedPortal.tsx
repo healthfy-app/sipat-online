@@ -15,6 +15,7 @@ import { forgetMyPhoto } from '../learning/MyPhoto';
 import LoadingState from '../LoadingState';
 import { PartnerCompanyBanner, partnerActing } from '../partners/partnerPages';
 import { PlanProvider } from '../plans/PlanContext';
+import { ErrorNote } from '../components/ui/error-note';
 import { CompanyStrip, companyStripButton } from '../shell/CompanyStrip';
 import { learner, management } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';
@@ -119,7 +120,7 @@ export function ProtectedPortal({
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
     {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
-    <div className={cn('portal-layout', isLearnerOnly && 'portal-layout-learner', frame.layout, (isPlatformCompanyContext || partnerActing()) && management.companyStrip)}>
+    <div className={cn(frame.layout, (isPlatformCompanyContext || partnerActing()) && management.companyStrip)} data-portal={isLearnerOnly ? 'learner' : 'management'}>
       {!isLearnerOnly && isPlatformCompanyContext && (
         <CompanyStrip note="Você está agindo em nome desta empresa." who={`Modo operador · Administrando ${tenant.tenantName}`}>
           <a className={companyStripButton} href="/platform" onClick={handleReturnToPlatform}>
@@ -135,18 +136,18 @@ export function ProtectedPortal({
           {sidebarNav}
         </PortalSidebar>}
         <section
-          className={cn('portal-content', frame.content)}
+          className={frame.content}
           id="app-content"
           tabIndex={-1}
         >
-          {error && <p className="form-error" role="alert">{error}</p>}
+          <ErrorNote framed>{error}</ErrorNote>
           {/* when the SIPAT closes, and once closed: on every page of the company's panel */}
           {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
             {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
-              ? <div className="portal-layout-learner contents"><Outlet /></div>
+              ? <div className="contents" data-portal="learner"><Outlet /></div>
               : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
           </Suspense>
         </section>

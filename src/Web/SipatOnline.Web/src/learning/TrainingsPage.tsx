@@ -140,7 +140,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
     <div className="@container mt-7 max-[640px]:mt-5">
       {isLoading && <div aria-busy="true" className="grid gap-6 @min-[42rem]:grid-cols-2 @min-[62rem]:grid-cols-3" role="status">
         <span className="sr-only">Carregando os seus treinamentos...</span>
-        {[0, 1, 2].map(item => <div aria-hidden="true" className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)] nth-[n+2]:max-[640px]:hidden" key={item}>
+        {[0, 1, 2].map(item => <div aria-hidden="true" className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)] nth-[n+2]:max-[640px]:hidden" key={item}>
           <div className="aspect-video animate-pulse bg-moss-85 motion-reduce:animate-none" />
           <div className="grid gap-3 px-5 pt-6 pb-8">
             <div className="h-6 w-3/5 animate-pulse rounded-lg bg-mist-62 motion-reduce:animate-none" />
@@ -150,12 +150,12 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         </div>)}
       </div>}
 
-      {error && <div className="grid justify-items-center gap-4 rounded-[1.5rem] bg-white px-6 py-12 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]" role="alert">
+      {error && <div className="grid justify-items-center gap-4 rounded-[1.5rem] bg-white px-6 py-12 text-center shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]" role="alert">
         <p className="m-0 text-base font-semibold text-forest">{error}</p>
         <LearnerButton onClick={retry} variant="primary">Tentar novamente</LearnerButton>
       </div>}
 
-      {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]">
+      {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]">
         <span aria-hidden="true" className="mb-2 grid size-16 place-items-center rounded-full bg-action-soft text-action-deep"><Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} /></span>
         <h2 className="m-0 text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] text-balance text-forest">Você ainda não tem um treinamento disponível</h2>
         <p className="m-0 max-w-[34rem] text-base leading-normal font-medium text-ink-soft">Sua empresa ainda não abriu o próximo treinamento. Assim que ele começar, ele aparece aqui. É só voltar a esta página.</p>

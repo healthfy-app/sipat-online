@@ -39,12 +39,12 @@ export function PageContent({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('mx-auto grid w-[min(100%,1600px)] max-w-[1600px] gap-[24px] [align-content:start] motion-safe:animate-surface-arrive', className)} {...props} />;
 }
 
-/** A screen that has nothing to show says why, and offers the way back. */
-export function DeadEnd({ message, back, onBack }: { message: ReactNode; back: string; onBack: () => void }) {
+/** A screen that has nothing to show says why, and offers the way back when there is one. */
+export function DeadEnd({ message, back, onBack }: { message: ReactNode; back?: string; onBack?: () => void }) {
   return (
     <div className="grid justify-items-center rounded-[0.625rem] border border-border bg-card px-[1.375rem] py-[3.125rem] text-center">
       <p className="mb-[1.0625rem] max-w-[23.75rem] text-[0.83rem] leading-[1.55] text-muted-foreground">{message}</p>
-      <button className={classicButton()} onClick={onBack} type="button">{back}</button>
+      {back && <button className={classicButton()} onClick={onBack} type="button">{back}</button>}
     </div>
   );
 }
@@ -53,8 +53,8 @@ export function DeadEnd({ message, back, onBack }: { message: ReactNode; back: s
 export function SuccessMessage({ floating, children }: { floating?: boolean; children: ReactNode }) {
   return (
     <p className={cn(
-      'mx-0 mt-0 mb-[1.125rem] rounded-[0.5625rem] border border-(--green-line) bg-accent px-[0.9375rem] py-3 text-[0.85rem] text-(--green) motion-safe:animate-feedback-arrive',
-      floating && 'fixed bottom-5 left-1/2 z-30 m-0 max-w-[min(32rem,calc(100%-2rem))] rounded-[0.5rem] border-0 bg-foreground px-4 py-2.5 text-[0.875rem] text-white shadow-[0_12px_28px_-12px_rgb(14_42_34/50%)] [transform:translateX(-50%)]',
+      'mx-0 mt-0 mb-[1.125rem] rounded-[0.5625rem] border border-accent-line bg-accent px-[0.9375rem] py-3 text-[0.85rem] text-primary-strong motion-safe:animate-feedback-arrive',
+      floating && 'fixed bottom-5 left-1/2 z-30 m-0 max-w-[min(32rem,calc(100%-2rem))] rounded-[0.5rem] border-0 bg-foreground px-4 py-2.5 text-[0.875rem] text-white shadow-[0_12px_28px_-12px_--alpha(var(--color-ink)/50%)] [transform:translateX(-50%)]',
     )} role="status">{children}</p>
   );
 }

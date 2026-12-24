@@ -18,7 +18,7 @@ function ChoiceRow({ choice, mark, mode, group, someLabel, removeLabel, disabled
   useEffect(() => { if (ref.current && mode === 'multi') ref.current.indeterminate = mark === 'some'; }, [mark, mode]);
   return <div className="group/mark flex items-start rounded-md hover:bg-muted">
     <label className="m-0 flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 px-2 py-2 text-sm leading-snug max-[640px]:py-2.5">
-      <input checked={mark === 'all'} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" disabled={disabled}
+      <input checked={mark === 'all'} className="mt-0.5 size-4 shrink-0 accent-primary" disabled={disabled}
         name={mode === 'single' ? group : undefined} onChange={onToggle} ref={ref} type={mode === 'single' ? 'radio' : 'checkbox'} />
       <span className="min-w-0 flex-1">{choice.title}{mark === 'some' && <span className="ml-1 text-xs text-muted-foreground">{someLabel}</span>}</span>
       {choice.hint && <span aria-hidden="true" className="shrink-0 text-xs tabular-nums text-muted-foreground">{choice.hint}</span>}

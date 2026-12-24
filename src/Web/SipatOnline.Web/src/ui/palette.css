@@ -20,6 +20,8 @@
   /* SIPAT Online itself */
   --color-sipat: #14694b;
   --color-sipat-deep: #0f5a40;
+  --color-sipat-soft: #e9f3ee;
+  --color-sipat-line: #cce3d6;
   /* what can be pressed, and what is done or being done */
   --color-action: #0f7a3d;
   --color-action-deep: #0b5a2c;
@@ -29,6 +31,8 @@
   --color-doing: #5a4300;
   --color-doing-soft: #fff3cf;
   --color-danger: #b3261e;
+  --color-danger-soft: #fff6f4;
+  --color-danger-line: #f0d2cc;
   /* the heart of who liked a video */
   --color-heart: #ff4d6d;
   --color-heart-deep: #d6284a;
@@ -39,11 +43,18 @@
   --color-ink-muted: #52635b;
   /* lines, from the lightest to the darkest, and the backgrounds of a page */
   --color-edge: #dfe6e3;
+  --color-line: #d5dbd8;
   --color-edge-mid: #cfd8d4;
   --color-edge-strong: #cdd7d3;
   --color-edge-deep: #b7c9be;
   --color-paper: #f4f6f5;
   --color-canvas: #f3f5f4;
+  /* the frame of the management: its background, its lines and its quiet text */
+  --color-desk: #f5f7f6;
+  --color-desk-line: #e1e6e3;
+  --color-desk-quiet: #4e6258;
+  /* what goes over the page behind a dialog */
+  --color-scrim: #081a15;
   /* the metal of each plan: Ouro is the yellow above */
   --color-bronze-light: #f7dcc0;
   --color-bronze: #e0a672;
@@ -112,6 +123,7 @@
   --color-moss-135: #c9d6d1;
   --color-moss-142: #c9d3cf;
   --color-moss-152: #c5d0cb;
+  --color-moss-171: #bdcbc2;
   --color-moss-188: #b8c5c0;
   --color-moss-204: #bbbeb3;
   --color-moss-207: #babdb2;
@@ -176,6 +188,7 @@
   --color-copper-101: #f1d9c2;
   --color-copper-215: #ff9f43;
   --color-copper-280: #d9925a;
+  --color-copper-552: #784800;
   --color-copper-594: #6b3c12;
   /* reds */
   --color-coral-51: #fde9e7;

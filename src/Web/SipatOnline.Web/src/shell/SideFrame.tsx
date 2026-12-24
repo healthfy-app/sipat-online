@@ -14,7 +14,7 @@ import TenantIdentity from './TenantIdentity';
 const aside = cn(
   'sticky top-[calc(var(--shell-top)+0.25rem)] flex h-[calc(100vh-var(--shell-top)-0.25rem)] w-[264px] flex-col gap-[2px] overflow-y-auto',
   'border-r border-edge bg-white px-3 py-4 [scrollbar-color:var(--color-edge-strong)_transparent] [scrollbar-width:thin]',
-  'min-[861px]:max-[901px]:items-stretch min-[861px]:max-[901px]:border-b min-[861px]:max-[901px]:border-b-(--admin-border)',
+  'min-[861px]:max-[901px]:items-stretch min-[861px]:max-[901px]:border-b min-[861px]:max-[901px]:border-b-desk-line',
   // on a phone it is a bar at the top, with the logo and the button of the menu
   'max-[861px]:z-10 max-[861px]:h-auto max-[861px]:min-h-[3.25rem] max-[861px]:w-full max-[861px]:flex-row max-[861px]:flex-wrap max-[861px]:items-center max-[861px]:gap-1',
   'max-[861px]:overflow-x-auto max-[861px]:overflow-y-hidden max-[861px]:border-r-0 max-[861px]:border-b max-[861px]:px-3 max-[861px]:py-2',

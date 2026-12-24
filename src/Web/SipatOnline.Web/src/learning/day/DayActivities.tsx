@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 /** The white box under the video that holds the games of the day, and its failure. */
 export const lessonDetails = 'overflow-hidden rounded-[16px] border border-solid border-edge bg-white';
-const card = 'flex min-h-[5.5rem] w-full min-w-0 cursor-pointer items-center justify-between gap-[0.75rem] rounded-[12px] border border-solid border-edge-strong bg-paper p-[1rem] text-left text-[0.85rem] text-forest transition-[border-color,box-shadow,transform] duration-140 ease-[ease] hover:border-action hover:bg-white hover:shadow-[0_3px_12px_rgb(18_51_44/9%)] hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-action focus-visible:outline-solid';
+const card = 'flex min-h-[5.5rem] w-full min-w-0 cursor-pointer items-center justify-between gap-[0.75rem] rounded-[12px] border border-solid border-edge-strong bg-paper p-[1rem] text-left text-[0.85rem] text-forest transition-[border-color,box-shadow,transform] duration-140 ease-[ease] hover:border-action hover:bg-white hover:shadow-[0_3px_12px_--alpha(var(--color-forest)/9%)] hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-action focus-visible:outline-solid';
 const badge = 'inline-grid min-h-[1.5rem] shrink-0 place-items-center rounded-full bg-paper px-[0.55rem] py-0 text-[0.72rem] font-extrabold text-ink-soft';
 
 /** One game of the day, as the participant sees it in the list: done, skipped, or still to play. */
