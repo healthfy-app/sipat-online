@@ -14,6 +14,24 @@ export function alone(drawn: Float32Array, width: number, height: number) {
 }
 export type Shot = ReturnType<typeof alone>;
 
+/** The picture in squares: which hold something, and the part each of those belongs to (-1 while none). */
+interface Grid { filled: Uint8Array; group: Int16Array; across: number; down: number }
+
+/** Gives a part to every square that holds something and touches its first, on a side or a corner. */
+function spread({ filled, group, across, down }: Grid, start: number, of: number) {
+  const waiting = [start];
+  group[start] = of;
+  while (waiting.length) {
+    const at = waiting.pop()!, x = at % across, y = Math.floor(at / across);
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const nx = x + dx, ny = y + dy, next = ny * across + nx;
+      if (nx < 0 || ny < 0 || nx >= across || ny >= down || !filled[next] || group[next] >= 0) continue;
+      group[next] = of;
+      waiting.push(next);
+    }
+  }
+}
+
 /** The parts of a picture that hold something, each with the box it fits in: what is far apart is not kept in one box. */
 function islands({ data, width: wide, height: tall }: Shot) {
   const step = 16, across = Math.ceil(wide / step), down = Math.ceil(tall / step);
@@ -21,19 +39,11 @@ function islands({ data, width: wide, height: tall }: Shot) {
   const filled = new Uint8Array(across * down);
   for (let y = 0; y < tall; y += 1) for (let x = 0; x < wide; x += 1) if (data[(y * wide + x) * 4 + 3]) filled[Math.floor(y / step) * across + Math.floor(x / step)] = 1;
   const found: { left: number; top: number; right: number; bottom: number; of: number }[] = [];
+  const grid: Grid = { filled, group, across, down };
   for (let start = 0; start < filled.length; start += 1) {
     if (!filled[start] || group[start] >= 0) continue;
-    const of = found.length, waiting = [start];
-    group[start] = of;
-    while (waiting.length) {
-      const at = waiting.pop()!, x = at % across, y = Math.floor(at / across);
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const nx = x + dx, ny = y + dy, next = ny * across + nx;
-        if (nx < 0 || ny < 0 || nx >= across || ny >= down || !filled[next] || group[next] >= 0) continue;
-        group[next] = of;
-        waiting.push(next);
-      }
-    }
+    const of = found.length;
+    spread(grid, start, of);
     found.push({ left: wide, top: tall, right: -1, bottom: -1, of });
   }
   const inGroup = (x: number, y: number) => group[Math.floor(y / step) * across + Math.floor(x / step)];
