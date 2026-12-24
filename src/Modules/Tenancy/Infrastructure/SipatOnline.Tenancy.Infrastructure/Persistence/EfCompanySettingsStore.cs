@@ -18,7 +18,7 @@ public sealed class EfCompanySettingsStore(
     public async Task<CompanySettings?> FindAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var found = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
-            .Select(item => new CompanySettings(item.Id, item.Key, (CompanyPlan)item.Plan, item.MaxPeople, item.Avatar3dDisabled, item.IsActive, item.IsDemo, item.CityCode,
+            .Select(item => new CompanySettings(item.Id, item.Key, CompanyCapabilities.PlanOf(item.Plan), item.MaxPeople, item.Avatar3dDisabled, item.IsActive, item.IsDemo, item.CityCode,
                 item.Contact, item.Address, item.DrawEnabled, item.AccessUntil, item.AwaitingApproval))
             .SingleOrDefaultAsync(cancellationToken);
         if (found is not null) given[found.Id] = found;

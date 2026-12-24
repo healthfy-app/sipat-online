@@ -34,7 +34,7 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
             PartnerPortal: company.IsPartner);
 
         // logo e cores da empresa são do plano Ouro em diante: nos outros planos o portal usa a identidade padrão
-        if (Enum.IsDefined(company.Plan) && !CompanyCapabilities.For(company.Plan).CustomBranding)
+        if (!CompanyCapabilities.For(company.Plan).CustomBranding)
         {
             return Result<TenantBrandingResponse>.Success(look with
             {

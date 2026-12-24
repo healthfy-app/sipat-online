@@ -9,7 +9,7 @@ public sealed class EfCompanyPlans(PlatformDbContext db, ITenantContext tenantCo
     public async Task<CompanyPlan> GetAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => (int?)item.Plan).SingleOrDefaultAsync(cancellationToken);
-        return plan is { } value && Enum.IsDefined(typeof(CompanyPlan), value) ? (CompanyPlan)value : CompanyPlan.Bronze;
+        return plan is { } kept ? CompanyCapabilities.PlanOf(kept) : CompanyPlan.Bronze;
     }
 
     public async Task<CompanyPlan> CurrentAsync(CancellationToken cancellationToken) =>
