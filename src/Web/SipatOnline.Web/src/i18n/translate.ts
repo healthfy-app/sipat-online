@@ -23,9 +23,10 @@ const onlyNumbers = /^[^\p{L}{]*$/u;
 // "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos", "Bom dia")
 const count = /^\{\} \p{L}+[.,:;!?]?$/u;
 // After a few words of ours, what shows that the whole text is somebody's, and not a number or a name the screen put there:
-// "Linha 4" and "login ana.lima" are ours, "Linha Norte" and "Dia Mundial da Água" are not; nor is "Capa de chuva", since a
-// name has a capital ("Capa de Altura"); nor "Tirar o capacete", since a name may be written "ana lima", but not "o …"
+// "Linha 4" and "login ana" are ours, "Linha Norte" and "Dia Mundial da Água" are not; nor is "Capa de chuva", since a name
+// has a capital ("Capa de Altura"); nor "Tirar o capacete", since a name may be written "ana lima", but not "o …"
 const somebodys: [RegExp, RegExp][] = [
+  [/^login \{\}$/i, / /],
   [/^\p{L}+r \{\}$/u, /^([oa]s?|uma?|[dn][aeo]s?|em|com|sem|para|e) /],
   [/^\p{L}+ \{\}$/u, /^[^\d._@$-]+( |$)/],
   [/^\p{L}+ \p{L}{1,4} \{\}$/u, /^\p{Ll}+(?![\p{L}\d._@-])/u],

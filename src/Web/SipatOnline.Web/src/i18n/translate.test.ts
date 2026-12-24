@@ -32,6 +32,7 @@ const translate = createTranslator({
   '{} dia': '{} día',
   'Tirar {}': 'Quitar {}',
   'Limite da empresa {}': 'Límite de la empresa {}',
+  'Login {}': 'Usuario {}',
 });
 
 describe('the dictionary of the site', () => {
@@ -92,6 +93,8 @@ describe('the dictionary of the site', () => {
     expect(translate('Muito bom! Ele está em uso.')).toBe('Muito bom! Ele está em uso.');
     expect(translate('Vendo, e agora?')).toBe('Vendo, e agora?');
     expect(translate('Linha 4')).toBe('Línea 4');
+    expect(translate('Login ana')).toBe('Usuario ana');
+    expect(translate('Login não funciona')).toBe('Login não funciona');
     expect(translate('Linha de montagem')).toBe('Linha de montagem');
     expect(translate('Linha Norte')).toBe('Linha Norte');
     expect(translate('Capa de chuva')).toBe('Capa de chuva');
