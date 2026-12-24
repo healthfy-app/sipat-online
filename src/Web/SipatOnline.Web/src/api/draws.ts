@@ -63,9 +63,9 @@ export const saveScheduledDraw = (draw: DrawSchedule): Promise<Draw> => requestJ
 export const deleteScheduledDraw = (id: string): Promise<unknown> => request(`/api/admin/draws/schedule/${id}`, json('DELETE'));
 export const startDraw = (start: DrawStart): Promise<Draw> => requestJson<Draw>('/api/admin/draws', json('POST', start));
 export const getDraw = (id: string): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}`);
-/** Draws the winner of a round on the server; `absent`: the one just drawn is not there, and someone else is drawn. */
-export const pickDrawWinner = (id: string, round: number, absent = false): Promise<Draw> =>
-  requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/pick${absent ? '?absent=true' : ''}`, json('POST'));
+/** Draws the winner of a round on the server; `absent`: the person just drawn who is not there, so someone else is drawn. */
+export const pickDrawWinner = (id: string, round: number, absent?: string): Promise<Draw> =>
+  requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/pick${absent ? `?absent=true&personId=${absent}` : ''}`, json('POST'));
 export const skipDrawRound = (id: string, round: number): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/skip`, json('POST'));
 export const publishDraw = (id: string): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}/publish`, json('POST'));
 export const cancelDraw = (id: string): Promise<unknown> => request(`/api/admin/draws/${id}/cancel`, json('POST'));

@@ -48,7 +48,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
       return true;
     } catch (failure) { setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível concluir.') }); load(); return false; }
   };
-  const pick = async (round: number, absent = false) => {
+  const pick = async (round: number, absent?: string) => {
     setRolling(true); setShown(round);
     const started = Date.now();
     const done = await act(() => pickDrawWinner(draw.id, round, absent));
@@ -100,7 +100,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
             <span className="text-sm text-white/70">{stage.left === 1 ? 'pessoa na urna' : 'pessoas na urna'}{draw.chances === 'PerDay' && ` · ${plural(stage.leftChances, 'chance', 'chances')}`}</span>
           </div>}
       {!rolling && <div className="flex flex-wrap justify-center gap-2">
-        {stage.winner && last?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={state.busy} onClick={() => void pick(stage.index, true)} variant="outline">
+        {stage.winner && last?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={state.busy} onClick={() => void pick(stage.index, stage.winner?.personId)} variant="outline">
           <UserX aria-hidden="true" />Não está presente: sortear outra pessoa
         </Button>}
         {current && (stage.winner || stage.skipped) && <Button className="bg-signal text-forest-deep hover:bg-signal/90" onClick={() => setShown(null)}>Próximo prêmio</Button>}

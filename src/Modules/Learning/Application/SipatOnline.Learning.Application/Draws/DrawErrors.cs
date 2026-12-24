@@ -44,6 +44,10 @@ public static class DrawErrors
     public static DomainError ScheduleDrawn { get; } =
         new("draw.schedule_drawn", "Este sorteio já foi feito: ele fica, com a sua ata.", ErrorKind.Conflict);
 
+    /// <summary>A page opened before the absence said whose it is: nobody knows who was on its screen.</summary>
+    public static DomainError AbsentUnknown { get; } =
+        new("draw.absent_unknown", "Ninguém foi marcado como ausente: esta página está desatualizada. Atualize a página e tente de novo.");
+
     public static DomainError Busy { get; } =
         new("draw.busy", "Outra pessoa acabou de sortear esta rodada. Atualize a tela.", ErrorKind.Conflict);
 }
