@@ -40,7 +40,7 @@ async function medirRota(quem, nome, caminho, { metodo = 'GET', corpo } = {}) {
     consultas: arredondar(feitas.reduce((soma, item) => soma + item.calls, 0) / vezes), banco: arredondar(feitas.reduce((soma, item) => soma + item.ms, 0) / vezes, 2),
     cpu: Object.fromEntries(SERVICOS.map(servico => [servico, arredondar((depois[servico] - antes[servico]) / vezes, 2)])),
     kb: arredondar(primeira.bytes.length / 1024), kbInteiro: arredondar(inteiro / 1024), codificacao: primeira.codificacao,
-    piores: feitas.slice(0, 4).map(item => ({ vezes: arredondar(item.calls / vezes, 2), ms: arredondar(item.ms / vezes, 2), linhas: arredondar(item.rows / vezes, 0), texto: item.texto })),
+    piores: feitas.map(item => ({ vezes: arredondar(item.calls / vezes, 2), ms: arredondar(item.ms / vezes, 2), linhas: arredondar(item.rows / vezes, 0), texto: item.texto })),
   };
 }
 

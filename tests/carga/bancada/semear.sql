@@ -148,8 +148,16 @@ FROM b_person p JOIN b_lesson l ON l.tenant = p.tenant AND l.rank <= p.reach * l
 JOIN learning."LearningLessons" lesson ON lesson."Id" = l.id ON CONFLICT DO NOTHING;
 
 -- quem concluiu já tem o certificado guardado, para o emissor não trabalhar durante a medição
+-- e no lugar certo (CertificateArchivePath.cs): fora dele a API desenha o PDF de cada um outra vez
+CREATE FUNCTION pg_temp.slug(name text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT trim(both '-' from left(ltrim(regexp_replace(lower(regexp_replace(normalize(name, NFD), '[\u0300-\u036f]', '', 'g')), '[^a-z0-9]+', '-', 'g'), '-'), 60)) $$;
 INSERT INTO learning."ParticipationCertificates" ("Id", "ArchiveKey", "EventTitle", "IsDemonstration", "IssuedAt", "ParticipantId", "SipatEventId", "TenantId", "SnapshotJson")
-SELECT c.id, 'bancada/' || c.id, c.title, false, now(), c.person, c.event, c.tenant, jsonb_build_object('id', c.id, 'tenantId', c.tenant,
+SELECT c.id, (SELECT concat_ws('/', 'certificados', pg_temp.slug(t."Key"), pg_temp.slug(unit."Name"), pg_temp.slug(sector."Name"),
+                  pg_temp.slug(u."DisplayName") || '-' || pg_temp.slug(u."EmployeeIdentifier"), to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+                  pg_temp.slug(c.title) || '-' || left(replace(c.id::text, '-', ''), 8) || '.pdf')
+              FROM identity."Users" u JOIN tenancy."Tenants" t ON t."Id" = u."TenantId"
+              JOIN identity."CompanyUnits" unit ON unit."Id" = u."UnitId" JOIN identity."CompanySectors" sector ON sector."Id" = u."SectorId"
+              WHERE u."Id" = c.person), c.title, false, now(), c.person, c.event, c.tenant, jsonb_build_object('id', c.id, 'tenantId', c.tenant,
     'participantId', c.person, 'sipatEventId', c.event, 'participantName', 'Pessoa', 'companyName', 'Empresa', 'eventTitle', c.title,
     'startsAt', now() - interval '10 days', 'endsAt', now(), 'durationMilliseconds', 3600000, 'issuedAt', now(), 'isDemonstration', false,
     'completionBasis', 'Vídeos assistidos', 'courses', jsonb_build_array('Ergonomia', 'Higiene mental'))::text

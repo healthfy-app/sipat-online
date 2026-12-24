@@ -93,3 +93,8 @@ for _ in $(seq 1 100); do
   sleep 3
 done
 echo "certificados por guardar: $faltam"
+# e os da semente, que ela confere ao subir, têm de continuar onde estavam: se mudam de lugar, está a redesenhar todos
+sleep 8
+redesenhados="$(sql -At -c "SELECT coalesce(sum(calls), 0) FROM pg_stat_statements WHERE query LIKE 'UPDATE learning.\"ParticipationCertificates\"%'")"
+echo "certificados redesenhados: $redesenhados"
+if [ "$redesenhados" -gt 100 ]; then echo 'a semente não acerta o lugar dos certificados (CertificateArchivePath.cs)' >&2; exit 1; fi
