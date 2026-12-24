@@ -21,12 +21,24 @@ public sealed partial class SpanishRefusalsTests
 
         var missing = RepositoryFiles.Source(".cs")
             .Where(path => path.EndsWith("Errors.cs", StringComparison.Ordinal))
-            .SelectMany(path => Sentences.In(RepositoryFiles.Read(path)).Where(sentence => !known.Contains(sentence))
+            .SelectMany(path => SentencesOf(path).Where(sentence => !known.Contains(sentence))
                 .Select(sentence => $"{Path.GetFileName(path)}: {sentence}"))
             .Distinct().ToList();
 
         Assert.True(missing.Count == 0,
             $"Escreva o espanhol em src/Web/SipatOnline.Web/src/i18n/es.ts ({{}} no lugar de cada valor):\n{string.Join('\n', missing)}");
+    }
+
+    private static IReadOnlyList<string> SentencesOf(string path)
+    {
+        try
+        {
+            return Sentences.In(RepositoryFiles.Read(path));
+        }
+        catch (FormatException unread)
+        {
+            throw new FormatException($"{path}: {unread.Message}", unread);
+        }
     }
 
     [Theory]
