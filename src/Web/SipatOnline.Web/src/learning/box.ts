@@ -1,12 +1,12 @@
 /**
- * The participant's white box and its type, as classes: the same ones of "Vídeos do dia" (DayPage.css), so that what is
+ * The participant's white box and its type, as classes: the same ones of "Vídeos do dia" (learning/day/DayPlaylist.tsx), so that what is
  * new looks like it. In the participant's area a button inherits the font of the page (styles.css): on buttons, size
  * and weight are said with !
  */
 export const box = 'rounded-[20px] border border-border bg-card p-4 text-foreground sm:p-5';
 /** Its title row: the name on the left, a number on the right. */
 export const boxHead = 'flex items-baseline justify-between gap-3';
-/** The size of the video's own title above the player (DayPage.css, .day-stage-head h2). */
+/** The size of the video's own title above the player (learning/day/DayParts.tsx, DayStageHead). */
 export const boxTitle = 'm-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance max-[640px]:text-lg';
 /** Who wrote it: bigger and heavier than what is said, so a thread is read by its people. */
 export const personName = 'text-lg leading-snug font-extrabold wrap-anywhere';

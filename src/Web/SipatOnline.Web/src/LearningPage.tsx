@@ -5,7 +5,6 @@ import './LearningCatalog.css';
 // code waits until they are opened (a sheet loaded later would win over the ones before it and change the look)
 import './PlatformCourses.css';
 import '@sipat/video-player/style.css';
-import './learning/DayPage.css';
 import LoadingState from './LoadingState';
 import { reloadForNewVersion } from './lib/newVersion';
 import TrainingsPage from './learning/TrainingsPage';

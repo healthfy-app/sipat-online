@@ -1,6 +1,5 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
   formatDayDate,
@@ -11,6 +10,7 @@ import {
   type LearningSummary,
 } from './learningHelpers';
 import LoadingState from '@/LoadingState';
+import { cn } from '@/lib/utils';
 import { ExternalVideoLink, type PlayerEvent, type SipatVideoPlayerHandle } from '@sipat/video-player';
 import VideoComments from '@/comments/VideoComments';
 import VideoLikeButton from '@/comments/VideoLikeButton';
@@ -21,7 +21,11 @@ import { askedLesson } from './day/loadDay';
 import { DayError } from './day/DayError';
 import { DayFinish } from './day/DayFinish';
 import { DaySaveNotice, UnsavedExitDialog } from './day/DayNotices';
-import { DayAbout, DayClosed, DayControls, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
+import { DayAction } from './day/DayDone';
+import { DayAbout, DayControls, DayStageHead } from './day/DayParts';
+import { DayPlaylist } from './day/DayPlaylist';
+import { dayLayout, dayOutside, dayPage, dayRail, dayStage } from './day/dayStyles';
+import { DayBack, DayClosed, DayTop } from './day/DayTop';
 import { DayPlayer } from './day/DayPlayer';
 import { dayPlace, dayStanding, daySteps } from './day/dayLessons';
 import { useCountdown } from './day/useCountdown';
@@ -148,12 +152,12 @@ export default function LearningTrackPage({
     track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
   const nextDay = following && !isClosed(following) ? following : undefined;
   const opening = following && isClosed(following) ? opensLine(following, word) : null;
-  const back = <Link className="day-back" to={trainingPath}><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>;
+  const back = <DayBack to={trainingPath} />;
 
   if (isClosed(experience.track)) {
-    return <main className="learning-page day-page">
+    return <main className={dayPage}>
       <DayClosed
-        action={<Link className="day-done-action bg-signal! text-forest!" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+        action={<DayAction className="bg-signal text-forest" to={trainingPath}>Voltar ao seu treinamento</DayAction>}
         back={back}
         date={dayDate}
         opens={opensWhen(experience.track.opensOn!)}
@@ -169,10 +173,9 @@ export default function LearningTrackPage({
   const upNext = goingOn && !playingGame ? place.next : null;
 
   return (
-    <main className="learning-page day-page">
+    <main className={dayPage}>
       <DayTop
         back={back}
-        currentId={selectedLesson?.id ?? null}
         date={dayDate}
         position={dayPosition}
         standing={standing}
@@ -183,8 +186,8 @@ export default function LearningTrackPage({
 
       <DayFinish
           action={nextDay
-            ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
-            : <Link className="day-done-action" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+            ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
+            : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
           closeKey={trackId}
           complete={standing.isComplete}
           key={trackId}
@@ -193,8 +196,8 @@ export default function LearningTrackPage({
           word={word}
       />
 
-      <div className="day-layout min-[1101px]:grid-rows-[auto_1fr]">
-        <section aria-label="Vídeo" className="day-stage">
+      <div className={cn(dayLayout, 'min-[1101px]:grid-rows-[auto_1fr]')}>
+        <section aria-label="Vídeo" className={dayStage} data-day-stage>
           {selectedLesson && (apiTrackId
             // the like sits beside the name of the video, as people expect it
             ? <div className="flex items-end justify-between gap-3">
@@ -239,7 +242,7 @@ export default function LearningTrackPage({
           )}
 
           {selectedLesson?.isBonus && selectedLesson.provider && selectedLesson.externalId && (
-            <div className="day-outside">
+            <div className={dayOutside}>
               <ExternalVideoLink externalId={selectedLesson.externalId} provider={selectedLesson.provider} />
             </div>
           )}
@@ -254,7 +257,7 @@ export default function LearningTrackPage({
           {selectedLesson?.description && <DayAbout description={selectedLesson.description} key={`about-${selectedLesson.id}`} />}
         </section>
 
-        <aside aria-label="Conteúdo do dia" className="day-rail min-[1101px]:row-span-2">
+        <aside aria-label="Conteúdo do dia" className={cn(dayRail, 'min-[1101px]:row-span-2')} data-day-rail>
           <DayPlaylist
             busy={switchingLesson}
             // the video playing again is where the person is, whatever game came before that

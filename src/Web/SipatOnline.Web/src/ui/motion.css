@@ -43,6 +43,26 @@
   --animate-week-day-rise: week-day-rise 380ms cubic-bezier(.16, 1, .3, 1) both;
   @keyframes week-day-rise { from { opacity: 0; transform: translateY(10px); } }
 
+  /* the day of the SIPAT: its parts rise as it opens, a new video slides its name in, and finishing pops */
+  --animate-day-top: day-rise 420ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-day-stage: day-rise 520ms cubic-bezier(.16, 1, .3, 1) 60ms both;
+  --animate-day-rail: day-rise 520ms cubic-bezier(.16, 1, .3, 1) 140ms both;
+  --animate-day-item: day-rise 380ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-day-swap: day-swap 360ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-day-pop: day-pop 520ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-day-status: day-pop 420ms cubic-bezier(.34, 1.56, .64, 1) both;
+  --animate-day-trophy: day-trophy 900ms cubic-bezier(.34, 1.56, .64, 1) 200ms both;
+  --animate-day-check: day-check 380ms cubic-bezier(.34, 1.56, .64, 1) both;
+  @keyframes day-rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes day-swap { from { opacity: 0; transform: translateX(14px); } }
+  @keyframes day-pop { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes day-trophy { from { transform: scale(0.4) rotate(-18deg); } }
+  @keyframes day-check { from { transform: scale(0.3); } }
+
+  /* the little wheel of a button of the participant that is busy */
+  --animate-learner-busy: learner-busy 900ms linear infinite;
+  @keyframes learner-busy { to { transform: rotate(360deg); } }
+
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */
