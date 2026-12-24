@@ -4,14 +4,14 @@ import { useDubbing } from '../../src/react/useDubbing';
 
 const spanish = { src: '/es.m4a', language: 'es', label: 'Español' };
 const tracks = [spanish];
-let play: ReturnType<typeof vi.fn>;
-let pause: ReturnType<typeof vi.fn>;
+const play = vi.fn<(element: HTMLMediaElement) => void>();
+const pause = vi.fn<(element: HTMLMediaElement) => void>();
 
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
-  play = vi.fn().mockResolvedValue(undefined);
-  pause = vi.fn();
+  play.mockClear();
+  pause.mockClear();
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) { play(this); return Promise.resolve(); });
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) { pause(this); });
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
