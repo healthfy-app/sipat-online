@@ -63,7 +63,7 @@ for (const [nome, pessoa, aparelho, caminho, pronto, volta] of [
 
 // uma visita inteira, toque por toque, na mesma aba; quem entra (com o login) começa sem sessão e escreve a senha
 const toques = [];
-const ENTRAR = 'form button[type=submit]';
+const ENTRAR = 'form > button';
 for (const [quem, pessoa, aparelho, caminho, passos, login] of [
   ['participante que chega', new Pessoa(EMPRESA), CELULAR, '/login', [['entrar', ENTRAR, LISTA]], 'pessoa50'],
   ['administrador que chega', new Pessoa(EMPRESA), ESCRITORIO, '/login', [['entrar', ENTRAR, 'main table tbody tr']], 'admin'],
