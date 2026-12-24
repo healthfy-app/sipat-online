@@ -1,0 +1,26 @@
+/*
+ * The movement of the screens. Each animation has a name here and is used as a class (`motion-safe:animate-<name>`), so
+ * who asked the device for less movement sees the screen still. A new one goes with the screens it is of.
+ */
+@theme {
+  /* ---- every screen ---- */
+
+  /* a screen that arrives; and the sign that it is loading, which only shows when the wait is real */
+  --animate-surface-arrive: surface-arrive 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-loading-appear: loading-appear 200ms 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  @keyframes surface-arrive { from { opacity: 0.65; } }
+  @keyframes loading-appear { from { opacity: 0; } }
+
+  /* the mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,
+     which leaves its cross upright, and the yellow line draws itself from the left; who uses them sets the delay */
+  --animate-brand-turn: brand-turn 950ms cubic-bezier(0.45, 0, 0.15, 1) both;
+  --animate-brand-line: brand-line 800ms cubic-bezier(0.45, 0, 0.15, 1) both;
+  @keyframes brand-turn { from { opacity: 0; transform: scale(0.3) rotate(-180deg); } }
+  @keyframes brand-line { from { transform: scaleX(0); } }
+
+  /* ---- the participant's trainings ---- */
+
+  /* ---- the frame of the portal and the login ---- */
+
+  /* ---- the management screens ---- */
+}
