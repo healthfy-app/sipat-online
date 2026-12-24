@@ -1,7 +1,7 @@
 import { Search, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { changePlatformCompanyEmployeesStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
+import { changePlatformCompanyEmployeesStatus, type PlatformCompanyOverview } from '@/api';
 import CompanyCertificateLogoPanel from '@/CompanyCertificateLogoPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import CompanyEmployeesTable from './CompanyEmployeesTable';
 import CompanyHeader from './CompanyHeader';
 import CompanySelectionBar from './CompanySelectionBar';
 import PeopleLimitButton from './PeopleLimitButton';
+import { readCompany } from './oneCompany';
 import { useCompanyEmployees } from './useCompanyEmployees';
 
 /**
@@ -49,8 +50,8 @@ export default function CompanyPage() {
   useEffect(() => {
     let current = true;
     setSummaryError('');
-    getPlatformDashboard()
-      .then((companies) => { if (current) setOverview(companies.find((company) => company.id === companyId) ?? null); })
+    readCompany(companyId)
+      .then((company) => { if (current) setOverview(company); })
       .catch((loadError) => {
         if (!current) return;
         setOverview(null);

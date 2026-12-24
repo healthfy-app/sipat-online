@@ -1,7 +1,7 @@
 import { Gift, type LucideIcon, LogIn, MessageCircle, MessagesSquare, LifeBuoy, Shapes, Trophy, FlaskConical } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  changeCompanyAvatar3d, changeCompanyDemo, changeCompanyDraw, changeCompanySignup, getCompanyFeatures, getPlatformDashboard,
+  changeCompanyAvatar3d, changeCompanyDemo, changeCompanyDraw, changeCompanySignup, getCompanyFeatures,
   getRankingSettings, saveCommentSettings, saveRankingSettings, setChatCompany, setChatHelp,
   type CompanyFeatures, type CompanyPlan, type PlatformCompanyOverview,
 } from '@/api';
@@ -13,6 +13,7 @@ import { offers, planHas, type PlanLock } from '@/plans/offers';
 import { DRAW_CHANGED } from '@/draws/drawWords';
 import CompanyPlanButton from './CompanyPlanButton';
 import PeopleLimitButton from './PeopleLimitButton';
+import { readCompany } from './oneCompany';
 import { planInfo } from '@/plans/planCatalog';
 import { LockTag } from '@/plans/PlanPieces';
 
@@ -47,7 +48,7 @@ const groups: { title: string; text: string; features: Feature[] }[] = [
   },
 ];
 
-const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | undefined): State => ({
+const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | null): State => ({
   draw: features.draw, ranking: features.ranking, comments: features.comments, chat: features.chat, help: features.help,
   avatar3d: features.avatar3d, signup: company?.loginSignup !== false, demo: company?.isDemo === true,
 });
@@ -65,9 +66,8 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([getCompanyFeatures(companyId), getPlatformDashboard()]).then(([features, companies]) => {
-      const found = companies.find(item => item.id === companyId);
-      setCompany(found ?? null); setPlan(features.plan); setState(stateOf(features, found));
+    Promise.all([getCompanyFeatures(companyId), readCompany(companyId)]).then(([features, found]) => {
+      setCompany(found); setPlan(features.plan); setState(stateOf(features, found));
     }, () => setFailed(true));
   }, [companyId]);
   useEffect(load, [load]);

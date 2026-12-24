@@ -109,6 +109,11 @@ export function getPlatformDashboard(): Promise<PlatformCompanyOverview[]> {
   return requestJson<PlatformCompanyOverview[]>('/api/platform/dashboard');
 }
 
+/** One company, as the operation's list shows it. A screen reads it through `companies/oneCompany`. */
+export function getPlatformCompany(companyId: string): Promise<PlatformCompanyOverview> {
+  return requestJson<PlatformCompanyOverview>(`/api/platform/companies/${encodeURIComponent(companyId)}`);
+}
+
 export interface PlatformEmployeeStatusChange { requested: number; changed: number }
 
 /** The operator activates or deactivates participants of one company, one or many at a time. */

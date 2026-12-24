@@ -8,7 +8,7 @@ import * as api from './api';
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   getPlatformCompanyEmployees: vi.fn(),
-  getPlatformDashboard: vi.fn(),
+  getPlatformCompany: vi.fn(),
   getCompanyTeam: vi.fn(),
   changePlatformCompanyEmployeesStatus: vi.fn(),
   getCompanyRegistry: vi.fn(),
@@ -24,7 +24,7 @@ afterEach(cleanup);
 
 beforeEach(() => {
   vi.mocked(api.getCompanyTeam).mockResolvedValue({ administrators: [], units: [], history: [], appoints: true });
-  vi.mocked(api.getPlatformDashboard).mockResolvedValue([{
+  vi.mocked(api.getPlatformCompany).mockResolvedValue({
     id: 'company-1',
     key: 'acme',
     name: 'Acme',
@@ -34,7 +34,7 @@ beforeEach(() => {
     employeeCount: 1,
     administratorCount: 2,
     totalUserCount: 3,
-  }]);
+  });
 });
 
 function Where() {
@@ -182,7 +182,7 @@ describe('Platform company employees', () => {
 
   it('warns, with a way out, when the company has no administrator', async () => {
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
-    vi.mocked(api.getPlatformDashboard).mockResolvedValue((await api.getPlatformDashboard()).map(company => ({ ...company, administratorCount: 0 })));
+    vi.mocked(api.getPlatformCompany).mockResolvedValue({ ...await api.getPlatformCompany('company-1'), administratorCount: 0 });
     renderPage();
     await openCollaborators();
 
