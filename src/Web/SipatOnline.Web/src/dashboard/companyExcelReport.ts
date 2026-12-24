@@ -399,8 +399,8 @@ function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInput, bran
   sheet.columns = columns.map(({ width }) => ({ width }));
   headerRow(sheet, 1, columns.map(({ header }) => header), brand, 1);
 
-  const records = [...input.participation].sort((a, b) =>
-    a.displayName.localeCompare(b.displayName, 'pt-BR') || a.trackTitle.localeCompare(b.trackTitle, 'pt-BR'));
+  const { compare } = new Intl.Collator('pt-BR'); // one for the whole sheet: made at each comparison, it is half of the time a large company takes to sort
+  const records = [...input.participation].sort((a, b) => compare(a.displayName, b.displayName) || compare(a.trackTitle, b.trackTitle));
   records.forEach((track, index) => {
     const rowNumber = index + 2;
     const status: ParticipantProgressStatus = track.isCompleted ? 'completed'
