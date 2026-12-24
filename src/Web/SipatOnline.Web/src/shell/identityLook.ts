@@ -23,7 +23,7 @@ export function identityLook(place: IdentityPlace, wide: boolean): { box: string
         logo: cn('h-9 w-auto max-w-36 object-contain min-[861px]:max-w-full min-[861px]:shrink-0 min-[861px]:object-left', wide && 'min-[861px]:h-11'),
         gear: 'size-9 shrink-0 object-contain',
         // the phone's bar keeps only the logo
-        name: cn(name, 'tracking-[-0.01em] max-[861px]:hidden min-[861px]:max-w-full min-[861px]:text-[0.875rem] min-[861px]:font-semibold', wide ? unseen : cn(twoLines, 'wrap-break-word')),
+        name: cn(name, 'tracking-[-0.01em] max-[861px]:hidden min-[861px]:max-w-full min-[861px]:text-[0.875rem] min-[861px]:font-semibold', 'min-[861px]:wrap-break-word', wide ? unseen : twoLines),
       };
     case 'participant':
       return {
