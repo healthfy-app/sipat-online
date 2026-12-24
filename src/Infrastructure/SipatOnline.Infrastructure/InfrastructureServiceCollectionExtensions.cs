@@ -99,7 +99,7 @@ public static class InfrastructureServiceCollectionExtensions
         string? prepared = null;
         services.AddDbContext<PlatformDbContext>((serviceProvider, options) =>
         {
-            prepared ??= Prepare(serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString("SipatOnline"));
+            prepared ??= DatabaseConnection.Prepare(serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString("SipatOnline"));
             options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
         });
 
@@ -249,20 +249,6 @@ public static class InfrastructureServiceCollectionExtensions
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private static string Prepare(string? connectionString)
-    {
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException(
-                "ConnectionStrings:SipatOnline must be configured with User Secrets or an environment variable.");
-        }
-
-        // PostgreSQL JIT adds ~250 ms to small catalog queries with join plans.
-        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
-        if (string.IsNullOrWhiteSpace(builder.Options)) builder.Options = "-c jit=off";
-        return builder.ConnectionString;
     }
 
     private static bool UseDevelopmentPlayback(IServiceProvider provider, IConfiguration configuration)
