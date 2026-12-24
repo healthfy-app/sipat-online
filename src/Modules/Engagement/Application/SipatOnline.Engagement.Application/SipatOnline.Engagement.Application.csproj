@@ -4,9 +4,7 @@
     <ProjectReference Include="..\..\..\..\BuildingBlocks\Application\SipatOnline.BuildingBlocks.Application\SipatOnline.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\Domain\SipatOnline.BuildingBlocks.Domain\SipatOnline.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\Domain\SipatOnline.Engagement.Domain\SipatOnline.Engagement.Domain.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="FluentValidation" />
+    <ProjectReference Include="..\..\..\Learning\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

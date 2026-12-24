@@ -1,25 +1,21 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Application.Mutes;
 using SipatOnline.Engagement.Domain.Chat;
-using SipatOnline.Engagement.Application.Comments;
 
 namespace SipatOnline.Engagement.Application.Chat.Moderation;
 
-/// <summary>A silenced person reads, and writes neither in the chat nor comments: it is one list for both.</summary>
-public sealed class MuteChatPerson(ChatAccess access, IChatDirectory directory, IMuteList mutes, IChatPosts posts, ChatAudit audit, TimeProvider clock)
-    : IUseCase<MuteChatPersonCommand, Done>
+/// <summary>Silences a person of the company from the chat, or lets them write again: see <see cref="SetMute"/>.</summary>
+public sealed class MuteChatPerson(ChatAccess access, SetMute mute) : IUseCase<MuteChatPersonCommand, Done>
 {
+    private static readonly MuteRefusals Refusals = new(ChatErrors.MuteSelf, ChatErrors.NoPerson);
+
     public async Task<Result<Done>> HandleAsync(MuteChatPersonCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratorAsync(cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
-        if (!await directory.MayModerateAsync(viewer, command.UserId, cancellationToken)) return ChatErrors.NoPerson;
-        if (!await mutes.SetAsync(viewer.Tenant, command.UserId, command.Muted, viewer.User, ChatWords.Short(command.Reason, ChatLimits.MuteReasonLength),
-                clock.GetUtcNow(), cancellationToken))
-            return Done.Success;
-        await audit.PersonAsync(viewer, command.Muted ? "chat.person.muted" : "chat.person.unmuted", command.UserId, cancellationToken);
-        await posts.SaveAsync(cancellationToken);
-        return Done.Success;
+        var reason = ChatWords.Short(command.Reason, ChatLimits.MuteReasonLength);
+        return await mute.SetAsync(new MuteOrder(viewer.Tenant, viewer.User, viewer.Reach, command.UserId, command.Muted, reason), Refusals, cancellationToken);
     }
 }

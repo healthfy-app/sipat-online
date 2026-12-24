@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
@@ -12,19 +11,21 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
 {
     public async Task<CommentMember?> MemberAsync(Guid user, Guid tenant, CancellationToken cancellationToken)
     {
+        var found = await (from account in db.Users.AsNoTracking().Where(item => item.Id == user)
+                           from company in db.Tenants.AsNoTracking().Where(item => item.Id == tenant).DefaultIfEmpty()
+                           select new
+                           {
+                               account.DisplayName,
+                               account.IsActive,
+                               account.TenantId,
+                               Picture = db.UserPictures.Where(picture => picture.UserId == account.Id).Select(picture => picture.Version).FirstOrDefault(),
+                               Muted = db.ChatMutes.Any(mute => mute.UserId == account.Id),
+                               SwitchedOn = company != null && company.IsActive && !company.CommentsDisabled,
+                               Plan = company == null ? 0 : company.Plan
+                           }).SingleOrDefaultAsync(cancellationToken);
         // the comments are of a plan: in a company whose plan has none they are off, whatever its switch says
-        var inPlan = (int)PlanFeatures.From(PlanFeature.Comments);
-        var found = await db.Users.AsNoTracking().Where(item => item.Id == user).Select(item => new
-        {
-            item.DisplayName,
-            item.IsActive,
-            item.TenantId,
-            Picture = db.UserPictures.Where(picture => picture.UserId == item.Id).Select(picture => picture.Version).FirstOrDefault(),
-            Muted = db.ChatMutes.Any(mute => mute.UserId == item.Id),
-            Enabled = db.Tenants.Any(company => company.Id == tenant && company.IsActive && !company.CommentsDisabled && company.Plan >= inPlan)
-        }).SingleOrDefaultAsync(cancellationToken);
         return found is null ? null : new CommentMember(found.DisplayName, found.Picture is null ? null : UserPictureEntity.Link(user, found.Picture),
-            found.IsActive, found.TenantId, found.Muted, found.Enabled);
+            found.IsActive, found.TenantId, found.Muted, found.SwitchedOn && CompanyCapabilities.Of(found.Plan).Comments);
     }
 
     public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken cancellationToken)
@@ -42,12 +43,7 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.ParticipantId == viewer.User && assignment.RevokedAt == null &&
             db.LearningTracks.Any(track => track.Id == assignment.TrackId && track.SipatEventId == trainingId), cancellationToken);
 
-    public Task<bool> MayModerateAsync(CommentViewer viewer, Guid user, CancellationToken cancellationToken) =>
-        CompanyLevels.MayModerateAsync(db, viewer.Tenant, viewer.Reach, user, cancellationToken);
-
-    public Task<bool> SwitchedOffAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.CommentsDisabled).SingleAsync(cancellationToken);
-
-    public async Task SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
-        (await db.Tenants.SingleAsync(item => item.Id == tenant, cancellationToken)).CommentsDisabled = off;
+    public async Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
+        await db.Tenants.Where(item => item.Id == tenant && item.CommentsDisabled != off)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.CommentsDisabled, off), cancellationToken) > 0;
 }

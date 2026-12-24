@@ -14,23 +14,21 @@ internal static class HelpServices
     public static IServiceCollection AddHelp(this IServiceCollection services)
     {
         services.AddOptions<HelpOptions>().BindConfiguration(HelpOptions.SectionName)
-            .Validate(options => options.Kept > TimeSpan.Zero && options.Quiet > TimeSpan.Zero,
-                $"{HelpOptions.SectionName}: {nameof(HelpOptions.Kept)} and {nameof(HelpOptions.Quiet)} must be greater than zero.")
+            .Validate(options => options.IsValid, $"{HelpOptions.SectionName}: every time must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<HelpOptions>>().Value);
 
         services.AddScoped<HelpReach>();
         services.AddScoped<HelpReading>();
-        services.AddScoped<HelpChannelReading>();
+        services.AddScoped<HelpNewsReading>();
         services.AddScoped<IHelpRequestStore, EfHelpRequestStore>();
         services.AddScoped<IHelpEntryStore, EfHelpEntryStore>();
         services.AddScoped<IHelpQueries, EfHelpQueries>();
         services.AddScoped<IHelpDirectory, EfHelpDirectory>();
-        services.AddScoped<IWritingPace, SharedWritingPace>();
         services.AddScoped<HelpAccess>();
-        services.AddScoped<HelpAudit>();
+        services.AddScoped<HelpChannel>();
         services.AddScoped<HelpWriting>();
-        services.AddScoped<HelpRecords>();
+        services.AddScoped<HelpChanges>();
         services.AddScoped<HelpOpening>();
         services.AddScoped<HelpConversation>();
         // someone with no e-mail who forgot the password asks for help

@@ -22,11 +22,4 @@ public static class CommentRows
         Body = entry.Body,
         SentAt = entry.SentAt
     };
-
-    /// <summary>Only what may change once a comment is kept.</summary>
-    public static void CopyTo(CommentEntry entry, VideoCommentEntity row)
-    {
-        (row.RemovedAt, row.RemovedBy) = (entry.RemovedAt, entry.RemovedBy);
-        (row.HiddenAt, row.PreservedAt) = (entry.HiddenAt, entry.PreservedAt);
-    }
 }

@@ -15,7 +15,7 @@ public static class CommentWords
         return body.Length > CommentLimits.MaximumLength ? Result<string>.Failure(CommentErrors.TooLong) : Result<string>.Success(body);
     }
 
-    /// <summary>Why the guard refuses the text (made to freeze a phone, a link), or null. <paramref name="refused"/> names what refuses it.</summary>
-    public static DomainError? Refusal(string body, string refused) =>
-        TextGuard.Refusal(body, refused) is { } refusal ? CommentErrors.Unsafe(refusal) : null;
+    /// <summary>Why the guard refuses the text (made to freeze a phone, a link), or null.</summary>
+    /// <param name="said">How it is said: of a comment, or of the feedback of a like.</param>
+    public static DomainError? Refusal(string body, Func<TextRefusal, DomainError> said) => TextGuard.Refusal(body) is { } why ? said(why) : null;
 }

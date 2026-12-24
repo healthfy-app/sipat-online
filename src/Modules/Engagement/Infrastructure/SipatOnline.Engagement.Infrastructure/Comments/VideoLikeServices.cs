@@ -10,7 +10,9 @@ internal static class VideoLikeServices
     public static IServiceCollection AddVideoLikes(this IServiceCollection services)
     {
         services.AddScoped<IVideoLikeStore, EfVideoLikeStore>();
-        services.AddScoped<IVideoLikeReport, VideoLikeReportService>();
-        return services.AddScoped<VideoLikePlace>();
+        services.AddScoped<VideoLikePlace>();
+        services.AddScoped<IVideoLikeFigures, EfVideoLikeFigures>();
+        services.AddSingleton<IVideoLikeMemory, VideoLikeMemory>();
+        return services.AddScoped<VideoLikeReporting>();
     }
 }

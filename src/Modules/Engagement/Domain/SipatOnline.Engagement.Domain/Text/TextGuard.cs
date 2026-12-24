@@ -64,17 +64,13 @@ public static partial class TextGuard
         return clean.ToString().Normalize(NormalizationForm.FormC).Trim();
     }
 
-    /// <summary>Why a cleaned text cannot be sent, or null when it can. <paramref name="place"/>: who refuses a link, as it is said.</summary>
-    public static string? Refusal(string text, string place = "o chat não aceita")
+    /// <summary>Why a cleaned text cannot be sent, or null when it can.</summary>
+    public static TextRefusal? Refusal(string text)
     {
-        if (text.Count(character => character == '\n') >= MaximumLines)
-            return $"O texto tem linhas demais (até {MaximumLines}).";
-        if (text.EnumerateRunes().Count(rune => Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol) > MaximumSymbols)
-            return $"O texto tem emojis demais (até {MaximumSymbols}).";
+        if (text.Count(character => character == '\n') >= MaximumLines) return TextRefusal.TooManyLines;
+        if (text.EnumerateRunes().Count(rune => Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol) > MaximumSymbols) return TextRefusal.TooManySymbols;
         // the compatibility form, so a link in full-width or fancy letters is still a link
-        if (Link().IsMatch(text.Normalize(NormalizationForm.FormKC)))
-            return $"Por segurança, {place} links nem e-mails. Escreva sem o endereço.";
-        return null;
+        return Link().IsMatch(text.Normalize(NormalizationForm.FormKC)) ? TextRefusal.Address : null;
     }
 
     [GeneratedRegex(@"(?:[a-z][a-z0-9+.-]{1,15}://|(?:javascript|vbscript|mailto|intent):\S|\bwww\s?\.|\b[a-z0-9](?:[a-z0-9-]{0,62})[.](?:com|net|org|br|app|xyz|top|site|online|shop|store|link|click|info|biz|io|me|ly|gl|gg|ru|cn|tk|ml|ga|cf|live|club|vip|icu|apk|exe|zip|rar|bat|scr|msi)\b|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+|/)|\S+@\S+\.\S+)",

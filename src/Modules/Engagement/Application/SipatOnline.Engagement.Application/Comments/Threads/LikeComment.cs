@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Engagement.Domain.Comments;
 
 namespace SipatOnline.Engagement.Application.Comments.Threads;
 

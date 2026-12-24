@@ -11,7 +11,7 @@ internal static class CommentServices
     public static IServiceCollection AddComments(this IServiceCollection services)
     {
         services.AddOptions<CommentOptions>().BindConfiguration(CommentOptions.SectionName)
-            .Validate(options => options.IsValid, $"{CommentOptions.SectionName}: every time must be positive.")
+            .Validate(options => options.IsValid, $"{CommentOptions.SectionName}: every time and every limit must be positive.")
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<CommentOptions>>().Value);
         services.AddOptions<BlockedWordOptions>().BindConfiguration(BlockedWordOptions.SectionName)
@@ -30,12 +30,11 @@ internal static class CommentServices
         services.AddScoped<ICommentStore, EfCommentStore>();
         services.AddScoped<ICommentReports, EfCommentReports>();
         services.AddScoped<ICommentLikes, EfCommentLikes>();
-        services.AddScoped<IMuteList, EfMuteList>();
         services.AddScoped<IBlockedWords, BlockedWords>();
         services.AddScoped<CommentAccess>();
-        services.AddScoped<CommentAudit>();
         services.AddScoped<CommentWriting>();
         services.AddScoped<CommentPosting>();
+        services.AddScoped<CommentChanges>();
         services.AddScoped<CommentRemoval>();
         return services.AddScoped<IRetention, CommentRetention>();
     }

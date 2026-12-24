@@ -40,7 +40,7 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/VideoCards.cs"] = 2,
         // the likes, comments and chat of many companies (every one for the operation, a partner's for the partner), kept to the
         // companies of who asks (ICompanyAudience) query by query
-        ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs"] = 2,
+        ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/EfVideoLikeFigures.cs"] = 2,
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CompanyCommentsReport.cs"] = 1,
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/EfChatSwitches.cs"] = 1,
     };

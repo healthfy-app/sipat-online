@@ -2,7 +2,7 @@ using SipatOnline.Engagement.Domain.Comments;
 
 namespace SipatOnline.Engagement.Application.Comments;
 
-/// <summary>The comments, found and kept. What is found is changed and handed back with <see cref="Put"/>; a save keeps everything pending.</summary>
+/// <summary>The comments, found and kept.</summary>
 public interface ICommentStore
 {
     /// <summary>A comment of the company, in sight or not.</summary>
@@ -14,6 +14,9 @@ public interface ICommentStore
     /// </summary>
     Task<CommentEntry?> FindModeratedAsync(CommentViewer viewer, long id, bool ownToo, CancellationToken cancellationToken);
 
+    /// <summary>Until the transaction ends nobody else changes the comment: what is found of it from here on is how it stands.</summary>
+    Task HoldAsync(long id, CancellationToken cancellationToken);
+
     Task<bool> InSightAsync(long id, CancellationToken cancellationToken);
 
     /// <summary>The same comment from the same hand, kept a moment ago and still in sight: the same comment sent twice.</summary>
@@ -22,7 +25,6 @@ public interface ICommentStore
     /// <summary>Keeps a new comment right away, and numbers it.</summary>
     Task AddAsync(CommentEntry entry, CancellationToken cancellationToken);
 
-    void Put(CommentEntry entry);
-
-    Task SaveAsync(CancellationToken cancellationToken);
+    /// <summary>Keeps what a removal, a report or a decision changed in a comment.</summary>
+    Task UpdateAsync(CommentEntry entry, CancellationToken cancellationToken);
 }

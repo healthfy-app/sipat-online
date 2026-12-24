@@ -6,5 +6,5 @@ namespace SipatOnline.Engagement.Application.Chat.Platform;
 public sealed record ChatExportJob(ChatArchiveCompany Company, ChatArchiveScope Scope, ChatPeriod Period, ChatExportOrder Order, bool Preserve, Guid Operator)
 {
     /// <summary>The group as the file names it.</summary>
-    public string Group => Scope.AllGroups ? ChatGroups.AllNames : Scope.Unit is { } unit ? Company.Units[unit] : ChatGroups.GeneralName;
+    public string Group => Scope.AllGroups ? ChatGroups.AllNames : ChatGroups.NameOf(Scope.Unit, Company.Units);
 }

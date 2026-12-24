@@ -1,26 +1,20 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Engagement.Application.Auditing;
 
 namespace SipatOnline.Engagement.Application.Help.Faq;
 
 /// <summary>Puts the frequent questions in the order given; the ones not given follow as they were.</summary>
-public sealed class OrderFaqArticles(HelpAccess access, IFaqStore store) : IUseCase<OrderFaqCommand, Done>
+public sealed class OrderFaqArticles(HelpAccess access, IFaqStore store, AuditedChange changes, AuditLines lines) : IUseCase<OrderFaqCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(OrderFaqCommand command, CancellationToken cancellationToken)
     {
         var operation = access.Operation();
         if (!operation.IsSuccess) return operation.Error;
-        var all = await store.AllAsync(cancellationToken);
-        var wanted = (command.Ids ?? []).Distinct().Select(id => all.FirstOrDefault(item => item.Id == id)).OfType<FaqEntry>().ToArray();
-        var position = 0;
-        foreach (var article in wanted.Concat(all.Except(wanted)))
-        {
-            article.MoveTo(position++);
-            store.Put(article);
-        }
-
-        await store.SaveAsync(cancellationToken);
-        return Done.Success;
+        var all = (await store.AllAsync(cancellationToken)).Select(item => item.Id).ToArray();
+        var wanted = (command.Ids ?? []).Distinct().Where(all.Contains).ToArray();
+        return await changes.KeepAsync(
+            async token => ChangeTrace.When(await store.OrderAsync([.. wanted, .. all.Except(wanted)], token), lines.OnFaq(HelpAuditActions.FaqOrdered)),
+            cancellationToken);
     }
 }
