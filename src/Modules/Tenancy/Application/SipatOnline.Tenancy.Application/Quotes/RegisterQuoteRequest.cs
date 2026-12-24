@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
@@ -16,15 +17,12 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutb
 {
     public async Task<Result<Guid>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
     {
-        var name = QuoteRequestRules.Optional(command.Name);
-        if (name is null || name.Length > QuoteRequestRules.NameLength) return Result<Guid>.Failure(TenancyErrors.QuoteNameInvalid);
+        if (ContactRules.Name(command.Name) is not { } name) return Result<Guid>.Failure(TenancyErrors.QuoteNameInvalid);
+        if (ContactRules.Email(command.Email) is not { } email) return Result<Guid>.Failure(TenancyErrors.QuoteEmailInvalid);
 
-        var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        if (email is null || !QuoteRequestRules.IsEmail(email)) return Result<Guid>.Failure(TenancyErrors.QuoteEmailInvalid);
-
-        var company = QuoteRequestRules.Optional(command.Company);
-        var cnpj = QuoteRequestRules.Optional(command.Cnpj);
-        var number = QuoteRequestRules.Optional(command.Number);
+        var company = PlaceText.Clean(command.Company);
+        var cnpj = PlaceText.Clean(command.Cnpj);
+        var number = PlaceText.Clean(command.Number);
         if (!PlanCatalog.TryParse(command.Plan, out var plan) ||
             command.People is < 1 or > QuoteRequestRules.MaxPeople ||
             command.Value is < 0 or > QuoteRequestRules.MaxValue ||

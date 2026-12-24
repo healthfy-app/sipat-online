@@ -10,7 +10,7 @@ public sealed class ListPartnerPeople(PartnerReach reach, IPartnerReports report
     {
         var partner = reach.Partner();
         if (!partner.IsSuccess) return Result<PartnerPeoplePage>.Failure(partner.Error);
-        var asked = query with { Page = Math.Max(1, query.Page), PageSize = Math.Clamp(query.PageSize, 1, PartnerPeopleQuery.MaximumPageSize), Search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim() };
+        var asked = query with { Page = Math.Max(1, query.Page), PageSize = Math.Clamp(query.PageSize, 1, PartnerPeopleQuery.MaximumPageSize), Search = PlaceText.Clean(query.Search) };
         return Result<PartnerPeoplePage>.Success(await reports.PeopleAsync(partner.Value, asked, cancellationToken));
     }
 }

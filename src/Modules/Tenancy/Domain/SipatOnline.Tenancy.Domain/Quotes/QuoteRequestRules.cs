@@ -1,12 +1,8 @@
-using System.Net.Mail;
-
 namespace SipatOnline.Tenancy.Domain.Quotes;
 
 /// <summary>The sizes and the values a quote of the site may have; the site's own form keeps inside them.</summary>
 public static class QuoteRequestRules
 {
-    public const int NameLength = 120;
-    public const int EmailLength = 200;
     public const int CompanyLength = 200;
     public const int CnpjLength = 20;
     public const int NumberLength = 60;
@@ -23,11 +19,4 @@ public static class QuoteRequestRules
 
     /// <summary>A plan of the home page, or the order of the checkout.</summary>
     public static readonly IReadOnlySet<string> Origins = new HashSet<string>(StringComparer.Ordinal) { "planos", "compra" };
-
-    public static bool IsEmail(string email) =>
-        email.Length <= EmailLength && !email.Any(char.IsWhiteSpace) && MailAddress.TryCreate(email, out var address) &&
-        address.Address == email && address.Host.Contains('.', StringComparison.Ordinal);
-
-    /// <summary>Empty becomes null, and the rest is trimmed.</summary>
-    public static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

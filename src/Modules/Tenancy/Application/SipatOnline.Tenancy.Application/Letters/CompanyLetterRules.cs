@@ -1,8 +1,8 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Letters;
-using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Letters;
 
@@ -27,7 +27,7 @@ public static class CompanyLetterRules
         var subject = PlaceText.Clean(draft.Subject);
         if (channel == LetterChannel.Email)
         {
-            if (to is null || !QuoteRequestRules.IsEmail(to)) return Result<CompanyLetter>.Failure(TenancyErrors.LetterEmailInvalid);
+            if (to is null || !ContactRules.IsEmail(to)) return Result<CompanyLetter>.Failure(TenancyErrors.LetterEmailInvalid);
             if (subject is null || subject.Length > CompanyLetterLengths.Subject) return Result<CompanyLetter>.Failure(TenancyErrors.LetterSubjectInvalid);
         }
         else if (to is null || to.Length is < PhoneDigitsMin or > PhoneDigitsMax || !to.All(char.IsAsciiDigit))

@@ -26,8 +26,6 @@ public static class MarketCompanyRules
     public const int FirstCityCode = CityCodes.First;
     public const int LastCityCode = CityCodes.Last;
 
-    public static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
     /// <summary>The two sizes the market counts, and the people each one has at work.</summary>
     private static readonly (MarketCompanySize Size, int From, int To)[] Sizes = [(MarketCompanySize.Small, 20, 99), (MarketCompanySize.Medium, 100, 499)];
 
@@ -61,21 +59,21 @@ public static class MarketCompanyRules
     /// <summary>The company as it is kept, or what is wrong with it. It always says where it was read.</summary>
     public static Result<MarketCompany> Check(RegisterMarketCompanyCommand command, DateTimeOffset now)
     {
-        var name = Optional(command.Name);
+        var name = PlaceText.Clean(command.Name);
         if (name is null || name.Length > MarketCompanyLengths.Name) return Result<MarketCompany>.Failure(TenancyErrors.MarketNameInvalid);
         if (command.CityCode is < FirstCityCode or > LastCityCode) return Result<MarketCompany>.Failure(TenancyErrors.CityInvalid);
         if (!Enum.TryParse<MarketCompanySize>(command.Size, ignoreCase: true, out var size) || !Enum.IsDefined(size))
             return Result<MarketCompany>.Failure(TenancyErrors.MarketSizeInvalid);
 
-        var source = Optional(command.Source);
+        var source = PlaceText.Clean(command.Source);
         if (source is null || source.Length > MarketCompanyLengths.Source) return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceInvalid);
-        var sourceUrl = Optional(command.SourceUrl);
+        var sourceUrl = PlaceText.Clean(command.SourceUrl);
         if (sourceUrl is not null && (sourceUrl.Length > MarketCompanyLengths.SourceUrl || !IsWebAddress(sourceUrl)))
             return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceUrlInvalid);
 
-        var contact = Optional(command.Contact);
-        var note = Optional(command.Note);
-        var address = Optional(command.Address);
+        var contact = PlaceText.Clean(command.Contact);
+        var note = PlaceText.Clean(command.Note);
+        var address = PlaceText.Clean(command.Address);
         if (contact?.Length > MarketCompanyLengths.Contact || note?.Length > MarketCompanyLengths.Note || address?.Length > PlaceText.AddressLength)
             return Result<MarketCompany>.Failure(TenancyErrors.MarketTextTooLong);
 

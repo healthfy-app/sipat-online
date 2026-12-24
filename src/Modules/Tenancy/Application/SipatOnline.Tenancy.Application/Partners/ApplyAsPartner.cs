@@ -2,8 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Domain.Orders;
-using SipatOnline.Tenancy.Domain.Quotes;
+using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;
@@ -29,10 +28,8 @@ public sealed class ApplyAsPartner(
 
     public async Task<Result<Guid>> HandleAsync(ApplyAsPartnerCommand command, CancellationToken cancellationToken)
     {
-        var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        var manager = QuoteRequestRules.Optional(command.ManagerName);
-        if (email is null || !QuoteRequestRules.IsEmail(email) || manager is null || manager.Length > QuoteRequestRules.NameLength ||
-            manager.Any(char.IsControl) || SiteOrderRules.Phone(command.Phone) is not { } phone ||
+        if (ContactRules.Email(command.Email) is not { } email || ContactRules.Name(command.ManagerName) is not { } manager ||
+            manager.Any(char.IsControl) || ContactRules.Phone(command.Phone) is not { } phone ||
             command.Password is not { Length: >= PasswordLength } password || !await managers.AcceptsAsync(password))
         {
             return Result<Guid>.Failure(PartnerErrors.ApplicationInvalid);
