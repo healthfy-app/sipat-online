@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Orders;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -23,7 +23,7 @@ public sealed class AsaasAccountDeskTests : IDisposable
     {
         http = new HttpClient(asaas);
         desk = new AsaasAccountDesk(new AsaasClient(http, Options.Create(new AsaasOptions()), NullLogger<AsaasClient>.Instance), new Portals(),
-            Options.Create(new QuoteMailOptions { To = "vendas@sipat.test, outra@sipat.test" }));
+            Options.Create(new MailServerOptions { To = "vendas@sipat.test, outra@sipat.test" }));
     }
 
     [Fact]

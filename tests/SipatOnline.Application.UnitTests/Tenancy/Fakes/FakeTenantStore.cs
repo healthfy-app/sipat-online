@@ -4,7 +4,7 @@ using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
-/// <summary>The companies there are. Adding and saving one are noted in the journal; adding is refused when a refusal is set.</summary>
+/// <summary>The companies there are. Adding one and saying whose it is are noted in the journal; both are refused when a refusal is set.</summary>
 internal sealed class FakeTenantStore(List<string> journal, params Tenant[] tenants) : ITenantStore
 {
     public List<Tenant> Tenants { get; } = [.. tenants];
@@ -28,9 +28,9 @@ internal sealed class FakeTenantStore(List<string> journal, params Tenant[] tena
         return Task.FromResult(Result<Tenant>.Success(tenant));
     }
 
-    public Task SaveAsync(Tenant tenant, CancellationToken cancellationToken)
+    public Task<Result<Done>> SavePartnerAsync(Tenant company, CancellationToken cancellationToken)
     {
-        journal.Add("save");
-        return Task.CompletedTask;
+        journal.Add($"partner:{company.PartnerId?.Value.ToString("D") ?? "none"}");
+        return Task.FromResult(Refusal is { } refusal ? refusal : Done.Success);
     }
 }

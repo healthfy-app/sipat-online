@@ -40,7 +40,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
                 CancellationToken cancellationToken) =>
             (await changePlan.HandleAsync(new ChangeCompanyPlanCommand(tenantId, request.Plan), cancellationToken))
-                .ToHttp(plan => Results.Ok(new { plan = plan.ToString() })))
+                .ToHttp(plan => Results.Ok(new CompanyPlanAnswer(plan.ToString()))))
             .WithName("ChangeCompanyPlan");
 
         // how many participants the company may have, as it was sold; null takes the limit away
@@ -50,7 +50,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyPeopleLimitCommand, Done> changePeopleLimit,
                 CancellationToken cancellationToken) =>
             (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
-                .ToHttp(_ => Results.Ok(new { request.MaxPeople })))
+                .ToHttp(_ => Results.Ok(new PeopleLimitAnswer(request.MaxPeople))))
             .WithName("ChangePeopleLimit");
 
         // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
@@ -60,7 +60,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyAvatar3dCommand, Done> changeAvatar3d,
                 CancellationToken cancellationToken) =>
             (await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(_ => Results.Ok(new { avatar3d = request.Enabled })))
+                .ToHttp(_ => Results.Ok(new Avatar3dAnswer(request.Enabled))))
             .WithName("ChangeCompanyAvatar3d");
 
         // the prize draw at the end of each training: off, as every company starts, nobody of it sees one
@@ -70,7 +70,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyDrawCommand, Done> changeDraw,
                 CancellationToken cancellationToken) =>
             (await changeDraw.HandleAsync(new ChangeCompanyDrawCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(_ => Results.Ok(new { draw = request.Enabled })))
+                .ToHttp(_ => Results.Ok(new DrawAnswer(request.Enabled))))
             .WithName("ChangeCompanyDraw");
 
         // every switch of the company in one answer, for the operation's "Funcionalidades" page
@@ -88,7 +88,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyDemoCommand, Done> changeDemo,
                 CancellationToken cancellationToken) =>
             (await changeDemo.HandleAsync(new ChangeCompanyDemoCommand(tenantId, request.IsDemo), cancellationToken))
-                .ToHttp(_ => Results.Ok(new { request.IsDemo })))
+                .ToHttp(_ => Results.Ok(new DemoAnswer(request.IsDemo))))
             .WithName("ChangeCompanyDemo");
 
         // where the company is, for the operation's map; null takes it off the map
@@ -108,7 +108,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyStatusCommand, Done> changeStatus,
                 CancellationToken cancellationToken) =>
             (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
-                .ToHttp(_ => Results.Ok(new { request.IsActive })))
+                .ToHttp(_ => Results.Ok(new CompanyStatusAnswer(request.IsActive))))
             .WithName("ChangeCompanyStatus");
 
         // the last day the company is open; null is no term
@@ -118,7 +118,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyAccessCommand, CompanySettings> changeAccess,
                 CancellationToken cancellationToken) =>
             (await changeAccess.HandleAsync(new ChangeCompanyAccessCommand(tenantId, request.AccessUntil, request.Reason), cancellationToken))
-                .ToHttp(company => Results.Ok(new { accessUntil = company.AccessUntil })))
+                .ToHttp(company => Results.Ok(new CompanyAccessAnswer(company.AccessUntil))))
             .WithName("ChangeCompanyAccess");
 
         // each time the company was opened again, by the site or by the operation, and the latest changes of its last day

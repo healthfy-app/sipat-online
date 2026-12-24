@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Contracts;
@@ -7,77 +7,77 @@ using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-/// <summary>The panel of a partner: the companies linked to it, and the training each one is in.</summary>
-public sealed class EfPartnerQueries(PlatformDbContext db, IPublishedTrainings published) : IPartnerQueries
+/// <summary>The partners and the companies linked to them. The people and the trainings are asked of the modules that keep them, for all of them at once.</summary>
+public sealed class EfPartnerQueries(PlatformDbContext db, IPublishedTrainings published, ICompanyPeople people) : IPartnerQueries
 {
     public Task<string?> NameAsync(Guid partnerId, CancellationToken cancellationToken) =>
         db.Tenants.Partners().AsNoTracking().Where(tenant => tenant.Id == partnerId).Select(tenant => tenant.Name)
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<PartnerApplicant?> FindAsync(Guid partnerId, CancellationToken cancellationToken)
+    {
+        var partner = await db.Tenants.Partners().AsNoTracking().Where(tenant => tenant.Id == partnerId)
+            .Select(tenant => new { tenant.Key, tenant.Name, tenant.Cnpj, tenant.Contact, tenant.IsActive, tenant.AwaitingApproval })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (partner is null || !(await people.FirstAsync([partnerId], cancellationToken)).TryGetValue(partnerId, out var manager)) return null;
+        return new PartnerApplicant(partner.Key, partner.Name, partner.Cnpj, partner.Contact, partner.IsActive, partner.AwaitingApproval, manager.Name, manager.Login);
+    }
+
+    public Task<bool> HasDemoAsync(Guid partnerId, CancellationToken cancellationToken) =>
+        db.Tenants.AnyAsync(tenant => tenant.IsDemo && tenant.PartnerId == partnerId, cancellationToken);
+
     public async Task<IReadOnlyList<PartnerOverview>> ListAsync(CancellationToken cancellationToken)
     {
-        var participant = PlatformRoles.Participant.ToUpperInvariant();
-        var manager = PlatformRoles.PartnerManager.ToUpperInvariant();
         var partners = await db.Tenants.Partners().AsNoTracking()
             .OrderBy(partner => partner.Name).ThenBy(partner => partner.Id)
-            .Select(partner => new PartnerOverview(partner.Id, partner.Key, partner.Name, partner.Cnpj, partner.LogoReference, partner.IsActive,
-                db.Tenants.Count(company => company.PartnerId == partner.Id),
-                db.Users.Count(user => user.IsActive && db.Tenants.Any(company => company.Id == user.TenantId && company.PartnerId == partner.Id) &&
-                    db.UserRoles.Any(link => link.UserId == user.Id &&
-                        db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant))),
-                db.Users.Count(user => user.TenantId == partner.Id && user.IsActive &&
-                    db.UserRoles.Any(link => link.UserId == user.Id &&
-                        db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == manager))),
-                partner.CreatedAt, partner.AwaitingApproval, partner.Contact))
+            .Select(partner => new
+            {
+                partner.Id,
+                partner.Key,
+                partner.Name,
+                partner.Cnpj,
+                partner.LogoReference,
+                partner.IsActive,
+                partner.CreatedAt,
+                partner.AwaitingApproval,
+                partner.Contact,
+                Companies = db.Tenants.Where(company => company.PartnerId == partner.Id).Select(company => company.Id).ToList()
+            })
             .ToListAsync(cancellationToken);
-
+        var counted = await people.CountAsync([.. partners.SelectMany(partner => partner.Companies.Append(partner.Id))], cancellationToken);
         // who asked on the site and waits: the operation reads who asked and the e-mail they enter with, to decide
-        var waiting = partners.Where(partner => partner.AwaitingApproval).Select(partner => partner.Id).ToArray();
-        if (waiting.Length == 0) return partners;
-        var asked = (await db.Users.AsNoTracking().InScope(CompanyScope.Of(waiting))
-                .OrderBy(user => user.CreatedAt).Select(user => new { user.TenantId, user.DisplayName, user.EmployeeIdentifier })
-                .ToListAsync(cancellationToken))
-            .GroupBy(user => user.TenantId!.Value).ToDictionary(group => group.Key, group => group.First());
-        return [.. partners.Select(partner => asked.TryGetValue(partner.Id, out var first)
-            ? partner with { ManagerName = first.DisplayName, ManagerLogin = first.EmployeeIdentifier }
-            : partner)];
+        var asked = await people.FirstAsync([.. partners.Where(partner => partner.AwaitingApproval).Select(partner => partner.Id)], cancellationToken);
+        return [.. partners.Select(partner =>
+        {
+            var manager = asked.GetValueOrDefault(partner.Id);
+            return new PartnerOverview(partner.Id, partner.Key, partner.Name, partner.Cnpj, partner.LogoReference, partner.IsActive, partner.Companies.Count,
+                partner.Companies.Sum(company => counted.GetValueOrDefault(company)?.Participants ?? 0), counted.GetValueOrDefault(partner.Id)?.Managers ?? 0,
+                partner.CreatedAt, partner.AwaitingApproval, partner.Contact, manager?.Name, manager?.Login);
+        })];
     }
 
     public async Task<IReadOnlyList<PartnerCompanyCard>> CompaniesAsync(Guid partnerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var participant = PlatformRoles.Participant.ToUpperInvariant();
         var companies = await db.Tenants.Companies().AsNoTracking()
             .Where(tenant => tenant.PartnerId == partnerId)
-            .Select(tenant => new
-            {
-                tenant.Id,
-                tenant.Key,
-                tenant.Name,
-                tenant.LogoReference,
-                tenant.Plan,
-                tenant.MaxPeople,
-                tenant.IsActive,
-                tenant.IsDemo,
-                People = db.Users.Count(user => user.TenantId == tenant.Id && user.IsActive &&
-                    db.UserRoles.Any(link => link.UserId == user.Id &&
-                        db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)))
-            })
             .OrderBy(company => company.Name).ThenBy(company => company.Id)
+            .Select(tenant => new { tenant.Id, tenant.Key, tenant.Name, tenant.LogoReference, tenant.Plan, tenant.MaxPeople, tenant.IsActive, tenant.IsDemo })
             .ToListAsync(cancellationToken);
-
-        var trainings = (await published.OfAsync([.. companies.Select(company => company.Id)], cancellationToken))
+        Guid[] ids = [.. companies.Select(company => company.Id)];
+        var counted = await people.CountAsync(ids, cancellationToken);
+        var trainings = (await published.OfAsync(ids, cancellationToken))
             .Where(item => item.StartsAt <= now)
             .GroupBy(item => item.CompanyId)
             .ToDictionary(group => group.Key, group =>
                 group.Where(item => item.EndsAt >= now).OrderBy(item => item.EndsAt).FirstOrDefault()
                 ?? group.OrderByDescending(item => item.EndsAt).First());
 
-        return companies.Select(company =>
+        return [.. companies.Select(company =>
         {
             var training = trainings.GetValueOrDefault(company.Id);
-            return new PartnerCompanyCard(company.Id, company.Key, company.Name, company.LogoReference,
-                Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : nameof(CompanyPlan.Bronze),
-                company.People, company.MaxPeople, training?.Title, training?.StartsAt, training?.EndsAt, company.IsActive, company.IsDemo);
-        }).ToArray();
+            return new PartnerCompanyCard(company.Id, company.Key, company.Name, company.LogoReference, CompanyCapabilities.PlanOf(company.Plan).ToString(),
+                counted.GetValueOrDefault(company.Id)?.Participants ?? 0, company.MaxPeople, training?.Title, training?.StartsAt, training?.EndsAt,
+                company.IsActive, company.IsDemo);
+        })];
     }
 }

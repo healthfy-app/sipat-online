@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
@@ -11,8 +11,9 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// <summary>
 /// The pages of a partner. Its request is at the partner's address, where the company filter would show the partner's
 /// own rows: every table is read across companies (as the operation's are) and kept to the partner's companies, its scope.
+/// The trainings and the people are asked of the modules that keep them, for those companies.
 /// </summary>
-public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings published) : IPartnerReports
+public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings published, ICompanyPeople people) : IPartnerReports
 {
     public async Task<IReadOnlyList<Guid>> CompanyIdsAsync(Guid partnerId, CancellationToken cancellationToken) =>
         await db.Tenants.Companies().AsNoTracking().Where(tenant => tenant.PartnerId == partnerId).Select(tenant => tenant.Id).ToListAsync(cancellationToken);
@@ -51,38 +52,10 @@ public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings p
     {
         var companies = (await CompaniesAsync(partnerId, cancellationToken)).ToDictionary(company => company.Id);
         // a company that is not the partner's is asked for nothing
-        var scope = CompanyScope.Of(companies.Keys).Narrow(query.CompanyId);
-        using var across = db.AcrossCompanies();
-        var participant = PlatformRoles.Participant.ToUpperInvariant();
-        var administrator = PlatformRoles.ClientAdmin.ToUpperInvariant();
-        var people = db.Users.AsNoTracking().InScope(scope)
-            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)));
-        if (query.Search is { } search)
-        {
-            var words = search.ToLower();
-            people = people.Where(user => user.DisplayName.ToLower().Contains(words) || user.EmployeeIdentifier.ToLower().Contains(words));
-        }
-
-        var total = await people.CountAsync(cancellationToken);
-        var page = await people.OrderBy(user => user.DisplayName).ThenBy(user => user.EmployeeIdentifier).ThenBy(user => user.Id)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
-            .Select(user => new
-            {
-                user.Id,
-                user.DisplayName,
-                user.EmployeeIdentifier,
-                Company = user.TenantId!.Value,
-                user.UnitId,
-                user.IsActive,
-                Administrator = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == administrator)),
-            })
-            .ToListAsync(cancellationToken);
-        var unitIds = page.Where(item => item.UnitId != null).Select(item => item.UnitId!.Value).Distinct().ToArray();
-        var units = await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
-
-        return new PartnerPeoplePage(total, query.Page, query.PageSize, page.Select(item => new PartnerPerson(item.Id, item.DisplayName,
-            item.EmployeeIdentifier, item.Company, companies[item.Company].Name, item.UnitId is { } unit ? units.GetValueOrDefault(unit) : null,
-            item.Administrator, item.IsActive)).ToArray());
+        var asked = CompanyScope.Of(companies.Keys).Narrow(query.CompanyId).Companies ?? [];
+        var found = await people.FindAsync(new PeopleSearch(asked, query.Search, (query.Page - 1) * query.PageSize, query.PageSize), cancellationToken);
+        return new PartnerPeoplePage(found.Total, query.Page, query.PageSize, [.. found.People.Select(person => new PartnerPerson(person.Id, person.Name,
+            person.Login, person.CompanyId, companies[person.CompanyId].Name, person.Unit, person.IsAdministrator, person.IsActive))]);
     }
 
     /// <summary>The partner's companies, by name: what every page is kept to.</summary>

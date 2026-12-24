@@ -16,7 +16,7 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
     private const string PlatformName = "SIPAT Online";
 
     private static readonly TenantBrandingResponse PlatformLook = new(
-        PlatformKey, PlatformName, null, TenantBranding.Default.PrimaryColor.Value, TenantBranding.Default.SecondaryColor.Value, null,
+        PlatformKey, PlatformName, null, TenantBranding.Default.PrimaryColor.Value, TenantBranding.Default.SecondaryColor.Value,
         PlatformPortal: true);
 
     public async Task<Result<TenantBrandingResponse>> HandleAsync(GetCompanyBrandingQuery query, CancellationToken cancellationToken)
@@ -30,11 +30,11 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
         var saved = SavedLook(company);
         // the operator inside a company: the look is the company's, the address is still the operation's
         var look = new TenantBrandingResponse(company.Key, company.Name, saved.LogoReference, saved.PrimaryColor.Value,
-            saved.SecondaryColor.Value, saved.CustomDomain, PlatformPortal: query.OnPlatformHost, Avatar3d: !company.Avatar3dDisabled,
+            saved.SecondaryColor.Value, PlatformPortal: query.OnPlatformHost, Avatar3d: !company.Avatar3dDisabled,
             PartnerPortal: company.IsPartner);
 
         // logo e cores da empresa são do plano Ouro em diante: nos outros planos o portal usa a identidade padrão
-        if (Enum.IsDefined(company.Plan) && !CompanyCapabilities.For(company.Plan).CustomBranding)
+        if (!CompanyCapabilities.For(company.Plan).CustomBranding)
         {
             return Result<TenantBrandingResponse>.Success(look with
             {
@@ -46,14 +46,14 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
         }
 
         // o banner de entrada fica fora do domínio: só informamos o endereço quando existe
-        return Result<TenantBrandingResponse>.Success(company.BannerLength is { } length
-            ? look with { BannerReference = TenantBannerReference.For(company.Key, length) }
+        return Result<TenantBrandingResponse>.Success(company.BannerVersion is { } version
+            ? look with { BannerReference = TenantImageAddress.Banner(company.Key, version) }
             : look);
     }
 
     private static TenantBranding SavedLook(CompanyBrandingView company)
     {
-        var branding = TenantBranding.Reconstitute(company.LogoReference, company.PrimaryColor, company.SecondaryColor, company.CustomDomain);
+        var branding = TenantBranding.Reconstitute(company.LogoReference, company.PrimaryColor, company.SecondaryColor);
         return branding.IsSuccess
             ? branding.Value
             : throw new InvalidOperationException($"Tenant {company.Id:D} has invalid persisted branding: {branding.Error.Code}.");

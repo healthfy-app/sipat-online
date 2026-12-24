@@ -8,24 +8,26 @@ public sealed class EfCompanyAppearanceStore(PlatformDbContext db) : ICompanyApp
 {
     public Task<CompanyAppearance?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId && item.IsActive)
-            .Select(item => new CompanyAppearance(item.Id, item.Key, item.Name, item.LogoReference, item.CustomDomain, item.Avatar3dDisabled,
-                item.PortalBannerData == null ? null : (int?)item.PortalBannerData.Length))
+            .Select(item => new CompanyAppearance(item.Id, item.Key, item.Name, item.LogoReference, item.Avatar3dDisabled,
+                item.PortalBannerVersion))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task SaveAsync(CompanyAppearanceChange change, CancellationToken cancellationToken)
     {
-        var company = await db.Tenants.SingleAsync(item => item.Id == change.CompanyId, cancellationToken);
-        company.LogoReference = change.LogoReference;
-        company.PrimaryColor = change.PrimaryColor;
-        company.SecondaryColor = change.SecondaryColor;
-        if (change.ReplaceLogo) company.PortalLogoData = change.Logo;
-        if (change.ReplaceBanner)
+        var id = change.CompanyId;
+        // one update, sent on its own: the row holds the company's pictures, and none is read to change a color
+        var kept = await db.Tenants.Where(item => item.Id == id).ExecuteUpdateAsync(set =>
         {
-            company.PortalBannerData = change.Banner;
-            company.PortalBannerContentType = change.BannerContentType;
-        }
-
-        // one save for the change and the audit written before it
-        await db.SaveChangesAsync(cancellationToken);
+            set.SetProperty(item => item.LogoReference, change.LogoReference)
+                .SetProperty(item => item.PrimaryColor, change.PrimaryColor)
+                .SetProperty(item => item.SecondaryColor, change.SecondaryColor);
+            if (change.ReplaceLogo) set.SetProperty(item => item.PortalLogoData, change.Logo);
+            if (change.ReplaceBanner)
+            {
+                set.SetProperty(item => item.PortalBannerData, change.Banner)
+                    .SetProperty(item => item.PortalBannerContentType, change.BannerContentType);
+            }
+        }, cancellationToken);
+        if (kept == 0) throw new InvalidOperationException($"The company {id:D} was read and is not there any more.");
     }
 }

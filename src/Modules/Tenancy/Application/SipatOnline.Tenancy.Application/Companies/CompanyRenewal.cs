@@ -6,7 +6,7 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// </summary>
 /// <param name="At">When it happened.</param>
 /// <param name="Origin"><see cref="Site"/> or <see cref="Operation"/>.</param>
-/// <param name="Until">The last open day it gave; null when the record does not say it.</param>
+/// <param name="Until">The last open day it gave.</param>
 public sealed record CompanyRenewal(DateTimeOffset At, string Origin, DateOnly? Until)
 {
     public const string Site = "site";

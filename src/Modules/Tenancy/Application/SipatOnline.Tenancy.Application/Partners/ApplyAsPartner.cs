@@ -1,8 +1,8 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Domain.Orders;
-using SipatOnline.Tenancy.Domain.Quotes;
+using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;
@@ -20,15 +20,17 @@ public sealed class ApplyAsPartner(
     IPartnerApplicationCeiling ceiling,
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
+    /// <summary>What the site asks of this password, over what the platform asks of any: its account takes care of other companies.</summary>
+    public const int PasswordLength = 8;
+
     /// <summary>Who the partner's history says asked: nobody of the operation did.</summary>
     private const string Actor = AuditActors.Site;
 
     public async Task<Result<Guid>> HandleAsync(ApplyAsPartnerCommand command, CancellationToken cancellationToken)
     {
-        var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        var manager = QuoteRequestRules.Optional(command.ManagerName);
-        if (email is null || !QuoteRequestRules.IsEmail(email) || manager is null || manager.Length > QuoteRequestRules.NameLength ||
-            manager.Any(char.IsControl) || SiteOrderRules.Phone(command.Phone) is not { } phone || command.Password is not { Length: >= 8 and <= 128 })
+        if (ContactRules.Email(command.Email) is not { } email || ContactRules.Name(command.ManagerName) is not { } manager ||
+            manager.Any(char.IsControl) || ContactRules.Phone(command.Phone) is not { } phone ||
+            command.Password is not { Length: >= PasswordLength } password || !await managers.AcceptsAsync(password))
         {
             return Result<Guid>.Failure(PartnerErrors.ApplicationInvalid);
         }
@@ -48,12 +50,12 @@ public sealed class ApplyAsPartner(
                 {
                     var opened = await address.OpenAsync(partner, born => born with { IsActive = false, AwaitingApproval = true, Contact = phone }, token);
                     if (!opened.IsSuccess) return Result<Guid>.Failure(opened.Error);
-                    var account = await managers.ProvisionAsync(partner.Id, email, manager, command.Password, token);
+                    var account = await managers.ProvisionAsync(partner.Id, email, manager, password, token);
                     if (!account.IsSuccess) return Result<Guid>.Failure(account.Error);
                     await mails.AddAsync(SiteMailKind.PartnerApplied, partner.Id.Value, TimeSpan.Zero, token);
                     return Result<Guid>.Success(partner.Id.Value);
                 },
-                _ => new AuditRecord(Actor, partner.Id, "partner.applied", "tenant", partner.Id.Value.ToString("D"), clock.GetUtcNow()),
+                _ => new AuditRecord(Actor, partner.Id, PartnerAuditActions.Applied, CompanyAuditActions.Subject, partner.Id.Value.ToString("D"), clock.GetUtcNow()),
                 cancellationToken);
             return applied;
         }

@@ -64,7 +64,7 @@ public sealed class SiteMailDeliveryTests
         }
 
         Assert.Equal(new TimeSpan?[] { TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(3), null }, waits);
-        Assert.Equal("server away", outbox.Rows[0].LastError);
+        Assert.Equal("o servidor de e-mail não aceitou: server away", outbox.Rows[0].LastError);
         Assert.Equal(new SiteMailRound(0, 0), await Round());
         Assert.Empty(post.Sent);
     }
@@ -76,9 +76,13 @@ public sealed class SiteMailDeliveryTests
         await Ask(SiteMailKind.OrderPaid);
         await Ask(SiteMailKind.OrderSold);
 
-        Assert.Equal(new SiteMailRound(1, 1), await Round());
+        var round = await Round();
+
+        Assert.Equal((1, 1), (round.Sent, round.Failed));
         Assert.Equal(sold.Letter, Assert.Single(post.Sent).Letter);
-        Assert.Equal("the order is unreadable", outbox.Rows[0].LastError);
+        // whoever looks at the queue reads that it is ours; the error itself goes whole to the log
+        Assert.Equal("não foi possível escrever o e-mail; o erro está no registro do servidor", outbox.Rows[0].LastError);
+        Assert.Equal((SiteMailKind.OrderPaid, paid.Failure), (Assert.Single(round.Broken).Kind, round.Broken[0].Error));
     }
 
     [Fact]
@@ -88,7 +92,7 @@ public sealed class SiteMailDeliveryTests
         clock.Now += Rules.Shelf + TimeSpan.FromMinutes(1);
 
         Assert.Equal(new SiteMailRound(0, 0), await Round());
-        Assert.Equal((null, "waited too long"), (outbox.Rows[0].DueAt, outbox.Rows[0].LastError));
+        Assert.Equal((null, "esperou demais: o que dizia não é mais novidade"), (outbox.Rows[0].DueAt, outbox.Rows[0].LastError));
         Assert.Empty(post.Sent);
     }
 
@@ -99,7 +103,7 @@ public sealed class SiteMailDeliveryTests
         await Ask(SiteMailKind.OrderPaid);
 
         Assert.Equal(new SiteMailRound(0, 0), await Round());
-        Assert.Equal((null, "nothing to say any more"), (outbox.Rows[0].DueAt, outbox.Rows[0].LastError));
+        Assert.Equal((null, "não tem mais o que dizer"), (outbox.Rows[0].DueAt, outbox.Rows[0].LastError));
         Assert.Empty(post.Sent);
     }
 

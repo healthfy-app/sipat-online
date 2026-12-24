@@ -25,12 +25,12 @@ public static class PartnerOperationEndpoints
                 CancellationToken cancellationToken) =>
             (await create.HandleAsync(new CreatePartnerCommand(request.Key, request.Name, request.Cnpj, request.Manager?.Login,
                     request.Manager?.Name, request.Manager?.Password), cancellationToken))
-                .ToHttp(id => Results.Created($"/api/platform/partners/{id:D}", new { id })));
+                .ToHttp(id => Results.Created($"/api/platform/partners/{id:D}", new IdAnswer(id))));
 
         platform.MapPost("/partners/{partnerId:guid}/managers", async (Guid partnerId, PartnerManagerRequest request,
                 IUseCase<AddPartnerManagerCommand, Guid> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddPartnerManagerCommand(partnerId, request.Login, request.Name, request.Password), cancellationToken))
-                .ToHttp(id => Results.Created($"/api/platform/partners/{partnerId:D}/managers/{id:D}", new { id })));
+                .ToHttp(id => Results.Created($"/api/platform/partners/{partnerId:D}/managers/{id:D}", new IdAnswer(id))));
 
         platform.MapPut("/companies/{companyId:guid}/partner", async (Guid companyId, CompanyPartnerRequest request,
                 IUseCase<LinkCompanyToPartnerCommand, Done> link, CancellationToken cancellationToken) =>

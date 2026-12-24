@@ -15,7 +15,7 @@ public static class CompanyLetterEndpoints
         var letters = endpoints.MapGroup("/api/platform").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
         letters.MapGet("/company-letters", async (IUseCase<ListLastLettersQuery, LetterBook> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListLastLettersQuery(), cancellationToken)).ToHttp(book => Results.Ok(new { book.ChatAddress, Last = book.Last.Select(Shown) })))
+            (await list.HandleAsync(new ListLastLettersQuery(), cancellationToken)).ToHttp(book => Results.Ok(LetterBookAnswer.Of(book))))
             .WithName("ListLastCompanyLetters");
 
         letters.MapPost("/company-letters/preview", async (
@@ -25,11 +25,9 @@ public static class CompanyLetterEndpoints
 
         letters.MapPost("/company-letters", async (
                 CompanyLetterRequest request, IUseCase<SendCompanyLetterCommand, LastLetter> send, CancellationToken cancellationToken) =>
-            (await send.HandleAsync(new SendCompanyLetterCommand(request.Draft()), cancellationToken)).ToHttp(letter => Results.Ok(Shown(letter))))
+            (await send.HandleAsync(new SendCompanyLetterCommand(request.Draft()), cancellationToken)).ToHttp(letter => Results.Ok(LastLetterAnswer.Of(letter))))
             .WithName("SendCompanyLetter");
 
         return endpoints;
     }
-
-    private static object Shown(LastLetter letter) => new { letter.CompanyId, letter.WrittenAt, Channel = letter.Channel.ToString().ToLowerInvariant(), letter.To };
 }

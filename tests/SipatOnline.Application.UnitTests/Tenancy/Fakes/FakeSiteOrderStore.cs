@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 
@@ -95,8 +96,8 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) => Change(id, order => order with { Status = SiteOrderStatus.Refunded });
 
-    public Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<SiteOrder>>([.. rows.Values.OrderByDescending(order => order.CreatedAt).Take(take)]);
+    public Task<Page<SiteOrder>> PageAsync(SiteOrderFilter filter, PageRequest page, CancellationToken cancellationToken) =>
+        Task.FromResult(page.Of<SiteOrder>([.. rows.Values.OrderByDescending(order => order.CreatedAt).Skip(page.Offset).Take(page.Limit)], rows.Count));
 
     public Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult(rows.Values.Where(order => order.CompanyId == companyId).OrderByDescending(order => order.CreatedAt).FirstOrDefault());

@@ -8,6 +8,16 @@ namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 /// <summary>What both pages of the quote say, already in words: the dates in Brasília's hour, the people, the ways to pay and who to talk to.</summary>
 internal sealed record QuoteSheet(QuoteRequest Request, DateTimeOffset Issued, string Ways, string Site, string Mail, string Whatsapp, Func<CompanyPlan, string> BuyPage)
 {
+    /// <summary>Who issues it and what it sells, at the head of both pages.</summary>
+    public const string Issuer = "SIPAT Online";
+    public const string Offer = "Plataforma on-line para a SIPAT da sua empresa";
+
+    /// <summary>Beside the last day of its price, at the head of both pages.</summary>
+    public const string ValidLabel = "Válido até";
+
+    /// <summary>What the document is, by the number the buyer quotes back.</summary>
+    public string Title { get; } = $"Orçamento nº {Request.Number}";
+
     public string People { get; } = $"até {Number(Request.People)} pessoas";
 
     public string ValidUntil { get; } = Day(Issued.AddDays(QuoteRequestRules.ValidDays));

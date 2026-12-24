@@ -31,7 +31,7 @@ public sealed class QuotePdfTests
     {
         var options = Options.Create(new SiteMailOptions { SiteUrl = "https://sipat.test" });
         var tenant = Options.Create(new TenantRuntimeOptions());
-        var desk = new SiteMailDesk(Options.Create(new QuoteMailOptions { To = "contato@sipat.test" }), options, new SiteAddress(options, tenant), new PortalAddresses(tenant));
+        var desk = new SiteMailDesk(Options.Create(new MailServerOptions { To = "contato@sipat.test" }), options, new SiteAddress(options, tenant), new PortalAddresses(tenant));
         var request = new QuoteRequest(Guid.CreateVersion7(), new DateTimeOffset(2026, 12, 14, 18, 30, 0, TimeSpan.Zero), "Antônio João Conceição Magalhães", "compras@companhiabrasileira.test",
             "Companhia Brasileira de Distribuição, Mineração e Siderurgia do Vale do Paraíba Ltda", "11.222.333/0001-81", plan, 2000, PlanPrices.Of(plan, 2000)!.Value.Value,
             $"20261214-{plan.ToString().ToUpperInvariant()}-2000-K7M", "email", "planos");

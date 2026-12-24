@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -26,20 +25,9 @@ public sealed class ListCompanyRenewals(ICurrentActor actor, ITenantContext tena
         var reopenings = await history.ChangesAsync(query.CompanyId, reopeningsOnly: true, MostReopenings, cancellationToken);
         var latest = await history.ChangesAsync(query.CompanyId, reopeningsOnly: false, LatestChanges, cancellationToken);
         var renewals = site
-            .Concat(reopenings.Select(change => new CompanyRenewal(change.At, CompanyRenewal.Operation, UntilOf(change.Detail))))
+            .Concat(reopenings.Select(change => new CompanyRenewal(change.At, CompanyRenewal.Operation, change.After)))
             .OrderByDescending(renewal => renewal.At)
             .ToArray();
-        return Result<CompanyRenewals>.Success(new CompanyRenewals(renewals, latest));
-    }
-
-    /// <summary>The new day of a record "old→new · ...", as <see cref="AccessDetail"/> writes it; null for no term or another text.</summary>
-    private static DateOnly? UntilOf(string detail)
-    {
-        var arrow = detail.IndexOf('→', StringComparison.Ordinal);
-        if (arrow < 0) return null;
-        var rest = detail[(arrow + 1)..];
-        var end = rest.IndexOf(" · ", StringComparison.Ordinal);
-        var day = end < 0 ? rest : rest[..end];
-        return DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until) ? until : null;
+        return Result<CompanyRenewals>.Success(new CompanyRenewals(renewals, [.. latest.Select(change => new CompanyAccessChange(change.At, change.Detail))]));
     }
 }

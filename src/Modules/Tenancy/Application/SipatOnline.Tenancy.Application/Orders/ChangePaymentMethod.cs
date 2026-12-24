@@ -19,7 +19,7 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
             return Result<SiteOrderView>.Failure(SiteOrderErrors.NotFound);
         var state = await gateway.StateAsync(cancellationToken);
         if (!state.On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
-        if (!Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !state.Takes(method))
+        if (Choice.Of<PaymentMethod>(command.Method) is not { } method || !state.Takes(method))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
 
         var settled = await last.SettleAsync(found, cancellationToken);

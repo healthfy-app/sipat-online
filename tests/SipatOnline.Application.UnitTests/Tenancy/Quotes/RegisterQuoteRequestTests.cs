@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Mail;
@@ -33,7 +34,7 @@ public sealed class RegisterQuoteRequestTests
         var taken = await Register(Asked);
 
         Assert.False(taken.Value.Emailed);
-        Assert.Equal(QuoteRequestRules.HeldDelivery, Assert.Single(await store.LatestAsync(10, CancellationToken.None)).Delivery);
+        Assert.Equal(QuoteRequestRules.HeldDelivery, Assert.Single(await KeptAsync()).Delivery);
         Assert.Equal([SiteMailKind.QuoteRequested], mails.Rows.Select(row => row.Kind));
     }
 
@@ -64,7 +65,7 @@ public sealed class RegisterQuoteRequestTests
         var taken = await Register(Asked with { Delivery = "pdf" });
 
         Assert.True(taken.IsSuccess);
-        Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        Assert.Single(await KeptAsync());
         Assert.Empty(mails.Rows);
     }
 
@@ -100,13 +101,15 @@ public sealed class RegisterQuoteRequestTests
         var taken = await Register(Asked with { Name = text, Company = text });
 
         Assert.True(taken.IsSuccess);
-        var kept = Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        var kept = Assert.Single(await KeptAsync());
         Assert.Equal((text, text), (kept.Name, kept.Company));
     }
 
     [Fact]
     public async Task Only_a_cnpj_goes_in_its_place() =>
         Assert.Equal(TenancyErrors.QuoteInvalid, (await Register(Asked with { Cnpj = "premio.com.br" })).Error);
+
+    private async Task<IReadOnlyList<QuoteRequest>> KeptAsync() => (await store.PageAsync(null, new PageRequest(0, 10), CancellationToken.None)).Items;
 
     private Task<BuildingBlocks.Domain.Result<RegisteredQuote>> Register(RegisterQuoteRequestCommand command) =>
         new RegisterQuoteRequest(store, ceiling, mails, new FakeUnitOfWork([]), TimeProvider.System).HandleAsync(command, CancellationToken.None);

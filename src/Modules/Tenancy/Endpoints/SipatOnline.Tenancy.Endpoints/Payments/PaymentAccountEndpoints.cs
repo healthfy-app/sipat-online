@@ -44,20 +44,5 @@ public static class PaymentAccountEndpoints
         return endpoints;
     }
 
-    private static IResult Answer(PaymentAccountView view) => Results.Ok(new
-    {
-        view.CanKeep,
-        view.Connected,
-        view.Test,
-        view.KeyEnd,
-        view.ConnectedAt,
-        Ways = view.Ways is { } ways ? new { ways.Pix, ways.Boleto, ways.Card, ways.DueInDays } : null,
-        view.Pulse?.NoticeAt,
-        view.Pulse?.AnsweredAt,
-        view.Pulse?.ChargedAt,
-        FailedAt = view.Pulse?.LastFailedAt,
-        Failure = view.Pulse?.LastFailure?.ToString(),
-        Failing = view.Pulse is { IsFailing: true },
-        Standing = view.Standing is { } standing ? new { Approval = standing.Approval?.ToString(), standing.HasPixKey, standing.IsNotified } : null,
-    });
+    private static IResult Answer(PaymentAccountView view) => Results.Ok(PaymentAccountAnswer.Of(view));
 }
