@@ -1,11 +1,12 @@
+import { localPhone } from './forms';
+
 /** The sales conversation of SIPAT Online on WhatsApp (VITE_WHATSAPP in .env), the same number the platform's upgrade buttons use. */
 export const whatsapp = (text = 'Oi, quero saber mais sobre a SIPAT Online.') =>
   `${import.meta.env.VITE_WHATSAPP}&text=${encodeURIComponent(text)}`;
 
 /** A phone number as people write it, "(11) 93226-4036", from its digits, with or without the country's 55 in front. */
 const written = (number: string) => {
-  const digits = number.replace(/\D/g, '');
-  const local = digits.length > 11 && digits.startsWith('55') ? digits.slice(2) : digits;
+  const local = localPhone(number);
   return local.length === 10 || local.length === 11 ? `(${local.slice(0, 2)}) ${local.slice(2, -4)}-${local.slice(-4)}` : local;
 };
 

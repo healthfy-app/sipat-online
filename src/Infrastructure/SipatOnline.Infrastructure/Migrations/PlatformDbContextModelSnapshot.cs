@@ -2359,6 +2359,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(63)
                         .HasColumnType("character varying(63)");
 
+                    b.Property<DateTimeOffset?>("LetInAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Method")
                         .HasColumnType("integer");
 

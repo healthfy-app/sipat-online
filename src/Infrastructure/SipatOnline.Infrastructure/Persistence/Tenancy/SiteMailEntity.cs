@@ -1,8 +1,9 @@
 namespace SipatOnline.Infrastructure.Persistence.Tenancy;
 
 /// <summary>
-/// An e-mail of the public site, waiting to leave or already gone. It belongs to no company: it is about an order or a
-/// quote. One per kind and subject, by a unique index, which is what makes asking for the same e-mail twice harmless.
+/// An e-mail of SIPAT Online, waiting to leave or already gone: of an order or a quote made on the site, to a company of the
+/// map or a partner, or to someone who forgot the password. It keeps no company of its own. One per kind and subject, by a
+/// unique index, which is what makes asking for the same e-mail twice harmless.
 /// </summary>
 public sealed class SiteMailEntity
 {
@@ -13,7 +14,7 @@ public sealed class SiteMailEntity
     /// <summary>Which e-mail, as the Tenancy module numbers them (SiteMailKind).</summary>
     public int Kind { get; set; }
 
-    /// <summary>The order or the quote it is about.</summary>
+    /// <summary>What it is about: the order, the quote, the letter, the partner or the account, by the kind.</summary>
     public Guid Reference { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

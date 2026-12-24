@@ -87,7 +87,7 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
         paper.Write($"Plano {request.Plan}", text, line, Heading);
         paper.Write($"até {QuoteSheet.Number(request.People)}", people, line, new QuoteType(10, QuoteInk.Ink), XStringFormats.BaseLineRight);
         paper.Write(QuoteSheet.Money(request.Value), price, line, new QuoteType(10.5, QuoteInk.Ink, true), XStringFormats.BaseLineRight);
-        y = paper.Paragraph($"SIPAT Online para {sheet.People}, com 30 dias de acesso à plataforma. {PlanOfferWords.Of(request.Plan).Pitch}",
+        y = paper.Paragraph($"SIPAT Online para {sheet.People}, com {CompanyAccess.Days} dias de acesso à plataforma. {PlanOfferWords.Of(request.Plan).Pitch}",
             text, line + 4.8, people - 28 - text, new QuoteType(8.5, QuoteInk.Soft)) + 0.5;
         paper.Rule(y);
         const double width = 82, height = 18, x = Right - width;

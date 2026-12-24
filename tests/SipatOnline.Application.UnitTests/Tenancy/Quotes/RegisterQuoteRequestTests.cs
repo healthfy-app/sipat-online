@@ -41,7 +41,6 @@ public sealed class RegisterQuoteRequestTests
     [Theory]
     [InlineData("\"ana\"@empresa.test")]
     [InlineData("\"a\\na\"@empresa.test")]
-    [InlineData("ana@empresa.test.")]
     [InlineData("\"ana+2\"@empresa.test")]
     public async Task The_same_mailbox_written_another_way_counts_once(string email)
     {

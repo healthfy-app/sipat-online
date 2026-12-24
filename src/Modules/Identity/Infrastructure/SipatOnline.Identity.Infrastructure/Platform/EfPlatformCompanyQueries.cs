@@ -6,10 +6,11 @@ using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
-public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPlatformCompanyQueries
+public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext, IRenewalCounts renewals) : IPlatformCompanyQueries
 {
     public Task<bool> ExistsAsync(TenantId companyId, CancellationToken cancellationToken) =>
         One(companyId).AnyAsync(cancellationToken);
@@ -59,7 +60,7 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             })
             .ToListAsync(cancellationToken);
         var people = await PeopleAsync(only, cancellationToken);
-        var renewals = await RenewalsAsync(only, cancellationToken);
+        var reopened = await renewals.ByCompanyAsync(only, cancellationToken);
 
         return companies
             .Select(company =>
@@ -86,7 +87,7 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                     company.PartnerId,
                     company.PartnerName,
                     company.AccessUntil,
-                    renewals.GetValueOrDefault(company.Id));
+                    reopened.GetValueOrDefault(company.Id));
             });
     }
 
@@ -115,21 +116,5 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             .ToListAsync(cancellationToken);
         // the operation's own people are of no company
         return counted.Where(row => row.Company is not null).ToDictionary(row => row.Company!.Value, row => (row.Employees, row.Administrators, row.All));
-    }
-
-    /// <summary>
-    /// How many times each company was opened again: the renewals bought on the site that keep what the company had, so were
-    /// not undone, and the times the operation opened a closed one.
-    /// </summary>
-    private async Task<Dictionary<Guid, int>> RenewalsAsync(TenantId? only, CancellationToken cancellationToken)
-    {
-        var bought = dbContext.SiteOrders.Where(order => order.PreviousPlan != null).Select(order => order.RenewsCompanyId);
-        var reopened = dbContext.CompanyAccessChanges.Where(change => change.IsReopening).Select(change => (Guid?)change.TenantId);
-        var times = bought.Concat(reopened);
-        if (only?.Value is { } one) times = times.Where(company => company == one);
-        var counted = await times.GroupBy(company => company)
-            .Select(group => new { Company = group.Key, Times = group.Count() })
-            .ToListAsync(cancellationToken);
-        return counted.Where(row => row.Company is not null).ToDictionary(row => row.Company!.Value, row => row.Times);
     }
 }
