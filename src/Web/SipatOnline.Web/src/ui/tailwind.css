@@ -49,6 +49,7 @@
   --brand-primary: var(--color-forest);
   --brand-secondary: var(--color-white);
   --brand-strong: var(--color-action);
+  --brand-text: var(--color-forest);
   --brand-soft: var(--color-action-soft);
   --brand-line: var(--color-edge);
 }
@@ -68,7 +69,9 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--ink);
   --color-primary: var(--brand-primary);
-  --color-primary-foreground: var(--color-white);
+  --color-primary-foreground: var(--brand-secondary);
+  /* what the company's colour writes is read on white: the dark enough one (the participant's area keeps its own) */
+  --text-color-primary: var(--brand-text, var(--brand-strong));
   /* the company's colour, dark enough to be read on white */
   --color-primary-strong: var(--brand-strong);
   --color-secondary: var(--surface-soft);
@@ -76,7 +79,7 @@
   --color-muted: var(--surface-soft);
   --color-muted-foreground: var(--muted);
   --color-accent: var(--brand-soft);
-  --color-accent-foreground: var(--brand-primary);
+  --color-accent-foreground: var(--brand-text, var(--brand-strong));
   --color-accent-line: var(--brand-line);
   --color-destructive: var(--color-danger);
   --color-destructive-soft: var(--color-danger-soft);

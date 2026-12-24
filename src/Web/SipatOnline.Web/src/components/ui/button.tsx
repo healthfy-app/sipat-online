@@ -52,7 +52,7 @@ export const classicButton = cva(
     variants: {
       variant: {
         plain: 'border-transparent',
-        primary: 'border-primary bg-primary text-white hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-primary)_90%,black)]',
+        primary: 'border-primary bg-primary text-primary-foreground hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-primary)_90%,black)]',
         secondary: 'border-border bg-card text-foreground hover:not-disabled:border-[color-mix(in_srgb,var(--brand-primary)_25%,var(--line))] hover:not-disabled:bg-accent hover:not-disabled:text-primary',
         quiet: 'border-transparent bg-transparent text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-primary',
       },

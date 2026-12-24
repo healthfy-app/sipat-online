@@ -8,7 +8,7 @@ import { gameLooks } from './gameTypes';
  * The games have one look, the forest green and gold of the ranking, whatever the company's colour: the boards drawn
  * with the design system's tokens (primary, accent, muted...) read these values inside the stage.
  */
-const stageTokens = '[--brand-primary:var(--color-action)] [--brand-soft:var(--color-moss-48)] [--ink:var(--color-forest)] [--muted:var(--color-ink-quiet)] [--surface:var(--color-white)] [--surface-soft:var(--color-mist-33)] [--line:var(--color-moss-91)] [--line-strong:var(--color-moss-188)]';
+const stageTokens = '[--brand-primary:var(--color-action)] [--brand-text:var(--color-action)] [--brand-soft:var(--color-moss-48)] [--ink:var(--color-forest)] [--muted:var(--color-ink-quiet)] [--surface:var(--color-white)] [--surface-soft:var(--color-mist-33)] [--line:var(--color-moss-91)] [--line-strong:var(--color-moss-188)]';
 
 /**
  * Text and buttons take the stage's type unless a class says otherwise, and browsers must not gray out disabled buttons

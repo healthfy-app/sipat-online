@@ -45,8 +45,8 @@ export function Options<T extends string>({ name, options, value, onChange }: { 
         'transition-[border-color,box-shadow,background-color,translate] duration-200 ease-out motion-reduce:transition-none',
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
         chosen
-          ? 'border-primary bg-[linear-gradient(135deg,color-mix(in_oklab,var(--color-primary)_8%,transparent),transparent_70%)] shadow-[0_0_0_1px_var(--color-primary),0_10px_24px_-16px_var(--color-primary)]'
-          : 'border-border hover:-translate-y-px hover:border-[color-mix(in_oklab,var(--color-primary)_40%,var(--color-border))] hover:shadow-[0_8px_20px_-16px_rgb(0_0_0/0.35)] motion-reduce:hover:translate-y-0')} key={option.value}>
+          ? 'border-primary bg-[linear-gradient(135deg,color-mix(in_oklab,var(--brand-primary)_8%,transparent),transparent_70%)] shadow-[0_0_0_1px_var(--brand-primary),0_10px_24px_-16px_var(--brand-primary)]'
+          : 'border-border hover:-translate-y-px hover:border-[color-mix(in_oklab,var(--brand-primary)_40%,var(--color-border))] hover:shadow-[0_8px_20px_-16px_rgb(0_0_0/0.35)] motion-reduce:hover:translate-y-0')} key={option.value}>
         <input checked={chosen} className="sr-only" name={name} onChange={() => onChange(option.value)} type="radio" />
         <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-lg transition-colors duration-200',
           chosen ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground group-hover:text-primary')}>
@@ -57,7 +57,7 @@ export function Options<T extends string>({ name, options, value, onChange }: { 
           <span className="text-xs leading-snug text-muted-foreground">{option.hint}</span>
         </span>
         <span aria-hidden="true" className={cn('absolute top-1/2 right-3.5 grid size-5 -translate-y-1/2 place-items-center rounded-full border-2 transition-colors duration-200',
-          chosen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card group-hover:border-[color-mix(in_oklab,var(--color-primary)_50%,var(--color-border))]')}>
+          chosen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card group-hover:border-[color-mix(in_oklab,var(--brand-primary)_50%,var(--color-border))]')}>
           <Check className={cn('size-3 transition-[opacity,scale] duration-200', chosen ? 'scale-100 opacity-100' : 'scale-50 opacity-0')} strokeWidth={3.5} />
         </span>
       </label>;

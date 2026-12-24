@@ -15,7 +15,7 @@ export default function DrawSteps({ labels, current, onGo }: { labels: string[];
         <button aria-current={here ? 'step' : undefined} onClick={() => onGo(index)} type="button"
           className="group m-0 inline-flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent p-0 pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums transition-[background-color,color,box-shadow] duration-300',
-            here ? 'bg-primary text-primary-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-primary)_16%,transparent)]'
+            here ? 'bg-primary text-primary-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--brand-primary)_16%,transparent)]'
               : done ? 'bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground' : 'bg-muted text-muted-foreground')}>
             {done ? <Check aria-hidden="true" className="size-3.5" strokeWidth={3} /> : index + 1}
           </span>
