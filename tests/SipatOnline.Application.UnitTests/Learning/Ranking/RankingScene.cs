@@ -42,8 +42,10 @@ internal sealed class RankingScene
 
     public List<string> Journal { get; } = [];
 
+    public FakeAuditTrail Audit => field ??= new FakeAuditTrail(Journal);
+
     public SaveRankingSettings Saving(FakeTenantContext tenant) => new(
-        tenant, new LearningActor(tenant, FakeCurrentActor.Operator), Settings, new AuditedChange(new FakeUnitOfWork(Journal), new FakeAuditTrail(Journal)), TimeProvider.System);
+        tenant, Settings, new AuditedChange(new FakeUnitOfWork(Journal), Audit), new AuditLines(FakeCurrentActor.Operator, tenant, TimeProvider.System));
 
     private RankingReading Reading => new(Boards, Faces);
 

@@ -16,7 +16,8 @@ public sealed class SetCourseCover(CatalogAccess access, ICourseCoverStore cover
         if (!cover.IsSuccess) return cover.Error;
 
         return await changes.RunAsync(command.CourseId, "learning.platform_course.cover_set",
-            token => covers.SetAsync(command.CourseId, cover.Value, access.Now, token), CatalogErrors.CourseNotFound, cancellationToken);
+            async (course, token) => await covers.SetAsync(course.Id, cover.Value, access.Now, token) ? Done.Success : CatalogErrors.CourseNotFound,
+            cancellationToken);
     }
 
     /// <summary>The picture, when it is exactly as large as was said and starts like a file of its type.</summary>

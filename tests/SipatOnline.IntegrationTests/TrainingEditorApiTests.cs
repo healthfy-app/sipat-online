@@ -97,8 +97,8 @@ public sealed class TrainingEditorApiTests
         Assert.Equal([video], (await scenario.Send(HttpMethod.Put, $"{at}/structure", Lessons(video))).GetProperty("videos").EnumerateArray().Select(Id));
 
         // its cover, which the catalog of another company does not hand over
-        var missing = await SendFile(scenario.Admin, HttpMethod.Put, $"{at}/cover", "foto", [1], HttpStatusCode.BadRequest);
-        Assert.Equal("Selecione uma foto para o treinamento.", missing.GetProperty("title").GetString());
+        AssertRefused(await SendFile(scenario.Admin, HttpMethod.Put, $"{at}/cover", "foto", [1], HttpStatusCode.BadRequest),
+            "learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
         AssertRefused(await SendFile(scenario.Admin, HttpMethod.Put, $"{at}/cover", "cover", [1], HttpStatusCode.BadRequest),
             "learning.platform_course.cover_content_invalid", "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");
         var pictured = await SendFile(scenario.Admin, HttpMethod.Put, $"{at}/cover", "cover", PngPicture.Noise(20, 20));

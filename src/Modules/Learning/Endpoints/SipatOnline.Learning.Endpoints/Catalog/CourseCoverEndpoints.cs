@@ -20,8 +20,7 @@ public static class CourseCoverEndpoints
 
         catalog.MapPut("/courses/{courseId:guid}/cover", (
             Guid courseId, HttpContext context, IUseCase<SetCourseCoverCommand, PlatformCourse> set, CancellationToken cancellationToken) =>
-            context.TakeCoverAsync("Selecione uma foto para o curso.",
-                file => set.HandleAsync(new SetCourseCoverCommand(courseId, file), cancellationToken), cancellationToken))
+            context.TakeCoverAsync(file => set.HandleAsync(new SetCourseCoverCommand(courseId, file), cancellationToken), cancellationToken))
             .AcceptsPictureForm()
             .WithName("SetPlatformCourseCover");
 

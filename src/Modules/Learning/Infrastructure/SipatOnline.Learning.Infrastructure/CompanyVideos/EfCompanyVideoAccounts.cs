@@ -13,6 +13,11 @@ public sealed class EfCompanyVideoAccounts(PlatformDbContext db) : ICompanyVideo
         await db.Tenants.Where(company => company.Id == companyId && company.VideoTermsAcceptedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(company => company.VideoTermsAcceptedAt, at), cancellationToken) > 0;
 
+    /// <summary>The gentle lock of the company's row: whoever only refers to the company, as everything it does, does not wait for a video.</summary>
+    public Task HoldAsync(Guid companyId, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {companyId} FOR NO KEY UPDATE""", cancellationToken);
+
     public async Task<CompanyVideoRoom> RoomAsync(Guid companyId, Guid? except, CancellationToken cancellationToken)
     {
         var used = await db.PlatformCourseVideos.AsNoTracking()

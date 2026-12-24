@@ -1,4 +1,5 @@
 using System.Net;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Games;
 using static SipatOnline.IntegrationTests.CatalogCalls;
@@ -18,8 +19,8 @@ public sealed class FormBodyApiTests
         async Task<string?> Told(HttpMethod method, string path) =>
             (await Send(operation, method, path, new { cover = "foto" }, HttpStatusCode.BadRequest)).GetProperty("title").GetString();
 
-        Assert.Equal("Selecione uma foto para o curso.", await Told(HttpMethod.Put, $"courses/{course}/cover"));
-        Assert.Equal("Selecione um arquivo de vídeo.", await Told(HttpMethod.Post, "videos"));
+        Assert.Equal(CatalogErrors.CoverMissing.Code, await Told(HttpMethod.Put, $"courses/{course}/cover"));
+        Assert.Equal(VideoErrors.FileRequired.Code, await Told(HttpMethod.Post, "videos"));
         Assert.Equal(VideoErrors.PictureSizeInvalid.Code, await Told(HttpMethod.Put, $"videos/{video}/thumbnail"));
         Assert.Equal(GameErrors.ImageSizeInvalid.Code, await Told(HttpMethod.Post, "game-images"));
     }

@@ -50,6 +50,8 @@ public sealed class ProgressSaving(
 
             result = apply(startResult.Value, now);
             if (!result.IsSuccess) return result;
+            // a day being changed takes videos out by whether anyone started them: this start waits for it, or it for this
+            await store.HoldDayAsync(trackId, cancellationToken);
             if (!await store.TryAddAsync(startResult.Value, cancellationToken))
             {
                 var existing = await store.HoldAsync(participant.Tenant, participant.Id, lesson.LessonId, cancellationToken);

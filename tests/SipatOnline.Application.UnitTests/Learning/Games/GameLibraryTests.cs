@@ -80,16 +80,22 @@ public sealed class GameLibraryTests
     }
 
     [Fact]
-    public async Task Many_games_count_for_the_ranking_at_once_and_the_line_says_how_many()
+    public async Task Many_games_count_for_the_ranking_at_once_and_each_one_that_changed_has_a_line()
     {
         var (one, other) = (scene.Game("Botas"), scene.Game("Capacetes"));
         var mark = new MarkGamesForRanking(scene.Access, scene.Games, scene.Changes);
 
         Assert.Equal(2, (await mark.HandleAsync(new MarkGamesForRankingCommand([one.Id, other.Id, one.Id], true), default)).Value);
+        // the first one counts already
+        Assert.Equal(0, (await mark.HandleAsync(new MarkGamesForRankingCommand([one.Id], true), default)).Value);
         Assert.Equal(1, (await mark.HandleAsync(new MarkGamesForRankingCommand([one.Id], false), default)).Value);
 
-        Assert.Equal([("learning.game_module.ranking_on", "2 games"), ("learning.game_module.ranking_off", one.Id.ToString("D"))],
-            scene.Audit.Records.Select(line => (line.Action, line.SubjectId)));
+        Assert.Equal(
+            [
+                ("learning.game_module.ranking_on", one.Id), ("learning.game_module.ranking_on", other.Id),
+                ("learning.game_module.ranking_off", one.Id)
+            ],
+            scene.Audit.Records.Select(line => (line.Action, Guid.Parse(line.SubjectId))));
         Assert.Equal(GameErrors.SelectionInvalid, (await mark.HandleAsync(new MarkGamesForRankingCommand([], true), default)).Error);
         Assert.Equal(GameErrors.SelectionInvalid, (await mark.HandleAsync(new MarkGamesForRankingCommand(null, true), default)).Error);
         Assert.Equal(GameErrors.SelectionInvalid,

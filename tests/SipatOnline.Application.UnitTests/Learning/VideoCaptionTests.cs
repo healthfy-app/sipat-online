@@ -26,17 +26,17 @@ public sealed class VideoCaptionTests
     {
         var corrected = new VideoCaption(Guid.NewGuid(), "es");
         corrected.ReplaceByHand("WEBVTT", Now);
-        corrected.QueueTranslation(keepRevised: true, Now.AddMinutes(1));
+        Assert.False(corrected.QueueTranslation(keepRevised: true, Now.AddMinutes(1)));
         Assert.Equal(CaptionStatus.Ready, corrected.Status);
         Assert.True(corrected.Revised);
 
-        corrected.QueueTranslation(keepRevised: false, Now.AddMinutes(2));
+        Assert.True(corrected.QueueTranslation(keepRevised: false, Now.AddMinutes(2)));
         Assert.Equal(CaptionStatus.Queued, corrected.Status);
         Assert.False(corrected.Revised);
 
         var off = new VideoCaption(Guid.NewGuid(), "es");
         off.SetDisabled(true, Now);
-        off.QueueTranslation(keepRevised: false, Now.AddMinutes(1));
+        Assert.False(off.QueueTranslation(keepRevised: false, Now.AddMinutes(1)));
         Assert.Equal(CaptionStatus.Disabled, off.Status);
     }
 

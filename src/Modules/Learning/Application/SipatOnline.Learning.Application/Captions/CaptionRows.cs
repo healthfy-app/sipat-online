@@ -18,8 +18,8 @@ public static class CaptionRows
         return caption;
     }
 
-    /// <summary>The translation of a video to the queue (see <see cref="VideoCaption.QueueTranslation"/>); saved by the caller.</summary>
-    public static async Task QueueTranslationAsync(
+    /// <summary>The translation of a video to the queue (see <see cref="VideoCaption.QueueTranslation"/>); saved by the caller. False when it stayed as it was.</summary>
+    public static async Task<bool> QueueTranslationAsync(
         this ICaptionJobs jobs, Guid videoId, string language, bool keepRevised, DateTimeOffset now, CancellationToken cancellationToken) =>
         (await jobs.FindOrAddAsync(videoId, language, cancellationToken)).QueueTranslation(keepRevised, now);
 

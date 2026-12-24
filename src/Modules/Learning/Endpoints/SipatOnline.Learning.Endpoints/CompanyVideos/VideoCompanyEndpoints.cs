@@ -26,7 +26,8 @@ public static class VideoCompanyEndpoints
 
         catalog.MapPut("/videos/companies", async (
             BulkVideoChangeRequest request, IUseCase<ChangeVideosCompaniesCommand, Done> change, CancellationToken cancellationToken) =>
-            (await change.HandleAsync(new ChangeVideosCompaniesCommand(request.ToChange()), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await change.HandleAsync(new ChangeVideosCompaniesCommand(request.VideoIds, request.Add, request.Remove), cancellationToken))
+                .ToHttp(_ => Results.NoContent()))
             .WithName("ChangeVideosCompanies");
 
         return endpoints;

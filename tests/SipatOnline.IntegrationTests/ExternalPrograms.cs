@@ -9,8 +9,14 @@ namespace SipatOnline.IntegrationTests;
 /// </summary>
 internal static class ExternalPrograms
 {
+    /// <summary>One slow answer would skip the whole suite: what it is asked for decides about every test there is.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    /// <summary>GitHub's machines always have Docker: there the tests run whatever it answers, and without it they fail, instead of a green run that tested nothing.</summary>
+    private static readonly bool OnTheCi = Environment.GetEnvironmentVariable("CI") == "true";
+
     private static readonly Lazy<string?> Docker = new(() =>
-        Answers("docker", "info") ? null : "A running Docker engine is required for PostgreSQL integration tests.");
+        OnTheCi || Answers("docker", "info") ? null : "A running Docker engine is required for PostgreSQL integration tests.");
 
     private static readonly Lazy<string?> Ffmpeg = new(() =>
         Answers("ffmpeg", "-version") && Answers("ffprobe", "-version")
@@ -34,7 +40,13 @@ internal static class ExternalPrograms
                 RedirectStandardError = true,
                 CreateNoWindow = true
             });
-            return process is not null && process.WaitForExit(5000) && process.ExitCode == 0;
+            if (process is null) return false;
+            // read to the end: a program that says much waits forever for somebody to read it
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            if (process.WaitForExit(Patience)) return process.ExitCode == 0;
+            process.Kill(entireProcessTree: true);
+            return false;
         }
         catch (Win32Exception)
         {

@@ -9,12 +9,12 @@ namespace SipatOnline.Learning.Application.Videos;
 /// like the declared format. An object that fails the checks is deleted.
 /// </summary>
 public sealed class CompleteVideoUpload(
-    NewVideos newVideos, IVideoLibraryReads library, IDirectVideoUploadStore bucket, IPlatformCourseVideoStorage storage)
+    VideoAcceptance acceptance, NewVideos newVideos, IVideoLibraryReads library, IDirectVideoUploadStore bucket, IPlatformCourseVideoStorage storage)
     : IUseCase<CompleteVideoUploadCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(CompleteVideoUploadCommand command, CancellationToken cancellationToken)
     {
-        var accepted = await newVideos.AcceptAsync(command.Details, cancellationToken);
+        var accepted = await acceptance.AcceptAsync(command.Details, cancellationToken);
         if (!accepted.IsSuccess) return accepted.Error;
         if (!bucket.IsEnabled || command.VideoId == Guid.Empty) return VideoErrors.UploadNotFound;
 
@@ -29,17 +29,19 @@ public sealed class CompleteVideoUpload(
             return refused;
         }
 
+        var registered = false;
         try
         {
             // with conversion on, the upload already sits where the conversion reads the original from
             if (!newVideos.Converts) await bucket.PromoteAsync(command.VideoId, uploaded.ContentType, cancellationToken);
-            return Result<PlatformCourseVideo>.Success(await newVideos.RegisterAsync(
-                command.VideoId, accepted.Value, new StoredPlatformVideo(uploaded.ContentType, uploaded.SizeBytes), opened is not null, cancellationToken));
+            var video = await newVideos.RegisterAsync(
+                command.VideoId, accepted.Value, new StoredPlatformVideo(uploaded.ContentType, uploaded.SizeBytes), opened is not null, cancellationToken);
+            registered = video.IsSuccess;
+            return video;
         }
-        catch
+        finally
         {
-            await DiscardAsync(command.VideoId);
-            throw;
+            if (!registered) await DiscardAsync(command.VideoId);
         }
     }
 

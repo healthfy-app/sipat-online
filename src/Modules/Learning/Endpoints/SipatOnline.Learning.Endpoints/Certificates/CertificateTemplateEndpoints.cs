@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Certificates;
 
@@ -28,23 +27,25 @@ public static class CertificateTemplateEndpoints
         group.MapGet("/logo", async (ITenantContext tenant, IUseCase<CertificateLogoQuery, byte[]> logo, HttpContext context, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            var data = await logo.HandleAsync(new CertificateLogoQuery(companyId.Value), token);
-            if (!data.IsSuccess) return Results.NotFound();
-            context.Response.Headers.CacheControl = "no-cache";
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(data.Value, "image/png");
+            return (await logo.HandleAsync(new CertificateLogoQuery(companyId.Value), token)).ToHttp(data =>
+            {
+                context.Response.Headers.CacheControl = "no-cache";
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                return Results.File(data, "image/png");
+            });
         });
 
         group.MapGet("/{templateId:guid}/{slot}", async (Guid templateId, string slot, ITenantContext tenant,
             IUseCase<CertificatePictureQuery, CertificateLogo> picture, HttpContext context, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            var found = await picture.HandleAsync(new CertificatePictureQuery(companyId.Value, templateId, slot), token);
-            if (!found.IsSuccess) return Results.NotFound();
-            // a template row never changes, so its pictures can be kept by the browser
-            context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(found.Value.Data, found.Value.ContentType);
+            return (await picture.HandleAsync(new CertificatePictureQuery(companyId.Value, templateId, slot), token)).ToHttp(found =>
+            {
+                // a template row never changes, so its pictures can be kept by the browser
+                context.Response.Headers.CacheControl = VersionedFile.KeptForGood;
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                return Results.File(found.Data, found.ContentType);
+            });
         });
 
         // the certificate as it will be issued, with a made-up participant
@@ -59,24 +60,14 @@ public static class CertificateTemplateEndpoints
         {
             if (tenant.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return Results.Forbid();
 
-            var result = await save.HandleAsync(new SaveCertificateTemplateCommand(companyId.Value, actor.UserId,
+            return (await save.HandleAsync(new SaveCertificateTemplateCommand(companyId.Value, actor.UserId,
                 new SentPicture(request.CoverBase64, request.RemoveCover),
                 new SentPicture(request.EmblemBase64, request.RemoveEmblem),
-                new SentPicture(request.FooterBase64, request.RemoveFooter)), token);
-            return result.IsSuccess ? Results.Ok(Response(result.Value)) : Refused(result.Error);
+                new SentPicture(request.FooterBase64, request.RemoveFooter)), token)).ToHttp(saved => Results.Ok(Response(saved)));
         })
         .WithMetadata(new RequestSizeLimitAttribute(2_400_000));
         return endpoints;
     }
-
-    /// <summary>The refusals as this route always gave them: the plan with its offer, the others with the message alone.</summary>
-    private static IResult Refused(DomainError error) => error switch
-    {
-        PlanRefusal plan => PlanGate.Refused(plan),
-        { Kind: ErrorKind.NotFound } => Results.NotFound(),
-        { Kind: ErrorKind.TooLarge } => Results.Problem(statusCode: 413, detail: error.Message),
-        _ => Results.Problem(statusCode: 400, detail: error.Message),
-    };
 
     private static CertificateTemplateResponse Response(CertificateTemplateView view)
     {

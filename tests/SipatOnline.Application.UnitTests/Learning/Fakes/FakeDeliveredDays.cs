@@ -26,6 +26,9 @@ internal sealed class FakeDeliveredDays(LearningParticipant owner) : IDeliveredD
     public Task<DeliveredDay?> FindAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken) =>
         Task.FromResult(IsOwner(tenantId, participantId) ? Days.Find(day => day.TrackId == trackId) : null);
 
+    public async Task<DeliveredDayTraining?> FindTrainingAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken) =>
+        await FindAsync(tenantId, participantId, trackId, cancellationToken) is { } day ? new(day.SipatEventId, day.Training?.EndsAt) : null;
+
     public Task<LearningLessonContext?> FindLessonAsync(
         TenantId tenantId, Guid participantId, Guid trackId, Guid lessonId, CancellationToken cancellationToken) =>
         Task.FromResult(IsOwner(tenantId, participantId) ? Lessons.Find(lesson => lesson.TrackId == trackId && lesson.LessonId == lessonId) : null);

@@ -49,8 +49,8 @@ public sealed class LibraryAuditTests
         var made = await new CreateSubject(scene.Access, subjects, scene.Changes).HandleAsync(new CreateSubjectCommand("Altura"), default);
         await new SetGameSubjects(scene.Access, scene.Games, subjects, subjects, scene.Changes)
             .HandleAsync(new SetGameSubjectsCommand(game.Id, [fire.Id]), default);
-        var change = new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes);
-        await change.HandleAsync(new ChangeVideosSubjectsCommand(BulkVideoChange.Of([video.Id], [fire.Id], null)), default);
+        await new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes)
+            .HandleAsync(new ChangeVideosSubjectsCommand([video.Id], [fire.Id], null), default);
         await new DeleteSubject(scene.Access, subjects, scene.Changes).HandleAsync(new DeleteSubjectCommand(fire.Id), default);
 
         Assert.Equal(
@@ -59,9 +59,33 @@ public sealed class LibraryAuditTests
                 ("learning.platform_course.video_subjects_changed", video.Id), ("learning.video_subject.deleted", fire.Id)
             ],
             Lines);
-        // many at once are told by how many they are
-        await change.HandleAsync(new ChangeVideosSubjectsCommand(BulkVideoChange.Of([video.Id, Guid.NewGuid()], null, null)), default);
-        Assert.Equal("2 videos", scene.Audit.Records[^1].SubjectId);
+    }
+
+    [Fact]
+    public async Task Many_videos_at_once_leave_a_line_for_each_one_that_changed_with_what_came_in_and_what_left()
+    {
+        var (fire, height) = (new VideoSubject(Guid.NewGuid(), "Incêndio"), new VideoSubject(Guid.NewGuid(), "Altura"));
+        var subjects = new FakeSubjects(fire, height);
+        var (one, other, same) = (scene.Video(), scene.Video(), scene.Video());
+        subjects.OfVideos.UnionWith([(one.Id, height.Id), (same.Id, fire.Id)]);
+
+        await new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes)
+            .HandleAsync(new ChangeVideosSubjectsCommand([one.Id, other.Id, same.Id], [fire.Id], [height.Id]), default);
+
+        Assert.Equal([one.Id, other.Id], Lines.Select(line => line.Subject));
+        Assert.Equal([$"+{fire.Id} -{height.Id}", $"+{fire.Id}"], scene.Audit.Records.Select(line => line.Detail));
+    }
+
+    [Fact]
+    public async Task Many_videos_that_were_already_as_asked_leave_no_line()
+    {
+        var fire = new VideoSubject(Guid.NewGuid(), "Incêndio");
+        var subjects = new FakeSubjects(fire);
+        var change = new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes);
+
+        Assert.True((await change.HandleAsync(new ChangeVideosSubjectsCommand([scene.Video().Id], null, [fire.Id]), default)).IsSuccess);
+
+        Assert.Empty(scene.Audit.Records);
     }
 
     [Fact]

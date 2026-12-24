@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Categories;
 
@@ -12,9 +13,14 @@ public sealed class DeleteCourseCategory(CatalogAccess access, ICategoryStore ca
     {
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
-        return await changes.RunAsync(
-            async token => await categories.DeleteAsync(command.CategoryId, token) ? Done.Success : CategoryErrors.NotFound,
-            _ => access.Line("learning.course_category.deleted", "course_category", command.CategoryId),
+
+        var deleted = await changes.RunAsync(
+            async token => await categories.DeleteAsync(command.CategoryId, token) is { } category
+                ? Result<CourseCategory>.Success(category)
+                : CategoryErrors.NotFound,
+            // its name is only here from now on
+            category => access.Line("learning.course_category.deleted", "course_category", category.Id, category.Name),
             cancellationToken);
+        return deleted.AsDone();
     }
 }

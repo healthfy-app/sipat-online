@@ -33,14 +33,14 @@ public sealed class EfCategoryStore(PlatformDbContext db) : ICategoryStore
         await db.CourseCategories.Where(item => item.Id == category.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.Name, category.Name), cancellationToken) > 0;
 
-    public async Task<bool> DeleteAsync(Guid categoryId, CancellationToken cancellationToken)
+    public async Task<CourseCategory?> DeleteAsync(Guid categoryId, CancellationToken cancellationToken)
     {
         var category = await db.CourseCategories.SingleOrDefaultAsync(item => item.Id == categoryId, cancellationToken);
-        if (category is null) return false;
+        if (category is null) return null;
         await db.PlatformCourses.Where(course => course.CategoryId == categoryId)
             .ExecuteUpdateAsync(set => set.SetProperty(course => course.CategoryId, (Guid?)null), cancellationToken);
         db.CourseCategories.Remove(category);
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        return new CourseCategory(category.Id, category.Name);
     }
 }

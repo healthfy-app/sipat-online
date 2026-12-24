@@ -41,6 +41,8 @@ internal sealed class CatalogScene
 
     public AuditedChange Changes => around.Changes;
 
+    public AuditLines Lines => around.Lines;
+
     public FakeVideoLibrary Library => around.Library;
 
     public FakeCourses Courses { get; }
@@ -54,7 +56,7 @@ internal sealed class CatalogScene
 
     public CourseChanges CourseChanges => new(Access, Courses, Grids, Changes);
 
-    public CourseVideoRules VideoRules => new(Courses, Library);
+    public CourseVideoRules VideoRules => new(Library);
 
     public ProgramDayRules DayRules => new(Library, Games);
 

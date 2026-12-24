@@ -9,8 +9,7 @@ namespace SipatOnline.Learning.Application.Catalog;
 /// Changes the details of a training's content and, in the same transaction, the name of the company's training that
 /// carries it: one name, never one in each place.
 /// </summary>
-public sealed class UpdateCourseDetails(
-    CatalogAccess access, ICourseReads courses, ICourseStore store, ICourseTrainingTitles titles, AuditedChange changes)
+public sealed class UpdateCourseDetails(CatalogAccess access, ICourseStore store, ICourseTrainingTitles titles, CourseChanges changes)
     : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(UpdateCourseDetailsCommand command, CancellationToken cancellationToken)
@@ -23,27 +22,14 @@ public sealed class UpdateCourseDetails(
         var text = CourseText.Clean(command.Title, command.Description);
         if (!text.IsSuccess) return text.Error;
 
-        if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
-        if (status == PlatformCourseStatus.Published && course.Videos.Count == 0) return CatalogErrors.PublishRequiresVideo;
-
-        var details = new CourseDetails(
-            text.Value.Title, text.Value.Description, status, command.GamificationEnabled, gameType ?? course.GameType);
-        return await changes.RunAsync(
-            async token =>
+        return await changes.RunAsync(command.CourseId, "learning.platform_course.updated",
+            async (course, token) =>
             {
-                // the training first, then its content: the order in which saving its days takes them, so neither waits for the other forever
-                await titles.FollowAsync(course.Id, details.Title, token);
-                if (!await store.UpdateAsync(course.Id, details, token)) return CatalogErrors.CourseNotFound;
-                return Result<PlatformCourse>.Success(course with
-                {
-                    Title = details.Title,
-                    Description = details.Description,
-                    Status = details.Status,
-                    GamificationEnabled = details.GamificationEnabled,
-                    GameType = details.GameType
-                });
-            },
-            _ => access.Line("learning.platform_course.updated", "platform_course", course.Id),
-            cancellationToken);
+                if (status == PlatformCourseStatus.Published && course.Videos.Count == 0) return CatalogErrors.PublishRequiresVideo;
+                await titles.FollowAsync(course.Id, text.Value.Title, token);
+                var details = new CourseDetails(
+                    text.Value.Title, text.Value.Description, status, command.GamificationEnabled, gameType ?? course.GameType);
+                return await store.UpdateAsync(course.Id, details, token) ? Done.Success : CatalogErrors.CourseNotFound;
+            }, cancellationToken);
     }
 }

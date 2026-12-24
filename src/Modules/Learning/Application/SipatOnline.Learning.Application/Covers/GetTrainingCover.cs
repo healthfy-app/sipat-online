@@ -13,9 +13,9 @@ public sealed class GetTrainingCover(AssignedTracks days, ITrainingCovers covers
 {
     public async Task<Result<PlatformCourseCover>> HandleAsync(TrainingCoverQuery query, CancellationToken cancellationToken)
     {
-        var day = await days.FindAsync(query.TrackId, cancellationToken);
+        var day = await days.CheckAsync(query.TrackId, cancellationToken);
         if (!day.IsSuccess) return day.Error;
-        return await covers.OfTrainingAsync(day.Value.Participant.Tenant, day.Value.Experience.Track.SipatEventId, cancellationToken) is { } cover
+        return await covers.OfTrainingAsync(day.Value.Tenant, day.Value.SipatEventId, cancellationToken) is { } cover
             ? Result<PlatformCourseCover>.Success(cover)
             : CoverErrors.NotSent;
     }

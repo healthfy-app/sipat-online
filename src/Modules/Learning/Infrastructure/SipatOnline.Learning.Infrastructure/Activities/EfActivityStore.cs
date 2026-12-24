@@ -6,12 +6,15 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Infrastructure.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Activities;
 
 /// <summary>The games of a day are read from what the day delivered (its snapshot), and the outcomes go in one row per game.</summary>
 public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, TimeProvider clock) : IActivityStore
 {
+    public Task HoldDayAsync(Guid trackId, CancellationToken token) => DayTurn.OfParticipantAsync(db, trackId, token);
+
     public async Task<LearningActivities?> FindAsync(LearningParticipant participant, Guid trackId, CancellationToken token)
     {
         var tenantId = participant.Tenant.Value;

@@ -17,8 +17,7 @@ public sealed class SaveTemplateDays(
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(SaveTemplateDaysCommand command, CancellationToken cancellationToken)
     {
-        var template = await contents.FindTemplateAsync(command.CourseId, cancellationToken);
-        if (template is null) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
+        if (await contents.FindTemplateAsync(command.CourseId, cancellationToken) is null) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         var cleaned = await rules.CleanTemplateAsync(command.Days, cancellationToken);
         if (!cleaned.IsSuccess) return cleaned;
         if (await rules.RepeatedAsync(cleaned.Value, cancellationToken) is { } repeated)
@@ -29,6 +28,9 @@ public sealed class SaveTemplateDays(
         var written = await change.RunAsync(
             async token =>
             {
+                // asked for once the template is held: what this save says nothing of stays as the last person left it
+                await board.HoldAsync(command.CourseId, token);
+                if (await contents.FindTemplateAsync(command.CourseId, token) is not { } template) return ProgramErrors.NotFound;
                 await board.WriteAsync(command.CourseId, cleaned.Value, token);
                 await contents.SetScheduleAsync(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay, token);
                 return Done.Success;
