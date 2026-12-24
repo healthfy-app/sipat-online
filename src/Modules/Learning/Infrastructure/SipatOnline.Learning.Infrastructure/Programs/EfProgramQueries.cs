@@ -26,10 +26,6 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
         .Select(row => new SipatWeekInfo(row.CourseId, row.Id, row.TenantId, row.Title, row.Name, row.Status.ToString(), row.StartsAt, row.EndsAt, row.Days))
         .ToArray();
 
-    public async Task<IReadOnlySet<Guid>> CompanyCoursesAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().AcrossCompanies().OfAnyCompany().Select(course => course.Id)
-            .ToListAsync(cancellationToken)).ToHashSet();
-
     public async Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) =>
         (await db.PlatformCourses.AsNoTracking().OfThePlatform()
             .Select(course => new { course.Id, course.Status, Videos = course.VideoLinks.Select(link => link.VideoId).ToList() })
