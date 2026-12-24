@@ -52,7 +52,7 @@ export function PeoplePicker({ people, selected, onToggle, first, label, single 
           <span className="max-w-[40%] shrink-0 truncate text-right text-xs text-muted-foreground">{person.unitName ?? 'Sem unidade'}</span>
         </label>
       </li>)}
-      {found.length > shown.length && <li className="p-2 text-xs text-muted-foreground">mais {(found.length - shown.length).toLocaleString('pt-BR')}: escreva o nome para encontrar.</li>}
+      {found.length > shown.length && <li className="p-2 text-xs text-muted-foreground">{`mais ${(found.length - shown.length).toLocaleString('pt-BR')}: escreva o nome para encontrar.`}</li>}
     </ul>
   </div>;
 }

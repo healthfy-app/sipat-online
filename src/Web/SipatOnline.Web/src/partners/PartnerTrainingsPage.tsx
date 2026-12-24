@@ -59,7 +59,7 @@ export default function PartnerTrainingsPage() {
               <TableCell><strong className="font-medium wrap-anywhere">{line.title}</strong>
                 <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{line.companyName}</span></TableCell>
               <TableCell className="max-md:hidden"><CompanyName logo={line.logoReference} name={line.companyName} /></TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{calendarDay(line.startsAt)} a {lastCalendarDay(line.endsAt)}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{`${calendarDay(line.startsAt)} a ${lastCalendarDay(line.endsAt)}`}</TableCell>
               <TableCell><Progress line={line} /></TableCell>
               <TableCell className="text-right"><OpenCompany companyId={line.companyId} label={`Abrir ${line.title} na ${line.companyName}`} page={`treinamentos/${line.trainingId}`} /></TableCell>
             </TableRow>)}</TableBody>

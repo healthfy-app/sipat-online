@@ -7,6 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
+import { siteLanguage } from '@/i18n/language';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Who it is about. */
@@ -19,8 +20,7 @@ interface Outcome {
 }
 
 /** "Vila Velha, Serra e Cariacica". */
-export const inWords = (names: string[]): string =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+export const inWords = (names: string[]): string => new Intl.ListFormat(siteLanguage()).format(names);
 
 const afterwards = 'Se a pessoa já estiver com a plataforma aberta, a gestão aparece ao atualizar a página ou em até 5 minutos.';
 const peopleOf = (unit: TeamUnit) => pluralize(unit.people, 'pessoa', 'pessoas');
