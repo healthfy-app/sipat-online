@@ -19,7 +19,11 @@ public interface IProgramTrainings
     /// <summary>Gives the training these dates, with the commit of the caller's transaction. Why not, or null.</summary>
     Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken);
 
-    Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken);
+    /// <summary>
+    /// What was made of it. Nobody answers a game of its days, nor starts one of their videos, until the caller's
+    /// transaction ends (who was doing it finishes first): it stays as it is told here.
+    /// </summary>
+    Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken);
 
     /// <summary>The training, its content and the days it delivered, with what was done with them (the certificates stay).</summary>
     Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken);

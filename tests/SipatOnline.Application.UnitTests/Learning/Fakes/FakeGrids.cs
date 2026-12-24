@@ -8,6 +8,9 @@ internal sealed class FakeGrids(List<string> journal) : ITrainingGrids
 {
     public Dictionary<Guid, TrainingGrid> Kept { get; } = [];
 
+    /// <summary>What another person ends up doing to the training while this one waits for their turn, at the first hold.</summary>
+    public Action? WhileWaiting { get; set; }
+
     public Task<TrainingGrid> FindAsync(Guid courseId, CancellationToken cancellationToken) =>
         Task.FromResult(Kept.GetValueOrDefault(courseId, TrainingGrid.Empty));
 
@@ -18,6 +21,9 @@ internal sealed class FakeGrids(List<string> journal) : ITrainingGrids
     public Task HoldAsync(Guid courseId, CancellationToken cancellationToken)
     {
         journal.Add("course:held");
+        var other = WhileWaiting;
+        WhileWaiting = null;
+        other?.Invoke();
         return Task.CompletedTask;
     }
 

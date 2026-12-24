@@ -82,6 +82,21 @@ public sealed class CourseContentTests
     }
 
     [Fact]
+    public async Task One_published_by_somebody_else_a_moment_ago_keeps_its_last_video()
+    {
+        var course = scene.Course(PlatformCourseStatus.Draft, null, scene.Video());
+        void Publish() => scene.Courses.Kept[course.Id] = scene.Courses.Kept[course.Id] with { Status = PlatformCourseStatus.Published };
+
+        scene.Grids.WhileWaiting = Publish;
+        Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure(course.Id)).Error);
+
+        scene.Courses.Kept[course.Id] = course;
+        scene.Grids.WhileWaiting = Publish;
+        Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Videos(course.Id)).Error);
+        Assert.Single(scene.Grids.Kept[course.Id].Videos);
+    }
+
+    [Fact]
     public async Task A_video_still_converting_only_stays_where_it_already_was()
     {
         var converting = scene.Video("Resgate", PlatformVideoStatus.Processing);
@@ -97,7 +112,7 @@ public sealed class CourseContentTests
         var course = scene.Course();
 
         Assert.Equal(CatalogErrors.ListedVideoNotFound, (await Videos(course.Id, Guid.NewGuid())).Error);
-        Assert.Empty(scene.Journal);
+        Assert.Equal(["begin", "course:held"], scene.Journal);
     }
 
     [Fact]

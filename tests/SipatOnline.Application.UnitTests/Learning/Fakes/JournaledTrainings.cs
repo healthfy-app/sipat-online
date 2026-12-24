@@ -12,6 +12,9 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
     /// <summary>Why it may not go out; null, it goes.</summary>
     public DomainError? Refused { get; set; }
 
+    /// <summary>What was made of it.</summary>
+    public ProgramUse Use { get; set; } = new(Delivered: false, Started: false);
+
     /// <summary>What another person ends up doing to the training while this one waits for their turn, at the first hold.</summary>
     public Action? WhileWaiting { get; set; }
 
@@ -44,7 +47,16 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
 
     public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken)
+    {
+        journal.Add("hold:days");
+        return Task.FromResult(Use);
+    }
 
-    public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken)
+    {
+        journal.Add("delete");
+        Training = null;
+        return Task.CompletedTask;
+    }
 }

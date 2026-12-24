@@ -15,9 +15,8 @@ public sealed class SetCourseStructure(CatalogAccess access, CourseVideoRules ru
         var lessons = LessonRules.Clean(command.Lessons);
         if (!lessons.IsSuccess) return lessons.Error;
         var videoIds = lessons.Value.SelectMany(lesson => lesson.Videos).Select(video => video.VideoId).ToArray();
-        if (await rules.RefuseAsync(command.CourseId, videoIds, cancellationToken) is { } refused) return refused;
 
         return await changes.OfGridAsync(command.CourseId, "learning.platform_course.structure_changed",
-            grid => CourseStructure.Over(grid, lessons.Value), cancellationToken);
+            (course, token) => rules.RefuseAsync(course, videoIds, token), grid => CourseStructure.Over(grid, lessons.Value), cancellationToken);
     }
 }

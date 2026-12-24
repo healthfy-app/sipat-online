@@ -65,6 +65,27 @@ public sealed class ProgramTurnsTests
     }
 
     [Fact]
+    public async Task One_somebody_started_meanwhile_is_not_deleted()
+    {
+        trainings.Training = training with { Published = true };
+        trainings.WhileWaiting = () => trainings.Use = new ProgramUse(Delivered: true, Started: true);
+
+        Assert.Equal(ProgramErrors.Started, (await Deleting.DeleteAsync(training.Id, justCreated: false, default)).Error);
+
+        Assert.Equal(["begin", "hold", "hold:days"], scene.Journal);
+    }
+
+    [Fact]
+    public async Task One_that_was_ended_leaves_with_what_people_did_and_nobody_does_more_meanwhile()
+    {
+        (trainings.Training, trainings.Use) = (training with { Cancelled = true }, new ProgramUse(Delivered: true, Started: true));
+
+        Assert.True((await Deleting.DeleteAsync(training.Id, justCreated: false, default)).IsSuccess);
+
+        Assert.Equal(["begin", "hold", "hold:days", "delete", "audit:sipat.deleted", "commit"], scene.Journal);
+    }
+
+    [Fact]
     public async Task A_limit_changed_meanwhile_is_not_put_back_by_a_save_that_does_not_speak_of_it()
     {
         contents.Schedule = new TrainingSchedule(Monday.AddDays(4), false);
@@ -109,6 +130,8 @@ public sealed class ProgramTurnsTests
     }
 
     private ProgramChange Change => new(scene.Changes, scene.Lines, trainings);
+
+    private ProgramDeleting Deleting => new(Access, trainings, [], Change, scene.Clock);
 
     private ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
 
