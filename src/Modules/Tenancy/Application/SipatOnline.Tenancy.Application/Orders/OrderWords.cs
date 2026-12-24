@@ -68,7 +68,7 @@ public static class OrderWords
         new("Empresa", order.Buyer.Company),
         new("Usuário", order.Buyer.Email),
         new("Plano", Plan(order)),
-        new("Acesso", "Uma SIPAT, com 30 dias de acesso"),
+        new("Acesso", $"Uma SIPAT, com {CompanyAccess.Days} dias de acesso"),
         new("Valor", Money(order.Value)),
         new("Pedido", order.Number),
     ];
