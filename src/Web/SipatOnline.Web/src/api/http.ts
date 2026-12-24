@@ -13,6 +13,8 @@ export function configureCompanyAdministration(companyId: string | null): void {
 /** The address is a partner's own: there, a company set is one of the partner's, with its manager in it. */
 let partnerAddress = false;
 export function setPartnerAddress(): void { partnerAddress = true; }
+/** Whether the page is at a partner's own address. */
+export const onPartnerAddress = (): boolean => partnerAddress;
 
 /**
  * The partner's manager is inside one of the partner's companies: the server lets through only what a manager may do

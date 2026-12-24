@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureCompanyAdministration, partnerActing } from '@/api';
-import { restorePartnerCompany } from './partnerMode';
+import { restorePartnerCompany, showPicturesOf } from './partnerMode';
 
 afterEach(() => { configureCompanyAdministration(null); sessionStorage.clear(); window.history.replaceState(null, '', '/'); });
 
@@ -11,11 +11,14 @@ describe('the partner manager inside a company', () => {
     restorePartnerCompany();
     expect(partnerActing()).toBe(false);
 
-    // an image or a video sends no header: the company goes in a cookie of the admin routes
+    // an image or a video sends no header: the company goes in a cookie of the api
     const cookie = vi.spyOn(document, 'cookie', 'set');
     window.history.replaceState(null, '', '/admin/dashboard');
     restorePartnerCompany();
     expect(partnerActing()).toBe(true);
-    expect(cookie).toHaveBeenLastCalledWith(expect.stringMatching(/^sipat-company=0f0f0f0f-0000-0000-0000-000000000001; path=\/api\/admin/));
+    expect(cookie).toHaveBeenLastCalledWith(expect.stringMatching(/^sipat-company=0f0f0f0f-0000-0000-0000-000000000001; path=\/api;/));
+
+    showPicturesOf(null);
+    expect(cookie).toHaveBeenLastCalledWith(expect.stringMatching(/^sipat-company=; path=\/api;.*Max-Age=0/));
   });
 });

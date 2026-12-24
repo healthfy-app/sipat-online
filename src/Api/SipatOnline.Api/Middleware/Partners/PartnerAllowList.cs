@@ -18,6 +18,7 @@ public static class PartnerAllowList
         // reads
         "GET /api/admin/capabilities",
         "GET /api/admin/team",
+        "GET /api/profile/picture/{userId:guid}",
         "GET /api/admin/chat/messages",
         "GET /api/admin/chat/state",
         // what the people asked the administration: read and closed, never answered; the support of SIPAT Online stays out
