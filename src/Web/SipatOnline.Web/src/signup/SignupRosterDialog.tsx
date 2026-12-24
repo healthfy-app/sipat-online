@@ -14,6 +14,7 @@ import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { ErrorNote } from '@/components/ui/note';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
 export const MOST_LINES = 50;
@@ -143,8 +144,8 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
               return <li className="grid gap-1 motion-safe:animate-arrive" key={line.key}>
                 <div className={cn('grid items-center gap-2 max-sm:grid-cols-2 max-sm:rounded-lg max-sm:bg-muted/60 max-sm:p-3', columns)}>
                   <Input aria-invalid={line.error ? true : undefined} aria-label={`Login (matrícula) da ${place}`} autoComplete="off" className="tabular-nums max-sm:col-span-2" data-autofocus={index === 0 ? true : undefined} data-first
-                    maxLength={64} onChange={event => change(line.key, { registration: event.target.value })} placeholder="Login (matrícula)" spellCheck={false} value={line.registration} />
-                  <Input aria-invalid={line.error ? true : undefined} aria-label={`Nome completo da ${place}`} autoComplete="off" className="max-sm:col-span-2" maxLength={150} onChange={event => change(line.key, { name: event.target.value })}
+                    maxLength={limits.registration} onChange={event => change(line.key, { registration: event.target.value })} placeholder="Login (matrícula)" spellCheck={false} value={line.registration} />
+                  <Input aria-invalid={line.error ? true : undefined} aria-label={`Nome completo da ${place}`} autoComplete="off" className="max-sm:col-span-2" maxLength={limits.personName} onChange={event => change(line.key, { name: event.target.value })}
                     onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter') { event.preventDefault(); reach(index + 1); } }} placeholder="Nome completo" spellCheck={false} value={line.name} />
                   {units.length > 0 && <>
                     <NativeSelect aria-label={`Unidade da ${place}`} onChange={event => change(line.key, { unit: event.target.value, sector: '' })} value={line.unit}>

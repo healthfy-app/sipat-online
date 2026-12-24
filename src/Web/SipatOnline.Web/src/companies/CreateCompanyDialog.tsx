@@ -11,6 +11,7 @@ import { companyAddress } from '@/addresses';
 import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
@@ -75,7 +76,7 @@ export default function CreateCompanyDialog({
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
           <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Empresa</legend>
           <Field htmlFor="company-name" label="Nome da empresa">
-            <Input autoComplete="organization" data-autofocus id="company-name" maxLength={150} required value={form.name}
+            <Input autoComplete="organization" data-autofocus id="company-name" maxLength={limits.companyName} required value={form.name}
               onChange={(event) => {
                 update('name', event.target.value);
                 if (!keyEdited) update('key', suggestKey(event.target.value));
@@ -83,7 +84,7 @@ export default function CreateCompanyDialog({
           </Field>
           <Field hint={<>Endereço do portal: <strong className="font-semibold text-foreground">{companyAddress(form.key.trim().toLowerCase() || 'identificador')}</strong></>}
             htmlFor="company-key" label="Identificador do portal">
-            <Input autoCapitalize="none" autoComplete="off" id="company-key" maxLength={63}
+            <Input autoCapitalize="none" autoComplete="off" id="company-key" maxLength={limits.companyKey}
               pattern="[A-Za-z0-9]+([A-Za-z0-9-]*[A-Za-z0-9])?" required
               title="Use letras, números e hífen; não comece ou termine com hífen." value={form.key}
               onChange={(event) => { setKeyEdited(true); update('key', event.target.value); }} />
@@ -110,11 +111,11 @@ export default function CreateCompanyDialog({
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
           <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Administrador</legend>
           <Field htmlFor="first-admin-name" label="Nome do administrador">
-            <Input autoComplete="name" id="first-admin-name" maxLength={150} required value={form.adminDisplayName}
+            <Input autoComplete="name" id="first-admin-name" maxLength={limits.personName} required value={form.adminDisplayName}
               onChange={(event) => update('adminDisplayName', event.target.value)} />
           </Field>
           <Field htmlFor="first-admin-login" label="Login do administrador">
-            <Input autoComplete="username" id="first-admin-login" maxLength={128} required value={form.adminLoginIdentifier}
+            <Input autoComplete="username" id="first-admin-login" maxLength={limits.login} required value={form.adminLoginIdentifier}
               onChange={(event) => update('adminLoginIdentifier', event.target.value)} />
           </Field>
           <Field className="sm:col-span-2" hint={`${passwordRulesHint} Entregue por um canal seguro: a senha não será exibida novamente.`}

@@ -8,6 +8,7 @@ import ExternalVideoPreview from '@/ExternalVideoPreview';
 import { formatDuration } from './courseFormat';
 import { externalIdFromLink } from './externalLink';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** A YouTube or Vimeo video by its link: the library and the training's editor add it the same way. */
 export default function ExternalVideoForm({ provider, busy, onBusyChange, onError, onLink, company = false }: {
@@ -67,7 +68,7 @@ export default function ExternalVideoForm({ provider, busy, onBusyChange, onErro
           title={`Prévia de ${title.trim() || 'vídeo'}`} video={{ provider, externalId }} />
       )}
       <Field htmlFor="external-video-title" label="Título">
-        <Input id="external-video-title" maxLength={160} onChange={(event) => setTitle(event.target.value)} value={title} />
+        <Input id="external-video-title" maxLength={limits.videoTitle} onChange={(event) => setTitle(event.target.value)} value={title} />
       </Field>
       {readMs !== null
         ? <p className="m-0 text-sm">Duração: <strong>{formatDuration(readMs)}</strong> <span className="text-muted-foreground">(lida do vídeo)</span></p>

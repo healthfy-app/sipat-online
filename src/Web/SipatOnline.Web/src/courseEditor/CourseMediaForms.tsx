@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { checkVideoFile, enqueueUploads, fileKey, titleFromFileName } from '@/videoUploads/uploadQueue';
 import { formatBytes, maxCoverBytes } from './courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export function CourseCoverEditor({
   course,
@@ -197,7 +198,7 @@ export function VideoUploadForm({
                     aria-label={`Título de ${item.file.name}`}
                     className="h-8"
                     disabled={!!item.problem}
-                    maxLength={200}
+                    maxLength={limits.videoTitle}
                     onChange={(event) => {
                       const title = event.target.value;
                       setPicked((current) => current.map((entry) => (entry.key === item.key ? { ...entry, title } : entry)));

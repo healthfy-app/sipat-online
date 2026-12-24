@@ -5,6 +5,7 @@ import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState<RankingSettings | null>(null);
@@ -32,7 +33,7 @@ export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
       <Switch checked={draft.firstNameOnly} description="Cada um vê o próprio nome completo." disabled={readOnly || !draft.visible} id="ranking-first-name" label="Mostrar só o primeiro nome dos colegas" onChange={event => change({ firstNameOnly: event.target.checked })} />
     </div>
     <Field hint="Opcional. Aparece na tela do ranking, até 200 letras." htmlFor="ranking-prize" label="Recado sobre o prêmio">
-      <Input disabled={readOnly} id="ranking-prize" maxLength={200} onChange={event => change({ prize: event.target.value })} placeholder="Ex.: Os 3 primeiros ganham um kit na sexta-feira." value={draft.prize ?? ''} />
+      <Input disabled={readOnly} id="ranking-prize" maxLength={limits.rankingPrize} onChange={event => change({ prize: event.target.value })} placeholder="Ex.: Os 3 primeiros ganham um kit na sexta-feira." value={draft.prize ?? ''} />
     </Field>
     {!readOnly && <div className="flex flex-wrap items-center gap-3">
       <Button disabled={!dirty || state.busy} onClick={() => void save()}>{state.busy ? 'Salvando...' : 'Salvar'}</Button>

@@ -1,11 +1,12 @@
 import { isExtra, videoProvider, type GameModule, type PlatformCourse, type PlatformLibraryVideo, type ProgramDay, type ProgramGamePlace, type VideoProvider } from '@/api';
+import { limits } from '@/lib/limits';
 
 /** Rows shown for videos and games in the planner, as in the sheet (VÍDEO 1 to 5, and the games slots). */
 export const defaultVideoRows = 5;
-export const maxVideoRows = 10;
+export const maxVideoRows = limits.dayVideos;
 export const defaultGameRows = 3;
-export const maxGameRows = 5;
-export const maxDays = 14;
+export const maxGameRows = limits.dayGames;
+export const maxDays = limits.days;
 
 /** `durationMs` of an extra is only what the operator typed: it never enters a sum. */
 export interface CatalogVideo {

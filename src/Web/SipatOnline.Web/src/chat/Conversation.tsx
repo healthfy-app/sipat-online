@@ -7,8 +7,8 @@ import { Bubble, Composer, DayMark, ground, sameDay } from './parts';
 import { hidesAtOnce, reportKinds } from './reportKinds';
 import { useGroupMessages } from './useGroupMessages';
 import { sayError as message } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-const MAXIMUM = 2000;
 
 export function Conversation({ group, state }: { group: ChatGroup; state: ChatState }) {
   const [text, setText] = useState('');
@@ -106,7 +106,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       {state.muted || readsChatOnly()
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
-          <Composer id="chat-text" label="Mensagem" maximum={MAXIMUM} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />
+          <Composer id="chat-text" label="Mensagem" maximum={limits.chatMessage} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />
         )}
     </>
   );

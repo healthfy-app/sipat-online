@@ -3,9 +3,8 @@ import { saveTenantAppearance, type TenantBranding } from '../api';
 import { isBrandColor, shownPrimary } from '../branding';
 import { readAsBase64 } from './readAsBase64';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-const maxLogoBytes = 256 * 1024;
-const maxBannerBytes = 1_500_000;
 const bannerTypes = ['image/png', 'image/jpeg', 'image/webp'];
 
 /** The look being edited: what was chosen and not saved yet, reading the files and saving. */
@@ -43,7 +42,7 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
   async function readLogo(file?: File) {
     setError(''); setNotice('');
     if (!file) return;
-    if (file.type !== 'image/png' || file.size < 1 || file.size > maxLogoBytes) {
+    if (file.type !== 'image/png' || file.size < 1 || file.size > limits.logoBytes) {
       setError('Selecione uma logo PNG de até 256 KB. O arquivo anterior foi mantido.');
       return;
     }
@@ -59,7 +58,7 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
   async function readBanner(file?: File) {
     setError(''); setNotice('');
     if (!file) return;
-    if (!bannerTypes.includes(file.type) || file.size < 1 || file.size > maxBannerBytes) {
+    if (!bannerTypes.includes(file.type) || file.size < 1 || file.size > limits.bannerBytes) {
       setError('Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB. O arquivo anterior foi mantido.');
       return;
     }

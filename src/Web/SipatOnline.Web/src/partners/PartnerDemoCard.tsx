@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { openPartnerDemo } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 import { topPlan } from '@/plans/planCatalog';
 
 const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -52,10 +53,10 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
           <form className="grid gap-4" onSubmit={submit}>
             <ErrorNote>{error}</ErrorNote>
             <Field htmlFor="demo-name" label="Nome da empresa">
-              <Input data-autofocus id="demo-name" maxLength={150} onChange={event => setName(event.target.value)} required value={name} />
+              <Input data-autofocus id="demo-name" maxLength={limits.companyName} onChange={event => setName(event.target.value)} required value={name} />
             </Field>
             <Field hint={shownKey ? `${shownKey}.sipatonline.com` : 'O começo do endereço.'} htmlFor="demo-key" label="Endereço">
-              <Input id="demo-key" maxLength={40} onChange={event => { setTouched(true); setKey(keyOf(event.target.value)); }} required value={shownKey} />
+              <Input id="demo-key" maxLength={limits.companyKey} onChange={event => { setTouched(true); setKey(keyOf(event.target.value)); }} required value={shownKey} />
             </Field>
             <DialogActions>
               <Button disabled={busy} onClick={() => setOpen(false)} variant="outline">Cancelar</Button>

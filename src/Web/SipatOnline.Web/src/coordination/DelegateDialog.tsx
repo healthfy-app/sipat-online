@@ -9,6 +9,7 @@ import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** Who it is about. */
 export interface DelegatePerson { id: string; name: string; unitId: string | null }
@@ -63,7 +64,7 @@ function FirstUnit({ onCreated }: { onCreated: (name: string) => Promise<void> }
   return <div className="grid gap-2 rounded-lg border border-dashed border-border p-3">
     <Field hint="Um coordenador cuida de uma unidade, e a empresa ainda não tem nenhuma." htmlFor="first-unit" label="Crie a primeira unidade">
       <div className="flex gap-2">
-        <Input className="flex-1" id="first-unit" maxLength={100} onChange={event => setName(event.target.value)} placeholder="Ex.: Vila Velha" value={name} />
+        <Input className="flex-1" id="first-unit" maxLength={limits.placeName} onChange={event => setName(event.target.value)} placeholder="Ex.: Vila Velha" value={name} />
         <Button disabled={busy || !name.trim()} onClick={() => { setBusy(true); void onCreated(name.trim()).finally(() => setBusy(false)); }} type="button" variant="outline">{busy ? 'Criando...' : 'Criar'}</Button>
       </div>
     </Field>

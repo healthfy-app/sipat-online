@@ -8,6 +8,7 @@ import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * The operation writes down a company of the market: its name, its city, how many work there, how to reach it and where all of it
@@ -44,7 +45,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
       <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="market-name" label="Nome da empresa">
-        <Input autoComplete="off" data-autofocus id="market-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
+        <Input autoComplete="off" data-autofocus id="market-name" maxLength={limits.marketName} onChange={event => setName(event.target.value)} value={name} />
       </Field>
       <CityPicker cities={cities} id="market-city" onPick={setCity} picked={city} />
       {city && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">A empresa fica em <strong className="font-semibold">{city.name}, {city.uf}</strong>.</p>}
@@ -52,19 +53,19 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
         <Input autoComplete="off" id="market-people" inputMode="numeric" maxLength={6} onChange={event => setPeople(event.target.value.replace(/\D/g, ''))} value={people} />
       </Field>
       <Field hint="E-mail, telefone ou os dois, separados por vírgula, como a empresa publicou." htmlFor="market-contact" label="Contato">
-        <Input autoComplete="off" id="market-contact" maxLength={200} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br ou (19) 3000-0000" value={contact} />
+        <Input autoComplete="off" id="market-contact" maxLength={limits.marketContact} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br ou (19) 3000-0000" value={contact} />
       </Field>
       <Field htmlFor="market-address" label="Endereço">
-        <Input autoComplete="off" id="market-address" maxLength={300} onChange={event => setAddress(event.target.value)} value={address} />
+        <Input autoComplete="off" id="market-address" maxLength={limits.address} onChange={event => setAddress(event.target.value)} value={address} />
       </Field>
       <Field hint="De onde veio a informação: quem publicou, o título e a data de acesso." htmlFor="market-source" label="Referência">
-        <Textarea id="market-source" maxLength={500} onChange={event => setSource(event.target.value)} rows={2} value={source} />
+        <Textarea id="market-source" maxLength={limits.marketSource} onChange={event => setSource(event.target.value)} rows={2} value={source} />
       </Field>
       <Field htmlFor="market-source-url" label="Endereço da referência">
-        <Input autoComplete="off" id="market-source-url" inputMode="url" maxLength={500} onChange={event => setSourceUrl(event.target.value)} placeholder="Cole o endereço da página" value={sourceUrl} />
+        <Input autoComplete="off" id="market-source-url" inputMode="url" maxLength={limits.marketSourceUrl} onChange={event => setSourceUrl(event.target.value)} placeholder="Cole o endereço da página" value={sourceUrl} />
       </Field>
       <Field htmlFor="market-note" label="Observação">
-        <Textarea id="market-note" maxLength={500} onChange={event => setNote(event.target.value)} rows={2} value={note} />
+        <Textarea id="market-note" maxLength={limits.marketNote} onChange={event => setNote(event.target.value)} rows={2} value={note} />
       </Field>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>

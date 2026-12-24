@@ -1,10 +1,11 @@
 import type { ImportRow } from '@/api';
+import { limits } from '@/lib/limits';
 import { decodeCsv, detectDelimiter, parseRecords } from './csvRecords';
 import { readExcelRecords } from './excelRecords';
 import { readBuffer } from './fileBuffer';
 import { SheetError } from './sheetError';
 
-export const MAX_IMPORT_ROWS = 2000;
+export const MAX_IMPORT_ROWS = limits.importRows;
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 /** Lines per save call: each call is one transaction on the server and must fit its request timeout (100 s). */
 export const IMPORT_SAVE_CHUNK = 100;

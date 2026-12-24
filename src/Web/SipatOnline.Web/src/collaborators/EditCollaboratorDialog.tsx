@@ -15,6 +15,7 @@ import { useUnitScope } from '@/trainings/unitScope';
 import { may } from './levels';
 import { sectorsOfUnit } from './unitSectors';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the
@@ -99,22 +100,22 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
     <form className="grid gap-3" onSubmit={save}>
       <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="edit-name" label="Nome">
-        <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
+        <Input autoComplete="off" data-autofocus id="edit-name" maxLength={limits.personName} onChange={event => setName(event.target.value)} value={name} />
       </Field>
       {account && <Field hint={`É o que o ${who} digita para entrar.`} htmlFor="edit-login" label="Login">
-        <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={128} onChange={event => setLogin(event.target.value)} value={login} />
+        <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={limits.login} onChange={event => setLogin(event.target.value)} value={login} />
       </Field>}
       {profile && <>
         <div className="grid grid-cols-[2fr_3fr] items-end gap-3 max-[480px]:grid-cols-1">
           <Field htmlFor="edit-registration" label="Matrícula">
-            <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={64} onChange={event => setRegistration(event.target.value)} value={registration} />
+            <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={limits.registration} onChange={event => setRegistration(event.target.value)} value={registration} />
           </Field>
           <Field htmlFor="edit-phone" label="Telefone">
             <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => setPhone(event.target.value)} type="tel" value={phone} />
           </Field>
         </div>
         <Field htmlFor="edit-email" label="E-mail">
-          <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={200} onChange={event => setEmail(event.target.value)} type="email" value={email} />
+          <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={limits.email} onChange={event => setEmail(event.target.value)} type="email" value={email} />
         </Field>
         <Field htmlFor="edit-unit" label="Unidade">
           <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={unit}>

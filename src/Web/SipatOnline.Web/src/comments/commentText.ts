@@ -1,8 +1,9 @@
 import { brasiliaToday, daysUntil } from '@/access/dates';
 import { brasiliaTime, brasiliaZone } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** The longest comment the server keeps (CommentRules.MaximumLength). */
-export const MAXIMUM = 1000;
+export const MAXIMUM = limits.comment;
 
 // days and hours are said in Brasília, where the companies are, whatever the zone of the browser
 const day = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: brasiliaZone });

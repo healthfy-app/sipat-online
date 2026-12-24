@@ -9,14 +9,11 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
 import { dayLabel } from '@/access/dates';
 import { ErrorNote } from '@/components/ui/note';
+import { limits } from '@/lib/limits';
 
 /** What the dialog is open for: a new sale (of a company already chosen, or of one to choose) or a sale being changed. */
 export interface SaleTarget { company: FinanceCompanyRow | null; sale: FinanceSale | null }
 
-// the limits the server keeps (DirectSaleRules): the form says them before the trip
-const maximumValue = 9_999_999.99;
-const maximumPeople = 1_000_000;
-const noteLength = 300;
 const firstDay = '2020-01-01';
 const yearsAhead = 5;
 /** A sale whose company is gone keeps no company to send; the server does not move a sale between companies anyway. */
@@ -45,8 +42,8 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
   const ahead = day > report.today;
   const wrong = {
     company: !sale && !company ? 'Escolha a empresa.' : '',
-    value: value === null || value > maximumValue ? 'Escreva o valor em reais, como 2.400,00.' : '',
-    people: people === null || people < 1 || people > maximumPeople ? `Escreva quantas pessoas, de 1 a ${whole(maximumPeople)}.` : '',
+    value: value === null || value > limits.saleValue ? 'Escreva o valor em reais, como 2.400,00.' : '',
+    people: people === null || people < 1 || people > limits.salePeople ? `Escreva quantas pessoas, de 1 a ${whole(limits.salePeople)}.` : '',
     day: !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < firstDay || day > lastDay ? 'Escolha uma data de 2020 em diante, até cinco anos à frente.' : '',
   };
   const each = value !== null && people ? perPerson(value, people) : null;
@@ -83,7 +80,7 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
           <Input autoComplete="off" data-autofocus={target.company ? true : undefined} id="sale-value" inputMode="decimal" onChange={event => setValueText(event.target.value)} placeholder="2.400,00" value={valueText} />
         </Field>
         <Field error={checked ? wrong.people : ''} hint="Quantas pessoas a venda cobre." htmlFor="sale-people" label="Pessoas">
-          <Input id="sale-people" inputMode="numeric" max={maximumPeople} min={1} onChange={event => setPeopleText(event.target.value)} placeholder="120" step={1} type="number" value={peopleText} />
+          <Input id="sale-people" inputMode="numeric" max={limits.salePeople} min={1} onChange={event => setPeopleText(event.target.value)} placeholder="120" step={1} type="number" value={peopleText} />
         </Field>
       </div>
       {each !== null && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">
@@ -101,8 +98,8 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
         <Switch checked={received && !ahead} className="self-start sm:mt-[1.4375rem]" description={ahead ? 'Com data futura, a venda fica como a receber.' : 'Desligado, a venda fica como a receber.'}
           disabled={ahead} id="sale-received" label="Já recebido" onChange={event => setReceived(event.target.checked)} />
       </div>
-      <Field hint={`${note.length} de ${noteLength}`} htmlFor="sale-note" label="Observação (opcional)">
-        <Textarea id="sale-note" maxLength={noteLength} onChange={event => setNote(event.target.value)} placeholder="Como foi fechada, forma de pagamento, nota fiscal..." rows={2} value={note} />
+      <Field hint={`${note.length} de ${limits.saleNote}`} htmlFor="sale-note" label="Observação (opcional)">
+        <Textarea id="sale-note" maxLength={limits.saleNote} onChange={event => setNote(event.target.value)} placeholder="Como foi fechada, forma de pagamento, nota fiscal..." rows={2} value={note} />
       </Field>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>

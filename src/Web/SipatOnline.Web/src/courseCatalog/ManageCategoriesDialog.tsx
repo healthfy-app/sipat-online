@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** The list of categories of the library: add, rename and remove. Removing one only unplaces its subjects. */
 export default function ManageCategoriesDialog({
@@ -69,7 +70,7 @@ export default function ManageCategoriesDialog({
                     aria-label={`Novo nome de ${category.name}`}
                     autoFocus
                     disabled={busy}
-                    maxLength={80}
+                    maxLength={limits.categoryName}
                     onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
                     onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void rename(); } if (event.key === 'Escape') setEditing(null); }}
                     value={editing.name}
@@ -100,7 +101,7 @@ export default function ManageCategoriesDialog({
         </ul>
 
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void add(); }}>
-          <Input aria-label="Nova categoria" disabled={busy} maxLength={80} onChange={(event) => setNewName(event.target.value)} placeholder="Nova categoria" value={newName} />
+          <Input aria-label="Nova categoria" disabled={busy} maxLength={limits.categoryName} onChange={(event) => setNewName(event.target.value)} placeholder="Nova categoria" value={newName} />
           <Button disabled={busy || !newName.trim()} type="submit"><Plus /> Adicionar</Button>
         </form>
       </div>

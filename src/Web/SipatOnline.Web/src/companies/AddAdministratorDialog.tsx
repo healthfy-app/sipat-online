@@ -7,6 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** Cria um administrador para a empresa, sem sair da tela onde a pessoa está. */
 export default function AddAdministratorDialog({
@@ -51,11 +52,11 @@ export default function AddAdministratorDialog({
       <form className="grid gap-4" onSubmit={handleSubmit}>
         <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="admin-name" label="Nome">
-          <Input autoComplete="name" data-autofocus id="admin-name" maxLength={150} required value={displayName}
+          <Input autoComplete="name" data-autofocus id="admin-name" maxLength={limits.personName} required value={displayName}
             onChange={(event) => setDisplayName(event.target.value)} />
         </Field>
         <Field htmlFor="admin-login" label="Login">
-          <Input autoComplete="username" id="admin-login" maxLength={128} required value={loginIdentifier}
+          <Input autoComplete="username" id="admin-login" maxLength={limits.login} required value={loginIdentifier}
             onChange={(event) => setLoginIdentifier(event.target.value)} />
         </Field>
         <Field hint={`${passwordRulesHint} Entregue por um canal seguro.`} htmlFor="admin-password" label="Senha inicial temporária">

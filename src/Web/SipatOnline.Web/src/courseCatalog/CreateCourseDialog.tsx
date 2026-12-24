@@ -9,6 +9,7 @@ import { ErrorNote } from '@/components/ui/note';
 import { maxCoverBytes } from '@/courseEditor/courseFormat';
 import CategorySelect from './CategorySelect';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 const acceptedCoverTypes = ['image/png', 'image/jpeg', 'image/webp'];
 
@@ -105,11 +106,11 @@ export default function CreateCourseDialog({
             onChange={setCategoryId} onCreate={onCreateCategory} value={categoryId} />
         </Field>
         <Field htmlFor="platform-course-title" label="Título (obrigatório)">
-          <Input data-autofocus disabled={locked} id="platform-course-title" maxLength={200} placeholder="Treinamento sem título"
+          <Input data-autofocus disabled={locked} id="platform-course-title" maxLength={limits.trainingTitle} placeholder="Treinamento sem título"
             required value={title} onChange={(event) => setTitle(event.target.value)} />
         </Field>
         <Field htmlFor="platform-course-description" label="Descrição">
-          <Textarea disabled={locked} id="platform-course-description" maxLength={2000} placeholder="Adicione uma breve descrição"
+          <Textarea disabled={locked} id="platform-course-description" maxLength={limits.trainingDescription} placeholder="Adicione uma breve descrição"
             rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
         </Field>
         <Switch checked={gamificationEnabled} disabled={locked} id="platform-course-gamification"

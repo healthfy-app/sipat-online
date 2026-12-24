@@ -14,6 +14,7 @@ import { DrawWhen, type When } from './DrawWhen';
 import { chancesOptions, modes, rules } from './drawWords';
 import { brasiliaInstant } from '@/draws/drawWords';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 const STEPS = ['Prêmios', 'Quem participa', 'Quando'];
 const heading = 'm-0 text-base font-semibold';
@@ -132,7 +133,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 0 && <>
           <Field error={tried && missing.name ? 'Dê um nome ao sorteio.' : undefined} hint="É como ele aparece para todos, na tela do sorteio e nos dias do treinamento." htmlFor="draw-name" label="Nome do sorteio">
-            <Input aria-invalid={(tried && missing.name) || undefined} data-autofocus id="draw-name" maxLength={80} onChange={event => setName(event.target.value)} placeholder="Ex.: Sorteio do Kit EPI" value={name} />
+            <Input aria-invalid={(tried && missing.name) || undefined} data-autofocus id="draw-name" maxLength={limits.drawName} onChange={event => setName(event.target.value)} placeholder="Ex.: Sorteio do Kit EPI" value={name} />
           </Field>
           <PrizesEditor compact list={list} onChange={setList} unit={mode === 'Unit'} />
           {tried && missing.prizes && <p className={alert} role="alert">Dê um nome a cada prêmio, ou tire os que sobram.</p>}

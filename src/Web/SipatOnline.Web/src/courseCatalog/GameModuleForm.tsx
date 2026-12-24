@@ -22,6 +22,7 @@ import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { difficulties, levelHint, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 interface QuestionDraft {
   text: string;
@@ -165,7 +166,7 @@ export default function GameModuleForm({
       </div>
 
       <Field htmlFor="game-module-title" label="Nome do jogo">
-        <Input data-autofocus id="game-module-title" maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} />
+        <Input data-autofocus id="game-module-title" maxLength={limits.gameTitle} required value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
 
       <fieldset className="m-0 grid gap-2 border-0 p-0">
@@ -230,7 +231,7 @@ export default function GameModuleForm({
         <fieldset className="m-0 grid gap-3 rounded-lg border border-border p-4" key={index}>
           <legend className="px-1 text-[0.8125rem] font-semibold">Pergunta {index + 1}</legend>
           <Field htmlFor={`game-question-text-${index}`} label={`Texto da pergunta ${index + 1}`}>
-            <Input id={`game-question-text-${index}`} maxLength={500} required value={question.text}
+            <Input id={`game-question-text-${index}`} maxLength={limits.gameQuestion} required value={question.text}
               onChange={(event) => updateQuestion(index, { text: event.target.value })} />
           </Field>
           <Field hint="Uma alternativa por linha (2 a 6)." htmlFor={`game-question-options-${index}`} label={`Alternativas da pergunta ${index + 1}`}>
@@ -253,7 +254,7 @@ export default function GameModuleForm({
           )}
         </fieldset>
       ))}
-      {usesQuestions(gameType) && questions.length < 50 && (
+      {usesQuestions(gameType) && questions.length < limits.gameQuestions && (
         <Button className="justify-self-start" variant="outline" onClick={() => setQuestions((current) => [...current, { ...emptyQuestion }])}>
           <Plus /> Adicionar pergunta
         </Button>

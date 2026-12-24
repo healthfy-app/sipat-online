@@ -9,14 +9,15 @@ import { ErrorNote } from '@/components/ui/note';
 import { EntryChangeDialog } from '@/entries/EntryChangeDialog';
 import { entriesChanged } from '@/entries/entryStatus';
 import { askingOf, doneOf, type Asking, type EntryChange } from '@/entries/entryWords';
-import CompanyAccessDialog, { reasonLength } from './CompanyAccessDialog';
+import CompanyAccessDialog from './CompanyAccessDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
 import type { LifeCompany } from './lifecycleLook';
 import type { Move } from './lifecycleMoves';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** The days a company is given when it gets a date or is opened again: the field starts there, and the operator may change it. */
-const openingDays = 30;
+const openingDays = limits.accessDays;
 
 /**
  * Asks before a move, saying what it does, and only then calls the route that already does it: the window of "Prazo de
@@ -88,7 +89,7 @@ function TermDialog({ company, closing, today, onDone, onClose }: {
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       <ul className="m-0 grid list-disc gap-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">{points.map(point => <li key={point}>{point}</li>)}</ul>
       <Field hint={closing ? 'Obrigatório. Fica na história da empresa.' : 'Fica na história da empresa. Pode ficar em branco.'} htmlFor="lifecycle-reason" label="Motivo">
-        <Input aria-required={closing || undefined} data-autofocus id="lifecycle-reason" maxLength={reasonLength} onChange={event => setReason(event.target.value)} value={reason} />
+        <Input aria-required={closing || undefined} data-autofocus id="lifecycle-reason" maxLength={limits.accessReason} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
       <ErrorNote>{error}</ErrorNote>
       <DialogActions>
