@@ -16,7 +16,7 @@ public sealed class RankingReading(IRankingBoards boards, IRankingFaces faces)
         var view = RankingView.Of(asked, settings, period, me);
         var head = RankingHead.Of(view, settings, board);
         return view.By == RankingBy.People
-            ? await PeopleAsync(companyId, board, view, head, settings.FirstNameOnly, asked.First, cancellationToken)
+            ? await PeopleAsync(companyId, board, view, head, asked.First, cancellationToken)
             : Groups(board, view, head, asked.First);
     }
 
@@ -30,30 +30,34 @@ public sealed class RankingReading(IRankingBoards boards, IRankingFaces faces)
     }
 
     private async Task<PeopleRanking> PeopleAsync(
-        Guid companyId, RankingBoard board, RankingView view, RankingHead head, bool firstNameOnly, int first, CancellationToken cancellationToken)
+        Guid companyId, RankingBoard board, RankingView view, RankingHead head, int first, CancellationToken cancellationToken)
     {
         // the whole company is already in order; a part of it is put in order here
         var whole = view.Scope == RankingScope.All;
         var within = whole ? board.Players : [.. board.Players.Where(view.Shows)];
         var ranked = whole ? board.Ranked : RankingOrder.Rank(within);
-        var me = view.Me;
-        var place = ranked.FirstOrDefault(item => item.Player.Id == me?.Id);
+        var place = ranked.FirstOrDefault(item => view.IsMe(item.Player));
         var shown = RankingWindow.Around(ranked, place?.Position, first);
 
-        // where the company shows only first names, a face would say the rest: each one sees only their own
         var pictures = await faces.PicturesAsync(companyId,
-            [.. shown.Select(item => item.Player.Id).Where(id => !firstNameOnly || id == me?.Id)], cancellationToken);
+            [.. shown.Where(item => view.ShowsFaceOf(item.Player)).Select(item => item.Player.Id)], cancellationToken);
         // the characters shown: the participant's own, beside the ranking, and the ones of the podium
         var podium = shown.Where(item => item.Position <= Podium).Select(item => item.Player.Id);
-        var avatars = await faces.AvatarsAsync(companyId, [.. (me is null ? podium : podium.Append(me.Id)).Distinct()], cancellationToken);
+        var avatars = await faces.AvatarsAsync(companyId, [.. (view.Me is { } me ? podium.Append(me.Id) : podium).Distinct()], cancellationToken);
 
-        string Name(RankingPlayer player) => firstNameOnly && player.Id != me?.Id ? player.FirstName : player.Name;
-        var ahead = place is { Position: > 1 } ? ranked[place.Position - 2].Player : null;
-        return new PeopleRanking(head, ranked.Count, within.Count,
-            me is null ? null : new RankingCard(place?.Position, me.Points, me.Stars, me.Games, avatars.GetValueOrDefault(me.Id),
-                ahead is null ? null : new PlayerAhead(Name(ahead), ahead.Points)),
-            [.. shown.Select(item => new ShownPlayer(item.Position, Name(item.Player), board.UnitName(item.Player.UnitId),
+        return new PeopleRanking(head, ranked.Count, within.Count, Card(view, ranked, place, avatars),
+            [.. shown.Select(item => new ShownPlayer(item.Position, view.NameOf(item.Player), board.UnitName(item.Player.UnitId),
                 board.SectorName(item.Player.SectorId), item.Player.Points, item.Player.Stars, pictures.GetValueOrDefault(item.Player.Id),
-                item.Position <= Podium ? avatars.GetValueOrDefault(item.Player.Id) : null, item.Player.Id == me?.Id))]);
+                item.Position <= Podium ? avatars.GetValueOrDefault(item.Player.Id) : null, view.IsMe(item.Player)))]);
+    }
+
+    /// <summary>The card of who is looking, with who is right ahead of them.</summary>
+    private static RankingCard? Card(
+        RankingView view, IReadOnlyList<RankedPlayer> ranked, RankedPlayer? place, IReadOnlyDictionary<Guid, string> avatars)
+    {
+        if (view.Me is not { } me) return null;
+        var ahead = place is { Position: > 1 } ? ranked[place.Position - 2].Player : null;
+        return new RankingCard(place?.Position, me.Points, me.Stars, me.Games, avatars.GetValueOrDefault(me.Id),
+            ahead is null ? null : new PlayerAhead(view.NameOf(ahead), ahead.Points));
     }
 }
