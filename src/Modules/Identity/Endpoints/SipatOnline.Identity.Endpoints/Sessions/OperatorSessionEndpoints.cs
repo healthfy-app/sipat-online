@@ -25,7 +25,7 @@ public static class OperatorSessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInOperatorCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.ToHttp(_ => Results.NoContent());
+                return result.ToHttp(_ => TypedResults.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
@@ -38,7 +38,7 @@ public static class OperatorSessionEndpoints
             {
                 context.Response.Headers.CacheControl = "no-store";
                 return (await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken))
-                    .ToHttp(session => Results.Ok(IdentitySessionResponse.Of(session)));
+                    .ToHttp(session => TypedResults.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformOperatorSession");
@@ -46,7 +46,7 @@ public static class OperatorSessionEndpoints
         identity.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
-                return Results.NoContent();
+                return TypedResults.NoContent();
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("SignOutPlatformOperator");

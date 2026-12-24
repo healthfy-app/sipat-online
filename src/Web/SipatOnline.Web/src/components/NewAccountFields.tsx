@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { limits } from '@/lib/limits';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 
-export interface NewAccount { name: string; login: string; password: string }
+interface NewAccount { name: string; login: string; password: string }
 
 export const blankAccount: NewAccount = { name: '', login: '', password: '' };
 

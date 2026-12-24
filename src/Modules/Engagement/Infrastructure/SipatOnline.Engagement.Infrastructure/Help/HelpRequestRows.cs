@@ -6,9 +6,11 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// <summary>A request and its messages, between their rows and the domain.</summary>
 public static class HelpRequestRows
 {
-    public static HelpRequest ToDomain(HelpRequestEntity row) => new(row.Id, row.TenantId, row.RequesterId, row.ToOperation, row.OriginId, row.Subject, row.Excerpt,
-        row.Status, row.OpenedAt, row.LastMessageAt, row.WaitingSince, row.FirstAnsweredAt, row.ClosedAt, row.ClosedBy, row.LastAnswerId, row.RequesterReadId,
-        row.Page, row.Device, row.ArticleId);
+    public static HelpRequest ToDomain(HelpRequestEntity row) => new(row.Id,
+        new HelpRequester(row.TenantId, row.RequesterId, row.ToOperation),
+        new HelpMatter(row.Subject, row.Excerpt, row.OriginId, row.Page, row.Device),
+        new HelpTurn(row.Status, row.OpenedAt, row.LastMessageAt, row.WaitingSince, row.FirstAnsweredAt, row.ClosedAt, row.ClosedBy),
+        new HelpAnswers(row.LastAnswerId, row.RequesterReadId, row.ArticleId));
 
     public static HelpRequestEntity NewRow(HelpRequest request) => new()
     {

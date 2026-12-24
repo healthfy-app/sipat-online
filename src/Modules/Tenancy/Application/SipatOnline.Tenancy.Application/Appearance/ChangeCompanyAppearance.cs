@@ -20,22 +20,14 @@ public sealed class ChangeCompanyAppearance(
 {
     public async Task<Result<TenantBrandingResponse>> HandleAsync(ChangeCompanyAppearanceCommand command, CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId))
-            return Result<TenantBrandingResponse>.Failure(AppearanceErrors.Forbidden);
-        if (command.RemoveLogo && command.LogoBase64 is not null)
-            return Result<TenantBrandingResponse>.Failure(AppearanceErrors.LogoOrRemove);
-        if (AppearanceUpload.ReadLogo(command.LogoBase64, logos, out var logo) is { } logoRefusal)
-            return Result<TenantBrandingResponse>.Failure(logoRefusal);
-        if (command.RemoveBanner && command.BannerBase64 is not null)
-            return Result<TenantBrandingResponse>.Failure(AppearanceErrors.BannerOrRemove);
-        if (AppearanceUpload.ReadBanner(command.BannerBase64, out var banner, out var bannerContentType) is { } bannerRefusal)
-            return Result<TenantBrandingResponse>.Failure(bannerRefusal);
+        if (tenantContext.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return AppearanceErrors.Forbidden;
+        var pictures = AppearanceUpload.Read(command, logos);
+        if (!pictures.IsSuccess) return pictures.Error;
+        if (await companies.FindAsync(companyId.Value, cancellationToken) is not { } company) return AppearanceErrors.NotFound;
 
-        var company = await companies.FindAsync(companyId.Value, cancellationToken);
-        if (company is null) return Result<TenantBrandingResponse>.Failure(AppearanceErrors.NotFound);
-        var logoReference = command.RemoveLogo ? null : logo is null ? TenantBranding.OwnLogo(company.LogoReference) : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(logo));
-        var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor);
-        if (!branding.IsSuccess) return Result<TenantBrandingResponse>.Failure(branding.Error);
+        var (logo, banner, bannerContentType) = pictures.Value;
+        var branding = TenantBranding.Create(LogoAfter(command, logo, company), command.PrimaryColor, command.SecondaryColor);
+        if (!branding.IsSuccess) return branding.Error;
 
         var look = branding.Value;
         await audited.RunAsync(
@@ -47,10 +39,20 @@ public sealed class ChangeCompanyAppearance(
             },
             _ => lines.In(companyId, CompanyAuditActions.AppearanceUpdated, CompanyAuditActions.Subject, company.Id), cancellationToken);
 
-        var bannerVersion = command.RemoveBanner ? null : banner is null ? company.BannerVersion : TenantImageAddress.VersionOf(banner);
         return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(company.Key, company.Name, look.LogoReference,
-            look.PrimaryColor.Value, look.SecondaryColor.Value,
-            bannerVersion is null ? null : TenantImageAddress.Banner(company.Key, bannerVersion),
-            Avatar3d: !company.Avatar3dDisabled));
+            look.PrimaryColor.Value, look.SecondaryColor.Value, BannerAfter(command, banner, company), Avatar3d: !company.Avatar3dDisabled));
+    }
+
+    /// <summary>The address of the logo once this is saved: none, the one it has or the one of the picture that came.</summary>
+    private static string? LogoAfter(ChangeCompanyAppearanceCommand command, byte[]? sent, CompanyAppearance company) =>
+        command.RemoveLogo ? null
+        : sent is null ? TenantBranding.OwnLogo(company.LogoReference)
+        : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(sent));
+
+    private static string? BannerAfter(ChangeCompanyAppearanceCommand command, byte[]? sent, CompanyAppearance company)
+    {
+        if (command.RemoveBanner) return null;
+        var version = sent is null ? company.BannerVersion : TenantImageAddress.VersionOf(sent);
+        return version is null ? null : TenantImageAddress.Banner(company.Key, version);
     }
 }

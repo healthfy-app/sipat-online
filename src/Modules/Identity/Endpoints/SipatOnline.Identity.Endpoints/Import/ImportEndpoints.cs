@@ -23,7 +23,7 @@ public static class ImportEndpoints
             (await import.HandleAsync(
                     new ImportParticipantsCommand(request.DryRun, request.Rows, request.CreateOnly, request.DefaultUnitId),
                     cancellationToken))
-                .ToHttp(result => Results.Ok(result)))
+                .ToHttp(result => TypedResults.Ok(result)))
             .WithName("ImportParticipants");
 
         return endpoints;

@@ -49,40 +49,43 @@ public sealed class ConversionLease : IAsyncDisposable
     private async Task RenewAsync()
     {
         // The claim set it moments ago; an estimate is enough to decide when failed renewals mean it is gone.
-        var owned = clock.GetUtcNow() + settings.Lease;
+        DateTimeOffset? owned = clock.GetUtcNow() + settings.Lease;
         using var timer = new PeriodicTimer(settings.RenewEvery, clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(stopping.Token))
-            {
-                var next = clock.GetUtcNow() + settings.Lease;
-                try
-                {
-                    if (!await RenewOnceAsync(next))
-                    {
-                        log.NoLongerOwned(jobId);
-                        await lost.CancelAsync();
-                        return;
-                    }
-
-                    owned = next;
-                }
-                catch (Exception exception) when (!stopping.IsCancellationRequested)
-                {
-                    if (clock.GetUtcNow() >= owned)
-                    {
-                        log.Expired(jobId, exception);
-                        await lost.CancelAsync();
-                        return;
-                    }
-
-                    log.NotRenewed(jobId, exception);
-                }
-            }
+            while (owned is { } until && await timer.WaitForNextTickAsync(stopping.Token)) owned = await OwnedUntilAsync(until);
         }
         catch (Exception) when (stopping.IsCancellationRequested)
         {
             // The conversion ended; whatever the cut-short renewal threw no longer matters.
+        }
+    }
+
+    /// <summary>
+    /// Until when the job is this instance's after one more try to renew it: further when it worked, still
+    /// <paramref name="owned"/> when it failed before that moment, and none, with the conversion told, when the job is lost.
+    /// </summary>
+    private async Task<DateTimeOffset?> OwnedUntilAsync(DateTimeOffset owned)
+    {
+        var next = clock.GetUtcNow() + settings.Lease;
+        try
+        {
+            if (await RenewOnceAsync(next)) return next;
+            log.NoLongerOwned(jobId);
+            await lost.CancelAsync();
+            return null;
+        }
+        catch (Exception exception) when (!stopping.IsCancellationRequested)
+        {
+            if (clock.GetUtcNow() < owned)
+            {
+                log.NotRenewed(jobId, exception);
+                return owned;
+            }
+
+            log.Expired(jobId, exception);
+            await lost.CancelAsync();
+            return null;
         }
     }
 

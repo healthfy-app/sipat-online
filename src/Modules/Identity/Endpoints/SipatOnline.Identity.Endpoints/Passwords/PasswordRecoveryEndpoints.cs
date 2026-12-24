@@ -27,7 +27,7 @@ public static class PasswordRecoveryEndpoints
                 IUseCase<ForgotPasswordCommand, Done> forgot,
                 CancellationToken cancellationToken) =>
             (await forgot.HandleAsync(new ForgotPasswordCommand(context.Request.Host.Host, request.LoginIdentifier), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
             .WithName("ForgotPassword");
@@ -37,7 +37,7 @@ public static class PasswordRecoveryEndpoints
                 IUseCase<ChooseNewPasswordCommand, Done> choose,
                 CancellationToken cancellationToken) =>
             (await choose.HandleAsync(new ChooseNewPasswordCommand(request.UserId, request.Key, request.NewPassword), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
             .WithName("ChooseNewPassword");

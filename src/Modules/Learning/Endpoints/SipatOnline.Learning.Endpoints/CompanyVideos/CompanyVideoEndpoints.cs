@@ -30,7 +30,7 @@ public static class CompanyVideoEndpoints
         endpoints.MapPut("/api/platform/companies/{companyId:guid}/video-quota", async (
             Guid companyId, SetVideoQuotaRequest request, IUseCase<SetVideoQuotaCommand, long> set, CancellationToken cancellationToken) =>
             (await set.HandleAsync(new SetVideoQuotaCommand(companyId, request.Gigabytes), cancellationToken))
-                .ToHttp(quotaBytes => Results.Ok(new { quotaBytes })))
+                .ToHttp(quotaBytes => TypedResults.Ok(new VideoQuotaResponse(quotaBytes))))
             .WithTags("Company videos")
             .RequireAuthorization("ManagePlatform")
             .WithName("SetCompanyVideoQuota");
@@ -41,12 +41,12 @@ public static class CompanyVideoEndpoints
     private static void MapSending(RouteGroupBuilder videos)
     {
         videos.MapGet("/", async (IUseCase<ListCompanyVideosQuery, CompanyVideoLibrary> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListCompanyVideosQuery(), cancellationToken)).ToHttp(library => Results.Ok(CompanyVideosResponse.From(library))))
+            (await list.HandleAsync(new ListCompanyVideosQuery(), cancellationToken)).ToHttp(library => TypedResults.Ok(CompanyVideosResponse.From(library))))
             .WithName("ListCompanyVideos");
 
         // the company says, once, that what it sends is its own to use
         videos.MapPost("/terms", async (IUseCase<AcceptVideoTermsCommand, Done> accept, CancellationToken cancellationToken) =>
-            (await accept.HandleAsync(new AcceptVideoTermsCommand(), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await accept.HandleAsync(new AcceptVideoTermsCommand(), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("AcceptCompanyVideoTerms");
 
@@ -70,13 +70,13 @@ public static class CompanyVideoEndpoints
     {
         videos.MapPut("/{videoId:guid}", async (
             Guid videoId, RenameCompanyVideoRequest request, IUseCase<RenameCompanyVideoCommand, Done> rename, CancellationToken cancellationToken) =>
-            (await rename.HandleAsync(new RenameCompanyVideoCommand(videoId, request.Title), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await rename.HandleAsync(new RenameCompanyVideoCommand(videoId, request.Title), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("RenameCompanyVideo");
 
         // a video still in a training, or already delivered to participants, stays: the refusal says where it is
         videos.MapDelete("/{videoId:guid}", async (Guid videoId, IUseCase<DeleteCompanyVideoCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteCompanyVideoCommand(videoId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteCompanyVideoCommand(videoId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("DeleteCompanyVideo");
     }
@@ -95,7 +95,7 @@ public static class CompanyVideoEndpoints
             .WithName("SetCompanyVideoThumbnail");
 
         video.MapDelete("/thumbnail", async (Guid videoId, IUseCase<RemoveCompanyVideoPictureCommand, Done> remove, CancellationToken cancellationToken) =>
-            (await remove.HandleAsync(new RemoveCompanyVideoPictureCommand(videoId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await remove.HandleAsync(new RemoveCompanyVideoPictureCommand(videoId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("RemoveCompanyVideoThumbnail");
     }
 }

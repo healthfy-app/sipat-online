@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Persistence;
@@ -12,31 +13,50 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
 {
     public async Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch query, CancellationToken cancellationToken)
     {
-        var (tenantId, scope, search, includeInactive, page) = query;
+        var (tenantId, page) = (query.TenantId, query.Page);
         var company = await dbContext.Tenants.Companies().AsNoTracking()
             .Where(tenant => tenant.Id == tenantId)
             .Select(tenant => new { tenant.Id, tenant.Key, tenant.Name })
             .SingleOrDefaultAsync(cancellationToken);
-        if (company is null)
-        {
-            return null;
-        }
+        if (company is null) return null;
 
-        var usersQuery = dbContext.People(tenantId).AsNoTracking()
+        var people = Found(query);
+        var totalCount = await people.CountAsync(cancellationToken);
+        var rows = await RowsAsync(people, tenantId, page, cancellationToken);
+        var ids = rows.Select(person => person.Id).ToArray();
+        var levels = await CompanyLevels.OfAsync(dbContext, tenantId, ids, cancellationToken);
+        // a page without anyone asks no one's progress
+        var lessons = ids.Length == 0
+            ? new Dictionary<Guid, LessonTally>()
+            : await progress.LessonsAsync(tenantId, ids, cancellationToken);
+
+        var items = rows
+            .Select(person => Summary(person, lessons.GetValueOrDefault(person.Id) ?? LessonTally.None, levels.GetValueOrDefault(person.Id)))
+            .ToArray();
+        return new PlatformCompanyEmployeePage(company.Id, company.Key, company.Name, page.Of(items, totalCount));
+    }
+
+    /// <summary>Who the filter lets through, in no order yet.</summary>
+    private IQueryable<PlatformIdentityUser> Found(PlatformEmployeeSearch query)
+    {
+        var (tenantId, scope, search, includeInactive, _) = query;
+        var people = dbContext.People(tenantId).AsNoTracking()
             .Where(user => includeInactive || user.IsActive)
             .Within(scope);
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var pattern = SearchPattern.Containing(search);
-            usersQuery = usersQuery.Where(user =>
-                EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) ||
-                EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
-        }
+        if (string.IsNullOrWhiteSpace(search)) return people;
 
+        var pattern = SearchPattern.Containing(search);
+        return people.Where(user =>
+            EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) ||
+            EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
+    }
+
+    private Task<List<CompanyEmployeeRow>> RowsAsync(
+        IQueryable<PlatformIdentityUser> people, Guid tenantId, PageRequest page, CancellationToken cancellationToken)
+    {
         var units = dbContext.CompanyUnits.OfCompany(tenantId);
         var sectors = dbContext.CompanySectors.OfCompany(tenantId);
-        var totalCount = await usersQuery.CountAsync(cancellationToken);
-        var users = await usersQuery
+        return people
             .OrderBy(user => user.DisplayName)
             .ThenBy(user => user.EmployeeIdentifier)
             .ThenBy(user => user.Id)
@@ -51,34 +71,22 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
                 sectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
                 user.UnitId))
             .ToListAsync(cancellationToken);
+    }
 
-        var participantIds = users.Select(user => user.Id).ToArray();
-        var levels = await CompanyLevels.OfAsync(dbContext, tenantId, participantIds, cancellationToken);
-        if (participantIds.Length == 0)
-        {
-            return new PlatformCompanyEmployeePage(
-                company.Id, company.Key, company.Name, page.Of<PlatformCompanyEmployeeSummary>([], totalCount));
-        }
-
-        var lessons = await progress.LessonsAsync(tenantId, participantIds, cancellationToken);
-
-        var items = users.Select(user =>
-        {
-            var (given, finished) = lessons.GetValueOrDefault(user.Id) ?? LessonTally.None;
-            return new PlatformCompanyEmployeeSummary(
-                user.Id,
-                user.LoginIdentifier,
-                user.DisplayName,
-                user.IsActive,
-                given == 0 ? 0 : finished * 100 / given,
-                finished,
-                given,
-                user.UnitName,
-                user.SectorName,
-                levels.GetValueOrDefault(user.Id),
-                user.UnitId);
-        }).ToArray();
-
-        return new PlatformCompanyEmployeePage(company.Id, company.Key, company.Name, page.Of(items, totalCount));
+    private static PlatformCompanyEmployeeSummary Summary(CompanyEmployeeRow person, LessonTally lessons, CompanyLevel level)
+    {
+        var (given, finished) = lessons;
+        return new PlatformCompanyEmployeeSummary(
+            person.Id,
+            person.LoginIdentifier,
+            person.DisplayName,
+            person.IsActive,
+            given == 0 ? 0 : finished * 100 / given,
+            finished,
+            given,
+            person.UnitName,
+            person.SectorName,
+            level,
+            person.UnitId);
     }
 }

@@ -16,6 +16,15 @@ public sealed class TypeShapeTests
     public void Classes_do_not_take_more_than_six_dependencies() =>
         ScoreboardFile.Load().Enforce("constructor-dependencies", TypeShape.ConstructorDependencies(), TypeShape.MaxConstructorDependencies);
 
+    /// <summary>What a domain object keeps changes only by its own methods, where its rules are.</summary>
+    [Fact]
+    public void Nobody_outside_changes_what_a_domain_object_keeps() =>
+        Assert.Empty(TypeShape.OpenProperties(TypeShape.ProductTypes().Where(type => type.Assembly.GetName().Name!.EndsWith(".Domain", StringComparison.Ordinal))));
+
+    [Fact]
+    public void Tells_what_anybody_may_change_from_what_is_said_once() =>
+        Assert.Equal([$"{typeof(Draft).FullName}.{nameof(Draft.Open)}"], TypeShape.OpenProperties([typeof(Draft), typeof(Data)]));
+
     [Fact]
     public void Counts_services_and_not_records_of_data()
     {
@@ -49,6 +58,15 @@ public sealed class TypeShapeTests
     }
 
     private sealed record Data(IDisposable Source, string Name);
+
+    private sealed class Draft
+    {
+        public string? Open { get; set; }
+
+        public string? Said { get; init; }
+
+        public string? Ruled { get; private set; } = string.Empty;
+    }
 
     private sealed class Listing(IReadOnlyList<string> lines)
     {

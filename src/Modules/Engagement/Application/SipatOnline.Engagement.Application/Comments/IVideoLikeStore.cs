@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Comments;
+
 namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>The likes under the videos, with the few words of each one.</summary>

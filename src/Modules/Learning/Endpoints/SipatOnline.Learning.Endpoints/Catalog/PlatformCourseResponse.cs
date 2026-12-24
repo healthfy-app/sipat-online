@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Games;
 using SipatOnline.Learning.Endpoints.Videos;
@@ -29,7 +30,7 @@ public sealed record PlatformCourseResponse(
     public static PlatformCourseResponse ForCompany(PlatformCourse course) => Of(course, "/api/admin/sipat-catalog");
 
     /// <summary>The answer of whoever changed it: the training as it became.</summary>
-    internal static IResult Ok(PlatformCourse course) => Results.Ok(From(course));
+    internal static Ok<PlatformCourseResponse> Ok(PlatformCourse course) => TypedResults.Ok(From(course));
 
     private static PlatformCourseResponse Of(PlatformCourse course, string catalog) => new(
         course.Id,

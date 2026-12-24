@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Engagement.Application.Chat.Moderation;
 
+/// <summary>The reports of the chat that nobody decided about yet, the oldest first.</summary>
 public sealed class ListChatReports(ChatAccess access, IChatQueries queries) : IUseCase<ChatReportsQuery, IReadOnlyList<ChatReport>>
 {
     public async Task<Result<IReadOnlyList<ChatReport>>> HandleAsync(ChatReportsQuery query, CancellationToken cancellationToken)
