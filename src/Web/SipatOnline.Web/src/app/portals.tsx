@@ -18,7 +18,7 @@ export interface PortalProps {
  * The two portals, each a file of its own: who only takes trainings, on a phone, never downloads the menus, the plans and
  * the pages of who administrates; and the sign-in page downloads neither before it shows.
  */
-export type PortalKind = 'learner' | 'management';
+type PortalKind = 'learner' | 'management';
 export const portalOf = (session: IdentitySession): PortalKind => (learnsOnly(session) ? 'learner' : 'management');
 
 const files: Record<PortalKind, () => Promise<{ default: ComponentType<PortalProps> }>> = {
@@ -32,7 +32,7 @@ const late: Record<PortalKind, ComponentType<PortalProps>> = {
 const here: Partial<Record<PortalKind, ComponentType<PortalProps>>> = {};
 
 /** Brings a portal's code. What fails is left for the door, which asks again and knows what to do about it. */
-export async function fetchPortal(kind: PortalKind): Promise<void> {
+async function fetchPortal(kind: PortalKind): Promise<void> {
   try { here[kind] ??= (await files[kind]()).default; } catch { /* the door asks again */ }
 }
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Plugin, Rollup } from 'vite';
 
 /** By portal, the code each address of it needs: '' is every address; one that ends with '/' is all that is under it. */
-export type PortalFiles = Record<string, Record<string, string[]>>;
+type PortalFiles = Record<string, Record<string, string[]>>;
 
 const tag = '<script src="/boot.js"></script>';
 const empty = 'var portals = {};';
