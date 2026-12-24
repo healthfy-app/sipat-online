@@ -16,7 +16,6 @@ using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -25,7 +24,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_SavesStandardizedFields()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "ana.login", "Ana Souza");
@@ -49,7 +48,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_EmptyFieldClears()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -70,7 +69,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_DuplicateRegistration_IsConflict()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "ana", "Ana Souza");
@@ -87,7 +86,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_InactiveSectorNotAllowedUnlessCurrent()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sectors = await AddSectorsAsync(admin, token, "Produção", "Logística");
@@ -122,7 +121,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Placement_MovesManyToSector()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -148,7 +147,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Placement_NullRemovesSector()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var unit = await AddUnitAsync(admin, token, "Matriz");
@@ -169,7 +168,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Placement_IgnoresOtherCompanyIds()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -192,7 +191,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task TheRecordOfAnAdministrator_IsCorrectedAndPlacedLikeAnyOther()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -217,7 +216,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_InvalidEmail_IsRefused()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "ana", "Ana Souza");
@@ -237,7 +236,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task Profile_ScientificNotationRegistration_IsRefused()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "ana", "Ana Souza");
@@ -256,7 +255,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task LoginChangeAndPasswordReset_LeaveAnAuditRow()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "ana", "Ana Souza");
@@ -279,7 +278,7 @@ public sealed class ParticipantProfileApiTests
     [DockerFact]
     public async Task ManualRename_IsNotOverwrittenByImport()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -390,16 +389,9 @@ public sealed class ParticipantProfileApiTests
         return await db.Users.AsNoTracking().SingleAsync(user => user.EmployeeIdentifier == login);
     }
 
-    private static async Task<PostgreSqlContainer> StartPostgresAsync()
+    private static async Task<SipatOnlineApiFactory> CreateFactoryAsync(TestDatabase postgres)
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
-
-    private static async Task<SipatOnlineApiFactory> CreateFactoryAsync(PostgreSqlContainer postgres)
-    {
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), false);
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, false);
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         return factory;

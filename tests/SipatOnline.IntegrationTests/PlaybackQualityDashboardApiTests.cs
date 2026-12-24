@@ -13,7 +13,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Domain.Sipats;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -24,8 +23,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Aggregates_the_company_indicators_in_the_database()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -91,8 +90,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Filters_by_day()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -108,8 +107,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Opens_on_the_latest_sipat_with_sessions()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -123,8 +122,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Refuses_a_sipat_of_another_company()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -140,8 +139,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Refuses_company_administrators()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await Seed(factory);
         using var admin = Client(factory, "integration-test.localhost");
         await Login(admin, "admin-root", "AdminPassword123");
@@ -157,8 +156,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Compares_companies_that_had_a_sipat_in_the_period()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -184,8 +183,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Downloads_a_one_page_summary()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -206,8 +205,8 @@ public sealed class PlaybackQualityDashboardApiTests
     [DockerFact]
     public async Task Downloads_the_summary_even_without_sessions()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var data = await Seed(factory);
         using var operatorClient = await OperatorClient(factory);
 
@@ -387,11 +386,4 @@ public sealed class PlaybackQualityDashboardApiTests
             BaseAddress = new Uri($"https://{host}"),
             AllowAutoRedirect = false
         });
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
 }

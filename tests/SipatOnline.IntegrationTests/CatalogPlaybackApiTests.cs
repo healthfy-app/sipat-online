@@ -2,9 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Amazon.Runtime;
-using Amazon.S3;
-using Amazon.S3.Model;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,8 +15,6 @@ using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
-using Testcontainers.Minio;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -34,8 +29,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Plays_a_catalog_video_outside_the_development_provider()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -57,8 +52,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Offers_both_renditions_when_the_video_has_480p()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory, hasSd480: true);
         try
         {
@@ -90,8 +85,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Offers_1080p_first_then_720p_for_a_new_upload()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory, hasFhd1080: true, webm: true);
         try
         {
@@ -116,8 +111,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Offers_a_single_source_for_older_videos()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -137,8 +132,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Refuses_media_of_a_revoked_assignment()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -164,8 +159,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Serves_the_480p_as_mp4_whatever_the_stored_type_of_the_video()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory, hasSd480: true, webm: true);
         try
         {
@@ -182,30 +177,11 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Signs_each_rendition_with_its_own_key_in_the_r2_storage()
     {
-        await using var postgres = await StartPostgres();
-        await using var minio = new MinioBuilder(TestImages.Minio).Build();
-        await minio.StartAsync();
-        using (var s3 = new AmazonS3Client(
-            new BasicAWSCredentials(minio.GetAccessKey(), minio.GetSecretKey()),
-            new AmazonS3Config
-            {
-                ServiceURL = minio.GetConnectionString(),
-                ForcePathStyle = true,
-                AuthenticationRegion = "auto",
-                RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-                ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
-            }))
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var minio = await MinioFixture.StartAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString).WithWebHostBuilder(builder =>
         {
-            await s3.PutBucketAsync(new PutBucketRequest { BucketName = "videos" });
-        }
-
-        await using var factory = CatalogFactory(postgres.GetConnectionString()).WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("SipatOnline:VideoStorage:Provider", "R2");
-            builder.UseSetting("SipatOnline:VideoStorage:R2:ServiceUrl", minio.GetConnectionString());
-            builder.UseSetting("SipatOnline:VideoStorage:R2:AccessKeyId", minio.GetAccessKey());
-            builder.UseSetting("SipatOnline:VideoStorage:R2:SecretAccessKey", minio.GetSecretKey());
-            builder.UseSetting("SipatOnline:VideoStorage:R2:Bucket", "videos");
+            foreach (var (name, value) in minio.ApiSettings) builder.UseSetting(name, value);
         });
         var withBoth = await Seed(factory, hasSd480: true);
         try
@@ -257,8 +233,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Accepts_plausible_ranges_and_refuses_impossible_ones()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -278,8 +254,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Refuses_a_session_of_another_participant()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory, "second-participant");
         try
         {
@@ -298,8 +274,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Keeps_sessions_across_an_api_restart()
     {
-        await using var postgres = await StartPostgres();
-        var connectionString = postgres.GetConnectionString();
+        await using var postgres = await TestDatabase.CreateAsync();
+        var connectionString = postgres.ConnectionString;
         Guid sessionId;
         Seeded seed;
         var first = CatalogFactory(connectionString);
@@ -328,8 +304,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Signs_the_storage_link_for_longer_than_the_session()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = SignedLinkFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = SignedLinkFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -348,8 +324,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Redirects_both_file_routes_to_the_signed_link_after_the_access_checks()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = SignedLinkFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = SignedLinkFactory(postgres.ConnectionString);
         var seed = await Seed(factory, "second-participant");
         try
         {
@@ -395,8 +371,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task Hands_the_file_over_in_the_stretch_the_player_asks_for()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -464,8 +440,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task A_network_that_does_not_reach_the_storage_gets_the_file_through_the_api_after_the_same_checks()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = SignedLinkFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = SignedLinkFactory(postgres.ConnectionString);
         var seed = await Seed(factory, "second-participant");
         try
         {
@@ -550,8 +526,8 @@ public sealed class CatalogPlaybackApiTests
     [DockerFact]
     public async Task A_storage_served_by_the_api_has_no_other_address_to_offer()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = CatalogFactory(postgres.ConnectionString);
         var seed = await Seed(factory, hasFhd1080: true);
         try
         {
@@ -680,13 +656,6 @@ public sealed class CatalogPlaybackApiTests
     }
 
     private sealed record Seeded(Guid VideoId, Guid TrackId, Guid LessonId);
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
 
     private static WebApplicationFactory<Program> CatalogFactory(string connectionString) =>
         new SipatOnlineApiFactory(connectionString, developmentSampleEnabled: true)

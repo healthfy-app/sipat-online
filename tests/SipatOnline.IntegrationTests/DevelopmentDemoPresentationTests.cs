@@ -7,7 +7,6 @@ using SipatOnline.DevelopmentData.Demo;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Sipats.Domain.Sipats;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -16,10 +15,9 @@ public sealed class DevelopmentDemoPresentationTests
     [DockerFact]
     public async Task InitializeAsync_CreatesCompleteDemoForEveryCompanyAndIsIdempotent()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
 
-        await using var baseFactory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var baseFactory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = baseFactory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>

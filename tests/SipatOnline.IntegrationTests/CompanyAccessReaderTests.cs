@@ -7,7 +7,6 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -17,10 +16,9 @@ public sealed class CompanyAccessReaderTests
     [DockerFact]
     public async Task Reads_the_saved_date_and_forgets_it_when_it_changes()
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        var postgres = await TestDatabase.CreateAsync();
         await using var _ = postgres;
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using (var init = factory.Services.CreateAsyncScope())
             await init.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
 

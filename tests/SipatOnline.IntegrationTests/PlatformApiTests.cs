@@ -9,7 +9,6 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -18,10 +17,9 @@ public sealed class PlatformApiTests
     [DockerFact]
     public async Task PlatformOperator_CreatesCompanyAndListsCompanyEmployeesWithScopedCompletionAcrossTracks()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = new SipatOnlineApiFactory(
-            postgres.GetConnectionString(),
+            postgres.ConnectionString,
             developmentSampleEnabled: true);
         await InitializeDatabaseAsync(factory);
         using var client = CreateClient(factory);
@@ -398,9 +396,8 @@ public sealed class PlatformApiTests
     [DockerFact]
     public async Task TenantAdministrator_CannotAccessPlatformCompanyOrEmployeeDirectory()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var client = CreateClient(factory);
 

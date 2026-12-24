@@ -4,7 +4,6 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -18,12 +17,10 @@ public sealed class FinanceSalesTests
     [DockerFact]
     public async Task A_year_reads_its_sales_the_year_before_what_is_owed_and_the_history_of_who_still_buys()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var db = new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseNpgsql(postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
+            .UseNpgsql(postgres.ConnectionString, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
             .Options);
-        await db.Database.MigrateAsync();
         var (buys, stopped, owes, demo) = (Company("compra"), Company("parou"), Company("deve"), Company("vitrine", isDemo: true));
         db.Tenants.AddRange(buys, stopped, owes, demo);
         db.DirectSales.AddRange(

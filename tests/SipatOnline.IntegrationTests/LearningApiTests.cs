@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -16,11 +15,10 @@ public sealed class LearningApiTests
     [DockerFact]
     public async Task DevelopmentSample_PlaysAndPersistsVerifiedProgress()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         var clock = new TestClock(DateTimeOffset.UtcNow);
         await using var baseFactory = new SipatOnlineApiFactory(
-            postgres.GetConnectionString(),
+            postgres.ConnectionString,
             developmentSampleEnabled: true);
         await using var factory = baseFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
