@@ -14,6 +14,7 @@ namespace SipatOnline.Identity.Application.Participants;
 /// </summary>
 public sealed class ChangeParticipantProfile(
     CompanyPeopleAccess people,
+    IAdministrationGuard guard,
     IParticipantRecordStore store,
     ParticipantPlacement placement,
     AuditedChange audited,
@@ -23,43 +24,55 @@ public sealed class ChangeParticipantProfile(
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<ParticipantProfile>.Failure(manager.Error);
-        var (tenant, reach, _) = manager.Value;
-        var found = await people.FindAsync(manager.Value, command.UserId, AccountPower.Record, cancellationToken);
-        if (!found.IsSuccess) return Result<ParticipantProfile>.Failure(found.Error);
-        var record = await store.FindAsync(tenant, command.UserId, cancellationToken);
-        if (record is null) return Result<ParticipantProfile>.Failure(IdentityErrors.CollaboratorNotFound);
+        var typed = Tidied(command);
+        if (!typed.IsSuccess) return typed;
+        var (tenant, record) = (manager.Value.Tenant, typed.Value);
 
+        // the record and its trainings in one transaction: a delivery that fails leaves the person where they were
+        var left = await audited.RunAsync(
+            token => ChangeAsync(manager.Value, record, token),
+            _ => lines.Account(tenant, UserAuditActions.ProfileChanged, record.Id),
+            cancellationToken);
+        if (!left.IsSuccess) return Result<ParticipantProfile>.Failure(left.Error);
+
+        return Result<ParticipantProfile>.Success(left.Value.UnitId == record.UnitId ? record : record with
+        {
+            Moved = (await placement.CoordinatingElsewhereAsync(tenant, [record.Id], cancellationToken)).FirstOrDefault()
+        });
+    }
+
+    /// <summary>Puts the record in the person, with the trainings of where they are now. Answers with the place they left.</summary>
+    private async Task<Result<PlacementMove>> ChangeAsync(CompanyManager manager, ParticipantProfile record, CancellationToken cancellationToken)
+    {
+        var (tenant, reach, _) = manager;
+        // held, and only then read: a sheet, or somebody else with the same person or the same registration, comes before or
+        // after this and never in the middle, so what is taken back is of the place they really leave
+        await guard.LockCompanyAsync(tenant, cancellationToken);
+        await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), [record.Id], cancellationToken);
+        var found = await people.FindAsync(manager, record.Id, AccountPower.Record, cancellationToken);
+        if (!found.IsSuccess) return found.Error;
+        if (await store.FindAsync(tenant, record.Id, cancellationToken) is not { } current) return IdentityErrors.CollaboratorNotFound;
+
+        if (record.RegistrationNumber is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
+            return ParticipantErrors.RegistrationTaken(reach);
+        var (from, to) = (new PlacementMove(record.Id, current.UnitId, current.SectorId), new PlacementMove(record.Id, record.UnitId, record.SectorId));
+        if (await placement.RefusalAsync(tenant, reach, from, to, cancellationToken) is { } refusal) return refusal;
+
+        await store.ChangeAsync(tenant, record, cancellationToken);
+        if (to != from) await placement.FollowAsync(tenant, [from], cancellationToken);
+        return Result<PlacementMove>.Success(from);
+    }
+
+    /// <summary>The record as it is kept, out of what was typed, or why one of the fields cannot be.</summary>
+    private static Result<ParticipantProfile> Tidied(ChangeParticipantProfileCommand command)
+    {
         var registration = ProfileText.RegistrationNumber(command.RegistrationNumber);
         if (!registration.IsSuccess) return Result<ParticipantProfile>.Failure(registration.Error);
         var phone = ProfileText.Phone(command.Phone);
         if (!phone.IsSuccess) return Result<ParticipantProfile>.Failure(phone.Error);
         var email = ProfileText.Email(command.Email);
         if (!email.IsSuccess) return Result<ParticipantProfile>.Failure(email.Error);
-        if (registration.Value.Value is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
-            return Result<ParticipantProfile>.Failure(ParticipantErrors.RegistrationTaken(reach));
-        var before = new PlacementMove(record.Id, record.UnitId, record.SectorId);
-        if (await placement.RefusalAsync(tenant, reach, before, new PlacementMove(record.Id, command.UnitId, command.SectorId), cancellationToken) is { } refusal)
-            return Result<ParticipantProfile>.Failure(refusal);
-
-        var changed = new ParticipantProfile(
-            record.Id, registration.Value.Value, email.Value.Value, phone.Value.Value, command.UnitId, command.SectorId);
-        // the record and its trainings in one transaction: a delivery that fails leaves the person where they were
-        var saved = await audited.RunAsync(
-            async token =>
-            {
-                await store.ChangeAsync(tenant, changed, token);
-                // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
-                if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
-                    await placement.FollowAsync(tenant, [before], token);
-                return Done.Success;
-            },
-            _ => lines.Account(tenant, UserAuditActions.ProfileChanged, record.Id),
-            cancellationToken);
-        if (!saved.IsSuccess) return Result<ParticipantProfile>.Failure(saved.Error);
-
-        return Result<ParticipantProfile>.Success(before.UnitId == changed.UnitId ? changed : changed with
-        {
-            Moved = (await placement.CoordinatingElsewhereAsync(tenant, [record.Id], cancellationToken)).FirstOrDefault()
-        });
+        return Result<ParticipantProfile>.Success(new ParticipantProfile(
+            command.UserId, registration.Value.Value, email.Value.Value, phone.Value.Value, command.UnitId, command.SectorId));
     }
 }

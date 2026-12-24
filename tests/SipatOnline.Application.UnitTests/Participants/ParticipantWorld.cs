@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Registry;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
@@ -14,7 +15,7 @@ namespace SipatOnline.Application.UnitTests.Participants;
 /// changed, wrote down, saved and asked of the trainings and of the coordination, in the order they did it.
 /// </summary>
 internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction,
-    ICompanyPeopleStore, IParticipantProfileQueries, IPlacementSync
+    ICompanyPeopleStore, IAdministrationGuard, IParticipantProfileQueries, IPlacementSync
 {
     private readonly List<AuditRecord> audit = [];
 
@@ -27,7 +28,7 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         Records = new RecordStore(this);
         List = new ListParticipantProfiles(access, this);
         var placement = new ParticipantPlacement(Places, this, this);
-        Change = new ChangeParticipantProfile(people, Records, placement, audited, lines);
+        Change = new ChangeParticipantProfile(people, this, Records, placement, audited, lines);
         Place = new ChangeParticipantsPlacement(people, Records, placement, audited, lines);
     }
 
@@ -88,6 +89,15 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PersonStanding>>(
             People.Where(person => userIds.Contains(person.Id)).Select(person => Standing(tenantId, person)).ToArray());
+
+    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        Steps.Add("lock");
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
+        Task.FromResult(true);
 
     public Task<IReadOnlyList<ParticipantProfile>> ProfilesAsync(TenantId tenantId, PeopleScope scope, CancellationToken cancellationToken)
     {

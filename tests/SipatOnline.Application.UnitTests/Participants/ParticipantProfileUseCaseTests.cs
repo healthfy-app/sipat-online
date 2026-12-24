@@ -62,7 +62,7 @@ public sealed class ParticipantProfileUseCaseTests
         Assert.Equal("profile.registration.duplicate", result.Error.Code);
         Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
         Assert.Equal("A matrícula pertence a outro colaborador.", result.Error.Message);
-        Assert.Empty(world.Steps);
+        Assert.Equal(["lock", "hold"], world.Steps);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         Assert.Equal("profile.unit.not_yours", result.Error.Code);
         Assert.Equal("Escolha uma das suas unidades.", result.Error.Message);
-        Assert.Empty(world.Steps);
+        Assert.Equal(["lock", "hold"], world.Steps);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitB), CancellationToken.None);
 
         Assert.Equal("A unidade não está na lista da empresa.", result.Error.Message);
-        Assert.Empty(world.Steps);
+        Assert.Equal(["lock", "hold"], world.Steps);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, email: " Ana@X.com "), CancellationToken.None);
 
         Assert.Equal(new ParticipantProfile(person, null, "ana@x.com", null, UnitA, null), result.Value);
-        Assert.Equal(["change", "audit", "commit"], world.Steps);
+        Assert.Equal(["lock", "hold", "change", "audit", "commit"], world.Steps);
         var line = Assert.Single(world.Audit);
         Assert.Equal((UserAuditActions.ProfileChanged, "user", person.ToString("D")), (line.Action, line.SubjectType, line.SubjectId));
     }
@@ -187,7 +187,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         Assert.Same(coordinates, result.Value.Moved);
         Assert.Equal(new PlacementMove(person, UnitA, Sector), Assert.Single(world.Synced));
-        Assert.Equal(["change", "sync", "audit", "commit", "coordination"], world.Steps);
+        Assert.Equal(["lock", "hold", "change", "sync", "audit", "commit", "coordination"], world.Steps);
     }
 
     [Fact]
@@ -200,7 +200,35 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector), CancellationToken.None);
 
         Assert.Null(result.Value.Moved);
-        Assert.Equal(["change", "sync", "audit", "commit"], world.Steps);
+        Assert.Equal(["lock", "hold", "change", "sync", "audit", "commit"], world.Steps);
+    }
+
+    [Fact]
+    public async Task Whoever_a_sheet_moved_in_the_meantime_leaves_the_place_they_are_in_now()
+    {
+        var world = new ParticipantWorld(CompanyReach.Administrator);
+        world.Places.Units.Add(UnitB);
+        var elsewhere = Guid.NewGuid();
+        var person = world.Add(CompanyLevel.Collaborator, unit: UnitA);
+        world.Records.WhileWaiting = () => world.People[0] = world.People[0] with { UnitId = elsewhere };
+
+        var result = await world.Change.HandleAsync(Form(person, unit: UnitB), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new PlacementMove(person, elsewhere, null), Assert.Single(world.Synced));
+    }
+
+    [Fact]
+    public async Task A_registration_somebody_else_took_in_the_meantime_is_refused()
+    {
+        var world = new ParticipantWorld(CompanyReach.Administrator);
+        var person = world.Add(CompanyLevel.Collaborator);
+        world.Records.WhileWaiting = () => world.Add(CompanyLevel.Collaborator, registration: "123456");
+
+        var result = await world.Change.HandleAsync(Form(person, registration: "123456"), CancellationToken.None);
+
+        Assert.Equal("profile.registration.duplicate", result.Error.Code);
+        Assert.Empty(world.Records.Changed);
     }
 
     private static ChangeParticipantProfileCommand Form(

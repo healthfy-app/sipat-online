@@ -36,15 +36,18 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
 
     public async Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken)
     {
-        var user = await db.People(tenantId.Value).SingleAsync(item => item.Id == record.Id, cancellationToken);
-        user.RegistrationNumber = record.RegistrationNumber;
-        user.Email = record.Email;
-        user.NormalizedEmail = record.Email is null ? null : users.NormalizeEmail(record.Email);
-        user.Phone = record.Phone;
-        user.UnitId = record.UnitId;
-        user.SectorId = record.SectorId;
-        user.ConcurrencyStamp = Guid.NewGuid().ToString();
-        await db.SaveChangesAsync(cancellationToken);
+        var normalizedEmail = record.Email is null ? null : users.NormalizeEmail(record.Email);
+        // whoever read them before (a sheet being imported) sees them changed
+        var version = Guid.NewGuid().ToString();
+        // written on the row itself: of whoever corrects their own record the request may keep an older copy, from the sign-in
+        await db.People(tenantId.Value).Where(user => user.Id == record.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(user => user.RegistrationNumber, record.RegistrationNumber)
+            .SetProperty(user => user.Email, record.Email)
+            .SetProperty(user => user.NormalizedEmail, normalizedEmail)
+            .SetProperty(user => user.Phone, record.Phone)
+            .SetProperty(user => user.UnitId, record.UnitId)
+            .SetProperty(user => user.SectorId, record.SectorId)
+            .SetProperty(user => user.ConcurrencyStamp, version), cancellationToken);
         await PlacedSectorLinks.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
     }
 
