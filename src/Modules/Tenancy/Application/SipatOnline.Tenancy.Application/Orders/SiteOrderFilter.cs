@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Orders;
+
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>Which orders of the site are asked for. With nothing asked, every one.</summary>

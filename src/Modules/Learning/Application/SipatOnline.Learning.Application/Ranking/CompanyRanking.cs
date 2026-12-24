@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Ranking;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>The ranking for who administrates the company: its numbers, a page of its people, and its sectors and units.</summary>

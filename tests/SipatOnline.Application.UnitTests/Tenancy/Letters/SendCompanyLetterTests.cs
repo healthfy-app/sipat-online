@@ -1,6 +1,7 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Letters;
+using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Letters;
 

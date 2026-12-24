@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Letters;
+
 namespace SipatOnline.Tenancy.Application.Letters;
 
 /// <summary>Where the letters to the companies are kept.</summary>

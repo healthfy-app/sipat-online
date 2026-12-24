@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Ranking;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>The ranking of the units, or of the sectors.</summary>

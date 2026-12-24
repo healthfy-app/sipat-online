@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Tenancy.Application.Finance;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Finance;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Finance;

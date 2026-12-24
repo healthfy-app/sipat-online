@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Infrastructure.Persistence;

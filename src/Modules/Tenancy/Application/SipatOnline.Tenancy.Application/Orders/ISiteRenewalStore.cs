@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Orders;
+
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>

@@ -1,6 +1,7 @@
 using System.Text;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Certificates.Archive;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 

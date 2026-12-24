@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 

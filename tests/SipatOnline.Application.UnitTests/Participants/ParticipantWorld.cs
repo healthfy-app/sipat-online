@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Participants;
 
 namespace SipatOnline.Application.UnitTests.Participants;
 

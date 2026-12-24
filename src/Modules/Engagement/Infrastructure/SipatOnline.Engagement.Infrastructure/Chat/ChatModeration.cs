@@ -1,4 +1,4 @@
-using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 

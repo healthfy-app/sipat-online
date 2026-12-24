@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup;
 

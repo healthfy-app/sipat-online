@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { opensWhen } from '@/trainings/dayOpening';
 import { ExternalVideoLink } from '@sipat/video-player';
 import type { Catalog, DaySlots } from '../model';
-import { buildPreviewDays, type PreviewDay } from './previewModel';
+import { buildPreviewDays, type PreviewDay, type PreviewSource } from './previewModel';
 import PreviewPlayer from './PreviewPlayer';
 import { usePreviewSession, type PreviewSession } from './previewSession';
 // the participant's own look: the preview loads on demand, and with it the styles of the participant's pages
@@ -161,12 +161,7 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
       <section aria-label="Vídeo" className={dayStage} data-day-stage>
         {current && <DayStageHead key={current.id} lesson={current} standing={standing} />}
         <PlayerFrame>
-          {current && source
-            ? <>
-              <PreviewPlayer key={current.id} lesson={current} onEvent={event => session.onPlayerEvent(current, event)} ref={session.player} source={source} />
-              {upNext && source.kind === 'house' && <UpNextCard key={upNext.id} onCancel={session.cancelUpNext} onPlay={session.playUpNext} title={upNext.title} />}
-            </>
-            : <PlayerState icon="▶" text="Escolha os vídeos deste dia na grade para vê-lo aqui." title="Este dia ainda não tem vídeos" />}
+          <PreviewScreen current={current} session={session} source={source} upNext={upNext} />
         </PlayerFrame>
         {current && <DayControls
           canGoBack={index > 0}
@@ -193,4 +188,16 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
       </aside>
     </div>
   </main>;
+}
+
+/** What is in the player's frame: the video on stage, with the countdown to the next one, or why there is none. */
+function PreviewScreen({ current, source, upNext, session }: {
+  current: PreviewSession['current']; source: PreviewSource | undefined; upNext: PreviewSession['upNext']; session: PreviewSession;
+}) {
+  return current && source
+    ? <>
+      <PreviewPlayer key={current.id} lesson={current} onEvent={event => session.onPlayerEvent(current, event)} ref={session.player} source={source} />
+      {upNext && source.kind === 'house' && <UpNextCard key={upNext.id} onCancel={session.cancelUpNext} onPlay={session.playUpNext} title={upNext.title} />}
+    </>
+    : <PlayerState icon="▶" text="Escolha os vídeos deste dia na grade para vê-lo aqui." title="Este dia ainda não tem vídeos" />;
 }

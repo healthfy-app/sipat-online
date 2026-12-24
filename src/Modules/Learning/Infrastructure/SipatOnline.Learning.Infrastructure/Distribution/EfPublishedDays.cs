@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;

@@ -1,12 +1,13 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyGames;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.CompanyTrainings;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyTrainings;
@@ -50,7 +51,7 @@ public sealed class CompanyTrainingTests
         Assert.Equal(("SIPAT 2027", "Texto", PlatformCourseStatus.Published, true, GamificationGameType.Memory),
             (changed.Value.Title, changed.Value.Description, changed.Value.Status, changed.Value.GamificationEnabled, changed.Value.GameType));
         Assert.Equal("SIPAT 2027", scene.Catalog.Courses.Followed[scene.Course.Id]);
-        Assert.Equal(CatalogErrors.TitleInvalid, (await Rename(" ")).Error);
+        Assert.Equal(CourseErrors.TitleInvalid, (await Rename(" ")).Error);
     }
 
     [Fact]

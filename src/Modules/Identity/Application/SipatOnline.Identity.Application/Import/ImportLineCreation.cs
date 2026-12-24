@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
-using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Import;

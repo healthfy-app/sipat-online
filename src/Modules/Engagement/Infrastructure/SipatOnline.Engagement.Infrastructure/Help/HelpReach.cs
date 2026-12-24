@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Engagement.Application.Help;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 using SipatOnline.Infrastructure.Persistence.Identity;

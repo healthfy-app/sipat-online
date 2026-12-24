@@ -1,7 +1,7 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Tracks;
 

@@ -1,19 +1,22 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Infrastructure.Pictures;
 
 /// <summary>What a picture is, told by its first bytes and never by the name or the type it was sent with.</summary>
 public static class PictureSignature
 {
-    private static readonly byte[] Png = [137, 80, 78, 71, 13, 10, 26, 10];
-
     /// <summary>The ffmpeg format that reads the picture; null when it only looks right as it is, or is not a picture we convert.</summary>
     public static string? FfmpegFormat(byte[] data)
     {
         if (data.Length < 12) return null;
-        if (data.AsSpan().StartsWith(Png)) return "png_pipe";
-        // a JPEG in print colours (CMYK), or with a colour profile, or turned by its EXIF, only looks right as it is
-        if (data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF) return IsPlainJpeg(data) ? "jpeg_pipe" : null;
-        if (data.AsSpan().StartsWith("RIFF"u8) && data.AsSpan(8, 4).SequenceEqual("WEBP"u8)) return "webp_pipe";
-        return null;
+        return PictureType.Of(data) switch
+        {
+            PictureType.Png => "png_pipe",
+            // a JPEG in print colours (CMYK), or with a colour profile, or turned by its EXIF, only looks right as it is
+            PictureType.Jpeg => IsPlainJpeg(data) ? "jpeg_pipe" : null,
+            PictureType.Webp => "webp_pipe",
+            _ => null,
+        };
     }
 
     private static bool IsPlainJpeg(byte[] data)

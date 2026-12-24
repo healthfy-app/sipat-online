@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Registry;
 using SipatOnline.Identity.Endpoints.Sessions;

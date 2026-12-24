@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Programs;
+
 namespace SipatOnline.Learning.Application.Participation;
 
 /// <summary>A day as its participant is told of it: one that has not opened yet says so, and goes without its videos.</summary>

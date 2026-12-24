@@ -12,14 +12,16 @@ public sealed class PublishDraw(DrawAccess access, IDrawStore store, DrawReading
         if (!manager.IsSuccess) return Result<DrawView>.Failure(manager.Error);
         var found = await access.RunningAsync(manager.Value, command.DrawId, cancellationToken);
         if (!found.IsSuccess) return Result<DrawView>.Failure(found.Error);
-        if (DrawRules.Current(found.Value) is not null) return Result<DrawView>.Failure(DrawErrors.Unfinished);
-        var draw = found.Value with { Status = DrawStatus.Published, PublishedAt = access.Now };
+        var draw = found.Value.Publish(access.Now);
+        if (!draw.IsSuccess) return Result<DrawView>.Failure(draw.Error);
+
+        var (tenantId, shown) = (draw.Value.TenantId, draw.Value);
         var published = await access.ChangeAsync(
             manager.Value, "published",
-            async token => await store.TryEndAsync(draw.TenantId, draw.Id, draw.Status, draw.PublishedAt, token) ? Result<PrizeDraw>.Success(draw) : DrawErrors.Closed,
+            async token => await store.TryEndAsync(tenantId, shown.Id, shown.Status, shown.PublishedAt, token) ? draw : DrawErrors.Closed,
             cancellationToken);
         return published.IsSuccess
-            ? Result<DrawView>.Success(await reading.ViewAsync(draw.TenantId, draw, cancellationToken))
+            ? Result<DrawView>.Success(await reading.ViewAsync(tenantId, shown, cancellationToken))
             : Result<DrawView>.Failure(published.Error);
     }
 }

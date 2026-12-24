@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Payments;
+
 namespace SipatOnline.Tenancy.Application.Payments;
 
 /// <summary>Where the account is kept, sealed with a key that is not in the database. There is one, or none.</summary>

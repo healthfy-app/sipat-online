@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Quotes;

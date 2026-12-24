@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;

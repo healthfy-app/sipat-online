@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Finance;
+
 namespace SipatOnline.Tenancy.Application.Finance;
 
 /// <summary>

@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Quality;
+
 namespace SipatOnline.Learning.Application.Quality;
 
 /// <summary>The sessions the players reported, added up where they are kept: only the groups come back, never the sessions.</summary>

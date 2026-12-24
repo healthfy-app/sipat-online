@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Domain.Tracks;
 

@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>What the draw reads of the rest of the company: whether it is on, its trainings, units and people.</summary>

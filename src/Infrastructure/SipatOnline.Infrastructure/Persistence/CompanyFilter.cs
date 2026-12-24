@@ -60,16 +60,20 @@ public static class CompanyFilter
     }
 
     /// <summary>The rows of no company: the platform's own, made by the operation.</summary>
-    public static IQueryable<T> OfThePlatform<T>(this IQueryable<T> query) where T : class => query.Where(HasCompany<T>(false));
-
-    /// <summary>The rows a company owns, whichever it is, in a table that also keeps the platform's.</summary>
-    public static IQueryable<T> OfAnyCompany<T>(this IQueryable<T> query) where T : class => query.Where(HasCompany<T>(true));
+    public static IQueryable<T> OfThePlatform<T>(this IQueryable<T> query) where T : class
+    {
+        var property = typeof(T).GetProperty(Columns[0]);
+        if (property?.PropertyType != typeof(Guid?)) throw new InvalidOperationException($"{typeof(T).Name} has no optional company column.");
+        var row = Expression.Parameter(typeof(T), "row");
+        var ofNone = Expression.Equal(Expression.Property(row, property), Expression.Constant(null, typeof(Guid?)));
+        return query.Where(Expression.Lambda<Func<T, bool>>(ofNone, row));
+    }
 
     /// <summary>
     /// The rows of the companies of a scope: every row for every company, or the rows of its companies only. With the
     /// filter off (<see cref="PlatformDbContext.AcrossCompanies"/>) this is what keeps a page of many companies to its own.
     /// </summary>
-    public static IQueryable<T> InScope<T>(this IQueryable<T> query, SipatOnline.BuildingBlocks.Application.CompanyScope scope) where T : class
+    public static IQueryable<T> InScope<T>(this IQueryable<T> query, SipatOnline.BuildingBlocks.Domain.CompanyScope scope) where T : class
     {
         if (scope.Companies is null) return query;
         var property = typeof(T).GetProperty(Columns[0]);
@@ -82,16 +86,6 @@ public static class CompanyFilter
         var companies = Expression.Property(Expression.Constant(chosen), type == typeof(Guid) ? nameof(ChosenCompanies.Ids) : nameof(ChosenCompanies.Optional));
         var contains = Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [type!], companies, Expression.Property(row, property!));
         return query.Where(Expression.Lambda<Func<T, bool>>(contains, row));
-    }
-
-    private static Expression<Func<T, bool>> HasCompany<T>(bool has) where T : class
-    {
-        var property = typeof(T).GetProperty(Columns[0]);
-        if (property?.PropertyType != typeof(Guid?)) throw new InvalidOperationException($"{typeof(T).Name} has no optional company column.");
-        var row = Expression.Parameter(typeof(T), "row");
-        var none = Expression.Constant(null, typeof(Guid?));
-        var column = Expression.Property(row, property);
-        return Expression.Lambda<Func<T, bool>>(has ? Expression.NotEqual(column, none) : Expression.Equal(column, none), row);
     }
 
     /// <summary>The company column of a table: the first of <see cref="Columns"/> it has, holding a Guid.</summary>

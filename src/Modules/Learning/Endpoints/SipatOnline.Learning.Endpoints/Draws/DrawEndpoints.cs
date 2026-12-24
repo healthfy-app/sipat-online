@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Endpoints.Draws;
 
