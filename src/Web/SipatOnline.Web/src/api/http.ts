@@ -62,6 +62,10 @@ export async function takeBoot<T>(name: 'branding' | 'session' | 'home' | 'stand
   boot[name] = undefined;
   try { return await read(await pending); } catch { return undefined; }
 }
+/** What was asked early and nobody took is of who was signed in: it leaves with them. */
+export function forgetBoot(): void {
+  delete (globalThis as { __sipatBoot?: unknown }).__sipatBoot;
+}
 export const okJson = async <T,>(response: Response): Promise<T | undefined> => (response.ok ? await response.json() as T : undefined);
 
 export function getCompanyAdministrationId(): string | null {

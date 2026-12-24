@@ -1,6 +1,6 @@
 import { forgetAntiforgeryToken } from './antiforgery';
 import { ApiError } from './apiError';
-import { adminCompany, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
+import { adminCompany, companyAdministrationId, forgetBoot, okJson, request, requestJson, takeBoot } from './http';
 
 export interface TenantBranding {
   tenantKey: string;
@@ -173,6 +173,7 @@ export async function signOut(platform = false): Promise<void> {
     });
   } finally {
     forgetAntiforgeryToken();
+    forgetBoot();
     forgetPersonalCopies();
   }
 }
