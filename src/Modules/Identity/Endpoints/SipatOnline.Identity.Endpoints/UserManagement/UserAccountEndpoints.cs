@@ -23,6 +23,15 @@ public static class UserAccountEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
+        MapParticipants(endpoints);
+        MapAccounts(group);
+        MapAdministrators(group);
+        MapDeletion(group);
+        return endpoints;
+    }
+
+    /// <summary>The people of the company, a page at a time.</summary>
+    private static void MapParticipants(IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/api/admin/users/participants", async (
                 int? offset,
                 int? limit,
@@ -41,6 +50,9 @@ public static class UserAccountEndpoints
             .RequireAuthorization("ManageUnits")
             .WithName("ListParticipants");
 
+    /// <summary>A new account, and what is changed in one: its name, its access, its login and its password.</summary>
+    private static void MapAccounts(RouteGroupBuilder group)
+    {
         group.MapPost("/", async (
                 ProvisionUserRequest request,
                 IUseCase<ProvisionUserRequest, User> provisionUser,
@@ -85,8 +97,11 @@ public static class UserAccountEndpoints
             (await resetPassword.HandleAsync(new ResetEmployeePasswordCommand(userId, request.NewPassword), cancellationToken))
                 .ToHttp(_ => Results.NoContent()))
             .WithName("ResetEmployeePassword");
+    }
 
-        // a collaborator starts (or stops) administrating the company, with the same account
+    /// <summary>A collaborator starts (or stops) administrating the company, with the same account.</summary>
+    private static void MapAdministrators(RouteGroupBuilder group)
+    {
         group.MapPut("/{userId:guid}/administrator", async (
                 Guid userId,
                 IUseCase<PromoteToAdministratorCommand, Done> promote,
@@ -104,8 +119,10 @@ public static class UserAccountEndpoints
                 .ToHttp(_ => Results.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("RemoveAdministrator");
+    }
 
-        // takes the access away, erasing nothing; who cannot be taken out comes back with the reason
+    /// <summary>Takes the access away, erasing nothing; who cannot be taken out comes back with the reason.</summary>
+    private static void MapDeletion(RouteGroupBuilder group) =>
         group.MapPost("/delete", async (
                 DeleteUsersRequest request,
                 IUseCase<DeleteUsersCommand, DeletedAccounts> deleteUsers,
@@ -113,9 +130,6 @@ public static class UserAccountEndpoints
             (await deleteUsers.HandleAsync(new DeleteUsersCommand(request.UserIds), cancellationToken))
                 .ToHttp(deleted => Results.Ok(deleted)))
             .WithName("DeleteUsers");
-
-        return endpoints;
-    }
 
     private static UserResponse ToResponse(User user) =>
         new(user.Id.Value, user.LoginIdentifier.Value, user.DisplayName.Value, user.IsActive);

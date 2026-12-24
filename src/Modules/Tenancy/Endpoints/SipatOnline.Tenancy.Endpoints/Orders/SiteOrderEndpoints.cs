@@ -31,7 +31,18 @@ public static class SiteOrderEndpoints
     public static IEndpointRouteBuilder MapSiteOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var site = endpoints.MapGroup(SitePath).AllowAnonymous().WithTags("Site");
+        MapPaying(site);
+        MapWhatTheOrderGives(site);
+        MapWhoIsBuying(site);
+        MapPaymentNotice(site);
+        MapOrderList(endpoints);
+        MapRenewalTicket(endpoints);
+        return endpoints;
+    }
 
+    /// <summary>The ways to pay that are on, the order, how it stands, and another way to pay it.</summary>
+    private static void MapPaying(RouteGroupBuilder site)
+    {
         site.MapGet("/payments", async (IUseCase<GetPaymentsStateQuery, PaymentsState> read, CancellationToken cancellationToken) =>
             (await read.HandleAsync(new GetPaymentsStateQuery(), cancellationToken)).ToHttp(state => Results.Ok(PaymentsStateAnswer.Of(state))))
             .RequireRateLimiting(ReadPolicy)
@@ -60,7 +71,11 @@ public static class SiteOrderEndpoints
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ChangeSiteOrderMethod");
+    }
 
+    /// <summary>What whoever holds the order's ticket takes from it: the file of the boleto and, once it may open, the portal.</summary>
+    private static void MapWhatTheOrderGives(RouteGroupBuilder site)
+    {
         // the gateway gives the file to the account only, so it comes through here, for whoever holds the order's ticket
         site.MapPost("/orders/boleto", async (
                 GetBoletoFileQuery query, HttpContext context, IUseCase<GetBoletoFileQuery, BoletoFile> find, CancellationToken cancellationToken) =>
@@ -80,7 +95,11 @@ public static class SiteOrderEndpoints
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
+    }
 
+    /// <summary>What the checkout asks about the buyer before there is an order.</summary>
+    private static void MapWhoIsBuying(RouteGroupBuilder site)
+    {
         // the checkout of another SIPAT reads, by the ticket the panel gave, the company and who bought last; nothing else of it
         site.MapPost("/orders/renewal", async (
                 GetRenewalQuery query, IUseCase<GetRenewalQuery, RenewalCheckout> find, CancellationToken cancellationToken) =>
@@ -105,9 +124,13 @@ public static class SiteOrderEndpoints
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteKnownCompany");
+    }
 
-        // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
-        // for a payment given back after the portal is open: there only the notice tells
+    /// <summary>
+    /// The gateway says a payment changed. Only a forged notice and a gateway that is away are refused. One that is lost is
+    /// made up for by SettleWaitingOrders, but for a payment given back after the portal is open: there only the notice tells.
+    /// </summary>
+    private static void MapPaymentNotice(RouteGroupBuilder site) =>
         site.MapPost("/payments/asaas", async (
                 AsaasNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, Done> receive, CancellationToken cancellationToken) =>
             (await receive.HandleAsync(new ReceivePaymentNoticeCommand(context.Request.Headers[NoticeHeader].ToString(), notice.Payment?.Id), cancellationToken))
@@ -116,6 +139,8 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
             .WithName("AsaasPaymentNotice");
 
+    /// <summary>The orders as the operation reads them.</summary>
+    private static void MapOrderList(IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/api/platform/site-orders", async (
                 [AsParameters] SiteOrderListRequest asked, IUseCase<ReadSiteOrderPageQuery, Page<EntryLine>> read,
                 IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
@@ -126,7 +151,8 @@ public static class SiteOrderEndpoints
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
 
-        // "Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it
+    /// <summary>"Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it.</summary>
+    private static void MapRenewalTicket(IEndpointRouteBuilder endpoints) =>
         endpoints.MapPost("/api/admin/renewals", async (
                 IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
             (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new CheckoutAnswer(url))))
@@ -134,9 +160,6 @@ public static class SiteOrderEndpoints
             .WhenCompanyCloses(StillAnswers.Administrators)
             .WithTags("Company renewal")
             .WithName("IssueRenewalTicket");
-
-        return endpoints;
-    }
 
     private static IResult Shown(SiteOrderView order, TimeProvider clock) => Results.Ok(SiteOrderAnswer.Of(order, clock.GetUtcNow()));
 
