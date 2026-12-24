@@ -910,6 +910,11 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("TrackId")
                         .HasColumnType("uuid");
 
+                    b.Property<long>("WatchedMilliseconds")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasComputedColumnSql("learning.watched_milliseconds(\"WatchedRangesJson\")", true);
+
                     b.Property<string>("WatchedRangesJson")
                         .IsRequired()
                         .HasColumnType("text");
