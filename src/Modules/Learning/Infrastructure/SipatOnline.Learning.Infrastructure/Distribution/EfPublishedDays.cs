@@ -91,6 +91,7 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, IL
             if (written is null) continue;
             row.IsBonus = written.Lesson.IsBonus;
             row.Title = written.Lesson.Title;
+            row.Description = written.Lesson.Description;
             row.DurationMilliseconds = written.Lesson.DurationMilliseconds;
             row.SectionTitle = written.Section;
         }

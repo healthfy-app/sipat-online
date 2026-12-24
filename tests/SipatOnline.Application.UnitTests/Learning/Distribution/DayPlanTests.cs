@@ -11,7 +11,7 @@ public sealed class DayPlanTests
     private readonly PlatformCourseVideo third = DayScene.House("Resgate");
 
     [Fact]
-    public void A_day_nobody_started_has_its_lessons_made_again_only_when_its_videos_changed()
+    public void A_day_nobody_started_has_its_lessons_written_again_only_when_its_videos_changed()
     {
         var day = DayScene.Delivered([first, second]);
         var next = DayScene.Content([second, third]);
@@ -20,10 +20,23 @@ public sealed class DayPlanTests
         var changed = DayPlan.Again(day, next);
 
         Assert.Null(same.Lessons);
-        Assert.Equal(day.Lessons.Select(lesson => lesson.Id), changed.Lessons!.Removed);
+        Assert.Equal([day.Lessons[0].Id], changed.Lessons!.Removed);
         Assert.Empty(changed.Lessons.Aside);
-        Assert.Equal(next.Lessons.Select(lesson => new LessonPlace(null, lesson)), changed.Lessons.Places);
+        // the video that stays is still the lesson an open page knows, with what the training has of it now
+        Assert.Equal([new LessonPlace(day.Lessons[1].Id, next.Lessons[0]), new LessonPlace(null, next.Lessons[1])], changed.Lessons.Places);
         Assert.Empty(same.Answers.Concat(changed.Answers));
+    }
+
+    [Fact]
+    public void With_the_same_video_twice_in_a_day_nobody_started_every_lesson_is_a_new_one()
+    {
+        var day = DayScene.Delivered([first, first]);
+        var next = DayScene.Content([first]);
+
+        var lessons = DayPlan.Again(day, next).Lessons!;
+
+        Assert.Equal(day.Lessons.Select(lesson => lesson.Id), lessons.Removed);
+        Assert.Equal([new LessonPlace(null, next.Lessons[0])], lessons.Places);
     }
 
     [Fact]
