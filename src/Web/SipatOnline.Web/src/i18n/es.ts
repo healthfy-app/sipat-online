@@ -5408,6 +5408,7 @@ const es: Dictionary = {
   "Só a operação escreve para as empresas.": "Solo la operación escribe a las empresas.",
   "Só a SIPAT Online escolhe os administradores da empresa.": "Solo SIPAT Online elige a los administradores de la empresa.",
   "Só a SIPAT Online muda a conta de um administrador da empresa.": "Solo SIPAT Online cambia la cuenta de un administrador de la empresa.",
+  "Só a SIPAT Online ou a própria pessoa muda o e-mail de um administrador.": "Solo SIPAT Online o la propia persona cambia el correo de un administrador.",
   "Só a sua empresa usa os seus vídeos": "Solo tu empresa usa tus videos",
   "Só colaboradores": "Solo colaboradores",
   "Só dá para legendar um vídeo da biblioteca que já está pronto.": "Solo se puede subtitular un video de la biblioteca que ya esté listo.",

@@ -76,7 +76,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
     <Route
       path="/admin/learning"
-      element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} />)}
+      element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} me={session?.id} />)}
     />
     <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
     <Route

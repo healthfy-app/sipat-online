@@ -28,7 +28,11 @@ import { useStatusChange } from './useStatusChange';
  * the SIPAT, and what can be done about them — correct their data and password, give or take away access, delegate a
  * unit, download the report. Whoever administrates is one of them too; a button that would be refused is not shown.
  */
-export default function CollaboratorsPage({ canAppoint = false, canDelegate = false }: { canAppoint?: boolean; canDelegate?: boolean }) {
+export default function CollaboratorsPage({ canAppoint = false, canDelegate = false, me }: {
+  canAppoint?: boolean; canDelegate?: boolean;
+  /** The account of whoever is signed in. */
+  me?: string;
+}) {
   const [notice, setNotice] = useState('');
   const dialogs = useCollaboratorDialogs();
   const unitScope = useUnitScope();
@@ -88,7 +92,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={dialogs.setViewing} page={list.page} people={people?.length ?? null}
       placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={dialogs.readOnly} rows={list.rows} selected={selected} size={list.size} total={list.total} visible={visible} />
 
-    <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} onAccountsChanged={accountsChanged}
+    <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} me={me} onAccountsChanged={accountsChanged}
       onMoved={async message => { setNotice(message); await reload(); }} onPlaced={changedChosen} onRefresh={refreshWith} onRegistryChanged={setRegistry}
       profiles={profiles} registry={registry} trainingId={training.selectedId} />
   </Page>;

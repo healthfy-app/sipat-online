@@ -120,6 +120,20 @@ public sealed class ImportUpdateTests
         Assert.Equal((1, 0, 0), (result.Value.Updated, result.Value.Rejected.Count, result.Value.PasswordsChanged));
     }
 
+    [Theory]
+    [InlineData("administrator", "chefe@empresa.com")]
+    [InlineData("operation", "outro@empresa.com")]
+    public async Task The_email_of_an_administrator_is_only_of_who_takes_care_of_their_account(string importer, string kept)
+    {
+        var world = new ImportWorld(importer == "operation" ? CompanyReach.Operation : CompanyReach.Administrator);
+        world.Add(CompanyLevel.Administrator, "chefe", "Chefe Souza", email: "chefe@empresa.com");
+
+        await world.SaveAsync(Row(2, "Chefe Lima", login: "chefe", email: "outro@empresa.com"));
+
+        var changed = Assert.Single(world.Saved!.Changed);
+        Assert.Equal(("Chefe Lima", kept), (changed.DisplayName, changed.Record.Email));
+    }
+
     [Fact]
     public async Task Ones_own_password_is_left_to_be_changed_one_by_one()
     {

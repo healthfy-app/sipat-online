@@ -48,9 +48,10 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
     public List<IReadOnlyCollection<Guid>> CoordinationAsked { get; } = [];
     public List<PlacementMove> Synced { get; } = [];
 
-    public Guid Add(CompanyLevel level, Guid? unit = null, Guid? sector = null, string? registration = null, Guid? id = null)
+    public Guid Add(CompanyLevel level, Guid? unit = null, Guid? sector = null, string? registration = null, Guid? id = null,
+        string? email = null)
     {
-        var person = new Person(id ?? Guid.NewGuid(), level, unit, sector, registration);
+        var person = new Person(id ?? Guid.NewGuid(), level, unit, sector, registration, email);
         People.Add(person);
         return person.Id;
     }
@@ -127,9 +128,9 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         new(tenantId, person.Id, "Pessoa", person.UnitId, person.Level, true, "pessoa", "PESSOA");
 
     /// <summary>Someone of the company, as the record and the access read them.</summary>
-    internal sealed record Person(Guid Id, CompanyLevel Level, Guid? UnitId, Guid? SectorId, string? Registration)
+    internal sealed record Person(Guid Id, CompanyLevel Level, Guid? UnitId, Guid? SectorId, string? Registration, string? Email)
     {
-        public ParticipantProfile Profile => new(Id, Registration, null, null, UnitId, SectorId);
+        public ParticipantProfile Profile => new(Id, Registration, Email, null, UnitId, SectorId);
     }
 
     /// <summary>The records as the use cases read and change them: what was changed, placed and saved.</summary>

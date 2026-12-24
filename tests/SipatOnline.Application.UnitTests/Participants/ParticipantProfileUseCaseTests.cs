@@ -231,6 +231,44 @@ public sealed class ParticipantProfileUseCaseTests
         Assert.Empty(world.Records.Changed);
     }
 
+    [Theory]
+    [InlineData("rita@empresa.com")]
+    [InlineData(null)]
+    public async Task An_administrator_does_not_change_the_email_of_another_one(string? theirs)
+    {
+        var world = new ParticipantWorld(CompanyReach.Administrator);
+        var other = world.Add(CompanyLevel.Administrator, email: theirs);
+
+        var result = await world.Change.HandleAsync(Form(other, email: "eu@empresa.com"), CancellationToken.None);
+
+        Assert.Equal(("profile.email.administrator", ErrorKind.Forbidden), (result.Error.Code, result.Error.Kind));
+        Assert.Empty(world.Records.Changed);
+    }
+
+    [Fact]
+    public async Task An_administrator_still_corrects_the_rest_of_the_record_of_another_one()
+    {
+        var world = new ParticipantWorld(CompanyReach.Administrator);
+        var other = world.Add(CompanyLevel.Administrator, email: "Rita@Empresa.com");
+
+        var result = await world.Change.HandleAsync(Form(other, email: "rita@empresa.com", phone: "27999991234"), CancellationToken.None);
+
+        Assert.Equal("27999991234", result.Value.Phone);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_email_of_an_administrator_is_changed_by_the_operation_or_by_themselves(bool operation)
+    {
+        var world = new ParticipantWorld(operation ? CompanyReach.Operation : CompanyReach.Administrator);
+        var rita = world.Add(CompanyLevel.Administrator, id: operation ? null : world.Me, email: "rita@empresa.com");
+
+        var result = await world.Change.HandleAsync(Form(rita, email: "rita.souza@empresa.com"), CancellationToken.None);
+
+        Assert.Equal("rita.souza@empresa.com", result.Value.Email);
+    }
+
     private static ChangeParticipantProfileCommand Form(
         Guid person,
         Guid? unit = null,

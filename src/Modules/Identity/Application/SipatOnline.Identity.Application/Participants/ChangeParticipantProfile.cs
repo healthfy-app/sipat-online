@@ -10,7 +10,8 @@ namespace SipatOnline.Identity.Application.Participants;
 
 /// <summary>
 /// The registration, contact, unit and sector of one participant, when whoever asks takes care of their record. A new
-/// unit or sector brings the trainings that are for it, and takes back the untouched ones that are not.
+/// unit or sector brings the trainings that are for it, and takes back the untouched ones that are not. The e-mail of an
+/// administrator is only of who takes care of their account, or of themselves (<see cref="RecordEmail"/>).
 /// </summary>
 public sealed class ChangeParticipantProfile(
     CompanyPeopleAccess people,
@@ -44,7 +45,7 @@ public sealed class ChangeParticipantProfile(
     /// <summary>Puts the record in the person, with the trainings of where they are now. Answers with the place they left.</summary>
     private async Task<Result<PlacementMove>> ChangeAsync(CompanyManager manager, ParticipantProfile record, CancellationToken cancellationToken)
     {
-        var (tenant, reach, _) = manager;
+        var (tenant, reach, me) = manager;
         // held, and only then read: a sheet, or somebody else with the same person or the same registration, comes before or
         // after this and never in the middle, so what is taken back is of the place they really leave
         await guard.LockCompanyAsync(tenant, cancellationToken);
@@ -55,6 +56,9 @@ public sealed class ChangeParticipantProfile(
 
         if (record.RegistrationNumber is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
             return ParticipantErrors.RegistrationTaken(reach);
+        if (!string.Equals(record.Email ?? string.Empty, current.Email ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            && !RecordEmail.IsTheirsToChange(reach, found.Value.Level, found.Value.UnitId, me == record.Id))
+            return ParticipantErrors.AdministratorEmail;
         var (from, to) = (new PlacementMove(record.Id, current.UnitId, current.SectorId), new PlacementMove(record.Id, record.UnitId, record.SectorId));
         if (await placement.RefusalAsync(tenant, reach, from, to, cancellationToken) is { } refusal) return refusal;
 
