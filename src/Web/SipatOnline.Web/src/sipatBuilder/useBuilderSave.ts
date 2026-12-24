@@ -5,7 +5,7 @@ import { overNote } from '@/trainings/deliverOnLeaving';
 import { partWord } from '@/trainings/partWord';
 import type { PlanLock } from '@/plans/offers';
 import { endsOnOf, withPeriod } from './builderDays';
-import { listAllSipatEvents } from './listAllSipatEvents';
+import { listAllSipatEvents } from './list/listAllSipatEvents';
 import { addDays, isValidDate, toProgramDay, withDayWord } from './model';
 import { takeSaved } from './takeSaved';
 import type { BuilderState } from './useBuilderState';

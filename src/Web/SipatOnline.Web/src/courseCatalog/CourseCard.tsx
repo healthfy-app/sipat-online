@@ -1,7 +1,7 @@
 import type { PlatformCourse } from '@/api';
 import { extrasSuffix, houseVideos, pluralize } from '@/courseEditor/courseFormat';
 import { phaseLabel } from '@/sipatBuilder/sipatPhase';
-import TrainingCard from '@/trainings/TrainingCard';
+import TrainingCard from '@/trainings/card/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import { coursePhase, type CourseOwner } from './catalogFilters';
 import type { CourseActions } from './CoursesPanel';

@@ -1,7 +1,7 @@
 import { Gamepad2, RotateCcw, Trophy, X } from 'lucide-react';
 import { isExternal, isExtra } from '@/api';
 import { Button } from '@/components/ui/button';
-import { GameTypeIcon } from '@/courseCatalog/GameTypeGrid';
+import { GameTypeIcon } from '@/courseCatalog/games/GameTypeGrid';
 import { LockTag } from '@/plans/PlanPieces';
 import { whereItIs } from '@/plans/offers';
 import { pluralize } from './courseFormat';

@@ -2,9 +2,9 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type MovedCoordinator, type ParticipantProfile } from '@/api';
 import { Button } from '@/components/ui/button';
-import { useUnitScope } from '@/trainings/unitScope';
+import { useUnitScope } from '@/trainings/audience/unitScope';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
-import PlacementDialog from './PlacementDialog';
+import PlacementDialog from './dialogs/PlacementDialog';
 import { companyRegistry } from './companyPeople';
 import { getErrorMessage } from '@/lib/errorMessage';
 

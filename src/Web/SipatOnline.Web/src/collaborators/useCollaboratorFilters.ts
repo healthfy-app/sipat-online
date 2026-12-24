@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { NO_UNIT, type CompanyLevel } from '@/api';
-import type { useUnitScope } from '@/trainings/unitScope';
+import type { useUnitScope } from '@/trainings/audience/unitScope';
 import { filters, type ListFilter } from './collaboratorsLists';
 import type { PlacementFilter } from './profileFilter';
 

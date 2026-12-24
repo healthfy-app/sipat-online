@@ -4,7 +4,7 @@ import { countAudience, getTrainingAudience, type AudienceTarget, type CompanyRe
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { pluralize } from '@/courseEditor/courseFormat';
-import AudienceNames from './AudienceNames';
+import AudienceNames from './audience/AudienceNames';
 import { companyRegistry } from '@/collaborators/companyPeople';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');

@@ -1,7 +1,7 @@
 import type { LearningParticipantProgress } from '../api';
 import { dayAndMonth } from '../trainings/dayOpening';
 import { brasiliaToday } from '@/access/dates';
-import { hasStarted } from '@/participantProgress';
+import { hasStarted } from './participantProgress';
 
 /** A step of the training and who is in it. Each person is in exactly one, so the steps add up to everyone who receives it. */
 export interface Step {

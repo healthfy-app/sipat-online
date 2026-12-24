@@ -1,5 +1,5 @@
-import { cardColors } from '@/signup/cardColors';
-import { qrMatrix } from '@/signup/qr';
+import { cardColors } from '@/signup/badge/cardColors';
+import { qrMatrix } from '@/signup/desk/qr';
 import { colors, faded } from '@/ui/colors';
 import { angled, font, rounded, written } from './cardCanvas';
 import { CARD_HEIGHT, CARD_WIDTH, footer, type PromotedCompany } from './cardContent';

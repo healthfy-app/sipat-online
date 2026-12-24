@@ -1,7 +1,7 @@
 import type { CompanyRegistry } from '../api';
-import AudienceNames from '../trainings/AudienceNames';
-import type { UnitScope } from '../trainings/unitScope';
-import { forWhom, useAudiences } from '../trainings/useAudiences';
+import AudienceNames from '@/trainings/audience/AudienceNames';
+import type { UnitScope } from '@/trainings/audience/unitScope';
+import { forWhom, useAudiences } from '@/trainings/audience/useAudiences';
 
 /** Who each training is for, in a company that has units to tell apart: on screen and, in words, for the spreadsheet. */
 export function useTrainingAudiences(registry: CompanyRegistry | null, unitScope: UnitScope, currentId: string | undefined) {

@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
-import LearningPage, { type LearningSummary } from '@/LearningPage';
+import LearningPage, { type LearningSummary } from '@/learning/LearningPage';
 import { forgetLearningHome } from '@/learning/useLearningHome';
 import {
   getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken,
@@ -87,7 +87,7 @@ export function atTime(video: HTMLVideoElement, seconds: number) {
 export function prepareLearningPageTests() {
   // the page of a training and the one of a day load on demand: they are fetched once before the tests, as the phone
   // fetches them ahead (see LearningPage), so no test waits for them to be built
-  beforeAll(async () => { await Promise.all([import('@/learning/TrainingPage'), import('@/learning/LearningTrackPage')]); });
+  beforeAll(async () => { await Promise.all([import('@/learning/training/TrainingPage'), import('@/learning/LearningTrackPage')]); });
 
   afterEach(() => {
     cleanup();

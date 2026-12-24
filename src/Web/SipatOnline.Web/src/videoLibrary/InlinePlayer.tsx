@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { SipatVideoPlayer } from '@sipat/video-player';
 import { getVideoCaptionState, isExternal, videoCaptionsUrl, videoDubUrl, type PlatformCourseVideo } from '@/api';
-import { ExternalVideoFrame } from '@/ExternalVideoPreview';
-import { videoVersions } from '@/videoVersions';
-import { videoFrame } from '@/videoFrame';
+import { ExternalVideoFrame } from '@/videoPreview/ExternalVideoPreview';
+import { videoVersions } from '@/videoPreview/videoVersions';
+import { videoFrame } from '@/videoPreview/videoFrame';
 
 /** The video playing in its own card: ours starts by itself; YouTube and Vimeo in their player. */
 export default function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVideo; withCaptions?: boolean }) {

@@ -1,9 +1,9 @@
 import type { CompanyRegistry, ParticipantProfile, TeamMember, TeamUnit } from '@/api';
-import type { AccountTarget } from '@/collaborators/accountDialog';
-import { DeleteAccountsDialog } from '@/collaborators/DeleteAccountsDialog';
-import { DemoteDialog } from '@/collaborators/DemoteDialog';
-import { PromoteDialog } from '@/collaborators/PromoteDialog';
-import EditCollaboratorDialog from '@/collaborators/EditCollaboratorDialog';
+import type { AccountTarget } from '@/collaborators/dialogs/accountDialog';
+import { DeleteAccountsDialog } from '@/collaborators/dialogs/DeleteAccountsDialog';
+import { DemoteDialog } from '@/collaborators/dialogs/DemoteDialog';
+import { PromoteDialog } from '@/collaborators/dialogs/PromoteDialog';
+import EditCollaboratorDialog from '@/collaborators/dialogs/EditCollaboratorDialog';
 import AddAdministratorDialog from '@/companies/AddAdministratorDialog';
 import { ChooseAdministrator } from './ChooseAdministrator';
 import DelegateDialog, { type DelegatePerson } from './DelegateDialog';

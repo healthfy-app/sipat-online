@@ -4,7 +4,7 @@ import { reloadForNewVersion } from '@/lib/newVersion';
 import type { GameOutcome, GameResult } from './gameKit';
 
 // The games bring motion and dnd-kit; download them only when an activity opens.
-const GamePlayer = lazy(() => import('@/GamePlayer').catch(reloadForNewVersion));
+const GamePlayer = lazy(() => import('./GamePlayer').catch(reloadForNewVersion));
 
 export default function LazyGamePlayer({ module, onClose, onFinished, onReact }: {
   module: GameModule; onClose: (outcome?: GameOutcome) => void;

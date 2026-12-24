@@ -10,7 +10,7 @@ import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { sayError } from '@/lib/errorMessage';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { getPartnerPanel, getPartnerPeople, type PartnerCompanyCard } from './api';
 import { useDebounced } from '@/lib/useDebounced';
 import { useResetOn } from '@/lib/useResetOn';

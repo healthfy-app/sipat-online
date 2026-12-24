@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { cn } from '@/lib/utils';
 import { isExternal } from '@/api';
-import ExternalVideoPreview from '@/ExternalVideoPreview';
-import VideoPreview from '@/VideoPreview';
+import ExternalVideoPreview from '@/videoPreview/ExternalVideoPreview';
+import VideoPreview from '@/videoPreview/VideoPreview';
 import type { TrackItem } from './courseTrack';
 
 export type PreviewSize = 'phone' | 'desktop';

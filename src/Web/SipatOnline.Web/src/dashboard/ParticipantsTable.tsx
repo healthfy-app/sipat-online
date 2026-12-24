@@ -6,7 +6,7 @@ import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
-import { participantProgressStatuses, type ParticipantProgressFilter } from '../participantProgress';
+import { participantProgressStatuses, type ParticipantProgressFilter } from './participantProgress';
 import { formatDuration, formatShortDate, statusShortLabels, type ParticipantRow } from './companyDashboardData';
 import { PersonCertificates } from './PersonCertificates';
 import { statusColors } from './statusColors';

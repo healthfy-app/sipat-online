@@ -2,7 +2,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page';
-import type { UnitScope } from '../trainings/unitScope';
+import type { UnitScope } from '@/trainings/audience/unitScope';
 
 /** The title of the page, saying whose progress it is, with reading again and the spreadsheet. */
 export default function DashboardHeader({ unitScope, loading, canExport, exporting, onRefresh, onExport }: {

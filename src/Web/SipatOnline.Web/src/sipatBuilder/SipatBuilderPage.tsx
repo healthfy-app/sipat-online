@@ -1,7 +1,7 @@
 import { Page } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
-import BuilderGridStage from './BuilderGridStage';
-import BuilderHero from './BuilderHero';
+import BuilderGridStage from './board/BuilderGridStage';
+import BuilderHero from './hero/BuilderHero';
 import BuilderMessages from './BuilderMessages';
 import BuilderSetupStage from './BuilderSetupStage';
 import BuilderUnavailable from './BuilderUnavailable';

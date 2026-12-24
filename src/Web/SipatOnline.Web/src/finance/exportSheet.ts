@@ -1,4 +1,4 @@
-import { downloadCsv } from '@/collaborators/csvFile';
+import { downloadCsv } from '@/collaborators/sheet/csvFile';
 import { historyStatusNames, type HistorySale } from './salesHistory';
 import { dayLabel } from '@/access/dates';
 import { csv } from '@/lib/csv';

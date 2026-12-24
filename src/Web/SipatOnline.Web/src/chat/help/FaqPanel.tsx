@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { audiences, emptyDraft, FaqDialog } from './FaqDialog';
 import { companySubjects, personSubjects, subjectOf } from './subjects';

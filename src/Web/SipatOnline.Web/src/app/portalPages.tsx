@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { getCompanyAdministrationId, type IdentitySession, type TenantBranding } from '../api';
-import { ReactionTabs } from '../comments/ReactionTabs';
+import { ReactionTabs } from '@/comments/likes/ReactionTabs';
 import CompanyContext from '../companies/CompanyContext';
-import { operationPages } from '../operationPages';
+import { operationPages } from './operationPages';
 import { partnerActing } from '../partners/partnerPages';
 import PlanDoor from '../plans/PlanDoor';
 import ReadOnlyFence from '../access/ReadOnlyFence';

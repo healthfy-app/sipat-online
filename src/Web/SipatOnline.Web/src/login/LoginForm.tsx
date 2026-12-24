@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { LoginHelp } from '@/passwords/LoginHelp';
 import TenantIdentity from '@/shell/TenantIdentity';
 import { SignupWay } from '@/signup/SignupWay';
-import { signInReason } from '@/stagePages';
+import { signInReason } from '@/app/stagePages';
 
 // a low window (a notebook at 1280×593) keeps everything on screen by giving up room between the parts, never a part
 const label = 'm-0 text-sm font-semibold text-moss-630';

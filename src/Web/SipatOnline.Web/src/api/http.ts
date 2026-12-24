@@ -1,4 +1,4 @@
-import { reportFailedRequest } from '../telemetry';
+import { reportFailedRequest } from '@/lib/telemetry';
 import { currentAntiforgeryToken, isAntiforgeryRejection, renewedAntiforgeryToken } from './antiforgery';
 import { asOffline, companyClosedCode, readError } from './apiError';
 import type { CompanyPlan } from './plans';

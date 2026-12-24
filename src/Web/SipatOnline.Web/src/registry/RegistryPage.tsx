@@ -5,8 +5,8 @@ import {
 } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
 import DelegateDialog from '@/coordination/DelegateDialog';
-import LoadingState from '@/LoadingState';
-import { useUnitScope } from '@/trainings/unitScope';
+import LoadingState from '@/components/LoadingState';
+import { useUnitScope } from '@/trainings/audience/unitScope';
 import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
 import { companyRegistry } from '@/collaborators/companyPeople';

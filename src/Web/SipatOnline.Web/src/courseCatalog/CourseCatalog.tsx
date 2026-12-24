@@ -4,7 +4,7 @@ import type { GameModule, PlatformCourse } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import CatalogToolbar, { type CatalogTab } from './CatalogToolbar';
 import CatalogDialogs from './CatalogDialogs';
@@ -14,13 +14,13 @@ import CatalogHero from './CatalogHero';
 import CourseStartOptions from './CourseStartOptions';
 import CoursesPanel from './CoursesPanel';
 import { useCourseCategories } from './useCourseCategories';
-import GamesTab from './GamesTab';
-import PlanSubjectsPanel from './PlanSubjectsPanel';
+import GamesTab from './games/GamesTab';
+import PlanSubjectsPanel from './plans/PlanSubjectsPanel';
 import { useCatalogLists } from './useCatalogLists';
 import { useCatalogView } from './useCatalogView';
 import { useCourseActions } from './useCourseActions';
-import { useGameActions } from './useGameActions';
-import { useGameSubjects } from './useGameSubjects';
+import { useGameActions } from './games/useGameActions';
+import { useGameSubjects } from './games/useGameSubjects';
 
 /** The tabs of the library, in the green of the participant's screen. */
 const libraryTab = 'font-bold text-ink-soft hover:text-forest data-[state=active]:font-extrabold data-[state=active]:text-forest after:h-[3px] after:rounded-t-[3px] after:bg-forest';

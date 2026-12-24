@@ -10,7 +10,7 @@ import { reloadIfMissing } from './lib/reload';
 /** The checkout is its own piece of the bundle: who only reads the home page does not download it. */
 const CheckoutPage = lazy(reloadIfMissing(() => import('./checkout/CheckoutPage')));
 /** An order placed, from the payment to the portal: the checkout leads to it, and the e-mail of a paid order. */
-const OrderPage = lazy(reloadIfMissing(() => import('./checkout/OrderPage')));
+const OrderPage = lazy(reloadIfMissing(() => import('./checkout/order/OrderPage')));
 /** The guide to the SIPAT, too: it is read by whoever searches for the law, not by whoever comes to buy. */
 const SipatPage = lazy(reloadIfMissing(() => import('./sipat/SipatPage')));
 /** The company's registration, for the purchasing department that registers a supplier. */

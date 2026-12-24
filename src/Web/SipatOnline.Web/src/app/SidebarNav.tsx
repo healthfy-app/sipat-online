@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { CompanyCapabilities, IdentitySession, TenantBranding } from '../api';
-import { UnitMenu } from '../trainings/UnitMenu';
+import { UnitMenu } from '@/trainings/audience/UnitMenu';
 import { CompanyAdminNav, CompanyNav, OperationNav } from './lazyPages';
 
 /** The links of the company's and of the operation's side bar: the same ones serve the desktop and the phone's menu. */

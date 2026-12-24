@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../api';
-import type { UnitGroup } from './byUnit';
-import { groupLabels, peopleOf } from './unitGroups';
+import type { UnitGroup } from './units/byUnit';
+import { groupLabels, peopleOf } from './units/unitGroups';
 import type { Standing } from './whereAreThey';
 
 /** What the list of people shows: a step of "Onde as pessoas estão" or a group ("group:behind"). */
