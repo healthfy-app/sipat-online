@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.71.1', date: '24/12/2026', title: 'As telas abrem mais rápido',
+    changes: [
+      { kind: 'melhoria', text: 'A primeira visita abre mais rápido, principalmente no celular: a tela de entrada e a lista de treinamentos baixam só o que aquela pessoa vai usar.' },
+      { kind: 'melhoria', text: 'A tela não pula mais enquanto termina de carregar: os textos, a posição no ranking e os sorteios já aparecem no lugar.' },
+      { kind: 'melhoria', text: 'Quando muita gente entra ao mesmo tempo, quem já está dentro continua navegando sem esperar.' },
+      { kind: 'melhoria', text: 'Os números de empresas com muita gente chegam mais rápido e gastam menos internet na Visão geral, em Colaboradores e nos relatórios.' },
+      { kind: 'correcao', text: 'Baixar a planilha de uma empresa grande não trava mais a página.' },
+    ],
+  },
+  {
     version: '1.71.0', date: '24/12/2026', title: 'Espanhol em todas as telas e uma voz para cada pessoa',
     changes: [
       { kind: 'novo', text: 'O portal inteiro em espanhol: as telas de quem faz o treinamento, da empresa, do parceiro e da operação, e também os avisos do sistema, que antes apareciam em português no meio da tela.' },
