@@ -34,7 +34,7 @@ internal sealed class ClosedCompanyMiddleware(RequestDelegate next)
     private static async Task<IResult?> RefusalAsync(HttpContext context)
     {
         var services = context.RequestServices;
-        if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } company) return null;
+        if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { } company) return null;
         var reader = services.GetRequiredService<ICompanyAccessReader>();
         var access = await reader.GetAsync(company.Value, context.RequestAborted);
         if (!access.IsClosed(Brasilia.Today(services.GetRequiredService<TimeProvider>()))) return null;

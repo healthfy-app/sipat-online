@@ -34,7 +34,7 @@ public sealed class RecordWebVitals(WebVitalsMeter meter, IOptions<TenantRuntime
         return Task.FromResult(Done.Success);
     }
 
-    // the request only reaches here on an address the tenant middleware accepted: the operation's or a real company's
-    private string CompanyOf(string host) =>
-        tenants.Value.IsPlatformHost(host) ? "operacao" : tenants.Value.SubdomainOf(host) ?? "dominio-proprio";
+    // the request only reaches here on an address the tenant middleware accepted: the operation's, a company's or a partner's
+    private string? CompanyOf(string host) =>
+        tenants.Value.IsPlatformHost(host) ? "operacao" : tenants.Value.SubdomainOf(host);
 }
