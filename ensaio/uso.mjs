@@ -86,7 +86,7 @@ const watch = async (person, whole) => {
     for (const lesson of experience.lessons) {
       const at = `/api/learning/tracks/${track}/lessons/${lesson.id}`; ids.lessonId ??= lesson.id; const size = lesson.durationMilliseconds ?? 20000; const say = shown++ ? async (_, run) => (await run()).json : step;
       const play = await say(`${person.name}: abre o vídeo`, () => person.post(`${at}/playback`)); ids.playUrl ??= play?.url;
-      for (const [from, to] of whole ? [[0, size / 2], [size / 2, size]] : [[0, size / 4]]) await say(`${person.name}: assistiu até ${to}`, () => person.post(`${at}/ranges`, { sessionId: play?.sessionId, startMilliseconds: from, endMilliseconds: to, positionMilliseconds: to }));
+      for (const [from, to] of whole ? [[0, Math.floor(size / 2)], [Math.floor(size / 2), size]] : [[0, Math.floor(size / 4)]]) await say(`${person.name}: assistiu até ${to}`, () => person.post(`${at}/ranges`, { sessionId: play?.sessionId, startMilliseconds: from, endMilliseconds: to, positionMilliseconds: to }));
       if (!whole) continue;
       await say(`${person.name}: gostei do vídeo`, () => person.put(`${at}/like`, { liked: true }));
       const said = await say(`${person.name}: comenta`, () => person.post(`${at}/comments`, { text: 'Muito bom, gostei da explicação.', parentId: null })); ids.commentId ??= said?.id;
@@ -113,7 +113,7 @@ await step('a administradora responde', () => admin.post(`/api/admin/help/reques
 const support = await step('a administradora pede suporte', () => admin.post('/api/admin/help/support', { subject: 'relatorios', text: 'Como tiro o relatório?', page: '/admin/dashboard', device: 'ensaio' })); ids.supportId = support?.id;
 await step('a operação responde', () => op.post(`/api/platform/help/requests/${ids.supportId}/messages`, { text: 'Na Visão geral, botão Relatório.' }));
 const draw = await step('sorteio', () => admin.post('/api/admin/draws', { sipatEventId: ids.sipatId, mode: 'Company', rule: 'Everyone', chances: 'One', prizes: 1, unitIds: [], prizeNames: ['Cesta'], prizePhotos: [] })); ids.drawId = draw?.id;
-await step('sorteia o prêmio', () => admin.post(`/api/admin/draws/${ids.drawId}/rounds/1/pick`)); await step('publica o sorteio', () => admin.post(`/api/admin/draws/${ids.drawId}/publish`));
+await step('sorteia o prêmio', () => admin.post(`/api/admin/draws/${ids.drawId}/rounds/0/pick`)); await step('publica o sorteio', () => admin.post(`/api/admin/draws/${ids.drawId}/publish`));
 await step('link de autocadastro', () => admin.get('/api/admin/signup'));
 const anyone = new Person('visitante', at('')); 
 await step('pedido de orçamento no site', () => anyone.post('/api/site/quote-requests', { name: 'Visitante', email: 'visitante@example.com', company: `Compradora ${key}`, cnpj: '98.765.432/0001-98', plan: 'Ouro', people: 120, value: 1000, number: `ENSAIO-${key}`, delivery: 'pdf', origin: 'planos' }));
