@@ -13,11 +13,6 @@ public sealed class CaptionQueue(
     /// </summary>
     public async Task<CaptionJob?> NextAsync(CancellationToken cancellationToken)
     {
-        if (await store.IsPausedAsync(cancellationToken))
-        {
-            return null;
-        }
-
         var retryBefore = clock.GetUtcNow() - settings.RetryAfter;
         // a translation waits for the Portuguese of its video: it is made from it
         if (await store.NextTranslationAsync(retryBefore, settings.MaximumAttempts, cancellationToken) is { } translation)

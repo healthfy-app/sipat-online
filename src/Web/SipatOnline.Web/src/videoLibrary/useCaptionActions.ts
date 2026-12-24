@@ -5,6 +5,7 @@ import {
 } from '@/api';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { saveFile } from '@/lib/saveFile';
+import type { CaptionActions } from './captionActions';
 import type { LibraryItem } from './libraryItem';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -29,91 +30,55 @@ export function useCaptionActions({ all, setError, setNotice, setBusy }: {
     if (asked > 0) setNotice(`${pluralize(asked, 'vídeo foi para', 'vídeos foram para')} a fila de legendas. Acompanhe no painel de Legendas.`);
   }
 
-  /** Turns the subtitles of one video off in the player (the file stays) or back on; the new state, or null when it failed. */
-  async function captionsOff(item: LibraryItem, off: boolean): Promise<VideoCaptionState | null> {
+  const failed = (item: LibraryItem, failure: unknown) => setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+
+  /** Asks one thing of one video and tells how it went; the new state, or null when it failed. */
+  async function attempt(item: LibraryItem, work: () => Promise<VideoCaptionState>, notice: string): Promise<VideoCaptionState | null> {
     setError(''); setNotice('');
     try {
-      const state = await setVideoCaptionsDisabled(item.video.id, off);
-      setNotice(off ? `As legendas de "${item.video.title}" foram desativadas: o player não mostra mais. O arquivo continua guardado.` : `As legendas de "${item.video.title}" voltaram a aparecer no player.`);
+      const state = await work();
+      setNotice(notice);
       return state;
     } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+      failed(item, failure);
       return null;
     }
   }
 
-  /** Puts the Spanish translation of the video's subtitles in the queue; the new state, or null when it failed. */
-  async function translateCaptions(item: LibraryItem, language: 'es' | 'libras' = 'es'): Promise<VideoCaptionState | null> {
-    setError(''); setNotice('');
-    try {
-      const state = await requestVideoTranslation(item.video.id, language);
-      setCaptionsAsked(value => value + 1);
-      setNotice(language === 'libras'
-        ? `"${item.video.title}" foi para a fila de Libras. Quando ficar pronto, o player ganha o botão de Libras.`
-        : `A legenda de "${item.video.title}" foi para a fila de tradução para espanhol.`);
-      return state;
-    } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
-      return null;
-    }
-  }
+  /** As `attempt`, for what goes to the queue: the panel reads its progress again. */
+  const queue = (item: LibraryItem, work: () => Promise<VideoCaptionState>, notice: string) => attempt(item, async () => {
+    const state = await work();
+    setCaptionsAsked(value => value + 1);
+    return state;
+  }, notice);
 
-  /** Puts the Spanish dub of the video in the queue: spoken from its Spanish subtitles; the new state, or null when it failed. */
-  async function dubVideo(item: LibraryItem, voice: DubCasting): Promise<VideoCaptionState | null> {
-    setError(''); setNotice('');
-    try {
-      const state = await requestVideoDub(item.video.id, 'es', voice);
-      setCaptionsAsked(value => value + 1);
-      setNotice(voice === 'each' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, com uma voz para cada pessoa. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
-        : voice === 'male' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, toda com voz masculina. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
+  /** Turns the subtitles of one video off in the player (the file stays) or back on. */
+  const captionsOff = (item: LibraryItem, off: boolean) => attempt(item, () => setVideoCaptionsDisabled(item.video.id, off),
+    off ? `As legendas de "${item.video.title}" foram desativadas: o player não mostra mais. O arquivo continua guardado.` : `As legendas de "${item.video.title}" voltaram a aparecer no player.`);
+
+  /** Puts the Spanish translation of the video's subtitles in the queue. */
+  const translateCaptions = (item: LibraryItem, language: 'es' | 'libras' = 'es') => queue(item, () => requestVideoTranslation(item.video.id, language),
+    language === 'libras'
+      ? `"${item.video.title}" foi para a fila de Libras. Quando ficar pronto, o player ganha o botão de Libras.`
+      : `A legenda de "${item.video.title}" foi para a fila de tradução para espanhol.`);
+
+  /** Puts the Spanish dub of the video in the queue: spoken from its Spanish subtitles. */
+  const dubVideo = (item: LibraryItem, voice: DubCasting) => queue(item, () => requestVideoDub(item.video.id, 'es', voice),
+    voice === 'each' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, com uma voz para cada pessoa. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
+      : voice === 'male' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, toda com voz masculina. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
         : `"${item.video.title}" foi para a fila de dublagem em espanhol, toda com voz feminina. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`);
-      return state;
-    } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
-      return null;
-    }
-  }
 
-  /** Changes the voice of one person of the dub, which goes to the queue again; the new state, or null when it failed. */
-  async function recastPerson(item: LibraryItem, person: number, voice: DubVoice): Promise<VideoCaptionState | null> {
-    setError(''); setNotice('');
-    try {
-      const state = await recastDubPerson(item.video.id, 'es', person, voice);
-      setCaptionsAsked(value => value + 1);
-      setNotice(`A pessoa ${person} de "${item.video.title}" passa a falar com voz ${voice === 'male' ? 'masculina' : 'feminina'}. A dublagem foi para a fila de novo.`);
-      return state;
-    } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
-      return null;
-    }
-  }
+  /** Changes the voice of one person of the dub, which goes to the queue again. */
+  const recastPerson = (item: LibraryItem, person: number, voice: DubVoice) => queue(item, () => recastDubPerson(item.video.id, 'es', person, voice),
+    `A pessoa ${person} de "${item.video.title}" passa a falar com voz ${voice === 'male' ? 'masculina' : 'feminina'}. A dublagem foi para a fila de novo.`);
 
-  /** "Passar na frente": what the video waits for in the queue goes next; the new state, or null when it failed. */
-  async function putInFront(item: LibraryItem, language: string, dub: boolean): Promise<VideoCaptionState | null> {
-    setError(''); setNotice('');
-    try {
-      const state = await putVideoInQueueFront(item.video.id, language, dub);
-      setCaptionsAsked(value => value + 1);
-      setNotice(`"${item.video.title}" passou na frente da fila: é o próximo, assim que terminar o que está sendo feito agora.`);
-      return state;
-    } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
-      return null;
-    }
-  }
+  /** "Passar na frente": what the video waits for in the queue goes next. */
+  const putInFront = (item: LibraryItem, language: string, dub: boolean) => queue(item, () => putVideoInQueueFront(item.video.id, language, dub),
+    `"${item.video.title}" passou na frente da fila: é o próximo, assim que terminar o que está sendo feito agora.`);
 
   /** Sends a corrected Spanish .vtt: the player shows it as it is and the automatic translation leaves it alone. */
-  async function uploadCaptions(item: LibraryItem, file: File): Promise<VideoCaptionState | null> {
-    setError(''); setNotice('');
-    try {
-      const state = await uploadVideoCaptions(item.video.id, 'es', file);
-      setNotice(`A legenda em espanhol de "${item.video.title}" foi trocada pela que você enviou.`);
-      return state;
-    } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
-      return null;
-    }
-  }
+  const uploadCaptions = (item: LibraryItem, file: File) => attempt(item, () => uploadVideoCaptions(item.video.id, 'es', file),
+    `A legenda em espanhol de "${item.video.title}" foi trocada pela que você enviou.`);
 
   /** Saves the subtitles of the video as a .vtt file named after it. */
   async function downloadCaptions(item: LibraryItem, language = 'pt-BR') {
@@ -122,9 +87,20 @@ export function useCaptionActions({ all, setError, setNotice, setBusy }: {
       const name = item.video.title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'legenda';
       saveFile(await getVideoCaptionsFile(item.video.id, language), `${name}.${language}.vtt`);
     } catch (failure) {
-      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+      failed(item, failure);
     }
   }
 
-  return { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, recastPerson, putInFront, uploadCaptions, downloadCaptions };
+  const actionsFor = (item: LibraryItem): CaptionActions => ({
+    caption: () => void caption([item.video.id]),
+    setOff: off => captionsOff(item, off),
+    download: language => void downloadCaptions(item, language),
+    translate: language => translateCaptions(item, language),
+    upload: file => uploadCaptions(item, file),
+    dub: voice => dubVideo(item, voice),
+    recast: (person, voice) => recastPerson(item, person, voice),
+    front: (language, dub) => putInFront(item, language, dub),
+  });
+
+  return { captionsAsked, caption, actionsFor };
 }

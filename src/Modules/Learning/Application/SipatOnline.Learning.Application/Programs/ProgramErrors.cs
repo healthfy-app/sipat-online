@@ -32,9 +32,6 @@ public static class ProgramErrors
     public static DomainError GameNotFound { get; } =
         new("learning.game_module.not_found", "Um dos jogos não foi encontrado.");
 
-    public static DomainError LimitBeforeLastDay { get; } =
-        new("sipat.limit_before_last_day", "A data limite não pode ser antes do último dia do treinamento.");
-
     public static DomainError Undated(string day) =>
         new("sipat.day_undated",
             $"O dia \"{day}\" está sem data, e neste treinamento cada dia abre na sua data. Abra a grade do treinamento e escolha a data dele.");

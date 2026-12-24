@@ -7,7 +7,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 import { limits } from '@/lib/limits';
 
 /**
@@ -23,22 +23,17 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
   const [source, setSource] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const ready = name.trim() !== '' && city !== null && source.trim() !== '';
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready || !city) return;
-    setBusy(true); setError('');
     const draft = { name: name.trim(), cityCode: city.code, size: 'unknown' as const, employees: Number(people) || null, contact: contact.trim() || null, source: source.trim(), sourceUrl: sourceUrl.trim() || null, note: note.trim() || null, address: address.trim() || null };
-    try {
+    await send(async () => {
       const { id } = await registerMarketCompany(draft);
       onSaved({ ...draft, id, registeredAt: new Date().toISOString() }, city);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-      setBusy(false);
-    }
+    });
   }
 
   return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela aparece no mapa como uma bola amarela." onClose={onClose} title="Empresa para prospectar">

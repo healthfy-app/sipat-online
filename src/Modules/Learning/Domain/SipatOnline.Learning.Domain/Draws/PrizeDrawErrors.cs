@@ -6,10 +6,10 @@ namespace SipatOnline.Learning.Domain.Draws;
 public static class PrizeDrawErrors
 {
     public static DomainError PrizesInvalid { get; } =
-        new("draw.prizes_invalid", "Escolha de 1 a 10 prêmios por sorteio.");
+        new("draw.prizes_invalid", $"Escolha de 1 a {DrawPrizes.Maximum} prêmios por sorteio.");
 
     public static DomainError PrizeNameInvalid { get; } =
-        new("draw.prize_name_invalid", "Dê um nome a cada prêmio, com até 80 letras, ou deixe todos sem nome.");
+        new("draw.prize_name_invalid", $"Dê um nome a cada prêmio, com até {DrawNames.MaximumPrizeLength} letras, ou deixe todos sem nome.");
 
     public static DomainError PhotoInvalid { get; } =
         new("draw.photo_invalid", "Não foi possível usar a foto de um prêmio: escolha uma imagem PNG, JPEG ou WebP.");
@@ -30,5 +30,5 @@ public static class PrizeDrawErrors
         new("draw.unfinished", "Termine todas as rodadas antes de publicar.", ErrorKind.Conflict);
 
     public static DomainError NameInvalid { get; } =
-        new("draw.schedule_name_invalid", "Dê um nome ao sorteio, com até 80 letras.");
+        new("draw.schedule_name_invalid", $"Dê um nome ao sorteio, com até {DrawNames.MaximumLength} letras.");
 }

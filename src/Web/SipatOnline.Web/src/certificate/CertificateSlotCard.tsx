@@ -3,14 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Dropzone } from '../appearance/Dropzone';
-import { untouched, type slots } from './certificateSlots';
+import { untouched, type SlotDefinition } from './certificateSlots';
 import type { useCertificateDraft } from './useCertificateDraft';
 
 /** One picture of the certificate: what it is, its preview, the file and taking it off. */
 export default function CertificateSlotCard({ definition, certificate }: {
-  definition: (typeof slots)[number]; certificate: ReturnType<typeof useCertificateDraft>;
+  definition: SlotDefinition; certificate: ReturnType<typeof useCertificateDraft>;
 }) {
-  const { slot, title, description, pick, hint, maxBytes, maxSide, limit, frame } = definition;
+  const { slot, title, description, pick, hint, frame } = definition;
   const { preview, working, drafts, read, fileVersion, setDraft, setFileVersion, setNotice } = certificate;
   const source = preview(slot);
   return (
@@ -37,7 +37,7 @@ export default function CertificateSlotCard({ definition, certificate }: {
               fileName={drafts[slot].name}
               hint={hint}
               id={`certificate-${slot}`}
-              onFile={(file) => void read(slot, title, maxBytes, maxSide, limit, file)}
+              onFile={(file) => void read(definition, file)}
               resetKey={fileVersion}
               title={pick}
             />

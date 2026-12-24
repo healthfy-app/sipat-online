@@ -6,10 +6,9 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { createPartner } from './api';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 import { portalKey } from '@/companies/portalKey';
-
 
 /** A new partner, with the address of its portal and its first manager. */
 export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (name: string) => Promise<void> }) {
@@ -20,21 +19,15 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
   const [managerName, setManagerName] = useState('');
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const shownKey = keyTouched ? key : portalKey(name);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError('');
-    try {
+    void send(async () => {
       await createPartner({ key: shownKey, name: name.trim(), cnpj: cnpj.replace(/\D/g, ''), manager: { name: managerName.trim(), login: login.trim(), password } });
       await onCreated(name.trim());
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

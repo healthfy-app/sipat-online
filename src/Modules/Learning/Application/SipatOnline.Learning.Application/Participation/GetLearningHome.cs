@@ -25,13 +25,7 @@ public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivere
         var freeze = await window.FreezeAsync(cancellationToken);
         var experiences = (await delivered.ListAsync(tenant, participantId, freeze, cancellationToken)).Select(LearningExperience.Of).ToArray();
         var tracks = experiences.Select(experience => DayTelling.Told(experience.Track, timeProvider)).ToArray();
-        // the freeze already left out what ended; the check of each day stays, as opening it alone would ask it
-        var days = experiences.Take(DaysWithVideos)
-            .Where(experience => experience.Track.SipatEndsAt is not { } endsAt || !Ended(freeze, endsAt))
-            .Select(experience => DayTelling.Told(experience, timeProvider))
-            .ToArray();
+        var days = experiences.Take(DaysWithVideos).Select(experience => DayTelling.Told(experience, timeProvider)).ToArray();
         return Result<LearningHome>.Success(new LearningHome(tracks, days));
     }
-
-    private static bool Ended(TrainingFreeze freeze, DateTimeOffset endsAt) => freeze.Applies && endsAt <= freeze.EndedBy;
 }

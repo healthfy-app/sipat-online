@@ -35,7 +35,7 @@ public sealed class ReportClientError(ILoggerFactory loggers) : IUseCase<ClientE
     }
 
     private static string? Clip(string? value, int length) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Length <= length ? value : value[..length];
+        string.IsNullOrWhiteSpace(value) ? null : value.UpTo(length);
 
     // the query string may carry ids or tokens; only the path is kept
     private static string? PathOnly(string? url)

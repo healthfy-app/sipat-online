@@ -4,8 +4,20 @@ import { isBrandColor, shownPrimary } from '../branding';
 import { readAsBase64 } from './readAsBase64';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
-const bannerTypes = ['image/png', 'image/jpeg', 'image/webp'];
+interface PictureRule { types: string[]; maxBytes: number; refusal: string; unreadable: string; failed: string }
+
+const logoRule: PictureRule = {
+  types: ['image/png'], maxBytes: limits.logoBytes,
+  refusal: 'Selecione uma logo PNG de até 256 KB. O arquivo anterior foi mantido.',
+  unreadable: 'Não foi possível ler a logo. Selecione o arquivo novamente.', failed: 'Não foi possível ler a logo.',
+};
+const bannerRule: PictureRule = {
+  types: ['image/png', 'image/jpeg', 'image/webp'], maxBytes: limits.bannerBytes,
+  refusal: 'Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB. O arquivo anterior foi mantido.',
+  unreadable: 'Não foi possível ler a capa. Selecione o arquivo novamente.', failed: 'Não foi possível ler a capa.',
+};
 
 /** The look being edited: what was chosen and not saved yet, reading the files and saving. */
 export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: TenantBranding) => void, store: typeof saveTenantAppearance) {
@@ -20,9 +32,8 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
   const [removeBanner, setRemoveBanner] = useState(false);
   const [bannerName, setBannerName] = useState('');
   const [fileVersion, setFileVersion] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, setError, send } = useSending();
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const colorsValid = isBrandColor(primary) && isBrandColor(secondary);
@@ -32,44 +43,40 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
     || logoBase64 !== null || (removeLogo && tenant.logoReference !== null)
     || bannerBase64 !== null || (removeBanner && hasBanner);
 
-  function reset() {
-    setPrimary(shownPrimary(tenant.primaryColor)); setSecondary(tenant.secondaryColor);
+  /** Forgets the pictures chosen and not published, and empties the file fields. */
+  function clearPictures() {
     setLogoBase64(null); setRemoveLogo(false); setLogoName('');
     setBannerBase64(null); setRemoveBanner(false); setBannerName('');
-    setFileVersion((value) => value + 1); setError(''); setNotice('');
+    setFileVersion((value) => value + 1);
   }
 
-  async function readLogo(file?: File) {
+  function reset() {
+    setPrimary(shownPrimary(tenant.primaryColor)); setSecondary(tenant.secondaryColor);
+    clearPictures(); setError(''); setNotice('');
+  }
+
+  /** One picked file: refused when the rule does not take it, otherwise read and kept in the draft. */
+  async function readPicture(file: File | undefined, rule: PictureRule, keep: (base64: string, picked: File) => void) {
     setError(''); setNotice('');
     if (!file) return;
-    if (file.type !== 'image/png' || file.size < 1 || file.size > limits.logoBytes) {
-      setError('Selecione uma logo PNG de até 256 KB. O arquivo anterior foi mantido.');
+    if (!rule.types.includes(file.type) || file.size < 1 || file.size > rule.maxBytes) {
+      setError(rule.refusal);
       return;
     }
     setReading(true);
     try {
-      setLogoBase64(await readAsBase64(file, 'Não foi possível ler a logo. Selecione o arquivo novamente.'));
-      setLogoType(file.type); setRemoveLogo(false); setLogoName(file.name);
+      keep(await readAsBase64(file, rule.unreadable), file);
     } catch (failure) {
-      setError(getErrorMessage(failure, 'Não foi possível ler a logo.'));
+      setError(getErrorMessage(failure, rule.failed));
     } finally { setReading(false); }
   }
 
-  async function readBanner(file?: File) {
-    setError(''); setNotice('');
-    if (!file) return;
-    if (!bannerTypes.includes(file.type) || file.size < 1 || file.size > limits.bannerBytes) {
-      setError('Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB. O arquivo anterior foi mantido.');
-      return;
-    }
-    setReading(true);
-    try {
-      setBannerBase64(await readAsBase64(file, 'Não foi possível ler a capa. Selecione o arquivo novamente.'));
-      setBannerType(file.type); setRemoveBanner(false); setBannerName(file.name);
-    } catch (failure) {
-      setError(getErrorMessage(failure, 'Não foi possível ler a capa.'));
-    } finally { setReading(false); }
-  }
+  const readLogo = (file?: File) => readPicture(file, logoRule, (base64, picked) => {
+    setLogoBase64(base64); setLogoType(picked.type); setRemoveLogo(false); setLogoName(picked.name);
+  });
+  const readBanner = (file?: File) => readPicture(file, bannerRule, (base64, picked) => {
+    setBannerBase64(base64); setBannerType(picked.type); setRemoveBanner(false); setBannerName(picked.name);
+  });
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -77,20 +84,16 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
       setError('Use cores no formato #RRGGBB.');
       return;
     }
-    setBusy(true); setError(''); setNotice('');
-    try {
+    setNotice('');
+    await send(async () => {
       const saved = await store({
         primaryColor: primary.toUpperCase(), secondaryColor: secondary.toUpperCase(),
         logoBase64, removeLogo, bannerBase64, removeBanner,
       });
       onSaved(saved); setPrimary(shownPrimary(saved.primaryColor)); setSecondary(saved.secondaryColor);
-      setLogoBase64(null); setRemoveLogo(false); setLogoName('');
-      setBannerBase64(null); setRemoveBanner(false); setBannerName('');
-      setFileVersion((value) => value + 1);
+      clearPictures();
       setNotice('Identidade visual salva. O login e o portal da empresa já usam a nova aparência.');
-    } catch (failure) {
-      setError(getErrorMessage(failure, 'Não foi possível salvar. Suas alterações continuam na prévia.'));
-    } finally { setBusy(false); }
+    }, 'Não foi possível salvar. Suas alterações continuam na prévia.');
   }
 
   return {
