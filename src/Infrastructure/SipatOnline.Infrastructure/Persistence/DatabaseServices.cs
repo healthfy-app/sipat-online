@@ -19,7 +19,8 @@ internal static class DatabaseServices
         services.AddDbContext<PlatformDbContext>((provider, options) =>
         {
             prepared ??= Prepare(provider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionName));
-            options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
+            options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
+                .AddInterceptors(provider.GetRequiredService<AfterCommit>());
         });
         services.AddScoped<AfterCommit>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();

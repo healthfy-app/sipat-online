@@ -2,7 +2,7 @@ import { Lock, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatPlans, openSipatWeek, reactivateSipatEvent,
+  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, launchSipat, listReadyTrainings, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { trainingEnded } from '@/access/dates';
@@ -10,7 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
 import { talkLink } from '@/plans/offers';
@@ -28,8 +28,10 @@ import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import PublishDialog from '@/trainings/PublishDialog';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
-import { trainingInPlace, useUnitScope } from '@/trainings/unitScope';
+import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
+import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
 const allShut: ReadonlySet<Shut> = new Set<Shut>([...endedShut, 'duplicate']);
@@ -73,10 +75,12 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const [audience, setAudience] = useState(() => new Map<string, Set<string>>());
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
+  // another unit is another list, read from its first page
+  usePlaceReset(() => setPage(0));
 
   useEffect(() => {
     let current = true;
-    getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
+    companyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
     Promise.all([listAllSipatEvents(), listSipatPlans()])
       .then(([loaded, summaries]) => { if (current) { setEvents(loaded); setPlans(summaries); } })
       .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
@@ -271,7 +275,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
         })}
       </ul>
     </section>)}
-    {shown.length > size && <Pagination label="Paginação dos treinamentos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
+    {shown.length > 0 && <Pagination label="Paginação dos treinamentos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {held && ready && ready.length > 0 && <ReadyShelf basePath={basePath} items={ready} />}
     {publishing && <PublishDialog onClose={() => setPublishing(null)} onPublish={() => publish(publishing)} opensByDay={summaryOf(publishing)?.opensByDay}

@@ -76,7 +76,7 @@ export interface SignupDoor {
 export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture' | 'direct'>;
 /** The HR list, the numbers of the company and the door of the login page are the administration's: a coordinator has none of them (`door` null). */
 export interface SignupDesk {
-  companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor | null;
+  companyKey: string; companyName: string; logoReference: string | null; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor | null;
 }
 /** What does not match what the company knows about who is waiting. */
 export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'taken' | 'same_name';

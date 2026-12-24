@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { getPlanSubjects, listPlatformCompanies, setPlanSubjects, setSubjectCompany, type CompanyPlan, type PlanSubjects, type PlatformCompany } from '@/api';
 import { planOptions } from '@/companies/PlanSelect';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { useCourseCategories } from './useCourseCategories';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Plan columns on a wide screen: the treinamento takes what is left, and the whole grid stays narrow enough to read across. */
 const rowGrid = 'md:grid md:grid-cols-[minmax(0,1fr)_repeat(4,6rem)] md:items-center';

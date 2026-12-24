@@ -12,7 +12,7 @@ import {
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
@@ -32,7 +32,9 @@ import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
 import UnplacedNotice from './UnplacedNotice';
+import { useCollaboratorList } from './useCollaboratorList';
 import { filters, missingFields, type ListFilter } from './collaboratorsLists';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const byName = new Intl.Collator('pt-BR');
 
@@ -49,7 +51,6 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ListFilter>(() => filters.find(item => item.value === params.get('status'))?.value ?? 'active');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<ParticipantAccount | null>(null);
   const [viewing, setViewing] = useState<ParticipantAccount | null>(null);
@@ -75,11 +76,6 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const [placing, setPlacing] = useState(false);
   const [accountAction, setAccountActionNow] = useState<'promote' | 'delete' | 'delegate' | 'password' | null>(null);
   // closed: no account is deleted, promoted or has its password reset; the lock says why
-  // one person's action from a row: refused before it leaves a selection behind
-  const rowAccountAction = (person: ParticipantAccount, action: NonNullable<typeof accountAction>) => {
-    if (readOnly) { explain('closed'); return; }
-    setSelected(new Set([person.id])); setAccountAction(action);
-  };
   const setAccountAction = (action: typeof accountAction) => (action && readOnly ? explain('closed') : setAccountActionNow(action));
   const [levelFilter, setLevelFilter] = useState<CompanyLevel | 'all'>('all');
   // who changed unit and coordinates another: asked about before the page goes on
@@ -143,6 +139,13 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     [summaries, typed, filter],
   );
   const listKey = JSON.stringify([typed, filter, unitFilter, sectorFilter, levelFilter, training.selectedId, showOutside]);
+  const list = useCollaboratorList(visible, listKey);
+  const { selected, setSelected } = list;
+  // one person's action from a row: refused before it leaves a selection behind
+  const rowAccountAction = (person: ParticipantAccount, action: NonNullable<typeof accountAction>) => {
+    if (readOnly) { explain('closed'); return; }
+    setSelected(new Set([person.id])); setAccountAction(action);
+  };
   const groups = training.current ? audiences.get(training.current.id) : undefined;
   const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
   // only active people count: someone who can no longer enter does not need their registration completed
@@ -171,10 +174,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const narrowed = search.trim() !== '' || filter !== 'active' || (!unitScope.active && ownUnitFilter !== 'all') || sectorFilter !== 'all' || levelFilter !== 'all';
   const clearFilters = () => { setSearch(''); setFilter('active'); setOwnUnitFilter('all'); setSectorFilter('all'); setLevelFilter('all'); };
 
-  const ids = visible.map(item => item.participant.id);
   const chosen = (people ?? []).filter(person => selected.has(person.id));
-  const allSelected = ids.length > 0 && ids.every(id => selected.has(id));
-  const toggle = (id: string) => setSelected(current => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
 
   async function setStatus(active: boolean) {
     if (readOnly) { explain('closed'); return; }
@@ -263,13 +263,13 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       </li>)}
     </ul>}
 
-    {selected.size > 0 && <CollaboratorSelectionBar
+    {chosen.length > 0 && <CollaboratorSelectionBar
       busy={busy}
       canDelegate={chosen.some(delegable)}
       canPlace={showPlacement && placeable.length > 0}
       canPromote={canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator')}
       canReactivate={chosen.some(person => !person.isActive && may(person, 'Account'))}
-      count={selected.size}
+      count={chosen.length}
       onAccounts={setAccountAction}
       onClear={() => setSelected(new Set())}
       onPlace={() => (readOnly ? explain('closed') : setPlacing(true))}
@@ -282,8 +282,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     {people && people.length === 0 && !error && <EmptyState action={<Button onClick={add} variant={readOnly ? 'outline' : 'default'}>{readOnly && <Lock />} Adicionar colaboradores</Button>} description="Adicione um a um ou importe uma planilha." title="Nenhum colaborador ainda." />}
     {people && people.length > 0 && visible.length === 0 && <EmptyState description="Tente outro nome ou login, ou mude o filtro." title="Nenhum colaborador encontrado." />}
     {visible.length > 0 && <CollaboratorsTable canAppoint={canAppoint} delegable={delegable} onEdit={person => (readOnly ? explain('closed') : setEditing(person))}
-      onRowAction={rowAccountAction} onToggle={toggle} onToggleAll={() => setSelected(allSelected ? new Set() : new Set(ids))} onView={setViewing}
-      placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={readOnly} resetKey={listKey} rows={visible} selected={selected} />}
+      onPage={list.setPage} onRowAction={rowAccountAction} onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={setViewing}
+      placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={readOnly} page={list.page} rows={list.rows} selected={selected} size={list.size} total={list.total} />}
 
     {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profiles={profiles ? [...profiles.values()] : []} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={setRegistry} people={placeable.map(person => person.id)} profiles={profiles} registry={registry}

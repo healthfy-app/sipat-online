@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CourseCategory } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const CREATE = '__create__';
 

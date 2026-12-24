@@ -5,11 +5,11 @@ import { acceptCompanyVideoTerms, removeVideoThumbnail, renameVideo, setVideoThu
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import TasteBanner from '@/plans/TasteBanner';
 import { cascade } from '@/ui/motion';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { checkVideoFile, enqueueUploads, isActive, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
 import AddLinkDialog from './AddLinkDialog';
@@ -26,6 +26,7 @@ import { useCaptionActions } from './useCaptionActions';
 import { useLibraryVideos } from './useLibraryVideos';
 import { useVideoSelection } from './useVideoSelection';
 import VideoCard from './VideoCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * The videos, one page for both: the platform's library, for the operation, and a company's own videos (`company`),
@@ -70,9 +71,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const sendingHere = useMemo(() => new Set(queue.items.map(item => item.videoId).filter(Boolean)), [queue.items]);
   const all = useMemo(() => (items ?? []).filter(item => item.video.status !== 'Uploading' || !sendingHere.has(item.video.id)), [items, sendingHere]);
   const shown = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase('pt-BR');
+    const term = plain(query.trim());
     return all.filter(item => {
-      if (term && !item.video.title.toLocaleLowerCase('pt-BR').includes(term)) return false;
+      if (term && !plain(item.video.title).includes(term)) return false;
       if (!subjectFilter) return true;
       const ids = videoSubjects.get(item.video.id) ?? [];
       return subjectFilter === 'none' ? ids.length === 0 : ids.includes(subjectFilter);
@@ -82,6 +83,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   // a removal may leave the page asked for past the end
   const currentPage = Math.min(page, Math.max(0, Math.ceil(shown.length / size) - 1));
   const onPage = useMemo(() => shown.slice(currentPage * size, (currentPage + 1) * size), [shown, currentPage, size]);
+  const onPageIds = useMemo(() => onPage.map(item => item.video.id), [onPage]);
+  // a video whose card left the screen stops: coming back to its page does not start it again
+  if (playing && items && !onPageIds.includes(playing)) setPlaying(null);
 
   const names = useMemo(() => ({
     subjects: new Map(subjects.map(item => [item.id, item.title])),
@@ -128,7 +132,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   }
 
   const { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, putInFront, uploadCaptions, downloadCaptions } = useCaptionActions({ all, setError, setNotice, setBusy });
-  const { selected, setSelected, toggle, remove, removeSelected } = useVideoSelection({ all, company, load, setError, setNotice, setBusy });
+  const { selected, setSelected, toggle, remove, removeSelected } = useVideoSelection({ all, shownIds: onPageIds, listKeys: [query, subjectFilter, currentPage, size], company, load, setError, setNotice, setBusy });
 
   if ((!items && !error) || (company && !plan.settled)) return <LoadingState>Carregando os vídeos...</LoadingState>;
 
@@ -166,7 +170,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       query={query} shown={shown.length} subjectFilter={subjectFilter} subjects={subjects} total={all.length} totalBytes={totalBytes} />}
 
     {shown.length > 0 && <SelectionBar busy={busy} company={company} onAssociate={() => setAssociating([...selected])} onCaption={() => void caption([...selected])}
-      onRemove={() => void removeSelected()} onSelect={setSelected} selected={selected} shownIds={shown.map(item => item.video.id)} />}
+      onRemove={() => void removeSelected()} onSelect={setSelected} selected={selected} shownIds={onPageIds} />}
 
     {all.length > 0 && shown.length === 0 && <EmptyState description="Tente outro nome ou outro assunto." title="Nenhum vídeo encontrado." />}
 
@@ -185,7 +189,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       </li>)}
     </ul>}
 
-    {shown.length > size && <Pagination label="Paginação dos vídeos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
+    {shown.length > 0 && <Pagination label="Paginação dos vídeos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {company && room?.canSend && <RoomMeter quotaBytes={room.quotaBytes} usedBytes={room.usedBytes} />}
 

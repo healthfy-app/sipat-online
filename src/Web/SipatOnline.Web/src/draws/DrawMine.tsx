@@ -2,7 +2,7 @@ import { ArrowRight, CircleCheck, Hourglass } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DrawLive, DrawLiveMine } from '@/api';
 import { cn } from '@/lib/utils';
-import { plural } from './drawWords';
+import { plural } from '@/lib/format';
 
 /** What someone still out of the urn has to do before the hour, by the draw's rule. */
 function asked(live: DrawLive, mine: DrawLiveMine): string {

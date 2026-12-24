@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { whole } from '@/lib/format';
 
 /** How many rows a page of a list may have; the server gives up to 100 at a time. */
 const pageSizes = [25, 50, 100];
@@ -27,7 +28,6 @@ export function usePageSize(): [number, (size: number) => void] {
   }];
 }
 
-const whole = (value: number) => value.toLocaleString('pt-BR');
 
 /**
  * The foot of every list that comes in pages: which rows these are, how many fit in a page and the way to the others.

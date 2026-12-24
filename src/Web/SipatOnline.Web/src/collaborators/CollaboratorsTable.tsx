@@ -1,10 +1,9 @@
 import { ChartNoAxesColumn, Lock, MapPinned, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import { partnerActing, type CompanyRegistry, type ParticipantAccount, type ParticipantProfile } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { ParticipantProgressSummary } from '@/participantProgress';
 import { unplacedName } from '@/trainings/unitScope';
@@ -16,12 +15,11 @@ export type RowAction = 'promote' | 'delete' | 'delegate' | 'password';
 const nameOf = (items: { id: string; name: string }[] | undefined, id: string | null | undefined) => items?.find(item => item.id === id)?.name ?? '—';
 
 /**
- * The collaborators found, 100 a page (or the size the person chose for every list). `resetKey` names the search and the
- * filters: when it changes the list is another one and is read from its first page. "Selecionar todos" takes every one
- * found, not only the page on screen.
+ * The page of collaborators on screen, 100 rows (or the size the person chose for every list) of the `total` found.
  */
-export default function CollaboratorsTable({ rows, resetKey, selected, onToggle, onToggleAll, placement, readOnly, canAppoint, delegable, onView, onEdit, onRowAction }: {
-  rows: ParticipantProgressSummary[]; resetKey: string;
+export default function CollaboratorsTable({ rows, total, page, size, onPage, onSize, selected, onToggle, onToggleAll, placement, readOnly, canAppoint, delegable, onView, onEdit, onRowAction }: {
+  rows: ParticipantProgressSummary[]; total: number; page: number; size: number;
+  onPage: (page: number) => void; onSize: (size: number) => void;
   selected: ReadonlySet<string>; onToggle: (id: string) => void; onToggleAll: () => void;
   /** Unit and sector columns, when both could be read; `flagUnplaced` marks who has no unit while the company has units. */
   placement: { profiles: Map<string, ParticipantProfile>; registry: CompanyRegistry; flagUnplaced: boolean } | null;
@@ -29,13 +27,6 @@ export default function CollaboratorsTable({ rows, resetKey, selected, onToggle,
   onView: (person: ParticipantAccount) => void; onEdit: (person: ParticipantAccount) => void;
   onRowAction: (person: ParticipantAccount, action: RowAction) => void;
 }) {
-  const [size, setSize] = usePageSize();
-  // the page belongs to the list it was chosen in: another search or filter starts again at the first, with no effect after the render
-  const [chosenPage, setChosenPage] = useState({ key: resetKey, page: 0 });
-  const pageCount = Math.max(1, Math.ceil(rows.length / size));
-  const page = Math.min(chosenPage.key === resetKey ? chosenPage.page : 0, pageCount - 1);
-  const setPage = (next: number) => setChosenPage({ key: resetKey, page: next });
-  const shown = rows.slice(page * size, (page + 1) * size);
   const allSelected = rows.length > 0 && rows.every(item => selected.has(item.participant.id));
 
   return <>
@@ -55,7 +46,7 @@ export default function CollaboratorsTable({ rows, resetKey, selected, onToggle,
         </TableRow>
       </TableHeader>
       <TableBody>
-        {shown.map(summary => {
+        {rows.map(summary => {
           const person = summary.participant;
           const profile = placement?.profiles.get(person.id);
           return <TableRow data-state={selected.has(person.id) ? 'selected' : undefined} key={person.id}>
@@ -99,6 +90,6 @@ export default function CollaboratorsTable({ rows, resetKey, selected, onToggle,
         })}
       </TableBody>
     </Table>
-    <Pagination label="Paginação dos colaboradores" onPage={setPage} onSize={setSize} page={page} size={size} total={rows.length} />
+    <Pagination label="Paginação dos colaboradores" onPage={onPage} onSize={onSize} page={page} size={size} total={total} />
   </>;
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { acceptChatNotice } from '@/api';
 import { Button } from '@/components/ui/button';
-import { sayError as message } from './parts';
+import { sayError as message } from '@/lib/errorMessage';
 
 /** What the person confirms before the first group: who reads it, what is kept and what is not allowed. */
 export function ChatNotice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {

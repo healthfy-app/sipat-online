@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { LearningTrackCard } from '@/api';
-import { todayInBrasilia } from '@/trainings/dayOpening';
 import { isClosed } from './learningHelpers';
+import { brasiliaToday } from '@/access/dates';
 
 const lookEvery = 60_000;
 // a device whose clock runs ahead of the server's asks again, without insisting
@@ -24,7 +24,7 @@ export function useDayOpening(tracks: readonly LearningTrackCard[], onOpen: () =
     let asked = -Infinity;
     let waiting: number | undefined;
     const look = (spread: boolean) => {
-      if (document.visibilityState !== 'visible' || next > todayInBrasilia() || Date.now() - asked < askAgainAfter) return;
+      if (document.visibilityState !== 'visible' || next > brasiliaToday() || Date.now() - asked < askAgainAfter) return;
       asked = Date.now();
       window.clearTimeout(waiting);
       if (spread) waiting = window.setTimeout(() => latest.current(), Math.random() * spreadUpTo);

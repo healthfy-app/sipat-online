@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ChatState } from '@/api';
 
 const KEY = 'sipat.chat.sound';
@@ -71,7 +71,8 @@ export function useChatSound(state: ChatState | null, viewing: string | null) {
     return () => { leader.current = false; stop.abort(); release(); };
   }, []);
 
-  useEffect(() => {
+  // only an answer of the server makes a sound, never the person moving between groups or turning the sound on
+  const heard = useEffectEvent(() => {
     if (!state?.available) { seen.current = null; return; }
     const before = seen.current;
     const onScreen = (id: string) => id === viewing && !document.hidden;
@@ -79,9 +80,8 @@ export function useChatSound(state: ChatState | null, viewing: string | null) {
     // the group on the screen is read as it arrives, even if this answer left the server before that
     seen.current = new Map(state.groups.map(group => [group.id, onScreen(group.id) ? 0 : group.unread]));
     if (woke && on && leader.current && (state.accepted || state.operation) && !videoPlaying()) play();
-    // only an answer of the server makes a sound, never the person moving between groups
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  });
+  useEffect(() => { heard(); }, [state]);
 
   const toggle = useCallback(() => {
     const next = !on;

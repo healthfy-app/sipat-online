@@ -5,7 +5,8 @@ import { getVideoLikeConversation, type LikesScope, type VideoLikeConversation, 
 import { cn } from '@/lib/utils';
 import { cascade, lift } from '@/ui/motion';
 import { commentTime } from './commentText';
-import { From, heartRed, medals, Picture, plural, RateBar, scroll, whole } from './likesLook';
+import { From, heartRed, medals, Picture, RateBar, scroll } from './likesLook';
+import { plural, whole } from '@/lib/format';
 
 /** One of the three most liked: the picture with its medal, the name and how much it was liked. */
 export function TopCard({ row, position, onOpen }: { row: VideoLikeRow; position: number; onOpen: () => void }) {

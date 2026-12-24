@@ -5,7 +5,6 @@ import { listSupportDesk, type HelpArticleDraft, type HelpRow, type HelpStatus, 
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { sayError } from '../parts';
 import { Context } from './DeskChannel';
 import { draftOf, FaqDialog } from './FaqDialog';
 import { HelpConversation } from './HelpConversation';
@@ -14,6 +13,7 @@ import { Empty, Failure, QueueRow, StatusPill, StripButton } from './HelpPieces'
 import { operationTalk } from './kinds';
 import { subjectOf } from './subjects';
 import { supportChanged } from './SupportBadge';
+import { sayError } from '@/lib/errorMessage';
 
 type View = SupportQuery['view'];
 const EVERY = 20_000;

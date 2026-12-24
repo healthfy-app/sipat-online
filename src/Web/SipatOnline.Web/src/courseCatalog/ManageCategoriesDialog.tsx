@@ -4,7 +4,8 @@ import { createCourseCategory, deleteCourseCategory, renameCourseCategory, type 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The list of categories of the library: add, rename and remove. Removing one only unplaces its subjects. */
 export default function ManageCategoriesDialog({

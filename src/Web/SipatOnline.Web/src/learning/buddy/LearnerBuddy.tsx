@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { BuddyBrand } from '@/branding';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
@@ -69,8 +69,11 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   // what the character is made of, in one word: another one is another scene
   const made = [...parts.meshes, parts.palette, parts.hair ?? ''].join('|');
 
+  // the scene is made again only when what it is made of changes (below), not each time these objects are new
+  const recipe = useEffectEvent(() => ({ parts, platform, brand }));
   useEffect(() => {
     if (!supported || !box.current) return;
+    const { parts, platform, brand } = recipe();
     const container = box.current;
     let cancelled = false;
     // the page comes first, and right after it the 3D; the character's files are asked for at the same time as the code

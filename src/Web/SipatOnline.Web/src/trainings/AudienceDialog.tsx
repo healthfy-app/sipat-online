@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { saveTrainingAudience, type AudienceTarget, type CompanyRegistry, type ParticipantProfile, type TrainingAudience } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import AudiencePicker from './AudiencePicker';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Changes who a training is for. */
 export default function AudienceDialog({ sipatId, audience, registry: givenRegistry, profiles, whole = true, onClose, onSaved, onRegistryChanged, onLocked }: {

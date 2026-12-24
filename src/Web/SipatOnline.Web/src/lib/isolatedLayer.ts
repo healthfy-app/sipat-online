@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react';
 
 const tabbable = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
 
@@ -11,6 +11,8 @@ const tabbable = 'button:not(:disabled), input:not(:disabled), select:not(:disab
  * `keepInnerFocus`: leave the focus alone when something inside already has it (an `autoFocus` field, say).
  */
 export function useIsolatedLayer(panel: RefObject<HTMLElement | null>, { focus, keepInnerFocus = false }: { focus: string[]; keepInnerFocus?: boolean }) {
+  // read once, at mount: the layer isolates the page it opened over
+  const [opening] = useState(() => ({ focus, keepInnerFocus }));
   useEffect(() => {
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
@@ -20,8 +22,8 @@ export function useIsolatedLayer(panel: RefObject<HTMLElement | null>, { focus, 
     const previousInert = background.map(element => element.inert);
     background.forEach(element => { element.inert = true; });
     document.body.style.overflow = 'hidden';
-    if (!(keepInnerFocus && panel.current?.contains(document.activeElement))) {
-      const first = focus.reduce<HTMLElement | null>((found, selector) => found ?? panel.current?.querySelector<HTMLElement>(selector) ?? null, null);
+    if (!(opening.keepInnerFocus && panel.current?.contains(document.activeElement))) {
+      const first = opening.focus.reduce<HTMLElement | null>((found, selector) => found ?? panel.current?.querySelector<HTMLElement>(selector) ?? null, null);
       (first ?? panel.current)?.focus();
     }
     return () => {
@@ -29,9 +31,7 @@ export function useIsolatedLayer(panel: RefObject<HTMLElement | null>, { focus, 
       background.forEach((element, index) => { element.inert = previousInert[index]; });
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-    // read once, at mount: the layer isolates the page it opened over
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [panel, opening]);
 }
 
 /** Keeps Tab and Shift+Tab going round the controls of `container`, for the `onKeyDown` of a layer's panel. */

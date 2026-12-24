@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
 import { cascade } from '@/ui/motion';
-import { money, perPerson, plural } from './format';
+import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
+import { plural } from '@/lib/format';
 
 const medals = ['bg-signal text-forest', 'bg-[#dfe6e3] text-foreground', 'bg-[#f1d9c2] text-[#6b3c12]'];
 

@@ -1,7 +1,5 @@
 import { isExtra, videoProvider, type PlatformCourseStatus, type VideoProvider } from '../api';
 
-export type CourseOption = '1' | '2' | '3';
-
 export const maxVideoBytes = 2 * 1024 * 1024 * 1024;
 export const maxCoverBytes = 2 * 1024 * 1024;
 
@@ -22,24 +20,11 @@ export function formatBytes(bytes: number): string {
     : `${megabytes.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
 }
 
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
-}
-
+/** Catalog imports kept an "Opção N" header in the description; the screens show what comes after it. */
 const optionPrefix = /^Opção ([1-3])(?: ·[^\r\n]*)?(?:\r?\n|$)/u;
-
-export function getCourseOption(description: string | null): CourseOption | null {
-  const match = description?.match(optionPrefix);
-  return (match?.[1] as CourseOption | undefined) ?? null;
-}
 
 export function getCourseDescription(description: string | null): string {
   return description?.replace(optionPrefix, '').trim() ?? '';
-}
-
-export function formatCourseOption(option: CourseOption | null, description: string): string | null {
-  if (!option) return description || null;
-  return [`Opção ${option}`, description].filter(Boolean).join('\n');
 }
 
 export function pluralize(count: number, singular: string, plural: string): string {

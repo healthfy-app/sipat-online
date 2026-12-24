@@ -3,9 +3,6 @@
 // how many of them the NR-5 obliges to keep a CIPA, by the risk grade the NR-4 gives each activity. The addresses of
 // the queries are in sources.json. The IBGE publishes a new year once a year: run the script again.
 
-/** The year the numbers are of. */
-export const marketYear = 2024;
-
 /** One state's market. Small has 20 to 99 people at work, medium 100 to 499. */
 export interface StateMarket {
   small: number; medium: number;

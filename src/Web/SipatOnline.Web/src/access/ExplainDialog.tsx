@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { useLeaving } from '@/lib/leaving';
 import { dayLabel } from './dates';
 import { startRenewal } from './renew';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export type Shut = 'closed' | 'ended';
 

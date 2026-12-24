@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
-import { whole } from '../format';
 import type { CitySpot } from './BrazilMap';
 import { country, sizeOf } from './marketNumbers';
+import { whole } from '@/lib/format';
 
 const box = 'rounded-lg bg-card p-5 shadow-card';
 const heading = 'm-0 text-base font-semibold';

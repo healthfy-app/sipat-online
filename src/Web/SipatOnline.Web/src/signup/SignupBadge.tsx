@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSignupWaiting } from '@/api';
 import { signupChanged } from './signupText';
+import { retryLater } from './useRetryLater';
 import { pulsing, SAFETY_NET } from './useSignupPulse';
 
 const EVERY = 20_000;
@@ -11,9 +12,15 @@ export function SignupBadge() {
   useEffect(() => {
     let current = true;
     let asked = 0;
-    const load = () => {
+    let giveUp: (() => void) | undefined;
+    const load = (): Promise<void> => {
       asked = Date.now();
-      return getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, () => undefined);
+      giveUp?.();
+      return getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, (failed: unknown) => {
+        if (!current) return;
+        giveUp?.();
+        giveUp = retryLater(() => void load(), failed);
+      });
     };
     const look = () => { if (!document.hidden) void load(); };
     // on the signup screen the pulse already says when to read; a second of slack for the timer's drift
@@ -22,7 +29,7 @@ export function SignupBadge() {
     const timer = window.setInterval(round, EVERY);
     window.addEventListener(signupChanged, load);
     document.addEventListener('visibilitychange', look);
-    return () => { current = false; window.clearInterval(timer); window.removeEventListener(signupChanged, load); document.removeEventListener('visibilitychange', look); };
+    return () => { current = false; giveUp?.(); window.clearInterval(timer); window.removeEventListener(signupChanged, load); document.removeEventListener('visibilitychange', look); };
   }, []);
   if (count === 0) return null;
   return (

@@ -4,7 +4,8 @@ import { partnerActing, type CommentView, type ModeratedComment } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import ModeratedCommentEntry, { type RowActions } from './ModeratedCommentEntry';
-import { MAXIMUM, sayError } from './commentText';
+import { MAXIMUM } from './commentText';
+import { sayError } from '@/lib/errorMessage';
 
 /** A comment with its answers (a conversation), or one comment alone with what it answered (a report, a removal). */
 export default function CommentRow({ item, view, operation, onReply, ...actions }: RowActions & {

@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { LearningParticipantProgress } from '../api';
 import type { TrainingOption } from '../trainings/useTrainingFilter';
-import { formatShortDate, statusColors } from './companyDashboardData';
+import { dayLabel, periodLabel } from '../trainings/trainingFormat';
+import { statusColors } from './companyDashboardData';
 import { trainingSplit, type Step } from './whereAreThey';
 
 const SHOWN = 8;
@@ -59,8 +60,9 @@ export function StepList({ steps, selected, onSelect }: { steps: readonly Step[]
 }
 
 function period(training: TrainingOption) {
-  const [from, to] = [formatShortDate(training.startsAt || null), formatShortDate(training.endsAt || null)];
-  return from === '—' ? '' : from === to ? from : `${from} a ${to}`;
+  // a training's dates are calendar days (UTC midnights, the end exclusive), not instants of Brasília
+  if (!training.startsAt) return '';
+  return training.endsAt > training.startsAt ? periodLabel(training.startsAt, training.endsAt) : dayLabel(training.startsAt);
 }
 
 /** How far the people of each training are; a row opens its training. `audienceOf`: who it is for, when it is known. */

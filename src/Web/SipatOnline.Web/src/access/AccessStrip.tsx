@@ -1,11 +1,11 @@
 import { CalendarClock, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { usePlan } from '@/plans/PlanContext';
 import { useLeaving } from '@/lib/leaving';
 import { dayLabel, warningDays } from './dates';
 import { startRenewal } from './renew';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Across the top of the company's pages: the last 7 days say when the SIPAT closes, and once closed the strip stays,

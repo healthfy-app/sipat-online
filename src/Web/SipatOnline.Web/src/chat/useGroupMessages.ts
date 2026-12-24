@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getChatMessages, markChatRead, type ChatGroup, type ChatMessage, type ChatState } from '@/api';
-import { sayError as message } from './parts';
+import { sayError as message } from '@/lib/errorMessage';
 
 const OPEN_EVERY = 4_000;
 /** How many messages back each look asks again, so one saved out of order is not skipped; repeated ones merge by id. */

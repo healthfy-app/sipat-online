@@ -7,12 +7,13 @@ import { PlanBadge } from '@/companies/PlanSelect';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { digitsOf, whatsappNumber } from '@/finance/map/contacts';
-import { money, phoneText, plural } from '@/finance/format';
+import { money, phoneText } from '@/finance/format';
 import { cn } from '@/lib/utils';
 import { entryChoices, entryHint, entryLook, noteOf, paymentChoices, paymentHint, paymentLook, placeOf, since } from './entryStatus';
 import type { EntryChange } from './entryWords';
 import { JoinToCompany, OrderMarks } from './JoinToCompany';
 import { StatusMenu } from './StatusMenu';
+import { plural } from '@/lib/format';
 
 /** On the phone each one is as tall as a finger needs. */
 const link = 'inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-primary underline-offset-2 hover:underline max-sm:min-h-9 [&_svg]:size-3.5 [&_svg]:shrink-0';

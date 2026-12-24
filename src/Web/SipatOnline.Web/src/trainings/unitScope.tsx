@@ -1,11 +1,14 @@
 import { Check, ChevronsUpDown, MapPin, Plus, Settings2, TriangleAlert } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { getCompanyRegistry, NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
+import { registryChangedEvent } from '@/api/registry';
+import { companyRegistry, forgetCompanyPeople } from '@/collaborators/companyPeople';
+import { NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useResetOn } from '@/lib/useResetOn';
 import { cn } from '@/lib/utils';
+import { whole } from '@/lib/format';
 
 /**
  * Whose people the company's pages are about, chosen once at the top and followed by all of them: trainings,
@@ -40,8 +43,7 @@ const Context = createContext<UnitScope>(everything);
 export const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
 export const unplacedName = 'Sem unidade';
 
-/** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
-export const registryChangedEvent = 'sipat:registry-changed';
+export { registryChangedEvent };
 /** Many changes in a row (people inactivated one by one) read the registry once, a moment after the last. */
 const settleDelay = 250;
 
@@ -68,11 +70,14 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
   const [chosen, setChosen] = useState<Place>(() => read(scopeKey));
 
   useEffect(() => { setChosen(read(scopeKey)); setRegistry(null); }, [scopeKey]);
+  // a unit delegated or taken by someone else: what was kept of the registry does not count
+  const reached = useRef(reaches);
   useEffect(() => {
+    if (reached.current !== reaches) { reached.current = reaches; forgetCompanyPeople(); }
     if (!enabled) { setRegistry(null); return; }
     let current = true;
     let timer = 0;
-    const load = () => getCompanyRegistry(companyId).then(
+    const load = () => companyRegistry(companyId).then(
       loaded => { if (current) setRegistry(Array.isArray(loaded?.units) ? loaded : null); },
       () => { if (current) setRegistry(null); });
     const reload = () => { window.clearTimeout(timer); timer = window.setTimeout(() => void load(), settleDelay); };
@@ -128,7 +133,6 @@ export function inPlace(profiles: ReadonlyMap<string, { unitId: string | null }>
 /** From this many units on, the list opens with a field to search it. */
 const searchFrom = 8;
 const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
-const number = (value: number) => value.toLocaleString('pt-BR');
 
 /**
  * What the company is being looked at through, in the side bar right under the company's name: what is chosen here is
@@ -169,7 +173,7 @@ export function UnitMenu({ manageHref, className }: {
     {warn && <TriangleAlert aria-hidden="true" className="mt-0.5 text-warning!" />}
     <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" title={name}>{name}</span>
     {/* how many people it has: said by the label of the list's numbers, not by the option's name */}
-    {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{number(count)}</span>}
+    {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{whole(count)}</span>}
     <Check aria-hidden="true" className={cn('mt-0.5', id !== place && 'invisible')} />
   </DropdownMenuItem>;
 

@@ -8,7 +8,8 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
-import { chancesLabel, failureText, plural, prizeLabel, ruleLabel } from './drawWords';
+import { chancesLabel, failureText, prizeLabel, ruleLabel } from './drawWords';
+import { plural } from '@/lib/format';
 
 const SUSPENSE_MS = 1800;
 const where = (round: DrawRound) => round.unitName ?? 'Empresa inteira';

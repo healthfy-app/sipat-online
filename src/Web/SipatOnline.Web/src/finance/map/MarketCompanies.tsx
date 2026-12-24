@@ -5,13 +5,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { compactMoney } from '@/lib/format';
-import { whole } from '../format';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
 import type { LetterTarget } from './LetterDialog';
 import { MarketPeople } from './MarketPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { whole } from '@/lib/format';
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 const typing = 300;

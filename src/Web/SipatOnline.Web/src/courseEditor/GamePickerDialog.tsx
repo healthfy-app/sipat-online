@@ -12,6 +12,7 @@ import { cascade } from '@/ui/motion';
 import type { GameModule, GamificationGameType } from '../api';
 import GameModuleForm from '../courseCatalog/GameModuleForm';
 import GameTypeGrid, { GameTypeIcon } from '../courseCatalog/GameTypeGrid';
+import { plain } from '@/lib/search';
 import { pluralize } from './courseFormat';
 import { gameTypeLabel } from './courseTrack';
 
@@ -24,7 +25,6 @@ export type GameTarget =
   | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number; taken: string[] };
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * Choosing a game for a place of the training, in the order one thinks of it: the kind of game, then the game.
@@ -48,9 +48,9 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
   const lastSecond = target.kind === 'during' ? Math.max(1, Math.floor(target.durationSeconds) - 1) : 1;
   const [seconds, setSeconds] = useState(() => (target.kind === 'during' ? Math.min(lastSecond, Math.max(1, Math.round(target.startSeconds))) : 0));
   // typing stays instant; the list catches up right after
-  const term = fold(useDeferredValue(query).trim());
+  const term = plain(useDeferredValue(query).trim());
   const shown = useMemo(
-    () => modules.filter((module) => (term ? fold(module.title).includes(term) : module.gameType === type)),
+    () => modules.filter((module) => (term ? plain(module.title).includes(term) : module.gameType === type)),
     [modules, term, type],
   );
   const taken = useMemo(() => new Set(target.taken), [target.taken]);
