@@ -1,7 +1,7 @@
 import { Presentation } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -9,6 +9,7 @@ import { openPartnerDemo } from './api';
 import { limits } from '@/lib/limits';
 import { topPlan } from '@/plans/planCatalog';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -52,10 +53,7 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
             <Field hint={shownKey ? `${shownKey}.sipatonline.com` : 'O começo do endereço.'} htmlFor="demo-key" label="Endereço">
               <Input id="demo-key" maxLength={limits.companyKey} onChange={event => { setTouched(true); setKey(keyOf(event.target.value)); }} required value={shownKey} />
             </Field>
-            <DialogActions>
-              <Button disabled={busy} onClick={() => setOpen(false)} variant="outline">Cancelar</Button>
-              <Button disabled={busy} type="submit">{busy ? 'Abrindo...' : 'Abrir empresa'}</Button>
-            </DialogActions>
+            <FormDialogActions action="Abrir empresa" busy={busy} busyAction="Abrindo..." onCancel={() => setOpen(false)} />
           </form>
         </Dialog>
       )}

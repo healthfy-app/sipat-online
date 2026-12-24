@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { changeCompanyAccess } from '@/api';
 import { addDays, brasiliaToday, dayLabel } from '@/access/dates';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /**
  * Where the operation says the last day a company is open: a date, "+30 dias" from today in Brasília, or no term at all, with a
@@ -64,10 +65,7 @@ export default function CompanyAccessDialog({ companyId, companyName, accessUnti
       <Field hint="Fica na história da empresa. Pode ficar em branco." htmlFor="access-reason" label="Motivo">
         <Input id="access-reason" maxLength={limits.accessReason} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || refused || next === accessUntil} type="submit">{busy ? 'Salvando...' : 'Salvar prazo'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar prazo" busy={busy} busyAction="Salvando..." disabled={refused || next === accessUntil} onCancel={onClose} />
     </form>
   </Dialog>;
 }

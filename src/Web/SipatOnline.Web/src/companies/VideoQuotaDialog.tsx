@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { changeVideoQuota } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { formatBytes } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 const bytesPerGigabyte = 1024 ** 3;
 
@@ -44,10 +45,7 @@ export default function VideoQuotaDialog({ companyId, room, onClose, onChanged }
         <Input className="max-w-40" data-autofocus id="video-quota" inputMode="numeric" max={limits.mostVideoGigabytes} min={limits.fewestVideoGigabytes} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
       <Button className="justify-self-start" disabled={busy} onClick={() => void save(null)} size="sm" variant="outline">{`Usar o padrão (${limits.standardVideoGigabytes} GB)`}</Button>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || next === null || next === current} type="submit">{busy ? 'Salvando...' : 'Salvar espaço'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar espaço" busy={busy} busyAction="Salvando..." disabled={next === null || next === current} onCancel={onClose} />
     </form>
   </Dialog>;
 }

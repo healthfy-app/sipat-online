@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { changeCompanyPlan, changePeopleLimit, type CompanyPlan, type PlatformCompanyOverview } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** What was sold to a company, in one window: its plan and how many people it may have. */
 export default function CompanyContractDialog({ company, onClose, onChanged }: {
@@ -56,10 +56,7 @@ export default function CompanyContractDialog({ company, onClose, onChanged }: {
       {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.
       </WarningNote>}
-      <DialogActions>
-        <Button disabled={busy} onClick={close} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || (plan === savedPlan && next === limit)} type="submit">{busy ? 'Salvando...' : 'Salvar'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar" busy={busy} busyAction="Salvando..." disabled={plan === savedPlan && next === limit} onCancel={close} />
     </form>
   </Dialog>;
 }

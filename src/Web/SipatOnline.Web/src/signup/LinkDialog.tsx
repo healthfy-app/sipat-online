@@ -2,8 +2,7 @@ import { UserCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { changeSignupLink, createSignupLink, type CompanyRegistry, type SignupLink, type SignupLinkChange } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { addDays, brasiliaEndOfDay, brasiliaToday } from '@/access/dates';
@@ -15,6 +14,7 @@ import { say } from './signupText';
 import { whole } from '@/lib/format';
 import { limits } from '@/lib/limits';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -90,10 +90,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
       </div>
       </div>
 
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Salvando...' : link ? 'Salvar' : 'Criar link'}</Button>
-      </DialogActions>
+      <FormDialogActions action={link ? 'Salvar' : 'Criar link'} busy={busy} busyAction="Salvando..." onCancel={onClose} />
     </form>
   </Dialog>;
 }

@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { changePeopleLimit, type PlatformCompanyOverview } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 
 /** The limit in words: "limite de 600 pessoas", "sem limite de pessoas". */
@@ -55,10 +55,7 @@ export default function PeopleLimitDialog({ company, named = false, onClose, onC
       {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.
       </WarningNote>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || next === limit} type="submit">{busy ? 'Salvando...' : 'Salvar limite'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar limite" busy={busy} busyAction="Salvando..." disabled={next === limit} onCancel={onClose} />
     </form>
   </Dialog>;
 }

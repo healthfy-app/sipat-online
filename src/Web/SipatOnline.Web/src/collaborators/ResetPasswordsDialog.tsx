@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { resetEmployeePassword } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -10,6 +9,7 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { named, type AccountDialogProps, type AccountTarget } from './accountDialog';
 import { LeftOutList } from './LeftOutList';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** How many passwords are set at the same time: each one is a hash on the server, and the list may have hundreds. */
 const RESET_AT_ONCE = 4;
@@ -65,10 +65,7 @@ export function ResetPasswordsDialog({ people, onClose, onDone, companyId }: Acc
         <Input autoComplete="new-password" data-autofocus disabled={busy} id="reset-password" minLength={passwordMinLength} onChange={event => setPassword(event.target.value)} required value={password} />
       </Field>
       {busy && <p aria-live="polite" className="m-0 text-sm font-medium">Redefinindo… {progress} de {people.length}</p>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Redefinindo...' : 'Redefinir senha'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Redefinir senha" busy={busy} busyAction="Redefinindo..." onCancel={onClose} />
     </form>
   </Dialog>;
 }

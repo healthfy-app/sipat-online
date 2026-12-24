@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { deleteUsers, type DeletedUsers } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { useSending } from '@/lib/useSending';
 import { named, type AccountDialogProps } from './accountDialog';
 import { LeftOutList } from './LeftOutList';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** Takes people out: they lose the access and leave the list, and nothing is erased. Who cannot be is listed with the reason. */
 export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogProps) {
@@ -40,10 +40,7 @@ export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogP
         <li>O andamento e os certificados ficam guardados.</li>
         <li>Se precisar, dá para reativar: o cadastro fica entre os inativos.</li>
       </ul>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button data-autofocus disabled={busy} type="submit" variant="danger">{busy ? 'Excluindo...' : 'Excluir'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Excluir" autoFocus busy={busy} busyAction="Excluindo..." onCancel={onClose} variant="danger" />
     </form>
   </Dialog>;
 }

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -9,6 +8,7 @@ import { createPartner } from './api';
 import { limits } from '@/lib/limits';
 import { useSending } from '@/lib/useSending';
 import { portalKey } from '@/companies/portalKey';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** A new partner, with the address of its portal and its first manager. */
 export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (name: string) => Promise<void> }) {
@@ -57,10 +57,7 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
             <Input autoComplete="new-password" id="partner-manager-password" minLength={passwordMinLength} onChange={event => setPassword(event.target.value)} required type="password" value={password} />
           </Field>
         </div>
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy} type="submit">{busy ? 'Criando...' : 'Criar parceiro'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Criar parceiro" busy={busy} busyAction="Criando..." onCancel={onClose} />
       </form>
     </Dialog>
   );
