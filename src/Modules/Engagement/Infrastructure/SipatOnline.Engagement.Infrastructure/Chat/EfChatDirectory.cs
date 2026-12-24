@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
@@ -31,12 +32,11 @@ public sealed class EfChatDirectory(PlatformDbContext db) : IChatDirectory
                                db.ChatAcceptances.Any(acceptance => acceptance.UserId == account.Id && acceptance.Version >= ChatLimits.NoticeVersion),
                                db.ChatMutes.Any(mute => mute.UserId == account.Id))).SingleOrDefaultAsync(cancellationToken);
         if (found is null) return null;
-        return (found.Member(), new ChatStanding(found.Picture is { } version ? UserPictureEntity.Link(user, version) : null, found.Accepted, found.Muted));
+        return (found.Member(), new ChatStanding(ProfilePictureAddress.Of(user, found.Picture), found.Accepted, found.Muted));
     }
 
     public async Task<string?> PictureAsync(Guid user, CancellationToken cancellationToken) =>
-        await db.UserPictures.AsNoTracking().Where(item => item.UserId == user).Select(item => item.Version).SingleOrDefaultAsync(cancellationToken) is { } version
-            ? UserPictureEntity.Link(user, version) : null;
+        ProfilePictureAddress.Of(user, await db.UserPictures.AsNoTracking().Where(item => item.UserId == user).Select(item => item.Version).SingleOrDefaultAsync(cancellationToken));
 
     public Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken) =>
         db.CompanyUnits.AsNoTracking().AnyAsync(item => item.Id == unit && item.IsActive && !item.ChatDisabled, cancellationToken);

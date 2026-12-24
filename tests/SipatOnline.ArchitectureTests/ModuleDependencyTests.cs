@@ -59,6 +59,14 @@ public sealed class ModuleDependencyTests
     }
 
     /// <summary>
+    /// The shared database side keeps the rows and serves every module: what one module promises to another is not its
+    /// business, and a reference here would hand every contract to every module without anyone deciding it.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_knows_no_module_s_contracts() =>
+        AssertDoesNotReference("SipatOnline.Infrastructure", Modules.Select(module => $"SipatOnline.{module}.Contracts").ToArray());
+
+    /// <summary>
     /// A module's layers point one way: the routes know the use cases and not the database, the use cases know neither,
     /// and the database side knows no route and no host.
     /// </summary>
