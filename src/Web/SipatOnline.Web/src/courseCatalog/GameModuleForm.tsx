@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { createGameModule, setGameSubjects, updateGameModule, type GameModule, type GamificationGameType, type VideoSubject } from '@/api';
 import { Button } from '@/components/ui/button';
 import { DialogActions } from '@/components/ui/dialog';
@@ -41,6 +41,8 @@ export default function GameModuleForm({
   const draft = useGameDraft({ module, initialType, subjectIds });
   const { title, gameType, chosenSubjects, draftData } = draft;
   const { busy: isSaving, error, send } = useSending();
+  // the game created, when what comes after it did not save: the next try goes on from it instead of creating another
+  const [created, setCreated] = useState<GameModule | null>(null);
 
   if (draft.testing) {
     const data = draftData();
@@ -55,7 +57,9 @@ export default function GameModuleForm({
     const data = draftData();
     void send(async () => {
       try {
-        const saved = module ? await updateGameModule(module.id, data) : await createGameModule(data);
+        const known = module ?? created;
+        const saved = known ? await updateGameModule(known.id, data) : await createGameModule(data);
+        setCreated(saved);
         const subjectsChanged = chosenSubjects.size !== subjectIds.length || subjectIds.some((id) => !chosenSubjects.has(id));
         if (subjects.length > 0 && subjectsChanged) await setGameSubjects(saved.id, [...chosenSubjects]);
         await onSaved(module ? `O jogo "${data.title}" foi atualizado.` : `O jogo "${data.title}" foi criado.`, saved);

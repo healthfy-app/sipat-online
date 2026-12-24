@@ -37,7 +37,7 @@ export function useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDup
       void change(async () => {
         const today = brasiliaToday();
         const tomorrow = addDays(today, 1);
-        const copy = await inCompany(owner.tenantId, () => createSipatEvent({ title: copyTitle(course.title), description: course.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z` }));
+        const copy = await inCompany(owner.tenantId, () => createSipatEvent({ title: copyTitle(course.title), description: course.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`, audienceFrom: owner.sipatEventId }));
         if ((owner.days ?? 0) > 0) await inCompany(owner.tenantId, () => copySipatPlan(copy.id, owner.sipatEventId));
         return `"${copy.title}" foi criado como rascunho em ${owner.companyName}. Abra para acertar as datas.`;
       });

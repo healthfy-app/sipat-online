@@ -75,6 +75,34 @@ describe('SIPAT builder', () => {
     expect(screen.getByText('Abre 11/12')).toBeVisible();
   });
 
+  it('goes on from the training it created when its days do not save, instead of creating another', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      vi.mocked(api.createSipatEvent).mockReset().mockResolvedValue({ id: 'n1', tenantId: 't', title: 'SIPAT 2026', description: null, startsAt: '2099-12-07T00:00:00Z', endsAt: '2099-12-12T00:00:00Z', status: 'Draft', createdAt: '2026-10-01T00:00:00Z' });
+      vi.mocked(api.saveSipatPlan).mockReset().mockRejectedValue(new Error('A data limite passa do prazo da empresa.'));
+      render(<MemoryRouter initialEntries={['/admin/sipats/nova']}><Routes>
+        <Route element={<SipatBuilderPage basePath="/admin/sipats" />} path="/admin/sipats/:sipatId" />
+      </Routes></MemoryRouter>);
+      fireEvent.change(await screen.findByLabelText('Data do primeiro dia'), { target: { value: '2099-12-07' } });
+      await user.click(screen.getByRole('button', { name: 'Montar a grade' }));
+      const title = await screen.findByRole('textbox', { name: 'Título do dia 1' });
+      fireEvent.change(title, { target: { value: 'Abertura' } });
+      await vi.advanceTimersByTimeAsync(3500);
+      await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledTimes(1));
+      fireEvent.change(title, { target: { value: 'Abertura da semana' } });
+      await vi.advanceTimersByTimeAsync(3500);
+      await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(api.saveSipatPlan).mock.calls.map(call => call[0])).toEqual(['n1', 'n1']);
+      expect(api.createSipatEvent).toHaveBeenCalledTimes(1);
+      // a reload opens the one that was created
+      expect(window.location.pathname).toBe('/admin/sipats/n1');
+    } finally {
+      vi.useRealTimers();
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('marks the incomplete day on the grid instead of saving', async () => {
     renderBuilder();
     await userEvent.click(await screen.findByRole('button', { name: /Publicar/ }));
