@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translatePage } from './domTranslator';
 import { createTranslator } from './translate';
 
@@ -42,5 +42,18 @@ describe('the language laid over the page', () => {
     expect(document.querySelector('textarea')!.textContent).toBe('Sair');
     // the hint of a long field is ours, what is written in it is not
     expect(document.querySelector('textarea')!.placeholder).toBe('Escribe tu usuario');
+  });
+
+  it('translates what the browser asks in its own box, until it stops', () => {
+    const browsers = window.confirm;
+    const asked = vi.fn((_question?: string) => true);
+    window.confirm = asked;
+    stop = translatePage(translate);
+    expect(window.confirm('Sair')).toBe(true);
+    stop();
+    window.confirm('Sair');
+
+    expect(asked.mock.calls).toEqual([['Salir'], ['Sair']]);
+    window.confirm = browsers;
   });
 });

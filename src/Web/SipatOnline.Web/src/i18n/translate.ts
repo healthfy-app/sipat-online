@@ -40,14 +40,20 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     return found.length > 0 && dictionary[bare] !== undefined ? fill(dictionary[bare], found) : undefined;
   }
 
+  /** What goes inside a sentence is itself translated when the dictionary has it; the space around it is kept. */
+  function inside(value: string): string | undefined {
+    const known = whole(value.trim());
+    return known === undefined ? undefined : value.replace(value.trim(), () => known);
+  }
+
   function lookup(text: string): string | null {
     const known = whole(text);
     if (known !== undefined) return known;
     for (const pattern of patterns) {
       const match = pattern.test.exec(text);
       if (!match || match.slice(1).some(value => dot.test(value))) continue;
-      // what is inside a sentence is itself translated when the dictionary has it: a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})"
-      const values = match.slice(1).map(value => ({ value, translation: whole(value) }));
+      // a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})", a second sentence in "Excluir o vídeo?{}"
+      const values = match.slice(1).map(value => ({ value, translation: inside(value) }));
       if (pattern.isCount && values.some(({ translation }) => translation === undefined)) continue;
       return fill(pattern.translation, values.map(({ value, translation }) => translation ?? value));
     }

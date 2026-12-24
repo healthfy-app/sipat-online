@@ -9,6 +9,8 @@ const translate = createTranslator({
   'Abrir {}': 'Abrir {}',
   'Em uso ({})': 'En uso ({})',
   '{} treinamentos': '{} capacitaciones',
+  'Remover {}?{}': '¿Eliminar {}?{}',
+  'Ele está em uso.': 'Está en uso.',
 });
 
 describe('the dictionary of the site', () => {
@@ -41,5 +43,7 @@ describe('the dictionary of the site', () => {
     expect(translate('Abrir Meus treinamentos')).toBe('Abrir Mis capacitaciones');
     expect(translate('Em uso (3 treinamentos)')).toBe('En uso (3 capacitaciones)');
     expect(translate('Gostei dos treinamentos')).toBe('Gostei dos treinamentos');
+    // a second sentence the screen adds, with its space
+    expect(translate('Remover Altura? Ele está em uso.')).toBe('¿Eliminar Altura? Está en uso.');
   });
 });
