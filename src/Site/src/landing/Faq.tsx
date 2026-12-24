@@ -6,19 +6,19 @@ import { container, display } from '../components/ui';
 import { cn } from '../lib/cn';
 import { contactEmail, mailTo, whatsapp } from '../lib/contact';
 import { Reveal, Words } from '../lib/motion';
-import { planWith } from '../plans';
+import { planNames, planWith, topPlan } from '../plans';
 
 const questions = [
   { q: 'Como recebo o acesso?', a: 'Assim que o pagamento é aprovado, quem vai administrar cria a senha na própria página do pedido, e o portal da empresa entra no ar (suaempresa.sipatonline.com). O link para criar a senha também chega por e-mail.' },
   { q: 'Qual é a forma de pagamento?', a: <WaysToPay /> },
   { q: 'Vocês fazem orçamento para a aprovação da empresa?', a: 'Na hora. Em Planos, escolha o número de pessoas e clique em Orçamento em PDF no plano que quiser: sai um PDF com o valor, o que está incluído, as condições, os quatro planos lado a lado e, se quiser, os dados da sua empresa, pronto para a comissão ou para mandar por e-mail.' },
   { q: 'Por quanto tempo vale o plano?', a: 'Cada compra vale uma SIPAT, para até o número de pessoas da faixa escolhida, com 30 dias de acesso à plataforma. Depois, o administrador continua com acesso aos relatórios e certificados.' },
-  { q: 'Vocês têm uma biblioteca de conteúdos?', a: 'Temos: mais de 200 vídeos organizados por assunto e mais de 200 jogos. No Bronze você publica um treinamento pronto da SIPAT Online; do Prata em diante, monta o seu.' },
+  { q: 'Vocês têm uma biblioteca de conteúdos?', a: `Temos: mais de 200 vídeos organizados por assunto e mais de 200 jogos. No ${planNames[0]} você publica um treinamento pronto da SIPAT Online; do ${planWith.ownWeek} em diante, monta o seu.` },
   { q: 'Posso usar os vídeos da minha empresa?', a: `Pode, no plano ${planWith.ownVideos}: envie o arquivo (até 20 GB no total) ou cole o link do YouTube ou do Vimeo. Dá para criar jogos com as perguntas da empresa também.` },
   { q: 'Tem legenda, espanhol e Libras?', a: 'Tem. A legenda em português sai da fala do vídeo e a tradução para o espanhol vem em seguida, com componentes de IA aplicada. O vídeo também tem dublagem em espanhol, com voz feminina ou masculina, e a Libras entra no player pelo VLibras, o tradutor do governo.' },
   { q: 'Preciso instalar alguma coisa?', a: 'Não. A plataforma abre no navegador do computador e do celular.' },
   { q: 'Como as pessoas entram?', a: 'Você cadastra pela planilha do RH ou abre o autocadastro pelo link da empresa. Ninguém entra sem alguém liberar.' },
-  { q: 'Tem certificado?', a: 'Tem. Cada pessoa recebe o certificado em PDF, que fica guardado na plataforma. No Ouro e no Diamante, com a cara da empresa.' },
+  { q: 'Tem certificado?', a: `Tem. Cada pessoa recebe o certificado em PDF, que fica guardado na plataforma. No ${planWith.brand} e no ${topPlan}, com a cara da empresa.` },
   { q: 'Posso mudar de plano depois?', a: 'Pode. O que é de um plano acima aparece na plataforma com um cadeado e o caminho para mudar.' },
   {
     q: 'O que é a SIPAT e quem precisa fazer?',
