@@ -59,7 +59,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs` (registros scoped)
 - Modify: `tests/SipatOnline.Application.UnitTests/SipatOnline.Application.UnitTests.csproj` (novo `ProjectReference` para `SipatOnline.Learning.Application`, que ainda não está lá)
 - Test: `tests/SipatOnline.Application.UnitTests/Quality/PlaybackQualityThresholdsTests.cs`
-- Test: `tests/SipatOnline.IntegrationTests/PlaybackQualityDashboardApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Quality/PlaybackQualityDashboardApiTests.cs`
 - Test: `tests/SipatOnline.ArchitectureTests/EndpointDatabaseTests.cs`
 
 **Interfaces:**
@@ -215,7 +215,7 @@ git commit -m "feat(quality): operator API with video quality per company and ac
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/PlaybackQualityPdfRenderer.cs`
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateFontResolver.cs` (a classe aninhada privada de `CertificatePdfRenderer.cs` vira `internal sealed`, sem mudar comportamento)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificatePdfRenderer.cs`, `PlaybackQualityDashboardService.cs`, `PlaybackQualityDashboardEndpoints.cs`, `InfrastructureServiceCollectionExtensions.cs`
-- Test: `tests/SipatOnline.Application.UnitTests/Quality/PlaybackQualityConclusionTests.cs`, `tests/SipatOnline.IntegrationTests/PlaybackQualityDashboardApiTests.cs`
+- Test: `tests/SipatOnline.Application.UnitTests/Quality/PlaybackQualityConclusionTests.cs`, `tests/SipatOnline.IntegrationTests/Learning/Quality/PlaybackQualityDashboardApiTests.cs`
 
 **Interfaces:**
 - Consumes: `CompanyPlaybackQuality`, `QualityIndicators`, `HourBucket` (Task 1).
@@ -827,8 +827,8 @@ git commit -m "feat(player): playground to develop the player without the app"
 - Create: `src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/VideoRendition.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/FilePlatformCourseVideoStorage.cs`, `R2PlatformCourseVideoStorage.cs`, `CatalogVideoCopier.cs`, e os chamadores (`PlatformCourseCatalogService.OpenVideoAsync`, `LearningEngagementEndpoints.cs` `/media`, `PlatformCourseCatalogEndpoints.cs` `/file`, `CatalogVideoPlaybackProvider.CreateSessionAsync`) passando `VideoRendition.Hd720`
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/FfmpegVideoTranscoder.cs`
-- Create: `tests/SipatOnline.IntegrationTests/FfmpegFactAttribute.cs`
-- Test: `tests/SipatOnline.IntegrationTests/R2PlatformCourseVideoStorageTests.cs`, `tests/SipatOnline.IntegrationTests/FilePlatformCourseVideoStorageTests.cs` (novo), `tests/SipatOnline.IntegrationTests/FfmpegVideoTranscoderTests.cs`, `CatalogVideoCopierTests.cs` (imagem MinIO)
+- Create: `tests/SipatOnline.IntegrationTests/Support/FfmpegFactAttribute.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Videos/R2PlatformCourseVideoStorageTests.cs`, `tests/SipatOnline.IntegrationTests/Learning/Videos/FilePlatformCourseVideoStorageTests.cs` (novo), `tests/SipatOnline.IntegrationTests/Learning/Conversion/FfmpegVideoTranscoderTests.cs`, `CatalogVideoCopierTests.cs` (imagem MinIO)
 
 **Interfaces:**
 - Produces:
@@ -855,7 +855,7 @@ git commit -m "feat(player): playground to develop the player without the app"
   ```
   `TranscodeAsync`: `Process` com `ArgumentList`, logo após `Start()` `PriorityClass = ProcessPriorityClass.Idle` (ignorar exceção se o SO recusar); `Timeout` → mata o processo e devolve falha; código ≠ 0 → falha com as últimas 500 letras do stderr; nunca lança.
 - Arquivo local: `Hd720` → `{N}.video` (como hoje), `Sd480` → `{N}.480p.video`.
-- Ajustes de teste da Etapa 1 que entram aqui: `MinioBuilder("cgr.dev/chainguard/minio@sha256:<digest>")` nos dois testes, com o digest obtido por `docker pull cgr.dev/chainguard/minio:latest` + `docker inspect --format '{{index .RepoDigests 0}}' cgr.dev/chainguard/minio:latest`, numa constante `TestImages.Minio` em `tests/SipatOnline.IntegrationTests/TestImages.cs`.
+- Ajustes de teste da Etapa 1 que entram aqui: `MinioBuilder("cgr.dev/chainguard/minio@sha256:<digest>")` nos dois testes, com o digest obtido por `docker pull cgr.dev/chainguard/minio:latest` + `docker inspect --format '{{index .RepoDigests 0}}' cgr.dev/chainguard/minio:latest`, numa constante `TestImages.Minio` em `tests/SipatOnline.IntegrationTests/Support/TestImages.cs`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -910,7 +910,7 @@ git commit -m "feat(video): 720p and 480p renditions in storage and an ffmpeg tr
 - Modify: `Dockerfile`, `Dockerfile.local` (`ffmpeg` no `apt-get install`), `compose.yaml`, `deploy/compose.production.yaml` (volume `video-work`, variáveis), `deploy/.env.production.example`, `deploy/CLOUDFLARE-VM.md` (seção 5: o envio converte sozinho; `--convert-catalog-videos` para os vídeos antigos)
 - Create: `docs/architecture/ADR-002-entrega-de-video-r2.md`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentCatalogVideoProvider.cs` (mesma recusa de vídeo não pronto)
-- Test: `tests/SipatOnline.IntegrationTests/VideoConversionApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Conversion/`
 
 **Interfaces:**
 - Consumes: `FfmpegVideoTranscoder`, `VideoConversionOptions`, `IPlatformCourseVideoStorage.SaveRenditionAsync` (Task 11).
@@ -1035,7 +1035,7 @@ git commit -m "feat(library): show processing and failed conversions; the planne
 - Create: `src/Api/SipatOnline.Api/Endpoints/LessonMediaEndpoints.cs` (a rota `/api/learning/lessons/{lessonId}/media` sai de `LearningEngagementEndpoints.cs`)
 - Modify: `src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs`, `src/Api/SipatOnline.Api/Program.cs`
 - Modify: `src/Web/SipatOnline.Web/src/api.ts` (`LearningPlaybackSession.sources`)
-- Test: `tests/SipatOnline.IntegrationTests/CatalogPlaybackApiTests.cs`, `tests/SipatOnline.Application.UnitTests/Learning/LessonMediaAccessServiceTests.cs`, `tests/SipatOnline.ArchitectureTests/EndpointDatabaseTests.cs` (+ `LessonMediaEndpoints.cs` na lista)
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Catalog/`, `tests/SipatOnline.Application.UnitTests/Learning/LessonMediaAccessServiceTests.cs`, `tests/SipatOnline.ArchitectureTests/EndpointDatabaseTests.cs` (+ `LessonMediaEndpoints.cs` na lista)
 
 **Interfaces:**
 - Consumes: `VideoRendition`, `HasSd480`, `PlatformVideoStatus` (Tasks 11-12); `PlaybackEvidencePolicy.Accept` (Etapa 1).
