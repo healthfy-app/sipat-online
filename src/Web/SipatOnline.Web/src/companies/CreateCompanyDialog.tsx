@@ -11,9 +11,9 @@ import { companyAddress } from '@/addresses';
 import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { portalKey } from './portalKey';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
+import { useSending } from '@/lib/useSending';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
 const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), 30) });
@@ -28,8 +28,7 @@ export default function CreateCompanyDialog({
 }) {
   const [form, setForm] = useState(newForm);
   const [keyEdited, setKeyEdited] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { busy: isSaving, error, send } = useSending();
   // the operator has to hand this password over, so it can be seen, generated and copied
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -47,9 +46,7 @@ export default function CreateCompanyDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError('');
-    setIsSaving(true);
-    try {
+    await send(async () => {
       const company = await createPlatformCompany({
         ...form,
         key: form.key.trim().toLowerCase(),
@@ -58,11 +55,7 @@ export default function CreateCompanyDialog({
         adminDisplayName: form.adminDisplayName.trim(),
       });
       await onCreated(company);
-    } catch (saveError) {
-      setError(getErrorMessage(saveError));
-    } finally {
-      setIsSaving(false);
-    }
+    });
   }
 
   return (

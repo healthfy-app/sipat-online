@@ -1,28 +1,7 @@
-import { useEffect, useEffectEvent, useState } from 'react';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { sayError } from '@/lib/errorMessage';
-
-/** What a page of the partner loaded: nothing yet, the rows, or why it could not. */
-type Loaded<T> = { state: 'loading' } | { state: 'done'; value: T } | { state: 'failed'; error: string };
-
-/** Loads once (again when `key` changes); a page left before the answer keeps nothing of it. */
-export function useLoaded<T>(load: () => Promise<T>, key: string): Loaded<T> {
-  const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
-  // the key says when to load again; the function is a new one at every render
-  const read = useEffectEvent(load);
-  useEffect(() => {
-    let current = true;
-    setLoaded({ state: 'loading' });
-    read().then(
-      value => { if (current) setLoaded({ state: 'done', value }); },
-      (failure: unknown) => { if (current) setLoaded({ state: 'failed', error: sayError(failure) }); });
-    return () => { current = false; };
-  }, [key]);
-  return loaded;
-}
 
 /** A company in a row: its logo and name, and a mark when it is no longer active. */
 export function CompanyName({ name, logo, active = true }: { name: string; logo: string | null; active?: boolean }) {
