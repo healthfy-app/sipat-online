@@ -117,9 +117,9 @@ function Identity({ profile, onChanged }: { profile: MyProfile; onChanged: (pict
     <div className="flex items-center gap-5 max-sm:flex-col">
       <Avatar className="size-28 shrink-0 text-3xl font-extrabold ring-4 ring-white/15 sm:size-32" key={profile.picture} name={profile.name} picture={profile.picture} />
       <div className="grid min-w-0 gap-1.5">
-        <h1 className={title}>{profile.name}</h1>
-        {profile.company && <p className="m-0 font-bold text-(--rank-tint) wrap-anywhere">{profile.company}</p>}
-        {place && <p className="m-0 text-sm text-white/70 wrap-anywhere">{place}</p>}
+        <h1 className={title} data-no-translate>{profile.name}</h1>
+        {profile.company && <p className="m-0 font-bold text-(--rank-tint) wrap-anywhere" data-no-translate>{profile.company}</p>}
+        {place && <p className="m-0 text-sm text-white/70 wrap-anywhere" data-no-translate>{place}</p>}
       </div>
     </div>
     <input accept="image/*" aria-label="Escolher a foto de perfil" className="sr-only" ref={input} tabIndex={-1} type="file"
@@ -157,7 +157,7 @@ function Registration({ profile }: { profile: MyProfile }) {
         <div className={cn('grid min-w-0 gap-0.5 border-t border-white/10 py-3 first:border-t-0 first:pt-0 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-baseline sm:gap-3 md:nth-2:border-t-0 md:nth-2:pt-0',
           label === 'Coordena' && 'md:col-span-2')} key={label}>
           <dt className="text-sm font-semibold text-white/60">{label}</dt>
-          <dd className="m-0 text-[0.9375rem] leading-snug font-bold text-white wrap-anywhere">{value}</dd>
+          <dd className="m-0 text-[0.9375rem] leading-snug font-bold text-white wrap-anywhere" data-no-translate>{value}</dd>
         </div>
       ))}
     </dl>

@@ -34,7 +34,7 @@ export default function CommentRow({ item, view, operation, onReply, ...actions 
         <div className="ml-12 grid gap-3 border-l-2 border-border pl-4 max-sm:ml-3">
           {item.replies.map(reply => <ModeratedCommentEntry item={reply} key={reply.id} operation={operation} view={view} {...actions} />)}
           {answering && <form className="grid gap-2" onSubmit={event => { event.preventDefault(); if (text.trim() && !busy) void send(); }}>
-            <label className="sr-only" htmlFor={id}>Responder a {item.author}</label>
+            <label className="sr-only" htmlFor={id}>Responder a <span data-no-translate="name">{item.author}</span></label>
             <Textarea autoFocus id={id} maxLength={MAXIMUM} onChange={event => setText(event.target.value)} placeholder={`Responder a ${item.author}`} value={text} />
             {error && <p className="m-0 text-sm font-medium text-destructive" role="alert">{error}</p>}
             <div className="flex flex-wrap items-center gap-2">

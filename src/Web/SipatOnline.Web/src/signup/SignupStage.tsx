@@ -65,6 +65,6 @@ export function Company({ tenant }: { tenant: TenantBranding }) {
     <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-white px-1.5">
       <img alt="" className="block h-8 w-auto max-w-32 object-contain" src={tenant.logoReference ?? '/favicon.svg'} />
     </span>
-    <span className="line-clamp-2 min-w-0 text-[1.0625rem] leading-snug font-semibold wrap-anywhere">{tenant.tenantName}</span>
+    <span className="line-clamp-2 min-w-0 text-[1.0625rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{tenant.tenantName}</span>
   </span>;
 }

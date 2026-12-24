@@ -4,6 +4,7 @@ using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
+/// <summary>What was exported of a company's chat: the period, who asked for it and why, and who took it out.</summary>
 public sealed class ListChatExports(ChatOperation operation, IChatExportLog log) : IUseCase<ChatExportsQuery, IReadOnlyList<ChatExportLine>>
 {
     public async Task<Result<IReadOnlyList<ChatExportLine>>> HandleAsync(ChatExportsQuery query, CancellationToken cancellationToken)

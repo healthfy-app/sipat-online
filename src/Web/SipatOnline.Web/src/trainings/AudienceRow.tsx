@@ -5,7 +5,7 @@ import { getTrainingAudience, listParticipantProfiles,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import AudienceDialog from './AudienceDialog';
-import { audienceLabel } from './audienceLabel';
+import AudienceNames from './AudienceNames';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { LockTag } from '@/plans/PlanPieces';
 
@@ -48,7 +48,7 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, who
     <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <Users aria-hidden="true" className="size-4 text-muted-foreground" />
       <span className="text-muted-foreground">Para quem:</span>
-      <strong className="font-semibold">{company ? 'Da empresa' : audienceLabel(audience.targets, registry)}</strong>
+      <strong className="font-semibold"><AudienceNames own={!company} registry={registry} targets={audience.targets} /></strong>
       {onLocked
         ? <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar <LockTag compact lock="audience" /></Button>
         : canEdit && <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar</Button>}

@@ -48,7 +48,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
         <Input autoComplete="off" data-autofocus id="market-name" maxLength={limits.marketName} onChange={event => setName(event.target.value)} value={name} />
       </Field>
       <CityPicker cities={cities} id="market-city" onPick={setCity} picked={city} />
-      {city && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">A empresa fica em <strong className="font-semibold">{city.name}, {city.uf}</strong>.</p>}
+      {city && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">A empresa fica em <strong className="font-semibold" data-no-translate>{city.name}, {city.uf}</strong>.</p>}
       <Field hint="Deixe em branco se ainda não souber." htmlFor="market-people" label="Funcionários">
         <Input autoComplete="off" id="market-people" inputMode="numeric" maxLength={6} onChange={event => setPeople(event.target.value.replace(/\D/g, ''))} value={people} />
       </Field>

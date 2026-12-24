@@ -30,7 +30,7 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
         {published ? <Trophy className="size-[1.125rem]" /> : <Gift className="size-[1.125rem]" />}
       </span>
       <span className="grid leading-[1.15]">
-        <strong className="text-[0.9375rem] font-bold">{published ? 'Resultado do sorteio' : (draw.name ?? 'Sorteio de encerramento')}</strong>
+        <strong className="text-[0.9375rem] font-bold" data-no-translate={!published && draw.name ? true : undefined}>{published ? 'Resultado do sorteio' : (draw.name ?? 'Sorteio de encerramento')}</strong>
         <span className="text-[0.8125rem] opacity-85">{line}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />

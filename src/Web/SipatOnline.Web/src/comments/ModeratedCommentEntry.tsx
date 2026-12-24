@@ -45,14 +45,14 @@ export default function ModeratedCommentEntry({ item, view, operation, place = f
         <div className="flex items-start gap-2">
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <strong className="font-semibold wrap-anywhere">{item.author}</strong>
+            <strong className="font-semibold wrap-anywhere" data-no-translate="name">{item.author}</strong>
             {item.fromCompany && <Badge><ShieldCheck aria-hidden="true" />Administração</Badge>}
             {item.muted && <Badge variant="neutral"><VolumeX aria-hidden="true" />Silenciado</Badge>}
             <span className="text-xs text-muted-foreground">
-              {item.unit && `${item.unit} · `}<time dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
+              {item.unit && <><span data-no-translate>{item.unit}</span> · </>}<time dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </span>
           </p>
-          {place && <p className="m-0 text-xs text-muted-foreground wrap-anywhere">No vídeo <strong className="font-semibold text-foreground">{item.video}</strong> · {item.training}</p>}
+          {place && <p className="m-0 text-xs text-muted-foreground wrap-anywhere">No vídeo <strong className="font-semibold text-foreground" data-no-translate="name">{item.video}</strong> · <span data-no-translate="name">{item.training}</span></p>}
         </div>
         {menu && <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -68,8 +68,8 @@ export default function ModeratedCommentEntry({ item, view, operation, place = f
           </DropdownMenuContent>
         </DropdownMenu>}
         </div>
-        {item.parent && <p className="m-0 line-clamp-2 border-l-2 border-border pl-2.5 text-[0.8125rem] text-muted-foreground wrap-anywhere">Resposta a {item.parent.author}: “{item.parent.body}”</p>}
-        <p className="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-wrap wrap-anywhere">{item.body}</p>
+        {item.parent && <p className="m-0 line-clamp-2 border-l-2 border-border pl-2.5 text-[0.8125rem] text-muted-foreground wrap-anywhere">Resposta a <span data-no-translate="name">{item.parent.author}</span>: “<span data-no-translate>{item.parent.body}</span>”</p>}
+        <p className="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-wrap wrap-anywhere" data-no-translate>{item.body}</p>
         {(item.reports.length > 0 || item.hidden || item.removed || (item.preserved && item.removed)) && <p className="m-0 flex flex-wrap gap-1.5">
           {[...new Set(item.reports)].map(kind => {
             const count = item.reports.filter(other => other === kind).length;

@@ -44,6 +44,7 @@ public sealed class CompanyFilterTests
         ["PlatformCourseModuleLinkEntity"] = "reached through its course",
         ["PlatformCourseVideoLinkEntity"] = "reached through its course",
         ["PlatformVideoCaptionEntity"] = "reached through its video",
+        ["PlatformVideoCastEntity"] = "reached through its video",
         ["PlatformVideoCheckpointEntity"] = "reached through its video",
         ["PlatformVideoDubEntity"] = "reached through its video",
         ["PlatformVideoThumbnailEntity"] = "reached through its video",

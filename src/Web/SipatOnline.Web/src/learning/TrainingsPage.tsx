@@ -96,7 +96,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
       <div className={cn('grid min-w-0 content-center gap-x-6 gap-y-2 max-[640px]:gap-x-4', firstName && 'grid-cols-[auto_minmax(0,1fr)]')}>
         {firstName && <MyPhoto className="row-span-2 self-center max-[640px]:row-span-1" name={participantName ?? firstName} participantId={participantId} />}
         <div className="grid gap-1.5 self-end max-[640px]:gap-0.5 max-[640px]:self-center">
-        {firstName && <p className="m-0 text-base font-semibold text-white/80">Olá, {firstName}.</p>}
+        {firstName && <p className="m-0 text-base font-semibold text-white/80">Olá, <span data-no-translate>{firstName}</span>.</p>}
         <h1 className="m-0 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.04em] text-white max-[640px]:text-[clamp(1.25rem,6.2vw,2rem)]">Meus treinamentos</h1>
         </div>
         {/* only the states the person has; with all the trainings in the same one there is nothing to filter. On a phone they slide */}
@@ -127,8 +127,8 @@ export default function TrainingsPage({ participantName, participantId, setSumma
           </span>
           <span className="grid gap-0.5">
             <span className="text-[0.8125rem] leading-tight font-extrabold text-signal">Continue de onde parou</span>
-            <strong className="truncate text-[0.9375rem] leading-snug font-bold">{resume.lesson.title}</strong>
-            <span className="truncate text-[0.8125rem] leading-tight font-semibold text-white/75">{current.title}</span>
+            <strong className="truncate text-[0.9375rem] leading-snug font-bold" data-no-translate>{resume.lesson.title}</strong>
+            <span className="truncate text-[0.8125rem] leading-tight font-semibold text-white/75" data-no-translate>{current.title}</span>
           </span>
           <span aria-hidden="true" className="hidden size-10 place-items-center rounded-full bg-signal text-forest-deep transition-[scale] duration-200 ease-out min-[480px]:grid motion-safe:group-hover:scale-108">
             <Play className="ml-0.5 size-[1.125rem]" fill="currentColor" strokeWidth={0} />

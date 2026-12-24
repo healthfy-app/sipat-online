@@ -138,11 +138,11 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
         {team.administrators.length === 0
           ? <EmptyState action={appoints ? add : undefined} description="Sem um administrador, ninguém da empresa consegue cuidar dos treinamentos dela." title="Esta empresa ainda não tem administrador." />
           : <ul className={list}>
-            {team.administrators.map(member => <li aria-label={member.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" key={member.id}>
+            {team.administrators.map(member => <li aria-label={member.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-no-translate="hints" key={member.id}>
               <Avatar name={member.name} picture={member.picture} />
               <div className="grid min-w-0 flex-[1_1_12rem]">
-                <span className="flex flex-wrap items-center gap-2"><strong className="truncate text-sm">{member.name}</strong>{!member.isActive && <Badge variant="warning">Inativo</Badge>}</span>
-                <span className="truncate text-xs text-muted-foreground">{member.login}{member.unitName ? ` · ${member.unitName}` : ''}</span>
+                <span className="flex flex-wrap items-center gap-2"><strong className="truncate text-sm" data-no-translate>{member.name}</strong>{!member.isActive && <Badge variant="warning">Inativo</Badge>}</span>
+                <span className="truncate text-xs text-muted-foreground">{member.login}{member.unitName && <> · <span data-no-translate>{member.unitName}</span></>}</span>
               </div>
               {appoints && !partnerActing()
                 ? <div className="flex flex-wrap gap-1.5">
@@ -169,9 +169,9 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
           ? <EmptyState action={unitsHref && <Button asChild variant="outline"><Link to={unitsHref}>Criar unidades</Link></Button>}
             description="Um coordenador cuida de uma unidade, e a empresa ainda não tem nenhuma." title="Ainda não há unidades." />
           : <ul className={list}>
-            {team.units.map(unit => <li aria-label={unit.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" key={unit.id}>
+            {team.units.map(unit => <li aria-label={unit.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-no-translate="hints" key={unit.id}>
               <div className="grid min-w-0 flex-[1_1_9rem]">
-                <span className="flex flex-wrap items-center gap-2"><strong className="text-sm [overflow-wrap:anywhere]">{unit.name}</strong>{!unit.isActive && <Badge variant="neutral">Desativada</Badge>}</span>
+                <span className="flex flex-wrap items-center gap-2"><strong className="text-sm [overflow-wrap:anywhere]" data-no-translate>{unit.name}</strong>{!unit.isActive && <Badge variant="neutral">Desativada</Badge>}</span>
                 <span className="text-xs tabular-nums text-muted-foreground">{pluralize(unit.people, 'pessoa', 'pessoas')}</span>
               </div>
               <div className="flex min-w-0 flex-[2_1_14rem] flex-wrap gap-1.5">
@@ -180,7 +180,7 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
                   : unit.coordinators.map(member => <button aria-label={`Mudar a coordenação de ${member.name}`} key={member.id} type="button"
                     className="m-0 inline-flex min-h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 py-0.5 pr-3 pl-1 text-[0.8125rem] font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     onClick={() => setAction({ kind: 'delegate', people: [{ id: member.id, name: member.name, unitId: member.unitId }] })}>
-                    <Avatar className="size-6 text-[0.625rem]" name={member.name} picture={member.picture} /><span className="truncate">{member.name}</span>
+                    <Avatar className="size-6 text-[0.625rem]" name={member.name} picture={member.picture} /><span className="truncate" data-no-translate>{member.name}</span>
                   </button>)}
               </div>
               {unit.isActive && <Button aria-label={`${unit.coordinators.length === 0 ? 'Escolher' : 'Mudar'} quem coordena ${unit.name}`} onClick={() => setAction({ kind: 'delegate', unit })} size="sm" variant="outline">

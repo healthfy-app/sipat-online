@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Engagement.Application.Comments.Likes;
 
+/// <summary>The like under a video: whether the person liked it, and how many of the company did.</summary>
 public sealed class GetVideoLike(VideoLikePlace places, IVideoLikeStore likes) : IUseCase<VideoLikeQuery, VideoLike>
 {
     public async Task<Result<VideoLike>> HandleAsync(VideoLikeQuery query, CancellationToken cancellationToken)

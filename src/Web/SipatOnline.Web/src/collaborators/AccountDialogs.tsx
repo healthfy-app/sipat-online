@@ -20,7 +20,7 @@ interface AccountDialogProps {
 }
 
 const named = (people: AccountTarget[], singular: string, plural: string) =>
-  (people.length === 1 && people[0].displayName) || pluralize(people.length, singular, plural);
+  (people.length === 1 && people[0].displayName ? <span data-no-translate>{people[0].displayName}</span> : pluralize(people.length, singular, plural));
 
 /** A collaborator (or several) starts administrating the company, with the account they already have. */
 export function PromoteDialog({ people, onClose, onDone }: AccountDialogProps) {
@@ -79,7 +79,7 @@ export function DemoteDialog({ person, onClose, onDone }: { person: AccountTarge
     }
   }
 
-  return <Dialog busy={busy} description={person.displayName} onClose={onClose} title="Remover da administração">
+  return <Dialog busy={busy} description={person.displayName && <span data-no-translate>{person.displayName}</span>} onClose={onClose} title="Remover da administração">
     <div className="grid gap-4">
       <ErrorNote>{error}</ErrorNote>
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
@@ -138,7 +138,7 @@ export function ResetPasswordsDialog({ people, onClose, onDone, companyId }: Acc
       <div className="grid gap-4">
         <ul className="m-0 grid max-h-72 list-none gap-2 overflow-y-auto p-0">
           {failed.map(({ person, reason }) => <li className="grid rounded-md bg-muted px-3 py-2 text-sm" key={person.id}>
-            <strong>{person.displayName ?? 'Colaborador'}</strong><span className="text-muted-foreground">{reason}</span>
+            <strong data-no-translate="name">{person.displayName ?? 'Colaborador'}</strong><span className="text-muted-foreground">{reason}</span>
           </li>)}
         </ul>
         <DialogActions><Button data-autofocus onClick={() => done(changed)}>Entendi</Button></DialogActions>
@@ -191,7 +191,7 @@ export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogP
       <div className="grid gap-4">
         <ul className="m-0 grid max-h-72 list-none gap-2 overflow-y-auto p-0">
           {result.kept.map(person => <li className="grid rounded-md bg-muted px-3 py-2 text-sm" key={person.id}>
-            <strong>{person.name}</strong><span className="text-muted-foreground">{person.reason}</span>
+            <strong data-no-translate>{person.name}</strong><span className="text-muted-foreground">{person.reason}</span>
           </li>)}
         </ul>
         <DialogActions><Button data-autofocus onClick={() => done(result)}>Entendi</Button></DialogActions>

@@ -63,8 +63,8 @@ export function FaqPanel() {
                   <Button aria-label={`Descer: ${item.question}`} disabled={index === desk.items.length - 1} onClick={() => move(index, 1)} size="icon-sm" variant="ghost"><ArrowDown aria-hidden="true" /></Button>
                 </div>
                 <div className="grid min-w-0 gap-1.5 py-1">
-                  <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{item.question}</strong>
-                  <p className="m-0 line-clamp-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{item.answer}</p>
+                  <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{item.question}</strong>
+                  <p className="m-0 line-clamp-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground" data-no-translate>{item.answer}</p>
                   <p className="m-0 flex flex-wrap gap-1.5">
                     {!item.published && <Badge variant="warning">Rascunho</Badge>}
                     <Badge variant="neutral">{subjectOf(item.subject).name}</Badge>

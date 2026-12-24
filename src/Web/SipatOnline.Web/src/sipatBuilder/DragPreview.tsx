@@ -17,7 +17,7 @@ export default function DragPreview({ data }: { data: { video?: CatalogVideo; su
   if (data.game) return <div className={cn(lifted, 'border-warning bg-card')}>
     <span className="grid size-8 shrink-0 place-items-center rounded-full border border-warning/50 bg-warning-soft text-warning"><Gamepad2 aria-hidden="true" className="size-4" /></span>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-[0.8125rem] leading-tight">{data.game.title}</strong>
+      <strong className="line-clamp-2 text-[0.8125rem] leading-tight" data-no-translate>{data.game.title}</strong>
       <span className="text-xs text-muted-foreground">{gameTypeLabel(data.game)}</span>
     </div>
   </div>;
@@ -28,14 +28,14 @@ export default function DragPreview({ data }: { data: { video?: CatalogVideo; su
       <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55"><Play className="size-3 translate-x-px fill-current" /></span>
     </span>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-3 text-xs leading-tight">{data.video.title}</strong>
+      <strong className="line-clamp-3 text-xs leading-tight" data-no-translate>{data.video.title}</strong>
       <span className="text-xs tabular-nums text-muted-foreground">{videoTime(data.video)}</span>
     </div>
   </div>;
   if (data.subject) return <div className={cn(lifted, 'border-primary bg-card')}>
     <SubjectCover className="size-10" subject={data.subject} />
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="truncate text-[0.8125rem] leading-tight">{data.subject.title}</strong>
+      <strong className="truncate text-[0.8125rem] leading-tight" data-no-translate>{data.subject.title}</strong>
       <span className="text-xs text-muted-foreground">{subjectSummary(data.subject)}</span>
     </div>
   </div>;

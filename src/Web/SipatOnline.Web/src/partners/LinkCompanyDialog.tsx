@@ -45,7 +45,7 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
         <Field htmlFor="link-company" label="Empresa">
           <NativeSelect data-autofocus id="link-company" onChange={event => setCompanyId(event.target.value)} required value={companyId}>
             <option value="">{free.length === 0 ? 'Nenhuma empresa sem parceiro' : 'Escolha a empresa'}</option>
-            {free.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}
+            {free.map(company => <option data-no-translate key={company.id} value={company.id}>{company.name}</option>)}
           </NativeSelect>
         </Field>
         <DialogActions>

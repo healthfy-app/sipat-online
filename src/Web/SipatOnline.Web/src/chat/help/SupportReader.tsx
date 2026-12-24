@@ -102,7 +102,7 @@ export function SupportReader() {
             <div className="flex gap-2">
               {(desk?.companies.length ?? 0) > 1 && <NativeSelect aria-label="Empresa" onChange={event => { setCompanyId(event.target.value); setItems([]); setOpen(null); }} value={companyId}>
                 <option value="">Todas as empresas</option>
-                {desk?.companies.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}
+                {desk?.companies.map(company => <option data-no-translate key={company.id} value={company.id}>{company.name}</option>)}
               </NativeSelect>}
               {view === 'participants' && <NativeSelect aria-label="Situação" onChange={event => { setStatus(event.target.value as HelpStatus | ''); setItems([]); }} value={status}>
                 {situations.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -144,8 +144,8 @@ function Strip({ thread, busy, notice, onBack, onClose, onFaq }: { thread: HelpT
         <div className="flex min-w-0 items-start gap-2">
           <Button aria-label="Voltar aos pedidos" className="-ml-2 hidden max-[980px]:inline-flex" onClick={onBack} size="icon-sm" variant="ghost"><ArrowLeft aria-hidden="true" /></Button>
           <div className="grid min-w-0 gap-0.5">
-            <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{thread.requester}</strong>
-            <span className="text-xs text-muted-foreground wrap-anywhere">{[thread.company, thread.unit, thread.sector].filter(Boolean).join(' · ')}</span>
+            <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate="name">{thread.requester}</strong>
+            <span className="text-xs text-muted-foreground wrap-anywhere" data-no-translate>{[thread.company, thread.unit, thread.sector].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -154,7 +154,7 @@ function Strip({ thread, busy, notice, onBack, onClose, onFaq }: { thread: HelpT
         </div>
       </div>
       <Context thread={thread} />
-      {thread.origin && <p className="m-0 rounded-lg bg-muted px-3 py-2 text-[0.8125rem] leading-snug wrap-anywhere">Sobre o pedido de <strong>{thread.origin.requester}</strong>: “{thread.origin.excerpt}”</p>}
+      {thread.origin && <p className="m-0 rounded-lg bg-muted px-3 py-2 text-[0.8125rem] leading-snug wrap-anywhere">Sobre o pedido de <strong data-no-translate="name">{thread.origin.requester}</strong>: “<span data-no-translate>{thread.origin.excerpt}</span>”</p>}
       {!thread.canAnswer && (
         <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warning-soft px-3 py-2 text-[0.8125rem] font-medium text-warning">
           <span className="min-w-0 flex-1 basis-64">Quem responde é a administração da empresa. Para responder por ela, abra a empresa e use o chat de lá.</span>

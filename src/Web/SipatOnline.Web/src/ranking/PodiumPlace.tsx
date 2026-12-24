@@ -53,8 +53,8 @@ export function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; pe
       <span className="mt-1 text-sm leading-tight font-bold tabular-nums"><CountUp delay={delay + 0.2} value={entry.value} /> pts</span>
       {!people && <span className="text-[0.6875rem] leading-tight opacity-75">por pessoa</span>}
     </motion.div>
-    <strong className="mt-2.5 line-clamp-2 max-w-full text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere] text-white">{entry.name}</strong>
+    <strong className="mt-2.5 line-clamp-2 max-w-full text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere] text-white" data-no-translate>{entry.name}</strong>
     {entry.mine && <span className="mt-1 rounded-full bg-white px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-(--rank-ink) uppercase">{mine}</span>}
-    {entry.detail && <span className="mt-0.5 line-clamp-1 max-w-full text-xs text-white/60">{entry.detail}</span>}
+    {entry.detail && <span className="mt-0.5 line-clamp-1 max-w-full text-xs text-white/60" data-no-translate>{entry.detail}</span>}
   </li>;
 }

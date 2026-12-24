@@ -133,7 +133,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
         <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
-            <Eyebrow icon={UserRound}>{tenantName}</Eyebrow>
+            <Eyebrow icon={UserRound} named>{tenantName}</Eyebrow>
             <h1 className="m-0 font-display text-[clamp(2rem,7vw,2.875rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Editar avatar</h1>
             <p className="m-0 max-w-prose text-[1.0625rem] leading-snug text-white/75 max-sm:text-base">
               Escolha quem representa você no ranking dos jogos.

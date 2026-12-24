@@ -108,7 +108,7 @@ export default function ChatOperationPage() {
               <li className="grid gap-2 rounded-lg border border-border p-3.5" key={company.id}>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                   <span className="grid min-w-0 flex-1 basis-56">
-                    <strong className="truncate text-[0.9375rem]">{company.name}</strong>
+                    <strong className="truncate text-[0.9375rem]" data-no-translate>{company.name}</strong>
                     <span className="text-xs text-muted-foreground">Plano {company.plan}{company.inPlan ? '' : ' · os grupos do chat não fazem parte deste plano'}</span>
                   </span>
                   <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Pedidos de ajuda
@@ -123,7 +123,7 @@ export default function ChatOperationPage() {
                   <ul className="m-0 grid list-none gap-1.5 border-t border-border p-0 pt-2.5 sm:grid-cols-2">
                     {company.units.map(unit => (
                       <li className="flex items-center gap-3 rounded-md bg-secondary px-3 py-2" key={unit.id}>
-                        <span className="min-w-0 flex-1 truncate text-sm">{unit.name}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm" data-no-translate>{unit.name}</span>
                         <Switch checked={unit.enabled} disabled={sending.has(`unit:${unit.id}`)} label={`Grupo da unidade ${unit.name}`} onChange={next => void act(`unit:${unit.id}`, () => setChatUnit(company.id, unit.id, next))} />
                       </li>
                     ))}
@@ -154,7 +154,7 @@ export default function ChatOperationPage() {
             <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {words.map(word => (
                 <li className="flex items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm" key={word.id}>
-                  {word.word}
+                  <span data-no-translate>{word.word}</span>
                   <button aria-label={`Liberar a palavra ${word.word}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     disabled={sending.has(`word:${word.id}`)} onClick={() => void act(`word:${word.id}`, () => removeChatWord(word.id))} type="button"><X aria-hidden="true" className="size-3.5" /></button>
                 </li>
