@@ -42,7 +42,7 @@ public static class UserAccountEndpoints
             (await listParticipants.HandleAsync(
                     new ListParticipantsRequest(offset ?? 0, limit ?? 50, unitId, unplaced ?? false),
                     cancellationToken))
-                .ToHttp(page => Results.Ok(new UserListResponse(
+                .ToHttp(page => TypedResults.Ok(new UserListResponse(
                     page.Offset,
                     page.Limit,
                     page.TotalCount,
@@ -57,7 +57,7 @@ public static class UserAccountEndpoints
                 IUseCase<ProvisionUserRequest, User> provisionUser,
                 CancellationToken cancellationToken) =>
             (await provisionUser.HandleAsync(request, cancellationToken))
-                .ToHttp(user => Results.Created($"/api/admin/users/{user.Id.Value:D}", ToResponse(user))))
+                .ToHttp(user => TypedResults.Created($"/api/admin/users/{user.Id.Value:D}", ToResponse(user))))
             .RequireAuthorization("ManageCompany")
             .WithName("ProvisionUser");
 
@@ -67,7 +67,7 @@ public static class UserAccountEndpoints
                 IUseCase<RenameUserCommand, User> renameUser,
                 CancellationToken cancellationToken) =>
             (await renameUser.HandleAsync(new RenameUserCommand(userId, request.DisplayName), cancellationToken))
-                .ToHttp(user => Results.Ok(ToResponse(user))))
+                .ToHttp(user => TypedResults.Ok(ToResponse(user))))
             .WithName("RenameUser");
 
         group.MapPut("/{userId:guid}/status", async (
@@ -76,7 +76,7 @@ public static class UserAccountEndpoints
                 IUseCase<ChangeUserStatusCommand, User> changeStatus,
                 CancellationToken cancellationToken) =>
             (await changeStatus.HandleAsync(new ChangeUserStatusCommand(userId, request.IsActive), cancellationToken))
-                .ToHttp(user => Results.Ok(ToResponse(user))))
+                .ToHttp(user => TypedResults.Ok(ToResponse(user))))
             .WithName("ChangeUserStatus");
 
         group.MapPut("/{userId:guid}/login", async (
@@ -85,7 +85,7 @@ public static class UserAccountEndpoints
                 IUseCase<ChangeEmployeeLoginCommand, string> changeLogin,
                 CancellationToken cancellationToken) =>
             (await changeLogin.HandleAsync(new ChangeEmployeeLoginCommand(userId, request.LoginIdentifier), cancellationToken))
-                .ToHttp(login => Results.Ok(new { loginIdentifier = login })))
+                .ToHttp(login => TypedResults.Ok(new EmployeeLoginResponse(login))))
             .WithName("ChangeEmployeeLogin");
 
         group.MapPut("/{userId:guid}/password", async (
@@ -94,7 +94,7 @@ public static class UserAccountEndpoints
                 IUseCase<ResetEmployeePasswordCommand, Done> resetPassword,
                 CancellationToken cancellationToken) =>
             (await resetPassword.HandleAsync(new ResetEmployeePasswordCommand(userId, request.NewPassword), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .WithName("ResetEmployeePassword");
     }
 
@@ -106,7 +106,7 @@ public static class UserAccountEndpoints
                 IUseCase<PromoteToAdministratorCommand, Done> promote,
                 CancellationToken cancellationToken) =>
             (await promote.HandleAsync(new PromoteToAdministratorCommand(userId), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("PromoteToAdministrator");
 
@@ -115,7 +115,7 @@ public static class UserAccountEndpoints
                 IUseCase<RemoveAdministratorCommand, Done> removeAdministrator,
                 CancellationToken cancellationToken) =>
             (await removeAdministrator.HandleAsync(new RemoveAdministratorCommand(userId), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageCompany")
             .WithName("RemoveAdministrator");
     }
@@ -127,7 +127,7 @@ public static class UserAccountEndpoints
                 IUseCase<DeleteUsersCommand, DeletedAccounts> deleteUsers,
                 CancellationToken cancellationToken) =>
             (await deleteUsers.HandleAsync(new DeleteUsersCommand(request.UserIds), cancellationToken))
-                .ToHttp(deleted => Results.Ok(deleted)))
+                .ToHttp(deleted => TypedResults.Ok(deleted)))
             .WithName("DeleteUsers");
 
     private static UserResponse ToResponse(User user) =>

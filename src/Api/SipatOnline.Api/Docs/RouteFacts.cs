@@ -36,11 +36,14 @@ internal sealed class RouteFacts(ApiDescription route)
 
     public long? BodyLimit => Last<IRequestSizeLimitMetadata>()?.MaxRequestBodySize;
 
+    /// <summary>The answers that come in more than one shape, by code: a ranking of people, of groups, or closed.</summary>
+    public IEnumerable<IGrouping<int, Type>> Shapes => said.OfType<IProducesResponseTypeMetadata>()
+        .Where(answer => answer.Type is not null)
+        .GroupBy(answer => answer.StatusCode, answer => answer.Type!)
+        .Where(same => same.Distinct().Skip(1).Any());
+
     /// <summary>The operation calls it from inside a company, which it names in a header.</summary>
     public bool TakesCompany => PlatformCompanyContextMiddleware.IsOfTheAdministration(Path);
-
-    /// <summary>Whether it says what it answers when all goes well.</summary>
-    public bool SaysAnswer => Last<IProducesResponseTypeMetadata>() is not null;
 
     /// <summary>The use case it hands the request to: the one that says, in its comment, what the route is for.</summary>
     public Type? UseCase => said.OfType<System.Reflection.MethodInfo>().LastOrDefault()?.GetParameters()

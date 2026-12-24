@@ -17,12 +17,13 @@ public static class PlatformCertificateEndpoints
 
         company.MapGet("/certificate-logo", async (
                 Guid companyId, IUseCase<CertificateLogoStatusQuery, CertificateLogoStatus> getStatus, CancellationToken cancellationToken) =>
-            (await getStatus.HandleAsync(new CertificateLogoStatusQuery(companyId), cancellationToken)).ToHttp(status => Results.Ok(status)));
+            (await getStatus.HandleAsync(new CertificateLogoStatusQuery(companyId), cancellationToken)).ToHttp(status => TypedResults.Ok(status)));
 
         company.MapGet("/certificate-logo/image", async (
                 Guid companyId, IUseCase<CompanyCertificateLogoQuery, byte[]> getLogo, CancellationToken cancellationToken) =>
             (await getLogo.HandleAsync(new CompanyCertificateLogoQuery(companyId), cancellationToken))
-                .ToHttp(logo => Results.File(logo, "image/png")));
+                .ToHttp(logo => TypedResults.File(logo, "image/png")))
+            .HandsOver("image/png");
 
         company.MapPut("/certificate-logo", async (
                 Guid companyId,
@@ -32,7 +33,7 @@ public static class PlatformCertificateEndpoints
         {
             var sent = await ReadAsync(request, CertificatePictureLimits.MaximumLogoBytes, cancellationToken);
             return (await setLogo.HandleAsync(new SetCertificateLogoCommand(companyId, sent, request.ContentType), cancellationToken))
-                .ToHttp(status => Results.Ok(status));
+                .ToHttp(status => TypedResults.Ok(status));
         });
 
         company.MapGet("/certificates/{certificateId:guid}/pdf", async (
@@ -43,7 +44,8 @@ public static class PlatformCertificateEndpoints
                 IUseCase<CompanyCertificatePdfQuery, CertificatePdf> openCertificate,
                 CancellationToken cancellationToken) =>
             (await openCertificate.HandleAsync(new CompanyCertificatePdfQuery(companyId, certificateId), cancellationToken))
-                .Answer(context, inline));
+                .Answer(context, inline))
+            .HandsOver("application/pdf");
 
         return endpoints;
     }

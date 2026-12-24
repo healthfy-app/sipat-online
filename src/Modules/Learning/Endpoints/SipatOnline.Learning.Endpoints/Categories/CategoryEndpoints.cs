@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -20,7 +21,7 @@ public static class CategoryEndpoints
         catalog.MapGet("/categories", async (
             IUseCase<ListCourseCategoriesQuery, IReadOnlyList<CountedCategory>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListCourseCategoriesQuery(), cancellationToken))
-                .ToHttp(categories => Results.Ok(categories.Select(item => CourseCategoryResponse.From(item.Category, item.CourseCount)).ToArray())))
+                .ToHttp(categories => TypedResults.Ok(categories.Select(item => CourseCategoryResponse.From(item.Category, item.CourseCount)).ToArray())))
             .WithName("ListCourseCategories");
 
         catalog.MapPost("/categories", async (
@@ -30,24 +31,24 @@ public static class CategoryEndpoints
 
         catalog.MapPut("/categories/{id:guid}", async (
             Guid id, CategoryRequest request, IUseCase<RenameCourseCategoryCommand, Done> rename, CancellationToken cancellationToken) =>
-            (await rename.HandleAsync(new RenameCourseCategoryCommand(id, request.Name), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await rename.HandleAsync(new RenameCourseCategoryCommand(id, request.Name), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("RenameCourseCategory");
 
         catalog.MapDelete("/categories/{id:guid}", async (Guid id, IUseCase<DeleteCourseCategoryCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteCourseCategoryCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteCourseCategoryCommand(id), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("DeleteCourseCategory");
 
         catalog.MapPut("/courses/{courseId:guid}/category", async (
             Guid courseId, SetCategoryRequest request, IUseCase<SetCourseCategoryCommand, Done> set, CancellationToken cancellationToken) =>
-            (await set.HandleAsync(new SetCourseCategoryCommand(courseId, request.CategoryId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await set.HandleAsync(new SetCourseCategoryCommand(courseId, request.CategoryId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("SetCourseCategory");
 
         return endpoints;
     }
 
-    private static IResult Kept(KeptCategory kept)
+    private static Results<Created<CourseCategoryResponse>, Ok<CourseCategoryResponse>> Kept(KeptCategory kept)
     {
         var category = CourseCategoryResponse.From(kept.Category);
-        return kept.IsNew ? Results.Created($"/api/platform/catalog/categories/{category.Id:D}", category) : Results.Ok(category);
+        return kept.IsNew ? TypedResults.Created($"/api/platform/catalog/categories/{category.Id:D}", category) : TypedResults.Ok(category);
     }
 }

@@ -34,7 +34,7 @@ public static class PlatformCompanyEndpoints
         companies.MapGet("/", async (
                 IUseCase<ListCompaniesQuery, IReadOnlyList<TenantSummary>> listCompanies,
                 CancellationToken cancellationToken) =>
-            (await listCompanies.HandleAsync(new ListCompaniesQuery(), cancellationToken)).ToHttp(list => Results.Ok(list)))
+            (await listCompanies.HandleAsync(new ListCompaniesQuery(), cancellationToken)).ToHttp(list => TypedResults.Ok(list)))
             .WithName("ListCompanies");
 
         companies.MapPost("/", async (
@@ -42,7 +42,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<CreateTenantRequest, TenantSummary> createCompany,
                 CancellationToken cancellationToken) =>
             (await createCompany.HandleAsync(request, cancellationToken))
-                .ToHttp(company => Results.Created($"/api/platform/companies/{company.Id:D}", company)))
+                .ToHttp(company => TypedResults.Created($"/api/platform/companies/{company.Id:D}", company)))
             .WithName("ProvisionCompany");
     }
 
@@ -55,7 +55,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
                 CancellationToken cancellationToken) =>
             (await changePlan.HandleAsync(new ChangeCompanyPlanCommand(tenantId, request.Plan), cancellationToken))
-                .ToHttp(plan => Results.Ok(new CompanyPlanAnswer(plan.ToString()))))
+                .ToHttp(plan => TypedResults.Ok(new CompanyPlanAnswer(plan.ToString()))))
             .WithName("ChangeCompanyPlan");
 
         // how many participants the company may have, as it was sold; null takes the limit away
@@ -65,7 +65,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyPeopleLimitCommand, Done> changePeopleLimit,
                 CancellationToken cancellationToken) =>
             (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
-                .ToHttp(_ => Results.Ok(new PeopleLimitAnswer(request.MaxPeople))))
+                .ToHttp(_ => TypedResults.Ok(new PeopleLimitAnswer(request.MaxPeople))))
             .WithName("ChangePeopleLimit");
     }
 
@@ -79,7 +79,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyAvatar3dCommand, Done> changeAvatar3d,
                 CancellationToken cancellationToken) =>
             (await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(_ => Results.Ok(new Avatar3dAnswer(request.Enabled))))
+                .ToHttp(_ => TypedResults.Ok(new Avatar3dAnswer(request.Enabled))))
             .WithName("ChangeCompanyAvatar3d");
 
         // the prize draw at the end of each training: off, as every company starts, nobody of it sees one
@@ -89,7 +89,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyDrawCommand, Done> changeDraw,
                 CancellationToken cancellationToken) =>
             (await changeDraw.HandleAsync(new ChangeCompanyDrawCommand(tenantId, request.Enabled), cancellationToken))
-                .ToHttp(_ => Results.Ok(new DrawAnswer(request.Enabled))))
+                .ToHttp(_ => TypedResults.Ok(new DrawAnswer(request.Enabled))))
             .WithName("ChangeCompanyDraw");
 
         // every switch of the company in one answer, for the operation's "Funcionalidades" page
@@ -97,7 +97,7 @@ public static class PlatformCompanyEndpoints
                 Guid tenantId,
                 IUseCase<CompanyFeaturesQuery, CompanyFeatures> getFeatures,
                 CancellationToken cancellationToken) =>
-            (await getFeatures.HandleAsync(new CompanyFeaturesQuery(tenantId), cancellationToken)).ToHttp(features => Results.Ok(features)))
+            (await getFeatures.HandleAsync(new CompanyFeaturesQuery(tenantId), cancellationToken)).ToHttp(features => TypedResults.Ok(features)))
             .WithName("GetCompanyFeatures");
     }
 
@@ -111,7 +111,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyDemoCommand, Done> changeDemo,
                 CancellationToken cancellationToken) =>
             (await changeDemo.HandleAsync(new ChangeCompanyDemoCommand(tenantId, request.IsDemo), cancellationToken))
-                .ToHttp(_ => Results.Ok(new DemoAnswer(request.IsDemo))))
+                .ToHttp(_ => TypedResults.Ok(new DemoAnswer(request.IsDemo))))
             .WithName("ChangeCompanyDemo");
 
         // where the company is, for the operation's map; null takes it off the map
@@ -121,7 +121,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyCityCommand, CompanyCity> changeCity,
                 CancellationToken cancellationToken) =>
             (await changeCity.HandleAsync(new ChangeCompanyCityCommand(tenantId, request.CityCode, request.Contact, request.Address), cancellationToken))
-                .ToHttp(city => Results.Ok(city)))
+                .ToHttp(city => TypedResults.Ok(city)))
             .WithName("ChangeCompanyCity");
 
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
@@ -131,7 +131,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyStatusCommand, Done> changeStatus,
                 CancellationToken cancellationToken) =>
             (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
-                .ToHttp(_ => Results.Ok(new CompanyStatusAnswer(request.IsActive))))
+                .ToHttp(_ => TypedResults.Ok(new CompanyStatusAnswer(request.IsActive))))
             .WithName("ChangeCompanyStatus");
     }
 
@@ -145,7 +145,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ChangeCompanyAccessCommand, CompanySettings> changeAccess,
                 CancellationToken cancellationToken) =>
             (await changeAccess.HandleAsync(new ChangeCompanyAccessCommand(tenantId, request.AccessUntil, request.Reason), cancellationToken))
-                .ToHttp(company => Results.Ok(new CompanyAccessAnswer(company.AccessUntil))))
+                .ToHttp(company => TypedResults.Ok(new CompanyAccessAnswer(company.AccessUntil))))
             .WithName("ChangeCompanyAccess");
 
         // each time the company was opened again, by the site or by the operation, and the latest changes of its last day
@@ -154,7 +154,7 @@ public static class PlatformCompanyEndpoints
                 IUseCase<ListCompanyRenewalsQuery, CompanyRenewals> listRenewals,
                 CancellationToken cancellationToken) =>
             (await listRenewals.HandleAsync(new ListCompanyRenewalsQuery(tenantId), cancellationToken))
-                .ToHttp(renewals => Results.Ok(renewals)))
+                .ToHttp(renewals => TypedResults.Ok(renewals)))
             .WithName("ListCompanyRenewals");
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
@@ -44,5 +45,5 @@ public static class PaymentAccountEndpoints
         return endpoints;
     }
 
-    private static IResult Answer(PaymentAccountView view) => Results.Ok(PaymentAccountAnswer.Of(view));
+    private static Ok<PaymentAccountAnswer> Answer(PaymentAccountView view) => TypedResults.Ok(PaymentAccountAnswer.Of(view));
 }

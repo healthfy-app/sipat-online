@@ -34,14 +34,14 @@ public static class RankingEndpoints
             Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? q, int? skip, int? take,
             IUseCase<GetCompanyRankingQuery, CompanyRanking> get, CancellationToken cancellationToken) =>
             (await get.HandleAsync(new GetCompanyRankingQuery(PeopleScope.Asked(unitId, unplaced), sectorId, period, q, skip, take), cancellationToken))
-                .ToHttp(ranking => Results.Ok(ranking)));
+                .ToHttp(ranking => TypedResults.Ok(ranking)));
 
         company.MapGet("/settings", async (IUseCase<GetRankingSettingsQuery, RankingSettings> get, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new GetRankingSettingsQuery(), cancellationToken)).ToHttp(settings => Results.Ok(settings)));
+            (await get.HandleAsync(new GetRankingSettingsQuery(), cancellationToken)).ToHttp(settings => TypedResults.Ok(settings)));
 
         company.MapPut("/settings", async (
             RankingSettings request, IUseCase<SaveRankingSettingsCommand, RankingSettings> save, CancellationToken cancellationToken) =>
-            (await save.HandleAsync(new SaveRankingSettingsCommand(request), cancellationToken)).ToHttp(settings => Results.Ok(settings)));
+            (await save.HandleAsync(new SaveRankingSettingsCommand(request), cancellationToken)).ToHttp(settings => TypedResults.Ok(settings)));
 
         return endpoints;
     }

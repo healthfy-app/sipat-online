@@ -15,7 +15,7 @@ public static class ParticipantOutcomeEndpoints
         endpoints.MapGet("/api/admin/learning/participants/{participantId:guid}/outcomes", async (
                 Guid participantId, IUseCase<ParticipantOutcomesQuery, ParticipantOutcomes> getOutcomes, CancellationToken cancellationToken) =>
             (await getOutcomes.HandleAsync(new ParticipantOutcomesQuery(participantId), cancellationToken))
-                .ToHttp(outcomes => Results.Ok(outcomes)))
+                .ToHttp(outcomes => TypedResults.Ok(outcomes)))
             .WithTags("Learning reports")
             .RequireAuthorization("ManageUnits");
 
@@ -25,7 +25,7 @@ public static class ParticipantOutcomeEndpoints
                 IUseCase<CompanyParticipantOutcomesQuery, ParticipantOutcomes> getOutcomes,
                 CancellationToken cancellationToken) =>
             (await getOutcomes.HandleAsync(new CompanyParticipantOutcomesQuery(companyId, participantId), cancellationToken))
-                .ToHttp(outcomes => Results.Ok(outcomes)))
+                .ToHttp(outcomes => TypedResults.Ok(outcomes)))
             .WithTags("Learning reports")
             .RequireAuthorization("ManagePlatform");
 
