@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
 import { ErrorNote } from '@/components/ui/error-note';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
+import { getErrorMessage } from '@/lib/errorMessage';
 import { cn } from '@/lib/utils';
 import { LoginHelp } from '@/passwords/LoginHelp';
 import TenantIdentity from '@/shell/TenantIdentity';
@@ -50,7 +51,7 @@ export default function LoginPage({
       const session = await onSignIn(loginIdentifier.trim(), password);
       navigate(landing(session), { replace: true });
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Ocorreu um erro inesperado. Tente novamente.');
+      setError(getErrorMessage(submitError, 'Ocorreu um erro inesperado. Tente novamente.'));
     } finally {
       setIsSubmitting(false);
     }

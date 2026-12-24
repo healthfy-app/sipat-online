@@ -14,7 +14,7 @@ import DrawRow from './DrawRow';
 import DrawRun from './DrawRun';
 import DrawEditor from './DrawEditor';
 import DrawTelao from './DrawTelao';
-import { failureText } from './drawWords';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type View = { kind: 'list' } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
 
@@ -41,7 +41,7 @@ export default function DrawPage() {
   const load = useCallback(() => {
     listDrawTrainings().then(setTrainings, failure => setProblem({
       off: failure instanceof ApiError && failure.code === 'draw.off',
-      text: failureText(failure, 'Não foi possível abrir o sorteio.'),
+      text: getErrorMessage(failure, 'Não foi possível abrir o sorteio.'),
     }));
   }, []);
   useEffect(load, [load]);
@@ -58,7 +58,7 @@ export default function DrawPage() {
   const edit = (training: DrawTraining, id: string) => {
     setOpening({ id, failure: '' });
     getDraw(id).then(draw => { setOpening(null); setEditor({ training, draw, ended: false }); },
-      failure => setOpening({ id: '', failure: failureText(failure, 'Não foi possível abrir o sorteio.') }));
+      failure => setOpening({ id: '', failure: getErrorMessage(failure, 'Não foi possível abrir o sorteio.') }));
   };
 
   if (problem) return <Page>

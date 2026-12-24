@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import LoadingState from '@/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
 import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground';
 
@@ -47,7 +48,7 @@ export default function PlaybackQualityPage() {
     setError('');
     getCompanyPlaybackQuality(companyId, { sipatId, day })
       .then(result => { if (current) setData(result); })
-      .catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar o monitor de desempenho.'); });
+      .catch(failure => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar o monitor de desempenho.')); });
     return () => { current = false; };
   }, [companyId, sipatId, day]);
 

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { message } from './companyRankingText';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState<RankingSettings | null>(null);
@@ -19,7 +19,7 @@ export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
     try {
       const next = await saveRankingSettings({ ...draft, prize: draft.prize?.trim() || null });
       setSaved(next); setDraft(next); setState({ busy: false, note: 'Salvo. Os participantes já veem assim.', failed: false });
-    } catch (failure) { setState({ busy: false, note: message(failure, 'Não foi possível salvar.'), failed: true }); }
+    } catch (failure) { setState({ busy: false, note: getErrorMessage(failure, 'Não foi possível salvar.'), failed: true }); }
   };
   return <section aria-labelledby="ranking-settings-title" className="grid gap-4 rounded-lg bg-card p-5 shadow-card">
     <div className="grid gap-1">

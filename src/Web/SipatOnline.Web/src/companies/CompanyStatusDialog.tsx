@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { changeCompanyStatus, type PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Turns a company off or back on, after saying what that does. Nothing is erased either way. */
 export default function CompanyStatusDialog({ company, onChanged, onClose }: {
@@ -21,7 +22,7 @@ export default function CompanyStatusDialog({ company, onChanged, onClose }: {
         ? `${company.name} foi reativada. O endereço volta a abrir em até 10 minutos.`
         : `${company.name} foi inativada. O portal dela não abre mais.`);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar a empresa.');
+      setError(getErrorMessage(failure, 'Não foi possível alterar a empresa.'));
       setBusy(false);
     }
   }

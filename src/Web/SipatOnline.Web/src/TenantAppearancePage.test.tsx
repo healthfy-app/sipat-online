@@ -8,7 +8,7 @@ import { saveTenantAppearance, type TenantBranding } from './api';
 vi.mock('./api', () => ({ saveTenantAppearance: vi.fn() }));
 const tenant: TenantBranding = {
   tenantKey: 'acme', tenantName: 'Acme', logoReference: '/logo.png',
-  primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+  primaryColor: '#123456', secondaryColor: '#FFFFFF',
 };
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 

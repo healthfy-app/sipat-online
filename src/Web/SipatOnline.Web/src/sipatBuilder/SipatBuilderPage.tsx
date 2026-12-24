@@ -42,13 +42,14 @@ import { useBuilderState } from './useBuilderState';
 import { useCopyTraining } from './useCopyTraining';
 import { useDayUploads, type PreparingVideo } from './useDayUploads';
 import { useExpiring } from './useExpiring';
+import { reloadForNewVersion } from '@/lib/newVersion';
 import { useLeaveGuard } from './useLeaveGuard';
 import { useNewAudience } from './useNewAudience';
 import { useRename } from './useRename';
 import { useTaste } from './useTaste';
 import { useTrainingActions } from './useTrainingActions';
 // the participant's look (its player and styles) comes only when someone opens the preview
-const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
+const TrainingPreview = lazy(() => import('./preview/TrainingPreview').catch(reloadForNewVersion));
 
 function download(name: string, text: string) {
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);

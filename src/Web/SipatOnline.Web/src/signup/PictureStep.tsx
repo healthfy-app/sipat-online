@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type
 import { cn } from '@/lib/utils';
 import { dragged, drawFramed, firstFraming, keepInside, layout, MAX_ZOOM, readPicture, type ChosenPicture, type Framing } from './framing';
 import { failure, hint, outlineButton } from './look';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The picture being framed, kept by the page so that coming back to this step finds it as it was left. */
 export interface PictureSource { picture: ChosenPicture; framing: Framing }
 
-const say = (error: unknown) => (error instanceof Error ? error.message : 'Não foi possível usar essa foto. Escolha outra.');
+const say = (error: unknown) => getErrorMessage(error, 'Não foi possível usar essa foto. Escolha outra.');
 /** A phone takes the picture with its own camera app; a computer shows the camera right in the circle. */
 const hasLiveCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
   && typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;

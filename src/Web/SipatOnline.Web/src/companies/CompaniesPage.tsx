@@ -22,6 +22,7 @@ import type { CompanySwitch } from './companySwitches';
 import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './CompaniesTable';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
 type SortKey = CompanySortKey;
@@ -64,7 +65,7 @@ export default function CompaniesPage() {
       setNotice(await what.turn(company));
       await load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : what.failure);
+      setError(getErrorMessage(failure, what.failure));
     }
   }
 
@@ -73,7 +74,7 @@ export default function CompaniesPage() {
     try {
       setCompanies(await getPlatformDashboard());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar as empresas.');
+      setError(getErrorMessage(loadError, 'Não foi possível carregar as empresas.'));
     } finally {
       setIsLoading(false);
     }

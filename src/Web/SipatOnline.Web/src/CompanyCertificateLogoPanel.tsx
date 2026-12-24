@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { getErrorMessage } from '@/lib/errorMessage';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
@@ -23,7 +24,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
   async function load() {
     setOpen(true); setBusy(true); setError(''); setNotice(''); setFile(null);
     try { setConfigured((await getCompanyCertificateLogo(companyId)).configured); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível carregar a logo.'); }
+    catch (failure) { setError(getErrorMessage(failure, 'Não foi possível carregar a logo.')); }
     finally { setBusy(false); }
   }
   async function save() {
@@ -33,7 +34,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
       await saveCompanyCertificateLogo(companyId, file);
       setConfigured(true); setVersion(value => value + 1); setFile(null);
       setNotice('Logo salva. Os próximos certificados usarão a identidade desta empresa. Documentos já emitidos não mudam.');
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível salvar a logo.'); }
+    } catch (failure) { setError(getErrorMessage(failure, 'Não foi possível salvar a logo.')); }
     finally { setBusy(false); }
   }
   // only a new request opens it; load reads the current company when it runs

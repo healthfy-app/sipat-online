@@ -11,6 +11,7 @@ import { Attention, DaysChart, Hero, LatestFeedback, TopComments } from './Likes
 import { Row, TopCard } from './LikesVideos';
 import { ManyCompanies } from './likesLook';
 import { whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const periods = [{ value: '', label: 'Todo o período' }, { value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }];
 type Order = 'likes' | 'rate' | 'feedbacks';
@@ -42,7 +43,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
     setError('');
     getVideoLikeReport(companyId, period ? Number(period) : undefined).then(
       loaded => { if (current) setReport(loaded); },
-      (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as curtidas.'); });
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar as curtidas.')); });
     return () => { current = false; };
   }, [companyId, period]);
   useEffect(() => { setOpen(null); return load(); }, [load]);

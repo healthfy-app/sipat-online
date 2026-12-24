@@ -3,7 +3,7 @@ import { issueCertificate, listCertificates, type CertificateEligibility } from 
 import AchievementMark from './AchievementMark';
 import { ErrorNote } from './components/ui/error-note';
 import { DeadEnd } from './components/ui/page';
-
+import { getErrorMessage } from './lib/errorMessage';
 import { brasiliaDay, calendarDay, lastCalendarDay } from './lib/format';
 import LoadingState from './LoadingState';
 import LearnerButton, { LearnerLink } from './learning/LearnerButton';
@@ -41,7 +41,7 @@ function Available({ certificate, isNew }: { certificate: NonNullable<Certificat
     <p className={line}>{certificate.participantName} · {certificate.companyName}</p>
     <p className={line}>Emitido em {brasiliaDay(certificate.issuedAt)}</p>
     {certificate.isDemonstration && <p className={cn('m-0 rounded-[0.5rem] border border-solid border-border bg-muted p-[0.75rem] text-[0.875rem] leading-[1.5] text-foreground max-[681px]:text-[0.62rem]', isNew && 'text-white/82')}>Documento demonstrativo, sem comprovação de participação oficial.</p>}
-    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
+    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep hover:text-white')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
     <small className={cn(isNew && 'text-white/82')}>Identificador: {certificate.id}</small>
   </div>;
 }
@@ -60,7 +60,7 @@ export default function CertificatesPage() {
       setItems(result);
       setFresh(unseen(result.flatMap(item => item.certificate ? [item.certificate.id] : [])));
     })
-      .catch((failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar os certificados.'); })
+      .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar os certificados.')); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [retry]);
@@ -71,7 +71,7 @@ export default function CertificatesPage() {
       setItems(current => current.map(value => value.sipatEventId === item.sipatEventId ? { ...value, certificate } : value));
       setFresh(unseen([certificate.id]));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível emitir o certificado.');
+      setError(getErrorMessage(failure, 'Não foi possível emitir o certificado.'));
     } finally { setBusy(''); }
   }
   return <section className="mx-auto w-[min(100%,68.75rem)] motion-safe:animate-surface-arrive">
