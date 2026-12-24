@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>What an account is in a company. Each level is above the ones before it, and everyone is also a collaborator.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CompanyLevel>))]

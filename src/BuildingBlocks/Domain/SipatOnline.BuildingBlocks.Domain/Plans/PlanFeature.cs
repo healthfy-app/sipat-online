@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>What the plans of the site tell apart: each is a thing a company may or may not do by itself.</summary>
 public enum PlanFeature

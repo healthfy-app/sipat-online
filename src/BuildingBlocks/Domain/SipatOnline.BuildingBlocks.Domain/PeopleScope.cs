@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>
 /// Which people of a company a page is about: everyone, the ones of some units, or the ones of no unit. Someone with no

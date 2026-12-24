@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>What one account may do about another. Each one brings the ones before it.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<AccountPower>))]

@@ -1,6 +1,4 @@
-using SipatOnline.BuildingBlocks.Domain;
-
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>
 /// A refusal by the company's plan. It carries the feature, so the answer says which plan has it and the page offers the

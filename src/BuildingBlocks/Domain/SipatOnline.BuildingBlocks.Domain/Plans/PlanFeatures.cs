@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>The first plan that has each feature; every plan above has it too. The one place where the plans are told apart.</summary>
 public static class PlanFeatures

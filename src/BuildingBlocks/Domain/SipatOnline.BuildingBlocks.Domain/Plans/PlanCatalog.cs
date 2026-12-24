@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>The names of the plans, as people write them and as the messages list them. Nowhere else spells them out.</summary>
 public static class PlanCatalog

@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>What the operation's map says of a place besides its city: how to reach it and its street address.</summary>
 public static class PlaceText

@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>Who a line of the history says made the change, when it was not a person signed in.</summary>
 public static class AuditActors

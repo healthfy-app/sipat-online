@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>
 /// Which companies a page of many companies is about: every one (the operation) or a closed set (a partner's companies,

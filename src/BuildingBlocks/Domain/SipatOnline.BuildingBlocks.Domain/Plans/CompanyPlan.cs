@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>The plans sold on the site: they decide how much a company can personalize. The company sees its plan; only the operator changes it.</summary>
 public enum CompanyPlan

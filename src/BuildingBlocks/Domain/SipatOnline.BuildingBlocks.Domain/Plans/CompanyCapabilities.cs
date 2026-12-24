@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>
 /// What a plan allows. On Bronze every training is the operation's, built for the company or taken ready: the company

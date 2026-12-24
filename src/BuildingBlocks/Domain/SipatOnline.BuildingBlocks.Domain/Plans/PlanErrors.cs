@@ -1,6 +1,4 @@
-using SipatOnline.BuildingBlocks.Domain;
-
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.BuildingBlocks.Domain.Plans;
 
 /// <summary>What is said of a plan, whichever module asks for it.</summary>
 public static class PlanErrors

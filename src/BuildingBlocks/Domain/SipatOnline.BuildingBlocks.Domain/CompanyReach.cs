@@ -1,4 +1,4 @@
-namespace SipatOnline.BuildingBlocks.Application;
+namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>
 /// How far whoever is asking reaches in the company of the request: their level, and the units it covers. It is the one
