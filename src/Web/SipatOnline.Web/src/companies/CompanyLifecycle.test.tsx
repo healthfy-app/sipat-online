@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf([], asked));
   vi.mocked(api.getCompanyRenewals).mockResolvedValue({
     renewals: [{ at: '2027-01-02T13:00:00Z', origin: 'operation', until: '2027-02-09' }, { at: '2026-12-01T13:00:00Z', origin: 'site', until: '2027-01-01' }],
-    changes: [{ at: '2027-01-02T13:00:00Z', detail: '2026-12-31→2027-02-09 · Pedido da Aurora · reabertura' }],
+    changes: [{ at: '2027-01-02T13:00:00Z', before: '2026-12-31', after: '2027-02-09', origin: 'Pedido da Aurora · reabertura' }],
   });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); });
