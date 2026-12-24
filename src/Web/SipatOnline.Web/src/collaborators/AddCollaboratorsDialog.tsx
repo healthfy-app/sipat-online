@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { importParticipants, type ImportResult, type ImportRow } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { later, type Mode } from './collaboratorImport';
@@ -64,7 +65,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
   return <Dialog busy={busy} description="Cada colaborador entra com o login e a senha que você definir aqui." onClose={result ? () => void finish() : onClose} size="lg" title="Adicionar colaboradores">
     <div className="grid gap-4">
       <div className="inline-flex gap-1 justify-self-start rounded-lg bg-muted p-1" role="group">{tab('single', 'Um colaborador')}{tab('sheet', 'Importar planilha')}</div>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
 
       {mode === 'single'
         ? (result

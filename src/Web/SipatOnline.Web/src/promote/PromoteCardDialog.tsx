@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { saveFile } from '@/lib/saveFile';
 import { floor } from '@/signup/formPieces';
 import { cardFileName, type PromotedCompany } from './cardContent';
 import { drawPromoteCard, printCard } from './promoteCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
-const say = (failed: unknown) => (failed instanceof Error && failed.message ? failed.message : 'Não foi possível concluir. Tente de novo.');
+const say = (failed: unknown) => getErrorMessage(failed, '') || 'Não foi possível concluir. Tente de novo.';
 
 /** The poster as it is sent, and the ways to send it. */
 export default function PromoteCardDialog({ load, onClose }: { load: () => Promise<PromotedCompany>; onClose: () => void }) {
@@ -84,7 +86,7 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
           </Button>
         </div>
         <p className="m-0 text-[0.8125rem] leading-snug text-muted-foreground">A imagem tem a medida de uma folha A4: fica nítida no celular e no papel.</p>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
       </div>
     </div>
     <DialogActions className="mt-5"><Button onClick={onClose} variant="outline">Fechar</Button></DialogActions>

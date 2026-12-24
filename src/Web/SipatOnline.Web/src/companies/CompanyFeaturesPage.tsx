@@ -1,7 +1,7 @@
 import { Gift, type LucideIcon, LogIn, MessageCircle, MessagesSquare, LifeBuoy, Shapes, Trophy, FlaskConical } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  changeCompanyAvatar3d, changeCompanyDemo, changeCompanyDraw, changeCompanySignup, getCompanyFeatures, getPlatformDashboard,
+  changeCompanyAvatar3d, changeCompanyDemo, changeCompanyDraw, changeCompanySignup, getCompanyFeatures,
   getRankingSettings, saveCommentSettings, saveRankingSettings, setChatCompany, setChatHelp,
   type CompanyFeatures, type CompanyPlan, type PlatformCompanyOverview,
 } from '@/api';
@@ -13,8 +13,11 @@ import { offers, planHas, type PlanLock } from '@/plans/offers';
 import { DRAW_CHANGED } from '@/draws/drawWords';
 import CompanyPlanButton from './CompanyPlanButton';
 import PeopleLimitButton from './PeopleLimitButton';
+import VideoQuotaButton from './VideoQuotaButton';
+import { readCompany } from './oneCompany';
 import { planInfo } from '@/plans/planCatalog';
 import { LockTag } from '@/plans/PlanPieces';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Key = 'draw' | 'ranking' | 'chat' | 'help' | 'comments' | 'avatar3d' | 'signup' | 'demo';
 type State = Record<Key, boolean>;
@@ -47,7 +50,7 @@ const groups: { title: string; text: string; features: Feature[] }[] = [
   },
 ];
 
-const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | undefined): State => ({
+const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | null): State => ({
   draw: features.draw, ranking: features.ranking, comments: features.comments, chat: features.chat, help: features.help,
   avatar3d: features.avatar3d, signup: company?.loginSignup !== false, demo: company?.isDemo === true,
 });
@@ -65,9 +68,8 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([getCompanyFeatures(companyId), getPlatformDashboard()]).then(([features, companies]) => {
-      const found = companies.find(item => item.id === companyId);
-      setCompany(found ?? null); setPlan(features.plan); setState(stateOf(features, found));
+    Promise.all([getCompanyFeatures(companyId), readCompany(companyId)]).then(([features, found]) => {
+      setCompany(found); setPlan(features.plan); setState(stateOf(features, found));
     }, () => setFailed(true));
   }, [companyId]);
   useEffect(load, [load]);
@@ -85,7 +87,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
       setNote({ text: `${feature.label}: ${enabled ? 'ligado' : 'desligado'}.`, failed: false });
       if (feature.key === 'draw') window.dispatchEvent(new Event(DRAW_CHANGED));
     } catch (failure) {
-      setNote({ text: failure instanceof Error ? failure.message : `Não foi possível alterar: ${feature.label}.`, failed: true });
+      setNote({ text: getErrorMessage(failure, `Não foi possível alterar: ${feature.label}.`), failed: true });
     } finally { setBusy(null); }
   };
   const total = groups.flatMap(group => group.features).filter(feature => !locked(feature));
@@ -103,6 +105,10 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Pessoas</span>
         <PeopleLimitButton company={company} onChanged={load} />
       </div>}
+      <div className="grid gap-1">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Espaço de vídeos</span>
+        <VideoQuotaButton companyId={companyId} />
+      </div>
       <p className="m-0 ml-auto text-sm text-muted-foreground">
         <strong className="text-foreground tabular-nums">{on}</strong> de <span className="tabular-nums">{total.length}</span> ligadas · {planInfo(plan).summary}
       </p>

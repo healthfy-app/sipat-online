@@ -56,23 +56,10 @@ export function placeOf(row: EntryRow): EntryPlace {
   return row.payment === 'Paid' ? 'settled' : 'owing';
 }
 
-/** Whether there is somebody at the door now: one who has not created the password yet has no portal to come into. */
-export const isReady = (row: EntryRow) => row.companyId !== null || row.paidAfterBlocked;
-
-const at = (moment: string | null) => (moment ? Date.parse(moment) : 0);
-const sorting: Record<EntryPlace, (a: EntryRow, b: EntryRow) => number> = {
-  // who is at the door before who is still to create the password, the first to come first
-  deciding: (a, b) => Number(isReady(b)) - Number(isReady(a)) || at(a.entryAt ?? a.createdAt) - at(b.entryAt ?? b.createdAt),
-  owing: (a, b) => Number(b.overdue) - Number(a.overdue) || (a.boleto?.dueOn ?? '9').localeCompare(b.boleto?.dueOn ?? '9'),
-  settled: (a, b) => at(b.paidAt) - at(a.paidAt),
-  closed: (a, b) => at(b.entryAt ?? b.createdAt) - at(a.entryAt ?? a.createdAt),
-};
-
-/** The companies of each place, each in the order that helps there. */
+/** The companies of each place, in the order the server gave them. */
 export function byPlace(rows: EntryRow[]): Record<EntryPlace, EntryRow[]> {
   const places: Record<EntryPlace, EntryRow[]> = { deciding: [], owing: [], settled: [], closed: [] };
   for (const row of rows) places[placeOf(row)].push(row);
-  for (const place of Object.keys(places) as EntryPlace[]) places[place].sort(sorting[place]);
   return places;
 }
 
@@ -111,15 +98,4 @@ export function noteOf(row: EntryRow): { warns: boolean; text: string } | null {
   }
   if (row.companyId === null && row.entry === 'Allowed' && row.payment !== 'Refunded') return { warns: false, text: 'O portal abre assim que a senha for criada.' };
   return null;
-}
-
-/** The numbers at the top. What is owed is of who already came in, as in the finance: without a portal there is nothing to charge. */
-export function numbersOf(places: Record<EntryPlace, EntryRow[]>) {
-  const ready = places.deciding.filter(isReady).length;
-  const inside = places.owing.filter(row => row.companyId !== null);
-  const sum = (rows: EntryRow[]) => ({ count: rows.length, value: rows.reduce((total, row) => total + row.value, 0) });
-  return {
-    ready, unready: places.deciding.length - ready, settled: places.settled.length,
-    due: sum(inside.filter(row => !row.overdue)), late: sum(inside.filter(row => row.overdue)),
-  };
 }

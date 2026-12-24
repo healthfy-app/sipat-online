@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/field';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { states, type MapState } from './brazil';
 import { BrazilMap, type CitySpot, type Tone } from './BrazilMap';
@@ -123,10 +124,7 @@ export function MapTab() {
   const perState = useMemo(() => companiesByState(placed), [placed]);
   const onMap = counted.length - missing.length;
 
-  if (error) return <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-    <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-    <Button onClick={() => { setError(''); setTurn(value => value + 1); }} size="sm" variant="outline">Tentar novamente</Button>
-  </div>;
+  if (error) return <ErrorNote retry={() => { setError(''); setTurn(value => value + 1); }}>{error}</ErrorNote>;
   if (!companies || !cities) return <LoadingState>Carregando o mapa...</LoadingState>;
 
   const state = focus ? states.find(item => item.uf === focus) ?? null : null;
@@ -211,7 +209,7 @@ export function MapTab() {
   </section>;
 
   return <div className="grid gap-4">
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+    <DoneNote>{notice}</DoneNote>
     {atMarket && <MarketFilters filter={filter} onChange={setFilter} />}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card px-5 py-4 shadow-card">

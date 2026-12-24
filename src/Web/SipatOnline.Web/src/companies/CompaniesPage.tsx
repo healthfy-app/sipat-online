@@ -13,6 +13,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { finder } from '@/lib/search';
 import { CountUp } from '@/components/ui/count-up';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAccessDialog from './CompanyAccessDialog';
 import CompanyContractDialog from './CompanyContractDialog';
@@ -22,6 +23,7 @@ import type { CompanySwitch } from './companySwitches';
 import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './CompaniesTable';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
 type SortKey = CompanySortKey;
@@ -64,7 +66,7 @@ export default function CompaniesPage() {
       setNotice(await what.turn(company));
       await load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : what.failure);
+      setError(getErrorMessage(failure, what.failure));
     }
   }
 
@@ -73,7 +75,7 @@ export default function CompaniesPage() {
     try {
       setCompanies(await getPlatformDashboard());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar as empresas.');
+      setError(getErrorMessage(loadError, 'Não foi possível carregar as empresas.'));
     } finally {
       setIsLoading(false);
     }
@@ -144,8 +146,8 @@ export default function CompaniesPage() {
           </HeroToolbar>
         </Hero>
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <DoneNote>{notice}</DoneNote>
+        <ErrorNote>{error}</ErrorNote>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-sm">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { changeCompanyPlan, type CompanyPlan } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -26,7 +27,7 @@ export default function CompanyPlanDialog({ companyId, companyName, plan, onClos
 
   return <Dialog busy={busy} description="O plano define o que a empresa pode personalizar." onClose={onClose} title={companyName ? `Plano da ${companyName}` : 'Plano da empresa'}>
     <div className="grid gap-4">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <PlanSelect disabled={busy} onChange={setChosen} value={chosen} />
     </div>
     <DialogActions>

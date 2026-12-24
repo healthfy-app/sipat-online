@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { bestPhone, contactsOf, whatsappNumber } from './contacts';
 import { firstWords } from './firstWords';
@@ -43,7 +44,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   const number = whatsappNumber(phone);
   const ready = byEmail ? /^\S+@\S+\.\S+$/.test(email.trim()) && subject.trim() !== '' && mail.trim() !== '' : number !== null && chat.trim() !== '';
   const draft: CompanyLetterDraft = {
-    companyId: target.id, companyName: target.name, isClient: target.isClient, channel,
+    companyId: target.id, channel,
     to: byEmail ? email.trim() : number ?? '', subject: byEmail ? subject.trim() : '', text: (byEmail ? mail : chat).trim(), look,
   };
 
@@ -52,7 +53,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
     if (!byEmail || subject.trim() === '' || mail.trim() === '') return;
     let current = true;
     const timer = window.setTimeout(() => {
-      previewCompanyLetter({ companyId: target.id, companyName: target.name, isClient: target.isClient, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail, look })
+      previewCompanyLetter({ companyId: target.id, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail, look })
         .then(({ html }) => { if (current) setPage(html); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     }, typing);
     return () => { current = false; window.clearTimeout(timer); };
@@ -75,7 +76,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   return <Dialog busy={busy} className={cn(byEmail && 'w-[min(64rem,calc(100vw-2rem))]')} onClose={onClose} title={`Escrever para a ${target.name}`}
     description={last ? `Última mensagem: ${last.channel === 'email' ? 'e-mail' : 'WhatsApp'} em ${brasiliaMoment(last.writtenAt)}, para ${last.to}.` : 'Ninguém escreveu para esta empresa por aqui ainda.'}>
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div aria-label="Por onde" className={group} role="group">
         {channels.map(({ key, label, icon: Icon }) => <button aria-pressed={channel === key} className={cn(choice, channel === key && on)} key={key} onClick={() => { setChannel(key); setError(''); }} type="button"><Icon aria-hidden="true" className="size-4" />{label}</button>)}
       </div>

@@ -16,6 +16,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { filterParticipantProgress, receiving, summarizeParticipants } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
@@ -209,8 +210,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     />
 
     <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote>{notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
 
     <UnplacedNotice onPlaced={refreshWith} />
 

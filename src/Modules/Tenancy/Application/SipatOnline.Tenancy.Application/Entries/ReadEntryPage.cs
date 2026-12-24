@@ -16,7 +16,7 @@ public sealed class ReadEntryPage(EntryDesk desk, ISiteEntryStore entries, ISite
         if (!query.Page.IsValid) return TenancyErrors.PageInvalid;
 
         var today = Brasilia.DateOf(desk.Now);
-        var found = await entries.PageAsync(query.Filter, query.Page, cancellationToken);
+        var found = await entries.PageAsync(query.Filter, query.Page, today, cancellationToken);
         var all = await entries.TallyAsync(null, today, cancellationToken);
         var searched = string.IsNullOrWhiteSpace(query.Filter.Search) ? all : await entries.TallyAsync(query.Filter.Search, today, cancellationToken);
         return Result<EntryPage>.Success(new EntryPage(mails.ChatAddress,

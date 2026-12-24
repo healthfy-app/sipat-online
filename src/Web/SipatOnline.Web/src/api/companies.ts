@@ -109,6 +109,11 @@ export function getPlatformDashboard(): Promise<PlatformCompanyOverview[]> {
   return requestJson<PlatformCompanyOverview[]>('/api/platform/dashboard');
 }
 
+/** One company, as the operation's list shows it. A screen reads it through `companies/oneCompany`. */
+export function getPlatformCompany(companyId: string): Promise<PlatformCompanyOverview> {
+  return requestJson<PlatformCompanyOverview>(`/api/platform/companies/${encodeURIComponent(companyId)}`);
+}
+
 export interface PlatformEmployeeStatusChange { requested: number; changed: number }
 
 /** The operator activates or deactivates participants of one company, one or many at a time. */
@@ -141,6 +146,11 @@ export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise
 /** The operator sets how many participants the company may have; null takes the limit away. */
 export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
   return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
+}
+
+/** The operator sets the room a company has for its own videos; null puts the standard back. */
+export function changeVideoQuota(companyId: string, gigabytes: number | null): Promise<{ quotaBytes: number }> {
+  return requestJson<{ quotaBytes: number }>(`/api/platform/companies/${companyId}/video-quota`, { method: 'PUT', body: JSON.stringify({ gigabytes }) });
 }
 
 /** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */

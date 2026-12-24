@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -30,7 +31,7 @@ export default function AddOperatorDialog({ onClose, onCreated }: { onClose: () 
   return (
     <Dialog busy={isSaving} description="Quem tem este acesso vê e altera todas as empresas da plataforma." onClose={onClose} title="Novo superusuário">
       <form className="grid gap-4" onSubmit={handleSubmit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="operator-name" label="Nome">
           <Input autoComplete="off" data-autofocus id="operator-name" maxLength={150} required value={displayName}
             onChange={(event) => setDisplayName(event.target.value)} />

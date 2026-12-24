@@ -10,6 +10,9 @@ public static class Portuguese
     /// <summary>The order of a list of names: a capital letter or an accent sends nobody to the end of it.</summary>
     public static StringComparer ByName { get; } = StringComparer.Create(Culture, ignoreCase: true);
 
+    /// <summary>The same word, with or without capital letters and accents.</summary>
+    public static StringComparer SameWord { get; } = StringComparer.Create(Culture, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace);
+
     /// <summary>The letters that are one and the same for whoever searches: each line is a letter and the ones with its accents.</summary>
     public static IReadOnlyList<string> SameLetters { get; } = ["aáàâãä", "cç", "eéèêë", "iíìîï", "nñ", "oóòôõö", "uúùûü"];
 

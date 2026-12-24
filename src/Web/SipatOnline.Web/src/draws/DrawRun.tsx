@@ -8,8 +8,9 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
-import { chancesLabel, failureText, prizeLabel, ruleLabel } from './drawWords';
+import { chancesLabel, prizeLabel, ruleLabel } from './drawWords';
 import { plural } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const SUSPENSE_MS = 1800;
 const where = (round: DrawRound) => round.unitName ?? 'Empresa inteira';
@@ -33,7 +34,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
   const [shown, setShown] = useState<number | null>(null);
   const [state, setState] = useState<{ busy: boolean; failure: string }>({ busy: false, failure: '' });
 
-  const load = useCallback(() => { getDraw(id).then(setDraw, failure => setState({ busy: false, failure: failureText(failure, 'Não foi possível abrir o sorteio.') })); }, [id]);
+  const load = useCallback(() => { getDraw(id).then(setDraw, failure => setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível abrir o sorteio.') })); }, [id]);
   useEffect(load, [load]);
   if (!draw) return state.failure ? <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">{state.failure}</p></Page> : <LoadingState>Abrindo o sorteio...</LoadingState>;
 
@@ -45,7 +46,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
       if (next && typeof next === 'object' && 'rounds' in next) setDraw(next as Draw);
       setState({ busy: false, failure: '' });
       return true;
-    } catch (failure) { setState({ busy: false, failure: failureText(failure, 'Não foi possível concluir.') }); load(); return false; }
+    } catch (failure) { setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível concluir.') }); load(); return false; }
   };
   const pick = async (round: number, absent = false) => {
     setRolling(true); setShown(round);

@@ -2,6 +2,7 @@ import { CirclePlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addRegistryItems, countAudience, type AudienceTarget, type CompanyRegistry, type ParticipantProfile, type RegistryItem } from '@/api';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import UnitTree, { SectorChip, toggleSectorIn, toggleUnitIn } from './UnitTree';
@@ -113,7 +114,7 @@ export default function AudiencePicker({ value, registry, profiles = noProfiles,
   </label>;
 
   return <div className="grid gap-4">
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
     {whole && <div className="flex gap-2 max-[640px]:flex-col" role="radiogroup" aria-label="Para quem">
       {option('company', 'Empresa inteira', 'Todos os colaboradores, de qualquer unidade.')}
       {option('choose', 'Escolher unidades e setores', 'Só quem é das unidades e dos setores marcados.')}

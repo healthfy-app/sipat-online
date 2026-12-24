@@ -9,6 +9,7 @@ import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page'
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { exportRanking } from './exportRanking';
 import Games from './RankingGames';
@@ -16,8 +17,9 @@ import Groups from './RankingGroups';
 import RankingPeopleTable from './RankingPeopleTable';
 import SettingsPanel from './RankingSettingsPanel';
 import Summary from './RankingSummary';
-import { message, percent } from './companyRankingText';
+import { percent } from './companyRankingText';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const periods: { value: RankingPeriod; label: string }[] = [
   { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },
@@ -69,7 +71,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     setLoading(true); setError('');
     getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size }).then(
       loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
-      (failure: unknown) => { if (turn === asked.current) { setError(message(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
+      (failure: unknown) => { if (turn === asked.current) { setError(getErrorMessage(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
   }, [place, sectorId, period, search, page, size]);
   useEffect(() => { load(); }, [load]);
 
@@ -79,7 +81,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       const people = await exportRanking({ place, sectorId: sectorId || null, period });
       setNotice(`Planilha baixada com ${plural(people, 'pessoa', 'pessoas')}.`);
     } catch (failure) {
-      setNotice(message(failure, 'Não foi possível gerar a planilha.'));
+      setNotice(getErrorMessage(failure, 'Não foi possível gerar a planilha.'));
     } finally { setExporting(false); }
   }
 
@@ -112,10 +114,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       </div>
 
       {notice && <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{notice}</p>}
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
       {!data && loading && <LoadingState>Carregando o ranking...</LoadingState>}
 
       {data && <>

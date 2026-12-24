@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listPlatformOperators, type PlatformOperator } from '@/api';
 import { Button } from '@/components/ui/button';
+import { ErrorNote } from '@/components/ui/note';
 import { SettingsSection, settingsNote } from '@/components/ui/settings';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { brasiliaDay } from '@/lib/format';
@@ -33,7 +34,7 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
     <SettingsSection action={<Button onClick={() => setIsAdding(true)}>Novo superusuário</Button>} eyebrow="ACESSO TOTAL" title="Superusuários" titleId="platform-settings-operators">
       <p className={settingsNote}>Entram por este endereço e cuidam de todas as empresas.</p>
       {notice && <p className="my-3 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status">{notice}</p>}
-      {error && <p className="my-3 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote className="my-3">{error}</ErrorNote>
       {!operators && !error && <p className={settingsNote} role="status">Carregando...</p>}
       {operators && (
         <Table>

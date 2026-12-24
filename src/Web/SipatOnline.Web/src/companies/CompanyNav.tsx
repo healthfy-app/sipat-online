@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, Route, ShieldCheck, Sl
 import { useContext, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
-import { getPlatformDashboard, getTenantBranding, inCompany, type CompanyPlan } from '@/api';
+import { getTenantBranding, inCompany, type CompanyPlan } from '@/api';
 import { PromoteButton } from '@/promote/PromoteDialog';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
@@ -15,6 +15,7 @@ import { companyAddress } from '@/addresses';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
+import { readCompany } from './oneCompany';
 import { companyChanged } from './lifecycleLook';
 import DrawLink from '@/draws/DrawLink';
 import { LockTag } from '@/plans/PlanPieces';
@@ -50,10 +51,9 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
 
   useEffect(() => {
     let current = true;
-    getPlatformDashboard()
-      .then(companies => {
+    readCompany(companyId)
+      .then(company => {
         if (!current) return;
-        const company = companies.find(item => item.id === companyId);
         setName(company?.name ?? ''); setPlan(company?.plan ?? null); setLogo(company?.logoReference ?? null);
         setInactive(company ? !company.isActive : false);
         setAccessUntil(company?.accessUntil ?? null); setDemo(company?.isDemo ?? false);

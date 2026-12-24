@@ -57,15 +57,21 @@ public sealed class OperationListsTests
         Assert.Equal(EntryNumbers.Of(one), EntryNumbers.Of(all));
         Assert.Equal(EntryNumbers.Of(one).Ready, await entries.CountWaitingAsync(CancellationToken.None));
 
-        // a page after the other brings each one once, the ones to decide about before the ones that only owe
+        // a page after the other brings each one once
         var pending = (await Entries(EntryGroup.Pending)).Items;
         var turned = new List<Guid>();
         for (var offset = 0; offset < pending.Count; offset += PageRequest.MaximumLimit)
-            turned.AddRange((await entries.PageAsync(new EntryFilter(EntryGroup.Pending), new PageRequest(offset, PageRequest.MaximumLimit), CancellationToken.None)).Items.Select(order => order.Id));
+            turned.AddRange((await entries.PageAsync(new EntryFilter(EntryGroup.Pending), new PageRequest(offset, PageRequest.MaximumLimit), Today, CancellationToken.None)).Items.Select(order => order.Id));
         Assert.Equal(pending.Select(order => order.Id), turned);
-        Assert.Equal(pending.Select(PlaceOf).Order(), pending.Select(PlaceOf));
 
-        Task<Page<SiteOrder>> Entries(EntryGroup? group) => entries.PageAsync(new EntryFilter(group), Everything, CancellationToken.None);
+        // the ones to decide about before the ones that only owe; of the first, who is at the door before who has not created the
+        // password, and of the others the late ones before the rest, by the day of the boleto
+        Assert.Equal(pending.Select(TurnOf).Order(), pending.Select(TurnOf));
+
+        Task<Page<SiteOrder>> Entries(EntryGroup? group) => entries.PageAsync(new EntryFilter(group), Everything, Today, CancellationToken.None);
+        (EntryPlace, bool, DateOnly, DateTimeOffset) TurnOf(SiteOrder order) => PlaceOf(order) == EntryPlace.Owing
+            ? (EntryPlace.Owing, !Tally(order).IsOverdue, order.Charge?.Boleto?.DueOn ?? DateOnly.MaxValue, order.EntryAt ?? order.CreatedAt)
+            : (PlaceOf(order), !Tally(order).IsReady, default, order.EntryAt ?? order.CreatedAt);
     }
 
     [DockerFact]

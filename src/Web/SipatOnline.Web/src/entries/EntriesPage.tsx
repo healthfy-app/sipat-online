@@ -1,27 +1,30 @@
 import { Search, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { latestOnly } from '@/lib/latestOnly';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { changeEntry, getPaymentAccount, listEntries, sayEntryPayment, type EntryRow } from '@/api';
+import { changeEntry, getPaymentAccount, sayEntryPayment, type EntryGroup, type EntryRow } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { money } from '@/finance/format';
-import { finder } from '@/lib/search';
+import { useDebounced } from '@/lib/useDebounced';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { say } from '@/signup/signupText';
 import { EntryCard, statusId } from './EntryCard';
 import { EntryChangeDialog } from './EntryChangeDialog';
 import { EntryList } from './EntryList';
-import { byPlace, entriesChanged, numbersOf, placeOf, type EntryPlace } from './entryStatus';
+import { byPlace, entriesChanged, placeOf, type EntryPlace } from './entryStatus';
 import { askingOf, doneOf, type EntryChange } from './entryWords';
+import { useEntries } from './useEntries';
 import { whole, plural } from '@/lib/format';
 
 const tabs = { pendentes: 'Pendentes', 'em-dia': 'Em dia', encerradas: 'Encerradas' } as const;
 type Tab = keyof typeof tabs;
 const isTab = (value: string | null): value is Tab => value !== null && value in tabs;
+const groupOf: Record<Tab, EntryGroup> = { pendentes: 'Pending', 'em-dia': 'Settled', encerradas: 'Closed' };
 const tabOf: Record<EntryPlace, Tab> = { deciding: 'pendentes', owing: 'pendentes', settled: 'em-dia', closed: 'encerradas' };
 
 const refreshEvery = 20_000;
@@ -38,28 +41,15 @@ export default function EntriesPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('aba');
   const tab = isTab(asked) ? asked : 'pendentes';
-  const [book, setBook] = useState<{ chatAddress: string; entries: EntryRow[] } | null>(null);
-  /** Why there is no list to show. With one on the screen, a round that fails is followed by another. */
-  const [down, setDown] = useState('');
   const [notice, setNotice] = useState('');
   const [refusal, setRefusal] = useState('');
   const [query, setQuery] = useState('');
   const [working, setWorking] = useState<string[]>([]);
   const [doubtful, setDoubtful] = useState<EntryChange | null>(null);
-
-  // a list asked for before a change is older than what the change answered
-  const [lists] = useState(latestOnly);
-  const load = useCallback(async (quiet = false) => {
-    const stillCounts = lists.ask();
-    if (!quiet) setDown('');
-    try {
-      const found = await listEntries();
-      if (!stillCounts()) return;
-      setBook(found);
-      setDown('');
-    } catch (failure) { if (stillCounts()) setDown(say(failure)); }
-  }, [lists]);
-  useEffect(() => { void load(); return lists.forget; }, [load, lists]);
+  const group = groupOf[tab];
+  const search = useDebounced(query.trim(), 300);
+  // with a list on the screen, a round that fails is followed by another: `down` is only told when there is none to show
+  const { book, behind, down, busy, page, setPage, size, setSize, load, replace } = useEntries(group, search);
   const isWorking = working.length > 0;
   useEffect(() => {
     const refresh = () => { if (!document.hidden && !isWorking) void load(true); };
@@ -75,13 +65,9 @@ export default function EntriesPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const rows = book?.entries;
-  const numbers = useMemo(() => numbersOf(byPlace(rows ?? [])), [rows]);
-  // the counts of the tabs follow the search, so that what is not in this one is seen to be in another
-  const places = useMemo(() => {
-    const isFound = finder(query);
-    return byPlace((rows ?? []).filter(row => isFound([row.company, row.key, row.name, row.email, row.number], [row.cnpj, row.phone])));
-  }, [rows, query]);
+  // the list of another tab is not this one while the server has not answered
+  const current = book?.group === group ? book : null;
+  const places = useMemo(() => byPlace(current?.items ?? []), [current]);
 
   // the card changes groups, or tabs, and the button that was pressed goes with it: the keyboard goes on from the status
   // that changed or, when the card left this tab, from the tab
@@ -100,9 +86,9 @@ export default function EntriesPage() {
     setWorking(now => [...now, id]); setNotice(''); setRefusal('');
     try {
       const line = change.what === 'entry' ? await changeEntry(change.row.id, change.to) : await sayEntryPayment(change.row.id, change.to);
-      lists.forget();
       changed.current = statusId(line, change.what);
-      setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
+      replace(line);
+      void load(true);
       // the question of another company may have been opened meanwhile
       setDoubtful(now => (now === change ? null : now));
       const place = tabOf[placeOf(line)];
@@ -116,8 +102,8 @@ export default function EntriesPage() {
   }
   /** The order became another SIPAT of an existing company: the line the server answered takes the place of the old one. */
   const joined = (line: EntryRow, company: string) => {
-    lists.forget();
-    setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
+    replace(line);
+    void load(true);
     setRefusal('');
     setNotice(`O pedido ${line.number} agora é outra SIPAT da ${company}.`);
     window.dispatchEvent(new Event(entriesChanged));
@@ -132,54 +118,58 @@ export default function EntriesPage() {
   const cards = (label: string, shown: EntryRow[]) => <EntryList label={label} rows={shown}>
     {row => <EntryCard busy={working.includes(row.id)} chatAddress={book?.chatAddress ?? ''} key={row.id} onChange={change} onCopy={copy} onJoined={joined} row={row} />}
   </EntryList>;
-  const counts: Record<Tab, number> = { pendentes: places.deciding.length + places.owing.length, 'em-dia': places.settled.length, encerradas: places.closed.length };
-  const nothing = (title: string, description: string) => (query.trim()
+  const counts: Record<Tab, number> = book
+    ? { pendentes: book.counts.deciding + book.counts.owing, 'em-dia': book.counts.settled, encerradas: book.counts.closed }
+    : { pendentes: 0, 'em-dia': 0, encerradas: 0 };
+  const total = counts.pendentes + counts['em-dia'] + counts.encerradas;
+  // only a list read without a search says that there is nobody at all
+  const nobody = book !== null && !book.search && total === 0;
+  const nothing = (title: string, description: string) => (current?.search
     ? <EmptyState action={<Button onClick={() => setQuery('')} variant="outline">Limpar a busca</Button>} description="Os números nas abas mostram onde há resultado." title="Nenhuma empresa aqui com essa busca" />
     : <EmptyState description={description} title={title} />);
+  const inTab = (content: ReactNode) => (current ? content : !down && <LoadingState>Carregando as empresas pendentes...</LoadingState>);
   const doubt = doubtful && askingOf(doubtful);
 
   return <Page>
     <PageHeader description="Quem comprou por boleto e não esperou o banco. A entrada e o pagamento são separados: mude cada um quando quiser." eyebrow="OPERAÇÃO" title="Empresas pendentes" />
     {/* there before there is anything to tell, so that it is read aloud when there is */}
     <div className={notice || refusal ? 'sticky top-3 z-20 grid gap-2 max-[860px]:top-[4.5rem]' : 'sr-only'}>
-      <p className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success shadow-card', !notice && 'sr-only')} role="status">{notice}</p>
+      <DoneNote className="shadow-card" standing>{notice}</DoneNote>
       {refusal && <div className="flex items-start gap-2 rounded-md bg-destructive-soft py-1 pr-1 pl-3 shadow-card" role="alert">
         <p className="m-0 min-w-0 flex-1 py-1.5 text-sm font-medium text-destructive">{refusal}</p>
         <Button aria-label="Fechar o aviso" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRefusal('')} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
       </div>}
     </div>
-    {!book && down && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-      <p className="m-0 text-sm font-medium text-destructive">{down}</p>
-      <Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
-    </div>}
+    {down && (!book || behind) && <ErrorNote retry={load}>{down}</ErrorNote>}
     {!book && !down && <LoadingState>Carregando as empresas pendentes...</LoadingState>}
-    {book && book.entries.length === 0 && <NoEntries />}
+    {nobody && <NoEntries />}
 
     {/* the four side by side, or two and two: never three and one left alone under them */}
-    {book && book.entries.length > 0 && <section aria-label="Resumo das pendentes" className="@container"><div className="grid grid-cols-2 gap-3 @min-[46rem]:grid-cols-4 max-[480px]:*:px-4 max-[480px]:[&_strong]:text-xl">
-      <Stat className="content-start" hint={numbers.unready > 0 ? `e mais ${whole(numbers.unready)} sem a senha criada` : numbers.ready > 0 ? 'com a senha já criada' : 'ninguém na fila'} label="Esperando você" value={whole(numbers.ready)} />
-      <Stat className="content-start" hint={plural(numbers.due.count, 'empresa no prazo', 'empresas no prazo')} label="A receber" value={money(numbers.due.value)} />
-      <Stat className={cn('content-start', numbers.late.count > 0 && '[&_strong]:text-destructive')} hint={plural(numbers.late.count, 'empresa fora do prazo', 'empresas fora do prazo')} label="Em atraso" value={money(numbers.late.value)} />
-      <Stat className="content-start" hint="com a entrada liberada e pagas" label="Em dia" value={whole(numbers.settled)} />
+    {book && !nobody && <section aria-label="Resumo das pendentes" className="@container"><div className="grid grid-cols-2 gap-3 @min-[46rem]:grid-cols-4 max-[480px]:*:px-4 max-[480px]:[&_strong]:text-xl">
+      <Stat className="content-start" hint={book.numbers.unready > 0 ? `e mais ${whole(book.numbers.unready)} sem a senha criada` : book.numbers.ready > 0 ? 'com a senha já criada' : 'ninguém na fila'} label="Esperando você" value={whole(book.numbers.ready)} />
+      <Stat className="content-start" hint={plural(book.numbers.due.count, 'empresa no prazo', 'empresas no prazo')} label="A receber" value={money(book.numbers.due.value)} />
+      <Stat className={cn('content-start', book.numbers.late.count > 0 && '[&_strong]:text-destructive')} hint={plural(book.numbers.late.count, 'empresa fora do prazo', 'empresas fora do prazo')} label="Em atraso" value={money(book.numbers.late.value)} />
+      <Stat className="content-start" hint="com a entrada liberada e pagas" label="Em dia" value={whole(book.numbers.settled)} />
     </div></section>}
 
-    {book && book.entries.length > 0 && <Tabs ref={list} onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
+    {book && !nobody && <Tabs ref={list} onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
       <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
         <TabsList aria-label="Empresas" className="min-w-64 flex-1">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]} <TabCount>{whole(counts[key])}</TabCount></TabsTrigger>)}
         </TabsList>
-        {book.entries.length >= fewest && <label className="relative flex w-full items-center text-muted-foreground sm:w-72">
+        {(total >= fewest || book.search || query) && <label className="relative flex w-full items-center text-muted-foreground sm:w-72">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
           <Input aria-label="Buscar empresa, comprador, pedido ou CNPJ" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Empresa, comprador ou CNPJ" type="search" value={query} />
         </label>}
       </div>
-      <TabsContent className="gap-8" value="pendentes">
+      <TabsContent className="gap-8" value="pendentes">{inTab(<>
         {counts.pendentes === 0 && nothing('Nada pendente', 'Ninguém espera a sua liberação, e quem já entrou pagou.')}
-        {places.deciding.length > 0 && <Group count={places.deciding.length} title="Esperando a sua decisão" urgent>{cards('Esperando a sua decisão', places.deciding)}</Group>}
-        {places.owing.length > 0 && <Group count={places.owing.length} title="Já liberadas, falta o pagamento">{cards('Já liberadas, falta o pagamento', places.owing)}</Group>}
-      </TabsContent>
-      <TabsContent value="em-dia">{counts['em-dia'] > 0 ? cards('Em dia', places.settled) : nothing('Nenhuma em dia ainda', 'Quem tem a entrada liberada e o pagamento feito fica aqui.')}</TabsContent>
-      <TabsContent value="encerradas">{counts.encerradas > 0 ? cards('Encerradas', places.closed) : nothing('Nenhuma encerrada', 'As bloqueadas e as que tiveram o dinheiro devolvido ficam aqui.')}</TabsContent>
+        {places.deciding.length > 0 && <Group count={book.counts.deciding} title="Esperando a sua decisão" urgent>{cards('Esperando a sua decisão', places.deciding)}</Group>}
+        {places.owing.length > 0 && <Group count={book.counts.owing} title="Já liberadas, falta o pagamento">{cards('Já liberadas, falta o pagamento', places.owing)}</Group>}
+      </>)}</TabsContent>
+      <TabsContent value="em-dia">{inTab(counts['em-dia'] > 0 ? cards('Em dia', places.settled) : nothing('Nenhuma em dia ainda', 'Quem tem a entrada liberada e o pagamento feito fica aqui.'))}</TabsContent>
+      <TabsContent value="encerradas">{inTab(counts.encerradas > 0 ? cards('Encerradas', places.closed) : nothing('Nenhuma encerrada', 'As bloqueadas e as que tiveram o dinheiro devolvido ficam aqui.'))}</TabsContent>
+      {current && current.totalCount > 0 && <Pagination busy={busy} label="Páginas das pendentes" onPage={setPage} onSize={setSize} page={page} size={size} total={current.totalCount} />}
     </Tabs>}
 
     {doubtful && doubt && <EntryChangeDialog asking={doubt} onClose={() => setDoubtful(null)} onConfirm={() => make(doubtful)} />}

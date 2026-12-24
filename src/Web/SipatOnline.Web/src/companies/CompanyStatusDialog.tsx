@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { changeCompanyStatus, type PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Turns a company off or back on, after saying what that does. Nothing is erased either way. */
 export default function CompanyStatusDialog({ company, onChanged, onClose }: {
@@ -21,7 +23,7 @@ export default function CompanyStatusDialog({ company, onChanged, onClose }: {
         ? `${company.name} foi reativada. O endereço volta a abrir em até 10 minutos.`
         : `${company.name} foi inativada. O portal dela não abre mais.`);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar a empresa.');
+      setError(getErrorMessage(failure, 'Não foi possível alterar a empresa.'));
       setBusy(false);
     }
   }
@@ -45,7 +47,7 @@ export default function CompanyStatusDialog({ company, onChanged, onClose }: {
             <li>O portal volta a abrir para participantes e administradores.</li>
             <li>O endereço seguro (HTTPS) pode levar até 10 minutos para voltar.</li>
           </ul>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <div className="flex flex-wrap justify-end gap-2">
           <Button disabled={busy} onClick={() => onClose()} variant="outline">Cancelar</Button>
           <Button disabled={busy} onClick={() => void confirm()} variant={company.isActive ? 'destructive' : 'default'}>

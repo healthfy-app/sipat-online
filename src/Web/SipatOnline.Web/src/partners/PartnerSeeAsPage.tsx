@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { seeAsPartner } from '@/api';
 import { CompanyDoorContext, type CompanyDoor } from '@/companies/companyDoor';
 import { Button } from '@/components/ui/button';
+import { PageBoundary } from '@/components/ErrorBoundary';
 import LoadingState from '@/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export default function PartnerSeeAsPage() {
       </nav>
       {ready && (
         <CompanyDoorContext.Provider value={noWay}>
-          <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
+          <PageBoundary><Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
             <Routes>
               <Route element={<PartnerHomePage logo={partner?.logoReference} seeAs={partnerId} />} index />
               <Route element={<PartnerTrainingsPage />} path="conteudos" />
@@ -61,7 +62,7 @@ export default function PartnerSeeAsPage() {
               <Route element={<ReactionsPage description="O que as pessoas curtem e escrevem nos vídeos, nas empresas deste parceiro." eyebrow="Vendo como o parceiro" />} path="curtidas" />
               <Route element={<PartnerChatPage />} path="chat" />
             </Routes>
-          </Suspense>
+          </Suspense></PageBoundary>
         </CompanyDoorContext.Provider>
       )}
     </div>

@@ -8,6 +8,7 @@ import { money, moneyField, parseMoney, perPerson, sitePriceOf } from './format'
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
 import { dayLabel } from '@/access/dates';
+import { ErrorNote } from '@/components/ui/note';
 
 /** What the dialog is open for: a new sale (of a company already chosen, or of one to choose) or a sale being changed. */
 export interface SaleTarget { company: FinanceCompanyRow | null; sale: FinanceSale | null }
@@ -70,7 +71,7 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
   return <Dialog busy={busy} description="Uma venda feita fora do site. As pagas pelo site entram sozinhas." onClose={onClose} size="lg"
     title={sale ? `Alterar venda da ${target.company?.name ?? 'empresa'}` : target.company ? `Registrar venda para a ${target.company.name}` : 'Registrar venda'}>
     <form className="grid gap-4" noValidate onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!target.company && <Field error={checked ? wrong.company : ''} htmlFor="sale-company" label="Empresa">
         <NativeSelect data-autofocus id="sale-company" onChange={event => setCompanyId(event.target.value)} value={companyId}>
           <option value="">Escolha a empresa</option>
@@ -131,7 +132,7 @@ export function RemoveSaleDialog({ company, sale, onClose, onRemoved }: {
 
   return <Dialog busy={busy} description={`${money(sale.value)} da ${company.name}, de ${dayLabel(sale.day)}. Ela sai das contas e da projeção, e não dá para desfazer.`}
     onClose={onClose} size="sm" title="Excluir esta venda?">
-    {error && <p className="m-0 mb-4 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote className="mb-4">{error}</ErrorNote>
     <DialogActions>
       <Button data-autofocus disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
       <Button disabled={busy} onClick={() => void remove()} variant="danger">{busy ? 'Excluindo...' : 'Excluir venda'}</Button>

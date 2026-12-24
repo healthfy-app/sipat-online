@@ -10,6 +10,7 @@ import { useUnitScope } from '@/trainings/unitScope';
 import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
@@ -46,8 +47,8 @@ export default function RegistryPage() {
       eyebrow={mine ? 'Gestão da unidade' : 'Gestão da empresa'}
       title={mine ? 'Setores' : 'Cadastro'}
     />
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+    <ErrorNote>{error}</ErrorNote>
+    <DoneNote>{notice}</DoneNote>
     {!registry ? (error ? null : <LoadingState>Carregando o cadastro...</LoadingState>) : <>
       <UnitTree
         onAddSectors={async (unit, names) => setRegistry(await addUnitSectors(unit.id, names))}

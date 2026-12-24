@@ -11,11 +11,12 @@ import {
 import AccessStrip from '../access/AccessStrip';
 import ClosedCompanyScreen from '../access/ClosedCompanyScreen';
 import { isCompanyPanelMode } from '../companies/companyContextMode';
+import { PageBoundary } from '../components/ErrorBoundary';
 import { forgetMyPhoto } from '../learning/MyPhoto';
 import LoadingState from '../LoadingState';
 import { PartnerCompanyBanner, partnerActing } from '../partners/partnerPages';
 import { PlanProvider } from '../plans/PlanContext';
-import { ErrorNote } from '../components/ui/error-note';
+import { ErrorNote } from '../components/ui/note';
 import { CompanyStrip, companyStripButton } from '../shell/CompanyStrip';
 import { learner, management } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';
@@ -145,11 +146,13 @@ export function ProtectedPortal({
           {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
-          <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
-            {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
-              ? <div className="contents" data-portal="learner"><Outlet /></div>
-              : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
-          </Suspense>
+          <PageBoundary>
+            <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
+              {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
+                ? <div className="contents" data-portal="learner"><Outlet /></div>
+                : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
+            </Suspense>
+          </PageBoundary>
         </section>
       </div>
     </div>

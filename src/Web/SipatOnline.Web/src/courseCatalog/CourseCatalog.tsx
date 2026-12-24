@@ -10,6 +10,7 @@ import { Page } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import CatalogToolbar, { type CatalogTab } from './CatalogToolbar';
 import { filterCourses, filterModules, hasCourseFilters, type CourseOwner } from './catalogFilters';
 import CourseStartOptions from './CourseStartOptions';
@@ -129,7 +130,7 @@ export default function CourseCatalog({
 
       {error && (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>
+          <ErrorNote>{error}</ErrorNote>
           <Button disabled={isLoading} onClick={onRetry} variant="outline">Tentar novamente</Button>
         </div>
       )}

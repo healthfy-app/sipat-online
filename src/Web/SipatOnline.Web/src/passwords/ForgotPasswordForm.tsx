@@ -5,7 +5,9 @@ import { forgotPassword } from '@/api';
 import { recoveryLinkMinutes } from '@/api/passwords';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { RecoveryCard } from './RecoveryCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const quiet = 'rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline';
 
@@ -27,7 +29,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
       await forgotPassword(login.trim());
       setAsked(true);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível pedir agora. Tente de novo.');
+      setError(getErrorMessage(failure, 'Não foi possível pedir agora. Tente de novo.'));
     } finally { setSending(false); }
   }
 
@@ -45,7 +47,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
       <label className="grid gap-1.5 text-sm font-medium">Login
         <Input autoComplete="username" autoFocus className="h-11" onChange={event => setLogin(event.target.value)} placeholder="Digite seu login" required value={login} />
       </label>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Button aria-busy={sending} className="h-11" disabled={sending || !login.trim()} type="submit">{sending ? 'Enviando...' : 'Continuar'}</Button>
       <p className="m-0 text-center"><Link className={quiet} to="/login">Voltar para o login</Link></p>
     </form>

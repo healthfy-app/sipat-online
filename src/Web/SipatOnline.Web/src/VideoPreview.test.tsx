@@ -31,7 +31,7 @@ describe('video preview with games at given moments', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     at(video, 2);
     expect(video.pause).toHaveBeenCalledOnce();
-    expect(await screen.findByRole('dialog', { name: 'Quiz do vídeo' }, { timeout: 5000 })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Quiz do vídeo' })).toBeVisible();
     await user.click(await screen.findByRole('button', { name: 'Pular' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(video.play).toHaveBeenCalled();
@@ -41,7 +41,7 @@ describe('video preview with games at given moments', () => {
     const user = userEvent.setup();
     const { video } = setup();
     at(video, 2);
-    await user.click(await screen.findByRole('button', { name: 'Pular' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Pular' }));
     at(video, 3);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     at(video, 0.5);

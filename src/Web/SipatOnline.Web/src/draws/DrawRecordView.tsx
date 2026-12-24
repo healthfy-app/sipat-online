@@ -6,8 +6,9 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
-import { chancesLabel, failureText, prizeLabel, ruleLabel } from './drawWords';
+import { chancesLabel, prizeLabel, ruleLabel } from './drawWords';
 import { plural, whole, brasiliaExact } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const what: Record<DrawPickKind, string> = { Winner: 'Sorteado', Absent: 'Ausente', Skipped: 'Rodada pulada' };
 
@@ -25,7 +26,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default function DrawRecordView({ id, onBack }: { id: string; onBack: () => void }) {
   const [record, setRecord] = useState<DrawRecord | null>(null);
   const [failure, setFailure] = useState('');
-  useEffect(() => { getDrawRecord(id).then(setRecord, problem => setFailure(failureText(problem, 'Não foi possível abrir a ata.'))); }, [id]);
+  useEffect(() => { getDrawRecord(id).then(setRecord, problem => setFailure(getErrorMessage(problem, 'Não foi possível abrir a ata.'))); }, [id]);
   if (failure) return <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">{failure}</p></Page>;
   if (!record) return <LoadingState>Abrindo a ata...</LoadingState>;
 

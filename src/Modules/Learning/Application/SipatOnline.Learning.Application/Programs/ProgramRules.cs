@@ -1,5 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
@@ -10,7 +12,7 @@ namespace SipatOnline.Learning.Application.Programs;
 /// (the assuntos that belong to it). Who builds the grid is decided at the door (PlanGate): the company from Prata on,
 /// and the operation for any. On Bronze every training is the operation's, built for the company or taken ready and whole.
 /// </summary>
-public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IVideoLibraryReads library, BlockedVideos blockedVideos)
+public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IVideoLibraryReads library, BlockedVideos blockedVideos, IGameReads games)
 {
     /// <summary>The days as the plan has them: without games where it has none (they stay with the training, for when it does).</summary>
     public async Task<IReadOnlyList<ProgramDay>> InPlanAsync(IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken) =>
@@ -47,8 +49,28 @@ public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IV
         await plan.HasGamesAsync(cancellationToken) ? days
             : days.Select(day => before.TryGetValue(day.Id, out var same) ? day with { GameIds = same.GameIds, GamePlaces = same.GamePlaces } : day).ToArray();
 
-    public async Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken) =>
-        AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays: true));
+    /// <summary>The days of a model: every company takes it, so it has none of the games one of them made for itself.</summary>
+    public async Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken)
+    {
+        var cleaned = AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays: true));
+        if (!cleaned.IsSuccess) return cleaned;
+        var foreign = await ForeignAsync(cleaned.Value, companyId: null, cancellationToken);
+        return foreign.Count == 0 ? cleaned : Result<IReadOnlyList<ProgramDay>>.Failure(GameErrors.OfACompany(foreign.Values.First()));
+    }
+
+    /// <summary>Whether the days have a game that another company made for itself.</summary>
+    public async Task<bool> HasForeignGamesAsync(IReadOnlyList<ProgramDay> days, Guid companyId, CancellationToken cancellationToken) =>
+        (await ForeignAsync(days, companyId, cancellationToken)).Count > 0;
+
+    /// <summary>
+    /// The days of another training as this company may have them. A model made when it still took any game may bring one that
+    /// another company made for itself, and that one stays behind.
+    /// </summary>
+    public async Task<IReadOnlyList<ProgramDay>> WithoutForeignGamesAsync(IReadOnlyList<ProgramDay> days, Guid companyId, CancellationToken cancellationToken)
+    {
+        var foreign = await ForeignAsync(days, companyId, cancellationToken);
+        return foreign.Count == 0 ? days : [.. days.Select(day => day.Without([.. foreign.Keys]))];
+    }
 
     /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
     public static Result<Done> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
@@ -58,6 +80,9 @@ public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IV
             ? ProgramErrors.LimitBeforeLastDay
             : Done.Success;
     }
+
+    private Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyList<ProgramDay> days, Guid? companyId, CancellationToken cancellationToken) =>
+        games.ForeignAsync(days.SelectMany(day => day.GameIds).ToHashSet(), companyId, cancellationToken);
 
     /// <summary>
     /// In a training, a video or a game that no longer exists is a day filled in wrong: what was asked for, the training, is there.

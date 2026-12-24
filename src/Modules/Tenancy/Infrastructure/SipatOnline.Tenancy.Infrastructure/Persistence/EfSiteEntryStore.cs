@@ -18,12 +18,12 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
     private IQueryable<SiteOrderEntity> Entries => db.SiteOrders.AsNoTracking().Where(item => item.Entry != (int)EntryStatus.None &&
         (item.OpenedCompanyId == null || db.Tenants.Any(company => company.Id == item.OpenedCompanyId && !company.IsDemo)));
 
-    public async Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, CancellationToken cancellationToken)
+    public async Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, DateOnly today, CancellationToken cancellationToken)
     {
         var found = Of(Entries.Matching(filter.Search), filter.Group);
         if (filter.CompanyId is { } company) found = found.Where(item => item.OpenedCompanyId == company);
         var total = await found.CountAsync(cancellationToken);
-        var orders = await Sorted(found, filter.Group).Skip(page.Offset).Take(page.Limit).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
+        var orders = await Sorted(found, filter.Group, today).Skip(page.Offset).Take(page.Limit).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
         return page.Of(orders, total);
     }
 
@@ -99,14 +99,24 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
         _ => entries,
     };
 
-    private static IOrderedQueryable<SiteOrderEntity> Sorted(IQueryable<SiteOrderEntity> found, EntryGroup? group) => (group switch
+    private static IOrderedQueryable<SiteOrderEntity> Sorted(IQueryable<SiteOrderEntity> found, EntryGroup? group, DateOnly today)
     {
-        // the ones to decide about before the ones that only owe, and the first to arrive before the others
-        EntryGroup.Pending => found.OrderBy(item => item.Entry == (int)EntryStatus.Allowed).ThenBy(item => item.EntryAt ?? item.CreatedAt),
-        EntryGroup.Settled => found.OrderByDescending(item => item.PaidAt),
-        EntryGroup.Closed => found.OrderByDescending(item => item.EntryAt ?? item.CreatedAt),
-        _ => found.OrderByDescending(item => item.CreatedAt),
-    }).ThenByDescending(item => item.Id);
+        var start = Brasilia.StartOf(today);
+        return (group switch
+        {
+            // the ones to decide about before the ones that only owe
+            EntryGroup.Pending => found.OrderBy(item => item.Entry == (int)EntryStatus.Allowed)
+                // of the ones that owe, the late ones first; of the others, who is at the door before who has no portal to come into
+                .ThenBy(item => item.Entry == (int)EntryStatus.Allowed
+                    ? !(item.BoletoDueOn != null ? item.BoletoDueOn < today : item.OpenedCompanyId != null && item.CreatedAt < start)
+                    : item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId == null)
+                .ThenBy(item => item.Entry == (int)EntryStatus.Allowed ? item.BoletoDueOn : null)
+                .ThenBy(item => item.EntryAt ?? item.CreatedAt),
+            EntryGroup.Settled => found.OrderByDescending(item => item.PaidAt),
+            EntryGroup.Closed => found.OrderByDescending(item => item.EntryAt ?? item.CreatedAt),
+            _ => found.OrderByDescending(item => item.CreatedAt),
+        }).ThenByDescending(item => item.Id);
+    }
 
     private IQueryable<SiteOrderEntity> One(Guid id) => db.SiteOrders.Where(item => item.Id == id);
 }

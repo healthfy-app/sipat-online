@@ -13,8 +13,9 @@ import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
 import { ActionButton, Eyebrow, Segmented, Stage } from '@/ranking/Stage';
+import { getErrorMessage } from '@/lib/errorMessage';
 
-const say = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível salvar. Tente de novo.');
+const say = (error: unknown): string => getErrorMessage(error, 'Não foi possível salvar. Tente de novo.');
 const caption = 'm-0 font-display text-[0.8125rem] font-bold tracking-[0.06em] text-white/60 uppercase';
 const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/10 p-0 text-white ring-1 ring-white/12 backdrop-blur-sm transition-colors ring-inset hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)';
 

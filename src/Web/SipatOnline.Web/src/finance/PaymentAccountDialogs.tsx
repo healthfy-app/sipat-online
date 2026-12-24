@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { KeySteps } from './KeySteps';
 import { everyWay, hasAnyWay, PaymentWaysFields } from './PaymentWaysFields';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -27,7 +28,7 @@ export function ConnectAccountDialog({ ways: kept, onClose, onConnected }: {
   return <Dialog busy={busy} description="A chave fica cifrada no servidor e não aparece de novo nesta tela." onClose={onClose} size="md"
     title={kept ? 'Trocar a chave do Asaas' : 'Conectar o Asaas'}>
     <form className="grid gap-5" noValidate onSubmit={save}>
-      <Refusal>{error}</Refusal>
+      <ErrorNote>{error}</ErrorNote>
       <KeySteps />
       <Field hint="Começa com $aact_. Só o administrador da conta consegue criar." htmlFor="payment-key" label="Chave de API">
         <Input autoComplete="new-password" data-autofocus id="payment-key" onChange={event => setApiKey(event.target.value)} type="password" value={apiKey} />
@@ -55,7 +56,7 @@ export function ChangeWaysDialog({ ways: kept, onClose, onChanged }: { ways: Pay
 
   return <Dialog busy={busy} description="Vale para as próximas compras. O que já foi cobrado continua podendo ser pago." onClose={onClose} size="md" title="Formas de pagamento">
     <form className="grid gap-5" noValidate onSubmit={save}>
-      <Refusal>{error}</Refusal>
+      <ErrorNote>{error}</ErrorNote>
       <PaymentWaysFields onChange={setWays} ways={ways} />
       <PasswordField onChange={setPassword} value={password} />
       <DialogActions>
@@ -79,7 +80,7 @@ export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: 
   return <Dialog busy={busy} description="O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp. Um Pix ou boleto já gerado ainda pode ser pago, mas o sistema deixa de saber: para isso, conecte a mesma conta de novo."
     onClose={onClose} size="sm" title="Desconectar o Asaas?">
     <form className="grid gap-4" noValidate onSubmit={save}>
-      <Refusal>{error}</Refusal>
+      <ErrorNote>{error}</ErrorNote>
       <PasswordField autoFocused onChange={setPassword} value={password} />
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
@@ -95,10 +96,6 @@ function PasswordField({ value, onChange, autoFocused }: { value: string; onChan
       <Input autoComplete="current-password" data-autofocus={autoFocused} id="payment-password" onChange={event => onChange(event.target.value)} type="password" value={value} />
     </Field>
   );
-}
-
-function Refusal({ children }: { children: string }) {
-  return children ? <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{children}</p> : null;
 }
 
 /** One change at a time: what was refused is said in the dialog, which stays open with what was typed. */

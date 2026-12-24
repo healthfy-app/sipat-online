@@ -49,9 +49,9 @@ describe('who a new training is for', () => {
     await userEvent.click(start);
     await userEvent.click(await screen.findByRole('button', { name: /Salvar rascunho/ }));
     // the days are not complete yet: what matters is what the training is created with
-    await waitFor(() => expect(api.createSipatEvent).toHaveBeenCalled(), { timeout: 5000 });
+    await waitFor(() => expect(api.createSipatEvent).toHaveBeenCalled());
     expect(vi.mocked(api.createSipatEvent).mock.calls[0][0].targets).toEqual([{ unitId: 'vv', sectorId: null }]);
-  }, 12_000);
+  });
 
   it('comes marked with the unit at the top', async () => {
     localStorage.setItem('sipat:unit:acme', 'serra');
@@ -66,7 +66,7 @@ describe('who a new training is for', () => {
     fireEvent.change(await screen.findByLabelText('Data do primeiro dia'), { target: { value: '2030-01-07' } });
     expect(screen.queryByRole('radiogroup', { name: 'Para quem' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Montar a grade' }));
-    await waitFor(() => expect(api.createSipatEvent).toHaveBeenCalled(), { timeout: 5000 });
+    await waitFor(() => expect(api.createSipatEvent).toHaveBeenCalled());
     expect(vi.mocked(api.createSipatEvent).mock.calls[0][0].targets).toEqual([]);
-  }, 12_000);
+  });
 });

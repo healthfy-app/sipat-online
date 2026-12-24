@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { floor } from './formPieces';
 import Code from './LinkCode';
 import { posterPage, printPage, saveQrPicture } from './poster';
@@ -76,7 +77,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
               <Button disabled={saving} onClick={() => setDraft(null)} size="sm" type="button" variant="ghost">Cancelar</Button>
             </div>
           </form>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => attempt(() => printPage(posterPage({
             company, color, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',

@@ -5,8 +5,10 @@ import { ApiError, chooseNewPassword } from '@/api';
 import { recoveryLinkSpentCode } from '@/api/passwords';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { RecoveryCard } from './RecoveryCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The account and the key of the link, which come after the "#" of the address: a browser sends that part to no server. */
 export function linkOf(hash: string): { user: string; key: string } | null {
@@ -36,7 +38,7 @@ export function NewPasswordForm({ company }: { company: string }) {
       setState('done');
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === recoveryLinkSpentCode) setState('spent');
-      else setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Tente de novo.');
+      else setError(getErrorMessage(failure, 'Não foi possível salvar. Tente de novo.'));
     } finally { setSaving(false); }
   }
 
@@ -62,7 +64,7 @@ export function NewPasswordForm({ company }: { company: string }) {
         </span>
       </label>
       <p className="m-0 -mt-2 text-xs text-muted-foreground" id="new-password-hint">{passwordRulesHint}</p>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Button aria-busy={saving} className="h-11" disabled={saving || password.length < passwordMinLength} type="submit">{saving ? 'Salvando...' : 'Salvar senha'}</Button>
     </form>
   </RecoveryCard>;

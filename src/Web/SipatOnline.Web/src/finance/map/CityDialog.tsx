@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -45,7 +46,7 @@ export function CityDialog({ company, unit: asked, units, cities, onClose, onSav
 
   return <Dialog busy={busy} description="A cidade põe a empresa no mapa da operação. Nada muda para as pessoas da empresa." onClose={onClose} title={`Onde fica a ${company.name}`}>
     <form className="grid gap-4" noValidate onSubmit={submit}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {units.length > 0 && <Field hint="Com a cidade de cada unidade, a empresa aparece no mapa em todas elas." htmlFor="company-city-unit" label="Qual lugar">
         <NativeSelect id="company-city-unit" onChange={event => choose(units.find(item => item.id === event.target.value) ?? null)} value={unit?.id ?? ''}>
           <option value="">Sede da empresa{where(company.cityCode)}</option>

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/page';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { audiences, emptyDraft, FaqDialog } from './FaqDialog';
 import { companySubjects, personSubjects, subjectOf } from './subjects';
 import { plural } from '@/lib/format';
@@ -50,10 +51,7 @@ export function FaqPanel() {
           </div>
           <Button onClick={() => setEditing({ draft: emptyDraft() })}><Plus aria-hidden="true" />Nova pergunta</Button>
         </div>
-        {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-          <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-          <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-        </div>}
+        <ErrorNote retry={load}>{error}</ErrorNote>
         {!desk && !error && <LoadingState>Carregando as perguntas...</LoadingState>}
         {desk?.items.length === 0 && <EmptyState description="Escreva a primeira, ou abra um pedido em Suporte e toque em “Virar pergunta frequente”." title="Nenhuma pergunta ainda" />}
         {desk && desk.items.length > 0 && (

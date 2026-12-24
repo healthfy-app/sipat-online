@@ -11,6 +11,7 @@ import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page'
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { useUnitScope } from '@/trainings/unitScope';
 import CommentRow from './CommentRow';
@@ -134,8 +135,8 @@ export default function CommentsPage() {
         title="Comentários"
       />
 
-      {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">{`O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o ${planOf('comments')}.`}</p>}
-      {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
+      {desk?.inPlan === false && <WarningNote>{`O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o ${planOf('comments')}.`}</WarningNote>}
+      {desk && desk.inPlan !== false && mine && !desk.enabled && <WarningNote>Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</WarningNote>}
       {desk && desk.inPlan !== false && !mine && !partnerActing() && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
@@ -152,10 +153,7 @@ export default function CommentsPage() {
       </div>}
 
       <p aria-live="polite" className={cn('m-0 text-sm text-muted-foreground', !notice && 'sr-only')} role="status">{notice}</p>
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
       {!desk && loading && <LoadingState>Carregando os comentários...</LoadingState>}
 
       {/* the rows of one tab never show under another, with that one's buttons */}

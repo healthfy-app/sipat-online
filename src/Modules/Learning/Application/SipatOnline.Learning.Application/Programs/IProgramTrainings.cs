@@ -28,7 +28,4 @@ public interface IProgramTrainings
 
     /// <summary>The training, its content and the days it delivered, with what was done with them (the certificates stay).</summary>
     Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken);
-
-    /// <summary>Whether one of these games belongs to another company.</summary>
-    Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken);
 }

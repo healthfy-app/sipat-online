@@ -23,6 +23,7 @@ import BuilderToasts from './BuilderToasts';
 import CopyDialog from './CopyDialog';
 import EndTrainingDialog from './EndTrainingDialog';
 import { Hero } from '@/components/ui/hero';
+import { ErrorNote } from '@/components/ui/note';
 import HeroActions from './HeroActions';
 import HeroSummary from './HeroSummary';
 import LeaveDialog from './LeaveDialog';
@@ -42,13 +43,14 @@ import { useBuilderState } from './useBuilderState';
 import { useCopyTraining } from './useCopyTraining';
 import { useDayUploads, type PreparingVideo } from './useDayUploads';
 import { useExpiring } from './useExpiring';
+import { reloadForNewVersion } from '@/lib/newVersion';
 import { useLeaveGuard } from './useLeaveGuard';
 import { useNewAudience } from './useNewAudience';
 import { useRename } from './useRename';
 import { useTaste } from './useTaste';
 import { useTrainingActions } from './useTrainingActions';
 // the participant's look (its player and styles) comes only when someone opens the preview
-const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
+const TrainingPreview = lazy(() => import('./preview/TrainingPreview').catch(reloadForNewVersion));
 
 function download(name: string, text: string) {
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
@@ -147,7 +149,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   if (loading || adrift || looking) return <LoadingState>Carregando o treinamento...</LoadingState>;
   if (!catalog) {
     return <Page><div className="grid justify-items-start gap-3">
-      <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error || 'Não foi possível carregar o catálogo.'}</p>
+      <ErrorNote>{error || 'Não foi possível carregar o catálogo.'}</ErrorNote>
       <Button onClick={() => void load()} variant="outline">Tentar novamente</Button>
     </div></Page>;
   }

@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import PrizePhoto, { shrinkPhoto } from './PrizePhoto';
-import { failureText } from './drawWords';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * A prize being prepared: its name and its photo. `photo` is what is sent: base64 of one chosen now, or "keep:N" for the
@@ -73,7 +73,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
     try {
       const photo = await shrinkPhoto(file);
       change(index, { photo, preview: `data:image/*;base64,${photo}`, url: null, failure: '' });
-    } catch (failure) { change(index, { failure: failureText(failure, 'Não foi possível usar esta foto.') }); }
+    } catch (failure) { change(index, { failure: getErrorMessage(failure, 'Não foi possível usar esta foto.') }); }
   };
   return <div className="grid gap-2">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">

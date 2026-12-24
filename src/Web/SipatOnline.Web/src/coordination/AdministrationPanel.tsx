@@ -20,6 +20,7 @@ import { Avatar } from '@/profile/Avatar';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import DelegateDialog, { type DelegatePerson } from './DelegateDialog';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /** One line of what was given and taken, as it is told. */
@@ -48,7 +49,7 @@ function ChooseAdministrator({ onClose, onChosen }: { onClose: () => void; onCho
   const chosen = people?.find(person => person.id === picked);
   return <Dialog description="Quem passa a administrar a empresa, com a conta que já tem." onClose={onClose} title="Escolher um colaborador">
     <div className="grid gap-4">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!people && !error && <p className="m-0 text-sm text-muted-foreground" role="status">Carregando...</p>}
       {people && <PeoplePicker label="Colaboradores" onToggle={setPicked} people={people} selected={new Set(picked ? [picked] : [])} single />}
       <DialogActions>
@@ -128,8 +129,8 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
       : <PageHeader actions={actions} description="Quem cuida da empresa e de cada unidade." eyebrow="Gestão da empresa" title="Administração" />}
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote>{notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
     {!team && !error && <LoadingState>Carregando a administração...</LoadingState>}
 
     {team && <>

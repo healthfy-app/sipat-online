@@ -23,6 +23,12 @@ public sealed class EfGameReads(PlatformDbContext db) : IGameReads
         moduleIds.Count == 0 ||
         await db.GameModules.CountAsync(game => moduleIds.Contains(game.Id), cancellationToken) == moduleIds.Count;
 
+    public async Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyCollection<Guid> moduleIds, Guid? companyId, CancellationToken cancellationToken) =>
+        moduleIds.Count == 0 ? new Dictionary<Guid, string>()
+            : await db.GameModules.AcrossCompanies()
+                .Where(game => moduleIds.Contains(game.Id) && game.TenantId != null && game.TenantId != companyId)
+                .ToDictionaryAsync(game => game.Id, game => game.Title, cancellationToken);
+
     private static Task<Dictionary<Guid, int>> UsesAsync(IQueryable<Guid> moduleIds, CancellationToken cancellationToken) =>
         moduleIds.GroupBy(id => id)
             .Select(group => new { ModuleId = group.Key, Count = group.Count() })

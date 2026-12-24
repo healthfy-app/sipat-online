@@ -47,7 +47,7 @@ describe('course activities during playback', () => {
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('Pratique segurança');
     expect(video.paused).toBe(true);
     // The game chunk loads on demand; the first import is slow when the whole suite runs.
-    await user.click(await screen.findByRole('button', { name: 'Começar' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
     await user.click(screen.getByRole('button', { name: 'Usar EPI' }));
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));

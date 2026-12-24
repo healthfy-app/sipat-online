@@ -3,6 +3,7 @@ using SipatOnline.Application.UnitTests.Learning.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Games;
@@ -53,6 +54,11 @@ internal sealed class CatalogScene
     public FakeCheckpoints Stops { get; }
 
     public FakeGames Games { get; }
+
+    public GamesOfTraining GameRules => new(Games);
+
+    /// <summary>The games in the middle that a video brings from the operation's models.</summary>
+    public ModelCheckpoints ModelStops => new(Stops, Games);
 
     public CourseChanges CourseChanges => new(Access, Courses, Grids, Changes);
 

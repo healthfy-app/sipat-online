@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/ui/input';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { OverviewTab } from './OverviewTab';
 import { PaymentAccountTab } from './PaymentAccountTab';
 import { QuoteRequestsTab } from './QuoteRequestsTab';
@@ -87,20 +88,17 @@ export default function FinancePage() {
         eyebrow="OPERAÇÃO"
         title="Gestor financeiro"
       />
-      {isFailing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 flex items-center gap-2 text-sm font-medium text-destructive"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
+      {isFailing && tab !== 'recebimento' && <ErrorNote className="flex flex-wrap items-center gap-3">
+        <p className="m-0 flex items-center gap-2"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
         <Button onClick={() => open('recebimento')} size="sm" variant="outline">Ver o recebimento</Button>
-      </div>}
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+      </ErrorNote>}
+      <DoneNote>{notice}</DoneNote>
 
       <Tabs onValueChange={open} value={tab}>
         <TabsList aria-label="Gestor financeiro">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]}</TabsTrigger>)}
         </TabsList>
-        {yearly && error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-          <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-          <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-        </div>}
+        {yearly && error && <ErrorNote retry={load}>{error}</ErrorNote>}
         {yearly && !report && !error && <LoadingState>Carregando o financeiro...</LoadingState>}
         {report && <>
           <TabsContent value="resumo"><OverviewTab actions={actions} onNewSale={newSale} report={report} /></TabsContent>

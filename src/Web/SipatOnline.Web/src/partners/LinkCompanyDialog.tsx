@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { linkCompanyToPartner, type PartnerOverview } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -40,7 +41,7 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
   return (
     <Dialog busy={busy} description={`A empresa passa a aparecer no painel da ${partner.name}, e os gestores dela podem entrar.`} onClose={onClose} title="Vincular empresa ao parceiro">
       <form className="grid gap-4" onSubmit={submit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="link-company" label="Empresa">
           <NativeSelect data-autofocus id="link-company" onChange={event => setCompanyId(event.target.value)} required value={companyId}>
             <option value="">{free.length === 0 ? 'Nenhuma empresa sem parceiro' : 'Escolha a empresa'}</option>

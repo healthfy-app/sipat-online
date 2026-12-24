@@ -4,6 +4,7 @@ import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -76,7 +77,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
         : 'Crie os setores da unidade. Cada colaborador fica em um deles.'}</p>
     </div>
     {onAddUnits && <AddLine busy={busy} label="Nova unidade" onAdd={names => run(() => onAddUnits(names))} placeholder="Nova unidade (ex.: Minas Gerais) e Enter" />}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
 
     {units.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">{onAddUnits ? 'Nenhuma unidade ainda. Comece criando a primeira.' : 'Nenhuma unidade.'}</p>

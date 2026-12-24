@@ -30,7 +30,7 @@ internal static partial class Sentences
     private static string Literal(string code, ref int at, bool interpolated)
     {
         var written = new StringBuilder();
-        for (at++; code[at] != '"'; at++)
+        for (at++; At(code, at) != '"'; at++)
         {
             if (code[at] == '\\')
             {
@@ -62,11 +62,15 @@ internal static partial class Sentences
     {
         for (var open = 0; ; at++)
         {
-            if (code[at] == '"') at = code.IndexOf('"', at + 1);
+            if (At(code, at) == '"') at = code.IndexOf('"', at + 1);
             else if (code[at] == '{') open++;
             else if (code[at] == '}' && --open == 0) return at;
         }
     }
+
+    private static char At(string code, int at) => at < code.Length
+        ? code[at]
+        : throw new FormatException("não achei onde um dos textos acaba; escreva-o entre aspas comuns, com \\ antes de cada aspa de dentro.");
 
     [GeneratedRegex(@"^\s*//.*$", RegexOptions.Multiline)]
     private static partial Regex Comment();

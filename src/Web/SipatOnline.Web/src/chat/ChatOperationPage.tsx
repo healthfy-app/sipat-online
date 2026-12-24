@@ -5,6 +5,7 @@ import {
   type ChatBlockedWord, type ChatCompanySwitch,
 } from '@/api';
 import { Button } from '@/components/ui/button';
+import { ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader } from '@/components/ui/page';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -75,7 +76,7 @@ export default function ChatOperationPage() {
   return (
     <Page>
       <PageHeader description="Atenda ao suporte das empresas, escreva as perguntas frequentes, acompanhe os grupos e decida onde o chat fica ligado." eyebrow="Operação" title="Chat" />
-      {error && <p className="m-0 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
 
       <div className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card" role="tablist">
         {([['support', 'Suporte'], ['faq', 'Perguntas frequentes'], ['read', 'Conversas'], ['switches', 'Empresas e unidades'], ['words', 'Palavras bloqueadas'], ['export', 'Exportar'], ['law', 'LGPD e conduta']] as const).map(([id, label]) => (
