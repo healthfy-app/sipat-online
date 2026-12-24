@@ -16,8 +16,8 @@ export function codesOf(sources: ts.SourceFile[]): Set<string> {
   return codes;
 }
 
-// the classes that are a plain word; every other has a hyphen, a colon or brackets in it
-const plainClass = /^(flex|grid|block|inline|hidden|contents|table|relative|absolute|fixed|sticky|static|isolate|group|peer|truncate|uppercase|lowercase|capitalize|italic|underline|border|rounded|shadow|ring|outline|transition|grow|shrink|visible|invisible|container|blur|filter|antialiased|active)!?$/;
+// the classes that are a plain word, or a `{}` that brings more of them; every other has a hyphen, a colon or brackets in it
+const plainClass = /^(\{\}|flex|grid|block|inline|hidden|contents|table|relative|absolute|fixed|sticky|static|isolate|group|peer|truncate|uppercase|lowercase|capitalize|italic|underline|border|rounded|shadow|ring|outline|transition|grow|shrink|visible|invisible|container|blur|filter|antialiased|active)!?$/;
 const isClassList = (text: string) => text.split(' ').every(word => plainClass.test(word) || (/^[^\p{Lu}\s]*[-:[]\S*$/u.test(word) && /^[a-z!\-[*@.&{]/.test(word)));
 
 /** What looks like a sentence and is not one. */

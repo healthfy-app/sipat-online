@@ -69,7 +69,8 @@ function readingsOf(expression: ts.Expression, rest: ts.Node[]): Reading[] {
   if (ts.isTemplateExpression(node)) {
     return node.templateSpans.reduce((made, span) => together(together(made, readingsOf(span.expression, rest)), plain(span.literal.text)), plain(node.head.text));
   }
-  if (isPlus(node)) return together(readingsOf(node.left, rest), readingsOf(node.right, rest));
+  // a sum of numbers is one number
+  if (isPlus(node) && isText(node)) return together(readingsOf(node.left, rest), readingsOf(node.right, rest));
   if (ts.isConditionalExpression(node)) {
     rest.push(node.condition);
     return either(node.condition.getText(), readingsOf(node.whenTrue, rest), readingsOf(node.whenFalse, rest));
