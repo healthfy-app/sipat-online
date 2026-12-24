@@ -8,6 +8,7 @@ import { ProtectedPortal } from './app/ProtectedPortal';
 import { publicPages } from './app/publicPages';
 import { UnavailablePortal } from './app/UnavailablePortal';
 import { usePortalBoot } from './app/usePortalBoot';
+import { useSessionEnd } from './app/useSessionEnd';
 import { useSessionRefresh } from './app/useSessionRefresh';
 import { useStorageWatch } from './app/useStorageWatch';
 import { useStrandedCompany } from './app/useStrandedCompany';
@@ -25,6 +26,7 @@ export default function App() {
   const { refreshSession, justRead } = useSessionRefresh(setState);
   useStorageWatch(state.status === 'ready' ? state.session?.videoStorageOrigin ?? null : null);
   useStrandedCompany(state, setState);
+  useSessionEnd(setState);
   const { theme, characterBrand } = useTenantLook(state.status === 'ready' ? state.tenant : null);
 
   if (state.status === 'loading') {
@@ -59,9 +61,10 @@ export default function App() {
   async function handleSignOut() {
     await signOut(isPlatformPortal);
     clearCompanyAdministration();
-    const tenant = await getTenantBranding();
+    // they are out either way: a brand that cannot be read again keeps the one on screen
+    const tenant = await getTenantBranding().catch(() => null);
     setState((current) =>
-      current.status === 'ready' ? { ...current, tenant, session: null } : current,
+      current.status === 'ready' ? { ...current, tenant: tenant ?? current.tenant, session: null } : current,
     );
   }
 

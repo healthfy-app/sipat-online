@@ -5512,6 +5512,7 @@ const es: Dictionary = {
   "Sua primeira empresa começa aqui": "Tu primera empresa empieza aquí",
   "Sua senha": "Tu contraseña",
   "Sua sessão de vídeo expirou. Inicie uma nova sessão para continuar.": "Tu sesión de video expiró. Inicia una nueva sesión para continuar.",
+  "Sua sessão expirou. Entre de novo.": "Tu sesión venció. Entra de nuevo.",
   "Sua sessão expirou. Entre de novo e toque em tentar de novo.": "Tu sesión venció. Entra de nuevo y toca intentar de nuevo.",
   "Sua SIPAT fica aberta até {}. Depois disso, os relatórios e certificados continuam aqui para você.": "Tu SIPAT queda abierta hasta el {}. Después de eso, los informes y certificados siguen aquí para ti.",
   "Sua tabela de revenda": "Tu tabla de reventa",

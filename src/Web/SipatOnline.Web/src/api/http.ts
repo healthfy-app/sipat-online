@@ -86,6 +86,9 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
 
+/** Said on the window when the server answers that nobody is signed in: who was in goes back to the login page. */
+export const sessionEnded = 'sipat:session-ended';
+
 /** The company a call is for, when the screen is in one and the route is one of a company. */
 function companyOfCall(path: string): string | null {
   if (path.startsWith('/api/admin/chat/') && chatCompanyId) return chatCompanyId;
@@ -114,6 +117,8 @@ async function refuse(response: Response, writes: boolean): Promise<never> {
   const error = await readError(response);
   // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
   if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
+  // the portal knows whether anyone was in: a wrong password at the login says 401 too
+  if (response.status === 401) window.dispatchEvent(new Event(sessionEnded));
   // a session that was open when the SIPAT ended: the portal shows the closed screen, or reads the term again
   if (error.code === companyClosedCode) window.dispatchEvent(new CustomEvent<ClosedRefusal>(companyClosed, { detail: { accessUntil: error.accessUntil, company: error.company } }));
   throw error;
