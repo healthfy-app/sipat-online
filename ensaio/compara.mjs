@@ -7,6 +7,7 @@ const walk = (x, y, path, out) => {
   if (out.length > 400) return;
   if (Array.isArray(x) && Array.isArray(y)) { if (x.length !== y.length) out.push(`${path}: ${x.length} itens → ${y.length}`); for (let i = 0; i < Math.min(x.length, y.length); i++) walk(x[i], y[i], `${path}[]`, out); return; }
   if (x && y && typeof x === 'object' && typeof y === 'object') { for (const name of new Set([...Object.keys(x), ...Object.keys(y)])) { if (!(name in y)) out.push(`${path}.${name}: sumiu (era ${JSON.stringify(x[name])?.slice(0, 60)})`); else if (!(name in x)) out.push(`${path}.${name}: novo (${JSON.stringify(y[name])?.slice(0, 60)})`); else walk(x[name], y[name], `${path}.${name}`, out); } return; }
+  if (path.endsWith('.traceId')) return;
   if (plain(x) === plain(y)) return; const p = clock(x), q = clock(y); if (p && q && Math.abs(p - q) < 3 * 3600e3) return;
   out.push(`${path}: ${JSON.stringify(x)?.slice(0, 70)} → ${JSON.stringify(y)?.slice(0, 70)}`);
 };

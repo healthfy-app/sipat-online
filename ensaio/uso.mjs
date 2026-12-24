@@ -4,9 +4,11 @@ import { Person, at, env, save, sleep } from './lib.mjs';
 const key = process.argv[2]; const password = env.PESSOAS_SENHA; let bad = 0; let count = 0;
 const step = async (name, run) => {
   count++;
+  // o vídeo dos dados de exemplo não tem arquivo aqui: só ele pode ser recusado
+  const expected = /^maria: (abre|assistiu)/.test(name);
   try {
     const answer = await run(); const refused = answer?.status >= 400;
-    if (refused) bad++;
+    if (refused && !expected) bad++;
     console.log(`${refused ? '✗' : '·'} ${name}: ${answer?.status ?? 'feito'}${refused ? ` ${answer.text.slice(0, 260)}` : ''}`);
     return answer?.json ?? answer;
   } catch (error) { bad++; console.log(`✗ ${name}: ${error.message}`); return null; }
@@ -27,34 +29,40 @@ await step('liga o sorteio', () => op.put(`/api/platform/companies/${ids.company
 const subject = await step('assunto', () => op.post('/api/platform/catalog/subjects', { name: `Assunto ${key}` }));
 const category = await step('categoria', () => op.post('/api/platform/catalog/categories', { name: `Categoria ${key}` }));
 const bytes = fs.readFileSync('/tmp/midia/video.mp4');
-const upload = await step('começa o envio do vídeo', () => op.post('/api/platform/catalog/videos/uploads', { title: `Vídeo ${key}`, contentType: 'video/mp4', sizeBytes: bytes.length, durationMilliseconds: 20000 }));
+const sendVideo = async which => {
+const upload = await step('começa o envio do vídeo', () => op.post('/api/platform/catalog/videos/uploads', { title: `Vídeo ${which} ${key}`, contentType: 'video/mp4', sizeBytes: bytes.length, durationMilliseconds: 20000 }));
 if (upload?.uploadUrl) await step('envia o arquivo direto ao armazenamento', async () => { const sent = await fetch(upload.uploadUrl, { method: 'PUT', headers: upload.headers ?? {}, body: bytes }); return { status: sent.status, text: await sent.text() }; });
-await step('termina o envio', () => op.post(`/api/platform/catalog/videos/uploads/${upload?.videoId}/complete`, { title: `Vídeo ${key}`, durationMilliseconds: 20000 }));
-ids.videoId = upload?.videoId;
+await step('termina o envio', () => op.post(`/api/platform/catalog/videos/uploads/${upload?.videoId}/complete`, { title: `Vídeo ${which} ${key}`, durationMilliseconds: 20000 }));
+const videoId = upload?.videoId;
 await step('conversão do vídeo', async () => {
   for (let i = 0; i < 60; i++) {
     const videos = (await op.get('/api/platform/catalog/videos')).json; const all = Array.isArray(videos) ? videos : videos?.items ?? videos?.videos ?? [];
-    const mine = all.map(item => item.video ?? item).find(item => item.id === ids.videoId);
+    const mine = all.map(item => item.video ?? item).find(item => item.id === videoId);
     if (mine && mine.status !== 'Processing' && mine.status !== 'Uploading') return { status: mine.status === 'Ready' ? 200 : 500, text: JSON.stringify(mine), json: mine };
     await sleep(2000);
   }
   return { status: 504, text: 'não ficou pronto em 2 min' };
 });
-await step('miniatura do vídeo', () => op.put(`/api/platform/catalog/videos/${ids.videoId}/thumbnail`, form({ image: file('capa.jpg', 'image/jpeg') })));
-await step('assunto do vídeo', () => op.put(`/api/platform/catalog/videos/${ids.videoId}/subjects`, { subjectIds: [subject?.id].filter(Boolean) }));
+await step('miniatura do vídeo', () => op.put(`/api/platform/catalog/videos/${videoId}/thumbnail`, form({ image: file('capa.jpg', 'image/jpeg') })));
+return videoId;
+};
+ids.videoId = await sendVideo('Um'); const secondVideo = await sendVideo('Dois');
 const quiz = title => ({ title, gameType: 'Quiz', countsForRanking: true, difficulty: 'Easy', questions: [
   { text: 'Quando usar o capacete?', options: ['Sempre na obra', 'Nunca', 'Só na chuva'], correctIndex: 0 }, { text: 'Quem apaga o fogo?', options: ['Água em óleo', 'Extintor certo'], correctIndex: 1 }] });
 const game = await step('jogo de perguntas', () => op.post('/api/platform/catalog/modules', quiz(`Jogo ${key}`))); ids.moduleId = game?.id;
+await step('assunto do jogo', () => op.put(`/api/platform/catalog/modules/${ids.moduleId}/subjects`, { subjectIds: [subject?.id].filter(Boolean) }));
 const course = await step('treinamento da operação', () => op.post('/api/platform/catalog/courses', { title: `Treinamento ${key}`, description: 'Feito no ensaio', gamificationEnabled: true })); ids.courseId = course?.id;
 await step('capa do treinamento', () => op.put(`/api/platform/catalog/courses/${ids.courseId}/cover`, form({ cover: file('capa.jpg', 'image/jpeg') })));
 await step('dias do treinamento', () => op.put(`/api/platform/catalog/courses/${ids.courseId}/days`, { days: [{ title: 'Primeiro dia', date: null, subject: 'EPI', videoIds: [ids.videoId], gameIds: [ids.moduleId] }], endsOn: null, opensByDay: false }));
 await step('categoria do treinamento', () => op.put(`/api/platform/catalog/courses/${ids.courseId}/category`, { categoryId: category?.id ?? null }));
+await step('publica o treinamento', () => op.put(`/api/platform/catalog/courses/${ids.courseId}`, { title: `Treinamento ${key}`, description: 'Feito no ensaio', gamificationEnabled: true, status: 'Published' }));
+await step('oferece pronto', () => op.put(`/api/platform/catalog/courses/${ids.courseId}/ready-sipat`, { ready: true }));
 await step('venda no financeiro', () => op.post('/api/platform/finance/sales', { companyId: ids.companyId, day: day(-1), note: 'ensaio', people: 50, received: true, value: 100 }));
 await step('pergunta frequente', () => op.post('/api/platform/help/faq', { question: `Como entro? (${key})`, answer: 'Pelo endereço da empresa.', subject: 'cadastro', audience: 'participants', published: true }));
 
 const admin = new Person('administradora', at(key));
 await step('login da administradora', () => admin.login(`admin.${key}`, password));
-await step('cor, logo e capa da empresa', () => admin.put('/api/tenant/branding/appearance', { primaryColor: '#1d4ed8', logoBase64: fs.readFileSync('/tmp/midia/logo.png').toString('base64'),
+await step('cor, logo e capa da empresa', () => admin.put('/api/tenant/branding/appearance', { primaryColor: '#1d4ed8', secondaryColor: '#f59e0b', logoBase64: fs.readFileSync('/tmp/midia/logo.png').toString('base64'),
   bannerBase64: fs.readFileSync('/tmp/midia/capa.jpg').toString('base64'), removeLogo: false, removeBanner: false }));
 await step('unidades', () => admin.post('/api/admin/registry/units', { names: ['Matriz', 'Filial'] }));
 await step('setores', () => admin.post('/api/admin/registry/sectors', { names: ['Obra', 'Escritório'] }));
@@ -66,7 +74,7 @@ await step('põe as pessoas na unidade', () => admin.put('/api/admin/users/place
 const ready = await step('usa um treinamento pronto', () => admin.post('/api/admin/sipats/from-ready', { courseId: ids.courseId, startsOn: day(0), endsOn: day(20), weekdaysOnly: false, opensByDay: false }));
 const sipat = await step('SIPAT própria', () => admin.post('/api/admin/sipats', { title: `SIPAT ${key}`, description: 'Semana do ensaio', startsAt: `${day(0)}T03:00:00Z`, endsAt: `${day(6)}T02:59:59Z`, targets: [] }));
 ids.sipatEventId = ids.sipatId = sipat?.id;
-await step('dias da SIPAT', () => admin.put(`/api/admin/sipats/${ids.sipatId}/plan`, { days: [0, 1].map(n => ({ title: `Dia ${n + 1}`, date: day(n), subject: 'Segurança', videoIds: [ids.videoId], gameIds: [ids.moduleId] })), endsOn: day(6), setLimit: true, opensByDay: false }));
+await step('dias da SIPAT', () => admin.put(`/api/admin/sipats/${ids.sipatId}/plan`, { days: [0, 1].map(n => ({ title: `Dia ${n + 1}`, date: day(n), subject: 'Segurança', videoIds: [[ids.videoId, secondVideo][n]], gameIds: n ? [] : [ids.moduleId] })), endsOn: day(6), setLimit: true, opensByDay: false }));
 await step('publica a SIPAT', () => admin.post(`/api/admin/sipats/${ids.sipatId}/plan/launch`));
 if (ready?.id ?? ready?.sipatEventId) await step('publica o pronto', () => admin.post(`/api/admin/sipats/${ready.id ?? ready.sipatEventId}/plan/launch`));
 
@@ -122,4 +130,5 @@ if (key === 'ensaio1') {
   const gina = new Person('gestora da parceira', at('parceira1')); await step('login da parceira', () => gina.login('gestora.um', password));
   save('/tmp/estado.json', { ids, demo: demo?.id, people: [op, admin, bia, caio, demoAdmin, maria, gina].map(person => person.kept()) });
 } else save('/tmp/estado2.json', { ids, people: [op, admin, bia, caio].map(person => person.kept()) });
-console.log(`${count} passos, ${bad} recusados`);
+console.log(`${count} passos, ${bad} recusados sem esperar`);
+process.exit(bad ? 1 : 0);
