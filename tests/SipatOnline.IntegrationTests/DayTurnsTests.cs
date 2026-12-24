@@ -2,13 +2,14 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Programs;
 using static SipatOnline.IntegrationTests.CatalogCalls;
 
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>
-/// A day changes while people are in it: what each one does at that moment is kept for the game, or the video, that their
-/// page showed, and never for what took its place.
+/// A day changes, or leaves, while people are in it: what each one does at that moment is kept for the game, or the video,
+/// that their page showed, and never for what took its place.
 /// </summary>
 public sealed class DayTurnsTests
 {
@@ -62,6 +63,34 @@ public sealed class DayTurnsTests
 
         Task PlayAsync(params Guid[] order) => scenario.Send(HttpMethod.Put, $"{editor}/modules",
             new { items = order.Select(moduleId => new { moduleId, afterVideoCount = videos.Length }) });
+    }
+
+    [DockerFact]
+    public async Task A_training_is_not_deleted_under_who_is_starting_it()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        await scenario.PersonAsync("ana");
+        using var ana = await scenario.SignInAsync("ana");
+
+        foreach (var startedFirst in new[] { true, false })
+        {
+            var training = await scenario.TrainingAsync(startedFirst ? "Começado antes" : "Excluído antes", days: 1);
+            await scenario.LaunchAsync(training);
+            var (track, lesson) = await scenario.FirstLessonAsync(training);
+            Task<JsonElement> Start(HttpStatusCode expected) => StartAsync(ana, $"/api/learning/tracks/{track}", lesson, expected);
+            Task<JsonElement> Delete(HttpStatusCode expected) =>
+                scenario.Send(HttpMethod.Delete, $"/api/admin/sipats/{training}", new { }, expected);
+
+            // whoever comes first is attended, and the other hears why not
+            JsonElement refused = default;
+            await InLine.RunAsync(scenario.Factory, Held(track), startedFirst
+                ? [() => Start(HttpStatusCode.OK), async () => refused = await Delete(HttpStatusCode.Conflict)]
+                : [() => Delete(HttpStatusCode.NoContent), async () => refused = await Start(HttpStatusCode.BadRequest)]);
+            var (reason, left) = startedFirst ? (ProgramErrors.Started, 1) : (LearningErrors.RevisionMismatch, 0);
+            AssertRefused(refused, reason.Code, reason.Message);
+            Assert.Equal((left, left), (await scenario.DaysAsync("ana", training),
+                await QueryAsync(scenario, db => db.LearningProgress.CountAsync(row => row.LessonId == lesson))));
+        }
     }
 
     private static async Task<Guid> GameAsync(TrainingAudienceScenario scenario, string title) =>

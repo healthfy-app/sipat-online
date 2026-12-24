@@ -172,7 +172,7 @@ public sealed class CompanyTrainingTests
 
         public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
