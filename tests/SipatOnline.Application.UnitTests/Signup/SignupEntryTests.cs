@@ -19,9 +19,10 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form(name: "maria souza"));
 
         Assert.Equal(new SignupReceipt(SignupReceipt.Approved, "4521", "Maria Aparecida Souza"), result.Value);
-        Assert.Equal(["hash", "begin", "take", "misses", "seat", "account", "claim", "audit", "save:Saved", "commit", "dispose", "arrived"], world.Steps);
+        Assert.Equal(["hash", "begin", "take", "misses", "seat", "claim", "save", "arrived", "audit", "commit", "dispose"], world.Steps);
         var account = Assert.Single(world.Created);
-        Assert.Equal(("Maria Aparecida Souza", unit, sector, "hash:" + Password), (account.Name, account.UnitId, account.SectorId, account.PasswordHash));
+        Assert.Equal(("Maria Aparecida Souza", unit, sector, "hash:" + Password),
+            (account.Person.Account.DisplayName.Value, account.Person.UnitId, account.Person.SectorId, account.PasswordHash));
         var request = Assert.Single(world.Saved);
         Assert.Equal((SignupStatus.Approved, (DateTimeOffset?)Now, (SignupWaitingData?)null), (request.Status, request.DecidedAt, request.Waiting));
         Assert.Equal([(line, request.UserId!.Value)], world.Claimed);
@@ -38,7 +39,7 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form());
 
         Assert.Equal(new SignupReceipt(SignupReceipt.Pending, "4521", "Maria Souza"), result.Value);
-        Assert.Equal(["hash", "begin", "take", "audit", "save:Saved", "commit", "dispose"], world.Steps);
+        Assert.Equal(["hash", "begin", "take", "save", "audit", "commit", "dispose"], world.Steps);
         var request = Assert.Single(world.Saved);
         Assert.Equal((SignupStatus.Pending, (DateTimeOffset?)null, (Guid?)null, ReceiptHash), (request.Status, request.DecidedAt, request.UserId, request.ReceiptHash));
         Assert.Equal(new SignupWaitingData("Maria Souza", ProfileText.CatalogKey("Maria Souza"), "4521", null, null, null, null, "4521", Normalized("4521"), false,
@@ -58,7 +59,7 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form(registration: "9999"));
 
         Assert.Equal("maria.souza2", result.Value.Login);
-        Assert.Equal(["hash", "begin", "take", "logins", "audit", "save:Saved", "commit", "dispose"], world.Steps);
+        Assert.Equal(["hash", "begin", "take", "logins", "save", "audit", "commit", "dispose"], world.Steps);
         var waiting = Assert.Single(world.Saved).Waiting!;
         Assert.Equal((true, (string?)null, Normalized("maria.souza2")), (waiting.LoginGenerated, waiting.RegistrationNumber, waiting.NormalizedLogin));
     }
@@ -72,7 +73,7 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form());
 
         Assert.Equal(SignupReceipt.Approved, result.Value.Status);
-        Assert.Equal("Maria Souza", Assert.Single(world.Created).Name);
+        Assert.Equal("Maria Souza", Assert.Single(world.Created).Person.Account.DisplayName.Value);
         Assert.Empty(world.Claimed);
         Assert.Equal(SignupAuditActions.EnteredByLink, Assert.Single(world.Audit).Action);
     }
@@ -130,7 +131,7 @@ public sealed class SignupEntryTests
         var result = await world.RegisterAsync(Form(door: true));
 
         Assert.Equal(SignupReceipt.Pending, result.Value.Status);
-        Assert.Equal(["hash", "keep-door", "begin", "take", "door-line", "audit", "save:Saved", "commit", "dispose"], world.Steps);
+        Assert.Equal(["hash", "keep-door", "begin", "take", "door-line", "save", "audit", "commit", "dispose"], world.Steps);
         Assert.Equal(world.Door.Id, Assert.Single(world.Saved).LinkId);
         Assert.NotEqual(Guid.Empty, world.Door.Id);
     }
@@ -139,7 +140,7 @@ public sealed class SignupEntryTests
     public async Task Two_sends_at_once_from_one_device_answer_with_the_one_that_got_in()
     {
         var world = new SignupWorld { Twin = new SignupRequestFacts(SignupStatus.Pending, null, "4521", "Maria Souza", null, null) };
-        world.Outcomes.Enqueue(SignupSaveOutcome.ReceiptTaken);
+        world.SaveRefusals.Enqueue(SignupErrors.ReceiptTaken);
 
         var result = await world.RegisterAsync(Form());
 
@@ -153,7 +154,7 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld();
         world.Link = world.Link with { Registration = SignupField.None };
-        world.Outcomes.Enqueue(SignupSaveOutcome.LoginTaken);
+        world.SaveRefusals.Enqueue(SignupErrors.LoginTaken);
 
         var result = await world.RegisterAsync(Form(registration: null));
 
@@ -168,8 +169,7 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld();
         world.Link = world.Link with { Registration = SignupField.None };
-        for (var time = 0; time < 9; time++) world.Outcomes.Enqueue(SignupSaveOutcome.LoginTaken);
-        world.Outcomes.Enqueue(SignupSaveOutcome.Saved);
+        for (var time = 0; time < 9; time++) world.SaveRefusals.Enqueue(SignupErrors.LoginTaken);
 
         var result = await world.RegisterAsync(Form(registration: null));
 
@@ -182,7 +182,7 @@ public sealed class SignupEntryTests
     public async Task A_registration_taken_meanwhile_is_refused_as_waiting()
     {
         var world = new SignupWorld();
-        world.Outcomes.Enqueue(SignupSaveOutcome.LoginTaken);
+        world.SaveRefusals.Enqueue(SignupErrors.LoginTaken);
 
         var result = await world.RegisterAsync(Form());
 

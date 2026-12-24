@@ -14,8 +14,7 @@ public sealed class GetSignupDesk(CompanyPeopleAccess people, ISignupDeskQueries
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupDesk>.Failure(manager.Error);
-        var (tenantId, reach, _) = manager.Value;
-        var tenant = tenantId.Value;
+        var (tenant, reach, _) = manager.Value;
         var company = await desk.CompanyAsync(tenant, cancellationToken);
         var links = await desk.LinksAsync(tenant, cancellationToken);
         if (!reach.WholeCompany)

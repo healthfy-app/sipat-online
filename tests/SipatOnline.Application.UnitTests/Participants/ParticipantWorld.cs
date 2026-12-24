@@ -21,11 +21,11 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         CurrentTenantId = inACompany ? TenantId.New() : null;
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
         var people = new CompanyPeopleAccess(access, this);
-        var journal = new UserJournal(this, this, this, this, TimeProvider.System);
+        var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
         Records = new RecordStore(this);
         List = new ListParticipantProfiles(access, this);
-        Change = new ChangeParticipantProfile(people, access, Records, this, this, journal);
-        Place = new ChangeParticipantsPlacement(people, Records, this, this, journal);
+        Change = new ChangeParticipantProfile(people, Records, this, this, audited, lines);
+        Place = new ChangeParticipantsPlacement(people, Records, this, this, audited, lines);
     }
 
     public TenantId? CurrentTenantId { get; }
@@ -65,7 +65,11 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IApplicationTransaction>(this);
 
-    public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task CommitAsync(CancellationToken cancellationToken)
+    {
+        Steps.Add("commit");
+        return Task.CompletedTask;
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -123,20 +127,26 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         public List<ParticipantProfile> Changed { get; } = [];
         public List<(IReadOnlyCollection<Guid> People, PlacementField Field, Guid? Value)> Placed { get; } = [];
         public List<IReadOnlyCollection<Guid>?> SectorAsks { get; } = [];
-        public int Saves { get; private set; }
 
         public Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.SingleOrDefault(person => person.Id == userId)?.Profile);
 
-        public Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+        /// <summary>What somebody else does to these people while this change waits for them.</summary>
+        public Action? WhileWaiting { get; set; }
+
+        public Task<IReadOnlyList<PlacedPerson>> HoldAsync(
             TenantId tenantId,
             PeopleScope scope,
             IReadOnlyCollection<Guid> userIds,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PlacedPerson>>(world.People
+            CancellationToken cancellationToken)
+        {
+            WhileWaiting?.Invoke();
+            world.Steps.Add("hold");
+            return Task.FromResult<IReadOnlyList<PlacedPerson>>(world.People
                 .Where(person => userIds.Contains(person.Id) && scope.Includes(person.UnitId))
                 .Select(person => new PlacedPerson(person.Id, person.Level, person.UnitId, person.SectorId))
                 .ToArray());
+        }
 
         public Task<bool> RegistrationTakenAsync(TenantId tenantId, Guid userId, string registrationNumber, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.Any(person => person.Id != userId && person.Registration == registrationNumber));
@@ -155,22 +165,18 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
                 (units is null || world.SectorsOfUnits.Any(link => link.Sector == sectorId && units.Contains(link.Unit))));
         }
 
-        public void Change(ParticipantProfile record)
+        public Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken)
         {
             Changed.Add(record);
             world.Steps.Add("change");
+            return Task.CompletedTask;
         }
 
-        public void Place(IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId)
+        public Task PlaceAsync(
+            TenantId tenantId, IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId, CancellationToken cancellationToken)
         {
             Placed.Add((userIds, field, valueId));
             world.Steps.Add("place");
-        }
-
-        public Task SaveAsync(TenantId tenantId, CancellationToken cancellationToken)
-        {
-            Saves++;
-            world.Steps.Add("save");
             return Task.CompletedTask;
         }
     }

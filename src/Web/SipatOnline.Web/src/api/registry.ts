@@ -8,13 +8,10 @@ export interface TeamUnit { id: string; name: string; isActive: boolean; people:
 
 /** `peopleCount`: the collaborators with access that are in it. */
 export interface RegistryItem { id: string; name: string; isActive: boolean; peopleCount: number }
-export interface ProfileRules {
-  requireRegistration: boolean; requireEmail: boolean; requirePhone: boolean; requireUnit: boolean; requireSector: boolean;
-}
 /** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
 export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
 export interface CompanyRegistry {
-  units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null;
+  units: RegistryItem[]; sectors: RegistryItem[]; unitSectors?: UnitSector[]; maxPeople?: number | null;
   /** The collaborators with access, and how many of them are of no unit (none, while the company has no unit in use). */
   people?: number; unplaced?: number;
   /** Who coordinates each unit; only for who reaches the whole company. */

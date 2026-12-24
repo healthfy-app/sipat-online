@@ -64,6 +64,16 @@ public sealed class UserTests
     }
 
     [Fact]
+    public void LoginIdentifier_IsMeasuredAsWrittenToo()
+    {
+        // composed, it has 65 characters; as it was written, 130
+        var result = LoginIdentifier.Create(string.Concat(Enumerable.Repeat("e\u0301", 65)));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("user.login_identifier.maximum_length", result.Error.Code);
+    }
+
+    [Fact]
     public void Create_WithControlCharacterInLogin_ReturnsDomainError()
     {
         var result = User.Create(TenantId.New(), "mat-\n001", "Ana Silva", CreatedAt);
@@ -111,24 +121,9 @@ public sealed class UserTests
     }
 
     [Fact]
-    public void Deactivate_AndReactivate_AreIdempotent()
-    {
-        var user = CreateUser();
-
-        Assert.True(user.Deactivate());
-        Assert.False(user.Deactivate());
-        Assert.False(user.IsActive);
-
-        Assert.True(user.Reactivate());
-        Assert.False(user.Reactivate());
-        Assert.True(user.IsActive);
-    }
-
-    [Fact]
     public void Rename_WhenInactive_ReturnsError()
     {
-        var user = CreateUser();
-        user.Deactivate();
+        var user = User.Reconstitute(UserId.New(), TenantId.New(), "Mat-001", "Ana Silva", CreatedAt, isActive: false).Value;
 
         var result = user.Rename("Maria Souza");
 

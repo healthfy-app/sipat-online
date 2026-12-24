@@ -20,7 +20,7 @@ public static class SipatEventEndpoints
         group.MapGet("/", async (
                 int? offset,
                 int? limit,
-                IUseCase<ListSipatEventsRequest, SipatEventPage> listTrainings,
+                IUseCase<ListSipatEventsRequest, Page<SipatEvent>> listTrainings,
                 CancellationToken cancellationToken) =>
             (await listTrainings.HandleAsync(new ListSipatEventsRequest(offset ?? 0, limit ?? 50), cancellationToken))
                 .ToHttp(page => Results.Ok(new SipatEventListResponse(

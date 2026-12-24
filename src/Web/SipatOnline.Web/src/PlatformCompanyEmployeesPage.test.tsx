@@ -77,7 +77,7 @@ describe('Platform company employees', () => {
   it('lets the platform operator import the sheet of the company it is looking at', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false } });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
     vi.mocked(api.importParticipants).mockImplementation(async (_dryRun, rows) => ({
       created: rows.length, updated: 0, unchanged: 0, rejected: [],
       credentials: rows.map(row => ({ row: row.row, name: row.name ?? '', login: row.login ?? '' })),

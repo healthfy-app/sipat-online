@@ -71,8 +71,6 @@ public sealed class PlatformDbContext(
 
     public DbSet<UnitCoordinatorEntity> UnitCoordinators => Set<UnitCoordinatorEntity>();
 
-    public DbSet<CompanyProfileRulesEntity> CompanyProfileRules => Set<CompanyProfileRulesEntity>();
-
     public DbSet<TenantEntity> Tenants => Set<TenantEntity>();
 
     public DbSet<AuditEntryEntity> AuditEntries => Set<AuditEntryEntity>();

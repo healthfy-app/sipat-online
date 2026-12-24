@@ -10,7 +10,7 @@ public sealed class SignupLinkFinder(ITenantContext tenantContext, ISignupLinks 
         door ? FindDoorAsync(cancellationToken) : FindOpenAsync(key, cancellationToken);
 
     /// <summary>The door of the company, in the table from now on: the first one to ask by it finds it as it comes.</summary>
-    public async Task<SignupLinkState> KeptDoorAsync(Guid tenant, CancellationToken cancellationToken)
+    public async Task<SignupLinkState> KeptDoorAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         await links.KeepDoorAsync(tenant, clock.GetUtcNow(), cancellationToken);
         return await links.DoorAsync(tenant, clock.GetUtcNow(), cancellationToken);
@@ -24,7 +24,7 @@ public sealed class SignupLinkFinder(ITenantContext tenantContext, ISignupLinks 
     {
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || SignupKey.Normalize(typed) is not { } key)
             return Result<SignupLinkState>.Failure(SignupErrors.UnknownLink);
-        var link = await links.ByKeyAsync(tenant.Value, SignupKey.Hash(key), cancellationToken);
+        var link = await links.ByKeyAsync(tenant, SignupKey.Hash(key), cancellationToken);
         if (link is null) return Result<SignupLinkState>.Failure(SignupErrors.UnknownLink);
         return Closed(link) is { } closed ? Result<SignupLinkState>.Failure(closed) : Result<SignupLinkState>.Success(link);
     }
@@ -32,7 +32,7 @@ public sealed class SignupLinkFinder(ITenantContext tenantContext, ISignupLinks 
     private async Task<Result<SignupLinkState>> FindDoorAsync(CancellationToken cancellationToken)
     {
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return Result<SignupLinkState>.Failure(SignupErrors.UnknownLink);
-        var door = await links.DoorAsync(tenant.Value, clock.GetUtcNow(), cancellationToken);
+        var door = await links.DoorAsync(tenant, clock.GetUtcNow(), cancellationToken);
         return Closed(door) is { } closed ? Result<SignupLinkState>.Failure(closed) : Result<SignupLinkState>.Success(door);
     }
 

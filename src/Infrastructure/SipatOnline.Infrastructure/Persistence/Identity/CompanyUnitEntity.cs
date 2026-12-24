@@ -1,7 +1,7 @@
 namespace SipatOnline.Infrastructure.Persistence.Identity;
 
 /// <summary>A unit (plant, branch) of one company; picked from a list, never created by the HR import.</summary>
-public sealed class CompanyUnitEntity
+public sealed class CompanyUnitEntity : ICompanyListRow
 {
     public Guid Id { get; set; }
 

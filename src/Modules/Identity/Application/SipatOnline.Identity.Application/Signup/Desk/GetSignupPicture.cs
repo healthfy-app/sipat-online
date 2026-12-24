@@ -13,7 +13,7 @@ public sealed class GetSignupPicture(ICompanyReach companyReach, ITenantContext 
     {
         var reach = await companyReach.CurrentAsync(cancellationToken);
         var operation = reach.Level == CompanyLevel.Operation;
-        var tenant = tenantContext.CurrentTenantId?.Value;
+        var tenant = tenantContext.CurrentTenantId;
         if (!reach.Manages || (!operation && tenant is null)) return Result<byte[]>.Failure(SignupDeskErrors.Decided);
         var picture = await queue.PictureAsync(query.RequestId, operation ? null : tenant, reach.Narrow(PeopleScope.Everyone), cancellationToken);
         return picture is null ? Result<byte[]>.Failure(SignupDeskErrors.Decided) : Result<byte[]>.Success(picture);

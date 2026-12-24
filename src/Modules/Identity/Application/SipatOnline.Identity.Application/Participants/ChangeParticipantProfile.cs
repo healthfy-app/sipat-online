@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
@@ -12,22 +13,21 @@ namespace SipatOnline.Identity.Application.Participants;
 /// </summary>
 public sealed class ChangeParticipantProfile(
     CompanyPeopleAccess people,
-    UserAccess access,
     IParticipantRecordStore store,
     IParticipantProfileQueries queries,
     IPlacementSync placement,
-    UserJournal journal) : IUseCase<ChangeParticipantProfileCommand, ParticipantProfile>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeParticipantProfileCommand, ParticipantProfile>
 {
-    private const int MaximumEmailLength = 256;
-
     public async Task<Result<ParticipantProfile>> HandleAsync(ChangeParticipantProfileCommand command, CancellationToken cancellationToken)
     {
-        var found = await people.FindAsync(command.UserId, AccountPower.Record, cancellationToken);
+        var manager = await people.ManagerAsync(cancellationToken);
+        if (!manager.IsSuccess) return Result<ParticipantProfile>.Failure(manager.Error);
+        var (tenant, reach, _) = manager.Value;
+        var found = await people.FindAsync(manager.Value, command.UserId, AccountPower.Record, cancellationToken);
         if (!found.IsSuccess) return Result<ParticipantProfile>.Failure(found.Error);
-        var tenant = found.Value.Tenant;
         var record = await store.FindAsync(tenant, command.UserId, cancellationToken);
         if (record is null) return Result<ParticipantProfile>.Failure(IdentityErrors.CollaboratorNotFound);
-        var reach = await access.ReachAsync(cancellationToken);
 
         var registration = ProfileText.RegistrationNumber(command.RegistrationNumber);
         if (!registration.IsSuccess) return Result<ParticipantProfile>.Failure(registration.Error);
@@ -35,7 +35,6 @@ public sealed class ChangeParticipantProfile(
         if (!phone.IsSuccess) return Result<ParticipantProfile>.Failure(phone.Error);
         var email = ProfileText.Email(command.Email);
         if (!email.IsSuccess) return Result<ParticipantProfile>.Failure(email.Error);
-        if (email.Value.Value is { Length: > MaximumEmailLength }) return Result<ParticipantProfile>.Failure(ParticipantErrors.InvalidEmail);
         if (registration.Value.Value is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
             return Result<ParticipantProfile>.Failure(ParticipantErrors.RegistrationTaken(reach));
         if (await PlaceRefusalAsync(tenant, reach, record, command, cancellationToken) is { } refusal)
@@ -45,16 +44,18 @@ public sealed class ChangeParticipantProfile(
         var changed = new ParticipantProfile(
             record.Id, registration.Value.Value, email.Value.Value, phone.Value.Value, command.UnitId, command.SectorId);
         // the record and its trainings in one transaction: a delivery that fails leaves the person where they were
-        await using (var transaction = await journal.BeginAsync(cancellationToken))
-        {
-            store.Change(changed);
-            await journal.WriteAsync(UserAuditActions.ProfileChanged, record.Id, cancellationToken);
-            await store.SaveAsync(tenant, cancellationToken);
-            // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
-            if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
-                await placement.ChangedAsync(tenant, [before], cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
+        var saved = await audited.RunAsync(
+            async token =>
+            {
+                await store.ChangeAsync(tenant, changed, token);
+                // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
+                if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
+                    await placement.ChangedAsync(tenant, [before], token);
+                return Done.Success;
+            },
+            _ => lines.Account(tenant, UserAuditActions.ProfileChanged, record.Id),
+            cancellationToken);
+        if (!saved.IsSuccess) return Result<ParticipantProfile>.Failure(saved.Error);
 
         return Result<ParticipantProfile>.Success(before.UnitId == changed.UnitId ? changed : changed with
         {

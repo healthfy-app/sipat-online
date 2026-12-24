@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
 using SipatOnline.Sipats.Application.Sipats;
@@ -23,12 +22,9 @@ public static class SipatsModule
         // every door that changes a training asks it whether the training ended, or would end after the company's last day
         services.AddScoped<ITrainingWindow, TrainingWindow>();
         services.AddScoped<SipatEventAccess>();
-        services.AddScoped<SipatEventJournal>();
         services.AddScoped<SipatEventCreation>();
         services.AddScoped<ManagedSipatEvents>();
         services.AddScoped<ITrainingAddresses, EfTrainingAddresses>();
-        services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
-        services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();
         services.AddUseCases(typeof(CreateSipatEvent).Assembly);
         return services;
     }

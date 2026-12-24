@@ -1,7 +1,7 @@
 namespace SipatOnline.Infrastructure.Persistence.Identity;
 
 /// <summary>A sector of one company; picked from a list, never created by the HR import.</summary>
-public sealed class CompanySectorEntity
+public sealed class CompanySectorEntity : ICompanyListRow
 {
     public Guid Id { get; set; }
 

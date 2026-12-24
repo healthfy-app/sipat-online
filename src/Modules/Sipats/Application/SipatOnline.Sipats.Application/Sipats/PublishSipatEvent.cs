@@ -8,5 +8,5 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class PublishSipatEvent(ManagedSipatEvents trainings) : IUseCase<PublishSipatEventCommand, SipatEvent>
 {
     public Task<Result<SipatEvent>> HandleAsync(PublishSipatEventCommand command, CancellationToken cancellationToken) =>
-        trainings.ChangeAsync(command.SipatEventId, "sipat.published", training => training.Publish(), cancellationToken);
+        trainings.ChangeAsync(command.SipatEventId, SipatAuditActions.Published, training => training.Publish(), cancellationToken);
 }

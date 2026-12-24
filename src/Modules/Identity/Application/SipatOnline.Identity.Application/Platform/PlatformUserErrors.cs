@@ -8,9 +8,6 @@ public static class PlatformUserErrors
     public static DomainError Forbidden { get; } =
         new("identity.platform_user.forbidden", "Você não tem permissão para cadastrar usuários entre empresas.", ErrorKind.Forbidden);
 
-    public static DomainError ActorRequired { get; } =
-        new("identity.platform_user.actor_required", "Não foi possível identificar o operador da plataforma.");
-
     public static DomainError CompanyNotFound { get; } =
         new("platform.user.tenant_not_found", "A empresa selecionada não foi encontrada.", ErrorKind.NotFound);
 

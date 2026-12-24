@@ -56,7 +56,7 @@ public sealed class ImportUpdateTests
 
         Assert.Equal((1, 0, 1), (result.Value.Updated, result.Value.Unchanged, result.Value.PasswordsChanged));
         Assert.Equal(new ImportCredential(2, "Bia Souza", "bia"), Assert.Single(result.Value.Credentials));
-        Assert.Equal(new PasswordReset(bia, "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
+        Assert.Equal(new PasswordReset(bia, "v:bia", "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
         Assert.Empty(world.Saved.Changed);
     }
 

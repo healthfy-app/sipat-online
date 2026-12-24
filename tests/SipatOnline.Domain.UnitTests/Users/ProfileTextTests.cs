@@ -66,6 +66,11 @@ public sealed class ProfileTextTests
     [InlineData("a b@empresa.com")]
     public void Email_Invalid_Fails(string input) => Assert.Equal("profile.email.invalid", ProfileText.Email(input).Error.Code);
 
+    [Theory]
+    [InlineData(250, true)]
+    [InlineData(251, false)]
+    public void Email_IsMeasured(int length, bool kept) => Assert.Equal(kept, ProfileText.Email(new string('a', length) + "@x.com").IsSuccess);
+
     [Fact]
     public void CatalogKey_IgnoresAccentsCaseAndSpaces() =>
         Assert.Equal(ProfileText.CatalogKey("Tecnologia da Informação"), ProfileText.CatalogKey("  tecnologia  da informacao "));

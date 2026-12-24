@@ -114,7 +114,6 @@ public static class PartnerAllowList
         "DELETE /api/admin/company-videos/{videoId:guid}/thumbnail",
 
         // people and units (an administrator is invited or promoted, never demoted or removed: see AdministratorTargets)
-        "GET /api/admin/users",
         "GET /api/admin/users/participants",
         "GET /api/admin/users/participants/profiles",
         "POST /api/admin/users",
@@ -133,7 +132,6 @@ public static class PartnerAllowList
         "POST /api/admin/registry/sectors",
         "POST /api/admin/registry/units",
         "POST /api/admin/registry/units/{id:guid}/sectors",
-        "PUT /api/admin/registry/rules",
         "PUT /api/admin/registry/sectors/{id:guid}",
         "PUT /api/admin/registry/units/{id:guid}",
         "DELETE /api/admin/registry/sectors/{id:guid}",

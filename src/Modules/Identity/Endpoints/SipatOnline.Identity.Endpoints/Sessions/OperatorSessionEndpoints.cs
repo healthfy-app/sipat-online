@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
 namespace SipatOnline.Identity.Endpoints.Sessions;
@@ -24,7 +25,7 @@ public static class OperatorSessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInOperatorCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
+                return result.ToHttp(_ => Results.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
@@ -36,8 +37,8 @@ public static class OperatorSessionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var session = await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken);
-                return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
+                return (await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken))
+                    .ToHttp(session => Results.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformOperatorSession");

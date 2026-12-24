@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application.Accounts;
@@ -13,7 +14,9 @@ public sealed class PromoteToAdministrator(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     ICompanyAccountStore accounts,
-    UserJournal journal) : IUseCase<PromoteToAdministratorCommand, Done>
+    ICoordinationStore coordination,
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<PromoteToAdministratorCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(PromoteToAdministratorCommand command, CancellationToken cancellationToken)
     {
@@ -21,20 +24,22 @@ public sealed class PromoteToAdministrator(
         if (!appointer.IsSuccess) return appointer.Error;
         var tenant = appointer.Value.Tenant;
 
-        await using var transaction = await journal.BeginAsync(cancellationToken);
+        return (await audited.RunAsync(
+            token => PromoteAsync(tenant, command.UserId, token),
+            taken => [lines.Account(tenant, UserAuditActions.LevelGiven, command.UserId), .. lines.Coordination(tenant, [], taken)],
+            cancellationToken)).AsDone();
+    }
+
+    /// <summary>The profile given, and the units taken with it.</summary>
+    private async Task<Result<IReadOnlyCollection<CoordinationLink>>> PromoteAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken)
+    {
         await peopleStore.LockCompanyAsync(tenant, cancellationToken);
-        var found = await people.FindAsync(command.UserId, AccountPower.Account, cancellationToken);
+        var found = await people.FindAsync(userId, AccountPower.Account, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         if (!found.Value.IsActive) return IdentityErrors.Inactive;
-        if (await accounts.IsAdministratorAsync(tenant, command.UserId, cancellationToken))
-            return IdentityErrors.AlreadyAdministrator;
+        if (await accounts.IsAdministratorAsync(tenant, userId, cancellationToken)) return IdentityErrors.AlreadyAdministrator;
 
-        // the audit goes in the same save as the change
-        await accounts.RevokeCoordinationAsync(tenant, [command.UserId], cancellationToken);
-        await journal.WriteAsync(UserAuditActions.LevelGiven, command.UserId, cancellationToken);
-        var given = await accounts.GiveAdministrationAsync(tenant, command.UserId, cancellationToken);
-        if (!given.IsSuccess) return given;
-        await transaction.CommitAsync(cancellationToken);
-        return Done.Success;
+        var taken = await coordination.TakeAllAsync(tenant, [userId], cancellationToken);
+        return (await accounts.GiveAdministrationAsync(tenant, userId, cancellationToken)).Map(_ => taken);
     }
 }

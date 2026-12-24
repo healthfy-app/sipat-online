@@ -1,4 +1,4 @@
-import type { CompanyLevel, ParticipantProfile } from '@/api';
+import type { CompanyLevel } from '@/api';
 import type { ParticipantProgressFilter, ParticipantProgressStatus } from '@/participantProgress';
 import { leadingInitials } from '@/lib/initials';
 
@@ -27,13 +27,5 @@ export const levelFilters: { value: CompanyLevel | 'all'; label: string }[] = [
 export const statusText: Record<ParticipantProgressStatus, string> = {
   completed: 'Concluiu', 'in-progress': 'Em andamento', 'not-started': 'Não iniciou', 'no-tracks': 'Não recebe', inactive: 'Inativo',
 };
-
-export const missingFields = [
-  { rule: 'requireRegistration', label: 'matrícula', missing: (profile?: ParticipantProfile) => !profile?.registrationNumber },
-  { rule: 'requireEmail', label: 'e-mail', missing: (profile?: ParticipantProfile) => !profile?.email },
-  { rule: 'requirePhone', label: 'telefone', missing: (profile?: ParticipantProfile) => !profile?.phone },
-  { rule: 'requireUnit', label: 'unidade', missing: (profile?: ParticipantProfile) => !profile?.unitId, filter: 'unit' },
-  { rule: 'requireSector', label: 'setor', missing: (profile?: ParticipantProfile) => !profile?.sectorId, filter: 'sector' },
-] as const;
 
 export const initials = (name: string) => leadingInitials(name) || '?';

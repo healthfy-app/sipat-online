@@ -58,6 +58,17 @@ public sealed class SipatEventUseCaseTests
     }
 
     [Fact]
+    public async Task One_without_a_title_is_refused_by_the_domain_in_portuguese()
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.Create().HandleAsync(CreateRequest() with { Title = " " }, CancellationToken.None);
+
+        Assert.Equal(SipatEventErrors.TitleRequired, result.Error);
+        Assert.Empty(world.Store.Events);
+    }
+
+    [Fact]
     public async Task A_participant_may_not_create_one()
     {
         var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.Participant);
@@ -83,6 +94,21 @@ public sealed class SipatEventUseCaseTests
         Assert.True(result.IsSuccess);
         Assert.Equal(1, result.Value.TotalCount);
         Assert.Equal(training.Id, Assert.Single(result.Value.Items).Id);
+    }
+
+    [Theory]
+    [InlineData(-1, 50)]
+    [InlineData(0, 0)]
+    [InlineData(0, 101)]
+    public async Task A_page_out_of_bounds_is_refused_in_portuguese(int offset, int limit)
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.List().HandleAsync(new ListSipatEventsRequest(offset, limit), CancellationToken.None);
+
+        Assert.Equal("sipat.invalid_page", result.Error.Code);
+        Assert.Equal("A paginação deve ter deslocamento não negativo e limite entre 1 e 100.", result.Error.Message);
+        Assert.Equal(0, world.Store.Reads);
     }
 
     // without a company the company filter is off: the store would answer with every company's trainings
@@ -182,7 +208,7 @@ public sealed class SipatEventUseCaseTests
         var result = await world.Update().HandleAsync(
             new UpdateSipatEventCommand(training.Id, CreateRequest() with { EndsAt = CurrentTime }), CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.schedule.invalid", result.Error.Code);
         Assert.Empty(world.Store.Saved);
         Assert.Empty(world.Audit.Records);
     }
@@ -273,13 +299,13 @@ public sealed class SipatEventUseCaseTests
         public CompanyAccess Term { get; set; } = CompanyAccess.Open;
 
         public CreateSipatEvent Create() =>
-            new(Access(), new SipatEventDataRequestValidator(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
+            new(Access(), Creation(), new AuditedChange(UnitOfWork, Audit), Lines(), Window(), new FakeTimeProvider(CurrentTime));
 
-        public ListSipatEvents List() => new(Access(), new ListSipatEventsRequestValidator(), Store);
+        public ListSipatEvents List() => new(Access(), Store);
 
         public GetSipatEvent Get() => new(Trainings());
 
-        public UpdateSipatEvent Update() => new(Access(), new SipatEventDataRequestValidator(), Trainings());
+        public UpdateSipatEvent Update() => new(Trainings());
 
         public PublishSipatEvent Publish() => new(Trainings());
 
@@ -289,16 +315,15 @@ public sealed class SipatEventUseCaseTests
 
         private SipatEventAccess Access() => new(
             Reach(),
-            new FakeTenantContext(tenantId),
-            new FakeCurrentActor());
+            new FakeTenantContext(tenantId));
 
         private SipatEventCreation Creation() => new(Store, Audiences, Reach());
 
         private FakeCompanyReach Reach() => reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach);
 
-        private SipatEventJournal Journal() => new(new AuditedChange(UnitOfWork, Audit), new FakeTimeProvider(CurrentTime));
+        private AuditLines Lines() => new(new FakeCurrentActor(), new FakeTenantContext(tenantId), new FakeTimeProvider(CurrentTime));
 
-        private ManagedSipatEvents Trainings() => new(Access(), Store, Journal(), Window());
+        private ManagedSipatEvents Trainings() => new(Access(), Store, new AuditedChange(UnitOfWork, Audit), Lines(), Window());
 
         private TrainingWindow Window() => new(new FixedAccess(Term), new FakeCurrentActor(), new FakeTimeProvider(CurrentTime));
     }
@@ -358,11 +383,11 @@ public sealed class SipatEventUseCaseTests
 
         public Task HoldAsync(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+        public Task<Page<SipatEvent>> ListAsync(PageRequest page, CancellationToken cancellationToken)
         {
             Reads++;
             var ordered = Events.OrderBy(sipatEvent => sipatEvent.StartsAt).ThenBy(sipatEvent => sipatEvent.Id).ToArray();
-            return Task.FromResult(new SipatEventPage(ordered.Skip(offset).Take(limit).ToArray(), offset, limit, ordered.Length));
+            return Task.FromResult(page.Of(ordered.Skip(page.Offset).Take(page.Limit).ToArray(), ordered.Length));
         }
 
         public Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)

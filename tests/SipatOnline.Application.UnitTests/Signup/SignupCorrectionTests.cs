@@ -39,7 +39,7 @@ public sealed class SignupCorrectionTests
     public async Task A_registration_of_someone_else_is_refused()
     {
         var world = new DeskWorld(CompanyReach.Administrator);
-        world.People.Add(new SignupKnownPerson("Outro", "x", "555", null));
+        world.People.Add(new DeskWorld.Person("Outro", "x", "555", null));
         var ana = world.Add("Ana Lima", "100");
         var bia = world.Add("Bia Reis", "200");
 

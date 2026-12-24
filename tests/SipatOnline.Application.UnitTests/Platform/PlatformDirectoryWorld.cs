@@ -1,3 +1,5 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
@@ -21,7 +23,8 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         Companies = new ListPlatformCompanies(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this), this, this, new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(DateTimeOffset.UnixEpoch));
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination(), Arrival),
+            new AuditedChange(this, this), new AuditLines(this, this, new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
     public string? UserId { get; }
@@ -30,6 +33,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public ListPlatformUsers Users { get; }
     public ListPlatformEmployees Employees { get; }
     public ChangePlatformEmployees Change { get; }
+    public FakeArrival Arrival { get; } = new();
 
     public PlatformUserSearch? AskedUsers { get; private set; }
     public bool CompanyExists { get; set; } = true;
@@ -50,14 +54,14 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);
 
-    public Task<PlatformUserDirectoryPage> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
+    public Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {
         AskedUsers = search;
-        return Task.FromResult(new PlatformUserDirectoryPage([], search.Offset, search.Limit, 0));
+        return Task.FromResult(search.Page.Of<PlatformUserSummary>([], 0));
     }
 
     public Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch search, CancellationToken cancellationToken) =>
-        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", [], search.Offset, search.Limit, 0) : null);
+        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", search.Page.Of<PlatformCompanyEmployeeSummary>([], 0)) : null);
 
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -73,8 +77,6 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) => Task.FromResult<DomainError?>(null);
 
     public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(new Transaction(this));
 

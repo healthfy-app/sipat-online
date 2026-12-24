@@ -48,7 +48,7 @@ public sealed class SignupLinkTests
 
         var result = await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None);
 
-        Assert.Equal(("identity.forbidden", ErrorKind.Forbidden), (result.Error.Code, result.Error.Kind));
+        Assert.Equal(("identity.users.change_forbidden", ErrorKind.Forbidden), (result.Error.Code, result.Error.Kind));
         Assert.Empty(world.Links);
     }
 
@@ -59,12 +59,12 @@ public sealed class SignupLinkTests
         var world = new LinkWorld(CompanyReach.Coordinator([unit]));
         world.ActiveUnits.Add(unit);
 
-        Assert.Equal("signup.link.unit", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None)).Error.Code);
-        Assert.Equal("signup.link.unit", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: Guid.NewGuid())), None)).Error.Code);
+        Assert.Equal("signup.link.unit_not_yours", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None)).Error.Code);
+        Assert.Equal("signup.link.unit_not_yours", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: Guid.NewGuid())), None)).Error.Code);
         foreach (var settings in new[] { LinkWorld.Settings(unit: unit, instant: true), LinkWorld.Settings(unit: unit, rosterOnly: true), LinkWorld.Settings(unit: unit, direct: true) })
         {
             var refused = await world.Create.HandleAsync(new CreateSignupLinkCommand(settings), None);
-            Assert.Equal(("signup.forbidden", ErrorKind.Forbidden), (refused.Error.Code, refused.Error.Kind));
+            Assert.Equal(("signup.administrator_only", ErrorKind.Forbidden), (refused.Error.Code, refused.Error.Kind));
         }
 
         Assert.True((await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: unit)), None)).IsSuccess);
@@ -299,7 +299,7 @@ public sealed class SignupLinkTests
         var coordinator = new LinkWorld(CompanyReach.Coordinator([Guid.NewGuid()]));
         var administrator = new LinkWorld(CompanyReach.Administrator);
 
-        Assert.Equal("identity.forbidden", (await coordinator.Door.HandleAsync(closed, None)).Error.Code);
+        Assert.Equal("identity.company_administrator_only", (await coordinator.Door.HandleAsync(closed, None)).Error.Code);
         Assert.Equal(SignupLinkErrors.DoorOfTheOperation, (await administrator.Door.HandleAsync(closed, None)).Error);
         Assert.Null(coordinator.StoredDoor);
         Assert.Null(administrator.StoredDoor);

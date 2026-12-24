@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
@@ -9,7 +10,7 @@ internal static class SignupLinkRows
     public static SignupLinkRecord ToRecord(SignupLinkEntity row) => new()
     {
         Id = row.Id,
-        TenantId = row.TenantId,
+        TenantId = new TenantId(row.TenantId),
         Name = row.Name,
         KeyHash = row.KeyHash,
         KeySealed = row.KeySealed,
@@ -43,7 +44,8 @@ internal static class SignupLinkRows
         row.IsOpen = link.IsOpen;
         row.ExpiresAt = link.ExpiresAt;
         row.MaxPeople = link.MaxPeople;
-        row.Misses = link.Misses;
+        // who signs up is who counts the wrong guesses: the company only forgets them
+        if (link.Misses == 0) row.Misses = 0;
         row.Gate = link.Gate;
         row.Instant = link.Instant;
         row.AskPlace = link.AskPlace;
@@ -57,7 +59,7 @@ internal static class SignupLinkRows
 
     public static SignupLinkEntity NewRow(SignupLinkRecord link)
     {
-        var row = new SignupLinkEntity { Id = link.Id, TenantId = link.TenantId, AtLogin = link.AtLogin, CreatedAt = link.CreatedAt, CreatedBy = link.CreatedBy };
+        var row = new SignupLinkEntity { Id = link.Id, TenantId = link.TenantId.Value, AtLogin = link.AtLogin, CreatedAt = link.CreatedAt, CreatedBy = link.CreatedBy };
         CopyTo(link, row);
         return row;
     }

@@ -7,6 +7,6 @@ namespace SipatOnline.Identity.Infrastructure.Adapters;
 /// <summary>The places of the company, as the Tenancy module counts them.</summary>
 public sealed class TenancySignupSeats(ICompanySeats seats) : ISignupSeats
 {
-    public Task<DomainError?> RefusalAsync(Guid tenant, int adding, bool told, CancellationToken cancellationToken) =>
-        seats.RefusalAsync(tenant, adding, told, cancellationToken);
+    public Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken) =>
+        seats.RefusalAsync(tenant.Value, adding, told, cancellationToken);
 }

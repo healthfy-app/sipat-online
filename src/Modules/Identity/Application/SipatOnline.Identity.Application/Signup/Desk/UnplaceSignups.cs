@@ -5,28 +5,28 @@ using SipatOnline.Identity.Application.People;
 namespace SipatOnline.Identity.Application.Signup.Desk;
 
 /// <summary>"Não é da minha unidade": who waits is of no unit, and only the administration still sees them.</summary>
-public sealed class UnplaceSignups(CompanyPeopleAccess people, IApplicationUnitOfWork unitOfWork, ISignupDecisionStore store, SignupDeskHistory history)
+public sealed class UnplaceSignups(CompanyPeopleAccess people, ISignupDecisionStore store, AuditedChange audited, AuditLines lines)
     : IUseCase<UnplaceSignupsCommand, SignupOutcome>
 {
     public async Task<Result<SignupOutcome>> HandleAsync(UnplaceSignupsCommand command, CancellationToken cancellationToken)
     {
         var manager = await people.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<SignupOutcome>.Failure(manager.Error);
-        var (tenantId, reach, _) = manager.Value;
+        if (!manager.IsSuccess) return manager.Error;
         var ids = SignupDeskErrors.Chosen(command.Ids);
-        if (!ids.IsSuccess) return Result<SignupOutcome>.Failure(ids.Error);
+        if (!ids.IsSuccess) return ids.Error;
+        var unplaced = await audited.RunAsync(
+            token => UnplaceAsync(manager.Value, ids.Value, token),
+            requests => [.. requests.Select(id => lines.SignupRequest(SignupAuditActions.NotOfUnit, id))],
+            cancellationToken);
+        return unplaced.Map(requests => new SignupOutcome(requests.Length, []));
+    }
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.LockAsync(tenantId.Value, ids.Value, cancellationToken);
-        var waiting = (await store.PendingAsync(tenantId.Value, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken)).Where(item => item.UnitId != null).ToArray();
-        foreach (var request in waiting)
-        {
-            store.Unplace(request.Id);
-            await history.RequestAsync("signup.request.not_of_unit", request.Id, cancellationToken);
-        }
-
-        if (!await store.SaveAsync(cancellationToken)) return Result<SignupOutcome>.Failure(SignupDeskErrors.Conflict);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<SignupOutcome>.Success(new SignupOutcome(waiting.Length, []));
+    private async Task<Result<Guid[]>> UnplaceAsync(CompanyManager manager, Guid[] ids, CancellationToken cancellationToken)
+    {
+        var (tenant, reach, _) = manager;
+        var waiting = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
+        var placed = waiting.Where(request => request.UnitId != null).Select(request => request.Id).ToArray();
+        await store.UnplaceAsync(tenant, placed, cancellationToken);
+        return Result<Guid[]>.Success(placed);
     }
 }

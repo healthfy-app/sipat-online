@@ -7,8 +7,8 @@ using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The access of the people of a company, read and written. What changes is saved with the transaction.</summary>
-public sealed class EfAccountAccessStore(PlatformDbContext db, UnitCoordination coordination, ICompanySeats seats) : IAccountAccessStore
+/// <summary>The access of the people of a company, read and written in the transaction of whoever asks.</summary>
+public sealed class EfAccountAccessStore(PlatformDbContext db, ICompanySeats seats) : IAccountAccessStore
 {
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         CompanyLevels.LockCompanyAsync(db, tenantId.Value, cancellationToken);
@@ -41,8 +41,7 @@ public sealed class EfAccountAccessStore(PlatformDbContext db, UnitCoordination 
             // a deactivated account's open sessions end with it: the new stamp makes their cookies stop being accepted
             if (!isActive) account.SecurityStamp = CompanyLevels.NewStamp();
         }
-    }
 
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-        coordination.RevokeAsync(tenantId.Value, userIds, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
 }

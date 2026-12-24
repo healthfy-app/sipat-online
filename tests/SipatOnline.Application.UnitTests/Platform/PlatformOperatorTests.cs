@@ -45,7 +45,7 @@ public sealed class PlatformOperatorTests
     }
 
     private static CreatePlatformOperator Creating(PlatformDirectoryWorld world, OperatorStore store) =>
-        new(new PlatformOperatorCheck(world, world), store, new AuditedChange(world, world), TimeProvider.System);
+        new(new PlatformOperatorCheck(world, world), store, new AuditedChange(world, world), new AuditLines(world, world, TimeProvider.System), TimeProvider.System);
 
     private sealed class OperatorStore : IPlatformOperatorStore
     {

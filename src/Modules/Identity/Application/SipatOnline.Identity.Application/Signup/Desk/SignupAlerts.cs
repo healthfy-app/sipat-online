@@ -1,43 +1,51 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
 
 /// <summary>Checks who waits against the people of the company and its HR list.</summary>
 /// <remarks>To a coordinator an alert tells about nobody outside their units: not who has the name, nor the name the HR list has.</remarks>
-public sealed class SignupAlerts(ISignupQueueQueries queue)
+public sealed class SignupAlerts(ISignupChecks checks)
 {
-    public async Task<IReadOnlyDictionary<Guid, SignupAlert>> ReadAsync(Guid tenant, CompanyReach reach, bool hasList, IReadOnlyCollection<SignupAsking> people,
-        CancellationToken cancellationToken)
+    /// <summary>The names, as names are compared, of the people within reach.</summary>
+    public async Task<IReadOnlySet<string>> NamesAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken) =>
+        (await checks.PeopleNamesAsync(tenant, reach.Narrow(PeopleScope.Everyone), cancellationToken)).Select(ProfileText.CatalogKey).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>What does not match about each of these people: only what they typed is asked of the company.</summary>
+    /// <param name="names">What <see cref="NamesAsync"/> gave.</param>
+    /// <param name="hasList">Whether the company has an HR list: without one nobody is off it.</param>
+    public async Task<IReadOnlyDictionary<Guid, SignupAlert>> ReadAsync(
+        TenantId tenant, CompanyReach reach, IReadOnlySet<string> names, bool hasList, IReadOnlyCollection<SignupAsking> people, CancellationToken cancellationToken)
     {
         if (people.Count == 0) return new Dictionary<Guid, SignupAlert>();
-        var users = await queue.KnownPeopleAsync(tenant, cancellationToken);
         var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
-        var lines = hasList ? await queue.RosterLinesAsync(tenant, registrations, cancellationToken) : new Dictionary<string, SignupRosterMatch>();
-        return For(reach, hasList, people, users, lines);
-    }
+        var taken = await checks.TakenAsync(tenant, people.Select(item => item.Login).OfType<string>().ToArray(), registrations, cancellationToken);
+        var lines = hasList ? await checks.RosterLinesAsync(tenant, registrations, cancellationToken) : new Dictionary<string, SignupRosterMatch>();
+        return people.ToDictionary(item => item.Id, Alert);
 
-    public static IReadOnlyDictionary<Guid, SignupAlert> For(CompanyReach reach, bool hasList, IReadOnlyCollection<SignupAsking> people,
-        IReadOnlyCollection<SignupKnownPerson> users, IReadOnlyDictionary<string, SignupRosterMatch> lines)
-    {
-        var participants = users.Where(user => reach.Covers(user.UnitId)).Select(user => ProfileText.CatalogKey(user.DisplayName)).ToHashSet(StringComparer.Ordinal);
-        var logins = users.Select(user => user.NormalizedLogin).ToHashSet(StringComparer.Ordinal);
-        var taken = users.Select(user => user.Registration).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        var known = new Dictionary<Guid, SignupAlert>();
-        foreach (var (id, name, nameKey, registration, login) in people)
+        SignupAlert Alert(SignupAsking person)
         {
-            var alerts = new List<string>();
-            var line = registration is null ? null : lines.GetValueOrDefault(registration);
+            var line = person.Registration is null ? null : lines.GetValueOrDefault(person.Registration);
             // a line that was used says it all: whoever used it has the login
             var used = line is { UserId: not null };
-            if (!used && ((login is not null && logins.Contains(login)) || (registration is not null && taken.Contains(registration)))) alerts.Add("taken");
+            var renamed = line is not null && !SignupName.IsSame(person.Name, line.Name);
+            var alerts = new List<string>();
+            if (!used && (Has(taken.Logins, person.Login) || Has(taken.Registrations, person.Registration))) alerts.Add("taken");
             if (hasList && line is null) alerts.Add("off_list");
             else if (used) alerts.Add("claimed");
-            else if (line is not null && !SignupName.IsSame(name, line.Name)) alerts.Add("other_name");
-            if (participants.Contains(nameKey)) alerts.Add("same_name");
-            known[id] = new SignupAlert(alerts, reach.WholeCompany && line is not null && !SignupName.IsSame(name, line.Name) ? line.Name : null);
+            else if (renamed) alerts.Add("other_name");
+            if (names.Contains(person.NameKey)) alerts.Add("same_name");
+            return new SignupAlert(alerts, reach.WholeCompany && renamed ? line!.Name : null);
         }
 
-        return known;
+        static bool Has(ISet<string> taken, string? value) => value is not null && taken.Contains(value);
     }
+
+    /// <summary>Of who waits, in the order they came, the ones with nothing to say about: on the HR list as they said. Nobody without a list.</summary>
+    /// <param name="names">What <see cref="NamesAsync"/> gave.</param>
+    public async Task<IReadOnlyList<Guid>> CleanAsync(TenantId tenant, IReadOnlySet<string> names, SignupSearch search, CancellationToken cancellationToken) =>
+        (await checks.ListedAsync(tenant, search, cancellationToken))
+            .Where(item => SignupName.IsSame(item.Name, item.ListName) && !names.Contains(item.NameKey))
+            .Select(item => item.Id).ToArray();
 }

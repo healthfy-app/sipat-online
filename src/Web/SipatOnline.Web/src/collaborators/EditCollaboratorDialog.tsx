@@ -15,16 +15,11 @@ import { may } from './levels';
 import { sectorsOfUnit } from './unitSectors';
 import { getErrorMessage } from '@/lib/errorMessage';
 
-const requiredMark = ' (obrigatório nesta empresa)';
-const mark = (required?: boolean) => (required ? requiredMark : '');
-
-
 /**
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the
  * access is active and, when the profile is known, registration number, e-mail, phone, unit and sector. Only what changed
- * is sent. The fields the company made required are flagged but do not block saving: the rule applies on creation. Of
- * who is above, only the record is theirs to correct: the login, the password and the access are not there. The access of
- * who administrates the company is given and taken elsewhere, never here.
+ * is sent. Of who is above, only the record is theirs to correct: the login, the password and the access are not there.
+ * The access of who administrates the company is given and taken elsewhere, never here.
  */
 
 export default function EditCollaboratorDialog({ person, profile, registry, onClose, onSaved }: {
@@ -71,7 +66,6 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
     registration.trim() !== (profile.registrationNumber ?? '') || email.trim() !== (profile.email ?? '') || phone.trim() !== (profile.phone ?? '')
     || unit !== initialUnit || sector !== initialSector);
   const changed = nameChanged || loginChanged || statusChanged || password !== '' || profileChanged;
-  const rules = registry?.rules;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,23 +105,23 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
       </Field>}
       {profile && <>
         <div className="grid grid-cols-[2fr_3fr] items-end gap-3 max-[480px]:grid-cols-1">
-          <Field htmlFor="edit-registration" label={`Matrícula${mark(rules?.requireRegistration)}`}>
+          <Field htmlFor="edit-registration" label="Matrícula">
             <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={64} onChange={event => setRegistration(event.target.value)} value={registration} />
           </Field>
-          <Field htmlFor="edit-phone" label={`Telefone${mark(rules?.requirePhone)}`}>
+          <Field htmlFor="edit-phone" label="Telefone">
             <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => setPhone(event.target.value)} type="tel" value={phone} />
           </Field>
         </div>
-        <Field htmlFor="edit-email" label={`E-mail${mark(rules?.requireEmail)}`}>
+        <Field htmlFor="edit-email" label="E-mail">
           <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={200} onChange={event => setEmail(event.target.value)} type="email" value={email} />
         </Field>
-        <Field htmlFor="edit-unit" label={`Unidade${mark(rules?.requireUnit)}`}>
+        <Field htmlFor="edit-unit" label="Unidade">
           <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={unit}>
             {!mine && <option value="">Sem unidade</option>}
             {unitOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>
         </Field>
-        <Field htmlFor="edit-sector" label={`Setor${mark(rules?.requireSector)}`}
+        <Field htmlFor="edit-sector" label="Setor"
           hint={!unit ? 'Escolha a unidade para ver os setores dela.' : sectorOptions.length === 0 ? `Esta unidade ainda não tem setores. Crie em ${mine ? '“Setores”, no nome da unidade.' : 'Cadastro.'}` : undefined}>
           <NativeSelect disabled={sectorOptions.length === 0} id="edit-sector" onChange={event => setSector(event.target.value)} value={sector}>
             <option value="">Sem setor</option>

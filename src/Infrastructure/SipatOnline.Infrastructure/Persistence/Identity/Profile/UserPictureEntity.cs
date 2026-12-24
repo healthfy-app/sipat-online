@@ -1,4 +1,4 @@
-using SipatOnline.Identity.Domain.Profile;
+using SipatOnline.Identity.Contracts;
 
 namespace SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
@@ -19,5 +19,5 @@ public sealed class UserPictureEntity
     public DateTimeOffset UpdatedAt { get; set; }
 
     /// <summary>Where the browser asks for the picture; a new picture has a new address.</summary>
-    public static string Link(Guid userId, string version) => PictureAddress.Of(userId, version);
+    public static string Link(Guid userId, string version) => ProfilePictureAddress.Of(userId, version);
 }

@@ -42,7 +42,6 @@ internal static class SignupServices
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
-        services.AddScoped<ISignupArrival, LearningSignupArrival>();
         services.AddScoped<SignupAccounts>();
         services.AddScoped<SignupLinkFinder>();
         services.AddScoped<SignupRefusalCounter>();
@@ -64,7 +63,6 @@ internal static class SignupServices
         services.AddScoped<SignupLinkEditor>();
         services.AddScoped<SignupLinkKeys>();
         services.AddScoped<SignupLinkViews>();
-        services.AddScoped<SignupLinkHistory>();
         services.AddScoped<SignupLinkAccess>();
         services.AddScoped<SignupLinkSaver>();
     }
@@ -76,10 +74,9 @@ internal static class SignupServices
         services.AddScoped<ISignupDecisionStore, EfSignupDecisionStore>();
         services.AddScoped<ISignupCorrectionStore, EfSignupCorrectionStore>();
         services.AddScoped<ISignupSeats, TenancySignupSeats>();
-        services.AddScoped<ISignupAdmissions, LearningSignupAdmissions>();
+        services.AddScoped<ISignupChecks, EfSignupChecks>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
         services.AddScoped<SignupAlerts>();
-        services.AddScoped<SignupDeskHistory>();
         services.AddScoped<SignupApproval>();
         services.AddScoped<IRetention, SignupRetention>();
     }

@@ -293,7 +293,7 @@ public sealed class SessionUseCaseTests
     private static GetSession CompanySession(World world, DateOnly? until = null) => new(world, world, world, world, world, new ClosedTerm(new Term(until), new Day()));
 
     private static SessionAccount Account(TenantId? company, params string[] roles) =>
-        new(Guid.NewGuid(), "Mat-001", "Ana Souza", company?.Value, IsActive: true, roles);
+        new(Guid.NewGuid(), "Mat-001", "Ana Souza", company, IsActive: true, roles);
 
     /// <summary>The ports of the sessions over one request: who signed in, the cookie they carry and what the store holds.</summary>
     private sealed record World : IUserSignInService, ILoginThrottle, IPendingSignups, IVideoStorageOrigin, ISessionQueries,
@@ -368,7 +368,7 @@ public sealed class SessionUseCaseTests
             Task.FromResult(Account?.Id == userId ? Account : null);
 
         public Task<SessionAccount?> AccountAsync(TenantId tenantId, string loginIdentifier, CancellationToken cancellationToken) =>
-            Task.FromResult(Account?.TenantId == tenantId.Value && Account.LoginIdentifier == loginIdentifier ? Account : null);
+            Task.FromResult(Account?.TenantId == tenantId && Account.LoginIdentifier == loginIdentifier ? Account : null);
 
         public Task<IReadOnlyList<CoordinatedUnit>> UnitsAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {

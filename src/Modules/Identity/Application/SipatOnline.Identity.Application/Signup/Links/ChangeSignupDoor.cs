@@ -9,19 +9,23 @@ namespace SipatOnline.Identity.Application.Signup.Links;
 /// The operation, inside a company, opens or closes the door of its login page and says what it asks. The company's
 /// administration sees how the door is and decides who waits by it, and changes nothing of it. Nobody who is waiting leaves.
 /// </summary>
-public sealed class ChangeSignupDoor(CompanyPeopleAccess people, ISignupLinkStore links, SignupLinkHistory history, ISignupDeskQueries desk, TimeProvider clock)
-    : IUseCase<ChangeSignupDoorCommand, SignupDoorView>
+public sealed class ChangeSignupDoor(
+    CompanyPeopleAccess people,
+    ISignupLinkStore links,
+    AuditedChange audited,
+    AuditLines lines,
+    ISignupDeskQueries desk,
+    TimeProvider clock) : IUseCase<ChangeSignupDoorCommand, SignupDoorView>
 {
     public async Task<Result<SignupDoorView>> HandleAsync(ChangeSignupDoorCommand command, CancellationToken cancellationToken)
     {
         var manager = await people.AdministratorAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<SignupDoorView>.Failure(manager.Error);
-        if (manager.Value.Reach.Level != CompanyLevel.Operation) return Result<SignupDoorView>.Failure(SignupLinkErrors.DoorOfTheOperation);
-        var tenant = manager.Value.Tenant.Value;
+        if (!manager.IsSuccess) return manager.Error;
+        if (manager.Value.Reach.Level != CompanyLevel.Operation) return SignupLinkErrors.DoorOfTheOperation;
+        var tenant = manager.Value.Tenant;
         var change = command.Settings;
-        if (SignupLinkFields.TryReadAll(change.Registration, change.Email, change.Phone, change.Picture) is not { } fields)
-            return Result<SignupDoorView>.Failure(SignupLinkErrors.Fields);
-        if (change.RosterOnly && fields.Registration != SignupField.Required) return Result<SignupDoorView>.Failure(SignupLinkErrors.RosterNeedsLogin);
+        if (SignupLinkFields.TryReadAll(change.Registration, change.Email, change.Phone, change.Picture) is not { } fields) return SignupLinkErrors.Fields;
+        if (change.RosterOnly && fields.Registration != SignupField.Required) return SignupLinkErrors.RosterNeedsLogin;
 
         var door = await links.KeptDoorAsync(tenant, clock.GetUtcNow(), cancellationToken) with
         {
@@ -33,8 +37,11 @@ public sealed class ChangeSignupDoor(CompanyPeopleAccess people, ISignupLinkStor
             Phone = fields.Phone,
             Picture = fields.Picture
         };
-        await history.WriteAsync(door.Id, "signup.door.changed", cancellationToken);
-        await links.SaveAsync(door, cancellationToken);
+        var saved = await audited.RunAsync(
+            token => links.UpdateAsync(door, token),
+            _ => lines.SignupLink(tenant, SignupAuditActions.DoorChanged, door.Id),
+            cancellationToken);
+        if (!saved.IsSuccess) return saved.Error;
         return Result<SignupDoorView>.Success(SignupLinkViews.Door(door, await desk.WaitingAsync(door.Id, cancellationToken),
             await desk.MaxPeopleAsync(tenant, cancellationToken)));
     }

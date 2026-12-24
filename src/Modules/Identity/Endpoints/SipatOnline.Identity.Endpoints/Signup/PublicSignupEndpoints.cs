@@ -49,8 +49,7 @@ public static class PublicSignupEndpoints
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            var found = await status.HandleAsync(new GetSignupStatusQuery(request.Receipt), cancellationToken);
-            return found.IsSuccess ? Results.Ok(found.Value) : Results.NotFound();
+            return (await status.HandleAsync(new GetSignupStatusQuery(request.Receipt), cancellationToken)).ToHttp(result => Results.Ok(result));
         }).AllowAnonymous().RequireRateLimiting(StatusPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
 
         return endpoints;

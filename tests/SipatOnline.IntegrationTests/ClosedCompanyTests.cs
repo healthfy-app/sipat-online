@@ -119,7 +119,7 @@ public sealed class ClosedCompanyTests
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/tracks")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/certificates")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/certificates/people")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/users/participants")).StatusCode);
         // no certificate was given yet: the ZIP answers past the door that there is nothing to put in it
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/admin/learning/certificates/zip")).StatusCode);
 

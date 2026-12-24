@@ -31,7 +31,7 @@ public sealed class SignupRefusalTests
     public async Task The_key_of_another_company_opens_nothing_here()
     {
         var world = new SignupWorld();
-        world.Link = world.Link with { TenantId = Guid.NewGuid() };
+        world.Link = world.Link with { TenantId = TenantId.New() };
 
         var result = await world.RegisterAsync(Form());
 
