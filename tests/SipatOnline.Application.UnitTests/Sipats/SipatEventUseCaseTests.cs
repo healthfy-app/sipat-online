@@ -299,7 +299,7 @@ public sealed class SipatEventUseCaseTests
         public CompanyAccess Term { get; set; } = CompanyAccess.Open;
 
         public CreateSipatEvent Create() =>
-            new(Access(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
+            new(Access(), Creation(), new AuditedChange(UnitOfWork, Audit), Lines(), Window(), new FakeTimeProvider(CurrentTime));
 
         public ListSipatEvents List() => new(Access(), Store);
 
@@ -315,16 +315,15 @@ public sealed class SipatEventUseCaseTests
 
         private SipatEventAccess Access() => new(
             Reach(),
-            new FakeTenantContext(tenantId),
-            new FakeCurrentActor());
+            new FakeTenantContext(tenantId));
 
         private SipatEventCreation Creation() => new(Store, Audiences, Reach());
 
         private FakeCompanyReach Reach() => reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach);
 
-        private SipatEventJournal Journal() => new(new AuditedChange(UnitOfWork, Audit), new FakeTimeProvider(CurrentTime));
+        private AuditLines Lines() => new(new FakeCurrentActor(), new FakeTenantContext(tenantId), new FakeTimeProvider(CurrentTime));
 
-        private ManagedSipatEvents Trainings() => new(Access(), Store, Journal(), Window());
+        private ManagedSipatEvents Trainings() => new(Access(), Store, new AuditedChange(UnitOfWork, Audit), Lines(), Window());
 
         private TrainingWindow Window() => new(new FixedAccess(Term), new FakeCurrentActor(), new FakeTimeProvider(CurrentTime));
     }

@@ -10,7 +10,7 @@ public sealed class UpdateSipatEvent(ManagedSipatEvents trainings) : IUseCase<Up
     public Task<Result<SipatEvent>> HandleAsync(UpdateSipatEventCommand command, CancellationToken cancellationToken)
     {
         var data = command.Data;
-        return trainings.ChangeAsync(command.SipatEventId, "sipat.updated",
+        return trainings.ChangeAsync(command.SipatEventId, SipatAuditActions.Updated,
             training => training.Update(data.Title, data.Description, data.StartsAt, data.EndsAt), cancellationToken);
     }
 }

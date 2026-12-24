@@ -10,8 +10,8 @@ public static class AccountLines
 {
     private const string Subject = "user";
 
-    /// <summary>What was done to an account of the company.</summary>
-    public static AuditRecord Account(this AuditLines lines, TenantId company, string action, Guid userId) =>
+    /// <summary>What was done to an account of the company, or of the operation itself, which is of none.</summary>
+    public static AuditRecord Account(this AuditLines lines, TenantId? company, string action, Guid userId) =>
         lines.In(company, action, Subject, userId);
 
     /// <summary>What someone did about a person where they are asking: in a company, or in none.</summary>

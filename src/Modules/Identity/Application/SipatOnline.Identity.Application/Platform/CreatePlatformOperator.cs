@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
@@ -10,13 +11,13 @@ public sealed class CreatePlatformOperator(
     PlatformOperatorCheck operation,
     IPlatformOperatorStore operators,
     AuditedChange audited,
+    AuditLines lines,
     TimeProvider clock) : IUseCase<CreatePlatformOperatorCommand, PlatformOperator>
 {
     public async Task<Result<PlatformOperator>> HandleAsync(CreatePlatformOperatorCommand command, CancellationToken cancellationToken)
     {
         if (!operation.Allowed) return Result<PlatformOperator>.Failure(PlatformOperatorErrors.Forbidden);
-        var actorId = operation.ActorId;
-        if (string.IsNullOrWhiteSpace(actorId)) return Result<PlatformOperator>.Failure(PlatformDirectoryErrors.ActorRequired);
+        if (string.IsNullOrWhiteSpace(operation.ActorId)) return Result<PlatformOperator>.Failure(PlatformDirectoryErrors.ActorRequired);
 
         var login = LoginIdentifier.Create(command.LoginIdentifier);
         if (!login.IsSuccess) return Result<PlatformOperator>.Failure(login.Error);
@@ -28,7 +29,8 @@ public sealed class CreatePlatformOperator(
             token => operators.AddAsync(
                 new PlatformOperator(Guid.NewGuid(), login.Value.Value, name.Value.Value, IsActive: true, clock.GetUtcNow()),
                 command.InitialPassword, token),
-            created => new AuditRecord(actorId, null, UserAuditActions.OperatorCreated, "user", created.Id.ToString("D"), clock.GetUtcNow()),
+            // the operators are of no company
+            created => lines.Account(null, UserAuditActions.OperatorCreated, created.Id),
             cancellationToken);
     }
 }

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Contracts;
@@ -9,7 +10,12 @@ namespace SipatOnline.Sipats.Application.Sipats;
 /// The trainings whoever asks manages: finding one they see, and changing one that is theirs to change, saved with its
 /// record in the audit. Every use case that opens or changes a single training goes through here.
 /// </summary>
-public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal, ITrainingWindow window)
+public sealed class ManagedSipatEvents(
+    SipatEventAccess access,
+    ISipatEventStore store,
+    AuditedChange audited,
+    AuditLines lines,
+    ITrainingWindow window)
 {
     /// <summary>The training, when whoever asks manages trainings and sees it.</summary>
     public Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken) => FindAsync(id, hold: false, cancellationToken);
@@ -19,16 +25,12 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
     /// The training is held meanwhile: two people changing it at the same moment go one after the other, each over what the
     /// other left.
     /// </summary>
-    public async Task<Result<SipatEvent>> ChangeAsync(
+    public Task<Result<SipatEvent>> ChangeAsync(
         Guid id,
         string action,
         Func<SipatEvent, Result<SipatEvent>> change,
-        CancellationToken cancellationToken)
-    {
-        var actor = access.Actor();
-        if (!actor.IsSuccess) return actor.Error;
-        return await journal.SaveAsync(actor.Value, action, token => ApplyAsync(id, change, token), cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        audited.RunAsync(token => ApplyAsync(id, change, token), training => lines.Training(action, training), cancellationToken);
 
     private async Task<Result<SipatEvent>> ApplyAsync(
         Guid id, Func<SipatEvent, Result<SipatEvent>> change, CancellationToken cancellationToken)

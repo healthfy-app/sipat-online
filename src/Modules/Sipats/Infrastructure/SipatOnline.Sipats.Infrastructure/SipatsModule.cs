@@ -22,7 +22,6 @@ public static class SipatsModule
         // every door that changes a training asks it whether the training ended, or would end after the company's last day
         services.AddScoped<ITrainingWindow, TrainingWindow>();
         services.AddScoped<SipatEventAccess>();
-        services.AddScoped<SipatEventJournal>();
         services.AddScoped<SipatEventCreation>();
         services.AddScoped<ManagedSipatEvents>();
         services.AddScoped<ITrainingAddresses, EfTrainingAddresses>();

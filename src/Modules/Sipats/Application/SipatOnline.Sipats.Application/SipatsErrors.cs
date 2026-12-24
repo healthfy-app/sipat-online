@@ -13,8 +13,6 @@ public static class SipatsErrors
 
     public static DomainError CompanyRequired { get; } = new("tenant.context.required", "Não foi possível identificar a empresa.");
 
-    public static DomainError ActorRequired { get; } = new("sipat.actor.required", "Não foi possível identificar o administrador.");
-
     public static DomainError InvalidPage { get; } = new(
         "sipat.invalid_page",
         $"A paginação deve ter deslocamento não negativo e limite entre 1 e {PageRequest.MaximumLimit}.");

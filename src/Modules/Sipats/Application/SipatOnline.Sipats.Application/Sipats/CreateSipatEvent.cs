@@ -12,7 +12,8 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class CreateSipatEvent(
     SipatEventAccess access,
     SipatEventCreation creation,
-    SipatEventJournal journal,
+    AuditedChange audited,
+    AuditLines lines,
     ITrainingWindow window,
     TimeProvider clock) : IUseCase<SipatEventDataRequest, SipatEvent>
 {
@@ -24,8 +25,6 @@ public sealed class CreateSipatEvent(
         var company = access.Company();
         if (!company.IsSuccess) return company.Error;
 
-        var actor = access.Actor();
-        if (!actor.IsSuccess) return actor.Error;
 
         var created = SipatEvent.Create(company.Value, request.Title, request.Description, request.StartsAt, request.EndsAt, clock.GetUtcNow());
         if (!created.IsSuccess) return created;
@@ -34,7 +33,9 @@ public sealed class CreateSipatEvent(
         if (await window.RefuseEndAsync(request.EndsAt, cancellationToken) is { } late) return late;
 
         var audience = new SipatEventAudience(request.Targets, request.AudienceFrom);
-        return await journal.SaveAsync(actor.Value, "sipat.created",
-            async token => (await creation.AddAsync(created.Value, audience, token)).Map(_ => created.Value), cancellationToken);
+        return await audited.RunAsync(
+            async token => (await creation.AddAsync(created.Value, audience, token)).Map(_ => created.Value),
+            training => lines.Training(SipatAuditActions.Created, training),
+            cancellationToken);
     }
 }
