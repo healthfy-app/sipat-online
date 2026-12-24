@@ -18,6 +18,11 @@ public sealed class EfCategoryStore(PlatformDbContext db) : ICategoryStore
     public Task<bool> ExistsAsync(Guid categoryId, CancellationToken cancellationToken) =>
         db.CourseCategories.AnyAsync(category => category.Id == categoryId, cancellationToken);
 
+    public async Task<bool> HoldAsync(Guid categoryId, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<Guid>(
+            $"""SELECT "Id" AS "Value" FROM learning."CourseCategories" WHERE "Id" = {categoryId} FOR KEY SHARE""")
+            .ToListAsync(cancellationToken)).Count > 0;
+
     public async Task<CourseCategory?> FindNamedAsync(string name, Guid? except, CancellationToken cancellationToken) =>
         await db.CourseCategories.AsNoTracking().Where(category => category.Name.ToLower() == name.ToLower() && category.Id != except)
             .Select(category => new CourseCategory(category.Id, category.Name)).FirstOrDefaultAsync(cancellationToken);
@@ -33,14 +38,11 @@ public sealed class EfCategoryStore(PlatformDbContext db) : ICategoryStore
         await db.CourseCategories.Where(item => item.Id == category.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.Name, category.Name), cancellationToken) > 0;
 
+    // the key of the trainings lets go of it by itself (ON DELETE SET NULL)
     public async Task<CourseCategory?> DeleteAsync(Guid categoryId, CancellationToken cancellationToken)
     {
-        var category = await db.CourseCategories.SingleOrDefaultAsync(item => item.Id == categoryId, cancellationToken);
-        if (category is null) return null;
-        await db.PlatformCourses.Where(course => course.CategoryId == categoryId)
-            .ExecuteUpdateAsync(set => set.SetProperty(course => course.CategoryId, (Guid?)null), cancellationToken);
-        db.CourseCategories.Remove(category);
-        await db.SaveChangesAsync(cancellationToken);
-        return new CourseCategory(category.Id, category.Name);
+        var asked = db.CourseCategories.Where(category => category.Id == categoryId);
+        var name = await asked.Select(category => category.Name).SingleOrDefaultAsync(cancellationToken);
+        return name is not null && await asked.ExecuteDeleteAsync(cancellationToken) > 0 ? new CourseCategory(categoryId, name) : null;
     }
 }

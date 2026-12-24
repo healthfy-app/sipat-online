@@ -18,6 +18,8 @@ internal sealed class FakeCategories(params CourseCategory[] kept) : ICategorySt
 
     public Task<bool> ExistsAsync(Guid categoryId, CancellationToken cancellationToken) => Task.FromResult(Kept.Exists(item => item.Id == categoryId));
 
+    public Task<bool> HoldAsync(Guid categoryId, CancellationToken cancellationToken) => ExistsAsync(categoryId, cancellationToken);
+
     public Task<CourseCategory?> FindNamedAsync(string name, Guid? except, CancellationToken cancellationToken) =>
         Task.FromResult(Kept.Find(item => item.Id != except && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)));
 

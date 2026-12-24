@@ -12,6 +12,9 @@ public interface ICategoryStore
 
     Task<bool> ExistsAsync(Guid categoryId, CancellationToken cancellationToken);
 
+    /// <summary>The same, and whoever deletes it waits until the caller's transaction ends.</summary>
+    Task<bool> HoldAsync(Guid categoryId, CancellationToken cancellationToken);
+
     /// <summary>The category of this name, whatever its case, other than <paramref name="except"/>.</summary>
     Task<CourseCategory?> FindNamedAsync(string name, Guid? except, CancellationToken cancellationToken);
 
