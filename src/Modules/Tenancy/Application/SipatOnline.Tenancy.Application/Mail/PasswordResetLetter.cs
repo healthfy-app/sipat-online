@@ -27,6 +27,7 @@ public sealed class PasswordResetLetter(IPasswordResetTickets tickets, ISiteMail
             [
                 "Não foi você que pediu? Pode ignorar este e-mail: a sua senha continua a mesma.",
             ],
+            Why = $"E-mail automático da SIPAT Online, enviado porque alguém pediu uma senha nova para o seu acesso ao portal da {ticket.Company}.",
         };
         return new MailLetter(ticket.Email, desk.Answers, null, $"Senha nova para o portal da {ticket.Company}", content);
     }
