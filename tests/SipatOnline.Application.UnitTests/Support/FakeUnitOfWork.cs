@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>Notes "begin" and "commit" in the journal; a transaction that ends without its commit leaves no "commit".</summary>
 internal sealed class FakeUnitOfWork(List<string> journal) : IApplicationUnitOfWork

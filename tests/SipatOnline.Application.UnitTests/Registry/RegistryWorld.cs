@@ -1,4 +1,3 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;

@@ -4,9 +4,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Learning.Participation;
 
@@ -104,13 +104,6 @@ public sealed class LearningProgressConcurrencyTests
         using var kept = JsonDocument.Parse(await db.PlaybackGrants.Where(grant => grant.Id == session).Select(grant => grant.WatchedRangesJson).SingleAsync());
         var whole = Assert.Single(kept.RootElement.EnumerateArray());
         Assert.Equal((0, 5000), (whole.GetProperty("StartMilliseconds").GetInt64(), whole.GetProperty("EndMilliseconds").GetInt64()));
-    }
-
-    private static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
-    {
-        var token = await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery");
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     private static Task<HttpResponseMessage> SendAsync<TRequest>(

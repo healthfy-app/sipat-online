@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Platform;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;

@@ -16,6 +16,7 @@ using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Sipats;
 
@@ -230,15 +231,6 @@ public sealed class SipatEventApiTests
             new LoginRequest(loginIdentifier, password),
             token);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    private static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
-    {
-        using var response = await client.GetAsync("/api/identity/antiforgery");
-        response.EnsureSuccessStatusCode();
-        var token = await response.Content.ReadFromJsonAsync<AntiforgeryTokenResponse>();
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     private static async Task<HttpResponseMessage> SendJsonWithAntiforgeryAsync<TRequest>(

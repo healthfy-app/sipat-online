@@ -1,4 +1,4 @@
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>A clock that always tells the same time.</summary>
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider

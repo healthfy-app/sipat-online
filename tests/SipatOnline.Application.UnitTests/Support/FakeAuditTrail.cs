@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>Keeps every record, and notes "audit:action" in the journal it shares with the store, to show what came first.</summary>
 internal sealed class FakeAuditTrail(List<string> journal) : IAuditTrail

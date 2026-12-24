@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>The company of the request: none for the operation on its own address, one when the operator works inside it.</summary>
 internal sealed class FakeTenantContext(Guid? company) : ITenantContext
