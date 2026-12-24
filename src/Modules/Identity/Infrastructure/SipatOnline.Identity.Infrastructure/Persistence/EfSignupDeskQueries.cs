@@ -9,11 +9,15 @@ using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seats) : ISignupDeskQueries
+public sealed class EfSignupDeskQueries(PlatformDbContext db, ICompanySeats seats, ICompanyLooks looks) : ISignupDeskQueries
 {
-    public async Task<SignupCompanyFace> CompanyAsync(TenantId tenant, CancellationToken cancellationToken) =>
-        await db.Tenants.AsNoTracking().Where(item => item.Id == tenant.Value)
-            .Select(item => new SignupCompanyFace(item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
+    public async Task<SignupCompanyFace> CompanyAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant.Value)
+            .Select(item => new { item.Key, item.Name, item.MaxPeople }).SingleAsync(cancellationToken);
+        var look = await looks.ShownAsync(tenant, cancellationToken);
+        return new SignupCompanyFace(company.Key, company.Name, look.LogoReference, look.PrimaryColor, company.MaxPeople);
+    }
 
     public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(TenantId tenant, CancellationToken cancellationToken) =>
         (await db.SignupLinks.AsNoTracking().OfCompany(tenant.Value).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
