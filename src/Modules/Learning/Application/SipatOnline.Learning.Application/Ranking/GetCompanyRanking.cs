@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Ranking;
 
 namespace SipatOnline.Learning.Application.Ranking;
 

@@ -1,6 +1,6 @@
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 using SipatOnline.Learning.Infrastructure.Certificates;
 
 namespace SipatOnline.IntegrationTests.Learning.Participation;

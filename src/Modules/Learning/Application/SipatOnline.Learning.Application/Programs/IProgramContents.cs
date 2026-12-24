@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Programs;
+
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>The content of a training: its limit date, how its days open, its cover.</summary>

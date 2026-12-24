@@ -1,8 +1,8 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application;
-using SipatOnline.Tenancy.Application.Finance;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Finance;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 

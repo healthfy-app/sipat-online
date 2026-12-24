@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 

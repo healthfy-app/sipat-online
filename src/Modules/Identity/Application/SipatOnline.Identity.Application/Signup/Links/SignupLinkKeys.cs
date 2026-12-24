@@ -1,3 +1,6 @@
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
+
 namespace SipatOnline.Identity.Application.Signup.Links;
 
 /// <summary>Gives a link a key, drawn or written by the company, kept by its hash and sealed for the company to see it again.</summary>

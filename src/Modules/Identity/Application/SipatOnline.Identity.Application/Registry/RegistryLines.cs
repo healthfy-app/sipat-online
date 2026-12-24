@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Identity.Application.Registry;
 

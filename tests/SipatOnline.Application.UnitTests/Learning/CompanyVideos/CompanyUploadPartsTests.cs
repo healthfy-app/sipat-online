@@ -1,6 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;

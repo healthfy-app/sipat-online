@@ -1,7 +1,7 @@
 using System.Globalization;
 using PdfSharp.Drawing;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Distribution;

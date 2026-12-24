@@ -1,4 +1,5 @@
-using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Payments;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 

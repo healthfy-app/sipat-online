@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Orders;
+
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>The other charges of an order that has just been paid, or was paid before: what could still be paid is taken back, and what was paid twice is told.</summary>

@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>The accounts, companies and groups, as the chat reads them.</summary>

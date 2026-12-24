@@ -33,9 +33,9 @@ public sealed class PreviewDraw(DrawAccess access, ProgramAccess programs, DrawU
         IReadOnlyList<DrawPreviewUnit> rows = units.Select(unit =>
         {
             var people = byUnit[unit.Id].ToArray();
-            var eligible = people.Where(candidate => DrawRules.Eligible(candidate.DaysDone, candidate.DaysTotal, query.Rule)).ToArray();
+            var eligible = people.Where(candidate => candidate.Days.Meet(query.Rule)).ToArray();
             return new DrawPreviewUnit(unit.Id, unit.Name, people.Length, eligible.Length,
-                eligible.Sum(candidate => DrawRules.Weight(candidate.DaysDone, query.Chances)));
+                eligible.Sum(candidate => candidate.Days.Chances(query.Chances)));
         }).ToArray();
         return Result<DrawPreview>.Success(new DrawPreview(reach.WholeCompany, rows, days is null ? [] : days.Values.OrderBy(item => item.Number).ToArray()));
     }

@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Market;
+using SipatOnline.Tenancy.Domain.Market;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Companies;
 
@@ -17,9 +18,9 @@ public sealed class ChangeCompanyCity(CompanyDesk desk) : IUseCase<ChangeCompany
             company => company with { CityCode = command.CityCode, Contact = contact, Address = address },
             command.CityCode is null ? CompanyAuditActions.CityCleared : CompanyAuditActions.CityChanged)
         {
-            Invalid = command.CityCode is < MarketCompanyRules.FirstCityCode or > MarketCompanyRules.LastCityCode ? TenancyErrors.CityInvalid
+            Invalid = command.CityCode is < MarketCompanyRules.FirstCityCode or > MarketCompanyRules.LastCityCode ? PlaceErrors.CityInvalid
                 : PlaceText.Fits(contact, address) ? null
-                : TenancyErrors.MarketTextTooLong,
+                : MarketCompanyErrors.TextTooLong,
         }, cancellationToken).MapAsync(_ => new CompanyCity(command.CityCode, contact, address));
     }
 }

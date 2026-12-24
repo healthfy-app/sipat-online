@@ -74,11 +74,5 @@ public static class SignupErrors
     /// <summary>The phone as written cannot be one; the text says why.</summary>
     public static DomainError PhoneInvalid(string message) => Invalid("phone", message);
 
-    public static DomainError PasswordTooShort { get; } = Invalid("password", $"A senha precisa de pelo menos {SignupPassword.MinimumLength} caracteres.");
-
-    public static DomainError PasswordTooLong { get; } = Invalid("password", $"A senha pode ter até {SignupPassword.MaximumLength} caracteres.");
-
-    public static DomainError PasswordIsTheLogin { get; } = Invalid("password", "A senha não pode ser igual ao login.");
-
     private static DomainError Invalid(string field, string message) => new($"signup.{field}.invalid", message);
 }

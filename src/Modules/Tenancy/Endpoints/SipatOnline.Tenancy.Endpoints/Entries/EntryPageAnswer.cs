@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Tenancy.Domain.Entries;
 using SipatOnline.Tenancy.Endpoints.Orders;
 
 namespace SipatOnline.Tenancy.Endpoints.Entries;

@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Import;
+
 namespace SipatOnline.Identity.Application.Import;
 
 /// <summary>What the sheet comes to as the screen reads it, with the units and sectors it adds to the company's lists.</summary>

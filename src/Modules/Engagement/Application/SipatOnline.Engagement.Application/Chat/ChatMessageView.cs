@@ -1,4 +1,5 @@
-using SipatOnline.Engagement.Application.Mutes;
+using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Engagement.Domain.Mutes;
 using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Engagement.Application.Chat;

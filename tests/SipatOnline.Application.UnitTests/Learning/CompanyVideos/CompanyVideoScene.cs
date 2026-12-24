@@ -1,8 +1,8 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Learning.Videos;
 using SipatOnline.Application.UnitTests.Users;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application.CompanyVideos;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyVideos;

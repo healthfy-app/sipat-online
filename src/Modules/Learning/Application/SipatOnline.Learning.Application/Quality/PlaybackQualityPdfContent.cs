@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Quality;
+
 namespace SipatOnline.Learning.Application.Quality;
 
 public sealed record PlaybackQualityPdfContent(

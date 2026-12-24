@@ -35,6 +35,8 @@
 
   <ItemGroup>
     <Using Include="SipatOnline.BuildingBlocks.Application.Plans" />
+
+    <Using Include="SipatOnline.BuildingBlocks.Domain.Plans" />
     <Using Include="SipatOnline.Infrastructure.Persistence" />
   </ItemGroup>
 

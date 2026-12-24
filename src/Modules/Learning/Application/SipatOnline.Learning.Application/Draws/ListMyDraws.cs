@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -25,7 +26,7 @@ public sealed class ListMyDraws(LearningActor actor, IParticipationReads partici
             return Result<IReadOnlyList<MyDraw>>.Success([]);
         }
 
-        var viewer = DrawViewer.Of(person, await participation.OfPersonAsync(tenant, me, cancellationToken));
+        var viewer = DrawReading.ViewerOf(person, await participation.OfPersonAsync(tenant, me, cancellationToken));
         var draws = shared.Draws.Where(outline => outline.Draw.IsFor(viewer.UnitId)).ToLookup(outline => outline.Draw.SipatEventId);
         var entries = draws.Count == 0 ? new Dictionary<Guid, DrawEntry>() : await store.EntriesOfAsync(tenant.Value, me, cancellationToken);
         var cards = new MyDrawCards(shared, viewer, draws, entries);

@@ -1,11 +1,12 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Infrastructure.Persistence.Learning;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
-using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Domain.Activities;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Infrastructure.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Activities;

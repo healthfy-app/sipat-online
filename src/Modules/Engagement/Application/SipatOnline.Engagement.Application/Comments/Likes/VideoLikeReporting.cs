@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Comments.Likes;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Application.Comments.Likes;
@@ -9,7 +9,7 @@ public sealed class VideoLikeReporting(IVideoLikeFigures figures, IVideoCards vi
 {
     public Task<VideoLikeReport> ReportAsync(CompanyScope scope, int? days, CancellationToken cancellationToken)
     {
-        var period = VideoLikePeriod.Of(days, options, Brasilia.Today(clock));
+        var period = VideoLikePeriod.Of(days, options.LikeReportLongestPeriod, options.LikeReportChartDays, Brasilia.Today(clock));
         return memory.KeptAsync(scope, period, token => CountAsync(scope, period, token), cancellationToken);
     }
 
