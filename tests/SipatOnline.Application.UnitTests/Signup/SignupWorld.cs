@@ -2,7 +2,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
-using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
@@ -17,7 +16,7 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// password; what is saved stays only when the transaction commits.
 /// </summary>
 internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ISignupLinks, ISignupDirectory,
-    ISignupRequestQueries, ISignupEntryStore, IParticipantArrival, IPasswordRules, ILoginAttemptCounter
+    ISignupRequestQueries, ISignupEntryStore, IParticipantArrival, IPasswordRules
 {
     public const string Key = "ABCDE-FGHJK-MNPQR";
     public const string Receipt = "recibo-do-aparelho-com-quarenta-caracteres-ou-mais";
@@ -36,7 +35,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
             SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.Optional);
         var clock = new FixedClock(Now);
         var finder = new SignupLinkFinder(this, this, clock);
-        var refusals = new SignupRefusalCounter(this, Limits, clock);
+        var refusals = new SignupRefusalCounter(Attempts, Limits, clock);
         var people = new SignupPersonCheck(this);
         var receipts = new SignupReceipts(this);
         var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
@@ -79,7 +78,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public Queue<DomainError> SaveRefusals { get; } = new();
     /// <summary>The request the same device got in with at the same moment, when a save finds its receipt taken.</summary>
     public SignupRequestFacts? Twin { get; set; }
-    public Dictionary<(string Key, DateTimeOffset Window), int> Attempts { get; } = [];
+    public SignupAttempts Attempts { get; } = new();
     public Dictionary<string, SignupRequestFacts> Requests { get; } = new(StringComparer.Ordinal);
     public Dictionary<Guid, SignupAccountFacts> Accounts { get; } = [];
     public Dictionary<Guid, string> PlaceNames { get; } = [];
@@ -103,8 +102,6 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         Roster["4521"] = new ListedPerson(Guid.NewGuid(), "4521", name, unit, sector, null);
 
     public Task<Result<SignupReceipt>> RegisterAsync(RegisterSignupCommand form) => Register.HandleAsync(form, CancellationToken.None);
-
-    public int Counted((string Key, DateTimeOffset Minute) window) => Attempts.GetValueOrDefault(window);
 
     // ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction
     public void Queue(AuditRecord record)
@@ -293,13 +290,4 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
-
-    // ILoginAttemptCounter
-    public Task<int> IncrementAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
-        Task.FromResult(Attempts[(key, windowStart)] = Attempts.GetValueOrDefault((key, windowStart)) + 1);
-
-    public Task<int> CountAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
-        Task.FromResult(Attempts.GetValueOrDefault((key, windowStart)));
-
-    public Task<int> PurgeBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) => Task.FromResult(0);
 }
