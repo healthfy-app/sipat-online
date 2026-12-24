@@ -40,7 +40,13 @@ export default function PlanMedal({ plan, className, upgrade = true }: { plan: C
   return <TooltipProvider>
     <Tooltip onOpenChange={setOpen} open={open}>
       <TooltipTrigger asChild>
-        <button aria-label={`Plano ${info.label}`} className={cn('plan-medal', className)} onClick={keepOpen}
+        <button aria-label={`Plano ${info.label}`} className={cn(
+            'm-0 grid size-8 min-h-0 flex-none cursor-default place-items-center rounded-[0.625rem] border-0 p-0 shadow-[inset_0_0_0_1px_rgb(14_42_34/6%)]',
+            '[transition:box-shadow_160ms_ease,transform_160ms_cubic-bezier(0.23,1,0.32,1)] motion-reduce:[transition:box-shadow_160ms_ease]',
+            'hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_40%,transparent)] data-[state$=open]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_40%,transparent)]',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:[transform:scale(0.95)]',
+            className,
+          )} onClick={keepOpen}
           style={{ backgroundColor: info.tint, color: info.ink }} type="button">
           <Icon aria-hidden="true" className="size-[1.125rem]" />
         </button>

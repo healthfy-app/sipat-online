@@ -4,7 +4,6 @@
   --motion-arrive: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .loading-state { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 7rem; padding: 1.5rem; color: var(--muted, #52635b); text-align: left; }
-.app-loading .loading-state { flex-direction: column; min-height: 12rem; text-align: center; }
 .loading-state-mark { position: relative; display: grid; place-items: center; flex: 0 0 3rem; width: 3rem; height: 3rem; color: var(--green, #176b52); }
 .loading-brand-gear { display: block; width: 3rem; height: 3rem; transform-origin: center; }
 .loading-state-compact { justify-content: flex-start; min-height: 0; padding: 0.75rem 0; }

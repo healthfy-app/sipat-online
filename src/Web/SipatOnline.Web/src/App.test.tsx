@@ -100,7 +100,7 @@ describe('tenant portal', () => {
       expect(window.location.pathname).toBe('/admin/dashboard');
       const menu = screen.getByRole('complementary', { name: 'Navegação principal' });
       expect(within(menu).getByText('GESTÃO DA UNIDADE')).toBeVisible();
-      const links = within(menu).getAllByRole('link').filter(link => link.classList.contains('sidebar-link')).map(link => link.textContent);
+      const links = within(menu).getAllByRole('link').filter(link => link.hasAttribute('data-side-link')).map(link => link.textContent);
       expect(links).toEqual(['Visão geral', 'Conteúdos', 'Colaboradores', 'Certificados', 'Autocadastro', 'Comentários', 'Ranking dos jogos', 'Meus treinamentos']);
       expect(await within(menu).findByRole('group', { name: 'Sua unidade: Vila Velha' })).toBeVisible();
       expect(within(menu).queryByRole('button', { name: /Vendo|Suas unidades/ })).not.toBeInTheDocument();
@@ -234,10 +234,6 @@ describe('tenant portal', () => {
     const sidebar = await screen.findByRole('complementary', { name: 'Área do aluno' });
     const courses = within(sidebar).getByRole('link', { name: 'Meus treinamentos' });
     const certificates = within(sidebar).getByRole('link', { name: 'Meus certificados' });
-    expect(courses).toHaveClass('learner-sidebar-link');
-    expect(certificates).toHaveClass('learner-sidebar-link');
-    expect(coursesActive ? courses : certificates).toHaveClass('active');
-    expect(coursesActive ? certificates : courses).not.toHaveClass('active');
     expect(coursesActive ? courses : certificates).toHaveAttribute('aria-current', 'page');
     expect(coursesActive ? certificates : courses).not.toHaveAttribute('aria-current');
     expect(within(sidebar).getByRole('img', { name: 'SIPAT Online' })).toHaveAttribute('src', '/favicon.svg');
@@ -585,8 +581,8 @@ describe('tenant portal', () => {
     expect(await screen.findByRole('heading', { name: 'Acesse a plataforma' })).toBeVisible();
     const platformLogin = screen.getByRole('region', { name: 'Acesso à plataforma' });
     expect(platformLogin).toBeVisible();
-    expect(platformLogin.querySelector('.login-brand-panel')).toHaveClass('has-banner');
-    expect(platformLogin.querySelector('.login-brand-panel')).toHaveStyle({
+    expect(platformLogin.querySelector('[data-banner]')).toBeInTheDocument();
+    expect(platformLogin.querySelector('[data-banner]')).toHaveStyle({
       '--login-banner': 'url("/platform-login-banner.jpg")',
     });
     expect(screen.getByText('Acesso exclusivo para a equipe de operação.')).toBeVisible();
