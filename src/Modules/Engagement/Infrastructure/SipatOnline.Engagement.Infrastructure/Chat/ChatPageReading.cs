@@ -5,7 +5,6 @@ using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 

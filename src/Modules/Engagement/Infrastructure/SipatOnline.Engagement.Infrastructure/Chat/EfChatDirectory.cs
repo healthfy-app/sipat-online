@@ -3,7 +3,6 @@ using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
