@@ -76,6 +76,8 @@ function readingsOf(expression: ts.Expression, rest: ts.Node[]): Reading[] {
     return either(node.condition.getText(), readingsOf(node.whenTrue, rest), readingsOf(node.whenFalse, rest));
   }
   if (isFallback(node)) return [...readingsOf(node.left, rest), ...readingsOf(node.right, rest)];
+  // what extrasSuffix() adds comes after its own " · ": it is read where it is written
+  if (ts.isCallExpression(node) && /Suffix$/.test(nameOf(node.expression))) return plain('');
   if (isPlural(node)) {
     const [count, one, many] = node.arguments;
     rest.push(count);
