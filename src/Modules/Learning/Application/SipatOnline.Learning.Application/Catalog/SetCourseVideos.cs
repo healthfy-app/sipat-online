@@ -13,8 +13,8 @@ public sealed class SetCourseVideos(CatalogAccess access, CourseVideoRules rules
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
         if (command.VideoIds is not { } videoIds) return CatalogErrors.VideosRepeated;
-        if (await rules.RefuseAsync(command.CourseId, videoIds, cancellationToken) is { } refused) return refused;
 
-        return await changes.OfGridAsync(command.CourseId, "learning.platform_course.videos_changed", grid => grid.WithVideos(videoIds), cancellationToken);
+        return await changes.OfGridAsync(command.CourseId, "learning.platform_course.videos_changed",
+            (course, token) => rules.RefuseAsync(course, videoIds, token), grid => grid.WithVideos(videoIds), cancellationToken);
     }
 }

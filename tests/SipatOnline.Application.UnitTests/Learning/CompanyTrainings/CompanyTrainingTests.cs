@@ -45,7 +45,7 @@ public sealed class CompanyTrainingTests
     {
         scene.Catalog.Courses.Kept[scene.Course.Id] = scene.Course with { GamificationEnabled = true, GameType = GamificationGameType.Memory };
         var update = new UpdateCompanyTraining(scene.Door, scene.Catalog.Courses,
-            new UpdateCourseDetails(scene.Catalog.Access, scene.Catalog.Courses, scene.Catalog.Courses, scene.Catalog.Courses, scene.Catalog.Changes));
+            new UpdateCourseDetails(scene.Catalog.Access, scene.Catalog.Courses, scene.Catalog.Courses, scene.Catalog.CourseChanges));
 
         var changed = await update.HandleAsync(new UpdateCompanyTrainingCommand(scene.Course.Id, "SIPAT 2027", "Texto"), default);
 
@@ -81,7 +81,7 @@ public sealed class CompanyTrainingTests
 
         scene.Catalog.Journal.Clear();
         Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure()).Error);
-        Assert.Equal(["begin", "course:held"], scene.Catalog.Journal);
+        Assert.Equal(["begin", "course:held", "begin", "course:held"], scene.Catalog.Journal);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class CompanyTrainingTests
         var (its, foreign) = (scene.Catalog.Game(company: scene.Company), scene.Catalog.Game(company: Guid.NewGuid()));
         var trainings = new ForeignGames(foreign.Id);
         var (games, at) = (scene.Catalog.Games, scene.Catalog);
-        var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, at.Courses, games, at.CourseChanges));
+        var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, games, at.CourseChanges));
         var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, at.Grids, at.Stops, at.Changes));
         PlaceCompanyTrainingGamesCommand Between(Guid game) => new(scene.Course.Id, [new CourseModulePlacement(game, 1)]);
         PlaceCompanyTrainingCheckpointsCommand Middle(Guid game) => new(scene.Course.Id, scene.Video.Id, [new VideoCheckpoint(5, game)]);

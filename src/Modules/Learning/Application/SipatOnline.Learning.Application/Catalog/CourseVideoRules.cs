@@ -5,16 +5,15 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>Whether a training may hold these videos.</summary>
-public sealed class CourseVideoRules(ICourseReads courses, IVideoLibraryReads library)
+public sealed class CourseVideoRules(IVideoLibraryReads library)
 {
     /// <summary>
     /// Why the training may not hold them, or null. One already published keeps at least one video, and a video that was not
     /// in it has to be ready. One still converting that was uploaded straight into this training is in it already, and stays.
     /// </summary>
-    public async Task<DomainError?> RefuseAsync(Guid courseId, IReadOnlyList<Guid> videoIds, CancellationToken cancellationToken)
+    public async Task<DomainError?> RefuseAsync(PlatformCourse course, IReadOnlyList<Guid> videoIds, CancellationToken cancellationToken)
     {
         if (videoIds.Count != videoIds.Distinct().Count()) return CatalogErrors.VideosRepeated;
-        if (await courses.FindAsync(courseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
         if (videoIds.Count == 0 && course.Status == PlatformCourseStatus.Published) return CatalogErrors.PublishedRequiresVideo;
 
         var added = videoIds.Except(course.Videos.Select(video => video.Id)).ToArray();

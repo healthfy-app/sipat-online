@@ -30,6 +30,17 @@ public sealed class GamePlacementTests
     }
 
     [Fact]
+    public async Task A_game_goes_after_a_video_that_whoever_came_first_left_there()
+    {
+        PlatformCourseVideo[] videos = [scene.Video(), scene.Video()];
+        var course = scene.Course(PlatformCourseStatus.Draft, null, videos);
+        scene.Grids.WhileWaiting = () => scene.Grids.Kept[course.Id] = scene.Grids.Kept[course.Id].WithVideos([videos[0].Id]);
+
+        Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(scene.Game().Id, 2))).Error);
+        Assert.Equal(["begin", "course:held"], scene.Journal);
+    }
+
+    [Fact]
     public async Task A_stop_is_inside_the_video_and_they_are_kept_in_the_order_they_come()
     {
         var video = scene.Video();
@@ -65,14 +76,14 @@ public sealed class GamePlacementTests
         var inside = new CatalogScene(Guid.NewGuid());
         var (its, another) = (inside.Course(), inside.Course());
         inside.Grant.Grant(CatalogPermission.TrainingActivities, its.Id);
-        var place = new PlaceCourseGames(inside.Access, inside.Courses, inside.Games, inside.CourseChanges);
+        var place = new PlaceCourseGames(inside.Access, inside.Games, inside.CourseChanges);
 
         Assert.True((await place.HandleAsync(new PlaceCourseGamesCommand(its.Id, []), default)).IsSuccess);
         Assert.Equal(CatalogErrors.Forbidden, (await place.HandleAsync(new PlaceCourseGamesCommand(another.Id, []), default)).Error);
     }
 
     private Task<Result<PlatformCourse>> Place(Guid course, params CourseModulePlacement[] placements) =>
-        new PlaceCourseGames(scene.Access, scene.Courses, scene.Games, scene.CourseChanges)
+        new PlaceCourseGames(scene.Access, scene.Games, scene.CourseChanges)
             .HandleAsync(new PlaceCourseGamesCommand(course, placements), default);
 
     private Task<Result<PlatformCourseVideo>> Stop(Guid course, Guid video, params VideoCheckpoint[] stops) =>
