@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import { lesson, playableCourse, prepareLearningPageTests } from './learningPageScene';
+import { lesson, playableCourse, prepareLearningPageTests } from '@/test/learningPageScene';
 
-vi.mock('./api', async () => (await import('./learningApiDouble')).learningApi());
+vi.mock('./api', async () => (await import('@/test/learningApiDouble')).learningApi());
 
 prepareLearningPageTests();
 

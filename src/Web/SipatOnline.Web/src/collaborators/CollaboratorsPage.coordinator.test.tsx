@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import CollaboratorsPage from './CollaboratorsPage';
-import { people, item, registry, profile, prepareCollaboratorsTests } from './collaboratorsScene';
+import { people, item, registry, profile, prepareCollaboratorsTests } from '@/test/collaboratorsScene';
 
-vi.mock('@/api', async importOriginal => (await import('./collaboratorsApiDouble')).collaboratorsApi(importOriginal));
+vi.mock('@/api', async importOriginal => (await import('@/test/collaboratorsApiDouble')).collaboratorsApi(importOriginal));
 
 prepareCollaboratorsTests();
 

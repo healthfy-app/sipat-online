@@ -3,7 +3,7 @@ import {
   configureCompanyAdministration, renameUser, getPlatformCompanyEmployees, getTenantBranding, listAllParticipants,
   saveTenantAppearance,
 } from './api';
-import { prepareApiTests } from './apiScene';
+import { prepareApiTests } from '@/test/apiScene';
 
 prepareApiTests();
 

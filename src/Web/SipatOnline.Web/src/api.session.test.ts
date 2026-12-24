@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getSession, signIn, saveLearningPosition } from './api';
-import { prepareApiTests } from './apiScene';
+import { prepareApiTests } from '@/test/apiScene';
 
 prepareApiTests();
 

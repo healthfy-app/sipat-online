@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality } from './learningApiDouble';
-import { trackCard, trainingPage, lesson, renderAt, progress, atTime, prepareLearningPageTests } from './learningPageScene';
+import { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality } from '@/test/learningApiDouble';
+import { trackCard, trainingPage, lesson, renderAt, progress, atTime, prepareLearningPageTests } from '@/test/learningPageScene';
 
-vi.mock('./api', async () => (await import('./learningApiDouble')).learningApi());
+vi.mock('./api', async () => (await import('@/test/learningApiDouble')).learningApi());
 
 prepareLearningPageTests();
 

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { brasiliaToday } from '@/access/dates';
-import { getAssignedTrack, listAssignedTracks, startPlayback } from './learningApiDouble';
-import { trackCard, trainingPage, lesson, renderAt, prepareLearningPageTests } from './learningPageScene';
+import { getAssignedTrack, listAssignedTracks, startPlayback } from '@/test/learningApiDouble';
+import { trackCard, trainingPage, lesson, renderAt, prepareLearningPageTests } from '@/test/learningPageScene';
 
-vi.mock('./api', async () => (await import('./learningApiDouble')).learningApi());
+vi.mock('./api', async () => (await import('@/test/learningApiDouble')).learningApi());
 
 prepareLearningPageTests();
 

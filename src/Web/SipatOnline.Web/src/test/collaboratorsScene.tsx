@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import * as api from '@/api';
-import CollaboratorsPage from './CollaboratorsPage';
+import CollaboratorsPage from '@/collaborators/CollaboratorsPage';
 
 export const people = [
   { id: 'p-1', loginIdentifier: 'maria.jose', displayName: 'Maria José Oliveira', isActive: true },

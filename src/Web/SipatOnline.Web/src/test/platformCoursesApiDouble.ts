@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 /** What stands for `../api` in these tests. */
 export const platformCoursesApi = async (importOriginal: <T>() => Promise<T>) => {
-  const original = await importOriginal<typeof import('../api')>();
+  const original = await importOriginal<typeof import('@/api')>();
   return {
     ...original,
     createGameModule: vi.fn(),

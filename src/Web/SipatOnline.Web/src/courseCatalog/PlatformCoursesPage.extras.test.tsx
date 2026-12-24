@@ -3,9 +3,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlatformCoursesPage from './PlatformCoursesPage';
 import * as api from '../api';
-import { render, makeVideo, opening, closing, memoryModule, ergonomics, fire, preparePlatformCoursesTests } from './platformCoursesScene';
+import { render, makeVideo, opening, closing, memoryModule, ergonomics, fire, preparePlatformCoursesTests } from '@/test/platformCoursesScene';
 
-vi.mock('../api', async importOriginal => (await import('./platformCoursesApiDouble')).platformCoursesApi(importOriginal));
+vi.mock('../api', async importOriginal => (await import('@/test/platformCoursesApiDouble')).platformCoursesApi(importOriginal));
 
 preparePlatformCoursesTests();
 

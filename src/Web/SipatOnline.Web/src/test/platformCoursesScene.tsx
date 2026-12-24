@@ -2,7 +2,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render as renderView } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import * as api from '../api';
+import * as api from '@/api';
 
 export function render(element: ReactElement, path = '/platform/courses') {
   return renderView(<MemoryRouter initialEntries={[path]}><Routes>

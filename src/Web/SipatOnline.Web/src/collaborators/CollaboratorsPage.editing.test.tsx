@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { people, renderPage, prepareCollaboratorsTests } from './collaboratorsScene';
+import { people, renderPage, prepareCollaboratorsTests } from '@/test/collaboratorsScene';
 
-vi.mock('@/api', async importOriginal => (await import('./collaboratorsApiDouble')).collaboratorsApi(importOriginal));
+vi.mock('@/api', async importOriginal => (await import('@/test/collaboratorsApiDouble')).collaboratorsApi(importOriginal));
 
 prepareCollaboratorsTests();
 

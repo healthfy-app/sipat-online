@@ -3,7 +3,7 @@ import {
   forgetAntiforgeryToken, saveLearningPosition, primeAntiforgeryToken, sendPlaybackQuality,
   recordLearningPlaybackRange,
 } from './api';
-import { prepareApiTests } from './apiScene';
+import { prepareApiTests } from '@/test/apiScene';
 
 prepareApiTests();
 

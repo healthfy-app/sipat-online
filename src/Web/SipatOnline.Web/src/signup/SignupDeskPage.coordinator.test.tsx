@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import SignupDeskPage from './SignupDeskPage';
-import { link, desk, queue, prepareSignupDeskTests } from './signupDeskScene';
+import { link, desk, queue, prepareSignupDeskTests } from '@/test/signupDeskScene';
 
-vi.mock('@/api', async importOriginal => (await import('./signupDeskApiDouble')).signupDeskApi(importOriginal));
+vi.mock('@/api', async importOriginal => (await import('@/test/signupDeskApiDouble')).signupDeskApi(importOriginal));
 
 prepareSignupDeskTests();
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { configureCompanyAdministration, type CompanyLevel } from './api';
+import { configureCompanyAdministration, type CompanyLevel } from '@/api';
 
 /** What a page that is not theirs says to each of them. */
 export const closed = (level: CompanyLevel) => (level === 'Coordinator' ? 'Esta página é do administrador da empresa' : 'Acesso não autorizado');

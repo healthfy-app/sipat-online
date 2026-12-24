@@ -3,14 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 import type { CompanyLevel } from './api';
 import { sessionOf } from './test/testSession';
-import { closed, prepareAppTests } from './appScene';
+import { closed, prepareAppTests } from '@/test/appScene';
 
-vi.mock('./chat/ChatWidget', async () => (await import('./appDoubles')).chatWidget());
-vi.mock('./comments/CommentsBadge', async () => (await import('./appDoubles')).commentsBadge());
-vi.mock('./chat/help/SupportBadge', async () => (await import('./appDoubles')).supportBadge());
-vi.mock('./signup/SignupBadge', async () => (await import('./appDoubles')).signupBadge());
-vi.mock('./entries/EntriesBadge', async () => (await import('./appDoubles')).entriesBadge());
-vi.mock('./signup/SignupWay', async () => (await import('./appDoubles')).signupWay());
+vi.mock('./chat/ChatWidget', async () => (await import('@/test/appDoubles')).chatWidget());
+vi.mock('./comments/CommentsBadge', async () => (await import('@/test/appDoubles')).commentsBadge());
+vi.mock('./chat/help/SupportBadge', async () => (await import('@/test/appDoubles')).supportBadge());
+vi.mock('./signup/SignupBadge', async () => (await import('@/test/appDoubles')).signupBadge());
+vi.mock('./entries/EntriesBadge', async () => (await import('@/test/appDoubles')).entriesBadge());
+vi.mock('./signup/SignupWay', async () => (await import('@/test/appDoubles')).signupWay());
 
 prepareAppTests();
 

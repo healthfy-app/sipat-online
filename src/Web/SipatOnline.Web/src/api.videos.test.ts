@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetAntiforgeryToken, uploadPlatformVideo, ApiError, createExternalPlatformVideo, isExtra, videoProvider } from './api';
-import { prepareApiTests } from './apiScene';
+import { prepareApiTests } from '@/test/apiScene';
 
 prepareApiTests();
 

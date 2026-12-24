@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { link, desk, clipboard, open, prepareSignupDeskTests } from './signupDeskScene';
+import { link, desk, clipboard, open, prepareSignupDeskTests } from '@/test/signupDeskScene';
 
-vi.mock('@/api', async importOriginal => (await import('./signupDeskApiDouble')).signupDeskApi(importOriginal));
+vi.mock('@/api', async importOriginal => (await import('@/test/signupDeskApiDouble')).signupDeskApi(importOriginal));
 
 prepareSignupDeskTests();
 
