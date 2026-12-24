@@ -15,7 +15,7 @@ public sealed class EfSiteRenewalStore(PlatformDbContext db) : ISiteRenewalStore
             .OrderByDescending(item => item.CreatedAt).Select(EfSiteOrderStore.ToOrder).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SiteOrder>> CountedOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        await db.SiteOrders.AsNoTracking().Where(item => item.RenewsCompanyId == companyId && item.PreviousPlan != null)
+        await db.SiteOrders.AsNoTracking().Renewing().Where(item => item.RenewsCompanyId == companyId)
             .Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
 
     public async Task<bool> KeepPreviousAsync(Guid id, CompanyTerm previous, DateOnly renewedUntil, CancellationToken cancellationToken) =>
