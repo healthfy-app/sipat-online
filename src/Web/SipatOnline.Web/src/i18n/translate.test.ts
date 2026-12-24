@@ -24,6 +24,10 @@ const translate = createTranslator({
   'Prazo: {}.': 'Plazo: {}.',
   'aberta até {}': 'abierta hasta el {}',
   '{} a {} de {}': '{} a {} de {}',
+  'Vendo': 'Viendo',
+  'Empresa inteira': 'Empresa entera',
+  '{} nova': '{} nueva',
+  'Médio': 'Medio',
 });
 
 describe('the dictionary of the site', () => {
@@ -69,8 +73,20 @@ describe('the dictionary of the site', () => {
     expect(translate('Ele está em Cia. Alfa.')).toBe('Está en Cia. Alfa.');
   });
 
+  it('reads a label with its value, and a list, when all of it is known', () => {
+    expect(translate('Vendo: Empresa inteira')).toBe('Viendo: Empresa entera');
+    expect(translate('1 nova, 2 treinamentos')).toBe('1 nueva, 2 capacitaciones');
+    expect(translate('Meus treinamentos (12)')).toBe('Mis capacitaciones (12)');
+    expect(translate('Vendo: Matriz')).toBe('Vendo: Matriz');
+    // whose it is, and what one of our sentences says of it
+    expect(translate('Ana Lima: Ele está em uso.')).toBe('Ana Lima: Está en uso.');
+    // a label written without its capital
+    expect(translate('médio')).toBe('medio');
+  });
+
   it('leaves alone what somebody wrote, even with words it knows', () => {
     expect(translate('Muito bom! Ele está em uso.')).toBe('Muito bom! Ele está em uso.');
+    expect(translate('Vendo, e agora?')).toBe('Vendo, e agora?');
     expect(translate('Linha 4')).toBe('Línea 4');
     expect(translate('Linha de montagem')).toBe('Linha de montagem');
     expect(translate('"Reunião a pedido de Ana · Turno A" foi publicado.')).toBe('"Reunião a pedido de Ana · Turno A" fue publicada.');
