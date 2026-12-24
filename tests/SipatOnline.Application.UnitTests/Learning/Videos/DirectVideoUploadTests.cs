@@ -91,6 +91,17 @@ public sealed class DirectVideoUploadTests
         Assert.Equal(["bucket:delete", "storage:delete"], scene.Journal[^2..]);
     }
 
+    [Fact]
+    public async Task Completed_twice_at_once_the_file_the_other_one_moved_stays()
+    {
+        var scene = new VideoScene();
+        scene.Bucket = new FakeVideoBucket(scene.Journal) { Arrived = Good, AlreadyMoved = true };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CompleteAsync(scene, Guid.NewGuid()));
+
+        Assert.Equal(["bucket:delete"], scene.Journal);
+    }
+
     private static Task<BuildingBlocks.Domain.Result<DirectUploadStart>> StartAsync(VideoScene scene, string type, long size) =>
         new StartVideoUpload(scene.Access, scene.Bucket, scene.Links).HandleAsync(new StartVideoUploadCommand(type, size), default);
 
