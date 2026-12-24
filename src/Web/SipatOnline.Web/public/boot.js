@@ -1,6 +1,7 @@
 // Starts the first calls of the portal while the app itself is still downloading, so they run side by side instead
 // of one after the other: whose address this is, who is signed in and, on the participant's home, the trainings.
-// The app picks each answer up once (see api.ts); anything missing or failed is simply asked again the usual way.
+// The app picks each answer up once (see api/http.ts); anything missing or failed is simply asked again the usual way.
+// The built page asks for this file under a name of its own (see bootScript.ts).
 (function () {
   // a picture the browser kept broken (version 1.12.2 sent some) is fetched again, once, over the copy it kept
   var again = {};
@@ -13,6 +14,23 @@
     fetch(address, { cache: 'reload', credentials: 'include', headers: { Accept: 'image/webp,*/*' } })
       .then(function (response) { return response.blob(); }).then(retry, retry);
   }, true);
+  // the sign of the page is in Portuguese: in the other language its words wait for the app (i18n/language.ts)
+  try { if (localStorage.getItem('sipat.language') === 'es') document.documentElement.lang = 'es'; } catch (error) { /* no storage */ }
+  // whose portal opened last on this device: its code comes with the page too, and the one of the page of this address,
+  // instead of after the session. The build writes the files here; where nobody is signed in there is nothing to bring
+  var portals = {};
+  try {
+    var portal = localStorage.getItem('sipat:portal');
+    var address = location.pathname !== '/' ? location.pathname
+      : location.hostname.indexOf('ops.') === 0 ? '/platform' : portal === 'management' ? '/admin/dashboard' : '/learning';
+    for (var place in portals[portal] || {}) {
+      if (address === place || (/^$|\/$/.test(place) && address.indexOf(place) === 0)) portals[portal][place].forEach(function (file) {
+        var link = document.createElement('link');
+        link.rel = 'modulepreload'; link.crossOrigin = ''; link.href = file;
+        document.head.appendChild(link);
+      });
+    }
+  } catch (error) { /* no storage: the code comes after the session */ }
   try {
     // the operation's address has its own sign-in and no participant home: the app asks there as it always did
     if (location.hostname.indexOf('ops.') === 0) {
