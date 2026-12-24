@@ -20,7 +20,8 @@ public sealed class VideoLikeEntity
 
     /// <summary>
     /// The comment of the like: what the person wrote in the small box that comes after liking. It is not one of the
-    /// comments under the video: nobody of the company reads it, only the person and the operation.
+    /// comments under the video: the colleagues do not read it, only the person, who administers the whole company and the
+    /// operation.
     /// </summary>
     public string? Comment { get; set; }
 
