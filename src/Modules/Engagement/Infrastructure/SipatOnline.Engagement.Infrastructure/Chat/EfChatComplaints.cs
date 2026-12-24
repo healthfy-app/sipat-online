@@ -10,7 +10,8 @@ public sealed class EfChatComplaints(PlatformDbContext db) : IChatComplaints
 {
     public async Task<ChatComplaint?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         await db.ChatReports.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken) is { } row
-            ? new ChatComplaint(row.Id, row.TenantId, row.MessageId, row.ReporterId, row.Category, row.Reason, row.CreatedAt, row.ResolvedAt, row.ResolvedBy)
+            ? new ChatComplaint(row.Id, row.TenantId, row.MessageId, row.ReporterId, new ChatComplaintGrounds(row.Category, row.Reason), row.CreatedAt,
+                new ChatComplaintDecision(row.ResolvedAt, row.ResolvedBy))
             : null;
 
     public async Task<bool> TryAddAsync(ChatComplaint complaint, CancellationToken cancellationToken) =>

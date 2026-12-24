@@ -21,13 +21,13 @@ public static class VideoCompanyEndpoints
         catalog.MapGet("/video-companies", async (
             IUseCase<ListVideoCompaniesQuery, IReadOnlyList<VideoCompanies>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListVideoCompaniesQuery(), cancellationToken))
-                .ToHttp(videos => Results.Ok(videos.Select(VideoCompaniesResponse.From).ToArray())))
+                .ToHttp(videos => TypedResults.Ok(videos.Select(VideoCompaniesResponse.From).ToArray())))
             .WithName("ListVideoCompanies");
 
         catalog.MapPut("/videos/companies", async (
             BulkVideoChangeRequest request, IUseCase<ChangeVideosCompaniesCommand, Done> change, CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangeVideosCompaniesCommand(request.VideoIds, request.Add, request.Remove), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .WithName("ChangeVideosCompanies");
 
         return endpoints;

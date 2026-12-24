@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Comments;
+
 namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>How the comments are read: under a video, the answers of one, and the moderation's desk.</summary>

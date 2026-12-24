@@ -1,355 +1,167 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Endpoints.Platform;
-using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests.Platform;
 
 /// <summary>
-/// The operator creates a company and lists its employees with their completion, scoped to it, across trainings.
+/// The operation makes a company and lists its people with what each one completed, scoped to it, across trainings.
 /// </summary>
-public sealed class PlatformCompanyDirectoryApiTests : PlatformDirectoryScene
+public sealed class PlatformCompanyDirectoryApiTests
 {
     [DockerFact]
-    public async Task PlatformOperator_CreatesCompanyAndListsCompanyEmployeesWithScopedCompletionAcrossTracks()
+    public async Task Only_the_operation_lists_the_people_of_a_company_and_a_page_at_a_time()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
-        await using var factory = new SipatOnlineApiFactory(
-            postgres.ConnectionString,
-            developmentSampleEnabled: true);
-        await InitializeDatabaseAsync(factory);
-        using var client = CreateClient(factory);
-
-        using var anonymousCompaniesResponse =
-            await client.GetAsync("https://ops.localhost/api/platform/companies");
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousCompaniesResponse.StatusCode);
-        using var anonymousEmployeesResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.Empty:D}/employees");
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousEmployeesResponse.StatusCode);
-
-        var antiforgeryToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var loginResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Post,
-            "/api/platform/identity/login",
-            new LoginRequest("platform-operator", "PlatformPassword123"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.NoContent, loginResponse.StatusCode);
-
-        using var invalidEmployeePageResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.Empty:D}/employees?limit=0");
-        Assert.Equal(HttpStatusCode.BadRequest, invalidEmployeePageResponse.StatusCode);
-        using var tooLargeEmployeePageResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.Empty:D}/employees?limit=101");
-        Assert.Equal(HttpStatusCode.BadRequest, tooLargeEmployeePageResponse.StatusCode);
-        using var negativeEmployeeOffsetResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.Empty:D}/employees?offset=-1");
-        Assert.Equal(HttpStatusCode.BadRequest, negativeEmployeeOffsetResponse.StatusCode);
-        using var oversizedEmployeeSearchResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.Empty:D}/employees?search={new string('a', 129)}");
-        Assert.Equal(HttpStatusCode.BadRequest, oversizedEmployeeSearchResponse.StatusCode);
-
-        using var usersResponse =
-            await client.GetAsync("https://ops.localhost/api/platform/users?offset=0&limit=100");
-        Assert.Equal(HttpStatusCode.OK, usersResponse.StatusCode);
-        using var usersJson = System.Text.Json.JsonDocument.Parse(
-            await usersResponse.Content.ReadAsStringAsync());
-        var usersPage = usersJson.RootElement;
-        var users = usersPage.GetProperty("items").EnumerateArray().ToArray();
-        var rootAdmin = Assert.Single(users, user =>
-            user.GetProperty("loginIdentifier").GetString() == "admin-root");
-        Assert.Equal("integration-test", rootAdmin.GetProperty("tenantKey").GetString());
-        Assert.Contains(
-            "ClientAdmin",
-            rootAdmin.GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
-        Assert.DoesNotContain(users, user =>
-            user.GetProperty("loginIdentifier").GetString() == "platform-operator");
-        Assert.DoesNotContain(
-            "passwordHash",
-            usersJson.RootElement.GetRawText(),
-            StringComparison.OrdinalIgnoreCase);
-        using var oversizedUsersSearchResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/users?search={new string('a', 129)}");
-        Assert.Equal(HttpStatusCode.BadRequest, oversizedUsersSearchResponse.StatusCode);
-        using var invalidUsersRoleResponse =
-            await client.GetAsync("https://ops.localhost/api/platform/users?role=PlatformOperator");
-        Assert.Equal(HttpStatusCode.BadRequest, invalidUsersRoleResponse.StatusCode);
-
-        using var companiesResponse =
-            await client.GetAsync("https://ops.localhost/api/platform/companies");
-        Assert.Equal(HttpStatusCode.OK, companiesResponse.StatusCode);
-        var existingCompanies = await companiesResponse.Content.ReadFromJsonAsync<TenantSummary[]>();
-        Assert.NotNull(existingCompanies);
-        Assert.Contains(existingCompanies, company => company.Key == "integration-test");
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var createResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Post,
-            "/api/platform/companies",
-            new CreateTenantRequest(
-                "acme-health",
-                "Acme Health",
-                "acme-admin",
-                "Acme Administrator",
-                "ClientAdminPass123",
-                // a plan that builds its own trainings: on Bronze only the operation does
-                "Prata"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-        var company = await createResponse.Content.ReadFromJsonAsync<TenantSummary>();
-        Assert.NotNull(company);
-        Assert.Equal("acme-health", company.Key);
-
-        using var maximumEmployeePageResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?limit=100&search={new string('a', 128)}");
-        Assert.Equal(HttpStatusCode.OK, maximumEmployeePageResponse.StatusCode);
-        var maximumEmployeePage =
-            await maximumEmployeePageResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(maximumEmployeePage);
-        Assert.Empty(maximumEmployeePage.Items);
-
-        using var missingCompanyEmployeesResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{Guid.NewGuid():D}/employees");
-        Assert.Equal(HttpStatusCode.NotFound, missingCompanyEmployeesResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var participantCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Post,
-            "/api/platform/users",
-            new CreatePlatformUserRequest(
-                company.Id,
-                "acme-participant",
-                "Participante de demonstração",
-                "DemoParticipantPass123",
-                "Participant"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, participantCreateResponse.StatusCode);
-        var participant = await participantCreateResponse.Content.ReadFromJsonAsync<PlatformUserSummary>();
-        Assert.NotNull(participant);
-        Assert.Equal(company.Id, participant.TenantId);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var unassignedParticipantCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Post,
-            "/api/platform/users",
-            new CreatePlatformUserRequest(
-                company.Id,
-                "acme-unassigned",
-                "Sem treinamento",
-                "UnassignedParticipantPass123",
-                "Participant"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, unassignedParticipantCreateResponse.StatusCode);
-
-        using var filteredUsersResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/users?offset=0&limit=1&tenantId={company.Id:D}");
-        Assert.Equal(HttpStatusCode.OK, filteredUsersResponse.StatusCode);
-        var filteredUsersPage =
-            await filteredUsersResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
-        Assert.NotNull(filteredUsersPage);
-        Assert.Equal(3, filteredUsersPage.TotalCount);
-        Assert.Equal("acme-admin", Assert.Single(filteredUsersPage.Items).LoginIdentifier);
-
-        using var filteredUsersBeyondPageResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/users?offset=1&limit=1&tenantId={company.Id:D}");
-        Assert.Equal(HttpStatusCode.OK, filteredUsersBeyondPageResponse.StatusCode);
-        var filteredUsersBeyondPage =
-            await filteredUsersBeyondPageResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
-        Assert.NotNull(filteredUsersBeyondPage);
-        Assert.Equal(3, filteredUsersBeyondPage.TotalCount);
-        Assert.Equal(
-            "acme-participant",
-            Assert.Single(filteredUsersBeyondPage.Items).LoginIdentifier);
-
-        using var filteredUsersBySearchAndRoleResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/users?offset=0&limit=50&tenantId={company.Id:D}&search=acme-participant&role=participant");
-        Assert.Equal(HttpStatusCode.OK, filteredUsersBySearchAndRoleResponse.StatusCode);
-        var filteredUsersBySearchAndRolePage =
-            await filteredUsersBySearchAndRoleResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
-        Assert.NotNull(filteredUsersBySearchAndRolePage);
-        Assert.Equal(1, filteredUsersBySearchAndRolePage.TotalCount);
-        Assert.Equal("acme-participant", Assert.Single(filteredUsersBySearchAndRolePage.Items).LoginIdentifier);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        // the profiles that left, the one that is derived, and the operation's own: none of them is given to an account
-        foreach (var role in new[] { "SuperAdmin", "Supervisor", "Coordinator", "PlatformOperator" })
+        await using var acme = await AcmeCompany.StartAsync();
+        using var nobody = acme.Visitor("ops.localhost");
+        foreach (var path in new[] { "/api/platform/companies", $"/api/platform/companies/{Guid.Empty:D}/employees" })
         {
-            using var refusedRoleResponse = await SendJsonWithAntiforgeryAsync(
-                client,
-                "ops.localhost",
-                HttpMethod.Post,
-                "/api/platform/users",
-                new CreatePlatformUserRequest(
-                    company.Id,
-                    "acme-elevated",
-                    "Tentativa de elevação",
-                    "DemoParticipantPass123",
-                    role),
-                antiforgeryToken);
-            Assert.Equal(HttpStatusCode.BadRequest, refusedRoleResponse.StatusCode);
+            using var refused = await nobody.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
         }
 
-        using var tenantBrandingResponse =
-            await client.GetAsync("https://acme-health.localhost/api/tenant/branding");
-        Assert.Equal(HttpStatusCode.OK, tenantBrandingResponse.StatusCode);
+        // the page is checked before the company is looked for
+        foreach (var wrong in new[] { "limit=0", "limit=101", "offset=-1", $"search={new string('a', 129)}" })
+            Assert.Equal(HttpStatusCode.BadRequest, await acme.StatusAsync($"/api/platform/companies/{Guid.Empty:D}/employees?{wrong}"));
+        Assert.Equal(HttpStatusCode.NotFound, await acme.StatusAsync($"/api/platform/companies/{Guid.NewGuid():D}/employees"));
+        Assert.Empty((await acme.EmployeesAsync($"limit=100&search={new string('a', 128)}")).Items);
+    }
 
-        // the company's administrator gives a training of two days to the unit of one person only
-        using var administrator = CreateClient(factory, "acme-health.localhost");
-        await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Post, "/api/identity/login",
-            new LoginRequest("acme-admin", "ClientAdminPass123"), HttpStatusCode.NoContent);
-        using var adminSessionResponse = await administrator.GetAsync("/api/identity/session");
-        Assert.Equal(HttpStatusCode.OK, adminSessionResponse.StatusCode);
-        var registry = await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Post, "/api/admin/registry/units",
-            new { names = new[] { "Matriz" } });
-        var unitId = registry.GetProperty("units")[0].GetProperty("id").GetGuid();
-        await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Put, "/api/admin/users/placement",
-            new { userIds = new[] { participant.Id }, field = "unit", valueId = unitId });
-        var sipatId = await LaunchedTraining.CreateAsync(
-            administrator, "SIPAT de demonstração", TrainingAudienceScenario.Targets([(unitId, null)]));
-        await LaunchedTraining.SaveAsync(administrator, sipatId,
-            LaunchedTraining.Day("Dia 1", [await LaunchedTraining.AddVideoAsync(factory.Services, "Vídeo de demonstração", 5055)]),
-            LaunchedTraining.Day("Dia 2", [await LaunchedTraining.AddVideoAsync(factory.Services, "Vídeo complementar", 7000)]));
-        await LaunchedTraining.LaunchAsync(administrator, sipatId);
-        var trackId = (await LaunchedTraining.TracksAsync(factory.Services, sipatId))[0];
+    [DockerFact]
+    public async Task The_people_of_every_company_are_found_by_company_name_and_profile()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        const string Everyone = "/api/platform/users?offset=0&limit=100";
+        Assert.DoesNotContain("passwordHash", await acme.Operation.GetStringAsync(Everyone), StringComparison.OrdinalIgnoreCase);
+        var users = (await acme.UsersAsync("offset=0&limit=100")).Items;
+        var administrator = Assert.Single(users, user => user.LoginIdentifier == "admin-root");
+        Assert.Equal("integration-test", administrator.TenantKey);
+        Assert.Contains("ClientAdmin", administrator.Roles);
+        Assert.DoesNotContain(users, user => user.LoginIdentifier == "platform-operator");
 
-        using var employeesResponse = await client.GetAsync(
-            // the administrator comes first, by name: a collaborator of the company like any other
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?offset=1&limit=1");
-        Assert.Equal(HttpStatusCode.OK, employeesResponse.StatusCode);
-        var employeesPage = await employeesResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(employeesPage);
-        Assert.Equal("Acme Health", employeesPage.CompanyName);
-        Assert.Equal(3, employeesPage.TotalCount);
-        var listedEmployee = Assert.Single(employeesPage.Items);
-        Assert.Equal("acme-participant", listedEmployee.LoginIdentifier);
-        Assert.Equal(0, listedEmployee.ProgressPercentage);
-        Assert.Equal(0, listedEmployee.CompletedLessonCount);
-        Assert.Equal(2, listedEmployee.LessonCount);
+        foreach (var wrong in new[] { $"search={new string('a', 129)}", "role=PlatformOperator" })
+            Assert.Equal(HttpStatusCode.BadRequest, await acme.StatusAsync($"/api/platform/users?{wrong}"));
 
-        using var secondEmployeePageResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?offset=2&limit=1");
-        Assert.Equal(HttpStatusCode.OK, secondEmployeePageResponse.StatusCode);
-        var secondEmployeePage =
-            await secondEmployeePageResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(secondEmployeePage);
-        var unassignedEmployee = Assert.Single(secondEmployeePage.Items);
-        Assert.Equal("acme-unassigned", unassignedEmployee.LoginIdentifier);
-        Assert.Equal(0, unassignedEmployee.ProgressPercentage);
-        Assert.Equal(0, unassignedEmployee.LessonCount);
-        using var employeeNameSearchResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=Sem%20treinamento");
-        Assert.Equal(HttpStatusCode.OK, employeeNameSearchResponse.StatusCode);
-        var employeeNameSearchPage =
-            await employeeNameSearchResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(employeeNameSearchPage);
-        Assert.Equal(
-            "acme-unassigned",
-            Assert.Single(employeeNameSearchPage.Items).LoginIdentifier);
+        var first = await acme.UsersAsync($"offset=0&limit=1&tenantId={acme.Id:D}");
+        Assert.Equal((3, "acme-admin"), (first.TotalCount, Assert.Single(first.Items).LoginIdentifier));
+        var second = await acme.UsersAsync($"offset=1&limit=1&tenantId={acme.Id:D}");
+        Assert.Equal((3, "acme-participant"), (second.TotalCount, Assert.Single(second.Items).LoginIdentifier));
+        var found = await acme.UsersAsync($"offset=0&limit=50&tenantId={acme.Id:D}&search=acme-participant&role=participant");
+        Assert.Equal((1, "acme-participant"), (found.TotalCount, Assert.Single(found.Items).LoginIdentifier));
+    }
 
-        // the operator deactivates and reactivates participants of the company, one request for several
-        var statusToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var deactivateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Put,
-            $"/api/platform/companies/{company.Id:D}/employees/status",
-            new ChangeEmployeesStatusRequest([unassignedEmployee.Id, Guid.NewGuid()], false),
-            statusToken);
-        Assert.Equal(HttpStatusCode.OK, deactivateResponse.StatusCode);
-        var deactivated = await deactivateResponse.Content.ReadFromJsonAsync<PlatformEmployeeStatusChange>();
-        Assert.Equal(new PlatformEmployeeStatusChange(2, 1), deactivated);
+    [DockerFact]
+    public async Task A_new_company_opens_at_its_address_with_its_administrator()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        var companies = await acme.Operation.GetFromJsonAsync<JsonElement>("/api/platform/companies");
+        var addresses = companies.EnumerateArray().Select(company => company.GetProperty("key").GetString()).ToArray();
+        Assert.Contains("acme-health", addresses);
+        Assert.Contains("integration-test", addresses);
 
-        using var activeOnlyResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees");
-        var activeOnly = await activeOnlyResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(activeOnly);
-        Assert.Equal(2, activeOnly.TotalCount);
-        using var withInactiveResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?includeInactive=true");
-        var withInactive = await withInactiveResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(withInactive);
-        Assert.Equal(3, withInactive.TotalCount);
+        using var visitor = acme.Visitor();
+        using var branding = await visitor.GetAsync("/api/tenant/branding");
+        Assert.Equal(HttpStatusCode.OK, branding.StatusCode);
+        using var administrator = await acme.SignInAsync("acme-admin", "ClientAdminPass123");
+        using var session = await administrator.GetAsync("/api/identity/session");
+        Assert.Equal(HttpStatusCode.OK, session.StatusCode);
 
-        statusToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var reactivateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Put,
-            $"/api/platform/companies/{company.Id:D}/employees/status",
-            new ChangeEmployeesStatusRequest([unassignedEmployee.Id], true),
-            statusToken);
-        Assert.Equal(HttpStatusCode.OK, reactivateResponse.StatusCode);
-        Assert.Equal(
-            new PlatformEmployeeStatusChange(1, 1),
-            await reactivateResponse.Content.ReadFromJsonAsync<PlatformEmployeeStatusChange>());
+        await using var scope = acme.Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.True((await db.Users.SingleAsync(user => user.TenantId == acme.Id && user.EmployeeIdentifier == "acme-admin")).IsActive);
+        var participantId = acme.ParticipantId.ToString("D");
+        var provisioned = await db.AuditEntries.SingleAsync(audit => audit.Action == "identity.platform_user.provisioned" && audit.SubjectId == participantId);
+        Assert.Equal(acme.Id, provisioned.TenantId);
+    }
 
-        statusToken = await GetAntiforgeryTokenAsync(client, "ops.localhost");
-        using var emptyBatchResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "ops.localhost",
-            HttpMethod.Put,
-            $"/api/platform/companies/{company.Id:D}/employees/status",
-            new ChangeEmployeesStatusRequest([], false),
-            statusToken);
-        Assert.Equal(HttpStatusCode.BadRequest, emptyBatchResponse.StatusCode);
+    /// <summary>The profiles that left, the one that is derived, and the operation's own: none of them is given to an account.</summary>
+    [DockerFact]
+    public async Task Only_the_profiles_of_a_company_are_given()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        foreach (var role in new[] { "SuperAdmin", "Supervisor", "Coordinator", "PlatformOperator" })
+            await acme.SendAsync(HttpMethod.Post, "/api/platform/users",
+                new CreatePlatformUserRequest(acme.Id, "acme-elevated", "Tentativa de elevação", "DemoParticipantPass123", role), HttpStatusCode.BadRequest);
+    }
 
-        using var participantClient = CreateClient(factory);
-        antiforgeryToken = await GetAntiforgeryTokenAsync(participantClient, "acme-health.localhost");
-        using var participantLoginResponse = await SendJsonWithAntiforgeryAsync(
-            participantClient,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            "/api/identity/login",
-            new LoginRequest("acme-participant", "DemoParticipantPass123"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.NoContent, participantLoginResponse.StatusCode);
+    [DockerFact]
+    public async Task The_people_of_a_company_come_with_what_each_one_received()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        await acme.DeliverTwoDaysAsync();
 
-        using var assignedTracksResponse =
-            await participantClient.GetAsync("https://acme-health.localhost/api/learning/tracks");
-        Assert.Equal(HttpStatusCode.OK, assignedTracksResponse.StatusCode);
-        using var assignedTracksJson = System.Text.Json.JsonDocument.Parse(
-            await assignedTracksResponse.Content.ReadAsStringAsync());
-        var assignedTracks = assignedTracksJson.RootElement.EnumerateArray().ToArray();
-        Assert.Equal(2, assignedTracks.Length);
-        var assignedTrack = Assert.Single(assignedTracks, item => item.GetProperty("title").GetString() == "Dia 1");
-        Assert.Equal(0, assignedTrack.GetProperty("progressPercentage").GetInt32());
+        // the administrator comes first, by name: a collaborator of the company like any other
+        var second = await acme.EmployeesAsync("offset=1&limit=1");
+        Assert.Equal(("Acme Health", 3), (second.CompanyName, second.TotalCount));
+        var participant = Assert.Single(second.Items);
+        Assert.Equal(("acme-participant", 0, 0, 2),
+            (participant.LoginIdentifier, participant.ProgressPercentage, participant.CompletedLessonCount, participant.LessonCount));
+        var withoutTraining = Assert.Single((await acme.EmployeesAsync("offset=2&limit=1")).Items);
+        Assert.Equal(("acme-unassigned", 0, 0), (withoutTraining.LoginIdentifier, withoutTraining.ProgressPercentage, withoutTraining.LessonCount));
+        Assert.Equal("acme-unassigned", Assert.Single((await acme.EmployeesAsync("search=Sem%20treinamento")).Items).LoginIdentifier);
+    }
 
-        using var experienceResponse = await participantClient.GetAsync(
-            $"https://acme-health.localhost/api/learning/tracks/{trackId:D}");
-        Assert.Equal(HttpStatusCode.OK, experienceResponse.StatusCode);
-        using var experienceJson = System.Text.Json.JsonDocument.Parse(
-            await experienceResponse.Content.ReadAsStringAsync());
-        var experienceLessons = experienceJson.RootElement.GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Single(experienceLessons);
-        var lesson = experienceLessons[0];
+    [DockerFact]
+    public async Task Who_is_deactivated_leaves_the_list_until_asked_for()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        var status = $"/api/platform/companies/{acme.Id:D}/employees/status";
 
-        await using var scope = factory.Services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var trackEntity = await dbContext.LearningTracks.SingleAsync(track => track.Id == trackId);
+        // several people in one request; the one who is not of the company does not count
+        var deactivated = await acme.SendAsync(HttpMethod.Put, status, new ChangeEmployeesStatusRequest([acme.ParticipantId, Guid.NewGuid()], false));
+        Assert.Equal(new PlatformEmployeeStatusChange(2, 1), deactivated.Deserialize<PlatformEmployeeStatusChange>(JsonSerializerOptions.Web));
+        Assert.Equal(2, (await acme.EmployeesAsync()).TotalCount);
+        Assert.Equal(3, (await acme.EmployeesAsync("includeInactive=true")).TotalCount);
+
+        var reactivated = await acme.SendAsync(HttpMethod.Put, status, new ChangeEmployeesStatusRequest([acme.ParticipantId], true));
+        Assert.Equal(new PlatformEmployeeStatusChange(1, 1), reactivated.Deserialize<PlatformEmployeeStatusChange>(JsonSerializerOptions.Web));
+        await acme.SendAsync(HttpMethod.Put, status, new ChangeEmployeesStatusRequest([], false), HttpStatusCode.BadRequest);
+    }
+
+    [DockerFact]
+    public async Task Completion_counts_every_day_received_also_for_who_left()
+    {
+        await using var acme = await AcmeCompany.StartAsync();
+        var firstDay = (await acme.DeliverTwoDaysAsync())[0];
+        using var participant = await acme.SignInAsync("acme-participant", "DemoParticipantPass123");
+        var days = (await participant.GetFromJsonAsync<JsonElement>("/api/learning/tracks")).EnumerateArray().ToArray();
+        Assert.Equal(2, days.Length);
+        var opened = Assert.Single(days, day => day.GetProperty("title").GetString() == "Dia 1");
+        Assert.Equal(0, opened.GetProperty("progressPercentage").GetInt32());
+        var lesson = Assert.Single((await participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{firstDay:D}")).GetProperty("lessons").EnumerateArray());
+
+        await CompleteAndLeaveAsync(acme, firstDay, lesson.GetProperty("id").GetGuid());
+
+        var active = await acme.EmployeesAsync();
+        Assert.Equal(2, active.TotalCount);
+        var remaining = Assert.Single(active.Items, person => person.LoginIdentifier != "acme-admin");
+        Assert.Equal(("acme-unassigned", 0, 0), (remaining.LoginIdentifier, remaining.ProgressPercentage, remaining.LessonCount));
+        var left = Assert.Single((await acme.EmployeesAsync("search=ACME-PARTICIPANT&includeInactive=true&offset=0&limit=1")).Items);
+        Assert.False(left.IsActive);
+        Assert.Equal((50, 1, 2), (left.ProgressPercentage, left.CompletedLessonCount, left.LessonCount));
+    }
+
+    /// <summary>The participant watched the only video of the day to the end, and the account was then closed.</summary>
+    private static async Task CompleteAndLeaveAsync(AcmeCompany acme, Guid trackId, Guid lessonId)
+    {
+        await using var scope = acme.Api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var now = DateTimeOffset.UtcNow;
-        var progress = new LearningProgressEntity
+        db.LearningProgress.Add(new LearningProgressEntity
         {
             Id = Guid.NewGuid(),
-            TenantId = company.Id,
-            ParticipantId = participant.Id,
+            TenantId = acme.Id,
+            ParticipantId = acme.ParticipantId,
             TrackId = trackId,
-            RevisionId = trackEntity.CurrentRevisionId!.Value,
-            LessonId = lesson.GetProperty("id").GetGuid(),
+            RevisionId = (await db.LearningTracks.SingleAsync(track => track.Id == trackId)).CurrentRevisionId!.Value,
+            LessonId = lessonId,
             DurationMilliseconds = 5055,
             CompletionThresholdPercent = 80,
             LastPlaybackPositionMilliseconds = 5055,
@@ -357,43 +169,8 @@ public sealed class PlatformCompanyDirectoryApiTests : PlatformDirectoryScene
             FirstStartedAt = now,
             LastAccessedAt = now,
             CompletedAt = now
-        };
-        dbContext.LearningProgress.Add(progress);
-        var participantEntity = await dbContext.Users.SingleAsync(user => user.Id == participant.Id);
-        participantEntity.IsActive = false;
-        await dbContext.SaveChangesAsync();
-
-        using var employeesDefaultFilterResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees");
-        Assert.Equal(HttpStatusCode.OK, employeesDefaultFilterResponse.StatusCode);
-        var activeEmployeesPage =
-            await employeesDefaultFilterResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(activeEmployeesPage);
-        var remainingActiveEmployee = Assert.Single(activeEmployeesPage.Items, item => item.LoginIdentifier != "acme-admin");
-        Assert.Equal("acme-unassigned", remainingActiveEmployee.LoginIdentifier);
-        Assert.Equal(0, remainingActiveEmployee.ProgressPercentage);
-        Assert.Equal(0, remainingActiveEmployee.LessonCount);
-        Assert.Equal(2, activeEmployeesPage.TotalCount);
-
-        using var employeesWithInactiveResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=ACME-PARTICIPANT&includeInactive=true&offset=0&limit=1");
-        Assert.Equal(HttpStatusCode.OK, employeesWithInactiveResponse.StatusCode);
-        var employeesWithInactivePage =
-            await employeesWithInactiveResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
-        Assert.NotNull(employeesWithInactivePage);
-        var inactiveEmployee = Assert.Single(employeesWithInactivePage.Items);
-        Assert.False(inactiveEmployee.IsActive);
-        Assert.Equal(50, inactiveEmployee.ProgressPercentage);
-        Assert.Equal(1, inactiveEmployee.CompletedLessonCount);
-        Assert.Equal(2, inactiveEmployee.LessonCount);
-
-        var tenantAdmin = await dbContext.Users.SingleAsync(
-            user => user.TenantId == company.Id && user.EmployeeIdentifier == "acme-admin");
-        Assert.Equal("acme-admin", tenantAdmin.EmployeeIdentifier);
-        Assert.True(tenantAdmin.IsActive);
-        var participantAudit = await dbContext.AuditEntries.SingleAsync(
-            audit => audit.Action == "identity.platform_user.provisioned" &&
-                     audit.SubjectId == participant.Id.ToString("D"));
-        Assert.Equal(company.Id, participantAudit.TenantId);
+        });
+        (await db.Users.SingleAsync(user => user.Id == acme.ParticipantId)).IsActive = false;
+        await db.SaveChangesAsync();
     }
 }

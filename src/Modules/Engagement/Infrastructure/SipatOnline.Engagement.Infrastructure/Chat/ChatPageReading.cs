@@ -19,9 +19,7 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
     public async Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken)
     {
         var me = viewer.User;
-        var own = viewer.UnitId;
-        var every = viewer.Reach.WholeCompany;
-        var reached = viewer.Reach.Units?.ToArray() ?? [];
+        var units = UnitsOf(viewer);
         var messages = db.ChatMessages.AsNoTracking();
         var shown = messages.Where(item => item.RemovedAt == null && item.HiddenAt == null && item.AuthorId != me);
         var reads = db.ChatReads.AsNoTracking().Where(item => item.UserId == me);
@@ -30,20 +28,27 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
             Last = messages.Where(item => item.UnitId == null).Max(item => (long?)item.Id) ?? 0,
             Unread = shown.Count(item => item.UnitId == null &&
                 item.Id > (reads.Where(read => read.GroupId == Guid.Empty).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0)),
-            Units = db.CompanyUnits.AsNoTracking()
-                .Where(unit => unit.IsActive && !unit.ChatDisabled && (every || unit.Id == own || reached.Contains(unit.Id)))
-                .OrderBy(unit => unit.Name).Select(unit => new
-                {
-                    unit.Id,
-                    unit.Name,
-                    Last = messages.Where(item => item.UnitId == unit.Id).Max(item => (long?)item.Id) ?? 0,
-                    Unread = shown.Count(item => item.UnitId == unit.Id &&
-                        item.Id > (reads.Where(read => read.GroupId == unit.Id).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
-                }).ToList()
+            Units = units.OrderBy(unit => unit.Name).Select(unit => new
+            {
+                unit.Id,
+                unit.Name,
+                Last = messages.Where(item => item.UnitId == unit.Id).Max(item => (long?)item.Id) ?? 0,
+                Unread = shown.Count(item => item.UnitId == unit.Id &&
+                    item.Id > (reads.Where(read => read.GroupId == unit.Id).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
+            }).ToList()
         }).SingleOrDefaultAsync(cancellationToken);
         if (found is null) return [new ChatGroup(ChatGroups.Key(null), ChatGroupNames.General, 0, 0)];
         return [new ChatGroup(ChatGroups.Key(null), ChatGroupNames.General, found.Unread, found.Last),
             .. found.Units.Select(unit => new ChatGroup(ChatGroups.Key(unit.Id), unit.Name, unit.Unread, unit.Last))];
+    }
+
+    /// <summary>The units whose groups the viewer is in, of the ones with the chat open.</summary>
+    private IQueryable<CompanyUnitEntity> UnitsOf(ChatViewer viewer)
+    {
+        var own = viewer.UnitId;
+        var every = viewer.Reach.WholeCompany;
+        var reached = viewer.Reach.Units?.ToArray() ?? [];
+        return db.CompanyUnits.AsNoTracking().Where(unit => unit.IsActive && !unit.ChatDisabled && (every || unit.Id == own || reached.Contains(unit.Id)));
     }
 
     public async Task<ChatPage> PageAsync(ChatViewer viewer, ChatPlace place, long? after, long? before, CancellationToken cancellationToken)

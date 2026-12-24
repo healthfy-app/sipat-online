@@ -7,7 +7,7 @@ import { SheetError } from './sheetError';
 
 export const MAX_IMPORT_ROWS = limits.importRows;
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
-/** Lines per save call: each call is one transaction on the server and must fit its request timeout (100 s). */
+/** Lines per save call: each call is one transaction on the server and must end before the proxy gives up on it (60 s). */
 export const IMPORT_SAVE_CHUNK = 100;
 
 /** `columns` are the fields the header was recognized as, in the order of the sheet, so a column left out shows. */

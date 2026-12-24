@@ -10,11 +10,20 @@ public sealed class VideoDubOptions
 {
     public const string SectionName = "SipatOnline:Dubs";
 
-    /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
-    public string Speaker { get; set; } = "celeste";
+    /// <summary>
+    /// The women's voices of Aura-2 in Spanish, by comma, each person of a video in another one. The first is the usual; the
+    /// others go from the most to the least different from it, by how Deepgram describes them.
+    /// </summary>
+    public string FemaleSpeakers { get; set; } = "celeste,estrella,selena,diana,carina";
 
-    /// <summary>The Aura-2 voice of the dub when a man's voice is asked for.</summary>
-    public string MaleSpeaker { get; set; } = "javier";
+    /// <summary>The men's, in the same way.</summary>
+    public string MaleSpeakers { get; set; } = "javier,sirio,aquila,nestor,alvaro";
+
+    /// <summary>The model that tells the people of a video apart, billed by the minute of sound: once for each video.</summary>
+    public string PeopleModel { get; set; } = "@cf/deepgram/nova-3";
+
+    /// <summary>The most it takes to listen to a whole video.</summary>
+    public TimeSpan PeopleTimeout { get; set; } = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// How loud the original stays under the dubbed voice (1 = as it is). 0.06 is 24 dB down: the original is also a
@@ -28,7 +37,22 @@ public sealed class VideoDubOptions
     /// <summary>The most one sentence takes to be spoken.</summary>
     public TimeSpan VoiceTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>How long the sentences spoken for a video wait to be used again (see <see cref="SpokenSentences"/>).</summary>
+    public TimeSpan SpokenKept { get; set; } = TimeSpan.FromDays(7);
+
     public DubSettings Settings => new(MaximumSpeed);
 
-    public bool IsValid => MaximumSpeed >= 1 && OriginalVolume >= 0 && VoiceTimeout > TimeSpan.Zero;
+    public bool IsValid =>
+        MaximumSpeed >= 1 && OriginalVolume >= 0 && NamesOf(FemaleSpeakers).Length > 0 && NamesOf(MaleSpeakers).Length > 0
+        && new[] { PeopleTimeout, VoiceTimeout, SpokenKept }.All(time => time > TimeSpan.Zero);
+
+    /// <summary>The speaker of a role. With more people than voices of that kind, they go around again.</summary>
+    public string SpeakerOf(DubRole role)
+    {
+        var names = NamesOf(role.Voice == DubVoices.Male ? MaleSpeakers : FemaleSpeakers);
+        return names[role.Place % names.Length];
+    }
+
+    private static string[] NamesOf(string speakers) =>
+        speakers.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

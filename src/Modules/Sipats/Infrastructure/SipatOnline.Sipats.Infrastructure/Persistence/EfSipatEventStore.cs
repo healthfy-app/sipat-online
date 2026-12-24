@@ -103,10 +103,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, ITrainingReac
         var result = SipatEvent.Reconstitute(
             entity.Id,
             new TenantId(entity.TenantId),
-            entity.Title,
-            entity.Description,
-            entity.StartsAt,
-            entity.EndsAt,
+            new SipatEventData(entity.Title, entity.Description, entity.StartsAt, entity.EndsAt),
             entity.CreatedAt,
             entity.Status);
         if (!result.IsSuccess)

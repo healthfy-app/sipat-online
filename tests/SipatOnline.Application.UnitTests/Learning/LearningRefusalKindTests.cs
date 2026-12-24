@@ -30,7 +30,7 @@ public sealed class LearningRefusalKindTests
             "CertificateErrors.NotFound", "CertificateErrors.TrainingNotFound", "CertificateLogoErrors.NotSent", "CertificateTemplateErrors.NotFound",
             "CompanyCertificateErrors.NothingToDownload", "CompanyGameErrors.NotFound", "CompanyVideoErrors.UploadNotFound",
             "CoverErrors.NotSent",
-            "DrawErrors.NotFound", "DrawErrors.TrainingNotFound",
+            "DrawErrors.NotFound", "DrawErrors.TrainingNotFound", "DubErrors.PersonNotFound",
             "GameErrors.ImageNotFound", "GameErrors.ModuleNotFound", "GameErrors.VideoNotInTraining", "LearningErrors.AssignedTrackNotFound", "LearningErrors.CompanyNotFound", "LearningErrors.LessonNotFound",
             "LearningErrors.ReportedPersonNotFound",
             "LessonMediaErrors.LessonNotFound", "LessonMediaErrors.NoPicture", "PlanSubjectErrors.SubjectNotFound",

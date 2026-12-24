@@ -123,39 +123,49 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
     private IQueryable<MarketCompanyEntity> Chosen(MarketFilter filter)
     {
         var chosen = db.MarketCompanies.AsNoTracking();
-        if (filter.Sector is { } sector)
-        {
-            var divisions = MarketSectors.Divisions(sector);
-            chosen = chosen.Where(item => item.Activity != null && divisions.Contains(item.Activity.Value / MarketSectors.ActivitiesOfDivision));
-        }
-
-        if (filter.PeopleFrom is not null || filter.PeopleTo is not null)
-        {
-            var (from, to) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue);
-            var sizes = MarketCompanyRules.SizesWithin(from, to, filter.PeopleUnknown).Select(size => (int)size).ToArray();
-            chosen = chosen.Where(item =>
-                (item.Employees != null && item.Employees >= from && item.Employees <= to) || (item.Employees == null && sizes.Contains(item.Size)));
-        }
-
+        if (filter.Sector is { } sector) chosen = OfSector(chosen, sector);
+        if (filter.PeopleFrom is not null || filter.PeopleTo is not null) chosen = WithPeople(chosen, filter);
         if (filter.CapitalFrom is { } least) chosen = chosen.Where(item => item.Capital >= least);
         if (filter.CapitalTo is { } most) chosen = chosen.Where(item => item.Capital < most);
         if (filter.OpenedUntil is { } year) chosen = chosen.Where(item => item.OpenedIn <= year);
-        if (filter.Channel == MarketChannel.Email) chosen = chosen.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%@%"));
-        // a mobile number, "(19) 99999-0000": nine digits that start with nine
-        if (filter.Channel == MarketChannel.WhatsApp) chosen = chosen.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%(__) 9____-____%"));
-        if (filter.Letters is { } letters)
-        {
-            var week = clock.GetUtcNow().AddDays(-MarketCompanyRules.WaitingDays);
-            var written = db.CompanyLetters.Select(letter => letter.CompanyId);
-            var lately = db.CompanyLetters.Where(letter => letter.WrittenAt >= week).Select(letter => letter.CompanyId);
-            chosen = letters switch
-            {
-                MarketLetters.None => chosen.Where(item => !written.Contains(item.Id)),
-                MarketLetters.Written => chosen.Where(item => written.Contains(item.Id)),
-                _ => chosen.Where(item => written.Contains(item.Id) && !lately.Contains(item.Id)),
-            };
-        }
-
+        if (filter.Channel is { } channel) chosen = ReachedBy(chosen, channel);
+        if (filter.Letters is { } letters) chosen = WrittenTo(chosen, letters);
         return chosen;
+    }
+
+    private static IQueryable<MarketCompanyEntity> OfSector(IQueryable<MarketCompanyEntity> companies, MarketSector sector)
+    {
+        var divisions = MarketSectors.Divisions(sector);
+        return companies.Where(item => item.Activity != null && divisions.Contains(item.Activity.Value / MarketSectors.ActivitiesOfDivision));
+    }
+
+    /// <summary>By the people at work or, where only the size is known, by the size.</summary>
+    private static IQueryable<MarketCompanyEntity> WithPeople(IQueryable<MarketCompanyEntity> companies, MarketFilter filter)
+    {
+        var (from, to) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue);
+        var sizes = MarketCompanyRules.SizesWithin(from, to, filter.PeopleUnknown).Select(size => (int)size).ToArray();
+        return companies.Where(item =>
+            (item.Employees != null && item.Employees >= from && item.Employees <= to) || (item.Employees == null && sizes.Contains(item.Size)));
+    }
+
+    private static IQueryable<MarketCompanyEntity> ReachedBy(IQueryable<MarketCompanyEntity> companies, MarketChannel channel) => channel switch
+    {
+        MarketChannel.Email => companies.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%@%")),
+        // a mobile number, "(19) 99999-0000": nine digits that start with nine
+        MarketChannel.WhatsApp => companies.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%(__) 9____-____%")),
+        _ => companies,
+    };
+
+    private IQueryable<MarketCompanyEntity> WrittenTo(IQueryable<MarketCompanyEntity> companies, MarketLetters letters)
+    {
+        var week = clock.GetUtcNow().AddDays(-MarketCompanyRules.WaitingDays);
+        var written = db.CompanyLetters.Select(letter => letter.CompanyId);
+        var lately = db.CompanyLetters.Where(letter => letter.WrittenAt >= week).Select(letter => letter.CompanyId);
+        return letters switch
+        {
+            MarketLetters.None => companies.Where(item => !written.Contains(item.Id)),
+            MarketLetters.Written => companies.Where(item => written.Contains(item.Id)),
+            _ => companies.Where(item => written.Contains(item.Id) && !lately.Contains(item.Id)),
+        };
     }
 }

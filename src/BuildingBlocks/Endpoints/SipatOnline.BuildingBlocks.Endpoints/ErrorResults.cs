@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -10,11 +11,11 @@ namespace SipatOnline.BuildingBlocks.Endpoints;
 /// </summary>
 public static class ErrorResults
 {
-    public static IResult Problem(DomainError error) =>
+    public static ProblemHttpResult Problem(DomainError error) =>
         error is PlanRefusal refusal ? PlanGate.Refused(refusal) : Problem(error, StatusOf(error.Kind));
 
     /// <summary>The same body, with another status.</summary>
-    public static IResult Problem(DomainError error, int statusCode) => Results.Problem(
+    public static ProblemHttpResult Problem(DomainError error, int statusCode) => TypedResults.Problem(
         statusCode: statusCode,
         title: error.Code,
         detail: error.Message,

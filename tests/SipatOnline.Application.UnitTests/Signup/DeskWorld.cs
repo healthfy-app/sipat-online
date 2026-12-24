@@ -31,15 +31,16 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         var people = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
         var audited = new AuditedChange(this, this);
         var lines = new AuditLines(this, this, clock);
+        var decisions = new SignupDecisions(people, audited, lines);
         var free = new SignupFreeLogins(Logins);
         var alerts = new SignupAlerts(this);
         Pulse = new GetSignupPulse(people, this);
         List = new ListSignupRequests(people, this, alerts);
         Clean = new ListCleanSignups(people, alerts);
         Picture = new GetSignupPicture(new FakeCompanyReach(reach), this, this);
-        Approve = new ApproveSignups(people, new SignupApproval(this, this, this, free, Arrival, clock), audited, lines);
-        Refuse = new RefuseSignups(people, this, audited, lines, clock);
-        Unplace = new UnplaceSignups(people, this, audited, lines);
+        Approve = new ApproveSignups(decisions, new SignupApproval(this, this, this, free, Arrival, clock));
+        Refuse = new RefuseSignups(decisions, this, clock);
+        Unplace = new UnplaceSignups(decisions, this);
         Correct = new CorrectSignup(people, this, this, free, audited, lines);
     }
 

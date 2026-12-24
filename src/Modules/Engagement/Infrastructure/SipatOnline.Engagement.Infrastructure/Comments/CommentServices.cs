@@ -23,6 +23,7 @@ internal static class CommentServices
         services.AddScoped<CommentTotals>();
         services.AddScoped<ICommentTotals>(provider => provider.GetRequiredService<CommentTotals>());
         services.AddScoped<CommentPageReading>();
+        services.AddScoped<CommentDeskFactsReading>();
         services.AddScoped<CommentDeskReading>();
         services.AddScoped<ICommentQueries, EfCommentQueries>();
         services.AddScoped<ICompanyCommentsReport, CompanyCommentsReport>();

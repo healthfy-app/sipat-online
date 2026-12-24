@@ -23,7 +23,7 @@ public static class TeamEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                return (await getTeam.HandleAsync(new GetCompanyTeamQuery(), cancellationToken)).ToHttp(team => Results.Ok(CompanyTeamResponse.Of(team)));
+                return (await getTeam.HandleAsync(new GetCompanyTeamQuery(), cancellationToken)).ToHttp(team => TypedResults.Ok(CompanyTeamResponse.Of(team)));
             })
             .WithTags("User management")
             .RequireAuthorization("ManageCompany")
@@ -36,7 +36,7 @@ public static class TeamEndpoints
                 IUseCase<SetCoordinationCommand, Coordination> setCoordination,
                 CancellationToken cancellationToken) =>
             (await setCoordination.HandleAsync(new SetCoordinationCommand(userId, request.UnitIds), cancellationToken))
-                .ToHttp(coordination => Results.Ok(coordination)))
+                .ToHttp(coordination => TypedResults.Ok(coordination)))
             .RequireAuthorization("ManageCompany")
             .WithName("SetCoordination");
 
@@ -45,7 +45,7 @@ public static class TeamEndpoints
                 DelegationRequest request,
                 IUseCase<DelegationRequest, Delegation> delegateCoordination,
                 CancellationToken cancellationToken) =>
-            (await delegateCoordination.HandleAsync(request, cancellationToken)).ToHttp(delegation => Results.Ok(delegation)))
+            (await delegateCoordination.HandleAsync(request, cancellationToken)).ToHttp(delegation => TypedResults.Ok(delegation)))
             .RequireAuthorization("ManageCompany")
             .WithName("DelegateCoordination");
 

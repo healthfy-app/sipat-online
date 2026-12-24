@@ -54,7 +54,7 @@ public sealed class Tenant
         });
     }
 
-    /// <summary>One that already exists, as it was kept.</summary>
+    /// <summary>One that already exists, as it was kept: a company sold directly when nothing else is said of it.</summary>
     public static Result<Tenant> Reconstitute(
         TenantId id,
         string? key,
@@ -62,19 +62,18 @@ public sealed class Tenant
         TenantBranding? branding,
         DateTimeOffset createdAt,
         bool isActive,
-        TenantKind kind = TenantKind.Company,
-        TenantId? partnerId = null,
-        string? cnpj = null)
+        TenantRole? role = null)
     {
         if (id.IsEmpty) return TenantErrors.IdRequired;
         if (branding is null) return TenantErrors.BrandingRequired;
 
+        role ??= new TenantRole();
         return Checked(TenantKey.Kept(key), name, createdAt, (address, called) => new Tenant(id, address, called, branding, createdAt)
         {
             IsActive = isActive,
-            Kind = kind,
-            PartnerId = kind == TenantKind.Company ? partnerId : null,
-            Cnpj = Cnpj.Create(cnpj) is { IsSuccess: true } registration ? registration.Value : null,
+            Kind = role.Kind,
+            PartnerId = role.Kind == TenantKind.Company ? role.PartnerId : null,
+            Cnpj = Cnpj.Create(role.Cnpj) is { IsSuccess: true } registration ? registration.Value : null,
         });
     }
 

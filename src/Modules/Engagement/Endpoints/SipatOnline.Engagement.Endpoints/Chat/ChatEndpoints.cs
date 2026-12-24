@@ -61,8 +61,8 @@ public static class ChatEndpoints
             {
                 context.Response.Headers.CacheControl = "no-store";
                 context.Response.Headers["X-Content-SHA256"] = file.Sha256;
-                return Results.File(file.Data, Spreadsheet, file.Name);
-            }));
+                return TypedResults.File(file.Data, Spreadsheet, file.Name);
+            })).HandsOver(Spreadsheet);
         platform.MapPost("/companies/{companyId:guid}/release", async (Guid companyId, ChatReleaseRequest request, IUseCase<ReleaseChatCommand, Done> release,
             CancellationToken token) => EngagementHttp.Done(await release.HandleAsync(new ReleaseChatCommand(companyId, request.From, request.To), token)));
 

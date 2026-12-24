@@ -1,56 +1,46 @@
-using System.Globalization;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Learning.Infrastructure.Dubs;
 
-/// <summary>Makes the sound of a dub: each sentence an mp3 of the voice engine, laid over the original with ffmpeg and stored beside the video.</summary>
+/// <summary>Makes the sound of a dub: the sentences spoken, laid over the original with ffmpeg and stored beside the video.</summary>
 public sealed class DubStudio(
     ISpeechSynthesizer voice,
-    FfmpegProbe probe,
+    SpokenSentences sentences,
     FfmpegSound ffmpeg,
     VideoSound sound,
     VideoDubOptions options,
     VideoConversionOptions conversion) : IDubStudio
 {
-    public string SpeakerOf(string asked) => voice.SpeakerOf(asked);
+    public string SpeakerOf(DubRole role) => voice.SpeakerOf(role);
 
-    public IDubRecording Record(Guid videoId) =>
-        new Recording(this, videoId, WorkFolder.Create(ConversionWorkspace.DubFolder(conversion, videoId)));
-
-    /// <summary>The sentence spoken into <paramref name="path"/>; how many seconds it takes.</summary>
-    private async Task<double> SpeakAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken)
+    public IDubRecording Record(Guid videoId)
     {
-        await voice.SynthesizeAsync(text, language, speaker, path, cancellationToken);
-        var milliseconds = await probe.DurationMillisecondsAsync(path, cancellationToken)
-            ?? throw new WorkFailedException(CaptionEngineErrors.SpokenUnreadable);
-        return milliseconds / 1000.0;
+        sentences.ForgetOld();
+        return new Recording(this, sentences, videoId);
     }
 
-    private async Task MixAsync(Guid videoId, IReadOnlyList<DubClip> clips, VideoRendition rendition, string folder, CancellationToken cancellationToken)
+    private async Task MixAsync(Guid videoId, IReadOnlyList<DubClip> clips, VideoRendition rendition, CancellationToken cancellationToken)
     {
-        var original = await sound.InputAsync(videoId, folder, cancellationToken);
-        var output = Path.Combine(folder, "dub.m4a");
+        using var folder = WorkFolder.Create(Path.Combine(ConversionWorkspace.DubFolder(conversion, videoId), "mix"));
+        var original = await sound.InputAsync(videoId, folder.Path, cancellationToken);
+        var output = Path.Combine(folder.Path, "dub.m4a");
         await ffmpeg.MixDubAsync(original, clips, output, options.OriginalVolume, cancellationToken);
         await sound.KeepAsync(videoId, rendition, output, cancellationToken);
     }
 
-    private sealed class Recording(DubStudio studio, Guid videoId, WorkFolder folder) : IDubRecording
+    private sealed class Recording(DubStudio studio, SpokenSentences sentences, Guid videoId) : IDubRecording
     {
         private readonly List<string> spoken = [];
 
-        public Task<double> SpeakAsync(string text, string language, string speaker, CancellationToken cancellationToken)
+        public async Task<double> SpeakAsync(string text, string language, string speaker, CancellationToken cancellationToken)
         {
-            var path = Path.Combine(folder.Path, string.Create(CultureInfo.InvariantCulture, $"s-{spoken.Count:000}.mp3"));
-            spoken.Add(path);
-            return studio.SpeakAsync(text, language, speaker, path, cancellationToken);
+            var sentence = await sentences.SpeakAsync(videoId, text, language, speaker, cancellationToken);
+            spoken.Add(sentence.Path);
+            return sentence.Seconds;
         }
 
         public Task KeepAsync(IReadOnlyList<DubPlace> places, VideoRendition rendition, CancellationToken cancellationToken) =>
             studio.MixAsync(
-                videoId, spoken.Select((path, index) => new DubClip(path, places[index].Start, places[index].Tempo)).ToList(),
-                rendition, folder.Path, cancellationToken);
-
-        public void Dispose() => folder.Dispose();
+                videoId, spoken.Select((path, index) => new DubClip(path, places[index].Start, places[index].Tempo)).ToList(), rendition, cancellationToken);
     }
 }

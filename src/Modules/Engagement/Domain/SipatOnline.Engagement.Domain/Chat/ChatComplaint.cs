@@ -3,11 +3,11 @@ namespace SipatOnline.Engagement.Domain.Chat;
 /// <summary>What one person reported about a message; over once the moderation decides.</summary>
 public sealed class ChatComplaint
 {
-    public ChatComplaint(Guid id, Guid tenantId, long messageId, Guid reporterId, string category, string? reason, DateTimeOffset createdAt,
-        DateTimeOffset? resolvedAt = null, Guid? resolvedBy = null)
+    public ChatComplaint(Guid id, Guid tenantId, long messageId, Guid reporterId, ChatComplaintGrounds grounds, DateTimeOffset createdAt, ChatComplaintDecision decision)
     {
-        (Id, TenantId, MessageId, ReporterId, Category, Reason, CreatedAt) = (id, tenantId, messageId, reporterId, category, reason, createdAt);
-        (ResolvedAt, ResolvedBy) = (resolvedAt, resolvedBy);
+        (Id, TenantId, MessageId, ReporterId, CreatedAt) = (id, tenantId, messageId, reporterId, createdAt);
+        (Category, Reason) = grounds;
+        (ResolvedAt, ResolvedBy) = decision;
     }
 
     public Guid Id { get; }

@@ -56,33 +56,33 @@ public static class MarketCompanyRules
         && (figures.OpenedIn is null || (figures.OpenedIn >= OldestYear && figures.OpenedIn <= year))
         && (figures.Employees is null or (>= 1 and <= MostEmployees));
 
+    private static bool Fits(string? contact, string? note, string? address) =>
+        !(contact?.Length > MarketCompanyLengths.Contact || note?.Length > MarketCompanyLengths.Note || address?.Length > PlaceText.AddressLength);
+
     /// <summary>The company as it is kept, or what is wrong with it. It always says where it was read.</summary>
     public static Result<MarketCompany> Check(RegisterMarketCompanyCommand command, DateTimeOffset now)
     {
         var name = PlaceText.Clean(command.Name);
-        if (name is null || name.Length > MarketCompanyLengths.Name) return Result<MarketCompany>.Failure(TenancyErrors.MarketNameInvalid);
-        if (command.CityCode is < FirstCityCode or > LastCityCode) return Result<MarketCompany>.Failure(TenancyErrors.CityInvalid);
-        if (Choice.Of<MarketCompanySize>(command.Size) is not { } size)
-            return Result<MarketCompany>.Failure(TenancyErrors.MarketSizeInvalid);
+        if (name is null || name.Length > MarketCompanyLengths.Name) return TenancyErrors.MarketNameInvalid;
+        if (command.CityCode is < FirstCityCode or > LastCityCode) return TenancyErrors.CityInvalid;
+        if (Choice.Of<MarketCompanySize>(command.Size) is not { } size) return TenancyErrors.MarketSizeInvalid;
 
         var source = PlaceText.Clean(command.Source);
-        if (source is null || source.Length > MarketCompanyLengths.Source) return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceInvalid);
+        if (source is null || source.Length > MarketCompanyLengths.Source) return TenancyErrors.MarketSourceInvalid;
         var sourceUrl = PlaceText.Clean(command.SourceUrl);
-        if (sourceUrl is not null && (sourceUrl.Length > MarketCompanyLengths.SourceUrl || !IsWebAddress(sourceUrl)))
-            return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceUrlInvalid);
+        if (sourceUrl is not null && !IsReference(sourceUrl)) return TenancyErrors.MarketSourceUrlInvalid;
 
-        var contact = PlaceText.Clean(command.Contact);
-        var note = PlaceText.Clean(command.Note);
-        var address = PlaceText.Clean(command.Address);
-        if (contact?.Length > MarketCompanyLengths.Contact || note?.Length > MarketCompanyLengths.Note || address?.Length > PlaceText.AddressLength)
-            return Result<MarketCompany>.Failure(TenancyErrors.MarketTextTooLong);
+        var (contact, note, address) = (PlaceText.Clean(command.Contact), PlaceText.Clean(command.Note), PlaceText.Clean(command.Address));
+        if (!Fits(contact, note, address)) return TenancyErrors.MarketTextTooLong;
 
         var figures = command.Figures ?? new MarketFigures();
-        if (!Holds(figures, now.Year)) return Result<MarketCompany>.Failure(TenancyErrors.MarketFiguresInvalid);
+        if (!Holds(figures, now.Year)) return TenancyErrors.MarketFiguresInvalid;
         if (figures.Employees is not null) size = SizeOf(figures.Employees);
 
         return Result<MarketCompany>.Success(new MarketCompany(Guid.CreateVersion7(), now, name, command.CityCode, size, contact, source, sourceUrl, note, address, figures));
     }
+
+    private static bool IsReference(string address) => address.Length <= MarketCompanyLengths.SourceUrl && IsWebAddress(address);
 
     /// <summary>A reference's address opens in the browser, so it is an http or https one and nothing else.</summary>
     public static bool IsWebAddress(string text) =>

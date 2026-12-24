@@ -5,7 +5,8 @@
  * ("1 dia · 2 vídeos", "· 2 vídeos") or one sentence after another ("2 excluídos. Ana agora coordena Matriz."), is
  * read piece by piece, unless the cut is in a name in the middle of a sentence ("Ele está em Produção · Turno A."). A
  * label with its value or a list ("Vendo: Empresa inteira", "3 novas, 2 atualizadas") is too, when it is all of ours.
- * A text the dictionary does not know stays as it is, and so does what people write, as far as its looks can tell.
+ * A text the dictionary does not know stays as it is, and so does what people write, as far as its looks can tell: what
+ * one of our sentences says between quotes is always the title somebody gave.
  */
 export type Dictionary = Record<string, string>;
 
@@ -33,12 +34,15 @@ const somebodys: [RegExp, RegExp][] = [
 ];
 // "aberta até 17/01/2027", "3 dias · 2 vídeos", "O dia 2 está vazio.": a phrase of ours, where a name starts with a capital
 const phrase = /^[\p{Ll}\d]|[.?!]$/u;
+// what a screen writes between quotes when nobody gave a title: the rest of what goes there is somebody's
+const untitled = /^((Dia|Módulo) \d+|o treinamento|o vídeo atual)$/;
 
 /**
  * `ours`: how much of it is not a name. `isClosed`: that is so on both sides, and whatever is between them is the name.
- * `somebodys`: what in the place of the name shows the screen did not put it there.
+ * `somebodys`: what in the place of the name shows the screen did not put it there. `quoted`: which of the names are
+ * between quotes.
  */
-interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean; somebodys?: RegExp }
+interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean; somebodys?: RegExp; quoted: boolean[] }
 interface Sentence { text: string; ours: number }
 /** The sentences a text can be: `plain` with nothing side by side in its names, `closed` and `open` with it. */
 interface Sentences { plain?: Sentence; closed?: Sentence; open?: Sentence }
@@ -61,6 +65,7 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
       isCount: count.test(source),
       isClosed: !source.startsWith(slot) && !source.endsWith(slot),
       somebodys: somebodys.find(([like]) => like.test(source))?.[1],
+      quoted: [...source.matchAll(/["“]\{\}["”]|\{\}/g)].map(([place]) => place !== slot),
     }));
 
   // thousands of patterns, and a phone to try them on: only those that start as the text does, or with a name
@@ -107,7 +112,7 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
       const kind = match.slice(1).every(value => piecesOf(value).length === 1) ? 'plain' : pattern.isClosed ? 'closed' : 'open';
       if (found[kind] !== undefined) continue;
       // a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})", a second sentence in "Excluir o vídeo?{}"
-      const values = match.slice(1).map(value => ({ value, translation: inside(value) }));
+      const values = match.slice(1).map((value, index) => ({ value, translation: pattern.quoted[index] && !untitled.test(value) ? undefined : inside(value) }));
       if (values[0].translation === undefined && (pattern.isCount || pattern.somebodys?.test(values[0].value))) continue;
       found[kind] = { text: fill(pattern.translation, values.map(({ value, translation }) => translation ?? value)), ours: pattern.ours };
       if (kind === 'plain') break;

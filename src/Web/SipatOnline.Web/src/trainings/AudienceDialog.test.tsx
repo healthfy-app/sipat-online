@@ -2,7 +2,6 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { wholeName } from '@/test/whole';
 import AudienceDialog from './AudienceDialog';
 import { audienceLabel } from './audienceLabel';
 
@@ -113,7 +112,7 @@ describe('who a training is for', () => {
     open();
     await user.click(screen.getByRole('radio', { name: 'Escolher unidades e setores' }));
     await user.type(screen.getByRole('searchbox', { name: 'Buscar ou criar unidade' }), 'Rio de Janeiro');
-    await user.click(screen.getByRole('button', { name: wholeName('Criar unidade “Rio de Janeiro”') }));
+    await user.click(screen.getByRole('button', { name: 'Criar unidade “Rio de Janeiro”' }));
     expect(api.addRegistryItems).toHaveBeenCalledWith('units', ['Rio de Janeiro']);
     expect(await screen.findByRole('checkbox', { name: /Rio de Janeiro/ })).toBeChecked();
   });
