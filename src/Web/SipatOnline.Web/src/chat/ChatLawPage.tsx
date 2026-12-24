@@ -5,6 +5,7 @@ import { saveFile } from '@/lib/saveFile';
 import { sayError } from '@/lib/errorMessage';
 import { brasiliaExact } from '@/lib/format';
 import { dayLabel } from '@/access/dates';
+import { limits } from '@/lib/limits';
 
 const field = 'h-10 w-full rounded-lg border border-border bg-card px-3 font-sans text-sm text-foreground outline-none focus:border-primary';
 
@@ -61,8 +62,8 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
           {company?.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></Field>
         <Field label="Do dia"><input className={field} onChange={event => setFrom(event.target.value)} required type="date" value={from} /></Field>
         <Field label="Até o dia"><input className={field} onChange={event => setTo(event.target.value)} required type="date" value={to} /></Field>
-        <Field label="Quem pediu (pessoa da empresa ou autoridade)"><input className={field} maxLength={150} minLength={3} onChange={event => setRequestedBy(event.target.value)} required value={requestedBy} /></Field>
-        <Field label="Motivo"><input className={field} maxLength={300} minLength={5} onChange={event => setReason(event.target.value)} placeholder="Ex.: apuração de denúncia de racismo" required value={reason} /></Field>
+        <Field label="Quem pediu (pessoa da empresa ou autoridade)"><input className={field} maxLength={limits.exportRequester} minLength={3} onChange={event => setRequestedBy(event.target.value)} required value={requestedBy} /></Field>
+        <Field label="Motivo"><input className={field} maxLength={limits.exportReason} minLength={5} onChange={event => setReason(event.target.value)} placeholder="Ex.: apuração de denúncia de racismo" required value={reason} /></Field>
         <label className="col-span-full flex items-center gap-2 text-sm"><input checked={preserve} onChange={event => setPreserve(event.target.checked)} type="checkbox" />Preservar estas mensagens: não apagar aos 180 dias enquanto o caso estiver aberto</label>
         <div className="col-span-full flex flex-wrap gap-2">
           <Button disabled={busy || !companyId} type="submit">{busy ? 'Aguarde…' : 'Exportar Excel'}</Button>

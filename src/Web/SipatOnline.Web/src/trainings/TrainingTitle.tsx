@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** The title and its field are one box with the same letters: one opens in the place of the other and nothing moves. */
 const sameBox = 'm-0 -mx-2 block min-h-0 max-w-[calc(100%+1rem)] rounded-md border border-dashed px-2 py-1 text-left text-inherit [font:inherit]! [letter-spacing:inherit]';
@@ -151,7 +152,7 @@ export default function TrainingTitle({ value, fallback, editable, invalid = fal
       {open
         ? <textarea aria-invalid={invalid || problem !== ''} aria-label="Nome do treinamento"
           className={cn(sameBox, 'w-auto min-w-[calc(100%+1rem)] resize-none overflow-hidden border-border bg-card field-sizing-content focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/15 focus-visible:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive/15')}
-          cols={Math.min(60, Math.max(20, typed.length))} data-name-issue={invalid ? true : undefined} enterKeyHint="done" maxLength={200} onBlur={leave}
+          cols={Math.min(60, Math.max(20, typed.length))} data-name-issue={invalid ? true : undefined} enterKeyHint="done" maxLength={limits.trainingTitle} onBlur={leave}
           onChange={event => setText(event.target.value.replace(/\s*[\r\n]+\s*/g, ' '))} onKeyDown={press}
           placeholder="Ex.: SIPAT 2026" ref={field} rows={1} value={typed} />
         : editable

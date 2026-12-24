@@ -13,6 +13,7 @@ import { AskedFieldset, Choice } from './formPieces';
 import { changeOf } from './linkText';
 import { say } from './signupText';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -46,7 +47,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
       <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2">
       <div className="grid gap-4">
       <Field hint="Só a empresa vê, e sai no cartaz." htmlFor="link-name" label="Nome do link">
-        <Input data-autofocus id="link-name" maxLength={80} onChange={event => change({ name: event.target.value })} placeholder="Ex.: Fábrica, turno da manhã" required value={form.name} />
+        <Input data-autofocus id="link-name" maxLength={limits.signupLinkName} onChange={event => change({ name: event.target.value })} placeholder="Ex.: Fábrica, turno da manhã" required value={form.name} />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field hint={room === null ? 'Quantas pessoas podem usar.' : `Restam ${whole(room)} acessos contratados.`} htmlFor="link-places" label="Vagas">

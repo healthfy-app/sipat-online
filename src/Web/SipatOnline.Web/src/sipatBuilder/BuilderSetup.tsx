@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { limits } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { maxDays } from './model';
 import { OpeningCards } from './Opening';
@@ -37,7 +38,7 @@ export default function BuilderSetup({ name, dayCount, startDate, onName, onDayC
     </header>
 
     <Field htmlFor="builder-name" label="Nome deste treinamento">
-      <Input data-autofocus id="builder-name" maxLength={200} onChange={event => onName(event.target.value)} placeholder="Ex.: SIPAT 2026" value={name} />
+      <Input data-autofocus id="builder-name" maxLength={limits.trainingTitle} onChange={event => onName(event.target.value)} placeholder="Ex.: SIPAT 2026" value={name} />
     </Field>
 
     {audience && <fieldset className="m-0 grid gap-3 border-0 p-0">

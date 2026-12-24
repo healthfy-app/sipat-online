@@ -9,6 +9,7 @@ import { useUnitScope } from '@/trainings/unitScope';
 import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { ErrorNote } from '@/components/ui/note';
+import { limits } from '@/lib/limits';
 
 /** A name or a number typed wrong, put right before letting the person in: the login follows the registration. A coordinator keeps them in a unit of theirs. */
 export default function CorrectDialog({ person, onClose, onSaved }: { person: SignupWaiting; onClose: () => void; onSaved: () => Promise<void> }) {
@@ -32,8 +33,8 @@ export default function CorrectDialog({ person, onClose, onSaved }: { person: Si
   return <Dialog busy={busy} description="A pessoa continua esperando. Se a matrícula mudar, o login muda junto, e a tela dela mostra o novo." onClose={onClose} title="Corrigir os dados">
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       <ErrorNote>{error}</ErrorNote>
-      <Field htmlFor="signup-name" label="Nome completo"><Input data-autofocus id="signup-name" maxLength={150} onChange={event => setForm({ ...form, name: event.target.value })} required value={form.name} /></Field>
-      <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={64} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
+      <Field htmlFor="signup-name" label="Nome completo"><Input data-autofocus id="signup-name" maxLength={limits.personName} onChange={event => setForm({ ...form, name: event.target.value })} required value={form.name} /></Field>
+      <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={limits.registration} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
       {units.length > (mine ? 1 : 0) && <Field htmlFor="signup-unit" label="Unidade">
         <NativeSelect id="signup-unit" onChange={event => setForm({ ...form, unitId: event.target.value, sectorId: '' })} value={form.unitId}>
           {!mine && <option value="">Sem unidade</option>}{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}

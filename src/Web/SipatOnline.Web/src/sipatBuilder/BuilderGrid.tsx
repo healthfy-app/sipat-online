@@ -16,6 +16,7 @@ import {
   type Catalog, type CatalogVideo, type DaySlots, type Subject,
 } from './model';
 import type { Draw, GameModule } from '@/api';
+import { limits } from '@/lib/limits';
 import { whereItIs } from '@/plans/offers';
 import EmptyDays, { weekDays } from './EmptyDays';
 import GameDialog from './GameDialog';
@@ -203,7 +204,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                 {held && <button className={cn('m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 py-1.5 text-left text-sm leading-snug font-medium text-foreground transition-colors hover:border-primary', phoneField)}
                   onClick={() => onLocked?.('grid')} title={`Mudar o nome do dia (${whereItIs('grid')})`} type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><LockTag compact lock="grid" /></button>}
                 {!held && <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}
-                  disabled={readOnly} aria-label={`Título do ${lower} ${index + 1}`} className={cn('font-medium short:h-8 short:min-h-8', phoneField)} maxLength={160}
+                  disabled={readOnly} aria-label={`Título do ${lower} ${index + 1}`} className={cn('font-medium short:h-8 short:min-h-8', phoneField)} maxLength={limits.dayTitle}
                   onChange={event => patchDay(index, { title: event.target.value })} placeholder={`Slogan do ${lower}`}
                   value={isGenericDayTitle(day.title) && day.title.trim() ? `${word} ${index + 1}` : day.title} />}
                 {dayIssues && <ul className="m-0 grid list-none gap-0.5 p-0 text-xs font-semibold text-destructive" id={`day-issues-${day.key}`}>

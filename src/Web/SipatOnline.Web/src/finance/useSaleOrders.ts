@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { listSiteOrders, type EntryRow } from '@/api';
 import { getErrorMessage } from '@/lib/errorMessage';
-
-/** The most the server gives at a time. */
-const mostAtOnce = 100;
+import { limits } from '@/lib/limits';
 
 /** Every order the filter lets through, a page after the other. One that arrives meanwhile pushes another to the next page, and it is kept once. */
 async function everyOrder(filter: Omit<Parameters<typeof listSiteOrders>[0], 'offset' | 'limit'>) {
   const all = new Map<string, EntryRow>();
-  for (let offset = 0, total = 1; offset < total; offset += mostAtOnce) {
-    const part = await listSiteOrders({ ...filter, offset, limit: mostAtOnce });
+  for (let offset = 0, total = 1; offset < total; offset += limits.page) {
+    const part = await listSiteOrders({ ...filter, offset, limit: limits.page });
     part.items.forEach(order => all.set(order.id, order));
     total = part.totalCount;
   }

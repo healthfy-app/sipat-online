@@ -7,6 +7,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { gameTypeOptions } from '@/gamificationGames';
 import CategorySelect from '@/courseCatalog/CategorySelect';
 import { useCourseCategories } from '@/courseCatalog/useCourseCategories';
+import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
 import { CourseCoverEditor } from './CourseMediaForms';
 import CourseStepHeading, { StepPage } from './CourseStepHeading';
@@ -68,7 +69,7 @@ export default function CourseConfigureStep({
             </CardHeader>
             <CardContent>
               <Field htmlFor="edit-course-title" label="Nome do treinamento">
-                <Input disabled={busy} id="edit-course-title" maxLength={200} required value={values.title}
+                <Input disabled={busy} id="edit-course-title" maxLength={limits.trainingTitle} required value={values.title}
                   onChange={(event) => onChange({ title: event.target.value })} />
               </Field>
               <Field htmlFor="edit-course-category" label="Categoria">
@@ -76,7 +77,7 @@ export default function CourseConfigureStep({
                   onChange={(categoryId) => onChange({ categoryId })} onCreate={create} value={values.categoryId} />
               </Field>
               <Field htmlFor="edit-course-description" label="Descrição">
-                <Textarea className="min-h-28" disabled={busy} id="edit-course-description" maxLength={2000} rows={4} value={values.description}
+                <Textarea className="min-h-28" disabled={busy} id="edit-course-description" maxLength={limits.trainingDescription} rows={4} value={values.description}
                   onChange={(event) => onChange({ description: event.target.value })} />
               </Field>
               {!course.tenantId && <Switch checked={values.readySipat} description={`As empresas escolhem este treinamento inteiro, com todos os dias e vídeos. É o que o plano ${firstPlan} usa.`}

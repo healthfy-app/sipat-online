@@ -7,11 +7,8 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { formatBytes } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-/** The server's room and limits (CompanyVideoQuota): the standard, and what the operation may give. */
-const standardGigabytes = 20;
-const minimumGigabytes = 1;
-const maximumGigabytes = 2000;
 const bytesPerGigabyte = 1024 ** 3;
 
 /** Where the operation says how much room a company has for its own videos, or puts the standard back. */
@@ -43,10 +40,10 @@ export default function VideoQuotaDialog({ companyId, room, onClose, onChanged }
   return <Dialog busy={busy} description="Quanto a empresa pode guardar dos vídeos que ela mesma envia." onClose={onClose} title="Espaço de vídeos">
     <form className="grid gap-4" onSubmit={submit}>
       <ErrorNote>{error}</ErrorNote>
-      <Field hint={`Em uso agora: ${formatBytes(room.usedBytes)}. De 1 a 2000 GB.`} htmlFor="video-quota" label="Espaço em GB">
-        <Input className="max-w-40" data-autofocus id="video-quota" inputMode="numeric" max={maximumGigabytes} min={minimumGigabytes} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
+      <Field hint={`Em uso agora: ${formatBytes(room.usedBytes)}. De ${limits.fewestVideoGigabytes} a ${limits.mostVideoGigabytes} GB.`} htmlFor="video-quota" label="Espaço em GB">
+        <Input className="max-w-40" data-autofocus id="video-quota" inputMode="numeric" max={limits.mostVideoGigabytes} min={limits.fewestVideoGigabytes} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
-      <Button className="justify-self-start" disabled={busy} onClick={() => void save(null)} size="sm" variant="outline">{`Usar o padrão (${standardGigabytes} GB)`}</Button>
+      <Button className="justify-self-start" disabled={busy} onClick={() => void save(null)} size="sm" variant="outline">{`Usar o padrão (${limits.standardVideoGigabytes} GB)`}</Button>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
         <Button disabled={busy || next === null || next === current} type="submit">{busy ? 'Salvando...' : 'Salvar espaço'}</Button>

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
@@ -66,7 +67,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
               const selected = event.target.files?.[0] ?? null;
               setNotice(''); setError(''); setFile(null);
               if (!selected) return;
-              if (selected.type !== 'image/png' || selected.size < 1 || selected.size > 256 * 1024) {
+              if (selected.type !== 'image/png' || selected.size < 1 || selected.size > limits.logoBytes) {
                 setError('Selecione uma imagem PNG de até 256 KB.'); return;
               }
               setFile(selected);

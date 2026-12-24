@@ -11,6 +11,7 @@ import { bestPhone, contactsOf, whatsappNumber } from './contacts';
 import { firstWords } from './firstWords';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { brasiliaMoment } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** Who is written to: a client, or a company the operation wants as one. */
 export interface LetterTarget { id: string; name: string; isClient: boolean; contact: string | null }
@@ -84,13 +85,13 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
         ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <div className="grid content-start gap-4">
             <Field htmlFor="letter-email" label="Para">
-              <Input autoComplete="off" id="letter-email" maxLength={200} onChange={event => setEmail(event.target.value)} placeholder="contato@empresa.com.br" type="email" value={email} />
+              <Input autoComplete="off" id="letter-email" maxLength={limits.letterEmail} onChange={event => setEmail(event.target.value)} placeholder="contato@empresa.com.br" type="email" value={email} />
             </Field>
             <Field htmlFor="letter-subject" label="Assunto">
-              <Input autoComplete="off" id="letter-subject" maxLength={150} onChange={event => setSubject(event.target.value)} value={subject} />
+              <Input autoComplete="off" id="letter-subject" maxLength={limits.letterSubject} onChange={event => setSubject(event.target.value)} value={subject} />
             </Field>
             <Field hint={target.isClient ? undefined : 'O botão do site e o “Como funciona” entram sozinhos, embaixo do seu texto.'} htmlFor="letter-mail" label="Mensagem">
-              <Textarea id="letter-mail" maxLength={4000} onChange={event => setMail(event.target.value)} rows={10} value={mail} />
+              <Textarea id="letter-mail" maxLength={limits.letterText} onChange={event => setMail(event.target.value)} rows={10} value={mail} />
             </Field>
           </div>
           <div className="grid min-w-0 content-start gap-1.5">

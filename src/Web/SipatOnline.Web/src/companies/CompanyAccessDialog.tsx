@@ -7,9 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
-
-/** The longest reason the server keeps. */
-export const reasonLength = 200;
+import { limits } from '@/lib/limits';
 
 /**
  * Where the operation says the last day a company is open: a date, "+30 dias" from today in Brasília, or no term at all, with a
@@ -64,7 +62,7 @@ export default function CompanyAccessDialog({ companyId, companyName, accessUnti
         Esse dia já passou: a empresa fecha agora. Só os administradores entram, e só para ler.
       </WarningNote>}
       <Field hint="Fica na história da empresa. Pode ficar em branco." htmlFor="access-reason" label="Motivo">
-        <Input id="access-reason" maxLength={reasonLength} onChange={event => setReason(event.target.value)} value={reason} />
+        <Input id="access-reason" maxLength={limits.accessReason} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import PrizePhoto, { shrinkPhoto } from './PrizePhoto';
 import { plural, whole } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * A prize being prepared: its name and its photo. `photo` is what is sent: base64 of one chosen now, or "keep:N" for the
@@ -91,7 +92,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
           <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-forest-deep shadow">{index + 1}º</span>
         </label>
         <div className="grid min-w-0 gap-1.5">
-          <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={80} onChange={event => change(index, { name: event.target.value })}
+          <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={limits.prizeName} onChange={event => change(index, { name: event.target.value })}
             placeholder={['Ex.: Kit de EPI', 'Ex.: Vale-compras de R$ 100', 'Ex.: Garrafa térmica'][index] ?? 'Nome do prêmio'} value={prize.name} />
           <span className={cn('text-xs', prize.failure ? 'font-medium text-destructive' : 'text-muted-foreground')}>
             {prize.failure || (prize.photo ? 'Foto pronta.' : 'Toque na imagem para pôr a foto do prêmio.')}
@@ -100,7 +101,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
         <Button aria-label={`Tirar o ${index + 1}º prêmio`} className="absolute top-1 right-1" disabled={list.length <= 1} onClick={() => onChange(list.filter((_, at) => at !== index))} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
       </li>)}
     </ol>
-    <Button className="justify-self-start" disabled={list.length >= 10} onClick={() => onChange([...list, blankPrize()])} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar prêmio</Button>
+    <Button className="justify-self-start" disabled={list.length >= limits.prizes} onClick={() => onChange([...list, blankPrize()])} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar prêmio</Button>
   </div>;
 }
 

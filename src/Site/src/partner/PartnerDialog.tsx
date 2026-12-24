@@ -7,6 +7,7 @@ import { cn } from '../lib/cn';
 import { isKey, keyFrom, portalDomain, reservedKeys } from '../lib/address';
 import { cnpjKey, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
 import { applyAsPartner, PartnerRefusal } from './apply';
+import { limits } from '../lib/limits';
 
 type Key = 'cnpj' | 'name' | 'key' | 'managerName' | 'email' | 'phone' | 'password';
 type Errors = Partial<Record<Key, string>>;
@@ -68,7 +69,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
       managerName: data.managerName.trim() ? undefined : 'Escreva o seu nome.',
       email: !isEmail(data.email) ? 'Confira o e-mail.' : undefined,
       phone: !isPhone(data.phone) ? 'Confira o celular, com DDD.' : undefined,
-      password: data.password.length < 8 ? 'Use pelo menos 8 caracteres.' : undefined,
+      password: data.password.length < limits.shortestPassword ? `Use pelo menos ${limits.shortestPassword} caracteres.` : undefined,
     };
     setErrors(found);
     const first = order.find(key => found[key]);
@@ -142,7 +143,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
                 <CompanyRecord lookup={lookup} />
               </Field>
               <Field id={`${id}-name`} label="Nome da empresa" error={errors.name} hint="É o nome que aparece no seu portal de parceiro.">
-                <input {...input('name')} value={data.name} onChange={event => change('name', event.target.value)} autoComplete="organization" maxLength={120} required />
+                <input {...input('name')} value={data.name} onChange={event => change('name', event.target.value)} autoComplete="organization" maxLength={limits.companyName} required />
               </Field>
               <Field id={`${id}-key`} label="Endereço do seu portal" error={errors.key}>
                 <div className={cn('flex h-13 items-center rounded-[14px] border-[1.5px] bg-surface pr-3.5 transition-[border-color,box-shadow] duration-150 focus-within:ring-4',
@@ -158,17 +159,17 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
               <legend className="mb-4 text-[15px] font-extrabold">Quem vai cuidar do portal</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id={`${id}-managerName`} label="Seu nome" error={errors.managerName}>
-                  <input {...input('managerName')} value={data.managerName} onChange={event => change('managerName', event.target.value)} autoComplete="name" maxLength={120} required />
+                  <input {...input('managerName')} value={data.managerName} onChange={event => change('managerName', event.target.value)} autoComplete="name" maxLength={limits.name} required />
                 </Field>
                 <Field id={`${id}-phone`} label="Celular" error={errors.phone}>
                   <input {...input('phone')} type="tel" inputMode="tel" value={data.phone} onChange={event => change('phone', maskPhone(event.target.value))} autoComplete="tel-national" placeholder="(00) 00000-0000" required />
                 </Field>
               </div>
               <Field id={`${id}-email`} label="E-mail" error={errors.email} hint="É com ele que você entra no portal.">
-                <input {...input('email')} type="email" value={data.email} onChange={event => change('email', event.target.value)} autoComplete="email" spellCheck={false} maxLength={200} required />
+                <input {...input('email')} type="email" value={data.email} onChange={event => change('email', event.target.value)} autoComplete="email" spellCheck={false} maxLength={limits.email} required />
               </Field>
-              <Field id={`${id}-password`} label="Crie uma senha" error={errors.password} hint="Pelo menos 8 caracteres.">
-                <input {...input('password')} type="password" value={data.password} onChange={event => change('password', event.target.value)} autoComplete="new-password" maxLength={128} required />
+              <Field id={`${id}-password`} label="Crie uma senha" error={errors.password} hint={`Pelo menos ${limits.shortestPassword} caracteres.`}>
+                <input {...input('password')} type="password" value={data.password} onChange={event => change('password', event.target.value)} autoComplete="new-password" maxLength={limits.longestPassword} required />
               </Field>
             </fieldset>
             {failure && <p role="alert" className="text-sm font-semibold text-danger">{failure}</p>}

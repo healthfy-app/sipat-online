@@ -3,9 +3,10 @@ import { getPlatformCompanyEmployees, type Place, type PlatformCompanyEmployeePa
 import { usePageSize } from '@/components/ui/pagination';
 import { usePlaceReset } from '@/trainings/unitScope';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-/** How many people are read at a time to select everyone, the most the server gives. */
-const mostAtOnce = 100;
+/** How many people are read at a time to select everyone. */
+const mostAtOnce = limits.page;
 const searchDelay = 300;
 
 /** The company's collaborators as filtered, a page at a time, and who is selected among them. */

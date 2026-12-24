@@ -12,6 +12,7 @@ import { save } from './deliver';
 import { register } from './register';
 import { reopened } from './reopened';
 import { fileName, makeQuote, noClient, validDays, type Client, type Quote } from './quote';
+import { limits } from '../lib/limits';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
 const pdf = () => import('./pdf');
@@ -151,11 +152,11 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id={`${id}-name`} label="Seu nome" error={errors.name}>
               <input id={`${id}-name`} value={data.name} onChange={event => change('name', event.target.value)} autoComplete="name" required
-                maxLength={120} aria-invalid={!!errors.name} aria-describedby={described('name')} className={field} />
+                maxLength={limits.name} aria-invalid={!!errors.name} aria-describedby={described('name')} className={field} />
             </Field>
             <Field id={`${id}-email`} label="Seu e-mail" error={errors.email}>
               <input id={`${id}-email`} type="email" value={data.email} onChange={event => change('email', event.target.value)} autoComplete="email" spellCheck={false}
-                required maxLength={200} aria-invalid={!!errors.email} aria-describedby={described('email')} className={field} />
+                required maxLength={limits.email} aria-invalid={!!errors.email} aria-describedby={described('email')} className={field} />
             </Field>
           </div>
         </fieldset>
@@ -168,7 +169,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
           </Field>
           <Field id={`${id}-company`} label="Empresa">
             <input id={`${id}-company`} value={data.company} onChange={event => change('company', event.target.value)} autoComplete="organization"
-              maxLength={200} className={field} />
+              maxLength={limits.quoteCompany} className={field} />
           </Field>
         </fieldset>
         <div className="flex flex-col gap-3 sm:flex-row">

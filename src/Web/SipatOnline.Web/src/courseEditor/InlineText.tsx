@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { limits } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 
 /** Texto editável no próprio lugar: confirma com Enter ou ao sair do campo, Esc desfaz. */
@@ -42,7 +43,7 @@ export default function InlineText({
         className,
       )}
       disabled={disabled}
-      maxLength={200}
+      maxLength={limits.trainingTitle}
       onBlur={commit}
       onChange={(event) => setDraft(event.target.value)}
       onKeyDown={(event) => {
