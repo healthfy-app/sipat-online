@@ -43,7 +43,7 @@ export default function PartnerPortal({ tenant, session, onSignOut, children }: 
           <aside aria-label="Navegação principal" className="sidebar">
             <div className="sidebar-brand">
               <Link aria-label={`${tenant.tenantName} - início`} className="brand-link sidebar-brand-link" to="/parceiro">
-                <TenantIdentity compact tenant={tenant} wideFrom={1.6} />
+                <TenantIdentity place="menu" tenant={tenant} wideFrom={1.6} />
               </Link>
             </div>
             <div className="contents max-[861px]:hidden"><PartnerNav /></div>

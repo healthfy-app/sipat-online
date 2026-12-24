@@ -7,6 +7,7 @@ import { LoginHelp } from '@/passwords/LoginHelp';
 import TenantIdentity from '@/shell/TenantIdentity';
 import { SignupWay } from '@/signup/SignupWay';
 import { signInReason } from '@/stagePages';
+import { LoginBrandPanel } from './LoginBrandPanel';
 import { coverStrip, readCoverEdge, type CoverEdge } from './coverEdge';
 
 // a low window (a notebook at 1280×593) keeps everything on screen by giving up room between the parts, never a part
@@ -87,34 +88,7 @@ export default function LoginPage({
           />
         </div>
       ) : (
-        // the panel runs under the sheet, to the far side of the page: the sheet lies on it
-        <div
-          className={cn('login-brand-panel col-span-full row-start-1 min-h-[calc(100svh-0.25rem)] max-[760px]:min-h-0 max-[760px]:pb-14 [@media(max-height:680px)]:py-8', platform && 'has-banner')}
-          style={platform ? ({ '--login-banner': 'url("/platform-login-banner.jpg")' } as CSSProperties) : undefined}
-        >
-          <TenantIdentity tenant={tenant} compact={false} logoAlone />
-          <div className="login-intro">
-            {platform ? (
-              <>
-                <p className="eyebrow">OPERAÇÃO DA PLATAFORMA</p>
-                <h1>Gestão segura dos clientes.</h1>
-                <p>Acesse a área de operação do SIPAT Online.</p>
-              </>
-            ) : (
-              <>
-                <p className="eyebrow">CONTEÚDOS DO SEU TREINAMENTO</p>
-                <h1>Aprender também faz parte de cuidar.</h1>
-                <p>
-                  Acesse os vídeos e demais conteúdos que sua empresa preparou para
-                  o treinamento.
-                </p>
-              </>
-            )}
-          </div>
-          <span className="login-caption">
-            {platform ? 'Acesso exclusivo para operadores' : 'Ambiente de aprendizagem da empresa'}
-          </span>
-        </div>
+        <LoginBrandPanel platform={platform} tenant={tenant} />
       )}
       <div
         className={cn(
@@ -127,8 +101,8 @@ export default function LoginPage({
       >
         <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start" onSubmit={handleSubmit}>
           {art && (
-            <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5 [&_.sipat-default-logo]:size-11 [&_.tenant-identity]:gap-3 [&_.tenant-logo]:h-11 [&_.tenant-logo]:w-auto [&_.tenant-logo]:max-w-40 [&_.tenant-logo]:object-contain max-[760px]:[&_.tenant-logo]:h-9 [&_.tenant-name]:text-base [&_.tenant-name]:font-bold [&_.tenant-name]:text-(--ink)">
-              <TenantIdentity tenant={tenant} compact={false} logoAlone />
+            <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5">
+              <TenantIdentity tenant={tenant} place="form" logoAlone />
             </h1>
           )}
           <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-[Schibsted_Grotesk,system-ui,sans-serif] text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-(--ink) max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">

@@ -39,7 +39,7 @@ export function PortalSidebar({ tenant, session, capabilities, isPlatformOperato
           // inside a company's panel the logo is that company's: it leads to its overview, not out of it
           to={isPlatformCompanyContext ? '/admin/dashboard' : getLandingPage(session)}
         >
-          <TenantIdentity tenant={tenant} compact wideFrom={1.6} />
+          <TenantIdentity tenant={tenant} place="menu" wideFrom={1.6} />
         </Link>
         {capabilities?.plan && (!isPlatformOperator || isPlatformCompanyContext) && <PlanMedal plan={capabilities.plan} />}
       </div>

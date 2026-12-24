@@ -16,7 +16,7 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
   return (
     <aside aria-label="Área do aluno" className="learner-sidebar">
       <Link aria-label={`${tenant.tenantName} - início`} className="brand-link" to="/learning">
-        <TenantIdentity tenant={tenant} compact />
+        <TenantIdentity tenant={tenant} place="participant" />
       </Link>
       <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
         <Link aria-current={inTrainings ? 'page' : undefined}

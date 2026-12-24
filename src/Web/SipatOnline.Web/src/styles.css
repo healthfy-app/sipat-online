@@ -91,10 +91,7 @@ p {
   margin-top: 0;
 }
 
-h1,
-h2,
-h3,
-.tenant-name {
+h1, h2, h3 {
   font-family: 'Schibsted Grotesk', system-ui, sans-serif;
 }
 
@@ -108,76 +105,6 @@ h3,
   place-items: center;
   padding: 1.5rem;
   color: var(--muted);
-}
-
-.login-brand-panel {
-  position: relative;
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-  padding: clamp(1.875rem, 6vw, 4.375rem);
-  color: var(--on);
-  background:
-    radial-gradient(ellipse at 8% 92%, rgb(180 226 205 / 20%), transparent 43%),
-    linear-gradient(145deg, color-mix(in srgb, var(--brand-primary) 95%, var(--ink)), var(--ink));
-}
-
-.login-brand-panel::after {
-  position: absolute;
-  right: -6.875rem;
-  bottom: -12.1875rem;
-  width: 28.125rem;
-  height: 28.125rem;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 50%;
-  content: '';
-  box-shadow: 0 0 0 3rem rgb(255 255 255 / 4%), 0 0 0 6.25rem rgb(255 255 255 / 3%);
-}
-
-.login-brand-panel .tenant-identity {
-  position: relative;
-  z-index: 1;
-  color: var(--on);
-}
-
-.login-brand-panel .tenant-name {
-  color: var(--on);
-}
-
-.login-intro {
-  position: relative;
-  z-index: 1;
-  max-width: 33.125rem;
-  margin: 3.4375rem 0;
-}
-
-.login-intro .eyebrow {
-  color: var(--on-muted);
-}
-
-.login-intro h1 {
-  max-width: 31.25rem;
-  margin: 1.0625rem 0 1.25rem;
-  font-size: clamp(2.3rem, 4.8vw, 4.25rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.08;
-}
-
-.login-intro > p:last-child {
-  max-width: 26.875rem;
-  color: rgb(255 255 255 / 78%);
-  font-size: 1.06rem;
-  line-height: 1.7;
-}
-
-.login-caption {
-  position: relative;
-  z-index: 1;
-  color: rgb(255 255 255 / 65%);
-  font-size: 0.83rem;
 }
 
 .eyebrow {
@@ -319,32 +246,6 @@ h3,
 .brand-link {
   display: inline-flex;
   min-width: 0;
-}
-
-.tenant-identity {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.tenant-identity-compact {
-  min-width: 0;
-}
-
-.tenant-logo {
-  width: auto;
-  max-width: 10.25rem;
-  height: 2.625rem;
-  object-fit: contain;
-}
-
-.tenant-name {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .portal-body {
@@ -621,40 +522,6 @@ h3,
     grid-template-columns: 1fr;
   }
 
-  .login-brand-panel {
-    min-height: 14.375rem;
-    padding: 1.5rem;
-  }
-
-  .login-intro {
-    margin: 2.3125rem 0 1rem;
-  }
-
-  .login-intro h1 {
-    max-width: 25rem;
-    margin: 0.6875rem 0;
-    font-size: 2rem;
-  }
-
-  .login-intro > p:last-child {
-    margin: 0;
-    font-size: 0.9rem;
-  }
-
-  .login-caption {
-    display: none;
-  }
-
-  .tenant-logo {
-    max-width: 7.5rem;
-    height: 2.25rem;
-  }
-
-  .tenant-name {
-    max-width: 9.375rem;
-    font-size: 0.88rem;
-  }
-
   .portal-body {
     display: block;
     min-height: calc(100vh - 4.0625rem);
@@ -898,10 +765,7 @@ body {
   color: var(--ink);
 }
 
-h1,
-h2,
-h3,
-.tenant-name {
+h1, h2, h3 {
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -1167,24 +1031,6 @@ select:focus-visible,
     font-size: 100%;
   }
 
-  .login-brand-panel {
-    min-height: auto;
-    gap: 2rem;
-    padding: 1.5rem;
-  }
-
-  .login-intro {
-    margin: 1.5rem 0;
-  }
-
-  .login-intro h1 {
-    font-size: clamp(2rem, 9vw, 3rem);
-  }
-
-  .login-caption {
-    display: none;
-  }
-
   .portal-content {
     padding: 1.25rem 1rem 2rem;
   }
@@ -1320,29 +1166,6 @@ select:focus-visible,
 .button-outline:hover:not(:disabled) {
   color: var(--surface);
   background: var(--ink);
-}
-
-.login-brand-panel {
-  color: var(--ink);
-  background: var(--surface-soft);
-}
-
-.login-brand-panel::after {
-  display: none;
-}
-
-.login-brand-panel .tenant-identity,
-.login-brand-panel .tenant-name {
-  color: var(--ink);
-}
-
-.login-intro .eyebrow {
-  color: var(--green);
-}
-
-.login-intro > p:last-child,
-.login-caption {
-  color: var(--muted);
 }
 
 .page-heading,

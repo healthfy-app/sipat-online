@@ -585,8 +585,8 @@ describe('tenant portal', () => {
     expect(await screen.findByRole('heading', { name: 'Acesse a plataforma' })).toBeVisible();
     const platformLogin = screen.getByRole('region', { name: 'Acesso à plataforma' });
     expect(platformLogin).toBeVisible();
-    expect(platformLogin.querySelector('.login-brand-panel')).toHaveClass('has-banner');
-    expect(platformLogin.querySelector('.login-brand-panel')).toHaveStyle({
+    expect(platformLogin.querySelector('[data-banner]')).toBeInTheDocument();
+    expect(platformLogin.querySelector('[data-banner]')).toHaveStyle({
       '--login-banner': 'url("/platform-login-banner.jpg")',
     });
     expect(screen.getByText('Acesso exclusivo para a equipe de operação.')).toBeVisible();

@@ -34,7 +34,7 @@ export default function App() {
   if (state.status === 'closed') {
     const leave = () => { void signOut().catch(() => undefined).finally(() => window.location.assign('/login')); };
     return <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
-      identity={state.tenant ? <TenantIdentity tenant={state.tenant} compact={false} logoAlone /> : undefined} onSignOut={leave} />;
+      identity={state.tenant ? <TenantIdentity tenant={state.tenant} logoAlone /> : undefined} onSignOut={leave} />;
   }
 
   if (state.status === 'error') return <UnavailablePortal message={state.message} />;

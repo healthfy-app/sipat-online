@@ -97,7 +97,7 @@ export function ProtectedPortal({
   // the SIPAT is over, as the session says or as a refusal just said: who does not administrate keeps only their certificates
   if ((closedRefusal || session.closedUntil) && !administers && !session.can.operate) {
     return <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
-      identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
+      identity={<TenantIdentity tenant={tenant} logoAlone />} onSignOut={() => void handleSignOut()} />;
   }
 
   // the same links serve the desktop sidebar and the phone menu

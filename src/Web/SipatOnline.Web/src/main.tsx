@@ -4,7 +4,6 @@ import App from './App';
 import './fonts.css';
 import './styles.css';
 import './Motion.css';
-import './LoginPage.css';
 import './AdminDesign.css';
 import './ui/tailwind.css';
 import './Shell.css';
