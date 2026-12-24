@@ -11,13 +11,6 @@
 .loading-state-compact .loading-state-mark { flex-basis: 2rem; width: 2rem; height: 2rem; }
 .loading-state-compact .loading-brand-gear { width: 2rem; height: 2rem; }
 .button[aria-busy="true"]::before { content: ''; width: 0.9rem; height: 0.9rem; flex-shrink: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
-.achievement-mark { display: block; flex-shrink: 0; width: 3rem; height: 3rem; color: var(--green); overflow: visible; }
-.achievement-ring { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 1; }
-.achievement-check { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-.certificate-availability { display: grid; gap: 0.75rem; align-content: start; }
-.certificate-availability > p { margin: 0; }
-.certificate-availability > .achievement-mark { margin-block: 0.5rem; width: 4rem; height: 4rem; }
-.certificate-availability > [role="status"] { color: var(--green); font-weight: 650; }
 
 @media (prefers-reduced-motion: no-preference) {
   .loading-brand-gear { animation: loading-orbit 2400ms linear infinite; }
@@ -31,9 +24,6 @@
     transition: background-color var(--motion-feedback) ease, border-color var(--motion-feedback) ease,
       color var(--motion-feedback) ease, box-shadow var(--motion-feedback) ease, transform var(--motion-feedback) var(--motion-arrive);
   }
-  .achievement-mark.is-celebrating { animation: achievement-stamp 620ms var(--motion-arrive); }
-  .is-celebrating .achievement-ring { animation: achievement-draw 500ms var(--motion-arrive); }
-  .is-celebrating .achievement-check { animation: achievement-draw 550ms 120ms var(--motion-arrive) backwards; }
   progress::-webkit-progress-value { animation: progress-arrive 450ms var(--motion-arrive); transform-origin: left center; }
   progress::-moz-progress-bar { animation: progress-arrive 450ms var(--motion-arrive); transform-origin: left center; }
 }
@@ -45,8 +35,6 @@
 @keyframes loading-appear { from { opacity: 0; } }
 @keyframes surface-arrive { from { opacity: 0.65; } }
 @keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
-@keyframes achievement-stamp { from { transform: scale(0.8) rotate(-12deg); } 55% { transform: scale(1.06) rotate(2deg); } }
-@keyframes achievement-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes progress-arrive { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   .loading-brand-gear, .achievement-mark,
@@ -56,16 +44,6 @@
   .loading-brand-gear { animation: loading-pulse 1600ms ease-in-out infinite alternate !important; }
 }
 @keyframes loading-pulse { to { opacity: 0.45; } }
-
-.certificate-availability.is-new { padding: 1.1rem 1.25rem 1.25rem; border-radius: 16px; color: #fff; background: linear-gradient(120deg, var(--learner-forest, #12332c), var(--learner-deep, #0b241f)); }
-.certificate-availability.is-new > .achievement-mark { margin-block: 0 0.25rem; color: var(--learner-highlight, #7fe0a6); }
-.certificate-availability.is-new > [role="status"] { position: relative; justify-self: start; padding-bottom: 0.4rem; color: #fff; font-size: 1.0625rem; }
-.certificate-availability.is-new > [role="status"]::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: 2px; border-radius: 99px; background: var(--learner-progress-accent, #ffd166); transform-origin: 0 50%; }
-.certificate-availability.is-new > p, .certificate-availability.is-new > small { color: rgb(255 255 255 / 82%); }
-.certificate-availability.is-new > .button-primary { border-color: transparent; color: var(--learner-deep, #0b241f); background: var(--learner-progress-accent, #ffd166); }
-@media (prefers-reduced-motion: no-preference) {
-  .certificate-availability.is-new > [role="status"]::after { animation: brand-line 800ms cubic-bezier(.45, 0, .15, 1) 500ms both; }
-}
 
 /*
  * The mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,
