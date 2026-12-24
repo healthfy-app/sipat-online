@@ -101,14 +101,15 @@ public sealed class DrawApiTests
         }
     }
 
-    /// <summary>The company with the draw on, two people, and a training they have.</summary>
+    /// <summary>The company with the draw on, and a training only two people have: the administrator is a collaborator too, and has what everybody has.</summary>
     private static async Task<Guid> WithTwoPeopleAsync(TrainingAudienceScenario scenario)
     {
         await QueryAsync(scenario, db => db.Tenants.Where(company => company.Id == scenario.TenantId)
             .ExecuteUpdateAsync(set => set.SetProperty(company => company.DrawEnabled, true)));
-        await scenario.PersonAsync("ana");
-        await scenario.PersonAsync("bia");
-        var training = await scenario.TrainingAsync("SIPAT");
+        var unit = await scenario.UnitAsync("Matriz");
+        await scenario.PersonAsync("ana", unit);
+        await scenario.PersonAsync("bia", unit);
+        var training = await scenario.TrainingAsync("SIPAT", 2, (unit, null));
         await scenario.LaunchAsync(training);
         return training;
     }
