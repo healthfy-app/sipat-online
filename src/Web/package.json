@@ -2,6 +2,9 @@
   "name": "sipat-online-web-workspace",
   "private": true,
   "workspaces": ["SipatOnline.Web", "SipatVideoPlayer"],
+  "overrides": {
+    "exceljs": { "unzipper": "^0.12.5", "uuid": "^11.1.1" }
+  },
   "scripts": {
     "dev": "npm run dev -w SipatOnline.Web",
     "build": "npm run build -w SipatOnline.Web",

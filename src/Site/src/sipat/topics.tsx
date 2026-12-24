@@ -9,7 +9,7 @@ import { subjects } from '../landing/Subjects';
  * (format, length, theme, a SIPAT for an establishment with only a named representative) the page says so and does not
  * fill the gap.
  */
-export interface Topic { id: string; title: string; body: ReactNode }
+interface Topic { id: string; title: string; body: ReactNode }
 
 function P({ children }: { children: ReactNode }) {
   return <p className="text-[17px] leading-relaxed text-pretty text-ink-soft sm:text-lg">{children}</p>;

@@ -8,7 +8,7 @@ import { sayError } from '@/lib/errorMessage';
 const EVERY = 5_000;
 
 /** What a screen does with the request it is showing: run something on it that gives it back changed. */
-export type HelpAct = (work: (id: number) => Promise<HelpThread>) => Promise<void>;
+type HelpAct = (work: (id: number) => Promise<HelpThread>) => Promise<void>;
 
 /**
  * The conversation of a request, as any conversation of the chat: my side on the right, the other on the left. While it

@@ -9,7 +9,7 @@ import { maxDays } from './model';
 import { OpeningCards } from './Opening';
 
 /** First step of "Novo treinamento": name it and say how many days it has. The grid comes next. */
-export interface TrainingChoice { id: string; title: string; titles: number }
+interface TrainingChoice { id: string; title: string; titles: number }
 
 export default function BuilderSetup({ name, dayCount, startDate, onName, onDayCount, onStartDate, onStart, onCopy, limit = '', onLimit, opensByDay = false, onOpensByDay, trainings, training, onTraining, audience, audienceSaid = true }: {
   name: string; dayCount: number; startDate: string;

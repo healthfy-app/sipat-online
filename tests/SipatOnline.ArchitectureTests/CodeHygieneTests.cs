@@ -47,4 +47,8 @@ public sealed class CodeHygieneTests
     [Fact]
     public void The_look_of_a_screen_is_made_of_the_classes_of_the_theme() =>
         ScoreboardFile.Load().Enforce("styled-classes", CodeHygieneRules.StyledClasses(), limit: 0);
+
+    [Fact]
+    public void A_file_exports_only_what_another_one_asks_for() =>
+        ScoreboardFile.Load().Enforce("exports", CodeHygieneRules.UnaskedExports(), limit: 0);
 }

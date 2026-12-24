@@ -4,7 +4,7 @@ import type { ProviderCallbacks, ProviderControl } from './externalApi';
 import { enforcedRate, type PlayerRules } from './rules';
 import { createMilestoneWatch, planSave } from './saveSchedule';
 
-export interface ExternalTrackerOptions {
+interface ExternalTrackerOptions {
   rules?: PlayerRules;
   resumeAt?: number;
   furthest?: number;

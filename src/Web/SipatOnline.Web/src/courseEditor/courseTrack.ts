@@ -9,7 +9,7 @@ export type TrackItem =
   | { kind: 'activity'; key: string; title: string; module: GameModule; afterVideoCount: number; opensLessonId: string | null; opensLessonTitle: string | null };
 
 /** A game's place in a training, as saved. */
-export type GamePlace = Pick<CourseModulePlacement, 'afterVideoCount' | 'opensLessonId'>;
+type GamePlace = Pick<CourseModulePlacement, 'afterVideoCount' | 'opensLessonId'>;
 
 /**
  * Where games really are: how many videos come before each, and the título it opens, if any. Any título after the first

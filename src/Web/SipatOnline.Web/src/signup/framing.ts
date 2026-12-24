@@ -1,10 +1,10 @@
 /** The side, in pixels, of the picture as it is sent: the same of "Meu perfil". */
-export const PICTURE_SIDE = 512;
+const PICTURE_SIDE = 512;
 export const MAX_ZOOM = 3;
 
 /** Where the picture sits under the circle: the zoom over the smallest that covers it, and the centre, in picture pixels. */
 export interface Framing { zoom: number; x: number; y: number }
-export interface Size { width: number; height: number }
+interface Size { width: number; height: number }
 
 /** How many picture pixels the circle shows across. */
 const across = (picture: Size, zoom: number) => Math.min(picture.width, picture.height) / zoom;

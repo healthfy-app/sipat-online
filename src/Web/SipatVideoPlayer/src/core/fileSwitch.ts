@@ -1,7 +1,7 @@
 // The change of file under the viewer: another version, or the same one by the other way, going on from the same point.
 
 /** While another file loads, currentTime is 0 and the browser fires events that mean nothing to the viewer. */
-export interface Switching { position: number; resume: boolean; seeking: boolean; timer: ReturnType<typeof setTimeout> | null }
+interface Switching { position: number; resume: boolean; seeking: boolean; timer: ReturnType<typeof setTimeout> | null }
 
 export function createFileSwitch(video: HTMLVideoElement, options: {
   fixedSpeed: () => boolean | undefined;

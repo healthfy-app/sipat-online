@@ -42,7 +42,7 @@ function cellText(value: unknown, format?: string): string {
  * A whole number as Excel shows it under a format made of zeros, such as "00000000000" or "000\.000\.000-00"
  * (a CPF typed as a number keeps its leading zeros only in the format). Null for any other format.
  */
-export function zeroMask(value: number, format: string): string | null {
+function zeroMask(value: number, format: string): string | null {
   const section = format.split(';')[0];
   const parts: ({ digit: true } | { text: string })[] = [];
   for (let i = 0; i < section.length; i++) {

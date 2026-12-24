@@ -74,7 +74,7 @@ export function waitPoint(cues: SignCue[], index: number, lead: number): number 
 export const waitBeforeVideoEnd = 0.4;
 
 /** A first sign that comes this much before its word is still with it (s): a video that goes is not stopped for less. */
-export const earlyStart = 0.15;
+const earlyStart = 0.15;
 
 /**
  * The moment of the video to stop at while the avatar is still signing sentence `index`: as its words end, the way a
@@ -153,7 +153,7 @@ export function parseSignCues(vtt: string): SignCue[] {
 }
 
 /** How far ahead of the video the signs are fetched (s): the avatar then finds each one already in the browser. */
-export const signLookahead = 45;
+const signLookahead = 45;
 
 /**
  * The signs the avatar will need from `time` to `seconds` later, in the order they come, each once and none of

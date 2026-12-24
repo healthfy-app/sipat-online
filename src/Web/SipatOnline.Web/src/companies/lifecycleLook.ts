@@ -3,7 +3,7 @@ import type { Move } from './lifecycleMoves';
 import type { Stage } from './lifecycleStage';
 
 /** How a stage is shown: its name, its colour (the dot of the trail and the badge) and the halo around the current dot. */
-export interface StageLook { name: string; bar: string; badge: string; halo: string }
+interface StageLook { name: string; bar: string; badge: string; halo: string }
 
 export const stageLooks: Record<Stage, StageLook> = {
   waiting: { name: 'Aguardando liberação', bar: 'bg-amber-400', badge: 'bg-amber-50 text-amber-800 ring-amber-200', halo: 'ring-amber-100' },

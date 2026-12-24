@@ -59,7 +59,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs`
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Migrations/20261125100000_AddDataProtectionKeys.cs` + `.Designer.cs`; Modify: `PlatformDbContextModelSnapshot.cs`
 - Modify: `deploy/compose.production.yaml` (drop the `aspnet-data-protection` volume mount and declaration), `deploy/CLOUDFLARE-VM.md` §6 (one line: keys now live in the database; the old volume can be removed after the update)
-- Create: `tests/SipatOnline.IntegrationTests/DataProtectionKeysTests.cs`
+- Create: `tests/SipatOnline.IntegrationTests/Platform/DataProtectionKeysTests.cs`
 
 **Interfaces:**
 - `public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();` → table `identity."DataProtectionKeys"` (default schema).
@@ -90,7 +90,7 @@
 - Modify: `PlatformDbContext.cs` (`DbSet<LoginAttemptWindowEntity> LoginAttemptWindows`), `InfrastructureServiceCollectionExtensions.cs` (`AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>()`)
 - Modify: `src/Api/SipatOnline.Api/LoginAttemptLimiter.cs`, `src/Api/SipatOnline.Api/Program.cs` (singleton → scoped), `src/Api/SipatOnline.Api/Endpoints/IdentityEndpoints.cs`, `src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs`
 - Create: migration `20261125110000_AddLoginAttemptWindows` (+ Designer, snapshot)
-- Create: `tests/SipatOnline.IntegrationTests/LoginAttemptCounterTests.cs`
+- Create: `tests/SipatOnline.IntegrationTests/Identity/LoginAttemptCounterTests.cs`
 
 **Interfaces:**
 - Table `identity."LoginAttemptWindows"`: `Key varchar(64)` (SHA-256 hex), `WindowStart timestamptz`, `Count int`; PK `(Key, WindowStart)`; index on `WindowStart`.
@@ -121,7 +121,7 @@
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoConversionInstance.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoConversionProcessor.cs`, `VideoConversionWorker.cs`, `InfrastructureServiceCollectionExtensions.cs`
 - Create: migration `20261125120000_AddVideoConversionLease` (+ Designer, snapshot)
-- Create: `tests/SipatOnline.IntegrationTests/VideoConversionLeaseTests.cs`
+- Create: `tests/SipatOnline.IntegrationTests/Learning/Conversion/`
 
 **Interfaces:**
 - Columns: `LeaseUntil timestamptz null`, `LeasedBy varchar(100) null`.
@@ -164,7 +164,7 @@
 - Modify: `VideoConversionProcessor.cs` (gets the source through the store; `EnqueueMissingSd480Async` uses `IVideoSourceStore.CopyFromRenditionAsync`)
 - Modify: `R2PlatformCourseVideoStorage.cs` (extract the size/signature validation into `internal static class VideoUploadValidation` shared with `R2VideoSourceStore`)
 - Modify: `InfrastructureServiceCollectionExtensions.cs` (register the store by provider)
-- Create: `tests/SipatOnline.IntegrationTests/R2VideoSourceStoreTests.cs`, `tests/SipatOnline.IntegrationTests/R2VideoConversionApiTests.cs`, `tests/SipatOnline.IntegrationTests/MinioFixture.cs` (start MinIO + bucket + client, moved out of `R2PlatformCourseVideoStorageTests` private helpers; that file then calls it — no assertion changes)
+- Create: `tests/SipatOnline.IntegrationTests/Learning/Videos/R2VideoSourceStoreTests.cs`, `tests/SipatOnline.IntegrationTests/Learning/Conversion/R2VideoConversionApiTests.cs`, `tests/SipatOnline.IntegrationTests/Support/MinioFixture.cs` (start MinIO + bucket + client, moved out of `R2PlatformCourseVideoStorageTests` private helpers; that file then calls it — no assertion changes)
 
 **Interfaces:**
 ```csharp
@@ -204,7 +204,7 @@ public interface IVideoSourceStore
 - Modify: `src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs` (new methods; extract the title/duration/course/actor checks of `AddVideoAsync` into a private `ValidateNewVideoAsync` reused by both paths)
 - Modify: `src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs` (two routes + DTOs)
 - Modify: `deploy/compose.production.yaml` (`SipatOnline__VideoStorage__R2__DirectUpload: ${R2_DIRECT_UPLOAD:-false}`), `deploy/.env.production.example` (commented `R2_DIRECT_UPLOAD=false` with the CORS prerequisite)
-- Create: `tests/SipatOnline.IntegrationTests/R2DirectVideoUploadStoreTests.cs`, `tests/SipatOnline.IntegrationTests/DirectVideoUploadApiTests.cs`
+- Create: `tests/SipatOnline.IntegrationTests/Learning/Videos/R2DirectVideoUploadStoreTests.cs`, `tests/SipatOnline.IntegrationTests/Learning/Videos/`
 
 **Interfaces:**
 ```csharp
@@ -276,8 +276,8 @@ public interface IDirectVideoUploadStore
 - Modify: `src/Api/SipatOnline.Api/Program.cs` (forwarded headers `KnownNetworks`; `GET /health/conversion`)
 - Modify: `src/Api/SipatOnline.Api/TenantResolutionMiddleware.cs` (let `/health/conversion` through like `/health`)
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoConversionActivity.cs` (singleton `IsBusy`, set/cleared by the processor around `ProcessClaimedAsync`)
-- Modify: `tests/SipatOnline.IntegrationTests/HealthCheckTests.cs` (new tests only)
-- Create: `tests/SipatOnline.IntegrationTests/ForwardedHeadersTests.cs`
+- Modify: `tests/SipatOnline.IntegrationTests/Platform/HealthCheckTests.cs` (new tests only)
+- Create: `tests/SipatOnline.IntegrationTests/Platform/ForwardedHeadersTests.cs`
 
 **Interfaces:**
 - `SipatOnline:ForwardedHeaders:KnownNetworks` (string[] of CIDR, parsed with `System.Net.IPNetwork.Parse`, added to `options.KnownIPNetworks`). Outside Development at least one of `KnownProxies` or `KnownNetworks` is required; the exception message names both. Invalid CIDR → `InvalidOperationException` naming the value.

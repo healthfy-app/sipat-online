@@ -8,7 +8,7 @@ import { readPlaybackEnvironment } from './quality';
 import { QUALITY_ORDER, type SourceQuality } from './sources';
 
 /** sessionStorage: the version the player stepped down to, and until when the next videos start there. */
-export const LIGHTER_KEY = 'sipat-player-lighter';
+const LIGHTER_KEY = 'sipat-player-lighter';
 /** A connection gets better too: after this the best version is tried again. */
 export const LIGHTER_MS = 15 * 60_000;
 
@@ -50,7 +50,7 @@ export function automaticCeiling(): SourceQuality | null {
   return readLighter() ?? (readPlaybackEnvironment().device === 'phone' ? '720p' : null);
 }
 
-export interface LongWait {
+interface LongWait {
   /** The video stopped: its time starts now. */
   watch(): void;
   stop(): void;

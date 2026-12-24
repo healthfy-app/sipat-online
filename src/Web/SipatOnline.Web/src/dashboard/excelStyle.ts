@@ -3,11 +3,11 @@ import type { Borders, Fill, Font } from 'exceljs';
 
 export const INK = '1F2A24';
 export const MUTED = '6B7A72';
-export const HAIRLINE = 'E1E6E3';
+const HAIRLINE = 'E1E6E3';
 export const ZEBRA = 'F6F8F7';
 export const PAPER = 'FFFFFF';
-export const FALLBACK_BRAND = '14694B';
-export const FONT = 'Calibri';
+const FALLBACK_BRAND = '14694B';
+const FONT = 'Calibri';
 
 export function font(options: { size?: number; bold?: boolean; italic?: boolean; color?: string }): Partial<Font> {
   return {

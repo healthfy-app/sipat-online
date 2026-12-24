@@ -1,7 +1,7 @@
 /** The platform's door for whoever asks to be a partner; the nginx in front of the site passes it to the API. */
 const path = '/api/site/partner-requests';
 
-export interface PartnerRequest {
+interface PartnerRequest {
   name: string;
   cnpj: string;
   key: string;

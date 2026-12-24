@@ -3,7 +3,7 @@ import { lifecycleStage, stages, type Stage, type StagedCompany } from './lifecy
 /** What the operation does to take a company from one stage to another, each through a route that already exists. */
 export type Move = 'open' | 'extend' | 'close' | 'reopen' | 'clear' | 'letIn' | 'block' | 'deactivate' | 'reactivate';
 
-export type MovingCompany = StagedCompany & { isDemo?: boolean };
+type MovingCompany = StagedCompany & { isDemo?: boolean };
 
 /** The moves of the date, from the stage a company is in to the one it goes to. */
 const dated: Partial<Record<Stage, Partial<Record<Stage, Move>>>> = {

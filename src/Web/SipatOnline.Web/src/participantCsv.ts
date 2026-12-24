@@ -4,7 +4,7 @@ const lowercase = 'abcdefghijkmnopqrstuvwxyz';
 const digits = '23456789';
 const passwordAlphabet = `${uppercase}${lowercase}${digits}`;
 
-export interface IssuedCredential {
+interface IssuedCredential {
   displayName: string;
   loginIdentifier: string;
   initialPassword: string;

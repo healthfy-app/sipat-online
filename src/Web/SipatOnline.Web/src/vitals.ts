@@ -9,7 +9,7 @@ import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
  * cover the whole visit and are counted under that same page. Everything is sent in one go when the page is hidden or
  * left, the moment the library gives its final values.
  */
-export interface VitalReport {
+interface VitalReport {
   name: Metric['name'];
   value: number;
 }
@@ -25,7 +25,7 @@ export function pageShape(pathname: string): string {
   return `/${parts.join('/')}`;
 }
 
-export function deviceKind(): 'phone' | 'tablet' | 'desktop' {
+function deviceKind(): 'phone' | 'tablet' | 'desktop' {
   const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   if (!coarse) return 'desktop';
   return Math.min(window.screen.width, window.screen.height) < 600 ? 'phone' : 'tablet';

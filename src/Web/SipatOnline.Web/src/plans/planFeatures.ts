@@ -2,7 +2,7 @@ import type { CompanyPlan } from '@/api';
 import { planOf } from './offers';
 import { firstPlan, planRank } from './planCatalog';
 
-export interface PlanFeature {
+interface PlanFeature {
   label: string;
   /** The first plan that includes it; every plan above includes it too. */
   from: CompanyPlan;

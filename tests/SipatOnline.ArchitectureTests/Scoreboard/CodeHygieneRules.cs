@@ -43,6 +43,9 @@ internal static class CodeHygieneRules
     // A line of the log and an expression that reads what people wrote are not texts said to anybody.
     private static readonly Regex NotSaid = new(@"\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]");
     private static readonly Regex TextFile = new(@"(?:Errors|Words|Names|Letter|Pdf|PdfRenderer|Sheets?|Options|/Portuguese)\.cs$");
+    private static readonly Regex Export = new(
+        @"^export (?:async )?(?:const|let|function|class|type|interface|enum) (?<name>[A-Za-z_$][\w$]*)", RegexOptions.Multiline);
+    private static readonly Regex Word = new(@"[A-Za-z_$][\w$]*");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
     /// <summary>Production files above 300 lines.</summary>
@@ -98,6 +101,29 @@ internal static class CodeHygieneRules
 
     /// <summary>Classes with their look written in a stylesheet. A screen is made of the classes of the theme (Tailwind).</summary>
     public static IReadOnlyDictionary<string, int> StyledClasses() => Count(Styles(), StyledClassesIn, above: 0);
+
+    /// <summary>
+    /// What a TypeScript file exports and no other file names. The compiler tells what a file no longer uses, but takes an
+    /// export as used: one that nobody asks for hides dead code from it.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> UnaskedExports()
+    {
+        var files = RepositoryFiles.Source(".ts", ".tsx", ".js", ".mjs", ".html").Where(path => !path.Contains("/public/", StringComparison.Ordinal))
+            .ToDictionary(path => path, path => Code(RepositoryFiles.Read(path)));
+        return UnaskedIn(files, TypeScript().Where(path => !DevelopmentOnly.IsMatch(path)));
+    }
+
+    /// <summary>The same, of <paramref name="offering"/>, among these files: path and code.</summary>
+    public static IReadOnlyDictionary<string, int> UnaskedIn(IReadOnlyDictionary<string, string> files, IEnumerable<string> offering)
+    {
+        var readers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var name in files.Values.SelectMany(code => Word.Matches(code).Select(word => word.Value).Distinct()))
+            readers[name] = readers.GetValueOrDefault(name) + 1;
+
+        return offering.Select(path => (Path: path, Value: Export.Matches(files[path]).Count(export => readers[export.Groups["name"].Value] == 1)))
+            .Where(item => item.Value > 0)
+            .ToDictionary(item => item.Path, item => item.Value);
+    }
 
     public static int UrlsIn(string text) => Url.Count(Code(text));
 

@@ -10,7 +10,7 @@ import { unplacedName } from '@/trainings/unitScope';
 import { initials, statusText } from './collaboratorsLists';
 import { LevelBadge, may } from './levels';
 
-export type RowAction = 'promote' | 'delete' | 'delegate' | 'password';
+type RowAction = 'promote' | 'delete' | 'delegate' | 'password';
 
 const nameOf = (items: { id: string; name: string }[] | undefined, id: string | null | undefined) => items?.find(item => item.id === id)?.name ?? '—';
 

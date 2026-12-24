@@ -17,7 +17,7 @@ import { whole } from '@/lib/format';
 import { limits } from '@/lib/limits';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
-export const MOST_LINES = 50;
+const MOST_LINES = 50;
 
 interface Line { key: number; registration: string; name: string; unit: string; sector: string; error: string }
 let drawn = 0;

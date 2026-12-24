@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 /** The way into one company, at one of its pages: an address of this app, something to do, or none. */
-export type CompanyWay = { to: string } | { go: () => void } | null;
+type CompanyWay = { to: string } | { go: () => void } | null;
 
 /**
  * How a page of many companies (likes, comments, chat) opens one of them. The operation goes to its own page of the
