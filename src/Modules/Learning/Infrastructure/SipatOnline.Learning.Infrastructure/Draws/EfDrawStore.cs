@@ -35,21 +35,15 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
     {
         var row = DrawRows.Pick(tenantId, drawId, pick);
         db.PrizeDrawPicks.Add(row);
+        var kept = false;
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            // false: the place in the order was taken at the same moment, and the first one stands
+            return kept = await db.TrySaveAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        finally
         {
-            // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
-            db.Entry(row).State = EntityState.Detached;
-            return false;
-        }
-        catch
-        {
-            db.Entry(row).State = EntityState.Detached;
-            throw;
+            if (!kept) db.Entry(row).State = EntityState.Detached;
         }
     }
 

@@ -29,7 +29,7 @@ public sealed class EfRegistryStore(PlatformDbContext db, TimeProvider clock) : 
     {
         var now = clock.GetUtcNow();
         foreach (var entry in entries) db.AddToList(tenant, kind, entry, now);
-        return SavedAsync(cancellationToken);
+        return db.TrySaveAsync(cancellationToken);
     }
 
     public async Task<bool> UpdateAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public sealed class EfRegistryStore(PlatformDbContext db, TimeProvider clock) : 
         var changed = entries.ToDictionary(entry => entry.Id);
         var ids = changed.Keys.ToArray();
         foreach (var row in await db.CompanyList(tenant, kind).Where(row => ids.Contains(row.Id)).ToListAsync(cancellationToken)) row.Write(changed[row.Id]);
-        return await SavedAsync(cancellationToken);
+        return await db.TrySaveAsync(cancellationToken);
     }
 
     // the units' sectors and who coordinates go with it, by the keys of the tables
@@ -45,17 +45,4 @@ public sealed class EfRegistryStore(PlatformDbContext db, TimeProvider clock) : 
         kind == RegistryKind.Unit
             ? db.CompanyUnits.OfCompany(tenant.Value).Where(unit => unit.Id == id).ExecuteDeleteAsync(cancellationToken)
             : db.CompanySectors.OfCompany(tenant.Value).Where(sector => sector.Id == id).ExecuteDeleteAsync(cancellationToken);
-
-    private async Task<bool> SavedAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            return false;
-        }
-    }
 }
