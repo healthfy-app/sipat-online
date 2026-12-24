@@ -8,7 +8,8 @@ public interface IProgramTrainings
     /// <summary>The training, when whoever asks sees it; to change it, when it is theirs.</summary>
     Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken);
 
-    Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken);
+    /// <summary>The content of the training; null when the training is gone.</summary>
+    Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken);
 
     /// <summary>Nobody else changes the training, nor its days, until the caller's transaction ends.</summary>
     Task HoldAsync(Guid sipatId, CancellationToken cancellationToken);

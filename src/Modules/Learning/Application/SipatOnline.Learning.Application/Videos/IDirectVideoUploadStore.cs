@@ -13,7 +13,7 @@ public interface IDirectVideoUploadStore
     /// <summary>Null when nothing was uploaded for <paramref name="videoId"/>.</summary>
     Task<UploadedObject?> InspectAsync(Guid videoId, CancellationToken ct);
 
-    /// <summary>With conversion off: makes the upload the 720p version and removes the upload.</summary>
+    /// <summary>With conversion off: makes a copy of the upload the 720p version. The upload stays until it is deleted.</summary>
     Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct);
 
     /// <summary>Removes the upload; nothing happens when there is none.</summary>

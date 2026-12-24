@@ -34,7 +34,7 @@ internal static class DayScene
         var course = Course(videos, games);
         var revision = LearningTrackRevision.CreateDraft(Guid.NewGuid(), new TenantId(Guid.NewGuid()), 1, Now).Value;
         return DayContent.In(revision, course, new LearningContentSnapshot(
-            true, [], course.Modules, [.. videos.Select(video => new SnapshotVideo(video.Id, video.Checkpoints))]));
+            true, [], [.. games.Select(game => new SnapshotGame(game.ModuleId, game.AfterVideoCount))], [.. videos.Select(video => new SnapshotVideo(video.Id, video.Checkpoints))]));
     }
 
     /// <summary>The day the company has, delivered with this content.</summary>

@@ -3,7 +3,7 @@ using SipatOnline.Learning.Application.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>A company whose only training ends at <paramref name="endsAt"/>, whatever training is asked for.</summary>
+/// <summary>A company whose trainings are all alike: they end at <paramref name="endsAt"/>, and hold the same content.</summary>
 internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
 {
     public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
@@ -12,7 +12,14 @@ internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
     /// <summary>The content of the training.</summary>
     public Guid CourseId { get; } = Guid.NewGuid();
 
-    public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => Task.FromResult(CourseId);
+    /// <summary>The trainings deleted a moment ago.</summary>
+    public HashSet<Guid> Gone { get; } = [];
+
+    /// <summary>The trainings the database fails to read.</summary>
+    public HashSet<Guid> Broken { get; } = [];
+
+    public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
+        Broken.Contains(sipatId) ? throw new InvalidOperationException("Broken.") : Task.FromResult<Guid?>(Gone.Contains(sipatId) ? null : CourseId);
 
     public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

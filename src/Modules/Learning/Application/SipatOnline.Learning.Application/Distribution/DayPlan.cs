@@ -3,11 +3,18 @@ namespace SipatOnline.Learning.Application.Distribution;
 /// <summary>How a day the company already has becomes what its training has now. It decides, and reads and writes nothing.</summary>
 public static class DayPlan
 {
-    /// <summary>Nobody started the day: where its videos changed, its lessons are made again.</summary>
-    public static DayChange Again(PublishedDay day, DayContent next) => new(
-        day.HasVideosOf(next) ? null
-            : new LessonsChange([.. day.Lessons.Select(lesson => lesson.Id)], [], [.. next.Lessons.Select(lesson => new LessonPlace(null, lesson))]),
-        []);
+    /// <summary>
+    /// Nobody started the day: where its videos changed, every lesson is written again. A video that stays keeps the lesson
+    /// it had, so whoever has the page open on it goes on being saved.
+    /// </summary>
+    public static DayChange Again(PublishedDay day, DayContent next)
+    {
+        if (day.HasVideosOf(next)) return new DayChange(null, []);
+        var had = EachOnce(day.References) && EachOnce(next.References) ? day.Lessons.ToDictionary(lesson => lesson.Reference, lesson => lesson.Id) : [];
+        LessonPlace[] places =
+            [.. next.Lessons.Select(draft => new LessonPlace(had.TryGetValue(draft.Lesson.ProviderAssetReference, out var id) ? id : null, draft))];
+        return new DayChange(new LessonsChange([.. day.Lessons.Select(lesson => lesson.Id).Except(places.Select(place => place.StaysId).OfType<Guid>())], [], places), []);
+    }
 
     /// <summary>
     /// People already started the day: the videos and games added, moved or taken out go in around what was done, and

@@ -23,7 +23,7 @@ public sealed class TakeReadyTraining(
         var saved = await saving.SaveAsync(command.SipatId, command.Ready.Days, command.EndsOn, keepLimit: false,
             command.OpensByDay ?? command.Ready.OpensByDay, cancellationToken);
         if (!saved.IsSuccess) return Result<ProgramApplication>.Failure(saved.Error);
-        var courseId = await trainings.CourseOfAsync(command.SipatId, cancellationToken);
+        if (await trainings.CourseOfAsync(command.SipatId, cancellationToken) is not { } courseId) return ProgramErrors.NotFound;
         await contents.CopyCoverAsync(command.Ready.CourseId, courseId, cancellationToken);
         var launched = await launching.LaunchAsync(command.SipatId, cancellationToken);
         if (launched.IsSuccess) await transaction.CommitAsync(cancellationToken);

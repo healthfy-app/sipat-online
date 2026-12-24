@@ -48,7 +48,7 @@ public sealed class CompanyUploadTests
 
         Assert.Equal(CompanyVideoErrors.QuotaExceeded(900, 1_000), completed.Error);
         Assert.Equal((scene.Company, videoId), (scene.Accounts.Held, scene.Accounts.Except));
-        Assert.Equal(["bucket:promote", "begin", "bucket:delete", "storage:delete"], scene.Library.Journal);
+        Assert.Equal(["bucket:promote", "bucket:delete", "begin", "bucket:delete", "storage:delete"], scene.Library.Journal);
         Assert.Empty(scene.Library.Library.Videos);
         Assert.Equal(VideoErrors.UploadNotFound, (await CompleteAsync(scene, videoId)).Error);
     }

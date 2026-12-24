@@ -43,7 +43,7 @@ internal static class CourseRows
             groups.SelectMany(group => group.Links.Select(link => VideoIn(link, group.Id))).ToArray(),
             entity.ModuleLinks
                 .OrderBy(link => link.Order)
-                .Select(link => new CourseModulePlacement(link.ModuleId, link.AfterVideoCount))
+                .Select(link => new CourseModulePlacement(link.ModuleId, link.AfterVideoCount, link.OpensLessonId))
                 .ToArray(),
             (GamificationGameType)entity.GameType,
             entity.CoverContentType,

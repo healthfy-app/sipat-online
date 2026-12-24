@@ -1205,12 +1205,17 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("OpensLessonId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
+
+                    b.HasIndex("OpensLessonId");
 
                     b.HasIndex("CourseId", "Order");
 
@@ -3690,6 +3695,11 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OpensLessonId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Course");
 

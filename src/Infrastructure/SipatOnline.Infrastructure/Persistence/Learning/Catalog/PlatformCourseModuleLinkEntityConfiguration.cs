@@ -18,6 +18,10 @@ public sealed class PlatformCourseModuleLinkEntityConfiguration :
             .WithMany()
             .HasForeignKey(link => link.ModuleId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<PlatformCourseLessonEntity>()
+            .WithMany()
+            .HasForeignKey(link => link.OpensLessonId)
+            .OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(link => new { link.CourseId, link.Order });
     }
 }

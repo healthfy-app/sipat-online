@@ -5,12 +5,8 @@ using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>
-/// Changes the details of a training's content and, in the same transaction, the name of the company's training that
-/// carries it: one name, never one in each place.
-/// </summary>
-public sealed class UpdateCourseDetails(CatalogAccess access, ICourseStore store, ICourseTrainingTitles titles, CourseChanges changes)
-    : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
+/// <summary>The operation changes the details of a training's content. A kind of game that is not said stays as it was.</summary>
+public sealed class UpdateCourseDetails(CatalogAccess access, CourseDetailsChange change) : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(UpdateCourseDetailsCommand command, CancellationToken cancellationToken)
     {
@@ -22,14 +18,8 @@ public sealed class UpdateCourseDetails(CatalogAccess access, ICourseStore store
         var text = CourseText.Clean(command.Title, command.Description);
         if (!text.IsSuccess) return text.Error;
 
-        return await changes.RunAsync(command.CourseId, "learning.platform_course.updated",
-            async (course, token) =>
-            {
-                if (status == PlatformCourseStatus.Published && course.Videos.Count == 0) return CatalogErrors.PublishRequiresVideo;
-                await titles.FollowAsync(course.Id, text.Value.Title, token);
-                var details = new CourseDetails(
-                    text.Value.Title, text.Value.Description, status, command.GamificationEnabled, gameType ?? course.GameType);
-                return await store.UpdateAsync(course.Id, details, token) ? Done.Success : CatalogErrors.CourseNotFound;
-            }, cancellationToken);
+        return await change.RunAsync(command.CourseId,
+            course => new CourseDetails(text.Value.Title, text.Value.Description, status, command.GamificationEnabled, gameType ?? course.GameType),
+            cancellationToken);
     }
 }

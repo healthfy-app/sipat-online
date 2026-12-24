@@ -53,7 +53,7 @@ export function buildCatalog(courses: PlatformCourse[], library: PlatformLibrary
     const ids = course.videos.map(video => video.id).filter(id => videos.has(id));
     if (ids.length === 0) continue;
     ids.forEach(id => used.add(id));
-    const gameIds = [...new Set([...(course.modules ?? [])].sort((a, b) => a.afterVideoCount - b.afterVideoCount).map(placement => placement.moduleId))].filter(id => gameMap.has(id));
+    const gameIds = [...new Set([...(course.modules ?? [])].sort((a, b) => a.afterVideoCount - b.afterVideoCount || Number(!!a.opensLessonId) - Number(!!b.opensLessonId)).map(placement => placement.moduleId))].filter(id => gameMap.has(id));
     subjects.push({ id: course.id, title: course.title, coverUrl: course.coverUrl ?? null, gameIds, option: (course.categoryId && categoryNames.get(course.categoryId)) || null, videoIds: ids, ...houseTotals(ids, videos) });
   }
   const loose = [...videos.keys()].filter(id => !used.has(id));

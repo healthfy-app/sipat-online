@@ -18,11 +18,20 @@ public sealed class EfAssignedDays(PlatformDbContext db) : IAssignedDays
         return await people.Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId)).ToListAsync(token);
     }
 
+    public Task HoldAsync(IReadOnlyCollection<Guid> trackIds, CancellationToken token) => DayTurn.OfChangeAsync(db, trackIds, token);
+
     public async Task<IReadOnlyList<Guid>> StartedAsync(
-        Guid tenantId, IReadOnlyCollection<Guid> trackIds, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>
-        await db.LearningProgress.AsNoTracking()
+        Guid tenantId, IReadOnlyCollection<Guid> trackIds, IReadOnlyCollection<Guid> participantIds, CancellationToken token)
+    {
+        var revisions = db.LearningTrackRevisions.OfCompany(tenantId).Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id);
+        return await db.LearningProgress
             .OfCompany(tenantId).Where(item => trackIds.Contains(item.TrackId) && participantIds.Contains(item.ParticipantId))
-            .Select(item => item.ParticipantId).Distinct().ToListAsync(token);
+            .Select(item => item.ParticipantId)
+            .Union(db.LearningActivityOutcomes
+                .OfCompany(tenantId).Where(item => revisions.Contains(item.RevisionId) && participantIds.Contains(item.ParticipantId))
+                .Select(item => item.ParticipantId))
+            .ToListAsync(token);
+    }
 
     public Task<int> RemoveAsync(
         Guid tenantId, IReadOnlyCollection<Guid> trackIds, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>

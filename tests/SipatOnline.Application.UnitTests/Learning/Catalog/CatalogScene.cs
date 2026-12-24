@@ -56,6 +56,8 @@ internal sealed class CatalogScene
 
     public CourseChanges CourseChanges => new(Access, Courses, Grids, Changes);
 
+    public CourseDetailsChange DetailsChange => new(Courses, Courses, CourseChanges);
+
     public CourseVideoRules VideoRules => new(Library);
 
     public ProgramDayRules DayRules => new(Library, Games);

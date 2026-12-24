@@ -35,6 +35,7 @@ internal static class CatalogServices
         services.AddScoped<CatalogAccess>();
         services.AddScoped<CourseVideoRules>();
         services.AddScoped<CourseChanges>();
+        services.AddScoped<CourseDetailsChange>();
         services.AddScoped<CourseCopying>();
         services.AddScoped<CatalogLabelReading>();
         services.AddScoped<ICompanyTrainings, EfCompanyTrainings>();

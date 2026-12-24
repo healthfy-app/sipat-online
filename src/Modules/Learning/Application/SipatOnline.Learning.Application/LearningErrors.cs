@@ -32,7 +32,7 @@ public static class LearningErrors
         new("learning.track_not_found", "O conteúdo não foi encontrado ou não está atribuído a você.", ErrorKind.NotFound);
 
     public static DomainError LessonNotFound { get; } =
-        new("learning.lesson_not_found", "O vídeo não foi encontrado ou não está disponível para você.", ErrorKind.NotFound);
+        new("learning.lesson_not_found", "Este vídeo não está mais no seu dia. Atualize a página para continuar.", ErrorKind.NotFound);
 
     public static DomainError DraftNotFound { get; } =
         new("learning.draft_not_found", "O conteúdo não possui uma revisão em rascunho.", ErrorKind.Conflict);
@@ -64,5 +64,5 @@ public static class LearningErrors
         new("learning.evidence_invalid", "Não foi possível validar este trecho de reprodução.");
 
     public static DomainError RevisionMismatch { get; } =
-        new("learning.progress.revision_mismatch", "O progresso pertence a outra revisão do conteúdo.");
+        new("learning.progress.revision_mismatch", "Este dia mudou enquanto a página estava aberta. Atualize a página para continuar.");
 }
