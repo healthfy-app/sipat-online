@@ -1,17 +1,19 @@
-import { AudioLines, ChevronsUp, Hand, Captions, CaptionsOff, CloudUpload, Download, Headphones, Languages } from 'lucide-react';
+import { ChevronsUp, Hand, Captions, CaptionsOff, CloudUpload, Download, Languages } from 'lucide-react';
 import type { RefObject } from 'react';
-import { isExternal, videoDubUrl, type DubVoice, type PlatformCourseVideo, type VideoCaptionState } from '@/api';
+import { isExternal, type DubCasting, type DubVoice, type PlatformCourseVideo, type VideoCaptionState } from '@/api';
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import DubMenuItems from './DubMenuItems';
 
 /** The subtitles, dub and Libras of one video, inside its "⋯" menu (only the operation's page offers them). */
-export default function CaptionMenuItems({ video, captionState, onState: setCaptionState, captionPicker, onCaption, onCaptionsOff, onDownloadCaptions, onTranslateCaptions, onUploadCaptions, onDub, onFront }: {
+export default function CaptionMenuItems({ video, captionState, onState: setCaptionState, captionPicker, onCaption, onCaptionsOff, onDownloadCaptions, onTranslateCaptions, onUploadCaptions, onDub, onRecast, onFront }: {
   video: PlatformCourseVideo; captionState: VideoCaptionState | null; onState: (state: VideoCaptionState) => void;
   /** The hidden file field of the card, opened to send a corrected subtitle. */
   captionPicker: RefObject<HTMLInputElement | null>;
   onCaption?: () => void;
   onCaptionsOff?: (off: boolean) => Promise<VideoCaptionState | null>; onDownloadCaptions?: (language?: string) => void;
   onTranslateCaptions?: (language?: 'es' | 'libras') => Promise<VideoCaptionState | null>; onUploadCaptions?: (file: File) => Promise<VideoCaptionState | null>;
-  onDub?: (voice: DubVoice) => Promise<VideoCaptionState | null>;
+  onDub?: (voice: DubCasting) => Promise<VideoCaptionState | null>;
+  onRecast?: (person: number, voice: DubVoice) => Promise<VideoCaptionState | null>;
   onFront?: (language: string, dub: boolean) => Promise<VideoCaptionState | null>;
 }) {
   const ownVideo = video.status === 'Ready' && !isExternal(video);
@@ -36,14 +38,7 @@ export default function CaptionMenuItems({ video, captionState, onState: setCapt
       {front && spanish?.status === 'Queued' && <DropdownMenuItem onSelect={() => front('es', false)}><ChevronsUp /> Passar a tradução na frente da fila</DropdownMenuItem>}
       {spanish?.hasCaptions && onDownloadCaptions && <DropdownMenuItem onSelect={() => onDownloadCaptions('es')}><Download /> Baixar legenda em espanhol</DropdownMenuItem>}
       {onUploadCaptions && <DropdownMenuItem onSelect={() => captionPicker.current?.click()}><CloudUpload /> Enviar legenda corrigida</DropdownMenuItem>}
-      {onDub && spanish?.hasCaptions && <>
-        <DropdownMenuLabel>Dublagem{dub?.status === 'Queued' ? ': na fila' : dub?.status === 'Running' ? ': dublando' : dub?.status === 'Failed' ? ': deu erro' : dub?.hasAudio ? (dub.voice === 'male' ? ': pronta, voz masculina' : ': pronta, voz feminina') : ''}</DropdownMenuLabel>
-        {dub?.status === 'Failed' && dub.error && <DropdownMenuItem disabled>{dub.error.slice(0, 90)}</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => void onDub('female').then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo com voz feminina' : 'Dublar com voz feminina'}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void onDub('male').then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo com voz masculina' : 'Dublar com voz masculina'}</DropdownMenuItem>
-        {front && dub?.status === 'Queued' && <DropdownMenuItem onSelect={() => front('es', true)}><ChevronsUp /> Passar a dublagem na frente da fila</DropdownMenuItem>}
-        {dub?.hasAudio && <DropdownMenuItem onSelect={() => window.open(videoDubUrl(video.id, 'es'), '_blank', 'noopener')}><Headphones /> Ouvir a dublagem</DropdownMenuItem>}
-      </>}
+      {onDub && spanish?.hasCaptions && <DubMenuItems dub={dub} onDub={onDub} onFront={front && (() => front('es', true))} onRecast={onRecast} onState={setCaptionState} videoId={video.id} />}
       <DropdownMenuSeparator />
       <DropdownMenuLabel>Libras{libras?.status === 'Queued' ? ': na fila' : libras?.status === 'Running' ? ': preparando' : libras?.status === 'Failed' ? ': deu erro' : libras?.engine === 'vlibras-word-by-word' ? ': pronta, palavra por palavra' : libras?.hasCaptions ? ': pronta' : ''}</DropdownMenuLabel>
       {libras?.status === 'Failed' && libras.error && <DropdownMenuItem disabled>{libras.error.slice(0, 90)}</DropdownMenuItem>}

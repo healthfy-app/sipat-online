@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  getVideoCaptionsFile, isExternal, putVideoInQueueFront, requestVideoCaptions, requestVideoDub, requestVideoTranslation, setVideoCaptionsDisabled, uploadVideoCaptions,
-  type DubVoice, type VideoCaptionState,
+  getVideoCaptionsFile, isExternal, putVideoInQueueFront, recastDubPerson, requestVideoCaptions, requestVideoDub, requestVideoTranslation, setVideoCaptionsDisabled, uploadVideoCaptions,
+  type DubCasting, type DubVoice, type VideoCaptionState,
 } from '@/api';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { saveFile } from '@/lib/saveFile';
@@ -59,12 +59,28 @@ export function useCaptionActions({ all, setError, setNotice, setBusy }: {
   }
 
   /** Puts the Spanish dub of the video in the queue: spoken from its Spanish subtitles; the new state, or null when it failed. */
-  async function dubVideo(item: LibraryItem, voice: DubVoice): Promise<VideoCaptionState | null> {
+  async function dubVideo(item: LibraryItem, voice: DubCasting): Promise<VideoCaptionState | null> {
     setError(''); setNotice('');
     try {
       const state = await requestVideoDub(item.video.id, 'es', voice);
       setCaptionsAsked(value => value + 1);
-      setNotice(`"${item.video.title}" foi para a fila de dublagem em espanhol, com voz ${voice === 'male' ? 'masculina' : 'feminina'}. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`);
+      setNotice(voice === 'each' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, com uma voz para cada pessoa. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
+        : voice === 'male' ? `"${item.video.title}" foi para a fila de dublagem em espanhol, toda com voz masculina. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`
+        : `"${item.video.title}" foi para a fila de dublagem em espanhol, toda com voz feminina. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`);
+      return state;
+    } catch (failure) {
+      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+      return null;
+    }
+  }
+
+  /** Changes the voice of one person of the dub, which goes to the queue again; the new state, or null when it failed. */
+  async function recastPerson(item: LibraryItem, person: number, voice: DubVoice): Promise<VideoCaptionState | null> {
+    setError(''); setNotice('');
+    try {
+      const state = await recastDubPerson(item.video.id, 'es', person, voice);
+      setCaptionsAsked(value => value + 1);
+      setNotice(`A pessoa ${person} de "${item.video.title}" passa a falar com voz ${voice === 'male' ? 'masculina' : 'feminina'}. A dublagem foi para a fila de novo.`);
       return state;
     } catch (failure) {
       setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
@@ -110,5 +126,5 @@ export function useCaptionActions({ all, setError, setNotice, setBusy }: {
     }
   }
 
-  return { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, putInFront, uploadCaptions, downloadCaptions };
+  return { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, recastPerson, putInFront, uploadCaptions, downloadCaptions };
 }
