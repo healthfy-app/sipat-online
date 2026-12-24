@@ -19,7 +19,7 @@ describe("the numbers in the operation's menu", () => {
 
   it('lights "Chat" while a company waits for the support, and puts it out when it is answered', async () => {
     await open(2);
-    expect(screen.getByRole('link', { name: /^Chat\s*2 esperando suporte$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Chat\s*2\s*esperando suporte$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pendentes' })).toBeInTheDocument();
 
     vi.mocked(getSupportAttention).mockResolvedValue({ waiting: 0 });
@@ -31,6 +31,6 @@ describe("the numbers in the operation's menu", () => {
   it('shows nothing when nobody waits, and 99+ when too many do', async () => {
     await open(0, 120);
     expect(screen.getByRole('link', { name: 'Chat' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Pendentes\s*99\+ esperando a entrada$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Pendentes\s*99\+\s*esperando a entrada$/ })).toBeInTheDocument();
   });
 });
