@@ -12,7 +12,7 @@ it('draws the quote with the colours of the site', () => {
 
 it('gives each plan in the quote the metal it has on the page', () => {
   for (const plan of planNames) {
-    const stop = (place: string) => theme[new RegExp(`${place}-([\\w-]+)`).exec(metal[plan])![1]];
+    const stop = (place: string) => theme[new RegExp(` ${place}-([\\w-]+)`).exec(metal[plan])![1]];
     expect(metalColors[plan], plan).toEqual({ fill: stop('via'), edge: stop('to') });
   }
 });
