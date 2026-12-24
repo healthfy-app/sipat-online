@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Buyers;
 
 namespace SipatOnline.Tenancy.Application.Partners;
 

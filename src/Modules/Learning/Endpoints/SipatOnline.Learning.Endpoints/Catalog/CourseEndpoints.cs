@@ -6,7 +6,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Catalog.Offered;
+using SipatOnline.Learning.Application.Programs.Weeks;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Endpoints.Catalog;

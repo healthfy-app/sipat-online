@@ -10,7 +10,7 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.IntegrationTests.Tenancy.Payments;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
 using SipatOnline.Tenancy.Infrastructure.Orders;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Orders;

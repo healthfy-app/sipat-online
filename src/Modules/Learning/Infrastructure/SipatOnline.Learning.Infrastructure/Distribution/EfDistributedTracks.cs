@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Distribution;

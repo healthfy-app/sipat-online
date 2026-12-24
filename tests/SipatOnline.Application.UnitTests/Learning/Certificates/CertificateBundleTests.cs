@@ -1,5 +1,6 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Certificates;
 using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Templates;
 using SipatOnline.Learning.Application.CompanyCertificates;
 using SipatOnline.Learning.Domain.Certificates;
 

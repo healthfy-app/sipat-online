@@ -1,10 +1,13 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Sipats.Application.Window;
 

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;

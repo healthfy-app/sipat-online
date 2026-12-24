@@ -12,7 +12,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.IntegrationTests.Tenancy.Payments;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Domain.Payments;
 using SipatOnline.Tenancy.Infrastructure.Mail;

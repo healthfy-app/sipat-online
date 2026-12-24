@@ -1,4 +1,6 @@
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;

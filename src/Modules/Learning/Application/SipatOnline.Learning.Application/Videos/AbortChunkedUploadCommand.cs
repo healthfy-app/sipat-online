@@ -1,4 +1,0 @@
-namespace SipatOnline.Learning.Application.Videos;
-
-/// <param name="OwnerId">The company that sends it as its own; none for the operation.</param>
-public sealed record AbortChunkedUploadCommand(Guid VideoId, string? UploadId, Guid? OwnerId = null);

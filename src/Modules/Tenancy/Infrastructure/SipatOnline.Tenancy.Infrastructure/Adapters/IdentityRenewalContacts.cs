@@ -1,5 +1,5 @@
 using SipatOnline.Identity.Contracts;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 
 namespace SipatOnline.Tenancy.Infrastructure.Adapters;
 

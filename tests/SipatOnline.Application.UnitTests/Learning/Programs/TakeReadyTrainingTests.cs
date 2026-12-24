@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Ready;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;

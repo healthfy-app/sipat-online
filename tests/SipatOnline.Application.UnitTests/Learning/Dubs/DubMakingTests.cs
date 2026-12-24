@@ -1,5 +1,5 @@
 using SipatOnline.Application.UnitTests.Learning.Captions;
-using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Dubs;
 

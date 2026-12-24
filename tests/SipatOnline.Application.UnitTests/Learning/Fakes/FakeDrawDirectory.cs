@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Board;
 using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
