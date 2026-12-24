@@ -46,6 +46,8 @@ internal sealed class FakeCertificateArchive : ICertificateArchive, ICertificate
 
     public void Issued(int count) => Told.Add($"issued {count}");
 
+    public void NotIssued(Guid participantId, Exception failure) => Failures.Add(participantId);
+
     public void Placed(int count) => Told.Add($"placed {count}");
 
     public void NotPlaced(Guid certificateId, Exception failure) => Failures.Add(certificateId);
