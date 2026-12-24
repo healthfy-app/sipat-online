@@ -17,7 +17,7 @@ public abstract class SipatEventScene
 
     protected static SipatEvent CreateEvent(TenantId tenantId)
     {
-        var result = SipatEvent.Create(tenantId, "SIPAT", null, CurrentTime.AddDays(1), CurrentTime.AddDays(2), CurrentTime);
+        var result = SipatEvent.Create(tenantId, new SipatEventData("SIPAT", null, CurrentTime.AddDays(1), CurrentTime.AddDays(2)), CurrentTime);
         Assert.True(result.IsSuccess);
         return result.Value;
     }

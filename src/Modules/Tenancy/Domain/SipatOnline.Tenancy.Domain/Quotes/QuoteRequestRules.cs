@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace SipatOnline.Tenancy.Domain.Quotes;
@@ -36,6 +37,16 @@ public static partial class QuoteRequestRules
     /// an address or a telephone, which a mail program turns into a link of ours: the quote keeps both as they were typed.
     /// </summary>
     public static bool IsRepeatable(string text) => !Address().IsMatch(text) && !Telephone().IsMatch(text);
+
+    /// <summary>Whether the company may go into the quote as it was typed; neither its name nor its CNPJ has to be there.</summary>
+    public static bool TakesCompany(string? name, string? cnpj) => !(name?.Length > CompanyLength) && (cnpj is null || IsCnpjShaped(cnpj));
+
+    public static bool TakesFigures(int people, decimal value, string number) =>
+        people is >= 1 and <= MaxPeople && value is >= 0 and <= MaxValue && number.Length <= NumberLength;
+
+    /// <summary>Whether a quote of the site leaves so, and from there.</summary>
+    public static bool TakesWay([NotNullWhen(true)] string? delivery, [NotNullWhen(true)] string? origin) =>
+        delivery is not null && Deliveries.Contains(delivery) && origin is not null && Origins.Contains(origin);
 
     /// <summary>A CNPJ as typed, with or without its punctuation: it goes into the PDF, so nothing else is taken in its place.</summary>
     public static bool IsCnpjShaped(string text) => Cnpj().IsMatch(text);

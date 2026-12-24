@@ -38,35 +38,21 @@ public sealed class EfCompanySettingsStore(
     {
         var (id, before) = (settings.Id, given.GetValueOrDefault(settings.Id));
         if (settings == before) return;
-        bool Changed<T>(Func<CompanySettings, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(settings));
+        var change = new CompanySettingsUpdate(before, settings);
 
         // one update, sent on its own: the row holds the company's pictures, and none is read to change a number
-        var kept = await db.Tenants.Where(item => item.Id == id).ExecuteUpdateAsync(set =>
-        {
-            if (Changed(item => item.Key)) set.SetProperty(item => item.Key, settings.Key);
-            if (Changed(item => item.Plan)) set.SetProperty(item => item.Plan, (int)settings.Plan);
-            if (Changed(item => item.MaxPeople)) set.SetProperty(item => item.MaxPeople, settings.MaxPeople);
-            if (Changed(item => item.Avatar3dDisabled)) set.SetProperty(item => item.Avatar3dDisabled, settings.Avatar3dDisabled);
-            if (Changed(item => item.DrawEnabled)) set.SetProperty(item => item.DrawEnabled, settings.DrawEnabled);
-            if (Changed(item => item.IsActive)) set.SetProperty(item => item.IsActive, settings.IsActive);
-            if (Changed(item => item.IsDemo)) set.SetProperty(item => item.IsDemo, settings.IsDemo);
-            if (Changed(item => item.CityCode)) set.SetProperty(item => item.CityCode, settings.CityCode);
-            if (Changed(item => item.Contact)) set.SetProperty(item => item.Contact, settings.Contact);
-            if (Changed(item => item.Address)) set.SetProperty(item => item.Address, settings.Address);
-            if (Changed(item => item.AccessUntil)) set.SetProperty(item => item.AccessUntil, settings.AccessUntil);
-            if (Changed(item => item.AwaitingApproval)) set.SetProperty(item => item.AwaitingApproval, settings.AwaitingApproval);
-        }, cancellationToken);
+        var kept = await db.Tenants.Where(item => item.Id == id).ExecuteUpdateAsync(change.Write, cancellationToken);
         if (kept == 0) throw new InvalidOperationException($"The company {id:D} was read and is not there any more.");
 
         given[id] = settings;
         // a company turned off stops answering at once, one turned on answers again, and an address given back is nobody's
-        if (Changed(item => (item.Key, item.IsActive)))
+        if (change.Of(item => (item.Key, item.IsActive)))
         {
             afterCommit.Run(() => hostCache.Forget(settings.Key));
             if (before is not null) afterCommit.Run(() => hostCache.Forget(before.Key));
         }
 
         // a new last day counts on this instance at once; another instance sees it within the cache lifetime
-        if (Changed(item => item.AccessUntil)) afterCommit.Run(() => accessCache.Forget(id));
+        if (change.Of(item => item.AccessUntil)) afterCommit.Run(() => accessCache.Forget(id));
     }
 }
