@@ -12,10 +12,10 @@ export default function AlreadyIn({ tenant, session, landing, onSignOut }: { ten
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return <Stage title="Este aparelho já tem alguém conectado" top={<Company tenant={tenant} />}>
-    <p className="m-0 text-[1.0625rem] leading-relaxed">Você está usando o acesso de <strong>{session.displayName}</strong>.</p>
+    <p className="m-0 text-[1.0625rem] leading-relaxed">Você está usando o acesso de <strong data-no-translate>{session.displayName}</strong>.</p>
     {error && <p className={cn(failure, 'mt-4')} role="alert">{error}</p>}
     <Actions>
-      <Link className={mainButton} to={landing(session)}>Continuar como {firstName(session.displayName)}</Link>
+      <Link className={mainButton} to={landing(session)}><span>Continuar como <span data-no-translate>{firstName(session.displayName)}</span></span></Link>
       <button className={quietOnWhite} disabled={busy} type="button" onClick={() => {
         setBusy(true);
         onSignOut().catch((failed: unknown) => setError(say(failed))).finally(() => setBusy(false));

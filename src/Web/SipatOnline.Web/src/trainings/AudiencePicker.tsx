@@ -128,7 +128,7 @@ export default function AudiencePicker({ value, registry, profiles = noProfiles,
         {offersNew && <button className="m-0 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-accent px-2 py-2 text-left text-sm font-semibold text-primary hover:bg-accent/70 disabled:cursor-default disabled:opacity-60"
           disabled={creating || disabled} onClick={() => void createUnit()} type="button">
           <CirclePlus aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">{creating ? 'Criando...' : <>Criar unidade “{needle}”</>}</span>
+          <span className="min-w-0 truncate">{creating ? 'Criando...' : <>Criar unidade “<span data-no-translate>{needle}</span>”</>}</span>
         </button>}
         {shownUnits.length === 0 && !offersNew && <p className="m-0 p-3 text-sm text-muted-foreground">
           {registry.units.length === 0 ? 'A empresa ainda não tem unidades. Digite o nome de uma para criar.' : 'Nada encontrado.'}

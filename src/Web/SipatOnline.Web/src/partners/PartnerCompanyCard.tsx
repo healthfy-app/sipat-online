@@ -43,11 +43,11 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
       'transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:hover:translate-y-0',
       'max-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[640px]:grid-cols-[auto_minmax(0,1fr)]',
       !card.isActive && 'opacity-70',
-    )}>
+    )} data-no-translate="hints">
       <CompanyAvatar className="size-16 rounded-xl p-1.5 text-lg" logo={card.logoReference} name={card.name} />
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="m-0 truncate text-lg font-semibold tracking-tight">{card.name}</h3>
+          <h3 className="m-0 truncate text-lg font-semibold tracking-tight" data-no-translate>{card.name}</h3>
           <PlanMedal plan={card.plan} upgrade={false} />
           {card.isDemo && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Demonstração</span>}
           {!card.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>}
@@ -65,7 +65,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
         </div>}
       </div>
       <div className="grid min-w-0 gap-1.5 max-[1100px]:col-span-3 max-[1100px]:col-start-1 max-[640px]:col-span-2">
-        <p className="m-0 truncate text-sm font-semibold" title={card.currentTraining ?? undefined}>{card.currentTraining ?? 'Sem treinamento'}</p>
+        <p className="m-0 truncate text-sm font-semibold" data-no-translate={card.currentTraining ? true : undefined} title={card.currentTraining ?? undefined}>{card.currentTraining ?? 'Sem treinamento'}</p>
         <span className={cn('inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[moment.tone])}>
           <CalendarDays aria-hidden="true" className="size-3.5" />{moment.label}
         </span>

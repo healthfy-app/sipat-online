@@ -57,8 +57,6 @@ public sealed class VideoCaptionOptions
     /// <summary>The most the government's translator takes for one sentence.</summary>
     public TimeSpan LibrasTimeout { get; set; } = TimeSpan.FromSeconds(20);
 
-    /// <summary>The most one sentence takes to be spoken.</summary>
-    public TimeSpan VoiceTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
     /// <summary>The open model on Workers AI that translates the subtitles (same account and token).</summary>
     public string TranslationModel { get; set; } = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -88,20 +86,6 @@ public sealed class VideoCaptionOptions
     /// </summary>
     public bool LibrasFallback { get; set; } = true;
 
-    /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
-    public string DubSpeaker { get; set; } = "celeste";
-
-    /// <summary>The Aura-2 voice of the dub when a man's voice is asked for.</summary>
-    public string DubMaleSpeaker { get; set; } = "javier";
-
-    /// <summary>
-    /// How loud the original stays under the dubbed voice (1 = as it is). 0.06 is 24 dB down: the original is also a
-    /// voice, and a voice under a voice needs more room than the 20 dB that is enough for music under speech.
-    /// </summary>
-    public double DubOriginalVolume { get; set; } = 0.06;
-
-    /// <summary>The most a spoken sentence is sped up to fit the time of the original one.</summary>
-    public double DubMaximumSpeed { get; set; } = 1.35;
 
     public IReadOnlyList<string> Languages => TranslateTo
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -113,11 +97,11 @@ public sealed class VideoCaptionOptions
 
     public QueuePace Pace => new(IdleInterval, BetweenVideos, BetweenTranslations);
 
-    public bool IsValid => MaximumAttempts > 0 && DubMaximumSpeed >= 1 && DubOriginalVolume >= 0 && Times.All(time => time > TimeSpan.Zero);
+    public bool IsValid => MaximumAttempts > 0 && Times.All(time => time > TimeSpan.Zero);
 
     private TimeSpan[] Times =>
     [
         PieceLength, RetryAfter, IdleInterval, BetweenVideos, BetweenTranslations, BurstWait, SoundLinkLasts,
-        SpeechTimeout, TranslationTimeout, LibrasTimeout, VoiceTimeout, LibrasPace
+        SpeechTimeout, TranslationTimeout, LibrasTimeout, LibrasPace
     ];
 }

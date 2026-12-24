@@ -84,7 +84,7 @@ export default function DrawPage() {
           return <li className="grid gap-4 rounded-xl bg-card p-5 shadow-card max-sm:p-4" key={training.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="grid min-w-0 gap-1">
-                <strong className="text-base leading-snug">{training.title}</strong>
+                <strong className="text-base leading-snug" data-no-translate>{training.title}</strong>
                 <span className="inline-flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
                   <CalendarDays aria-hidden="true" className="size-4" />{periodLabel(training.startsAt, training.endsAt)}
                   {ended && <Badge variant="neutral">Encerrado</Badge>}

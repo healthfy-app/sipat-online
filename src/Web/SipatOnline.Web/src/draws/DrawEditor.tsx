@@ -126,7 +126,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
   const last = step === STEPS.length - 1;
   const action = !last ? 'Continuar' : when.now ? (state.busy ? 'Começando...' : 'Começar o sorteio') : state.busy ? 'Salvando...' : draw ? 'Salvar sorteio' : 'Criar sorteio';
 
-  return <Dialog busy={state.busy} description={training.title} onClose={onClose} size="lg" title={draw ? 'Editar sorteio' : 'Novo sorteio'}>
+  return <Dialog busy={state.busy} description={<span data-no-translate>{training.title}</span>} onClose={onClose} size="lg" title={draw ? 'Editar sorteio' : 'Novo sorteio'}>
     <div className="grid gap-6">
       <DrawSteps current={step} labels={STEPS} onGo={go} />
       <div className={cn('grid gap-5', at.back ? 'motion-safe:*:animate-step-back' : 'motion-safe:*:animate-step-next',

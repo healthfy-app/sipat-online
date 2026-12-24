@@ -99,7 +99,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
         <motion.span aria-hidden="true" className={cn(stamp, '-rotate-10 text-destructive left-5')} style={{ opacity: riskyStamp }}>Arriscado</motion.span>
         <motion.span aria-hidden="true" className={cn(stamp, 'rotate-10 text-success right-5')} style={{ opacity: safeStamp }}>Seguro</motion.span>
         <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">Carta {index + 1} de {cards.length}</p>
-        <h4 className="m-0 font-display text-xl leading-snug font-bold [text-wrap:balance] @lg:text-2xl">{card.text}</h4>
+        <h4 className="m-0 font-display text-xl leading-snug font-bold [text-wrap:balance] @lg:text-2xl" data-no-translate>{card.text}</h4>
         <p className="m-0 text-sm text-muted-foreground">É seguro ou arriscado?</p>
       </motion.div> : <motion.div
         animate={{ opacity: 1, scale: 1, rotateY: 0 }}
@@ -113,8 +113,8 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
         <p className={cn('m-0 text-lg font-bold', correct ? 'text-success' : 'text-destructive')}>
           {correct ? 'Acertou!' : timedOut ? 'O tempo acabou.' : 'Não foi dessa vez.'} {card.safe ? 'É seguro.' : 'É arriscado.'}
         </p>
-        <p className="m-0 text-sm font-medium [text-wrap:balance]">{card.text}</p>
-        {card.explanation && <p className="m-0 text-sm text-muted-foreground [text-wrap:balance]">{card.explanation}</p>}
+        <p className="m-0 text-sm font-medium [text-wrap:balance]" data-no-translate>{card.text}</p>
+        {card.explanation && <p className="m-0 text-sm text-muted-foreground [text-wrap:balance]" data-no-translate>{card.explanation}</p>}
       </motion.div>}
     </div>
 

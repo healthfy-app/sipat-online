@@ -42,7 +42,7 @@ export default function PartnerSeeAsPage() {
   return (
     <div className="grid gap-4">
       <aside aria-label="Vendo como o parceiro" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
-        <span><strong>Vendo como {partner?.name ?? 'o parceiro'}</strong> · Só leitura: o portal como os gestores dele veem.</span>
+        <span><strong>Vendo como {partner ? <span data-no-translate>{partner.name}</span> : 'o parceiro'}</strong> · Só leitura: o portal como os gestores dele veem.</span>
         <Button asChild size="sm" variant="outline"><Link to="/platform/parceiros">Voltar aos parceiros</Link></Button>
       </aside>
       <nav aria-label="Páginas do parceiro" className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card">

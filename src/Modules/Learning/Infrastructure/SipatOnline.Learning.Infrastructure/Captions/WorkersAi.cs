@@ -8,13 +8,18 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 /// <summary>One request to a model on Cloudflare Workers AI, with the account and the token of the subtitles.</summary>
 internal static class WorkersAi
 {
+    /// <summary>The answer of a model that is asked in JSON.</summary>
+    public static Task<HttpResponseMessage> RunAsync(
+        this HttpClient http, VideoCaptionOptions options, TimeProvider clock, string model, object input, CancellationToken cancellationToken) =>
+        http.RunAsync(options, clock, model, JsonContent.Create(input), cancellationToken);
+
     /// <summary>The answer of the model. Anything but a success throws (see <see cref="Refused"/>).</summary>
     public static async Task<HttpResponseMessage> RunAsync(
-        this HttpClient http, VideoCaptionOptions options, TimeProvider clock, string model, object input, CancellationToken cancellationToken)
+        this HttpClient http, VideoCaptionOptions options, TimeProvider clock, string model, HttpContent input, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.AccountsUrl}/{Uri.EscapeDataString(options.AccountId)}/ai/run/{model}")
         {
-            Content = JsonContent.Create(input)
+            Content = input
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiToken);
         var response = await SendAsync(http, request, cancellationToken);

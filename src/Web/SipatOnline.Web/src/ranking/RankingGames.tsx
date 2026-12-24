@@ -39,7 +39,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
           disabled={game.questions.length === 0} onClick={() => setOpen(expanded ? null : game.id)} type="button">
           <span className="grid min-w-0 flex-[1_1_16rem] gap-1">
             <strong className="flex min-w-0 flex-wrap items-center gap-2 text-[0.9375rem] font-semibold text-foreground">
-              <span className="[overflow-wrap:anywhere]">{game.title}</span>
+              <span className="[overflow-wrap:anywhere]" data-no-translate>{game.title}</span>
               {game.countsForRanking && <Badge variant="warning"><Trophy aria-hidden="true" />Vale para o ranking</Badge>}
             </strong>
             <span className="text-[0.8125rem] text-muted-foreground">

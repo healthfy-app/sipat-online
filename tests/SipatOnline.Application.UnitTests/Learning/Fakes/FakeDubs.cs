@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Domain.Captions;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
@@ -31,6 +31,10 @@ internal sealed class FakeDubs(List<string>? journal = null) : IDubJobs, IDubQue
     /// <summary>The videos deleted, with every dub they had.</summary>
     public HashSet<Guid> Deleted { get; } = [];
 
+    public VideoDub Keep(Guid videoId, string language, string status, string voice, string? speaker = null) =>
+        Kept[(videoId, language)] = VideoDub.Kept(
+            videoId, language, new KeptDub(status, Error: null, Attempts: 0, speaker, voice, Characters: 0, UpdatedAt: default, PrioritizedAt: null));
+
     /// <summary>The video leaves the library, with its dubs.</summary>
     public void Delete(Guid videoId)
     {
@@ -56,8 +60,8 @@ internal sealed class FakeDubs(List<string>? journal = null) : IDubJobs, IDubQue
         return Task.CompletedTask;
     }
 
-    public Task<string?> AskedVoiceAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
-        Task.FromResult(Kept.GetValueOrDefault((videoId, language))?.Voice);
+    public Task<AskedDub?> AskedAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
+        Task.FromResult(Kept.TryGetValue((videoId, language), out var dub) ? new AskedDub(DubVoices.Kept(dub.Voice), dub.UpdatedAt) : null);
 
     public Task<string?> SubtitlesAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
         Task.FromResult(Subtitles.GetValueOrDefault((videoId, language)));

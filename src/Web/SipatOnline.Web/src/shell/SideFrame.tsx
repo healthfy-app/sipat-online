@@ -85,7 +85,7 @@ export function SideFrame({ tenant, home, medal, links, name, role, profile, sig
           onClick={closeOnLink ? event => { if ((event.target as HTMLElement).closest('a')) setOpen(false); } : undefined}>
           <MenuPlace.Provider value="sheet">{links}</MenuPlace.Provider>
           <div className="mt-auto grid gap-2.5 border-t border-border pt-4 text-sm font-bold text-foreground">
-            <span>{name}</span>
+            <span data-no-translate="name">{name}</span>
             {profile && <Button asChild variant="outline"><Link to="/perfil">Meu perfil</Link></Button>}
             <Button disabled={signingOut} onClick={onSignOut} type="button" variant="outline">
               {signingOut ? 'Saindo...' : 'Sair'}

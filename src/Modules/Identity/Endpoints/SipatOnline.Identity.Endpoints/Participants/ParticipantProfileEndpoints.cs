@@ -19,14 +19,13 @@ public static class ParticipantProfileEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
-        endpoints.MapGet("/api/admin/users/participants/profiles", async (
+        group.MapGet("/participants/profiles", async (
                 Guid? unitId,
                 bool? unplaced,
                 IUseCase<ListParticipantProfilesQuery, IReadOnlyList<ParticipantProfile>> listProfiles,
                 CancellationToken cancellationToken) =>
             (await listProfiles.HandleAsync(new ListParticipantProfilesQuery(unitId, unplaced), cancellationToken))
                 .ToHttp(profiles => Results.Ok(profiles)))
-            .RequireAuthorization("ManageUnits")
             .WithName("ListParticipantProfiles");
 
         group.MapPut("/{userId:guid}/profile", async (

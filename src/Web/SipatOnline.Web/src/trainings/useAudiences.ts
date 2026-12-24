@@ -3,7 +3,7 @@ import { listSipatPlans, type AudienceTarget, type CompanyRegistry } from '@/api
 import { audienceLabel } from './audienceLabel';
 
 /** Who a training is for; `own` false: it also reaches others, who are not for whoever looks to know. */
-interface TrainingGroups { targets: AudienceTarget[]; own: boolean }
+interface TrainingGroups { targets: readonly AudienceTarget[]; own: boolean }
 
 const none: ReadonlyMap<string, TrainingGroups> = new Map();
 

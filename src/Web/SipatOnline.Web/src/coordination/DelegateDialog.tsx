@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
+import { siteLanguage } from '@/i18n/language';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 
@@ -21,8 +22,7 @@ interface Outcome {
 }
 
 /** "Vila Velha, Serra e Cariacica". */
-export const inWords = (names: string[]): string =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+export const inWords = (names: string[]): string => new Intl.ListFormat(siteLanguage()).format(names);
 
 const afterwards = 'Se a pessoa já estiver com a plataforma aberta, a gestão aparece ao atualizar a página ou em até 5 minutos.';
 const peopleOf = (unit: TeamUnit) => pluralize(unit.people, 'pessoa', 'pessoas');
@@ -50,7 +50,7 @@ function KeptDialog({ kept, onClose }: { kept: { id: string; name: string; reaso
   return <Dialog description="Os outros já coordenam. Estes ficaram de fora:" onClose={onClose} title="Nem todos receberam a coordenação">
     <div className="grid gap-4">
       <ul className="m-0 grid max-h-72 list-none gap-2 overflow-y-auto p-0">
-        {kept.map(person => <li className="grid rounded-md bg-muted px-3 py-2 text-sm" key={person.id}><strong>{person.name}</strong><span className="text-muted-foreground">{person.reason}</span></li>)}
+        {kept.map(person => <li className="grid rounded-md bg-muted px-3 py-2 text-sm" key={person.id}><strong data-no-translate>{person.name}</strong><span className="text-muted-foreground">{person.reason}</span></li>)}
       </ul>
       <DialogActions><Button data-autofocus onClick={onClose}>Entendi</Button></DialogActions>
     </div>
@@ -75,7 +75,7 @@ function UnitBox({ unit, checked, hint, onToggle }: { unit: TeamUnit; checked: b
   return <label className="m-0 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug hover:bg-muted">
     <input checked={checked} className="size-4 shrink-0 accent-primary" onChange={onToggle} type="checkbox" />
     <span className="grid min-w-0 flex-1">
-      <strong className="font-semibold [overflow-wrap:anywhere]">{unit.name}</strong>
+      <strong className="font-semibold [overflow-wrap:anywhere]" data-no-translate>{unit.name}</strong>
       <span className="text-xs text-muted-foreground">{hint}</span>
     </span>
     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{peopleOf(unit)}</span>
@@ -147,7 +147,7 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
 
   const removing = single !== null && had.length > 0 && chosen.size === 0;
   return <Dialog busy={busy} onClose={onClose} title={had.length > 0 ? 'Mudar coordenação' : 'Delegar coordenação'}
-    description={single ? `${single.name} · ${nameOf(single.unitId) ? `trabalha em ${nameOf(single.unitId)}` : 'sem unidade'}` : pluralize(people.length, 'colaborador', 'colaboradores')}>
+    description={single ? <><span data-no-translate>{single.name}</span> · {nameOf(single.unitId) ? `trabalha em ${nameOf(single.unitId)}` : 'sem unidade'}</> : pluralize(people.length, 'colaborador', 'colaboradores')}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       <ErrorNote>{error}</ErrorNote>
       {units.length === 0 && <FirstUnit onCreated={create} />}
@@ -160,7 +160,7 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
         <label className="m-0 flex cursor-pointer items-start gap-2.5 text-sm">
           <input checked={own} className="mt-0.5 size-4 shrink-0 accent-primary" name="which" onChange={() => setOwn(true)} type="radio" />
           <span className="grid"><strong className="font-semibold">Cada uma coordena a própria unidade</strong>
-            {own && without.length > 0 && <span className="text-xs text-muted-foreground">Ficam de fora, sem unidade: {inWords(without.slice(0, 6).map(person => person.name))}{without.length > 6 ? ` e mais ${without.length - 6}` : ''}.</span>}
+            {own && without.length > 0 && <span className="text-xs text-muted-foreground">Ficam de fora, sem unidade: <span data-no-translate>{inWords(without.slice(0, 6).map(person => person.name))}</span>{without.length > 6 ? ` e mais ${without.length - 6}` : ''}.</span>}
           </span>
         </label>
         <label className="m-0 flex cursor-pointer items-start gap-2.5 text-sm">
@@ -170,7 +170,7 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
         {!own && boxes}
       </fieldset>}
       {left.length > 0
-        ? <WarningNote className="font-normal" role="note">A pessoa deixa de ver {inWords(left.map(id => nameOf(id) ?? ''))} agora. O que ela montou continua da unidade.</WarningNote>
+        ? <WarningNote className="font-normal" role="note">A pessoa deixa de ver <span data-no-translate>{inWords(left.map(id => nameOf(id) ?? ''))}</span> agora. O que ela montou continua da unidade.</WarningNote>
         : <WhatItGives />}
       <DialogActions>
         {onBack && <Button disabled={busy} onClick={onBack} type="button" variant="ghost">Voltar</Button>}
@@ -207,7 +207,7 @@ function PeopleOfUnit({ unit, team, people, onClose, onDone }: Outcome & { unit:
       <ErrorNote>{error}</ErrorNote>
       <PeoplePicker first={person => now.some(item => item.id === person.id) || person.unitId === unit.id} label={`Quem coordena ${unit.name}`} onToggle={id => setChosen(current => toggled(current, id))} people={people} selected={chosen} />
       {removed.length > 0
-        ? <WarningNote className="font-normal" role="note">{inWords(removed.map(person => person.name))} {removed.length === 1 ? 'deixa' : 'deixam'} de ver {unit.name} agora. O que {removed.length === 1 ? 'montou' : 'montaram'} continua da unidade.</WarningNote>
+        ? <WarningNote className="font-normal" role="note"><span data-no-translate>{inWords(removed.map(person => person.name))}</span> {removed.length === 1 ? 'deixa' : 'deixam'} de ver <span data-no-translate>{unit.name}</span> agora. O que {removed.length === 1 ? 'montou' : 'montaram'} continua da unidade.</WarningNote>
         : <WhatItGives />}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>

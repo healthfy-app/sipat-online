@@ -88,7 +88,7 @@ function OrderingRow({ id, text, position, state, first, last, disabled, onUp, o
       state === 'right' ? 'bg-success text-white' : state === 'wrong' ? 'bg-destructive text-white' : 'bg-muted')}>
       {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : position}
     </span>
-    <span className="min-w-0 flex-1 text-[0.9375rem] font-medium [overflow-wrap:anywhere]">{text}</span>
+    <span className="min-w-0 flex-1 text-[0.9375rem] font-medium [overflow-wrap:anywhere]" data-no-translate>{text}</span>
     <span className="flex shrink-0 gap-1">
       <Button aria-label={`Subir ${text}`} disabled={first || disabled} onClick={onUp} size="icon-sm" variant="ghost"><ArrowUp /></Button>
       <Button aria-label={`Descer ${text}`} disabled={last || disabled} onClick={onDown} size="icon-sm" variant="ghost"><ArrowDown /></Button>

@@ -53,7 +53,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
       <ol aria-label="Como fica" className="m-0 grid max-h-64 list-none gap-px overflow-y-auto rounded-lg border border-border bg-border p-0">
         {ready.days.map((day, index) => <li className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-3 bg-card px-3 py-2 text-sm leading-snug" key={index}>
           <span className="font-semibold text-primary tabular-nums">{dates[index] ? shortDate(dates[index]) : `Dia ${index + 1}`}</span>
-          <span className="min-w-0 break-words">{day.title}</span>
+          <span className="min-w-0 break-words" data-no-translate="name">{day.title}</span>
         </li>)}
       </ol>
       <p className="m-0 text-sm leading-snug text-muted-foreground">Confira: depois de publicado, as datas e a liberação dos conteúdos não mudam no seu plano.</p>

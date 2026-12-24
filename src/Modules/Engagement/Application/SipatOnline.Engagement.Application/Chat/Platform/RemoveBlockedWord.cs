@@ -5,6 +5,7 @@ using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
+/// <summary>Lets a word be written again, in the chat and in the comments.</summary>
 public sealed class RemoveBlockedWord(ChatOperation operation, IBlockedWordList words, AuditedChange changes, AuditLines lines)
     : IUseCase<RemoveBlockedWordCommand, Done>
 {

@@ -103,7 +103,7 @@ export default function ExternalVideoPlayer({
   const openText = texts.externalOpenOutside.replace('{provider}', provider);
   return <div className="sipat-player">
     <iframe
-      allow="fullscreen; picture-in-picture" allowFullScreen className="sipat-player-embed"
+      allow="fullscreen; picture-in-picture" allowFullScreen className="sipat-player-embed" data-no-translate
       onLoad={loaded} ref={frame} referrerPolicy="strict-origin-when-cross-origin" src={urls.embed} title={title} />
     {blocked && <div className="sipat-player-error" role="alert">
       <p>{texts.externalBlocked}</p>

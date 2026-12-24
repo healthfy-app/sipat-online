@@ -36,14 +36,14 @@ export function ForgotPasswordForm({ company }: { company: string }) {
   if (asked) return <RecoveryCard icon={MailCheck} title="Pedido recebido" titleId="forgot-password" tone="done">
     <ul className="m-0 grid list-none gap-3 p-0 text-sm leading-relaxed" role="status">
       <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Seu cadastro tem e-mail?</strong> O link para criar a senha nova chega em alguns minutos. Ele vale por {recoveryLinkMinutes} minutos; olhe também a caixa de spam.</li>
-      <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Não tem e-mail?</strong> O administrador da {company} foi avisado. Peça a senha nova a ele.</li>
+      <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Não tem e-mail?</strong> O administrador da <span data-no-translate>{company}</span> foi avisado. Peça a senha nova a ele.</li>
     </ul>
     <Button asChild><Link to="/login">Voltar para o login</Link></Button>
   </RecoveryCard>;
 
   return <RecoveryCard icon={KeyRound} title="Esqueceu a senha?" titleId="forgot-password">
     <form className="grid gap-4" onSubmit={event => void ask(event)}>
-      <p className="m-0 text-center text-sm leading-relaxed text-muted-foreground">Escreva o seu login da {company}. A gente mostra como criar uma senha nova.</p>
+      <p className="m-0 text-center text-sm leading-relaxed text-muted-foreground">Escreva o seu login da <span data-no-translate>{company}</span>. A gente mostra como criar uma senha nova.</p>
       <label className="grid gap-1.5 text-sm font-medium">Login
         <Input autoComplete="username" autoFocus className="h-11" onChange={event => setLogin(event.target.value)} placeholder="Digite seu login" required value={login} />
       </label>

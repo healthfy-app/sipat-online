@@ -71,7 +71,7 @@ export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, 
             title={`${gameTypeLabel(item.module)} · ${item.title}`}
             type="button"
           >
-            {item.title}
+            <span data-no-translate>{item.title}</span>
           </button>
           {/* a game moves like a video: past a video it changes place, past another game it changes turn */}
           <span className={cn(rowActions, selected && 'flex')}>
@@ -93,7 +93,7 @@ export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, 
           >
             <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0 opacity-50" />
             <span className="shrink-0 rounded-full bg-warning-soft px-1.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-warning">{momentOf(checkpoint.timeMilliseconds)}</span>
-            <span className="min-w-0 truncate">{checkpoint.module.title}</span>
+            <span className="min-w-0 truncate" data-no-translate>{checkpoint.module.title}</span>
           </button>
         </li>
       ))}

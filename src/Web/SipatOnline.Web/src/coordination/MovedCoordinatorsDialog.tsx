@@ -43,7 +43,7 @@ export default function MovedCoordinatorsDialog({ moved, onDone }: { moved: Move
         </label>;
         return <fieldset className="m-0 grid min-w-0 gap-1 rounded-lg border border-border p-3" key={person.id}>
           <legend className="float-left m-0 mb-1 p-0 text-sm">
-            <strong>{person.name}</strong> {person.unitName ? `agora trabalha em ${person.unitName}` : 'ficou sem unidade'} e coordena <strong>{units}</strong>.
+            <strong data-no-translate>{person.name}</strong> {person.unitName ? `agora trabalha em ${person.unitName}` : 'ficou sem unidade'} e coordena <strong data-no-translate>{units}</strong>.
           </legend>
           {option('keep', `Manter em ${units}`)}
           {person.unitId && option('move', `Passar a coordenação para ${person.unitName}`)}

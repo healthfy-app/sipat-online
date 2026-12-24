@@ -23,12 +23,12 @@ export function RenewalsCard({ report, scenario }: { report: FinanceReport; scen
       {renewals.slice(0, listed).map(renewal => <li className="flex min-w-0 items-center gap-3 text-sm" key={`${renewal.companyId}-${renewal.day}`}>
         <CompanyAvatar className="size-7 text-xs" name={renewal.company} />
         <span className="grid min-w-0 flex-1">
-          <strong className="truncate font-semibold">{renewal.company}</strong>
+          <strong className="truncate font-semibold" data-no-translate>{renewal.company}</strong>
           <span className="text-xs text-muted-foreground">{dayLabel(renewal.day)} · {plural(renewal.people, 'pessoa', 'pessoas')}</span>
         </span>
         <span className="font-semibold tabular-nums">{money(renewal.amount[scenario])}</span>
       </li>)}
     </ul>
-    {renewals.length > listed && <p className="m-0 text-xs text-muted-foreground">e mais {plural(renewals.length - listed, 'renovação', 'renovações')} até {last ? monthText(last.year, last.month) : 'o fim do período'}.</p>}
+    {renewals.length > listed && <p className="m-0 text-xs text-muted-foreground">{`e mais ${plural(renewals.length - listed, 'renovação', 'renovações')} até ${last ? monthText(last.year, last.month) : 'o fim do período'}.`}</p>}
   </section>;
 }

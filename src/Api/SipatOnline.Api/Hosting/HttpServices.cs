@@ -1,3 +1,4 @@
+using SipatOnline.Api.Docs;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Api.Hosting.Health;
 using SipatOnline.Api.Hosting.Proxies;
@@ -13,7 +14,7 @@ internal static class HttpServices
 {
     public static WebApplicationBuilder AddSipatHttp(this WebApplicationBuilder builder)
     {
-        builder.Services.AddOpenApi();
+        builder.Services.AddApiDocs();
         builder.Services.AddProblemDetails();
         builder.Services.AddSipatHealthChecks();
         builder.Services.AddTrustedProxies();

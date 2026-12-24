@@ -19,7 +19,17 @@ public static class DrawEndpoints
         var draws = endpoints.MapGroup("/api/admin/draws")
             .WithTags("Prize draws")
             .RequireAuthorization("ManageUnits");
+        MapTrainings(draws);
+        MapSchedule(draws);
+        MapDraw(draws);
+        MapRounds(draws);
+        MapParticipant(endpoints);
+        return endpoints;
+    }
 
+    /// <summary>What can be drawn: the trainings, and who a rule would put in the urn.</summary>
+    private static void MapTrainings(RouteGroupBuilder draws)
+    {
         draws.MapGet("/", async (IUseCase<DrawTrainingsQuery, IReadOnlyList<DrawTrainingRow>> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new DrawTrainingsQuery(), cancellationToken)).ToHttp(rows => Results.Ok(rows)))
             .WithName("ListDrawTrainings");
@@ -29,8 +39,11 @@ public static class DrawEndpoints
                 (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One, dayId),
                     cancellationToken)).ToHttp(found => Results.Ok(found)))
             .WithName("PreviewDraw");
+    }
 
-        // the draws set ahead on the days of a training, each with its name, day, hour, rules and prizes; the platform draws them at the hour
+    /// <summary>The draws set ahead on the days of a training, each with its name, day, hour, rules and prizes; the platform draws them at the hour.</summary>
+    private static void MapSchedule(RouteGroupBuilder draws)
+    {
         draws.MapGet("/schedule", async (Guid? sipatEventId, IUseCase<ScheduledDrawsQuery, IReadOnlyList<DrawView>> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ScheduledDrawsQuery(sipatEventId ?? Guid.Empty), cancellationToken)).ToHttp(found => Results.Ok(found)))
             .WithName("ListScheduledDraws");
@@ -42,7 +55,11 @@ public static class DrawEndpoints
         draws.MapDelete("/schedule/{drawId:guid}", async (Guid drawId, IUseCase<DeleteScheduledDrawCommand, Done> delete, CancellationToken cancellationToken) =>
                 (await delete.HandleAsync(new DeleteScheduledDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("DeleteScheduledDraw");
+    }
 
+    /// <summary>One draw: its screen, how it starts, its rounds, its record and the photos of its prizes.</summary>
+    private static void MapDraw(RouteGroupBuilder draws)
+    {
         // the draw's screen, by the server's clock: the countdown and, once published, the winners shown to every screen at the same moment
         draws.MapGet("/{drawId:guid}/live", async (Guid drawId, IUseCase<DrawLiveQuery, DrawLive> live, HttpContext context, CancellationToken cancellationToken) =>
                 Live(await live.HandleAsync(new DrawLiveQuery(drawId), cancellationToken), context))
@@ -64,7 +81,11 @@ public static class DrawEndpoints
                 HttpContext context, CancellationToken cancellationToken) =>
                 Photo(await photo.HandleAsync(new DrawPhotoQuery(drawId, prize), cancellationToken), context))
             .WithName("GetDrawPhoto");
+    }
 
+    /// <summary>The draw being run: a winner per round, until it is published or given up.</summary>
+    private static void MapRounds(RouteGroupBuilder draws)
+    {
         // the winner of a round, drawn on the server; absent=true: the one just drawn is not there, and someone else is drawn
         draws.MapPost("/{drawId:guid}/rounds/{round:int}/pick", async (Guid drawId, int round, bool? absent,
                 IUseCase<PickWinnerCommand, DrawView> pick, CancellationToken cancellationToken) =>
@@ -83,7 +104,11 @@ public static class DrawEndpoints
         draws.MapPost("/{drawId:guid}/cancel", async (Guid drawId, IUseCase<CancelDrawCommand, Done> cancel, CancellationToken cancellationToken) =>
                 (await cancel.HandleAsync(new CancelDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("CancelDraw");
+    }
 
+    /// <summary>The participant's own: their draws, the screen of one and the photos of its prizes.</summary>
+    private static void MapParticipant(IEndpointRouteBuilder endpoints)
+    {
         endpoints.MapGet("/api/learning/draws", async (IUseCase<MyDrawsQuery, IReadOnlyList<MyDraw>> mine, CancellationToken cancellationToken) =>
                 (await mine.HandleAsync(new MyDrawsQuery(), cancellationToken)).ToHttp(cards => Results.Ok(cards)))
             .WithTags("Prize draws")
@@ -104,8 +129,6 @@ public static class DrawEndpoints
             .WithTags("Prize draws")
             .RequireAuthorization("ParticipateInLearning")
             .WithName("GetMyDrawPhoto");
-
-        return endpoints;
     }
 
     /// <summary>The screen carries the server's clock of this instant: nothing on the way may keep it and hand it out later.</summary>

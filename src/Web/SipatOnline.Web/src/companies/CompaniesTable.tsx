@@ -53,7 +53,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                     <CompanyName company={company} />
                     <CompanyAddress companyKey={company.key} inactive={!company.isActive} />
                     {/* sold by a partner: the operation sees whose it is at a glance */}
-                    {company.partnerName && <span className="truncate text-xs font-medium text-muted-foreground">Parceiro: {company.partnerName}</span>}
+                    {company.partnerName && <span className="truncate text-xs font-medium text-muted-foreground">Parceiro: <span data-no-translate>{company.partnerName}</span></span>}
                   </div>
                 </div>
               </TableCell>

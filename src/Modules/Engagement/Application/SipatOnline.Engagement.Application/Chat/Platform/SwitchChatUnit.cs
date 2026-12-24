@@ -5,6 +5,7 @@ using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
+/// <summary>Turns the chat of one unit of a company on or off.</summary>
 public sealed class SwitchChatUnit(ChatOperation operation, IChatSwitches switches, AuditedChange changes, AuditLines lines)
     : IUseCase<SwitchChatUnitCommand, Done>
 {

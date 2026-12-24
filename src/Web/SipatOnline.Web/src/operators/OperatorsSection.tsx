@@ -45,7 +45,7 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
             {operators.map((operator) => (
               <TableRow key={operator.id}>
                 <TableCell className="font-medium">
-                  {operator.displayName}
+                  <span data-no-translate>{operator.displayName}</span>
                   {operator.loginIdentifier === ownLogin && <span className="font-normal text-muted-foreground"> (você)</span>}
                   {!operator.isActive && <span className="font-normal text-muted-foreground"> (sem acesso)</span>}
                 </TableCell>

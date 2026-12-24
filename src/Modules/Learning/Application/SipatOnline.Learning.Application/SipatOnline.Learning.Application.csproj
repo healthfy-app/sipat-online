@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- where a video has its subtitles and its dubs: asked by the captions, the dubs and the player -->
     <Using Include="SipatOnline.Learning.Domain.Captions" />
+    <Using Include="SipatOnline.Learning.Domain.Dubs" />
   </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

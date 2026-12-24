@@ -38,7 +38,7 @@ export default function PartnerPeoplePage() {
                   onClick={() => setCompany(card)} type="button">
                   <CompanyAvatar className="size-12 rounded-xl p-1 text-base" logo={card.logoReference} name={card.name} />
                   <span className="grid min-w-0 flex-1 gap-0.5">
-                    <strong className="truncate text-base font-semibold tracking-tight" title={card.name}>{card.name}</strong>
+                    <strong className="truncate text-base font-semibold tracking-tight" data-no-translate title={card.name}>{card.name}</strong>
                     <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users aria-hidden="true" className="size-4" />{peopleText(card)}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -64,7 +64,7 @@ function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBac
       <Button aria-label="Voltar às empresas" onClick={onBack} size="icon" variant="outline"><ArrowLeft aria-hidden="true" /></Button>
       <CompanyAvatar className="size-12 rounded-xl p-1 text-base" logo={company.logoReference} name={company.name} />
       <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5">
-        <h2 className="m-0 truncate text-lg font-semibold tracking-tight">{company.name}</h2>
+        <h2 className="m-0 truncate text-lg font-semibold tracking-tight" data-no-translate>{company.name}</h2>
         <p className="m-0 text-sm text-muted-foreground">{peopleText(company)}</p>
       </div>
       <label className="relative min-w-56 flex-[1_1_14rem] sm:max-w-sm" htmlFor="people-search">
@@ -86,9 +86,9 @@ function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBac
             <TableHead scope="col">Situação</TableHead>
           </TableRow></TableHeader>
           <TableBody>{people.value.items.map(person => <TableRow key={person.id}>
-            <TableCell><span className="grid gap-0.5"><strong className="font-medium wrap-anywhere">{person.name}</strong>
+            <TableCell><span className="grid gap-0.5"><strong className="font-medium wrap-anywhere" data-no-translate>{person.name}</strong>
               <span className="text-xs text-muted-foreground wrap-anywhere">{person.login}{person.administrator ? ' · Administrador' : ''}</span></span></TableCell>
-            <TableCell className="text-muted-foreground max-lg:hidden">{person.unit ?? '—'}</TableCell>
+            <TableCell className="text-muted-foreground max-lg:hidden" data-no-translate>{person.unit ?? '—'}</TableCell>
             <TableCell>{person.isActive ? <Badge variant="success">Ativo</Badge> : <Badge variant="neutral">Inativo</Badge>}</TableCell>
           </TableRow>)}</TableBody>
         </Table></div>

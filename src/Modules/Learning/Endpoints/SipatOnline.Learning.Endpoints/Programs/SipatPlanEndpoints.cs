@@ -20,7 +20,15 @@ public static class SipatPlanEndpoints
         var group = endpoints.MapGroup("/api/admin")
             .WithTags("SIPAT plan")
             .RequireAuthorization("ManageUnits");
+        MapDays(group);
+        MapReady(group);
+        MapTraining(group);
+        return endpoints;
+    }
 
+    /// <summary>The days of each training, read and saved whole.</summary>
+    private static void MapDays(RouteGroupBuilder group)
+    {
         group.MapGet("/sipat-plans", async (
                 IUseCase<ListProgramSummariesQuery, IReadOnlyList<SipatPlanSummary>> list, CancellationToken token) =>
             (await list.HandleAsync(new ListProgramSummariesQuery(), token)).ToHttp(plans => Results.Ok(plans)))
@@ -38,8 +46,11 @@ public static class SipatPlanEndpoints
                 .ToHttp(days => Results.Ok(days.ToDays())))
             .RequirePlan(PlanFeature.Grid)
             .WithName("SaveSipatPlan");
+    }
 
-        // on every plan: the trainings of the operation to see and to take
+    /// <summary>On every plan: the trainings of the operation to see and to take.</summary>
+    private static void MapReady(RouteGroupBuilder group)
+    {
         group.MapGet("/sipats/ready", async (
                 IUseCase<ReadyTrainingsQuery, IReadOnlyList<ReadyTraining>> list, CancellationToken token) =>
             (await list.HandleAsync(new ReadyTrainingsQuery(), token)).ToHttp(ready => Results.Ok(ready.Select(ReadyTrainingDto.From))))
@@ -54,7 +65,11 @@ public static class SipatPlanEndpoints
                 .ToHttp(id => Results.Created($"/api/admin/sipats/{id:D}", new { id })))
             .RequireAuthorization("ManageCompany")
             .WithName("CreateSipatFromReady");
+    }
 
+    /// <summary>What is done with a whole training: given up, opened in the video editor, filled from another one, launched.</summary>
+    private static void MapTraining(RouteGroupBuilder group)
+    {
         // a training never delivered can go; one that was published stays in the history
         group.MapDelete("/sipats/{sipatId:guid}", async (
                 Guid sipatId, IUseCase<DeleteProgramCommand, Done> delete, CancellationToken token) =>
@@ -87,7 +102,5 @@ public static class SipatPlanEndpoints
             })))
             .RequirePlan(PlanFeature.Grid)
             .WithName("LaunchSipat");
-
-        return endpoints;
     }
 }
