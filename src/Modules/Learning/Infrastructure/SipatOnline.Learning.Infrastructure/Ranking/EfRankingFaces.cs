@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Contracts;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Learning.Application.Ranking;
 
 namespace SipatOnline.Learning.Infrastructure.Ranking;

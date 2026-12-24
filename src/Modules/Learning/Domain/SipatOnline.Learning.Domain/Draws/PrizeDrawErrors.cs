@@ -17,6 +17,9 @@ public static class PrizeDrawErrors
     public static DomainError UnitsRequired { get; } =
         new("draw.units_required", "Escolha pelo menos uma unidade para o sorteio por unidade.");
 
+    public static DomainError UnitsTooMany { get; } =
+        new("draw.units_too_many", $"Escolha até {DrawTerms.MaximumUnits} unidades por sorteio.");
+
     public static DomainError EmptyPool { get; } =
         new("draw.empty_pool", "Ninguém cumpre a regra escolhida: a urna ficaria vazia.", ErrorKind.Conflict);
 
