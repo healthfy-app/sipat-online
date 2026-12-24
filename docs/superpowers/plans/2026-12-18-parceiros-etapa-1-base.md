@@ -74,7 +74,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 
 **Files:**
 - Modify (aplicar `.Companies()`): `Identity.Infrastructure/Platform/EfPlatformCompanyQueries.cs:27`, `Identity.Infrastructure/Persistence/EfPlatformUserManagementStore.cs:14`, `Engagement.Infrastructure/Chat/EfChatSwitches.cs:17`, `Engagement.Infrastructure/Comments/CompanyCommentsReport.cs:13`, `Engagement.Infrastructure/Comments/VideoLikeReportService.cs:50`, `Infrastructure/Learning/EfPlaybackQualityDashboardStore.cs:101`, `Api/Endpoints/PlatformCourseCatalogEndpoints.cs:226` (atribuir treinamento só a empresas) e toda listagem de tenants do financeiro, do mapa e dos Pendentes que aparecer num `git grep -n "Tenants" -- src` (as que filtram por um id específico ficam como estão).
-- Test: `tests/SipatOnline.IntegrationTests/PartnerIsNotACompanyTests.cs`, `tests/SipatOnline.IntegrationTests/PartnerScenario.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerIsNotACompanyTests.cs`, `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerScenario.cs`
 
 **Interfaces:**
 - Consumes: `TenantKinds.Companies()`, `Tenant.CreatePartner`, `Tenant.LinkToPartner` (Task 1).
@@ -95,7 +95,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 - Modify: `Tenancy.Application/Branding/TenantBrandingResponse.cs`, `GetCompanyBranding.cs` (`PartnerPortal`)
 - Modify: `Identity.Application/Sessions/GetSession.cs` e o `IdentitySession` (`Resells`)
 - Modify: a recusa de autocadastro (`/api/signup/*`) no host de parceiro → 404
-- Test: `tests/SipatOnline.IntegrationTests/PartnerHostTests.cs`; `tests/SipatOnline.Application.UnitTests/...` do `GetSession` se já houver testes dele
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerHostTests.cs`; `tests/SipatOnline.Application.UnitTests/...` do `GetSession` se já houver testes dele
 
 **Interfaces:**
 - Produces:
@@ -123,7 +123,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 - Rename/Modify: `Api/PlatformCompanyContextMiddleware.cs` → `Api/CompanyContextMiddleware.cs` (mantém `HeaderName = "X-Sipat-Company"`)
 - Modify: `Api/TenantAuthorizationMiddleware.cs`, `Api/Program.cs` (nome do middleware)
 - Modify: `src/Web/.../api/http.ts` não muda nesta tarefa
-- Test: `tests/SipatOnline.IntegrationTests/PartnerCompanyContextTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerCompanyContextTests.cs`
 
 **Interfaces:**
 - Consumes: `PartnerScenario`, `HostTenant`/`CurrentPortalKind`, `PlatformRoles.PartnerManager`/`ActingPartner`.
@@ -151,7 +151,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 - Modify: `Infrastructure/InfrastructureServiceCollectionExtensions.cs` (políticas `ManageCompany` e `ManageUnits` aceitam `ActingPartner`)
 - Modify: `Identity.Infrastructure/Persistence/EfCompanyReach.cs` (`ActingPartner` → `CompanyReach.Administrator`)
 - Modify: os mapeamentos das rotas de `/api/admin/*` de cada módulo (declarar `AllowPartner`), separando leitura e escrita de Comentários e Chat
-- Test: `tests/SipatOnline.IntegrationTests/PartnerDoorsTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerDoorsTests.cs`
 
 **Interfaces:**
 - Produces:
@@ -180,7 +180,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 - Create: `src/Modules/Tenancy/Infrastructure/.../Partners/EfPartnerCompanyQueries.cs`
 - Create: `src/Modules/Tenancy/Endpoints/.../Partners/PartnerEndpoints.cs`
 - Modify: `Api/TenantResolutionMiddleware.cs` ou um middleware pequeno para `X-Sipat-Partner` no host da OPS
-- Test: `tests/SipatOnline.IntegrationTests/PartnerPanelApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerPanelApiTests.cs`
 
 **Interfaces:**
 - Produces:
@@ -208,7 +208,7 @@ Os testes de cada linha estão nas tarefas 3, 4, 5 e 7.
 - Modify: `Tenancy/Endpoints/.../Partners/PartnerEndpoints.cs` (grupo `/api/platform/partners`, política `ManagePlatform`)
 - Modify: `Identity.Endpoints/.../Platform/PlatformDirectoryEndpoints.cs` e `PlatformCompanyOverview` (campos `PartnerId`, `PartnerName`)
 - Modify: criação de empresa pela OPS (`ProvisionCompany`) com `partnerId` opcional
-- Test: `tests/SipatOnline.IntegrationTests/PartnerOperationApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Partners/PartnerOperationApiTests.cs`
 
 **Interfaces:**
 - Produces:

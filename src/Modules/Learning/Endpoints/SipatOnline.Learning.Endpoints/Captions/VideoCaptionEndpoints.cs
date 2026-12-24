@@ -76,6 +76,13 @@ public static class VideoCaptionEndpoints
             (await dub.HandleAsync(new RequestDubCommand(videoId, language, request?.Voice), cancellationToken)).ToHttp(Results.Ok))
             .WithName("RequestPlatformVideoDub");
 
+        // "Trocar para voz masculina": one person of the dub in another voice, and the dub to the queue again
+        video.MapPut("/dubs/{language}/people/{person:int}", async (
+            Guid videoId, string language, int person, PersonVoiceRequest request,
+            IUseCase<RecastPersonCommand, VideoCaptionState> recast, CancellationToken cancellationToken) =>
+            (await recast.HandleAsync(new RecastPersonCommand(videoId, language, person, request.Voice), cancellationToken)).ToHttp(Results.Ok))
+            .WithName("RecastPlatformVideoDubPerson");
+
         // "Passar na frente": what this video waits for in the queue goes before everything else
         video.MapPost("/queue/front", async (
             Guid videoId, QueueFrontRequest request, IUseCase<PutInQueueFrontCommand, VideoCaptionState> put, CancellationToken cancellationToken) =>

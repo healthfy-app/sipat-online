@@ -27,6 +27,10 @@ internal sealed class CaptionScene
 
     public FakeDubStudio Studio { get; } = new();
 
+    public FakeVideoPeople People { get; } = new();
+
+    public FakeVideoCasts Casts { get; } = new();
+
     /// <summary>The files saved and deleted in the storage.</summary>
     public List<string> Files { get; } = [];
 
@@ -40,11 +44,13 @@ internal sealed class CaptionScene
 
     public CaptionMaking Captioning => new(Engines, Engines, new CaptionResults(Captions, Settings, Clock), Tries, Log);
 
-    public DubMaking Dubbing => new(Studio, new DubResults(Dubs, new FakeVideoStorage(journal: Files), Clock), new DubSettings(MaximumSpeed: 1.5), Tries, Log);
+    public DubMaking Dubbing => new(
+        Studio, new DubCasting(Casts, People, Log), new DubResults(Dubs, new FakeVideoStorage(journal: Files), Clock),
+        new DubSettings(MaximumSpeed: 1.5), Tries, Log);
 
     public CaptionTurn Turn => new(Head, Captioning, Dubbing, Pace, new QueueHolding(Activity, Pace, Log, Clock));
 
-    public CaptionStates States => new(Captions, Settings, Activity);
+    public CaptionStates States => new(Captions, Casts, Settings, Activity);
 
     public LibraryCaptionProgress Progress => new(Captions, Captions, Settings, Activity, Clock);
 }

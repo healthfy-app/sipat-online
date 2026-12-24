@@ -68,7 +68,7 @@ public static class LessonReference
 - Modify: `Catalog/PlatformCourseCatalog.cs`, `Catalog/IPlatformCourseCatalogStore.cs`, `Catalog/PlatformCourseCatalogService.cs`, `Catalog/ExternalVideo.cs`
 - Modify: `src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs`
 - Modify: the conversion queue/processor and `CatalogVideoCopier.cs` (skip external)
-- Test: `tests/SipatOnline.IntegrationTests/PlatformCourseCatalogApiTests.cs` (new tests only)
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Catalog/` (new tests only)
 
 **Interfaces — Produces:**
 - Entity columns: `Provider` (string, max 16, default `"Sipat"`), `ExternalId` (string?, max 32), `OwnerTenantId` (Guid?, null). Unique index on `(Provider, ExternalId)` filtered to `ExternalId IS NOT NULL`.
@@ -103,7 +103,7 @@ public static class LessonReference
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntities.cs`, `LearningEntityConfigurations.cs`, migration `AddBonusLessons`
 - Modify: `LearningDistributionService.cs`, `EfLearningStore.cs`, `EfLearningEngagementStore.cs`, `EfPlaybackQualityStore.cs`, `EfPlaybackQualityDashboardStore.cs`, `EfLessonMediaStore.cs`, `Identity/EfPlatformUserDirectoryStore.cs`, `EfPlatformCourseCatalogStore.cs:88`
 - Modify: `Learning.Application/LearningTrackCard.cs`, `src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs`
-- Test: `tests/SipatOnline.IntegrationTests/LearningApiTests.cs`, `LearningEngagementApiTests.cs`, `tests/SipatOnline.Domain.UnitTests` (lesson)
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Participation/`, `LearningEngagementApiTests.cs`, `tests/SipatOnline.Domain.UnitTests` (lesson)
 
 **Interfaces:**
 - Consumes: `LessonReference.For/IsBonus/TryParseExternal`, `PlatformCourseVideo.Provider`.
@@ -125,7 +125,7 @@ public static class LessonReference
 
 **Files:**
 - Modify: `LearningDistributionService.cs` (`RefreshDayTrackAsync`, `DistributeAsync`)
-- Test: `tests/SipatOnline.IntegrationTests/SipatEventApiTests.cs` or `LearningApiTests.cs` (new tests)
+- Test: `tests/SipatOnline.IntegrationTests/Sipats/SipatEventApiTests.cs` or `LearningApiTests.cs` (new tests)
 
 **Interfaces — Produces:** private `Task<bool> MergeBonusLessonsAsync(LearningTrackEntity track, Guid revisionId, PlatformCourse course, CancellationToken token)`.
 

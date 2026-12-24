@@ -11,6 +11,7 @@ public static class LearningVideoModule
         services.AddVideoStorage(configuration);
         services.AddVideoConversion(configuration);
         services.AddVideoCaptions(configuration);
+        services.AddVideoDubs();
         return services;
     }
 }

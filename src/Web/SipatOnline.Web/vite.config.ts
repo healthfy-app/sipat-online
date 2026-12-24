@@ -49,8 +49,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    // more than one wait for the screen (test/setup.ts) fits in a test
+    // more than one wait for the screen (test/setup.ts) fits in a test, and in what prepares it: the pages load there on demand
     testTimeout: 30_000,
+    hookTimeout: 30_000,
     setupFiles: './src/test/setup.ts',
     css: true,
   },

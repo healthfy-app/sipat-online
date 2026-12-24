@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
@@ -20,16 +20,14 @@ internal sealed class FakeDubStudio : IDubStudio, IDubRecording
     /// <summary>The sound that was kept: of which video, as which file, and where each sentence went.</summary>
     public (Guid Video, VideoRendition Rendition, IReadOnlyList<DubPlace> Places)? Sound { get; private set; }
 
-    /// <summary>The work files are there.</summary>
-    public bool Recording { get; private set; }
-
     private Guid Video { get; set; }
 
-    public string SpeakerOf(string voice) => $"speaker-{voice}";
+    /// <summary>"speaker-female", the first of the women's; "speaker-female-2", the second.</summary>
+    public string SpeakerOf(DubRole role) => role.Place == 0 ? $"speaker-{role.Voice}" : $"speaker-{role.Voice}-{role.Place + 1}";
 
     public IDubRecording Record(Guid videoId)
     {
-        (Video, Recording) = (videoId, true);
+        Video = videoId;
         return this;
     }
 
@@ -46,6 +44,4 @@ internal sealed class FakeDubStudio : IDubStudio, IDubRecording
         Sound = (Video, rendition, places);
         return Task.CompletedTask;
     }
-
-    public void Dispose() => Recording = false;
 }

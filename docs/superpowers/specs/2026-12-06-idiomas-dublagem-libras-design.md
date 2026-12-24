@@ -154,8 +154,29 @@ Da ajuda oficial do YouTube: as faixas de áudio abrem no idioma preferido de qu
 1. A operação pede "Dublar" para um vídeo, em inglês, espanhol ou os dois. Se a legenda traduzida não existe, ela é feita antes.
 2. **Voz, pela Cloudflare.** Para cada frase traduzida, a fila pede a voz ao Workers AI (`@cf/deepgram/aura-2-en` ou `aura-2-es`), uma frase por pedido.
 3. **Encaixe no tempo.** Cada fala é medida e colocada no começo da frase original. Se for mais longa que o espaço até a frase seguinte, é acelerada até 1,35 vez. Se ainda não couber, pede-se uma vez ao Claude uma versão mais curta daquela frase. O que sobrar empurra a frase seguinte e é recuperado nos silêncios. O plano de encaixe é uma função pura e testada.
-4. **Mistura.** O áudio original fica por baixo, bem baixo (12% do volume, ajustável; 0 tira o original), como em documentário dublado. Isso mantém a música e o ambiente sem precisar separar voz de música.
+4. **Mistura.** O áudio original fica por baixo, bem baixo (6% do volume, ajustável; 0 tira o original), como em documentário dublado. Isso mantém a música e o ambiente sem precisar separar voz de música.
 5. **Arquivo.** O resultado é **um arquivo de áudio por idioma** (`videos/{id}/audio/{idioma}.m4a`, cerca de 5 MB para 5 minutos), no R2 e na cópia da VM. Os arquivos de vídeo não são tocados.
+
+### Quando mais de uma pessoa fala
+Até a 1.70 a dublagem tinha uma voz só: em um vídeo com duas pessoas, as duas falavam igual, e a mesma frase podia juntar o fim da fala de uma com o começo da fala da outra. Desde 24/12/2026 **cada pessoa tem uma voz**.
+
+1. **Quem fala quando.** Antes da primeira dublagem, o som inteiro do vídeo vai uma vez ao Workers AI (`@cf/deepgram/nova-3`, com `diarize`), que diz qual pessoa fala cada palavra. Quem aparece menos de dois segundos no vídeo todo não conta como mais uma pessoa.
+2. **Homem ou mulher.** O servidor mede o tom de cada voz no próprio som (até 165 Hz, voz de homem; acima, de mulher). É uma medida, não uma certeza: a operação corrige no menu do vídeo.
+3. **Uma voz para cada um.** Quem fala mais fica com a voz de sempre. As outras pessoas recebem outras vozes do catálogo, na ordem da configuração (`SipatOnline:Dubs`, `FemaleSpeakers` e `MaleSpeakers`).
+4. **Frase por pessoa.** Cada legenda fica com quem fala mais dentro dela, e as frases só são juntadas dentro da fala da mesma pessoa.
+5. **Trocar a voz de uma pessoa** refaz a dublagem, mas só as frases dela são faladas de novo: as já prontas ficam guardadas por sete dias. Isso vale também para a dublagem interrompida (cota do dia esgotada, versão nova no ar): ela continua de onde parou.
+6. **Se não der para separar as pessoas**, a dublagem sai com uma voz só, como antes, e o menu avisa.
+
+A operação ainda pode pedir tudo com voz feminina ou tudo com voz masculina. Nesse caso o vídeo não é ouvido e não há custo a mais.
+
+| Custo de um vídeo de 12 minutos | Preço de tabela em 24/12/2026 |
+| --- | --- |
+| Separar as pessoas (uma vez por vídeo) | cerca de US$ 0,06 (US$ 0,0052 por minuto) |
+| Voz em espanhol (cerca de 10 mil caracteres) | cerca de US$ 0,30 (US$ 0,03 por mil caracteres) |
+
+No código: quem diz cada frase é uma estratégia do domínio (`IDubCast`), com duas formas, `OneVoice` e `VideoCast`. O elenco de cada vídeo (`VideoCast`) fica em `learning.PlatformVideoCasts` e serve a todas as dublagens dele. Quem ouve o vídeo fica atrás de uma porta (`IVideoPeople`), como a voz.
+
+**Limites conhecidos:** duas pessoas falando ao mesmo tempo viram uma fala depois da outra. Uma legenda que junta duas pessoas fica inteira com quem fala mais nela. A documentação da Cloudflare lista `diarize`, mas não mostra o campo da pessoa na resposta: falta conferir com um vídeo real.
 
 ### Como a troca funciona
 - A imagem continua sendo o mesmo arquivo de vídeo de hoje. Com uma faixa dublada escolhida, o som do vídeo fica mudo e a faixa toca num segundo elemento de áudio, escondido, que um **sincronizador** nosso mantém junto com a imagem.
@@ -447,6 +468,8 @@ Produção só com o "sobe" do dono. Como tudo no vídeo nasce desligado e sob p
 - Workers AI, preços: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - Workers AI, `aura-2-es` e `aura-2-en`: https://developers.cloudflare.com/workers-ai/models/aura-2-es/ e https://developers.cloudflare.com/workers-ai/models/aura-2-en/
 - Workers AI, Whisper turbo, `m2m100-1.2b` e `melotts`: https://developers.cloudflare.com/workers-ai/models/
+- Workers AI, `nova-3` (quem fala em cada parte): https://developers.cloudflare.com/workers-ai/models/nova-3/ e https://developers.deepgram.com/docs/diarization
+- Vozes em espanhol do Aura-2: https://developers.deepgram.com/docs/tts-models
 - R2, preços: https://developers.cloudflare.com/r2/pricing/
 - Claude, preços: https://platform.claude.com/docs/en/about-claude/pricing
 - Claude, SDK de C#: https://github.com/anthropics/anthropic-sdk-csharp

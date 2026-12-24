@@ -41,7 +41,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/PlatformCourseEntity.cs`, `PlatformCourseEntityConfiguration.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Sipats/SipatEventEntity.cs`, `SipatEventEntityConfiguration.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/PlatformDbContext.cs` (saem `SipatPlans`, `SipatWeekCourses`)
-- Test: `tests/SipatOnline.IntegrationTests/UnifyTrainingsMigrationTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Platform/UnifyTrainingsMigrationTests.cs`
 
 **Interfaces — Produces:**
 - `PlatformCourseEntity.TenantId : Guid?` (nulo = modelo), `PlatformCourseEntity.IsReadySipat : bool`
@@ -60,7 +60,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Sipats/EfSipatEventStore.cs` (cria o conteúdo junto com o treinamento; o nome acompanha)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs`, `DevelopmentDemoPresentationInitializer.cs`
 - Modify: `src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs` (excluir treinamento de empresa → 409)
-- Test: `tests/SipatOnline.IntegrationTests/SipatPlanApiTests.cs` (ajustar)
+- Test: `tests/SipatOnline.IntegrationTests/Sipats/SipatPlanApiTests.cs` (ajustar)
 
 **Interfaces — Produces (assinaturas públicas de `SipatPlanService` não mudam):**
 - `GetAsync(sipatId)` lê títulos, vídeos e atividades do treinamento. Dia = `ProgramDay(lesson.Id, lesson.Title, lesson.Date, lesson.Subject, videoIds, gameIds)`.

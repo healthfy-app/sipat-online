@@ -43,7 +43,7 @@
 - Modify: `src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/IPlatformCourseVideoStorage.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/R2PlatformCourseVideoStorage.cs`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/FilePlatformCourseVideoStorage.cs`
-- Test: `tests/SipatOnline.IntegrationTests/R2PlatformCourseVideoStorageTests.cs` (segue o padrão do arquivo, com MinIO) e um teste novo do armazenamento em arquivo ao lado dos existentes
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Videos/R2PlatformCourseVideoStorageTests.cs` (segue o padrão do arquivo, com MinIO) e um teste novo do armazenamento em arquivo ao lado dos existentes
 
 **Interfaces:**
 - Produces:
@@ -88,7 +88,7 @@
 - Modify: `src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs:244-256`
 - Modify: `src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs:999-1060` e `PlatformCourseCatalog.cs:81`
 - Modify: `deploy/nginx/https.conf` e `deploy/nginx/http.conf` (bloco `location /api/`)
-- Test: `tests/SipatOnline.IntegrationTests/CatalogPlaybackApiTests.cs` (participante) e o arquivo de testes do catálogo da plataforma que já cobre `/videos/{id}/file`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Catalog/` (participante) e o arquivo de testes do catálogo da plataforma que já cobre `/videos/{id}/file`
 
 **Interfaces:**
 - Consumes: `OpenRangeAsync` e `VideoByteRange` (Task 1).

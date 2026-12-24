@@ -1554,8 +1554,8 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Speaker")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1572,6 +1572,27 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasKey("VideoId", "Language");
 
                     b.ToTable("PlatformVideoDubs", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PeopleJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TurnsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("VideoId");
+
+                    b.ToTable("PlatformVideoCasts", "learning");
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Participation.PlaybackGrantEntity", b =>
@@ -3778,6 +3799,15 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
                         .WithMany()
                         .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
+                        .WithOne()
+                        .HasForeignKey("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", "VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
