@@ -6,6 +6,7 @@ import VideoLibraryPage from './VideoLibraryPage';
 import * as api from '@/api';
 import { PlanProvider } from '@/plans/PlanContext';
 import { leftInPortuguese } from '@/test/spanish';
+import { whole } from '@/test/whole';
 import { enqueueUploads } from '@/videoUploads/uploadQueue';
 
 vi.mock('@/api', async (importOriginal) => {
@@ -86,7 +87,7 @@ describe('Video library page (the operation)', () => {
     await waitFor(() => expect(within(card('Abertura')).getByRole('button', { name: /Ergonomia.*Editar/ })).toBeVisible());
     expect(within(card('Encerramento')).getByRole('button', { name: /Sem assunto.*Editar/ })).toBeVisible();
     expect(within(card('Encerramento')).getByText('Ainda não usado em treinamentos')).toBeVisible();
-    expect(await within(card('Encerramento')).findByText('Privado: Damare')).toBeVisible();
+    expect(await within(card('Encerramento')).findByText(whole('Privado: Damare'))).toBeVisible();
   });
 
   it('filters by name', async () => {
