@@ -76,7 +76,6 @@ public static class TenancyModule
         // the last open day, for everybody who moves it: by hand, with a purchase or with a renewal
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
         services.AddScoped<IRenewalCounts, EfRenewalCounts>();
-        services.AddScoped<IDatabaseSeed, AccessChangesFromAuditSeed>();
         services.AddScoped<AccessDates>();
         services.AddScoped<ICompanyAudience, CompanyAudience>();
         // who takes care of a company: the accounts are the Identity module's
