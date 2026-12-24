@@ -11,6 +11,10 @@ const translate = createTranslator({
   '{} treinamentos': '{} capacitaciones',
   'Remover {}?{}': '¿Eliminar {}?{}',
   'Ele está em uso.': 'Está en uso.',
+  '{} de {} pessoas': '{} de {} personas',
+  'Ele está em {}.': 'Está en {}.',
+  'Publicado em {}': 'Publicado en {}',
+  '"{}" foi publicado.': '"{}" fue publicada.',
 });
 
 describe('the dictionary of the site', () => {
@@ -36,6 +40,19 @@ describe('the dictionary of the site', () => {
     // the other side of the dot is another element of the page
     expect(translate(' · 2 treinamentos')).toBe(' · 2 capacitaciones');
     expect(translate('Sair · ')).toBe('Salir · ');
+  });
+
+  it('keeps a name with a dot in it whole, inside the sentence that says it', () => {
+    expect(translate('Ele está em Produção · Turno A.')).toBe('Está en Produção · Turno A.');
+    expect(translate('Publicado em Produção · Turno A')).toBe('Publicado en Produção · Turno A');
+    // no part of the name is translated, not even one the dictionary knows
+    expect(translate('"Meus treinamentos · Turno A" foi publicado.')).toBe('"Meus treinamentos · Turno A" fue publicada.');
+    expect(translate('Ele está em Turno A · Meus treinamentos.')).toBe('Está en Turno A · Meus treinamentos.');
+  });
+
+  it('still reads piece by piece a line that ends like a sentence', () => {
+    expect(translate('Produção · 3 de 10 pessoas')).toBe('Produção · 3 de 10 personas');
+    expect(translate('Capa de Altura · Ele está em Matriz.')).toBe('Portada de Altura · Está en Matriz.');
   });
 
   it('finds a text with a name in it, and translates the name when it knows it', () => {
