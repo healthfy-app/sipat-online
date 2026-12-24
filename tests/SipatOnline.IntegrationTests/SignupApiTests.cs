@@ -89,7 +89,8 @@ public sealed class SignupApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(visitor, "/api/identity/login", new LoginRequest("123456", "outra-senha")));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(visitor, "/api/identity/login", new LoginRequest("999999", Password)));
         Assert.Equal("pending", (await SendAsync(visitor, "/api/signup/status", new { receipt })).GetProperty("status").GetString());
-        await SendAsync(visitor, "/api/signup/status", new { receipt = Receipt() }, HttpStatusCode.NotFound);
+        var nobody = await SendAsync(visitor, "/api/signup/status", new { receipt = Receipt() }, HttpStatusCode.NotFound);
+        Assert.Equal("signup.receipt.not_found", nobody.GetProperty("code").GetString());
         Assert.Equal("signup.person.waiting", await CodeAsync(visitor, Form(key, Receipt(), "Outra Pessoa", "123456", unitId: plant, sectorId: production), HttpStatusCode.Conflict));
 
         var approved = await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = new[] { id } });

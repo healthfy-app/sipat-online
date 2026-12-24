@@ -18,7 +18,7 @@ public static class SignupDeskEndpoints
             IUseCase<GetSignupPictureQuery, byte[]> pictures, CancellationToken cancellationToken) =>
         {
             var picture = await pictures.HandleAsync(new GetSignupPictureQuery(id), cancellationToken);
-            if (!picture.IsSuccess) return Results.NotFound();
+            if (!picture.IsSuccess) return ErrorResults.Problem(picture.Error);
             context.Response.Headers.XContentTypeOptions = "nosniff";
             context.Response.Headers.CacheControl = "private, no-store";
             // never part of another site's page, and nothing inside it runs even when opened by itself

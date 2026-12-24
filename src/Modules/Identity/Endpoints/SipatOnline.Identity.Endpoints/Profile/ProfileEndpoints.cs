@@ -25,8 +25,7 @@ public static class ProfileEndpoints
         profile.MapGet("", async (HttpContext context, IUseCase<GetMyProfileQuery, MyProfile> getProfile, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            var mine = await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken);
-            return mine.IsSuccess ? Results.Ok(MyProfileResponse.Of(mine.Value)) : Results.Unauthorized();
+            return (await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken)).ToHttp(mine => Results.Ok(MyProfileResponse.Of(mine)));
         });
         profile.MapGet("/picture/{userId:guid}", async (
             Guid userId,
@@ -36,7 +35,7 @@ public static class ProfileEndpoints
             CancellationToken cancellationToken) =>
         {
             var picture = await readPicture.HandleAsync(new ReadProfilePictureQuery(userId), cancellationToken);
-            if (!picture.IsSuccess) return Results.NotFound();
+            if (!picture.IsSuccess) return ErrorResults.Problem(picture.Error);
             context.Response.Headers.XContentTypeOptions = "nosniff";
             // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
             context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
@@ -77,8 +76,7 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var mine = await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken);
-                return mine.IsSuccess ? Results.Ok(mine.Value) : Results.Unauthorized();
+                return (await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken)).ToHttp(mine => Results.Ok(mine));
             })
             .RequireAuthorization()
             .WithTags("Privacy");
@@ -90,10 +88,8 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var document = await getDocument.HandleAsync(new GetPersonalDataDocumentQuery(), cancellationToken);
-                return document.IsSuccess
-                    ? Results.File(document.Value, "application/pdf", "meus-dados-sipat-online.pdf")
-                    : Results.Unauthorized();
+                return (await getDocument.HandleAsync(new GetPersonalDataDocumentQuery(), cancellationToken))
+                    .ToHttp(document => Results.File(document, "application/pdf", "meus-dados-sipat-online.pdf"));
             })
             .RequireAuthorization()
             .WithTags("Privacy");

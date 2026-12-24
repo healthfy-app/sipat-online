@@ -32,8 +32,8 @@ public static class SessionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var session = await getSession.HandleAsync(new GetSessionQuery(), cancellationToken);
-                return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
+                return (await getSession.HandleAsync(new GetSessionQuery(), cancellationToken))
+                    .ToHttp(session => Results.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization()
             .WhenCompanyCloses(StillAnswers.Everyone)

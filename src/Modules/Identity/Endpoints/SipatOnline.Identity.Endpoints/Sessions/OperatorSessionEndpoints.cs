@@ -37,8 +37,8 @@ public static class OperatorSessionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var session = await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken);
-                return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
+                return (await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken))
+                    .ToHttp(session => Results.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformOperatorSession");

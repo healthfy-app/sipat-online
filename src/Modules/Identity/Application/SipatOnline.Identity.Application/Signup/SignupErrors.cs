@@ -40,7 +40,7 @@ public static class SignupErrors
 
     public static DomainError ReceiptInvalid { get; } = new("signup.receipt.invalid", "Recarregue a página e tente de novo.");
 
-    /// <summary>Nobody sees it: the page asks by its receipt, and a receipt of nobody is answered 404 without a body.</summary>
+    /// <summary>Nobody reads it: the waiting screen asks by its receipt, and starts over when it is of nobody.</summary>
     public static DomainError ReceiptUnknown { get; } = new("signup.receipt.not_found",
         "Não encontramos esse pedido de cadastro.", ErrorKind.NotFound);
 
