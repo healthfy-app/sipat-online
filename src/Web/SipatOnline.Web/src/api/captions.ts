@@ -21,11 +21,17 @@ export interface VideoDubState {
   hasAudio: boolean;
   error: string | null;
   speaker: string | null;
-  /** The voice it was asked in. */
-  voice?: DubVoice;
+  /** What it was asked in. */
+  voice: DubCasting;
+  /** Who speaks, when each one has a voice of their own; empty: a single voice, or nobody told apart yet. */
+  people: DubPerson[];
 }
-/** The two voices of a dub. */
+/** The voice of somebody. */
 export type DubVoice = 'female' | 'male';
+/** What a dub is asked in: a voice for each person, or one for everybody. */
+export type DubCasting = 'each' | DubVoice;
+/** One person of a dub: numbered from 1 as they start to speak; `speaksAt` is the second of their first words. */
+export interface DubPerson { number: number; voice: DubVoice; speaksAt: number }
 /** The subtitles of a video in another language. `revised`: corrected by a person (the automatic translation keeps it). */
 export interface VideoCaptionTranslation {
   language: string;
@@ -86,8 +92,12 @@ export function requestVideoTranslation(videoId: string, language: string): Prom
 /** Where the dubbed sound of a video is, for the operation to listen to. */
 export const videoDubUrl = (videoId: string, language: string) => `${platformCatalog}/videos/${videoId}/dubs/${encodeURIComponent(language)}`;
 /** Puts the dub of the video in the queue (again, when it has one): spoken from its subtitles in that language. */
-export function requestVideoDub(videoId: string, language: string, voice: DubVoice = 'female'): Promise<VideoCaptionState> {
+export function requestVideoDub(videoId: string, language: string, voice: DubCasting = 'each'): Promise<VideoCaptionState> {
   return requestJson(videoDubUrl(videoId, language), { method: 'POST', body: JSON.stringify({ voice }) });
+}
+/** Changes the voice of one person of the dub, which goes to the queue again. */
+export function recastDubPerson(videoId: string, language: string, person: number, voice: DubVoice): Promise<VideoCaptionState> {
+  return requestJson(`${videoDubUrl(videoId, language)}/people/${person}`, { method: 'PUT', body: JSON.stringify({ voice }) });
 }
 /** Sends a corrected .vtt in one language: shown as it is, and kept by the automatic translation. */
 export async function uploadVideoCaptions(videoId: string, language: string, file: File): Promise<VideoCaptionState> {

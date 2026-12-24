@@ -2,7 +2,6 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { wholeName } from '@/test/whole';
 import PlacementDialog from './PlacementDialog';
 
 vi.mock('@/api', async (importOriginal) => ({
@@ -82,7 +81,7 @@ describe('unit and sector of the selected people', () => {
     vi.mocked(api.addRegistryItems).mockResolvedValue({ ...registry, units: [...registry.units, { id: 'ba', name: 'Bahia', isActive: true, peopleCount: 0 }] });
     open([person('a', 'sp')]);
     await user.type(screen.getByRole('searchbox', { name: 'Buscar ou criar unidade' }), 'Bahia');
-    await user.click(screen.getByRole('button', { name: wholeName('Criar unidade “Bahia”') }));
+    await user.click(screen.getByRole('button', { name: 'Criar unidade “Bahia”' }));
     expect(api.addRegistryItems).toHaveBeenCalledWith('units', ['Bahia']);
     expect(await screen.findByRole('radio', { name: /Bahia/ })).toBeChecked();
   });
@@ -138,7 +137,7 @@ describe('the sectors offered are the ones of the unit', () => {
     expect(screen.getByRole('radio', { name: /Produção/ })).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /TI/ })).not.toBeInTheDocument();
     await user.type(screen.getByRole('searchbox', { name: 'Buscar ou criar setor' }), 'Compras');
-    await user.click(screen.getByRole('button', { name: wholeName('Criar setor “Compras”') }));
+    await user.click(screen.getByRole('button', { name: 'Criar setor “Compras”' }));
     expect(api.addUnitSectors).toHaveBeenCalledWith('rio', ['Compras']);
     expect(await screen.findByRole('radio', { name: /Compras/ })).toBeChecked();
   });

@@ -10,6 +10,7 @@ import { WarningNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useBriefly } from '@/lib/useBriefly';
 import { DeadEnd, PageContent, SuccessMessage } from '@/components/ui/page';
 
 /**
@@ -27,7 +28,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const [modules, setModules] = useState<GameModule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useBriefly('', 5000);
   // saved, and not with the participants yet
   const changed = useRef(cameUndelivered(location.state));
   const published = useRef(false);
@@ -56,11 +57,6 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   // left by another way (the browser's own back): what was saved goes to the participants all the same
   useEffect(() => () => { if (published.current && changed.current) launchSipat(sipatId).catch(() => undefined); }, [sipatId]);
 
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 5000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   const locks = useMemo(() => data && {
     details: !data.access.editDetails,

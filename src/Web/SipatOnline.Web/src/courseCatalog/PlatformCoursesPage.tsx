@@ -18,8 +18,9 @@ import LoadingState from '../LoadingState';
 import CourseCatalog from './CourseCatalog';
 import CourseEditor from '../courseEditor/CourseEditor';
 import { cameUndelivered, deliverOnLeaving } from '../trainings/deliverOnLeaving';
-import { onVideoUploaded } from '../videoUploads/uploadQueue';
+import { useWhenUploaded } from '../videoUploads/useWhenUploaded';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 import { DeadEnd, PageContent, SuccessMessage } from '@/components/ui/page';
 
 /**
@@ -69,31 +70,15 @@ export default function PlatformCoursesPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  // Each video the background upload finishes: reload the courses and the library quietly (no loading state,
-  // the editor stays open). Many finishing close together cause one reload.
-  useEffect(() => {
-    let timer: number | undefined;
-    const stop = onVideoUploaded(() => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        Promise.all([listPlatformCourses(), listPlatformLibraryVideos()]).then(([courseList, libraryList]) => {
-          setCourses(courseList);
-          setLibrary(libraryList);
-        }, () => undefined);
-      }, 1500);
-    });
-    return () => { stop(); window.clearTimeout(timer); };
-  }, []);
+  // the courses and the library again, quietly: no loading state, and the editor stays open
+  useWhenUploaded(() => Promise.all([listPlatformCourses(), listPlatformLibraryVideos()]).then(([courseList, libraryList]) => {
+    setCourses(courseList);
+    setLibrary(libraryList);
+  }, () => undefined));
 
-  // While a video is being converted, reload the library quietly until it is ready (or failed); a hidden tab waits.
+  // while a video is being converted, the library again until it is ready (or failed)
   const hasProcessing = library.some((item) => item.video.status === 'Processing');
-  useEffect(() => {
-    if (!hasProcessing) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) listPlatformLibraryVideos().then(setLibrary, () => undefined);
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [hasProcessing]);
+  useWhileSeen(() => listPlatformLibraryVideos().then(setLibrary, () => undefined), hasProcessing ? 15_000 : null);
 
   async function duplicate(course: PlatformCourse) {
     setError('');

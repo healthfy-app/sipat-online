@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/page';
+import { useBriefly } from '@/lib/useBriefly';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
@@ -38,7 +39,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [editing, setEditing] = useState<SignupLink | null>(null);
   const [sharing, setSharing] = useState<SignupLink | null>(null);
-  const [copied, setCopied] = useState('');
+  const [copied, setCopied] = useBriefly('', 1800);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,7 +65,6 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     try {
       await navigator.clipboard.writeText(signupAddress(origin, link.key));
       setCopied(link.id);
-      window.setTimeout(() => setCopied(current => (current === link.id ? '' : current)), 1800);
     } catch { setSharing(link); }
   };
 
