@@ -14,6 +14,8 @@ const translate = createTranslator({
   '{} de {} pessoas': '{} de {} personas',
   'Ele está em {}.': 'Está en {}.',
   'Publicado em {}': 'Publicado en {}',
+  'O tempo acabou.': 'Se acabó el tiempo.',
+  'O tempo acabou. A resposta correta: {}': 'Se acabó el tiempo. La respuesta correcta: {}',
   '"{}" foi publicado.': '"{}" fue publicada.',
 });
 
@@ -26,6 +28,8 @@ describe('the dictionary of the site', () => {
   it('leaves alone what it does not know, numbers and names', () => {
     expect(translate('Rafael Palma')).toBe('Rafael Palma');
     expect(translate('42')).toBe('42');
+    // every object has one of these: it is still a word like any other
+    expect(translate('constructor')).toBe('constructor');
     expect(translate('')).toBe('');
   });
 
@@ -45,9 +49,17 @@ describe('the dictionary of the site', () => {
   it('keeps a name with a dot in it whole, inside the sentence that says it', () => {
     expect(translate('Ele está em Produção · Turno A.')).toBe('Está en Produção · Turno A.');
     expect(translate('Publicado em Produção · Turno A')).toBe('Publicado en Produção · Turno A');
+    expect(translate('O tempo acabou. A resposta correta: Usar o EPI. Sempre.')).toBe('Se acabó el tiempo. La respuesta correcta: Usar o EPI. Sempre.');
     // no part of the name is translated, not even one the dictionary knows
     expect(translate('"Meus treinamentos · Turno A" foi publicado.')).toBe('"Meus treinamentos · Turno A" fue publicada.');
     expect(translate('Ele está em Turno A · Meus treinamentos.')).toBe('Está en Turno A · Meus treinamentos.');
+  });
+
+  it('reads one by one the sentences a screen puts together', () => {
+    expect(translate('Ele está em uso. Ele está em Matriz.')).toBe('Está en uso. Está en Matriz.');
+    expect(translate('"Altura" foi publicado. 3 de 10 pessoas')).toBe('"Altura" fue publicada. 3 de 10 personas');
+    // a period in the name does not end the sentence
+    expect(translate('Ele está em Cia. Alfa.')).toBe('Está en Cia. Alfa.');
   });
 
   it('still reads piece by piece a line that ends like a sentence', () => {

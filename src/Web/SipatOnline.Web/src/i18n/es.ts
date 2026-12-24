@@ -3991,7 +3991,7 @@ const es: Dictionary = {
   "Revisar e publicar": "Revisar y publicar",
   "Revise as informações e escolha como o treinamento será apresentado aos participantes.": "Revisa la información y elige cómo se presentará la capacitación a los participantes.",
   "Revise os jogos e perguntas deste treinamento antes de publicar.": "Revisa los juegos y las preguntas de esta capacitación antes de publicar.",
-  "RH": "RR. HH.",
+  "RH": "RH",
   "Risco": "Riesgo",
   "risco {}": "riesgo {}",
   "Risco escondido": "Riesgo escondido",
