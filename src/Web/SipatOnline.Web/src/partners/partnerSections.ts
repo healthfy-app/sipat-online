@@ -1,7 +1,7 @@
 import { Building2, Heart, LibraryBig, MessageCircle, Palette, Users, type LucideIcon } from 'lucide-react';
 
 /** One page of the partner's portal: where it is (after the portal's start), its name, its picture and its group in the menu. */
-export interface PartnerSection { path: string; label: string; icon: LucideIcon; group: string; /** Only its managers change it: the operation seeing as the partner does not see it. */ manages?: boolean }
+interface PartnerSection { path: string; label: string; icon: LucideIcon; group: string; /** Only its managers change it: the operation seeing as the partner does not see it. */ manages?: boolean }
 
 /**
  * The partner's pages, in the order of its side menu: its companies, what happens in them (the same pages the operation

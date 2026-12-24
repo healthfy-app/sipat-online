@@ -13,7 +13,7 @@ function checkedId(provider: ExternalProvider, externalId: string): string {
   return externalId;
 }
 
-export interface EmbedOptions {
+interface EmbedOptions {
   /** Lets the page follow the video through the provider's player API. */
   api?: boolean;
   /** Whole seconds to start at (only with `api`). */

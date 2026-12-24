@@ -6,7 +6,7 @@ import { planRank, topPlan } from './planCatalog';
 /** What a screen can find locked: each is sold by a plan, and says so in its own words. */
 export type PlanLock = 'grid' | 'stage' | 'cover' | 'audience' | 'duplicate' | 'branding' | 'certificate' | 'games' | 'ranking' | 'videos' | 'comments' | 'chat';
 
-export interface PlanOffer {
+interface PlanOffer {
   /** The first plan that has it. */
   from: CompanyPlan;
   icon: LucideIcon;

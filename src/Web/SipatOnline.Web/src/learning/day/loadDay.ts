@@ -2,7 +2,7 @@ import { getAssignedLearningTrack, listAssignedLearningTracks, primeAntiforgeryT
 import { isTrackId, resolveAssignedTrackId } from '../learningHelpers';
 import { keptTracks } from '../useLearningHome';
 
-export interface LoadedDay { tracks: LearningTrackCard[]; trackId: string; day: LearningExperience }
+interface LoadedDay { tracks: LearningTrackCard[]; trackId: string; day: LearningExperience }
 
 /**
  * The day of the address and the list of the person's days, in as few trips as it takes: the list the trainings' pages

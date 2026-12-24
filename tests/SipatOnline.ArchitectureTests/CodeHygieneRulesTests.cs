@@ -65,4 +65,16 @@ public sealed class CodeHygieneRulesTests
     [InlineData("[LoggerMessage(LogLevel.Warning, \"O vídeo {Id} não abriu\")]", 0)]
     [InlineData("\"learning.video.not_found\"", 0)]
     public void A_text_for_people_is_told_from_a_comment_and_from_the_log(string code, int found) => Assert.Equal(found, CodeHygieneRules.TextsIn(code));
+
+    [Fact]
+    public void An_export_is_asked_for_when_another_file_names_it()
+    {
+        var files = new Dictionary<string, string>
+        {
+            ["dates.ts"] = "export const today = () => day();\nexport function day() {}\nexport type Day = string;\nconst own = 1;",
+            ["App.tsx"] = "import { today, type Day } from './dates';",
+        };
+
+        Assert.Equal(new Dictionary<string, int> { ["dates.ts"] = 1 }, CodeHygieneRules.UnaskedIn(files, ["dates.ts"]));
+    }
 }

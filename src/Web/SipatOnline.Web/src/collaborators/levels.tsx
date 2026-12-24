@@ -1,7 +1,7 @@
 import type { AccountPower, CompanyLevel } from '@/api';
 import { Badge } from '@/components/ui/badge';
 
-export const levelName: Record<CompanyLevel, string> = {
+const levelName: Record<CompanyLevel, string> = {
   Collaborator: 'Colaborador', Coordinator: 'Coordenador', Administrator: 'Administrador', Operation: 'SIPAT Online',
 };
 

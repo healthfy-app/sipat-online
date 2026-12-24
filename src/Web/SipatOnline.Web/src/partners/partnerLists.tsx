@@ -6,7 +6,7 @@ import { NativeSelect } from '@/components/ui/input';
 import { sayError } from '@/lib/errorMessage';
 
 /** What a page of the partner loaded: nothing yet, the rows, or why it could not. */
-export type Loaded<T> = { state: 'loading' } | { state: 'done'; value: T } | { state: 'failed'; error: string };
+type Loaded<T> = { state: 'loading' } | { state: 'done'; value: T } | { state: 'failed'; error: string };
 
 /** Loads once (again when `key` changes); a page left before the answer keeps nothing of it. */
 export function useLoaded<T>(load: () => Promise<T>, key: string): Loaded<T> {

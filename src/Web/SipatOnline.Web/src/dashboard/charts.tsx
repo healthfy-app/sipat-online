@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /** A tooltip that follows the hovered or focused mark, inside a relatively positioned container. */
-export function useHoverTooltip() {
+function useHoverTooltip() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ x: number; y: number; title: string; value: string } | null>(null);
 

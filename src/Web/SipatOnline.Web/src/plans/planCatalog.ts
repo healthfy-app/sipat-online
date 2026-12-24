@@ -2,7 +2,7 @@ import { Award, Crown, Gem, Medal } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { CompanyPlan } from '@/api';
 
-export interface PlanInfo {
+interface PlanInfo {
   id: CompanyPlan;
   label: string;
   /** What the plan adds over the one before, as sold on the site. */

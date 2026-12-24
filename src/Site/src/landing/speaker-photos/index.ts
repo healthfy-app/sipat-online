@@ -12,7 +12,7 @@ import renataViegas from './renata-viegas.webp?no-inline';
 import seleneFranco from './selene-franco.webp?no-inline';
 import vaniaMattoso from './vania-mattoso.webp?no-inline';
 
-export interface Speaker { name: string; title: string; photo: string }
+interface Speaker { name: string; title: string; photo: string }
 
 /**
  * Who speaks in the videos, each with what they do, as the old site (sipatonline.com.br, "Conheça nossos palestrantes")

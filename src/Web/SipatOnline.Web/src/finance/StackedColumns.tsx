@@ -16,7 +16,7 @@ export const series = {
   renewal: { name: 'Renovação prevista', fill: 'bg-ocean-408' },
 } as const;
 
-export type SeriesKey = keyof typeof series;
+type SeriesKey = keyof typeof series;
 
 export interface Column {
   key: string;

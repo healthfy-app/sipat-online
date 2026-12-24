@@ -11,7 +11,7 @@ export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 export const IMPORT_SAVE_CHUNK = 100;
 
 /** `columns` are the fields the header was recognized as, in the order of the sheet, so a column left out shows. */
-export type SheetReadResult = { rows: ImportRow[]; columns: (keyof ImportRow)[]; fatalError?: string };
+type SheetReadResult = { rows: ImportRow[]; columns: (keyof ImportRow)[]; fatalError?: string };
 type Field = Exclude<keyof ImportRow, 'row'>;
 
 const synonyms: Record<Field, string[]> = {
@@ -26,7 +26,7 @@ const synonyms: Record<Field, string[]> = {
 };
 
 /** The columns every sheet must have, and every line must fill. */
-export const REQUIRED_COLUMNS: readonly Field[] = ['login', 'password', 'name'];
+const REQUIRED_COLUMNS: readonly Field[] = ['login', 'password', 'name'];
 const requiredLabels: Record<string, string> = { login: 'Login', password: 'Senha', name: 'Nome completo' };
 
 /** Ignores accents, case and the "*" that marks an optional column in the model ("*e-mail"). */

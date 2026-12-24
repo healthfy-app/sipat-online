@@ -6,8 +6,8 @@ export type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email
 /** The fields in the order the screen shows them: the first one that is wrong takes the focus. */
 export const fieldOrder = ['cnpj', 'company', 'key', 'name', 'email', 'phone', 'terms'] as const;
 
-export interface CompanyFields { cnpj: string; company: string; address: string }
-export interface AdminFields { name: string; email: string; phone: string; terms: boolean }
+interface CompanyFields { cnpj: string; company: string; address: string }
+interface AdminFields { name: string; email: string; phone: string; terms: boolean }
 
 /** What is wrong in the first step. In a renewal the company and the address are fixed, and only the CNPJ is asked. */
 export function checkCompany({ cnpj, company, address }: CompanyFields, renewal: boolean): Errors {

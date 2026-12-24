@@ -17,7 +17,7 @@ export const width = right - left;
 export const bottom = page.height - 21;
 export const lineHeightFactor = 1.35;
 
-export type Style = { size: number; bold?: boolean; italic?: boolean; color?: string };
+type Style = { size: number; bold?: boolean; italic?: boolean; color?: string };
 
 /** The height of a line of text of a size in points, in millimetres. */
 export const lineOf = (size: number) => (size * lineHeightFactor * 25.4) / 72;

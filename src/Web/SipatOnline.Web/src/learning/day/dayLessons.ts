@@ -62,7 +62,7 @@ export function daySteps(lessons: LearningLessonProgress[], games: { id: string;
 }
 
 /** Where the person is in the day: at the video on stage, or at a game after it; and the step that comes next, if any. */
-export interface DayPlace { gameId: string | null; next: DayStep | null }
+interface DayPlace { gameId: string | null; next: DayStep | null }
 
 /**
  * The place of who has this video on stage. `opened`: the games that opened since it came to the stage, in whatever way

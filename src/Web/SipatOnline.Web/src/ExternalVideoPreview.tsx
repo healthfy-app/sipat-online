@@ -14,7 +14,7 @@ export function ExternalVideoFrame({ video, title, onDuration }: { video: Extern
 }
 
 /** The "didn't open?" line that goes right below the frame. */
-export function ExternalVideoOutside({ video }: { video: ExternalVideo }) {
+function ExternalVideoOutside({ video }: { video: ExternalVideo }) {
   return <ExternalVideoLink externalId={video.externalId ?? ''} provider={providerOf(video)} />;
 }
 

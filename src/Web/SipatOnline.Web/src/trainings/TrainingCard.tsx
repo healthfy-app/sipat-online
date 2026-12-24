@@ -13,7 +13,7 @@ const iconAction = 'relative grid size-9 min-h-0 cursor-pointer place-items-cent
 /** What the end of the SIPAT can freeze on a card (a copy is the one thing that stays free). */
 export type Shut = 'edit' | 'duplicate' | 'cover' | 'publish' | 'end' | 'reactivate' | 'delete';
 
-export interface TrainingCardProps {
+interface TrainingCardProps {
   title: string;
   /** Where it stands, over the cover. */
   phase: { text: string; variant: 'default' | 'success' | 'warning' | 'neutral' | 'outline' };

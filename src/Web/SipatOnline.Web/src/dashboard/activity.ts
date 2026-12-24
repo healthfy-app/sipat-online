@@ -1,7 +1,7 @@
 import type { LearningParticipantProgress } from '../api';
 import { addDays, brasiliaToday } from '../access/dates';
 
-export interface DayCount { date: string; count: number }
+interface DayCount { date: string; count: number }
 
 /**
  * How many different people came in on each of the last `days` days (today included), from the last access of each of
