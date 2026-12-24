@@ -13,8 +13,8 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld();
         world.Link = world.Link with { Instant = true };
-        var (line, unit, sector) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        world.Roster["4521"] = new SignupRosterLine(line, "Maria Aparecida Souza", unit, sector, null);
+        var (unit, sector) = (Guid.NewGuid(), Guid.NewGuid());
+        var line = world.PutOnTheList("Maria Aparecida Souza", unit, sector);
 
         var result = await world.RegisterAsync(Form(name: "maria souza"));
 
@@ -25,7 +25,7 @@ public sealed class SignupEntryTests
             (account.Person.Account.DisplayName.Value, account.Person.UnitId, account.Person.SectorId, account.PasswordHash));
         var request = Assert.Single(world.Saved);
         Assert.Equal((SignupStatus.Approved, (DateTimeOffset?)Now, (SignupWaitingData?)null), (request.Status, request.DecidedAt, request.Waiting));
-        Assert.Equal([(line, request.UserId!.Value)], world.Claimed);
+        Assert.Equal([(line.Id, request.UserId!.Value)], world.Claimed);
         Assert.Equal([request.UserId!.Value], world.Arrived);
         var audit = Assert.Single(world.Audit);
         Assert.Equal(("signup", SignupAuditActions.EnteredByList, "signup_request", request.Id.ToString("D")), (audit.ActorId, audit.Action, audit.SubjectType, audit.SubjectId));
@@ -96,7 +96,7 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld { LinkMisses = SignupGuard.MissLimit(100) };
         world.Link = world.Link with { Instant = true };
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "Maria Souza", null, null, null);
+        world.PutOnTheList("Maria Souza");
 
         var result = await world.RegisterAsync(Form());
 
@@ -110,7 +110,7 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld { ClaimWorks = false };
         world.Link = world.Link with { Instant = true };
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "Maria Aparecida Souza", Guid.NewGuid(), null, null);
+        world.PutOnTheList("Maria Aparecida Souza", Guid.NewGuid());
 
         var result = await world.RegisterAsync(Form(name: "Maria Souza"));
 
@@ -126,7 +126,7 @@ public sealed class SignupEntryTests
     {
         var world = new SignupWorld();
         world.Door = world.Door with { Instant = true };
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "Maria Souza", null, null, null);
+        world.PutOnTheList("Maria Souza");
 
         var result = await world.RegisterAsync(Form(door: true));
 

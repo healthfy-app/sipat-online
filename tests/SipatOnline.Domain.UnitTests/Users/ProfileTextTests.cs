@@ -64,6 +64,7 @@ public sealed class ProfileTextTests
     [InlineData("maria")]
     [InlineData("maria@empresa")]
     [InlineData("a b@empresa.com")]
+    [InlineData("maria,silva@empresa.com")]
     public void Email_Invalid_Fails(string input) => Assert.Equal("profile.email.invalid", ProfileText.Email(input).Error.Code);
 
     [Theory]

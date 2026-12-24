@@ -35,6 +35,9 @@ public sealed class CompanyReach
     /// <summary>The partner's manager (see <see cref="PartnerManager"/>).</summary>
     public bool ForPartner { get; }
 
+    /// <summary>Chooses who administrates the company: the operation, and the partner's manager, who only adds (see <see cref="Over"/>).</summary>
+    public bool Appoints => Level == CompanyLevel.Operation || ForPartner;
+
     /// <summary>The units reached; null is the whole company, with who has no unit.</summary>
     public IReadOnlyCollection<Guid>? Units => units;
 

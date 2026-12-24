@@ -2,7 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Registry;
 
@@ -10,7 +10,7 @@ namespace SipatOnline.Application.UnitTests.Registry;
 
 /// <summary>One company's units and sectors, for someone with the reach given. A change is only seen once it is committed.</summary>
 internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction,
-    ICompanyPeopleStore, IRegistryQueries, IRegistryStore, IUnitSectorStore
+    IAdministrationGuard, IRegistryQueries, IRegistryStore, IUnitSectorStore
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
 
@@ -139,13 +139,8 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
 
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task<PersonStanding?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
-
     public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        Task.FromResult(true);
 
     private Dictionary<Guid, RegistryEntry> Of(RegistryKind kind) => kind == RegistryKind.Unit ? Units : Sectors;
 

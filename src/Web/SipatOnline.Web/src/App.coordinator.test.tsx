@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import { participationTable } from './test/participationTable';
 import { sessionOf } from './test/testSession';
 import { prepareAppTests } from '@/test/appScene';
 
@@ -29,7 +30,7 @@ describe('tenant portal', () => {
         if (url === '/api/identity/session') return Response.json(session);
         if (url === '/api/admin/registry') return Response.json(registry);
         if (url.startsWith('/api/admin/users/participants?')) return Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] });
-        if (url === '/api/admin/learning/participation') return Response.json([]);
+        if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable());
         throw new Error(`Unexpected request: ${url}`);
       }));
       render(<App />);

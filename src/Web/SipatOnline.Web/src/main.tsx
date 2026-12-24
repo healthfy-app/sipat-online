@@ -2,6 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+// every sheet comes with the first page, the player's too, and in this order: one loaded later, with its page, would win
+// over the ones before it and change the look
+import '@sipat/video-player/style.css';
 import './fonts.css';
 import './ui/tailwind.css';
 import { installErrorReporting } from './telemetry';

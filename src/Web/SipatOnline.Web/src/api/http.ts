@@ -57,12 +57,16 @@ export function adminCompany(): string | null {
  * The first calls of the portal are started by `public/boot.js` while the app is still downloading. Each answer is
  * taken once; a missing or failed one gives null, and the caller asks the usual way.
  */
-export async function takeBoot<T>(name: 'branding' | 'session' | 'home', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
+export async function takeBoot<T>(name: 'branding' | 'session' | 'home' | 'standing' | 'draws', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
   const boot = (globalThis as { __sipatBoot?: Record<string, Promise<Response> | undefined> }).__sipatBoot;
   const pending = boot?.[name];
   if (!boot || !pending) return undefined;
   boot[name] = undefined;
   try { return await read(await pending); } catch { return undefined; }
+}
+/** What was asked early and nobody took is of who was signed in: it leaves with them. */
+export function forgetBoot(): void {
+  delete (globalThis as { __sipatBoot?: unknown }).__sipatBoot;
 }
 export const okJson = async <T,>(response: Response): Promise<T | undefined> => (response.ok ? await response.json() as T : undefined);
 

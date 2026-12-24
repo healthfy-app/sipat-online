@@ -5,11 +5,8 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 /// <summary>The subtitles and the dubs as the database has them.</summary>
 public sealed class EfVideoCaptionRows(PlatformDbContext db) : IVideoCaptionRows
 {
-    private const string SipatProvider = nameof(VideoProvider.Sipat);
-    private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
-
     private IQueryable<PlatformCourseVideoEntity> Library =>
-        db.PlatformCourseVideos.AsNoTracking().Where(video => video.Provider == SipatProvider && video.Status == ReadyVideo);
+        db.PlatformCourseVideos.AsNoTracking().OursAndReady();
 
     public Task<string?> VttAsync(Guid videoId, string language, bool includeDisabled, CancellationToken cancellationToken)
     {

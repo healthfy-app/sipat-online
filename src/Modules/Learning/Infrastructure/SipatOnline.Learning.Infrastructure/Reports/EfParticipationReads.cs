@@ -8,8 +8,7 @@ namespace SipatOnline.Learning.Infrastructure.Reports;
 
 /// <summary>
 /// The participation rows of a company, of one training or of one person: one row per assignment, with the counts and
-/// the time watched added up in the database. Only the columns the rows show leave it; the watched stretches are summed
-/// there, never brought here one progress row at a time.
+/// the time watched added up in the database. Only the columns the rows show leave it.
 /// </summary>
 public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationReads
 {
@@ -97,8 +96,8 @@ public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationR
             .ToDictionaryAsync(training => training.Id, token);
 
     /// <summary>
-    /// One line per person and revision: lessons done, time watched (the length of every stretch kept in the row),
-    /// last access and last completion. Extras and lessons of other revisions do not count.
+    /// One line per person and revision: lessons done, time watched, last access and last completion. Extras and lessons
+    /// of other revisions do not count.
     /// </summary>
     private async Task<Dictionary<(Guid ParticipantId, Guid RevisionId), WatchedTotals>> TotalsAsync(
         Guid company, Guid[] revisionIds, Guid[]? onlyParticipantIds, CancellationToken token)
@@ -108,15 +107,12 @@ public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationR
         var totals = await db.Database.SqlQuery<WatchedTotals>($"""
             SELECT p."ParticipantId" AS "ParticipantId", p."RevisionId" AS "RevisionId",
                    CAST(COUNT(p."CompletedAt") AS integer) AS "Completed",
-                   CAST(COALESCE(SUM(watched.ms), 0) AS bigint) AS "Watched",
+                   CAST(SUM(p."WatchedMilliseconds") AS bigint) AS "Watched",
                    MAX(p."CompletedAt") AS "LastCompletedAt",
                    MAX(p."LastAccessedAt") AS "LastAccessedAt"
             FROM learning."LearningProgress" p
             JOIN learning."LearningLessons" l
               ON l."Id" = p."LessonId" AND l."TenantId" = p."TenantId" AND NOT l."IsBonus" AND l."RevisionId" = ANY({revisionIds})
-            CROSS JOIN LATERAL (
-                SELECT SUM((r->>'EndMilliseconds')::bigint - (r->>'StartMilliseconds')::bigint) AS ms
-                FROM jsonb_array_elements(p."WatchedRangesJson"::jsonb) AS r) watched
             WHERE p."TenantId" = {company} AND p."RevisionId" = ANY({revisionIds})
               AND ({everyone} OR p."ParticipantId" = ANY({participantIds}))
             GROUP BY p."ParticipantId", p."RevisionId"

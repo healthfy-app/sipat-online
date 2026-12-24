@@ -8,4 +8,7 @@ public interface IProgramPlan
     Task<IReadOnlySet<Guid>> HiddenSubjectsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken cancellationToken);
+
+    /// <summary>Whether this video is one of <see cref="HiddenVideosAsync"/>, without reading the others.</summary>
+    Task<bool> HidesVideoAsync(Guid videoId, CancellationToken cancellationToken);
 }

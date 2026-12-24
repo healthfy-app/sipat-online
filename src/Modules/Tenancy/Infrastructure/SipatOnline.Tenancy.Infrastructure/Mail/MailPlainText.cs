@@ -33,8 +33,7 @@ public sealed class MailPlainText(IOptions<SiteMailOptions> options)
         }
 
         foreach (var line in content.Closing) text.AppendLine(line).AppendLine();
-        text.AppendLine("--").AppendLine($"SIPAT Online · WhatsApp {options.Value.WhatsappNumber}").AppendLine(options.Value.LegalLine);
-        if (content.Why is not null) text.AppendLine(content.Why);
-        return text.ToString();
+        return text.AppendLine("--").AppendLine($"SIPAT Online · WhatsApp {options.Value.WhatsappNumber}").AppendLine(options.Value.LegalLine)
+            .AppendLine(content.Why).ToString();
     }
 }

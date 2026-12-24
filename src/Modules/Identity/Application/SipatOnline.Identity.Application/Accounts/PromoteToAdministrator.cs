@@ -8,11 +8,12 @@ namespace SipatOnline.Identity.Application.Accounts;
 
 /// <summary>
 /// A collaborator starts administrating the company, with the same account, password and progress; only what it may do
-/// changes. Only the operation decides it. Whoever coordinated stops: they reach everything now.
+/// changes. The operation decides it, or the manager of the company's partner. Whoever coordinated stops: they reach
+/// everything now.
 /// </summary>
 public sealed class PromoteToAdministrator(
     CompanyPeopleAccess people,
-    ICompanyPeopleStore peopleStore,
+    IAdministrationGuard guard,
     ICompanyAccountStore accounts,
     ICoordinationStore coordination,
     AuditedChange audited,
@@ -33,7 +34,7 @@ public sealed class PromoteToAdministrator(
     /// <summary>The profile given, and the units taken with it.</summary>
     private async Task<Result<IReadOnlyCollection<CoordinationLink>>> PromoteAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken)
     {
-        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
+        await guard.LockCompanyAsync(tenant, cancellationToken);
         var found = await people.FindAsync(userId, AccountPower.Account, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         if (!found.Value.IsActive) return IdentityErrors.Inactive;

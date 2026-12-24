@@ -11,7 +11,7 @@ export function ResumeCard({ resume, trainingTitle }: { resume: NonNullable<Retu
     'shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)] transition-[background-color,scale] duration-200 ease-out hover:bg-white/14 active:scale-[0.98] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
     state={playOnArrival} to={resume.path}>
     <span className="relative block aspect-video w-28 overflow-hidden rounded-xl bg-forest-deep max-[400px]:w-24">
-      <LessonPicture className="block size-full object-cover" cover={resume.track.coverUrl ?? getCourseCover(resume.track.title)} eager lesson={resume.lesson} />
+      <LessonPicture className="block size-full object-cover" cover={resume.track.sipatCoverUrl ?? getCourseCover(resume.track.title)} eager lesson={resume.lesson} />
       {/* on a narrow phone the mark to play is on the picture, and the words take the room */}
       <span aria-hidden="true" className="absolute top-1/2 left-1/2 grid size-8 -translate-1/2 place-items-center rounded-full bg-signal text-forest-deep min-[480px]:hidden">
         <Play className="ml-0.5 size-3.5" fill="currentColor" strokeWidth={0} />

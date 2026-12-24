@@ -8,8 +8,11 @@ public interface ISubjectStore
     /// <summary>The list, by name.</summary>
     Task<IReadOnlyList<VideoSubject>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>The assunto of this name, whatever its case.</summary>
-    Task<VideoSubject?> FindNamedAsync(string name, CancellationToken cancellationToken);
+    /// <summary>
+    /// The assunto of this name, whatever its case. Nobody else gives a name until the caller's transaction ends:
+    /// of two given the same one at the same moment, the second finds the first.
+    /// </summary>
+    Task<VideoSubject?> HoldNamedAsync(string name, CancellationToken cancellationToken);
 
     Task<bool> AllExistAsync(IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken);
 

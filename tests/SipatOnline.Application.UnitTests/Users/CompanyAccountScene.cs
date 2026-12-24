@@ -17,7 +17,7 @@ public abstract class CompanyAccountScene
     protected static readonly Guid Unit = Guid.NewGuid();
 
     /// <summary>One company, whoever asks with the reach given, and the stores the use cases write to.</summary>
-    private protected sealed class World : ICompanyPeopleStore, IAccountAccessStore, IApplicationUnitOfWork, IApplicationTransaction, ITenantContext, ICurrentActor, IAuditTrail
+    private protected sealed class World : ICompanyPeopleStore, IAccountAccessStore, IAdministrationGuard, IApplicationUnitOfWork, IApplicationTransaction, ITenantContext, ICurrentActor, IAuditTrail
     {
         private readonly TenantId tenant = TenantId.New();
         private readonly List<PersonStanding> people = [];
@@ -29,7 +29,7 @@ public abstract class CompanyAccountScene
             var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
             Promote = new PromoteToAdministrator(access, this, Accounts, Coordination, audited, lines);
             Remove = new RemoveAdministrator(access, this, Accounts, audited, lines);
-            Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination, new FakeArrival()), audited, lines);
+            Delete = new DeleteUsers(access, this, this, new AccountAccess(this, this, Coordination, new FakeArrival()), audited, lines);
             ChangeLogin = new ChangeEmployeeLogin(access, Credentials, audited, lines);
             ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }

@@ -142,7 +142,6 @@ public static class PartnerAllowList
         "POST /api/admin/signup/requests/not-mine",
         "POST /api/admin/signup/requests/refuse",
         "POST /api/admin/signup/roster",
-        "PUT /api/admin/signup/door",
         "PUT /api/admin/signup/links/{id:guid}",
         "PUT /api/admin/signup/requests/{id:guid}",
         "DELETE /api/admin/signup/links/{id:guid}",

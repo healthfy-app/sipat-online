@@ -34,32 +34,20 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
     public Task<bool> RegistrationTakenAsync(TenantId tenantId, Guid userId, string registrationNumber, CancellationToken cancellationToken) =>
         db.People(tenantId.Value).AnyAsync(other => other.Id != userId && other.RegistrationNumber == registrationNumber, cancellationToken);
 
-    public Task<bool> UnitListedAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.OfCompany(tenantId.Value).AnyAsync(item => item.Id == unitId && item.IsActive, cancellationToken);
-
-    public Task<bool> SectorOfferedAsync(
-        TenantId tenantId,
-        IReadOnlyCollection<Guid>? units,
-        Guid sectorId,
-        CancellationToken cancellationToken)
-    {
-        var sectors = db.CompanySectors.OfCompany(tenantId.Value).Where(item => item.Id == sectorId && item.IsActive);
-        if (units is null) return sectors.AnyAsync(cancellationToken);
-        var within = units.ToArray();
-        return sectors.AnyAsync(item => db.CompanyUnitSectors.Any(link => link.SectorId == item.Id && within.Contains(link.UnitId)), cancellationToken);
-    }
-
     public async Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken)
     {
-        var user = await db.People(tenantId.Value).SingleAsync(item => item.Id == record.Id, cancellationToken);
-        user.RegistrationNumber = record.RegistrationNumber;
-        user.Email = record.Email;
-        user.NormalizedEmail = record.Email is null ? null : users.NormalizeEmail(record.Email);
-        user.Phone = record.Phone;
-        user.UnitId = record.UnitId;
-        user.SectorId = record.SectorId;
-        user.ConcurrencyStamp = Guid.NewGuid().ToString();
-        await db.SaveChangesAsync(cancellationToken);
+        var normalizedEmail = record.Email is null ? null : users.NormalizeEmail(record.Email);
+        // whoever read them before (a sheet being imported) sees them changed
+        var version = Guid.NewGuid().ToString();
+        // written on the row itself: of whoever corrects their own record the request may keep an older copy, from the sign-in
+        await db.People(tenantId.Value).Where(user => user.Id == record.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(user => user.RegistrationNumber, record.RegistrationNumber)
+            .SetProperty(user => user.Email, record.Email)
+            .SetProperty(user => user.NormalizedEmail, normalizedEmail)
+            .SetProperty(user => user.Phone, record.Phone)
+            .SetProperty(user => user.UnitId, record.UnitId)
+            .SetProperty(user => user.SectorId, record.SectorId)
+            .SetProperty(user => user.ConcurrencyStamp, version), cancellationToken);
         await PlacedSectorLinks.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
     }
 

@@ -14,6 +14,10 @@ public static class ChatLimits
 
     public const int MaximumLength = 2000;
     public const int PageSize = 50;
+
+    /// <summary>The unread messages of a group are counted up to here: from there on, the screens say "99+".</summary>
+    public const int UnreadCounted = 100;
+
     public const int RemovalReasonLength = 200;
     public const int MuteReasonLength = 200;
     public const int ReportsShown = 200;

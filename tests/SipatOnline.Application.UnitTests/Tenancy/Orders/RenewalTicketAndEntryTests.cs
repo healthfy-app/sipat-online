@@ -98,6 +98,6 @@ public sealed class RenewalTicketAndEntryTests : RenewalCases
     }
 
     private static Task<Result<RenewalCheckout>> Checkout(RenewalScene scene, string ticket) =>
-        new GetRenewal(new SiteKeys(scene.Tenants, new FakePortalAddresses(), scene.RenewalTickets), scene.Orders)
+        new GetRenewal(new SiteKeys(scene.Tenants, new FakePortalAddresses(), scene.RenewalTickets, new FakePartnerTickets()), scene.Orders)
             .HandleAsync(new GetRenewalQuery(ticket), CancellationToken.None);
 }

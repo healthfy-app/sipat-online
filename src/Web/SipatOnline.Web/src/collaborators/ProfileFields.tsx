@@ -7,8 +7,10 @@ import type { CollaboratorDraft } from './collaboratorChanges';
 import { sectorsOfUnit } from './unitSectors';
 
 /** The record of a collaborator: registration, contact, and where they work. */
-export function ProfileFields({ draft, profile, registry, onChange }: {
+export function ProfileFields({ draft, profile, registry, keepsEmail = false, onChange }: {
   draft: CollaboratorDraft; profile: ParticipantProfile; registry?: CompanyRegistry | null; onChange: (part: Partial<CollaboratorDraft>) => void;
+  /** The e-mail is only read: whoever is signed in would be refused. */
+  keepsEmail?: boolean;
 }) {
   // who looks after only some units moves people between them, and to none of the others
   const { mine } = useUnitScope();
@@ -34,8 +36,9 @@ export function ProfileFields({ draft, profile, registry, onChange }: {
         <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => onChange({ phone: event.target.value })} type="tel" value={draft.phone} />
       </Field>
     </div>
-    <Field htmlFor="edit-email" label="E-mail">
-      <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={limits.email} onChange={event => onChange({ email: event.target.value })} type="email" value={draft.email} />
+    <Field hint={keepsEmail ? 'Só a SIPAT Online ou a própria pessoa muda o e-mail de um administrador.' : undefined} htmlFor="edit-email" label="E-mail">
+      <Input autoCapitalize="none" autoComplete="off" className={keepsEmail ? 'bg-muted/60 text-muted-foreground' : undefined} id="edit-email" maxLength={limits.email}
+        onChange={event => onChange({ email: event.target.value })} readOnly={keepsEmail} type="email" value={draft.email} />
     </Field>
     <Field htmlFor="edit-unit" label="Unidade">
       <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={draft.unit}>

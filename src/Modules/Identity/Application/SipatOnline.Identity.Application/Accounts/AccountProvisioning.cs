@@ -38,10 +38,11 @@ public sealed class AccountProvisioning(
         return created;
     }
 
-    /// <summary>How it was made and, when it is given more than a collaborator has, that it was.</summary>
+    /// <summary>How it was made and, when it is given more than a collaborator has, what it was given.</summary>
     private static IEnumerable<string> Actions(string? made, string role)
     {
         if (made is not null) yield return made;
-        if (role != PlatformRoles.Participant) yield return UserAuditActions.LevelGiven;
+        if (role != PlatformRoles.Participant)
+            yield return role == PlatformRoles.PartnerManager ? UserAuditActions.PartnerManagementGiven : UserAuditActions.LevelGiven;
     }
 }

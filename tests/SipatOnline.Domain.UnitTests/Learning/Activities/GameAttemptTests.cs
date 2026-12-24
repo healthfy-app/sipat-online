@@ -43,7 +43,18 @@ public sealed class GameAttemptTests
         var attempt = GameAttempt.Completed(MadeUpGames.Quiz(2), 0, 0, [new(0, true, 0), new(0, false, 1), new(7, true, 0), new(-1, true, 0), new(1, true, 9)]);
 
         // an alternative the question does not have is kept as "the page did not say"
-        Assert.Equal([new GameAnswer(0, true, 0), new GameAnswer(1, true, null)], attempt.Answers);
+        Assert.Equal([new KeptAnswer(0, true, 0), new KeptAnswer(1, true, null)], attempt.Answers);
+    }
+
+    [Fact]
+    public void An_answer_is_kept_by_the_number_of_its_question_and_not_by_its_place()
+    {
+        var quiz = MadeUpGames.Quiz(2);
+        var moved = quiz with { Questions = [quiz.Questions[1] with { Number = 1 }, quiz.Questions[0] with { Number = 0 }] };
+        var attempt = GameAttempt.Completed(moved, 1_000, 3, [new(0, true, 0), new(1, false, 1)]);
+        Assert.Equal([new KeptAnswer(1, true, 0), new KeptAnswer(0, false, 1)], attempt.Answers);
+        // the points are of the places the page answered by
+        Assert.Equal(150, attempt.Score);
     }
 
     [Fact]

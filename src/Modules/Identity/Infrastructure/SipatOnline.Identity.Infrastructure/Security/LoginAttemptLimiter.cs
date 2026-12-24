@@ -1,6 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.Options;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 
 namespace SipatOnline.Identity.Infrastructure.Security;
@@ -19,14 +18,11 @@ public sealed class LoginAttemptLimiter(
     {
         var address = host.TrimEnd('.').ToLowerInvariant();
         var login = (loginIdentifier ?? string.Empty).Trim().ToUpperInvariant();
-        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{address}|{login}")));
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var windowStart = new DateTimeOffset(
-            now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
-        var count = await counter.IncrementAsync(key, windowStart, cancellationToken);
+        var (key, minute) = MinuteWindow.Of($"{address}|{login}", timeProvider.GetUtcNow());
+        var count = await counter.IncrementAsync(key, minute, cancellationToken);
         if (Random.Shared.Next(options.Value.SweepOneIn) == 0)
         {
-            await counter.PurgeBeforeAsync(windowStart - options.Value.Retention, cancellationToken);
+            await counter.PurgeBeforeAsync(minute - options.Value.Retention, cancellationToken);
         }
 
         return count <= options.Value.PerLoginPerMinute;

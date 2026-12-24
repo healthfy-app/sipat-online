@@ -12,6 +12,10 @@ public static class ParticipantErrors
         new("placement.too_many", $"Escolha no máximo {ChangeParticipantsPlacement.MaximumPeople} pessoas por vez.");
     public static DomainError FieldRequired { get; } = new("placement.field.invalid", "Escolha unidade ou setor.");
 
+    /// <summary>Whoever corrects the record of an administrator does not take their account by the e-mail a new password is sent to.</summary>
+    public static DomainError AdministratorEmail { get; } = new(
+        "profile.email.administrator", "Só a SIPAT Online ou a própria pessoa muda o e-mail de um administrador.", ErrorKind.Forbidden);
+
     /// <summary>A registration number someone else of the company has. A coordinator reads only that it is in use.</summary>
     public static DomainError RegistrationTaken(CompanyReach reach) => new(
         "profile.registration.duplicate",
