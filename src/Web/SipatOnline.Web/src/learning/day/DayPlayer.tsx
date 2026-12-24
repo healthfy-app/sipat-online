@@ -29,7 +29,7 @@ export function DayPlayer({
   // the player reacts to new lists, so they only change when the session or the games do
   const sources = useMemo(() => session && (session.sources ?? [{ url: session.url, quality: null, fallbackUrl: null }])
     .map(source => ({ src: source.url, quality: source.quality ?? undefined, fallback: source.fallbackUrl ?? undefined })), [session]);
-  const audioTracks = useMemo(() => session?.audioTracks?.map(track => ({ src: track.url, language: track.language, label: track.label })), [session]);
+  const audioTracks = useMemo(() => session?.audioTracks?.map(track => ({ src: track.url, language: track.language, label: track.label, fallback: track.fallbackUrl ?? undefined })), [session]);
   const captions = useMemo(() => session?.captions?.map(caption => ({ src: caption.url, language: caption.language, label: caption.label })), [session]);
   const markers = useMemo(() => activities
     .filter(item => item.lessonId === lesson?.id && item.timeMilliseconds !== null)

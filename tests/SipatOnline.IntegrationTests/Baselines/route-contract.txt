@@ -101,7 +101,7 @@ GET /api/learning/draws | auth=policy:ParticipateInLearning | rate=- | csrf=- | 
 GET /api/learning/draws/{drawId:guid}/live | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/learning/home | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=-
-GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String
+GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String,via:Query:String
 GET /api/learning/lessons/{lessonId:guid}/captions/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String
 GET /api/learning/lessons/{lessonId:guid}/media | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,quality:Query:String,via:Query:String
 GET /api/learning/lessons/{lessonId:guid}/thumbnail | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid
@@ -139,7 +139,7 @@ GET /api/platform/catalog/video-subjects | auth=policy:ManagePlatform | rate=- |
 GET /api/platform/catalog/videos | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/videos/{videoId:guid}/captions | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 GET /api/platform/catalog/videos/{videoId:guid}/captions/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String
-GET /api/platform/catalog/videos/{videoId:guid}/dubs/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String
+GET /api/platform/catalog/videos/{videoId:guid}/dubs/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String,via:Query:String
 GET /api/platform/catalog/videos/{videoId:guid}/file | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,quality:Query:String,via:Query:String
 GET /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 GET /api/platform/chat/companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-

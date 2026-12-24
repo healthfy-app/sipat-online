@@ -61,7 +61,7 @@ export interface LearningPlaybackSession {
   /** The subtitles the video has, one per language ("pt-BR" first); absent or empty: none yet. */
   captions?: { url: string; language: string; label: string }[];
   /** The dubbed sound the video has, one audio file per language; absent or empty: only the original. */
-  audioTracks?: { url: string; language: string; label: string }[];
+  audioTracks?: { url: string; language: string; label: string; fallbackUrl?: string | null }[];
   /** Where the signs of Libras of the video are, when it has them. */
   signLanguageUrl?: string | null;
 }
