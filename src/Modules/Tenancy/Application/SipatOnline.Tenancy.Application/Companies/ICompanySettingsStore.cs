@@ -8,6 +8,12 @@ public interface ICompanySettingsStore
     Task<CompanySettings?> FindAsync(Guid companyId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The company, held until the end of the transaction, for a change that counts from what it has: of two renewals paid at the
+    /// same instant, the second waits here and adds its days to the first's.
+    /// </summary>
+    Task<CompanySettings?> HoldAsync(Guid companyId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Keeps what changed. A company turned off or on is forgotten by the address cache as soon as the change is in the
     /// database, so it stops answering, or answers again, on the next request.
     /// </summary>

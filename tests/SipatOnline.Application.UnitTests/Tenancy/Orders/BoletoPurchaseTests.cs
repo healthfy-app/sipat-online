@@ -129,6 +129,22 @@ public sealed class BoletoPurchaseTests
     }
 
     [Fact]
+    public async Task A_boleto_that_reaches_the_order_after_it_was_deleted_is_not_offered()
+    {
+        var scene = new BoletoScene();
+        scene.Gateway.Card = true;
+        Assert.True((await scene.PlaceAsync(BoletoScene.Good with { Method = "pix" })).IsSuccess);
+        // the buyer asks for a boleto in another tab: the gateway deletes it to make the card's charge, and only then the order keeps it
+        scene.Orders.BeforeCharge = async () => scene.Gateway.Set((await scene.ChangeAsync("boleto")).Value.Order.Charge!.Id, PaymentState.Ended);
+
+        var order = (await scene.ChangeAsync("card")).Value.Order;
+
+        Assert.Equal((PaymentMethod.Boleto, true), (order.Method, order.Charge!.IsOverAt(scene.Clock.Now)));
+        Assert.Equal(scene.Order, order);
+        Assert.All(scene.Gateway.Payments, payment => Assert.Equal(PaymentState.Ended, payment.State));
+    }
+
+    [Fact]
     public async Task The_site_sells_by_boleto_without_the_pix()
     {
         var scene = new BoletoScene();

@@ -25,6 +25,12 @@ public sealed class EfCompanySettingsStore(
         return found;
     }
 
+    public async Task<CompanySettings?> HoldAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {companyId} FOR NO KEY UPDATE""", cancellationToken);
+        return await FindAsync(companyId, cancellationToken);
+    }
+
     public Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
         PartnerDemoIndex.SaveAsync(() => SaveAsync(settings, cancellationToken));
 

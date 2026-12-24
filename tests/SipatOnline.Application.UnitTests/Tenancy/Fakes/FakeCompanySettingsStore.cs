@@ -18,6 +18,15 @@ internal sealed class FakeCompanySettingsStore(List<string> journal, IEnumerable
         return Task.FromResult(rows.GetValueOrDefault(companyId));
     }
 
+    /// <summary>What somebody else changes while this one waits for the company.</summary>
+    public Action<FakeCompanySettingsStore>? WhileWaiting { get; set; }
+
+    public Task<CompanySettings?> HoldAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        WhileWaiting?.Invoke(this);
+        return FindAsync(companyId, cancellationToken);
+    }
+
     public Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {
         rows[settings.Id] = settings;

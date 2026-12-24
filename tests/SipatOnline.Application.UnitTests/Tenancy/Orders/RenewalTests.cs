@@ -54,6 +54,23 @@ public sealed class RenewalTests
     }
 
     [Fact]
+    public async Task Of_two_renewals_paid_at_the_same_instant_the_second_adds_its_days_to_the_first()
+    {
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync("pix");
+        scene.Companies.WhileWaiting = async companies =>
+        {
+            companies.WhileWaiting = null;
+            await companies.SaveAsync(scene.Company with { AccessUntil = Open.AddDays(30) }, CancellationToken.None);
+        };
+
+        await scene.PayAsync();
+
+        Assert.Equal(Open.AddDays(60), scene.Company.AccessUntil);
+        Assert.Equal(Open.AddDays(30), scene.Order.PreviousAccessUntil);
+    }
+
+    [Fact]
     public async Task Renewal_takes_plan_and_people_of_the_new_order()
     {
         var scene = new RenewalScene(Closed);

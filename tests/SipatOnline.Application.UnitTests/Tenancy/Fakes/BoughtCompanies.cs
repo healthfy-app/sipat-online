@@ -13,6 +13,8 @@ internal sealed class BoughtCompanies(List<string> journal) : ICompanySettingsSt
             ? saved
             : new CompanySettings(companyId, "nova", CompanyPlan.Bronze, null, Avatar3dDisabled: false, IsActive: true));
 
+    public Task<CompanySettings?> HoldAsync(Guid companyId, CancellationToken cancellationToken) => FindAsync(companyId, cancellationToken);
+
     public Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {
         Saved = settings;

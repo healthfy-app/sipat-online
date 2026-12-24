@@ -9,10 +9,10 @@ using Testcontainers.PostgreSql;
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>
-/// The changes of a company's last open day were only a text in the audit. The migration that gave them a table copies the ones
-/// it understands, the page of the company says the same words as before, and a line it does not understand stops nothing.
+/// The changes of a company's last open day were only a text in the audit. The ones it understands are copied to their history,
+/// the page of the company says the same words as before, and a line it does not understand stops nothing.
 /// </summary>
-public sealed class AccessChangesMigrationTests
+public sealed class AccessChangesFromAuditTests
 {
     private const string Before = "20270203130000_AddPartnerDemoIndex";
 
@@ -55,6 +55,7 @@ public sealed class AccessChangesMigrationTests
         await using (var db = new PlatformDbContext(options))
         {
             await db.Database.MigrateAsync();
+            await CopyAsync(db);
 
             var changes = await new EfCompanyRenewalHistory(db).ChangesAsync(company, reopeningsOnly: false, 50, CancellationToken.None);
             Assert.Equal(understood.Reverse(), changes.Select(change => change.Detail));
@@ -64,8 +65,25 @@ public sealed class AccessChangesMigrationTests
                 changes.Select(change => change.Origin));
             Assert.Equal(["2027-05-01", "2027-04-01"],
                 (await new EfCompanyRenewalHistory(db).ChangesAsync(company, reopeningsOnly: true, 50, CancellationToken.None)).Select(change => $"{change.After:yyyy-MM-dd}"));
+
+            // the deploy went back: the version before the history wrote one more, only in the audit
+            await WriteAsync(db, company, "sem prazo→2027-06-01 · reabertura", First.AddDays(30));
+            // and this version wrote another, in the history and in the audit
+            var change = new AccessChange(company, new DateOnly(2027, 6, 1), new DateOnly(2027, 7, 1), First.AddDays(31).AddTicks(1234567), "site", AccessOrigin.Renewal);
+            await new EfCompanyRenewalHistory(db).AddAsync(change, CancellationToken.None);
+            await db.SaveChangesAsync();
+            await WriteAsync(db, company, change.Detail, change.At);
+            await CopyAsync(db);
+            await CopyAsync(db);
+
+            Assert.Equal(
+                ["2027-06-01→2027-07-01 · renovação", "sem prazo→2027-06-01 · reabertura", .. understood.Reverse()],
+                (await new EfCompanyRenewalHistory(db).ChangesAsync(company, reopeningsOnly: false, 50, CancellationToken.None)).Select(change => change.Detail));
         }
     }
+
+    /// <summary>What runs right after the migrations, before each version goes up.</summary>
+    private static Task CopyAsync(PlatformDbContext db) => new AccessChangesFromAuditSeed(db).SeedAsync(CancellationToken.None);
 
     private static Task WriteAsync(PlatformDbContext db, Guid company, string? detail, DateTimeOffset at) => db.Database.ExecuteSqlInterpolatedAsync($"""
         INSERT INTO audit."AuditEntries" ("Id", "ActorId", "TenantId", "Action", "SubjectType", "SubjectId", "OccurredAt", "Detail")
