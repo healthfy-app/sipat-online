@@ -1,4 +1,4 @@
-import { ringColor, steelStops } from '@/signup/cardColors';
+import { ringColor, steelStops } from '@/signup/badge/cardColors';
 import { colors, faded } from '@/ui/colors';
 import { angled, rounded } from './cardCanvas';
 

@@ -1,13 +1,13 @@
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { changeUserStatus, getCompanyTeam, listParticipantProfiles, type CompanyTeam, type TeamMember } from '@/api';
-import type { AccountTarget } from '@/collaborators/accountDialog';
+import type { AccountTarget } from '@/collaborators/dialogs/accountDialog';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { PageHeader } from '@/components/ui/page';
 import { getErrorMessage } from '@/lib/errorMessage';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { AddAdministratorMenu } from './AddAdministratorMenu';
 import { Administrators } from './Administrators';
 import { Coordinators } from './Coordinators';

@@ -18,15 +18,15 @@ export default defineConfig({
     bootScript({
       learner: {
         '': ['app/LearnerPortal.tsx'],
-        '/learning/treinamentos/': ['learning/TrainingPage.tsx'],
+        '/learning/treinamentos/': ['learning/training/TrainingPage.tsx'],
         '/learning/tracks/': ['learning/LearningTrackPage.tsx'],
       },
       management: {
         '': ['app/ManagementPortal.tsx'],
         '/admin/': ['shell/CompanyAdminNav.tsx'],
-        '/admin/dashboard': ['TenantLearningDashboardPage.tsx'],
-        '/platform': ['OperationNav.tsx', 'PlatformHomePage.tsx'],
-        '/platform/': ['OperationNav.tsx'],
+        '/admin/dashboard': ['dashboard/TenantLearningDashboardPage.tsx'],
+        '/platform': ['shell/OperationNav.tsx', 'companies/list/CompaniesPage.tsx'],
+        '/platform/': ['shell/OperationNav.tsx'],
       },
     }),
     basicSsl({

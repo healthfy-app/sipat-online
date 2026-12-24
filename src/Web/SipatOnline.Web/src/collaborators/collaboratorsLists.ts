@@ -1,5 +1,5 @@
 import type { CompanyLevel } from '@/api';
-import type { ParticipantProgressFilter, ParticipantProgressStatus } from '@/participantProgress';
+import type { ParticipantProgressFilter, ParticipantProgressStatus } from '@/dashboard/participantProgress';
 import { leadingInitials } from '@/lib/initials';
 
 // the choices and words of the collaborators list

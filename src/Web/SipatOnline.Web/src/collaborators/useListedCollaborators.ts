@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { LearningParticipantProgress, ParticipantAccount, ParticipantProfile } from '@/api';
 import { useDebounced } from '@/lib/useDebounced';
-import { filterParticipantProgress, receiving, summarizeParticipants } from '@/participantProgress';
+import { filterParticipantProgress, receiving, summarizeParticipants } from '@/dashboard/participantProgress';
 import { filterByTraining, type useTrainingFilter } from '@/trainings/useTrainingFilter';
 import { filterByPlacement } from './profileFilter';
 import type { useCollaboratorFilters } from './useCollaboratorFilters';

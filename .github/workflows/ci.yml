@@ -82,7 +82,7 @@ jobs:
         run: |
           npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Web, see npm audit"
 
-      - name: Type-check and hooks lint
+      - name: Type-check and lint
         run: npm run lint
 
       - name: Test
@@ -117,10 +117,13 @@ jobs:
         run: |
           npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Site, see npm audit"
 
+      - name: Type-check and lint
+        run: npm run lint
+
       - name: Test
         run: npm test
 
-      - name: Type-check and build
+      - name: Build
         run: npm run build
 
   containers:

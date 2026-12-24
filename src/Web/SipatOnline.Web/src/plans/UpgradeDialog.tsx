@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { CompanyPlan } from '@/api';
 import { BrandThemeContext } from '@/branding';
-import { PlanBadge } from '@/companies/PlanSelect';
+import { PlanBadge } from '@/companies/plan/PlanSelect';
 import { Button } from '@/components/ui/button';
 import { Sparkle } from '@/components/ui/sparkle';
 import GameStage from '@/games/GameStage';

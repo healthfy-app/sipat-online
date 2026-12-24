@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listReadyTrainings, type ReadyTraining } from '@/api';
 import { addDays, newDay } from './model';
-import { daysOf, nextMonday } from './readyModel';
+import { daysOf, nextMonday } from './tray/readyModel';
 import type { BuilderState } from './useBuilderState';
 
 /**

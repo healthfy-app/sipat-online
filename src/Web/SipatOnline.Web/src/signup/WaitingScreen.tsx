@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import type { TenantBranding } from '@/api';
 import { cn } from '@/lib/utils';
-import { Cracha } from './Cracha';
+import { Cracha } from './badge/Cracha';
 import type { Draft, Sent } from './draft';
 import { typeface } from './look';
 import { Floor } from './SignupStage';
 import { useSharedDeviceTimeout } from './useSharedDeviceTimeout';
 import { useSignupStanding } from './useSignupStanding';
-import { WaitingActions } from './WaitingActions';
-import { WaitingWords } from './WaitingWords';
+import { WaitingActions } from './desk/WaitingActions';
+import { WaitingWords } from './desk/WaitingWords';
 
 export default function WaitingScreen({ sent, draft, tenant, password, atLogin, onEnter, onAnother, onStartOver }: {
   sent: Sent; draft: Draft; tenant: TenantBranding; password: boolean;

@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { isInsideCompany, type IdentitySession, type TenantBranding } from '../api';
 import { PlanProvider } from '../plans/PlanContext';
-import { UnitScopeProvider } from '../trainings/unitScope';
+import { UnitScopeProvider } from '@/trainings/audience/unitScope';
 import { ChatWidget } from './learnerLazyPages';
 import type { PortalPlace } from './portalPlace';
 import type { usePortalPlan } from './usePortalPlan';

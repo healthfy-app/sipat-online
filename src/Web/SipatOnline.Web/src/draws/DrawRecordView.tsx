@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
 import { ErrorNote } from '@/components/ui/note';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import PrizePhoto from './PrizePhoto';
 import { chancesLabel, prizeLabel, ruleLabel } from './drawWords';

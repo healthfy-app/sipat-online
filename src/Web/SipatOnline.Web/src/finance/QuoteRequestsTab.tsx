@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { money } from './format';
 import { brasiliaMoment } from '@/lib/format';

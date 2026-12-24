@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { gameTypeOptions } from '@/gamificationGames';
+import { gameTypeOptions } from '@/games/gamificationGames';
 import CategorySelect from '@/courseCatalog/CategorySelect';
 import { useCourseCategories } from '@/courseCatalog/useCourseCategories';
 import { limits } from '@/lib/limits';

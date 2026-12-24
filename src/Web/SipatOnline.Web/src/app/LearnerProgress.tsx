@@ -1,4 +1,4 @@
-import type { LearningSummary } from '../LearningPage';
+import type { LearningSummary } from '@/learning/LearningPage';
 import { countOf } from '../learning/trainings';
 
 const radius = 22;

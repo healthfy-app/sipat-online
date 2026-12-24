@@ -1,6 +1,6 @@
 import type { TenantBranding } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
-import TenantAppearancePage from '@/TenantAppearancePage';
+import TenantAppearancePage from '@/appearance/TenantAppearancePage';
 import { savePartnerIdentity } from './api';
 
 /** The partner's own look: the colours, the logo and the cover of its address, as a company sets its own. */

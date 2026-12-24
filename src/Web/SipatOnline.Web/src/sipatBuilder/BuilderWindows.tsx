@@ -1,13 +1,13 @@
 import { lazy, Suspense } from 'react';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import PublishDialog from '@/trainings/PublishDialog';
 import { partWord } from '@/trainings/partWord';
 import BuilderToasts from './BuilderToasts';
-import CopyDialog from './CopyDialog';
-import EndTrainingDialog from './EndTrainingDialog';
+import CopyDialog from './list/CopyDialog';
+import EndTrainingDialog from './list/EndTrainingDialog';
 import LeaveDialog from './LeaveDialog';
-import UseReadyDialog from './UseReadyDialog';
+import UseReadyDialog from './list/UseReadyDialog';
 import type { BuilderFacts } from './builderFacts';
 import type { Catalog } from './model';
 import type { SipatBuilder } from './useSipatBuilder';

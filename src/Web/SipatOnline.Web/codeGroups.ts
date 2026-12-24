@@ -26,6 +26,6 @@ export const codeGroups = [
       'shell/portalFrame.ts', 'trainings/defaultTraining.ts', 'trainings/trainingFormat.ts', 'trainings/dayOpening.ts', 'learning/Stage.tsx'),
   },
   { name: 'basics', priority: 18, test: icons, minShareCount: 8 },
-  { name: 'home', priority: 17, test: ours('app/LearnerPortal.tsx', 'LearningPage.tsx') },
+  { name: 'home', priority: 17, test: ours('app/LearnerPortal.tsx', 'learning/LearningPage.tsx') },
   { name: 'icons', priority: 1, test: icons },
 ];

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { usePageSize } from '@/components/ui/pagination';
 import { useShownSelection } from '@/lib/useShownSelection';
-import type { ParticipantProgressSummary } from '@/participantProgress';
+import type { ParticipantProgressSummary } from '@/dashboard/participantProgress';
 
 /**
  * The page of the collaborators on screen and who is picked in it. `listKey` names the search and the filters: when it

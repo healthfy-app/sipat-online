@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { LastLetter, MarketCompany, PlaceDraft, PlatformCompanyOverview, UnitPlace } from '@/api';
 import { Switch } from '@/components/ui/field';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { BrazilMap, type CitySpot } from './BrazilMap';
 import type { City } from './cities';

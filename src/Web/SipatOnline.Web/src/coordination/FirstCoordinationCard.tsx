@@ -1,7 +1,7 @@
 import { ListChecks, Users, Video, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useUnitScope } from '@/trainings/unitScope';
+import { useUnitScope } from '@/trainings/audience/unitScope';
 import { inWords } from './DelegateDialog';
 
 const key = (personId: string) => `sipat:coordena:${personId}`;

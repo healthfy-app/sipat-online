@@ -1,4 +1,4 @@
-import LoadingState from '../LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { cn } from '../lib/utils';
 
 /** The page's own sign (index.html), the same as this one, was already in sight when the app came to take its place. */

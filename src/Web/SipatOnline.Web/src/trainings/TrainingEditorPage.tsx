@@ -5,7 +5,7 @@ import {
   type GameModule, type PlatformLibraryVideo, type TrainingEditorData,
 } from '@/api';
 import CourseEditor from '@/courseEditor/CourseEditor';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { WarningNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving, notDelivered } from './deliverOnLeaving';

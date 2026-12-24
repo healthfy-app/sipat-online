@@ -14,8 +14,8 @@ public sealed class PromisedPeriodsTests
     [InlineData("chat/ChatNotice.tsx")]
     [InlineData("chat/ChatExports.tsx")]
     [InlineData("chat/ChatLaw.tsx")]
-    [InlineData("comments/CommentsTabs.tsx")]
-    [InlineData("comments/useModeration.ts")]
+    [InlineData("comments/desk/CommentsTabs.tsx")]
+    [InlineData("comments/desk/useModeration.ts")]
     [InlineData("legal/LegalPage.tsx")]
     public void The_pages_say_how_long_the_chat_and_the_comments_are_kept(string page) => Says(page, $"{ChatLimits.KeptDays} dias");
 

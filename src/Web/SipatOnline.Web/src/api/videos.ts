@@ -1,4 +1,4 @@
-import { reportFailedRequest } from '../telemetry';
+import { reportFailedRequest } from '@/lib/telemetry';
 import type { VideoCaptionState } from './captions';
 import { editorBase } from './catalog';
 import { currentAntiforgeryToken } from './antiforgery';

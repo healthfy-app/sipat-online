@@ -1,4 +1,4 @@
-import { printPage } from '@/signup/poster';
+import { printPage } from '@/signup/desk/poster';
 import { colors } from '@/ui/colors';
 import { font } from './cardCanvas';
 import { CARD_HEIGHT, CARD_WIDTH, type PromotedCompany } from './cardContent';

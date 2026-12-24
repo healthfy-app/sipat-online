@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { reportClientError } from '@/telemetry';
+import { reportClientError } from '@/lib/telemetry';
 
 type Props = {
   /** Where the person is: another place is another try. */

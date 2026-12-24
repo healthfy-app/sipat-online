@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '../api';
 import LoginPage from '../login/LoginPage';
-import { afterSignIn } from '../stagePages';
+import { afterSignIn } from './stagePages';
 import { appVersion } from './appVersion';
 import { getLandingPage } from './companyAccess';
 import { LegalPage, PasswordRecoveryPage, PatchNotesPage, SignupPage } from './publicLazyPages';

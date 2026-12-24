@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ErrorNote } from '@/components/ui/note';
 import { EmptyState, Page } from '@/components/ui/page';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 
 /** What stands in the place of the board: still coming, no catalog, no such training, or a ready one that left the list. */
 export default function BuilderUnavailable({ waiting, noCatalog, missing, error, basePath, mine, onRetry }: {

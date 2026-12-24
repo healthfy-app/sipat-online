@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { gameTypeOptions } from '@/gamificationGames';
+import { gameTypeOptions } from '@/games/gamificationGames';
 import type { CatalogTab } from './CatalogToolbar';
 import type { CatalogFilters, StatusFilter } from './catalogFilters';
 

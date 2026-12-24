@@ -1,6 +1,6 @@
 import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { ParticipantProgressSummary } from '@/participantProgress';
+import type { ParticipantProgressSummary } from '@/dashboard/participantProgress';
 import { CollaboratorRow, type Placement, type RowHandlers } from './CollaboratorRow';
 
 /**

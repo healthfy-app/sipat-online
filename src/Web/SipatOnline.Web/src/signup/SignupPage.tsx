@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
 import AlreadyIn from './AlreadyIn';
-import { cardTheme } from './cardColors';
+import { cardTheme } from './badge/cardColors';
 import { forget, markSharedDevice } from './draft';
 import SignupForm from './SignupForm';
 import { keyInAddress } from './signupKey';

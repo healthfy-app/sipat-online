@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { forgetMyPhoto } from '../learning/myPhotoKept';
-import { useNewVersionReload } from '../versionWatch';
+import { useNewVersionReload } from './versionWatch';
 import { useSignOut } from './useSignOut';
 
 /** What both portals do around their pages: the session read again as the person moves, a new version picked up, and the way out. */

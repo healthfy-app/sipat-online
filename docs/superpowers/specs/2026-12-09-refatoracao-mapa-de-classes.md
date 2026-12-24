@@ -2,6 +2,12 @@
 
 Gerado em 2026-12-09 a partir da `origin/dev` (`01c45636`) pelas regras do fim deste arquivo. É a lista de conferência do [roteiro de refatoração](2026-12-09-refatoracao-solid-design.md): cada linha diz onde o tipo está, para onde vai e o que muda nele. O destino é proposta gerada por regra; cada fase confere a sua parte antes de mover, e corrige este mapa quando a regra errar.
 
+As fases terminaram na `dev` em 24/12/2026 (`2bc39efc`). As tabelas ficam como foram geradas, com o destino proposto. Onde a execução decidiu outra coisa, vale a seção "O que a Fase X decidiu diferente da tabela", no fim de cada fase. Nessas seções:
+
+- as das fases 1 a 3b têm os nomes do dia em que cada uma terminou. O que mudou de nome depois está na tabela "Nomes das fases 1 a 3b que mudaram depois", no roteiro;
+- as da Fase 3c em diante têm os nomes de 24/12/2026;
+- "Fase F1", nas seções das fases 1 a 3b, é o [PR 454](https://github.com/healthfy-app/sipat-online/pull/454), que pôs cada entidade na pasta do módulo que grava a tabela. A F1 da trilha do front é outra, e está no fim deste arquivo.
+
 ## Resumo do back-end
 
 | Medida | Quantidade |
@@ -630,6 +636,22 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `HelpHome` | record | `Infrastructure/SipatOnline.Infrastructure/Help/HelpService.cs` | `Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpHome.cs` | arquivo próprio; muda de pasta ou projeto |
 | `HelpService` | class | `Infrastructure/SipatOnline.Infrastructure/Help/HelpService.cs` | `Modules/Engagement/Application/SipatOnline.Engagement.Application/Help/HelpService.cs` | arquivo fica só com ele; muda de pasta ou projeto; regra vai para casos de uso; banco atrás de porta Store/Queries; mensagens para o catálogo do módulo (2); filtro de empresa à mão sai com o filtro global (1) |
 
+### O que a Fase 3c decidiu diferente da tabela
+
+Dos 129 tipos da tabela, 42 estão no destino previsto, 69 estão em outra pasta e 18 nomes deixaram de existir.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| os 11 serviços (`ChatService`, `ChatAdministrationService`, `ChatExportService`, `CommentService`, `CommentModerationService`, `VideoLikeService`, `VideoLikeReportService`, `HelpService`, `HelpDeskService`, `HelpFaqService` e `HelpOperationService`) | deixaram de existir: viraram 61 casos de uso em `Engagement.Application`, nas pastas `Chat`, `Comments` e `Help` | a regra foi para casos de uso, como a tabela pedia |
+| `CommentRules` e `HelpRules` | deixaram de existir. Quem pede está em `CommentAccess` e `HelpAccess`, o que pode ser escrito em `CommentWriting` e `HelpWriting`, e os tamanhos em `CommentLimits` e `HelpLimits`, no Domain | cada uma juntava tudo o que os lados tinham em comum, com 8 e 7 dependências |
+| os 60 pedidos e respostas (`ChatPage`, `VideoCommentPage`, `HelpThread` e outros) | `Engagement.Application/Chat`, `Comments` e `Help`, não o `Engagement.Infrastructure` | são a entrada e a resposta dos casos de uso |
+| `HelpAudience`, `HelpSide`, `HelpStatus` e `HelpSubjects` | `Engagement.Domain/Help/`, não o `Engagement.Infrastructure` | as regras decidem por eles, e as entidades continuam usando |
+| `ChatTextGuard`, `ChatWordFilter` e `ChatReportCategory` | `TextGuard`, `WordFilter` e `ReportCategory`, em `Engagement.Domain/Text/` | são regras sem banco, e não são só do chat: os comentários usam as três, e a Ajuda usa a `TextGuard` |
+| `ChatPulse` | dividido: o ritmo de quem escreve está em `IWritingPace` (`SharedWritingPace`), sobre o `WritingPace` da Infrastructure comum, e as palavras bloqueadas em `IBlockedWords` (`BlockedWords`) | o ritmo é um só para o chat, os comentários, a Ajuda e a troca de foto e de personagem, que é do Identity (`SharedChangePace`) |
+| `ChatRetentionWorker` | deixou de existir: `ChatRetention`, `CommentRetention` e `HelpRetention` dizem o que sai e quando, e o `RetentionWorker`, na Infrastructure comum, roda todas uma vez por dia | o trabalhador antigo conhecia as tabelas de todos os módulos. Agora cada módulo apaga o que é seu ([PR 444](https://github.com/healthfy-app/sipat-online/pull/444)) |
+| as rotas dos comentários | `Engagement.Endpoints/Comments/`, não `Comment/` | a pasta tem o nome do assunto, o mesmo do Application e da Infrastructure |
+| novos | os quatro lados da Ajuda em `Help/Counters/` (`PersonCounter`, `DeskCounter`, `SupportCounter` e `OperationCounter`, atrás de `IHelpCounter`), a lista de quem foi silenciado em `Mutes/` (`IMuteList`, `EfMuteList` e `MuteRule`), a visita da operação a um grupo (`IVisits`), os catálogos `ChatErrors`, `CommentErrors` e `HelpErrors`, os prazos `ChatOptions`, `CommentOptions`, `HelpOptions` e `BlockedWordOptions`, o registro `EngagementModule` e os contratos `IPersonWritings` (publicado) e `TrainingTraces` (que implementa o do Learning) | os lados da Ajuda leem e respondem o mesmo pedido com regras próprias, e os casos de uso são os mesmos para todos. A lista de silenciados é uma só para o chat e os comentários |
+
 ## Fase 3d — Learning
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |
@@ -861,7 +883,7 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `TrainingReach` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/TrainingReach.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Queries/TrainingReach.cs` | arquivo fica só com ele; muda de pasta ou projeto; vira porta de leitura (Queries) com implementação EF; mensagens para o catálogo do módulo (2); filtro de empresa à mão sai com o filtro global (2) |
 | `CaptionCues` | partial class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/CaptionCues.cs` | arquivo próprio; muda de pasta ou projeto |
 | `CaptionJob` | record | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/CaptionJob.cs` | arquivo próprio; muda de pasta ou projeto |
-| `CaptionLabels` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/CaptionLabels.cs` | arquivo próprio; muda de pasta ou projeto |
+| `CaptionLabels` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Captions/CaptionWords.cs` | arquivo próprio; muda de pasta ou projeto; mudou de nome para `CaptionWords` no [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
 | `CaptionQueueStateEntity` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Infrastructure/SipatOnline.Infrastructure/Persistence/Learning/CaptionQueueStateEntity.cs` | arquivo próprio; muda de pasta ou projeto |
 | `CaptionQueueStateEntityConfiguration` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Infrastructure/SipatOnline.Infrastructure/Persistence/Learning/CaptionQueueStateEntityConfiguration.cs` | arquivo próprio; muda de pasta ou projeto |
 | `CaptionTranslationProgress` | record | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/CaptionTranslationProgress.cs` | arquivo próprio; muda de pasta ou projeto |
@@ -906,7 +928,7 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `VideoSubjectLinkEntityConfiguration` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/VideoSubjectEntity.cs` | `Infrastructure/SipatOnline.Infrastructure/Persistence/Learning/VideoSubjectLinkEntityConfiguration.cs` | arquivo próprio; muda de pasta ou projeto |
 | `WorkersAiError` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/WorkersAiLimit.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/WorkersAiError.cs` | arquivo próprio; muda de pasta ou projeto |
 | `WorkersAiLimitException` | class | `Infrastructure/SipatOnline.Infrastructure/Learning/WorkersAiLimit.cs` | `Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/WorkersAiLimitException.cs` | arquivo fica só com ele; arquivo com o nome da classe; muda de pasta ou projeto; prazos fixos para Options (1) |
-| `BonusLesson` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/BonusLesson.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/BonusLesson.cs` | mensagens para o catálogo do módulo (1) |
+| `BonusLesson` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/BonusLesson.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/BonusLessonErrors.cs` | mensagens para o catálogo do módulo (1); mudou de nome para `BonusLessonErrors` no [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
 | `CatalogAccessGrant` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/CatalogAccessGrant.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/CatalogAccessGrant.cs` | fica como está |
 | `ExternalVideoLink` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/ExternalVideo.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/ExternalVideoLink.cs` | arquivo próprio |
 | `LessonReference` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/ExternalVideo.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/LessonReference.cs` | arquivo próprio |
@@ -995,7 +1017,7 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `IPlaybackQualityPdfRenderer` | interface | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityPdfRenderer.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityPdfRenderer.cs` | arquivo fica só com ele |
 | `PlaybackQualityPdfContent` | record | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityPdfRenderer.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityPdfContent.cs` | arquivo próprio |
 | `IPlaybackQualityStore` | interface | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityStore.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/IPlaybackQualityStore.cs` | fica como está |
-| `PlaybackQualityConclusion` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityConclusion.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityConclusion.cs` | mensagens para o catálogo do módulo (8) |
+| `PlaybackQualityConclusion` | class | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityConclusion.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityWords.cs` | mensagens para o catálogo do módulo (8); mudou de nome para `PlaybackQualityWords` no [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
 | `CompanyPlaybackQuality` | record | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityDashboard.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/CompanyPlaybackQuality.cs` | arquivo próprio |
 | `CompanyQualityComparison` | record | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityDashboard.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/CompanyQualityComparison.cs` | arquivo próprio |
 | `CompanyQualityItem` | record | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/PlaybackQualityDashboard.cs` | `Modules/Learning/Application/SipatOnline.Learning.Application/Quality/CompanyQualityItem.cs` | arquivo próprio |
@@ -1031,6 +1053,44 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `LearningTrack` | class | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrack.cs` | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrack.cs` | mensagens para o catálogo do módulo (8) |
 | `LearningTrackRevision` | class | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs` | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs` | arquivo fica só com ele; mensagens para o catálogo do módulo (11) |
 | `LearningTrackRevisionStatus` | enum | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs` | `Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevisionStatus.cs` | arquivo próprio |
+
+### O que a Fase 3d decidiu diferente da tabela
+
+A fase saiu em duas levas: seis PRs por área ([258](https://github.com/healthfy-app/sipat-online/pull/258) a [262](https://github.com/healthfy-app/sipat-online/pull/262) e [264](https://github.com/healthfy-app/sipat-online/pull/264)) e nove lotes ([437](https://github.com/healthfy-app/sipat-online/pull/437) a [444](https://github.com/healthfy-app/sipat-online/pull/444) e [446](https://github.com/healthfy-app/sipat-online/pull/446)). Dos 397 tipos da tabela, 37 estão no destino previsto, 292 estão em outra pasta e 68 nomes deixaram de existir. A diferença quase toda vem de uma decisão: cada pasta tem o nome de um assunto. A tabela usava o nome do arquivo antigo ou o tipo da peça.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `LearningService`, `LearningEngagementService`, `PlatformCourseCatalogService`, `GameModuleService`, `LearningDistributionService`, `SipatPlanService`, `TrainingAudienceService`, `LessonMediaAccessService`, `PlaybackQualityService` e `PlaybackQualityDashboardService` | deixaram de existir: viraram casos de uso, em 28 pastas de `Learning.Application` | a regra foi para casos de uso, como a tabela pedia |
+| o que um treinamento é (`PlatformCourse`, `GameModule`, `ProgramDay`, `VideoCheckpoint`, `LessonReference` e outros) | `Learning.Domain/Catalog`, `Games` e `Programs`, não o `Learning.Application/Catalog` | é o modelo do módulo, com as regras que não precisam de banco ([PR 439](https://github.com/healthfy-app/sipat-online/pull/439)) |
+| `CaptionCues`, `CaptionSentences`, `CaptionSentence`, `SpeechSegment`, `SpeechWord` e `DubTiming` | `Learning.Domain/Captions/`, com `DubTiming` em `Learning.Domain/Dubs/`, não o `Learning.Infrastructure` | são regras de texto e de tempo. `WebVtt`, `CaptionNoise` e `CaptionLanguages` ficaram junto das legendas ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)). A dublagem ganhou pasta própria em cada camada no [PR 473](https://github.com/healthfy-app/sipat-online/pull/473). Quem fala em cada trecho (`SpeakingTurn`, `HeardPeople`) e com que voz (`IDubCast`: `OneVoice` ou `VideoCast`) está em `Learning.Domain/Dubs/` ([PR 475](https://github.com/healthfy-app/sipat-online/pull/475)) |
+| as rotas (`PlatformCourseCatalogEndpoints`, `LearningEngagementEndpoints`, `TrainingEditorEndpoints`, `GameRankingEndpoints`, `CourseCategoryEndpoints` e `PlaybackQualityDashboardEndpoints`) | deixaram de existir: as rotas estão em 22 pastas de `Learning.Endpoints`. O que várias usam está em `Shared/` (`MediaFiles`, `PictureForm` e `VideoRelay`) | a tabela criava uma pasta para cada arquivo antigo, e esses arquivos juntavam assuntos diferentes |
+| os adaptadores (`Ef*`, R2, ffmpeg, Workers AI e PDF) | `Learning.Infrastructure/<Assunto>/`, não `Persistence/` nem `Adapters/` | cada pasta registra o que usa (`CatalogServices`, `DistributionServices` e outros), e o `LearningModule` é a lista das áreas ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
+| `ILearningStore` | `Participation` (`IDeliveredDays` e `ILessonProgressStore`), `Reports` (`IParticipationReads`) e `Playback` (`IPlayableVideos` e `IPlaybackGrants`) | uma porta por assunto, com até 8 métodos. A antiga chegou a 23 ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
+| `IPlatformCourseCatalogStore` | `ICourseStore`, `ICourseReads`, `ICourseCoverStore`, `IVideoLibraryStore`, `IVideoLibraryReads` e `IVideoPictureStore` | tinha 21 métodos, com um adaptador de 724 linhas ([PR 439](https://github.com/healthfy-app/sipat-online/pull/439)) |
+| `ILearningEngagementStore` | `ICertificateStore`, `ICertificateLogoStore`, `ICompanyCertificateQueries` e `IActivityStore` | certificado e jogo do dia são assuntos diferentes ([PR 438](https://github.com/healthfy-app/sipat-online/pull/438)) |
+| `IGameModuleStore` e `IDirectVideoUploadStore` | `IGameReads` e `IGameStore`; o envio em partes foi para `IChunkedVideoUploadStore` | tinham 9 métodos cada uma ([PR 439](https://github.com/healthfy-app/sipat-online/pull/439) e [PR 440](https://github.com/healthfy-app/sipat-online/pull/440)) |
+| quem entra numa coisa da empresa | três portas de entrada no Application: `CompanyTrainingDoor`, `CompanyGameDoor` e `CertificateTemplateDoor`. A da operação é `CompanyLearningAccess`, em `Reach/` | quem entra, para quê e em que ordem as recusas saem ficam num lugar só. A permissão que as duas primeiras abrem (`CatalogAccessGrant`) vale para aquele treinamento ou aquele jogo ([PR 440](https://github.com/healthfy-app/sipat-online/pull/440)) |
+| o que um treinamento tem (títulos, vídeos e jogos) | `TrainingGrid`, com `GridChange`, `GridLesson` e `GamePlaces`, em `Learning.Domain/Catalog/`. Os dias são uma leitura dela (`GridDays` e `DaySpan`, em `Programs/`). `ITrainingGrids` (`EfTrainingGrids`) lê e grava a grade inteira | o editor da operação e o quadro de dias da empresa mudam a mesma coisa. Um adaptador tomou o lugar de oito, que tinham regra dentro ([PR 443](https://github.com/healthfy-app/sipat-online/pull/443)) |
+| a mudança de um dia já entregue | `DayPlan` e `ExtrasPlan`, em `Learning.Application/Distribution/` | decidem o que entra, o que sai e o que fica, e um adaptador só aplica. Antes, a decisão era tomada durante a gravação ([PR 443](https://github.com/healthfy-app/sipat-online/pull/443)) |
+| `TrainingCheckpoints` | `ITrainingCheckpoints` (`EfTrainingCheckpoints`) e `ModelCheckpoints` | ler e gravar os jogos no meio do vídeo é da porta. Que o vídeo chega com os jogos do modelo da operação é regra do Application ([PR 443](https://github.com/healthfy-app/sipat-online/pull/443)) |
+| a mudança num treinamento da empresa | `ProgramChange` (a mudança e a linha dela no histórico, `ProgramAct`), `ProgramLaunching` e `ProgramLaunch` (o que pode ir ao ar hoje) e `ProgramRelease` (o treinamento e os dias, os dois ou nenhum), em `Learning.Application/Programs/` | uma mudança e o histórico dela gravam juntos, e um dia que não pôde ser entregue deixa o treinamento como estava ([PR 450](https://github.com/healthfy-app/sipat-online/pull/450)) |
+| `AudienceReach` | `Learning.Application/Audiences/`, com `AudienceRules` e `TrainingAudience`, não o `Learning.Infrastructure` | o que um coordenador lê e muda do público de um treinamento é decidido sem banco ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
+| `GameRankingService` e os tipos dele | dividido em `Ranking` (quem está em que lugar) e `GameMetrics` (como foi cada jogo e cada pergunta) | são duas perguntas, com regras próprias ([PR 441](https://github.com/healthfy-app/sipat-online/pull/441)) |
+| a memória curta do ranking e do sorteio | `IShortMemory` (`ShortMemory`), na raiz do Application e da Infrastructure | cada um tinha a sua versão da mesma ideia: um lê, e os outros esperam a leitura dele ([PR 441](https://github.com/healthfy-app/sipat-online/pull/441)) |
+| `CatalogVideoPlaybackProvider`, `IVideoPlaybackProvider` e `IPlaybackEvidenceVerifier` | `CatalogPlayback` e as duas portas, em `Learning.Application/Playback/`, não `Adapters/` | que versões, legendas e dublagens entregar, e o que uma sessão aceita como visto, são decisões ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
+| como o arquivo de um vídeo chega a quem assiste | `VideoHandover` e `VideoDelivery`, em `Learning.Application/Videos/` | link do armazenamento ou entrega pela API: a mesma decisão estava em cinco rotas ([PR 437](https://github.com/healthfy-app/sipat-online/pull/437) e [PR 446](https://github.com/healthfy-app/sipat-online/pull/446)) |
+| `VideoConversionProcessor`, `VideoConversionLease` e `EfVideoConversionQueue` | `Learning.Application/Conversion/`: a fila (`ConversionQueue`), a vez (`ConversionTurn`), a conversão (`ConversionRun`, `RenditionPlan` e `ConversionResults`) e a reserva do trabalho (`ConversionLease`). O SQL da fila está em `EfConversionJobs`, e o ffmpeg em `ConversionBench` | que versões fazer e quando tentar de novo são regras. O motivo de uma falha está em `ConversionErrors`: a frase para quem enviou e a causa técnica, em `ConversionError` ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)) |
+| `VideoCaptionProcessor`, `VideoDubProcessor`, `WorkersAiError` e `WorkersAiLimitException` | `Captions/` (`CaptionTurn`, `CaptionMaking`, `CaptionResults` e `QueuePace`) e `Dubs/` (`DubMaking` e `DubResults`), no Application. Os três clientes do Workers AI usam uma chamada só, `WorkersAi`, na Infrastructure | fila, tentativas e espera são regra. Quando o motor recusa por estar cheio (`EngineBusyException`), o trabalho espera sem gastar tentativa. A falha que a operação pode ler é `WorkFailedException` ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)) |
+| o que a operação muda à mão nas legendas e dublagens | `CaptionChanges`, em `Learning.Application/Captions/` | a mudança e a linha do histórico gravam juntas ([PR 453](https://github.com/healthfy-app/sipat-online/pull/453)) |
+| `CertificateTemplates` e `CertificateArchiver` | o modelo da empresa em `ICertificateTemplateStore`, quem concluiu em `CertificateRules`, a emissão em `CertificateIssuing` e `CertificateAutoIssuer`, o arquivo dos PDFs em `Certificates/Archive/` e as listas da empresa em `CompanyCertificates/` | a pessoa e o trabalhador emitem pela mesma regra, uma vez só ([PR 438](https://github.com/healthfy-app/sipat-online/pull/438) e [PR 446](https://github.com/healthfy-app/sipat-online/pull/446)) |
+| `CompanyQualityScope`, `QualityAggregate` e `VideoQualityRow` | saíram. `CompanyQualityReading` monta a qualidade de uma empresa, um corte de cada vez (`QualityDimension`), e `WorstPlayback` escolhe os piores casos | as somas são do PostgreSQL. A escolha e a classificação são do Application ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)) |
+| `CertificateFontResolver` e `PdfAccentGlyphs` | `PdfFonts` e `PdfAccentGlyphs`, em `Infrastructure/SipatOnline.Infrastructure/Pdf/` | os PDFs da plataforma dividem as fontes ([PR 438](https://github.com/healthfy-app/sipat-online/pull/438)) |
+| `CatalogVideoCopier`, `CatalogVideoCopyLine` e `CatalogVideoCopyStatus` | `Learning.Infrastructure/Videos/`, não o Application | só copiam arquivos de um armazenamento para outro |
+| `LearningProgressOptions` | raiz do `Learning.Application`, não `Options/` na Infrastructure | diz quanto de um vídeo conta como visto, e quem usa é o Application (`ProgressSaving`) |
+| `PlatformVideoUsage` e `PlatformVideoFile` | `VideoUsage`, em `Learning.Domain/Catalog/`, e `VideoDelivery` | onde um vídeo ainda é usado decide se ele pode sair ([PR 439](https://github.com/healthfy-app/sipat-online/pull/439)) |
+| `SipatProgram`, `SipatProgramService`, `ISipatProgramStore`, `EfSipatProgramStore`, `LearningTrackDraft`, `LearningDraftLesson`, `LearningTrackSummary` e os pedidos e respostas das rotas que os usavam | saíram com 16 rotas ([PR 464](https://github.com/healthfy-app/sipat-online/pull/464)). A entidade `SipatProgramEntity` fica até a próxima subida para produção | nenhuma tela chamava, e elas gravavam as mesmas tabelas sem as esperas do caminho de hoje |
+| as entidades | `Persistence/Learning/`, em oito pastas por assunto: `Audiences`, `Catalog`, `Certificates`, `Distribution`, `Draws`, `Games`, `Participation` e `Videos` | são 40, e a pasta diz o assunto. O dono é o módulo que grava a tabela ([PR 454](https://github.com/healthfy-app/sipat-online/pull/454)) |
+| novos | os registros `LearningModule` e `LearningVideoModule`; `GamesOfTraining` (os jogos que um treinamento pode ter), `SnapshotGame` (o jogo dentro de um dia entregue), `CourseDetailsChange` (os dados do conteúdo e o nome do treinamento que o mostra, juntos), `VideoAcceptance` (o que se confere antes do arquivo), `ChangeableVideos`, `CompanyVideoRoom` e `GameScoreCeiling` (o máximo de pontos que um jogo pode dar). Os sorteios (`Draws`) nasceram depois deste mapa: `DrawTicket` tira um bilhete, e `IDrawOutlines` lê a lista sem trazer a urna inteira | regra que estava repetida ou dentro de uma rota passou a ter um nome |
 
 ## Fase 4 — Host, comum e dados de demonstração
 
@@ -1075,6 +1135,88 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `IRequestTenantContext` | interface | `Infrastructure/SipatOnline.Infrastructure/RequestTenantContext.cs` | `Infrastructure/SipatOnline.Infrastructure/Context/IRequestTenantContext.cs` | arquivo próprio; muda de pasta ou projeto |
 | `RequestTenantContext` | class | `Infrastructure/SipatOnline.Infrastructure/RequestTenantContext.cs` | `Infrastructure/SipatOnline.Infrastructure/Context/RequestTenantContext.cs` | arquivo fica só com ele; muda de pasta ou projeto |
 | `TenantRuntimeOptions` | class | `Infrastructure/SipatOnline.Infrastructure/TenantRuntimeOptions.cs` | `Infrastructure/SipatOnline.Infrastructure/Configuration/TenantRuntimeOptions.cs` | muda de pasta ou projeto |
+
+### O que a Fase 4 decidiu diferente da tabela
+
+Dos 39 tipos da tabela, 25 estão no destino previsto, 9 estão em outra pasta e 5 nomes deixaram de existir. A maior parte desta seção é o que a tabela não previa: as peças comuns, que os módulos repetiam.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `LightPicture` e `VersionedPicture` | raiz do `SipatOnline.BuildingBlocks.Endpoints`, não o Api. `LightPictureConverter` foi para `Infrastructure/SipatOnline.Infrastructure/Pictures/` | quem responde imagem são as rotas dos módulos, e módulo não depende do Api. A conversão usa o ffmpeg |
+| `LoginAttemptLimiter` | `Identity.Infrastructure/Security/` | decidido na Fase 3b-3 |
+| `ObservabilityContextMiddleware` | `Api/SipatOnline.Api/Middleware/`, não `Hosting/` | é um passo do pedido, como os outros dessa pasta |
+| `PlatformOperatorOptions` e `PlatformOperatorAccountOptions` | `Identity.Infrastructure/Seeds/`, não a Infrastructure comum | as contas da operação são do Identity, que as cria quando o banco é preparado (`PlatformOperatorsSeed`) |
+| `DataProtectionSetup` | `DataProtectionKeySeed`, em `Infrastructure/SipatOnline.Infrastructure/Security/`, ao lado do registro das chaves (`KeyRingServices`) | a primeira chave passou a ser criada como o resto do que o banco precisa ter no começo |
+| `DatabaseInitializer` | aplica as migrations e roda cada `IDatabaseSeed` | ele conhecia as tabelas de todos os módulos. Agora cada módulo diz com o que começa ([PR 451](https://github.com/healthfy-app/sipat-online/pull/451)) |
+| `DevelopmentCatalogVideoProvider` e `DevelopmentSampleVideoProvider` | `SipatOnline.DevelopmentData/Videos/`, não `Learning/` | o projeto de demonstração tem uma pasta por assunto |
+| `DevelopmentDemoPresentationInitializer`, `DevelopmentEngagementInitializer`, `DevelopmentLearningSampleInitializer` e `DevelopmentSampleParticipantOptions` | `DemoPresentationSeed`, `DemoGamesSeed` com `DemoActivities`, `LearningSampleSeed` e `SampleParticipantOptions` | os três primeiros rodam como `IDatabaseSeed`, só em desenvolvimento ([PR 451](https://github.com/healthfy-app/sipat-online/pull/451)) |
+| `InfrastructureServiceCollectionExtensions` | continua, com sete chamadas | registra só o que é de todos. Cada módulo registra o que é dele |
+| as entidades e as configurações delas | `Persistence/<Módulo>/`, na Infrastructure comum: 75 entidades, um tipo por arquivo | a pasta é a do módulo que grava a tabela, mesmo quando o esquema do banco tem o nome de outro. O público do treinamento, por exemplo, está no esquema `sipats` e na pasta do Learning ([PR 454](https://github.com/healthfy-app/sipat-online/pull/454)) |
+| `CompanyFilter` | `Persistence/`, com o `PlatformDbContext` | ficou na raiz da Infrastructure até o [PR 454](https://github.com/healthfy-app/sipat-online/pull/454) |
+
+Peças comuns que não estavam no mapa:
+
+| Peça | Onde está | O que faz |
+| --- | --- | --- |
+| `AuditedChange` e `AuditLines` | `BuildingBlocks.Application` | a mudança e as linhas dela no histórico gravam na mesma transação: uma linha para cada coisa que mudou, nenhuma quando nada mudou ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `IAuditTrail.Queue` e `IAuditTrail.KeepAsync` | `BuildingBlocks.Application` | a linha vai com a gravação de quem chamou, ou é gravada na hora. Eram dois nomes parecidos ([PR 467](https://github.com/healthfy-app/sipat-online/pull/467)) |
+| `Done` | `BuildingBlocks.Domain` | a resposta do caso de uso que não tem o que devolver. Era um `true` que nunca era `false` ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `Page<T>` e `PageRequest` | `BuildingBlocks.Application` | as listas longas, de 100 em 100, ou com o teto que a lista disser ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `PlanErrors` e `PlanRefusal` | `BuildingBlocks.Application/Plans` | o que se diz de um plano que não existe, e a recusa do que o plano não tem, com o plano que tem |
+| `WhenCompanyCloses` (`ClosedCompany` e `StillAnswers`) | `BuildingBlocks.Endpoints` | a rota diz quem ela ainda atende depois do último dia da empresa. Sem marca, só o administrador, e só para ler ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `AfterCommit` | `Persistence/`, na Infrastructure comum | o cache é esquecido depois que a mudança está no banco. Antes disso, outro pedido podia guardar de novo o valor velho ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `SearchPattern` | `Persistence/`, na Infrastructure comum | o texto da busca, com os sinais que o banco leria como comando ([PR 466](https://github.com/healthfy-app/sipat-online/pull/466)) |
+| `RetentionWorker` e `IRetention` | `Retention/`, na Infrastructure comum, e `BuildingBlocks.Application` | um trabalhador só, e cada módulo diz o que apaga e quando ([PR 444](https://github.com/healthfy-app/sipat-online/pull/444)) |
+| `ITrainingWindow` | `Sipats.Contracts`, com a regra em `TrainingWindow`, no Application do Sipats | numa empresa com prazo, o treinamento encerrado não muda mais, e nenhum termina depois do último dia dela ([PR 455](https://github.com/healthfy-app/sipat-online/pull/455)) |
+| `ShownBranding` e `ICompanyLooks` | `Tenancy.Application/Branding` e `Tenancy.Contracts` | que logo e que cor a empresa mostra no plano dela. Os outros módulos perguntam pelo contrato ([PR 466](https://github.com/healthfy-app/sipat-online/pull/466)) |
+
+### A vez de cada mudança
+
+Quando duas pessoas mudam a mesma coisa, uma espera a outra. Quem muda segura antes a linha da tabela abaixo, na transação da mudança, e só depois lê o que precisa para decidir. A linha é solta no fim da transação.
+
+A ordem é sempre a mesma: o treinamento, o conteúdo dele e os dias ([PR 457](https://github.com/healthfy-app/sipat-online/pull/457)). A empresa vem antes dos dias, e os dias vão em ordem de identificador ([PR 461](https://github.com/healthfy-app/sipat-online/pull/461)). Sem ordem fixa, duas mudanças poderiam ficar presas, uma esperando pela outra.
+
+| O que muda | Quem segura | O que fica seguro |
+| --- | --- | --- |
+| um treinamento da empresa: datas, público, dias, publicação e exclusão | `ISipatEventStore.HoldAsync`, no Sipats. O Learning pede por `ITrainingRecords` (`HoldAsync` e `HoldByContentAsync`) | a linha do treinamento, em `sipats."SipatEvents"` |
+| o conteúdo de um treinamento: vídeos, jogos e capa | `ITrainingGrids.HoldAsync` | a linha do treinamento, se houver, e depois a do conteúdo, em `learning."PlatformCourses"` |
+| os dias já entregues | `DayTurn`: `OfChangeAsync` para quem muda, `OfParticipantAsync` para quem responde um jogo ou começa um vídeo. Antes dos dias, `IDayTracks.HoldAsync` segura a empresa | nenhuma linha de dia: é uma trava do banco para cada dia (`pg_advisory_xact_lock`). Os participantes dividem a mesma, e só a mudança do dia espera por eles |
+| os sorteios de um treinamento | `DrawTurn` e, no sorteio marcado, `IScheduledDrawStore.HoldAsync` | uma trava do banco para cada treinamento, e a linha do sorteio marcado |
+| os jogos que entram num treinamento | `GamesInUse.HoldAsync` | as linhas dos jogos, em ordem de identificador, para nenhum ser excluído no meio |
+| a categoria de um treinamento | `ICategoryStore.HoldAsync` | a linha da categoria, para ela não ser excluída no meio |
+| o modelo do certificado | `ICertificateTemplateStore.HoldAsync` | a linha da empresa, em `tenancy."Tenants"` |
+| o espaço dos vídeos da empresa | `ICompanyVideoAccounts.HoldAsync` | a linha da empresa: o espaço é conferido dentro da gravação |
+| a renovação do prazo | `ICompanySettingsStore.HoldAsync` | a linha da empresa: a segunda renovação soma os dias dela à primeira |
+| a entrada de pessoas numa empresa com limite | `ICompanySeats.RefusalAsync` | a linha da empresa. Quem não tem limite não espera |
+| quem administra, quem coordena e quem tem acesso numa empresa | `CompanyLevels.LockCompanyAsync` | a linha da empresa: duas mudanças juntas podiam deixá-la sem nenhum administrador |
+| a unidade e o setor de muitas pessoas de uma vez | `IParticipantRecordStore.HoldAsync` | as linhas das pessoas, em ordem de identificador |
+| os pedidos do autocadastro | `ISignupDecisionStore.HoldAsync` | as linhas dos pedidos, em ordem de identificador |
+| uma mensagem do chat, um comentário ou um pedido da Ajuda | `IChatPosts.HoldAsync`, `ICommentStore.HoldAsync` e `IHelpRequestStore.HoldAsync` | a linha dela |
+| o progresso num vídeo e a sessão de quem assiste | `ILessonProgressStore.HoldAsync` e `IPlaybackGrants.HoldAsync` | a linha da pessoa naquele vídeo e a linha da sessão |
+| a exclusão de um vídeo | `IVideoLibraryStore.HoldAsync` | a linha do vídeo |
+
+Três casos não esperam por uma linha:
+
+- **Certificado:** a pessoa e o trabalhador podem emitir ao mesmo tempo. O `EfCertificateStore` usa uma transação serializável e tenta até três vezes, e sai um certificado só.
+- **Conversão de vídeo e e-mail do site:** o `EfConversionJobs` e o `EfSiteMailOutbox` pulam o trabalho que outro processo já pegou (`FOR UPDATE SKIP LOCKED`).
+- **Pagamento de um pedido do site:** a vez fica na memória do servidor (`OrderTurns`), pelo [ADR 0003](../../adr/0003-vez-do-pedido-na-memoria.md).
+
+### Rotas aposentadas
+
+Em relação ao que estava em produção antes da 1.71.0, saíram 20 rotas e entraram três assuntos. Nenhuma tela da `dev` chama as que saíram. O que vale é o contrato, em `tests/SipatOnline.IntegrationTests/Baselines/route-contract.txt`.
+
+| Rota | Para que servia | PR |
+| --- | --- | --- |
+| `GET /api/admin/learning/tracks`, `GET /api/admin/learning/tracks/{id}/draft`, `POST /api/admin/learning/tracks/{id}/lessons`, `POST /api/admin/learning/tracks/{id}/revisions`, `POST /api/admin/learning/tracks/{id}/publish`, `POST /api/admin/learning/tracks/{id}/assignments` e `POST /api/admin/sipats/{id}/tracks` | montar um dia à mão. Hoje o dia nasce do quadro de dias | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `GET`, `POST`, `PUT` e `DELETE` de `/api/platform/catalog/programs` | os programas do catálogo, que viraram os treinamentos prontos | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `GET /api/platform/companies/{id}/learning`, `POST /api/platform/companies/{id}/learning/sipats/{id}/courses/{id}` e `POST /api/platform/companies/{id}/learning/sipats/{id}/programs/{id}` | distribuir um conteúdo por fora do quadro de dias | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `PUT /api/platform/catalog/courses/{id}/videos` | gravar os vídeos por fora do quadro de dias | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `PUT /api/platform/catalog/videos/{id}/captions/{language}/disabled` | desligar a legenda em outro idioma. A de português continua | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `PUT /api/platform/catalog/videos/{id}/subjects` | os assuntos de um vídeo. A tela usa a rota de vários vídeos, também para um | [PR 457](https://github.com/healthfy-app/sipat-online/pull/457) |
+| `GET /api/admin/users` e `PUT /api/admin/registry/rules` | a lista antiga de pessoas e as regras do cadastro | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `POST /api/admin/sipats/{id}/publish` | publicar sem entregar os dias. Quem publica é `POST /api/admin/sipats/{id}/plan/launch` | [PR 466](https://github.com/healthfy-app/sipat-online/pull/466) |
+
+Entraram `GET /api/platform/companies/{id}`, que responde uma empresa sem baixar a lista de todas ([PR 466](https://github.com/healthfy-app/sipat-online/pull/466)); `PUT /api/platform/catalog/videos/{id}/dubs/{idioma}/people/{pessoa}`, que troca a voz de uma pessoa da dublagem ([PR 475](https://github.com/healthfy-app/sipat-online/pull/475)); e os endereços da página da API, em `/api/platform/docs` ([PR 478](https://github.com/healthfy-app/sipat-online/pull/478)).
 
 ## Front: arquivo a arquivo (trilha F1 a F5)
 
@@ -1403,6 +1545,67 @@ No front os componentes são funções, então o mapa é por arquivo: 321 arquiv
 | videoLibrary | `videoLibrary/VideoLibraryPage.tsx` | 683 | `videoLibrary/VideoLibraryPage.tsx` | dividir (683 linhas) (F3); hooks de dados (7 useEffect) (F3); cores do tema em vez de #hex (7) (F5) |
 | videoUploads | `videoUploads/uploadQueue.ts` | 762 | `videoUploads/uploadQueue.ts` | dividir (762 linhas) (F3) |
 | videoUploads | `videoUploads/VideoUploadTray.tsx` | 271 | `videoUploads/VideoUploadTray.tsx` | fica como está |
+
+### O que o Front decidiu diferente da tabela
+
+Dos 321 arquivos da tabela, 284 não precisavam mudar de lugar e estão onde estavam, 2 foram para o destino previsto, 2 foram divididos (`api.ts` e `App.tsx`), 30 foram depois para a pasta do assunto ([PR 514](https://github.com/healthfy-app/sipat-online/pull/514)) e 3 deixaram de existir. Hoje o portal, o player e o site têm 1.429 arquivos de produção, contados como o placar conta (sem os testes, as traduções e as notas de versão), e nenhum passa de 300 linhas.
+
+| Arquivo | Ficou em | Por quê |
+| --- | --- | --- |
+| `api.ts` (2.865 linhas) | `src/api/`, com 35 arquivos, um por assunto. O `index.ts` reexporta os outros. As chamadas do painel do parceiro estão em `partners/api.ts`, que usa o mesmo `api/http.ts` | as telas continuam importando de `@/api`, como antes ([PR 267](https://github.com/healthfy-app/sipat-online/pull/267)) |
+| `App.tsx` (1.085 linhas) | continua na raiz, com 114 linhas. As rotas, a moldura do portal e os ganchos estão em `src/app/`, e a tela de entrada em `login/LoginPage.tsx` | o arquivo só junta as peças ([PR 448](https://github.com/healthfy-app/sipat-online/pull/448)) |
+| 30 arquivos que iam para a pasta da área, como `BrandingPage.tsx`, `LearningPage.tsx`, `GamePlayer.tsx` e `telemetry.ts` | na pasta do assunto, com os testes ao lado. O que era grande já tinha sido dividido: `TenantLearningDashboardPage.tsx`, `TenantAppearancePage.tsx` e `CertificateTemplatePage.tsx` | as pastas novas são `dashboard/`, `appearance/` e `certificate/` ([PR 447](https://github.com/healthfy-app/sipat-online/pull/447)). Na raiz ficaram cinco, fora os testes do `App` ([PR 514](https://github.com/healthfy-app/sipat-online/pull/514)) |
+| as telas com mais de 300 linhas | no mesmo lugar, com os ganchos e os componentes ao lado: `SipatBuilderPage.tsx` tinha 983 linhas e tem 251, `LearningTrackPage.tsx` tinha 837 e tem 297, `uploadQueue.ts` tinha 762 e tem 163, e `VideoLibraryPage.tsx` tinha 683 e tem 219 | [PR 445](https://github.com/healthfy-app/sipat-online/pull/445), [PR 447](https://github.com/healthfy-app/sipat-online/pull/447) e [PR 448](https://github.com/healthfy-app/sipat-online/pull/448) |
+| `sipatBuilder/ThemeCards.tsx` | dividido em `ThemeTray.tsx`, `DayBox.tsx` e `DragPreview.tsx`, na mesma pasta | um arquivo por cartão ([PR 445](https://github.com/healthfy-app/sipat-online/pull/445)) |
+| `AdminComponents.tsx` e `sipatBuilder/ImportDialog.tsx` | saíram | nenhuma tela usava ([PR 428](https://github.com/healthfy-app/sipat-online/pull/428)) |
+| um componente exportado por arquivo | vale para peças sem relação. 64 arquivos têm uma família de peças pequenas, como as de `components/ui/card.tsx` | separar uma família em cinco arquivos de dez linhas não ajuda ninguém a achar nada |
+| chamar a API só por `src/api/` | `telemetry.ts` e `vitals.ts` ainda chamam direto | mandam o aviso de erro e a medida da página, e não esperam resposta |
+
+Peças do front que não estavam no mapa:
+
+| Peça | Onde está | O que faz |
+| --- | --- | --- |
+| endereços de fora | `src/addresses.ts` no portal e `src/core/addresses.ts` no player | os endereços do YouTube, do Vimeo, do VLibras e do WhatsApp, num arquivo por aplicativo ([PR 465](https://github.com/healthfy-app/sipat-online/pull/465)) |
+| cores | `ui/palette.css`, com o nome de cada cor. O que se desenha fora da página (folha impressa, gráfico, boneco 3D) lê de `ui/colors.ts` ou de um arquivo terminado em `Colors.ts` | nenhuma tela escreve cor ([PR 465](https://github.com/healthfy-app/sipat-online/pull/465)) |
+| animações e curvas | `ui/motion.css`, com o nome de cada uma, e `ui/motion.ts`, com o movimento que várias telas usam (a chegada da página, a lista em cascata) | cada animação e cada curva tem um nome só ([PR 468](https://github.com/healthfy-app/sipat-online/pull/468)) |
+| o que vale para o elemento | `ui/base.css` | letra, contorno de foco e "menos movimento" ([PR 468](https://github.com/healthfy-app/sipat-online/pull/468)) |
+| de quem é a tela | o atributo `data-portal`, com `management` ou `learner` | tomou o lugar de duas classes ([PR 468](https://github.com/healthfy-app/sipat-online/pull/468)) |
+| planos | `plans/planCatalog.ts` e `plans/offers.ts` no portal, e `plans.ts` no site | a tela diz o que está travado, e o plano, o metal e a frase saem daí ([PR 465](https://github.com/healthfy-app/sipat-online/pull/465)) |
+| avisos | `components/ui/note.tsx` (`ErrorNote`, `DoneNote` e `WarningNote`) | uma peça no lugar de cerca de 116 cópias ([PR 469](https://github.com/healthfy-app/sipat-online/pull/469)) |
+| listas em página | `lib/useServerPage.ts` | a lista que o servidor entrega por página ([PR 469](https://github.com/healthfy-app/sipat-online/pull/469)) |
+| tela que falha | `components/ErrorBoundary.tsx`, no portal e no site | um aviso, com um botão que recarrega, no lugar da página em branco ([PR 456](https://github.com/healthfy-app/sipat-online/pull/456) no site e [PR 469](https://github.com/healthfy-app/sipat-online/pull/469) no portal) |
+| limites dos campos | `lib/limits.ts`, no portal e no site | um nome para cada limite, que estava escrito à mão em 59 arquivos ([PR 470](https://github.com/healthfy-app/sipat-online/pull/470)) |
+| contas iguais dos dois lados | `tests/shared/day-progress.json` e `tests/shared/game-points.json` | a porcentagem do dia e os pontos de um jogo, conferidos pela tela e pelo servidor com os mesmos exemplos ([PR 452](https://github.com/healthfy-app/sipat-online/pull/452)) |
+| envio, busca, releitura e aviso | `lib/useSending.ts`, `lib/useDebounced.ts`, `lib/useLoaded.ts`, `lib/useWhileSeen.ts` e `lib/useBriefly.ts` | travar o botão e dizer a recusa, esperar a pessoa parar de digitar, ler ao abrir, reler enquanto a aba está na tela e o aviso que some ([PR 482](https://github.com/healthfy-app/sipat-online/pull/482)) |
+| recusas em espanhol | `i18n/es.ts` | o servidor responde em português, e o portal traduz pelo dicionário. O [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) acrescentou 655 frases de recusa |
+
+### Travas novas
+
+As que entraram desde o fim da Fase 3b. Todas rodam no CI, e uma violação reprova o PR.
+
+| Trava | O que reprova | PR |
+| --- | --- | --- |
+| `ModuleWriteTests` | um módulo que grava a tabela de outro (P11) | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `ApiAddressTests` | endereço da API escrito fora da rota ou de um arquivo só dele (P10) | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+| `urls`, no placar | endereço de fora escrito no meio do código. A regra é da Fase 1; as últimas 14 exceções saíram aqui | [PR 465](https://github.com/healthfy-app/sipat-online/pull/465) |
+| `colors`, no placar | cor escrita fora dos arquivos de cores. Desde o [PR 468](https://github.com/healthfy-app/sipat-online/pull/468), conta também a cor escrita por números e a que está em folha de estilo | [PR 465](https://github.com/healthfy-app/sipat-online/pull/465) |
+| `plan-names-ts`, no placar, e `PlanTableTests` | nome de plano escrito numa tela, e tabela de planos diferente entre o servidor, o portal e o site | [PR 465](https://github.com/healthfy-app/sipat-online/pull/465) |
+| `texts`, no placar | texto para as pessoas fora dos arquivos de texto, como os catálogos `*Errors`, `*Words` e `*Names` | [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
+| `SpanishRefusalsTests` | recusa do servidor que não está no dicionário de espanhol | [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
+| IDE0005, no compilador | `using` que o arquivo não usa | [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) |
+| `styled-classes`, no placar | classe com aparência escrita numa folha de estilo do portal ou do site | [PR 468](https://github.com/healthfy-app/sipat-online/pull/468) |
+| `StyleVariableTests` | variável de estilo que ninguém define ou que ninguém lê | [PR 468](https://github.com/healthfy-app/sipat-online/pull/468) |
+| `LimitsOnBothSidesTests` | limite do portal ou do site diferente do servidor | [PR 470](https://github.com/healthfy-app/sipat-online/pull/470) |
+| `exports`, no placar | exportação do front que nenhum outro arquivo pede | [PR 471](https://github.com/healthfy-app/sipat-online/pull/471) |
+| `file-lines` e `file-types` nos testes, e `ModulePatternTests` nos cinco módulos | teste com mais de 300 linhas ou dois tipos no arquivo, e módulo fora do padrão | [PR 477](https://github.com/healthfy-app/sipat-online/pull/477) |
+| `i18n/screens.test.ts` | texto de tela que não está no dicionário de espanhol | [PR 479](https://github.com/healthfy-app/sipat-online/pull/479) |
+| `TypeShapeTests` | objeto do domínio que alguém de fora muda por um `set` aberto | [PR 481](https://github.com/healthfy-app/sipat-online/pull/481) |
+| `ApiDocsTests` | rota sem explicação, sem dizer o que responde ou sem lugar no menu da página da API, e dois tipos com o mesmo nome | [PR 478](https://github.com/healthfy-app/sipat-online/pull/478) e [PR 486](https://github.com/healthfy-app/sipat-online/pull/486) |
+| `method-lines`, `method-parameters`, `method-decisions` e `method-depth`, no placar | método grande demais | [PR 487](https://github.com/healthfy-app/sipat-online/pull/487) |
+| `folder-files`, no placar | pasta com mais de 45 arquivos | [PR 494](https://github.com/healthfy-app/sipat-online/pull/494) e [PR 514](https://github.com/healthfy-app/sipat-online/pull/514) |
+| `DomainRuleTests` | regra no Application que só precisa do Domain (P12) | [PR 492](https://github.com/healthfy-app/sipat-online/pull/492) |
+| ESLint do portal, do player e do site | função grande demais e gancho do React com dependência esquecida | [PR 514](https://github.com/healthfy-app/sipat-online/pull/514) |
+| `PasswordHashingTests` | senhas de uma planilha criptografadas uma de cada vez | [PR 483](https://github.com/healthfy-app/sipat-online/pull/483) |
 
 ## Regras usadas para o destino
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listPlatformCourses, listSipatPlans, getSipatEvent } from '@/api';
-import { listAllSipatEvents } from './listAllSipatEvents';
+import { listAllSipatEvents } from './list/listAllSipatEvents';
 import { addDays, fromProgramDay } from './model';
 import type { BuilderContent } from './useBuilderContent';
 import type { BuilderState } from './useBuilderState';

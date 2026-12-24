@@ -3,7 +3,6 @@ import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 type Tag<Extra = object> = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { class?: string; slot?: string } & Extra;
 
 declare module 'react' {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {
       'media-controller': Tag<{ hotkeys?: string; lang?: string; nomutedpref?: string }>;

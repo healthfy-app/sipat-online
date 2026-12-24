@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpCircle, CalendarDays, Users } from 'lucide-react';
 import { trainingEnded, trainingStarted } from '@/access/dates';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { addressBeside } from '@/companies/insideCompanyAddress';
-import PlanMedal from '@/companies/PlanMedal';
+import PlanMedal from '@/companies/plan/PlanMedal';
 import { Button } from '@/components/ui/button';
 import { calendarDay, lastCalendarDay } from '@/lib/format';
 import { cn } from '@/lib/utils';

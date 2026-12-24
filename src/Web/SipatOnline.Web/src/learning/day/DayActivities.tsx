@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import CourseDialog from '@/CourseDialog';
+import CourseDialog from '@/components/CourseDialog';
 import { cn } from '@/lib/utils';
 
 /** The white box under the video that holds the games of the day, and its failure. */

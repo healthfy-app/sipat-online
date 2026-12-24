@@ -7,7 +7,7 @@ import { companyAddress } from '@/addresses';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cnpjText } from '@/finance/format';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddManagerDialog from './AddManagerDialog';
 import { decidePartner, linkCompanyToPartner, listPartners, type PartnerOverview } from './api';

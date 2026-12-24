@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import CollaboratorsTable from './CollaboratorsTable';
 
 /** The list itself: being read, with nobody at all, with nobody found, or the table. */

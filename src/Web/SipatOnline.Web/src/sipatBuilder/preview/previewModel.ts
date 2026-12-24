@@ -1,6 +1,6 @@
 import type { VideoSource } from '@sipat/video-player';
 import { isExtra, isExternal, type GameModule, type LearningLessonProgress } from '@/api';
-import { videoVersions } from '@/videoVersions';
+import { videoVersions } from '@/videoPreview/videoVersions';
 import { placedGames, type Catalog, type CatalogVideo, type DaySlots } from '../model';
 
 /** How one video of the preview plays: our player with its versions (best first), or the provider's frame. */

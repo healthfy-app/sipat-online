@@ -6,7 +6,7 @@ import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { plain } from '@/lib/search';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { getPartnerPanel, type PartnerCompanyCard as Card, type PartnerPanel } from './api';
 import PartnerCompanyCard, { trainingMoment } from './PartnerCompanyCard';
 import NewCompanyButton from './NewCompanyButton';

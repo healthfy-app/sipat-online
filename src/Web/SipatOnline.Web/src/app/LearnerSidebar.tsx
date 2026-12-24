@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import type { TenantBranding } from '../api';
 import LanguageSwitch from '../i18n/LanguageSwitch';
-import type { LearningSummary } from '../LearningPage';
+import type { LearningSummary } from '@/learning/LearningPage';
 import LearnerButton from '../learning/LearnerButton';
 import TenantIdentity from '../shell/TenantIdentity';
 import { LearnerProgress } from './LearnerProgress';

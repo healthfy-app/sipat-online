@@ -3,7 +3,7 @@ import type { CourseCategory, PlatformCourse, VideoSubject } from '@/api';
 import { Dialog } from '@/components/ui/dialog';
 import type { CatalogDialog } from './catalogDialog';
 import CreateCourseDialog from './CreateCourseDialog';
-import GameModuleForm from './GameModuleForm';
+import GameModuleForm from './games/GameModuleForm';
 import ManageCategoriesDialog from './ManageCategoriesDialog';
 import type { useCourseCategories } from './useCourseCategories';
 

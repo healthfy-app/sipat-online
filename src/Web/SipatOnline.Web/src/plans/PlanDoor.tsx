@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import type { PlanLock } from './offers';
 import { usePlan } from './PlanContext';
 import TasteBanner from './TasteBanner';

@@ -14,7 +14,7 @@ import {
   type PlatformLibraryVideo,
   type SipatWeek,
 } from '../api';
-import LoadingState from '../LoadingState';
+import LoadingState from '@/components/LoadingState';
 import CourseCatalog from './CourseCatalog';
 import CourseEditor from '../courseEditor/CourseEditor';
 import { cameUndelivered, deliverOnLeaving, notDelivered } from '../trainings/deliverOnLeaving';

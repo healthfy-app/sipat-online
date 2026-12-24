@@ -1,5 +1,5 @@
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
-import AudiencePicker from '@/trainings/AudiencePicker';
+import AudiencePicker from '@/trainings/audience/AudiencePicker';
 import BuilderSetup from './BuilderSetup';
 import type { SipatBuilder } from './useSipatBuilder';
 

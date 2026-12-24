@@ -18,7 +18,7 @@ import { BrandThemeContext, BuddyBrandContext } from './branding';
 import { partnerPages } from './partners/partnerPages';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
 import TenantIdentity from './shell/TenantIdentity';
-import { stagePages } from './stagePages';
+import { stagePages } from './app/stagePages';
 import UploadTrayDoor from './videoUploads/UploadTrayDoor';
 
 export default function App() {

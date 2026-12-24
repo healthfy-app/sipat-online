@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
 import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
 import { getErrorMessage } from '@/lib/errorMessage';

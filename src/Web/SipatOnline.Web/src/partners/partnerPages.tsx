@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { configureCompanyAdministration, getCompanyAdministrationId, getTenantBranding, type IdentitySession, type TenantBranding } from '@/api';
 import { PageBoundary } from '@/components/ErrorBoundary';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { leavePartnerCompany, resells } from './partnerMode';
 
@@ -14,7 +14,7 @@ const PartnerTrainingsPage = lazy(() => import('./PartnerTrainingsPage').catch(r
 const PartnerPeoplePage = lazy(() => import('./PartnerPeoplePage').catch(reloadForNewVersion));
 const PartnerChatPage = lazy(() => import('./PartnerChatPage').catch(reloadForNewVersion));
 // the operation's page of likes and comments, the same for the partner: the server keeps it to the partner's companies
-const ReactionsPage = lazy(() => import('@/comments/ReactionsPage').catch(reloadForNewVersion));
+const ReactionsPage = lazy(() => import('@/comments/likes/ReactionsPage').catch(reloadForNewVersion));
 
 export { default as PartnerCompanyBanner } from './PartnerCompanyBanner';
 export { partnerActing, partnerCompanyKey, resells, restorePartnerCompany } from './partnerMode';

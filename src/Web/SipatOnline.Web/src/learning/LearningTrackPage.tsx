@@ -1,5 +1,5 @@
 import { getTrackPath, isClosed, type LearningSummary } from './learningHelpers';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import VideoComments from '@/comments/VideoComments';
 import { opensWhen } from '@/trainings/dayOpening';
