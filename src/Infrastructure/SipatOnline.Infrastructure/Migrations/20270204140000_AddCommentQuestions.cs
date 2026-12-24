@@ -6,8 +6,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SipatOnline.Infrastructure.Migrations
 {
     /// <summary>
-    /// Whether a comment is a question of a participant is decided when it is written, and kept beside it: the questions
-    /// waiting for an answer were looked for in the text of every comment of the company, on every visit of who moderates.
+    /// Whether a comment is a question of a participant is kept beside it: the questions waiting for an answer were looked for
+    /// in the text of every comment of the company, on every visit of who moderates. The database works it out by itself, so
+    /// what is already written has it, and so does what the previous version of the API still writes during the deploy.
     /// </summary>
     [DbContext(typeof(PlatformDbContext))]
     [Migration("20270204140000_AddCommentQuestions")]
@@ -16,13 +17,10 @@ namespace SipatOnline.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(name: "IsQuestion", schema: "comments", table: "Comments", type: "boolean", nullable: false, defaultValue: false);
-
-            // what was written until today, by the rule of CommentEntry.IsQuestion
-            migrationBuilder.Sql("""
-                UPDATE comments."Comments" SET "IsQuestion" = TRUE
-                WHERE "ParentId" IS NULL AND NOT "FromCompany" AND NOT "FromOperation" AND strpos("Body", '?') > 0;
-                """);
+            migrationBuilder.AddColumn<bool>(name: "IsQuestion", schema: "comments", table: "Comments", type: "boolean", nullable: false,
+                computedColumnSql: """
+                    "ParentId" IS NULL AND NOT "FromCompany" AND NOT "FromOperation" AND strpos("Body", '?') > 0
+                    """, stored: true);
 
             migrationBuilder.CreateIndex(name: "IX_Comments_Questions", schema: "comments", table: "Comments", columns: ["TenantId", "Id"], filter: "\"IsQuestion\"");
         }

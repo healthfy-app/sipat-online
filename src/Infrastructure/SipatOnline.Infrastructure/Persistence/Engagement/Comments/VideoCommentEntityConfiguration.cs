@@ -14,6 +14,10 @@ public sealed class VideoCommentEntityConfiguration : IEntityTypeConfiguration<V
         builder.Property(comment => comment.VideoReference).HasMaxLength(256).IsRequired();
         builder.Property(comment => comment.VideoTitle).HasMaxLength(200).IsRequired();
         builder.Property(comment => comment.Body).HasMaxLength(CommentLimits.MaximumLength).IsRequired();
+        builder.Property(comment => comment.IsQuestion).HasComputedColumnSql(
+            """
+            "ParentId" IS NULL AND NOT "FromCompany" AND NOT "FromOperation" AND strpos("Body", '?') > 0
+            """, stored: true);
         // the comments of a video, the newest first: what every participant who reaches the section asks
         builder.HasIndex(comment => new { comment.TenantId, comment.SipatEventId, comment.VideoReference, comment.Id })
             .HasFilter("\"ParentId\" IS NULL");

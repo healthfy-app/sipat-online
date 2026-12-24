@@ -2649,7 +2649,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsQuestion")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasComputedColumnSql("\"ParentId\" IS NULL AND NOT \"FromCompany\" AND NOT \"FromOperation\" AND strpos(\"Body\", '?') > 0", true);
 
                     b.Property<long?>("ParentId")
                         .HasColumnType("bigint");

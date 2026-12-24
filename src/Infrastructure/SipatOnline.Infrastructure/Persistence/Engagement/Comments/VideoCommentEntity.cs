@@ -33,8 +33,11 @@ public sealed class VideoCommentEntity
 
     public string Body { get; set; } = string.Empty;
 
-    /// <summary>A participant asks something, by the rule of the domain when it was written: what waits for an answer is found by it.</summary>
-    public bool IsQuestion { get; set; }
+    /// <summary>
+    /// A participant asks something: a comment with a question mark, never an answer nor what the company or the operation
+    /// writes. The database works it out from the row, so it is right whoever wrote it, an older version of the API included.
+    /// </summary>
+    public bool IsQuestion { get; private set; }
 
     public DateTimeOffset SentAt { get; set; }
 
