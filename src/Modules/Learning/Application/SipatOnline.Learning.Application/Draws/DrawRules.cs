@@ -43,12 +43,10 @@ public static class DrawRules
         : data.Length > 12 && data.StartsWith("RIFF"u8) && data[8..12].SequenceEqual("WEBP"u8) ? "image/webp"
         : null;
 
-    /// <summary>Every prize of a draw with its name and the address of its photo, under <paramref name="photos"/> (the admin's or the participant's).</summary>
-    public static IReadOnlyList<DrawPrizeView> Prizes(PrizeDraw draw, string photos) =>
+    /// <summary>Every prize of a draw with its name and the address of its photo, under <paramref name="draws"/> (<see cref="DrawAddresses"/>).</summary>
+    public static IReadOnlyList<DrawPrizeView> Prizes(PrizeDraw draw, string draws) =>
         Enumerable.Range(1, draw.Prizes).Select(prize => new DrawPrizeView(prize, PrizeName(draw, prize),
-            draw.PhotoPrizes.Contains(prize) ? $"{photos}/{draw.Id:D}/prizes/{prize}/photo" : null)).ToArray();
-
-    public const string AdminPhotos = "/api/admin/draws", LearnerPhotos = "/api/learning/draws";
+            draw.PhotoPrizes.Contains(prize) ? DrawAddresses.Photo(draws, draw.Id, prize) : null)).ToArray();
 
     private static readonly char[] Separators = [' ', '\t', '\r', '\n'];
 

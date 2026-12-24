@@ -31,7 +31,7 @@ public sealed class GetMyDrawLive(LearningActor actor, IParticipationReads parti
         }
 
         var draw = board.Draw;
-        var shown = live.Show(board, DrawRules.LearnerPhotos, viewer.UnitId);
+        var shown = live.Show(board, DrawAddresses.Participants, viewer.UnitId);
         // a draw on a day counts the days up to it, as the urn will
         var days = viewer.Days.Where(day => day.SipatEventId == draw.SipatEventId && (board.DayNumber is null || day.DayPosition is null || day.DayPosition <= board.DayNumber)).ToArray();
         var (done, total) = (days.Count(day => day.Done), days.Length);

@@ -11,7 +11,7 @@ public sealed class GetDrawLive(DrawAccess access, DrawLiveReading live) : IUseC
         var manager = await access.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<DrawLive>.Failure(manager.Error);
         return await live.BoardAsync(manager.Value.Company.Value, query.DrawId, cancellationToken) is { } board && manager.Value.Owns(board.Draw.UnitIds)
-            ? Result<DrawLive>.Success(live.Show(board, DrawRules.AdminPhotos, null))
+            ? Result<DrawLive>.Success(live.Show(board, DrawAddresses.Administration, null))
             : Result<DrawLive>.Failure(DrawErrors.NotFound);
     }
 }

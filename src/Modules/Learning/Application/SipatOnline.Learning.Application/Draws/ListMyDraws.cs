@@ -77,7 +77,7 @@ public sealed class ListMyDraws(LearningActor actor, IParticipationReads partici
                 var chances = !inUrn ? 0 : waits ? DrawRules.Weight(done, draw.Chances) : entry!.Chances;
                 cards.Add(new MyDraw(training.Id, training.Title, training.EndsAt, done, total, stage, inUrn, chances,
                     draw.Mode == DrawMode.Unit ? person.UnitName : null, won is not null, won?.Prize, won?.PrizeName, draw.PublishedAt, winners,
-                    draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, urnPeople[draw.Id], DrawRules.Prizes(draw, DrawRules.LearnerPhotos),
+                    draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, urnPeople[draw.Id], DrawRules.Prizes(draw, DrawAddresses.Participants),
                     draw.Id, draw.Name, day?.Number, dayOf is null ? null : DrawSchedule.At(draw, dayOf)));
             }
         }
