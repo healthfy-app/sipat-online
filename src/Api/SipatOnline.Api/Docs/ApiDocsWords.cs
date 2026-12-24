@@ -13,15 +13,13 @@ internal static class ApiDocsWords
 
     public const string Introduction =
         $"""
-        Tudo aqui é lido do código a cada versão: as rotas, o que cada uma recebe, quem pode chamar e para que serve. A explicação de cada rota é o comentário que está no código, em inglês.
+        Tudo aqui é lido do código a cada versão: as rotas, o que cada uma recebe e responde, quem pode chamar e para que serve. A explicação de cada rota é o comentário que está no código, em inglês.
 
         - **Sessão:** vai no cookie de quem entrou, e vale só no endereço em que a pessoa entrou.
         - **Escrita:** toda mudança leva o token de `GET /api/identity/antiforgery` no cabeçalho `{Hosting.AntiforgeryServices.HeaderName}`. Quando esta página envia pedidos, ela mesma o coloca.
         - **Dentro de uma empresa:** a operação diz em qual empresa está no cabeçalho `{PlatformCompanyContextMiddleware.HeaderName}`.
         - **Empresa encerrada:** quando a rota não diz nada, a administração só lê e o colaborador não entra.
         """;
-
-    public const string Success = "Deu certo. O que a rota devolve ainda não está descrito aqui.";
 
     public const string Refusal = "Recusa: `code` diz qual foi, e `detail` é a frase que a tela mostra";
 

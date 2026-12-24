@@ -53,4 +53,12 @@
     <ProjectReference Include="..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Docs/CodeComments reads the comments of the code from the files the build leaves beside each assembly. The generator of
+       the package would write all of them again inside this one, where they only weigh and slow the build down. -->
+  <Target Name="LeaveTheCommentsWhereTheyAre" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+    </ItemGroup>
+  </Target>
+
 </Project>

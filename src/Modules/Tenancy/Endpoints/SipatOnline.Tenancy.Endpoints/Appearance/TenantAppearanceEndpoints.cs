@@ -19,7 +19,7 @@ public static class TenantAppearanceEndpoints
                 TenantAppearanceRequest request,
                 IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse> changeAppearance,
                 CancellationToken cancellationToken) =>
-            (await changeAppearance.HandleAsync(request.Command(), cancellationToken)).ToHttp(branding => Results.Ok(branding)))
+            (await changeAppearance.HandleAsync(request.Command(), cancellationToken)).ToHttp(branding => TypedResults.Ok(branding)))
             .WithTags("Tenant")
             .RequireAuthorization("ManageCompany")
             .RequirePlan(PlanFeature.Branding)

@@ -25,21 +25,22 @@ public static class QuoteRequestEndpoints
                 RegisterQuoteRequestCommand command,
                 IUseCase<RegisterQuoteRequestCommand, RegisteredQuote> register,
                 CancellationToken cancellationToken) =>
-            (await register.HandleAsync(command, cancellationToken)).ToHttp(quote => Results.Ok(quote)))
+            (await register.HandleAsync(command, cancellationToken)).ToHttp(quote => TypedResults.Ok(quote)))
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithTags("Site")
             .WithName("RegisterQuoteRequest");
 
-        endpoints.MapGet("/api/platform/quote-requests", async (
+        endpoints.MapGet("/api/platform/quote-requests", async Task<IResult> (
                 int? offset, int? limit, string? search, IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage> read,
                 IUseCase<ListQuoteRequestsQuery, IReadOnlyList<QuoteRequest>> list, CancellationToken cancellationToken) =>
             PageAsked.Of(offset, limit) is { } page
-                ? (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, page), cancellationToken)).ToHttp(found => Results.Ok(QuotePageAnswer.Of(found)))
-                : (await list.HandleAsync(new ListQuoteRequestsQuery(), cancellationToken)).ToHttp(requests => Results.Ok(requests.Select(QuoteRequestAnswer.Of))))
+                ? (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, page), cancellationToken)).ToHttp(found => TypedResults.Ok(QuotePageAnswer.Of(found)))
+                : (await list.HandleAsync(new ListQuoteRequestsQuery(), cancellationToken)).ToHttp(requests => TypedResults.Ok(requests.Select(QuoteRequestAnswer.Of))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
+            .Produces<QuotePageAnswer>()
             .WithName("ListQuoteRequests");
 
         return endpoints;

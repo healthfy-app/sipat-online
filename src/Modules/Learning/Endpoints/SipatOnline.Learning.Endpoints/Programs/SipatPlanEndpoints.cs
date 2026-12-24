@@ -31,19 +31,19 @@ public static class SipatPlanEndpoints
     {
         group.MapGet("/sipat-plans", async (
                 IUseCase<ListProgramSummariesQuery, IReadOnlyList<SipatPlanSummary>> list, CancellationToken token) =>
-            (await list.HandleAsync(new ListProgramSummariesQuery(), token)).ToHttp(plans => Results.Ok(plans)))
+            (await list.HandleAsync(new ListProgramSummariesQuery(), token)).ToHttp(plans => TypedResults.Ok(plans)))
             .WithName("ListSipatPlans");
 
         group.MapGet("/sipats/{sipatId:guid}/plan", async (
                 Guid sipatId, IUseCase<ProgramQuery, IReadOnlyList<ProgramDay>> get, CancellationToken token) =>
-            (await get.HandleAsync(new ProgramQuery(sipatId), token)).ToHttp(days => Results.Ok(days.ToDays())))
+            (await get.HandleAsync(new ProgramQuery(sipatId), token)).ToHttp(days => TypedResults.Ok(days.ToDays())))
             .WithName("GetSipatPlan");
 
         group.MapPut("/sipats/{sipatId:guid}/plan", async (
                 Guid sipatId, SaveSipatPlanRequest request,
                 IUseCase<SaveProgramCommand, IReadOnlyList<ProgramDay>> save, CancellationToken token) =>
             (await save.HandleAsync(new SaveProgramCommand(sipatId, request.Days.FromDays(), request.EndsOn, KeepLimit: request.SetLimit != true, request.OpensByDay), token))
-                .ToHttp(days => Results.Ok(days.ToDays())))
+                .ToHttp(days => TypedResults.Ok(days.ToDays())))
             .RequirePlan(PlanFeature.Grid)
             .WithName("SaveSipatPlan");
     }
@@ -53,7 +53,7 @@ public static class SipatPlanEndpoints
     {
         group.MapGet("/sipats/ready", async (
                 IUseCase<ReadyTrainingsQuery, IReadOnlyList<ReadyTraining>> list, CancellationToken token) =>
-            (await list.HandleAsync(new ReadyTrainingsQuery(), token)).ToHttp(ready => Results.Ok(ready.Select(ReadyTrainingDto.From))))
+            (await list.HandleAsync(new ReadyTrainingsQuery(), token)).ToHttp(ready => TypedResults.Ok(ready.Select(ReadyTrainingDto.From))))
             .RequireAuthorization("ManageCompany")
             .WithName("ListReadyTrainings");
 
@@ -62,7 +62,7 @@ public static class SipatPlanEndpoints
                 TakeReadyTrainingRequest request, IUseCase<CreateTrainingFromReadyCommand, Guid> create, CancellationToken token) =>
             (await create.HandleAsync(new CreateTrainingFromReadyCommand(request.CourseId, request.StartsOn,
                     request.WeekdaysOnly ?? true, request.EndsOn, request.OpensByDay), token))
-                .ToHttp(id => Results.Created($"/api/admin/sipats/{id:D}", new { id })))
+                .ToHttp(id => TypedResults.Created($"/api/admin/sipats/{id:D}", new TakenTrainingResponse(id))))
             .RequireAuthorization("ManageCompany")
             .WithName("CreateSipatFromReady");
     }
@@ -73,26 +73,26 @@ public static class SipatPlanEndpoints
         // a training never delivered can go; one that was published stays in the history
         group.MapDelete("/sipats/{sipatId:guid}", async (
                 Guid sipatId, IUseCase<DeleteProgramCommand, Done> delete, CancellationToken token) =>
-            (await delete.HandleAsync(new DeleteProgramCommand(sipatId), token)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteProgramCommand(sipatId), token)).ToHttp(_ => TypedResults.NoContent()))
             .RequirePlan(PlanFeature.Grid)
             .WithName("DeleteSipat");
 
         // the week in the video editor: a copy training of this SIPAT whose Títulos are its days (made once, then kept in step)
         group.MapPost("/sipats/{sipatId:guid}/week", async (
                 Guid sipatId, IUseCase<OpenProgramWeekCommand, Guid> open, CancellationToken token) =>
-            (await open.HandleAsync(new OpenProgramWeekCommand(sipatId), token)).ToHttp(courseId => Results.Ok(new { courseId })))
+            (await open.HandleAsync(new OpenProgramWeekCommand(sipatId), token)).ToHttp(courseId => TypedResults.Ok(new OpenedWeekResponse(courseId))))
             .WithName("OpenSipatWeek");
 
         group.MapPost("/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid}", async (
                 Guid sipatId, Guid sourceId,
                 IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>> copy, CancellationToken token) =>
-            (await copy.HandleAsync(new CopyProgramCommand(sipatId, sourceId), token)).ToHttp(days => Results.Ok(days.ToDays())))
+            (await copy.HandleAsync(new CopyProgramCommand(sipatId, sourceId), token)).ToHttp(days => TypedResults.Ok(days.ToDays())))
             .RequirePlan(PlanFeature.Grid)
             .WithName("CopySipatPlan");
 
         group.MapPost("/sipats/{sipatId:guid}/plan/launch", async (
                 Guid sipatId, IUseCase<LaunchProgramCommand, ProgramApplication> launch, CancellationToken token) =>
-            (await launch.HandleAsync(new LaunchProgramCommand(sipatId), token)).ToHttp(launched => Results.Ok(new
+            (await launch.HandleAsync(new LaunchProgramCommand(sipatId), token)).ToHttp(launched => TypedResults.Ok(new
             {
                 days = launched.Days,
                 created = launched.Created,
