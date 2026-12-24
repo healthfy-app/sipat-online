@@ -63,7 +63,8 @@ if [ ! -s "$tmp" ]; then
 fi
 
 echo "Restoring into the database of this VM..."
-"${compose[@]}" exec -T postgres sh -c 'pg_restore --no-owner --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$tmp"
+# all or nothing: cut short in the middle, the database stays empty and the same command runs again
+"${compose[@]}" exec -T postgres sh -c 'pg_restore --no-owner --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$tmp"
 
 "${compose[@]}" exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -A -F " = "' <<'SQL'
 SELECT 'Tenants', count(*) FROM tenancy."Tenants"
