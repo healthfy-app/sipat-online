@@ -26,16 +26,21 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     return template.replaceAll(slot, () => values[index++] ?? '');
   }
 
-  function lookup(text: string): string | null {
-    const whole = dictionary[text];
-    if (whole !== undefined) return whole;
+  /** What the dictionary has of the whole text, as it is or with its numbers taken out. */
+  function whole(text: string): string | undefined {
+    if (dictionary[text] !== undefined) return dictionary[text];
     const found: string[] = [];
     const bare = text.replace(numbers, value => { found.push(value); return slot; });
-    if (found.length > 0 && dictionary[bare] !== undefined) return fill(dictionary[bare], found);
+    return found.length > 0 && dictionary[bare] !== undefined ? fill(dictionary[bare], found) : undefined;
+  }
+
+  function lookup(text: string): string | null {
+    const known = whole(text);
+    if (known !== undefined) return known;
     for (const pattern of patterns) {
       const match = pattern.test.exec(text);
-      // a name inside a sentence is itself translated when the dictionary has it ("Sair de {}" with a menu name)
-      if (match) return fill(pattern.translation, match.slice(1).map(value => dictionary[value] ?? value));
+      // what is inside a sentence is itself translated when the dictionary has it: a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})"
+      if (match) return fill(pattern.translation, match.slice(1).map(value => whole(value) ?? value));
     }
     return null;
   }

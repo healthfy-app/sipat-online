@@ -7,6 +7,8 @@ const translate = createTranslator({
   '{} de {} vídeos': '{} de {} videos',
   'Capa de {}': 'Portada de {}',
   'Abrir {}': 'Abrir {}',
+  'Em uso ({})': 'En uso ({})',
+  '{} treinamentos': '{} capacitaciones',
 });
 
 describe('the dictionary of the site', () => {
@@ -29,5 +31,6 @@ describe('the dictionary of the site', () => {
   it('finds a text with a name in it, and translates the name when it knows it', () => {
     expect(translate('Capa de Trabalho em altura')).toBe('Portada de Trabalho em altura');
     expect(translate('Abrir Meus treinamentos')).toBe('Abrir Mis capacitaciones');
+    expect(translate('Em uso (3 treinamentos)')).toBe('En uso (3 capacitaciones)');
   });
 });

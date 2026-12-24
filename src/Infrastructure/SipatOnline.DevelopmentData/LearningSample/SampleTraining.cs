@@ -11,7 +11,7 @@ public sealed class SampleTraining(PlatformDbContext db, DevelopmentTrainings tr
         var trainingId = SampleTracks.IdIn(companyId, SampleTracks.Training);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         await trainings.OpenAsync(trainingId, companyId, "SIPAT de aprendizagem",
-            "Formações de referência para validar o acesso, a reprodução e o progresso.", now, token);
+            "Treinamento de referência para validar o acesso, a reprodução e o progresso.", now, token);
         foreach (var sample in SampleTracks.All)
         {
             var track = sample.In(companyId, trainingId);

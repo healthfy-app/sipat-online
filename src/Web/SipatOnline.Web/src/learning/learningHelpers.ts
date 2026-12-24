@@ -177,7 +177,7 @@ export function groupTracksByDay(visible: LearningTrackCard[], all: LearningTrac
     const key = keyOf(track);
     const group = groups.get(key) ?? {
       key, position: track.dayTitle ? track.dayPosition ?? null : null,
-      title: track.dayTitle ?? 'Outros cursos', tracks: [], completed: 0, total: 0, percentage: 0,
+      title: track.dayTitle ?? 'Outros treinamentos', tracks: [], completed: 0, total: 0, percentage: 0,
     };
     group.total += 1;
     group.completed += getTrackProgress(track) === 100 ? 1 : 0;
