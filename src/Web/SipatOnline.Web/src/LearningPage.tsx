@@ -4,7 +4,6 @@ import './LearningCatalog.css';
 // the look of the page of a training and of a day stays with the first page, in the order it always had: only their
 // code waits until they are opened (a sheet loaded later would win over the ones before it and change the look)
 import './PlatformCourses.css';
-import './games/games.css';
 import '@sipat/video-player/style.css';
 import './learning/WeekVideos.css';
 import './learning/UpNextCard.css';

@@ -20,6 +20,18 @@
 
   /* ---- the participant's trainings ---- */
 
+  /* the games: the risk that a hint points to, the cards of the memory game, and the stage that opens over the video */
+  --animate-risk-hint: risk-hint 1s ease-in-out infinite;
+  --animate-card-shake: card-shake 420ms 280ms ease both;
+  --animate-card-pop: card-pop 420ms ease;
+  --animate-stage-in: stage-in 220ms ease-out;
+  --animate-stage-panel-in: stage-panel-in 360ms cubic-bezier(.16, 1, .3, 1);
+  @keyframes risk-hint { 50% { box-shadow: 0 0 0 4px var(--color-signal), 0 0 26px 6px rgb(255 209 102 / 70%); } }
+  @keyframes card-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  @keyframes card-pop { 50% { transform: rotateY(180deg) scale(1.07); } }
+  @keyframes stage-in { from { opacity: 0; } }
+  @keyframes stage-panel-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */
