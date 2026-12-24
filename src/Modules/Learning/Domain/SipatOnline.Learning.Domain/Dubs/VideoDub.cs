@@ -12,25 +12,38 @@ public sealed class VideoDub(Guid videoId, string language)
 
     public string Language { get; } = language;
 
-    public string Status { get; set; } = DubStatus.Queued;
+    public string Status { get; private set; } = DubStatus.Queued;
 
-    public string? Error { get; set; }
+    public string? Error { get; private set; }
 
-    public int Attempts { get; set; }
+    public int Attempts { get; private set; }
 
     /// <summary>The voices that spoke it, as the engine calls them; null while there is no sound.</summary>
-    public string? Speaker { get; set; }
+    public string? Speaker { get; private set; }
 
     /// <summary>What it was asked in, one of <see cref="DubVoices"/> (null: from before there was a choice).</summary>
-    public string? Voice { get; set; }
+    public string? Voice { get; private set; }
 
     /// <summary>How many characters it speaks: what the voices are billed by.</summary>
-    public int Characters { get; set; }
+    public int Characters { get; private set; }
 
-    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>When the operation put it at the front of the queue; counts only while not older than <see cref="UpdatedAt"/>.</summary>
-    public DateTimeOffset? PrioritizedAt { get; set; }
+    public DateTimeOffset? PrioritizedAt { get; private set; }
+
+    /// <summary>The dub as it was kept.</summary>
+    public static VideoDub Kept(Guid videoId, string language, KeptDub kept) => new(videoId, language)
+    {
+        Status = kept.Status,
+        Error = kept.Error,
+        Attempts = kept.Attempts,
+        Speaker = kept.Speaker,
+        Voice = kept.Voice,
+        Characters = kept.Characters,
+        UpdatedAt = kept.UpdatedAt,
+        PrioritizedAt = kept.PrioritizedAt
+    };
 
     /// <summary>There is sound to play (an old one counts while a new one is made).</summary>
     public bool HasAudio => Speaker is not null;

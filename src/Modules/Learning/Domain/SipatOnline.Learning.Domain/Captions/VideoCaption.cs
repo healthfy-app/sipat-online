@@ -15,24 +15,37 @@ public sealed class VideoCaption(Guid videoId, string language)
 
     public string Language { get; } = language;
 
-    public string Status { get; set; } = CaptionStatus.Ready;
+    public string Status { get; private set; } = CaptionStatus.Ready;
 
-    public string? Vtt { get; set; }
+    public string? Vtt { get; private set; }
 
-    public string? Error { get; set; }
+    public string? Error { get; private set; }
 
-    public int Attempts { get; set; }
+    public int Attempts { get; private set; }
 
     /// <summary>What made a translation: the model's name, or <see cref="ManualEngine"/> for a file sent by the operation.</summary>
-    public string? Engine { get; set; }
+    public string? Engine { get; private set; }
 
     /// <summary>Corrected by a person: the automatic translation leaves it alone unless someone asks for a new one.</summary>
-    public bool Revised { get; set; }
+    public bool Revised { get; private set; }
 
-    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>When the operation put it at the front of the queue; it counts only while not older than <see cref="UpdatedAt"/>.</summary>
-    public DateTimeOffset? PrioritizedAt { get; set; }
+    public DateTimeOffset? PrioritizedAt { get; private set; }
+
+    /// <summary>The subtitles as they were kept.</summary>
+    public static VideoCaption Kept(Guid videoId, string language, KeptCaption kept) => new(videoId, language)
+    {
+        Status = kept.Status,
+        Vtt = kept.Vtt,
+        Error = kept.Error,
+        Attempts = kept.Attempts,
+        Engine = kept.Engine,
+        Revised = kept.Revised,
+        UpdatedAt = kept.UpdatedAt,
+        PrioritizedAt = kept.PrioritizedAt
+    };
 
     /// <summary>Ready Portuguese subtitles: what the other languages are made from.</summary>
     public bool FeedsTranslations => Language == CaptionLanguages.Portuguese && Status == CaptionStatus.Ready;
