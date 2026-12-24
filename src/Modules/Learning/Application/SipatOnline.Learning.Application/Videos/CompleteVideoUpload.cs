@@ -37,6 +37,7 @@ public sealed class CompleteVideoUpload(
             {
                 await bucket.PromoteAsync(command.VideoId, uploaded.ContentType, cancellationToken);
                 promoted = true;
+                await bucket.DeleteAsync(command.VideoId, cancellationToken);
             }
 
             var video = await newVideos.RegisterAsync(
