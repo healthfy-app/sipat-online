@@ -1,7 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.GameMetrics;

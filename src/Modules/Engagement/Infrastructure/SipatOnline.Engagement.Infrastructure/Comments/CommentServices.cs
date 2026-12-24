@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Likes;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

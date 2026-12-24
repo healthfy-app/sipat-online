@@ -3,6 +3,8 @@ using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Board;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;

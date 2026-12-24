@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Domain.Ranking;
 
 namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 

@@ -37,9 +37,16 @@ function houseTotals(ids: string[], videos: Map<string, CatalogVideo>) {
   };
 }
 
+/** How the courses and the videos are filed: the categories of the courses, the assuntos and which each video has. */
+interface Classifications {
+  categories?: { id: string; name: string }[];
+  subjects?: { id: string; name: string }[];
+  videoSubjects?: { videoId: string; subjectIds: string[] }[];
+}
+
 /** Subjects are the courses of the catalog; videos that belong to no course go to "Sem assunto". */
-export function buildCatalog(courses: PlatformCourse[], library: PlatformLibraryVideo[], games: GameModule[], categories: { id: string; name: string }[] = [],
-  filterList: { id: string; name: string }[] = [], videoSubjects: { videoId: string; subjectIds: string[] }[] = []): Catalog {
+export function buildCatalog(courses: PlatformCourse[], library: PlatformLibraryVideo[], games: GameModule[],
+  { categories = [], subjects: filterList = [], videoSubjects = [] }: Classifications = {}): Catalog {
   const categoryNames = new Map(categories.map(item => [item.id, item.name]));
   const gameMap = new Map(games.map(game => [game.id, game]));
   const videos = new Map<string, CatalogVideo>();

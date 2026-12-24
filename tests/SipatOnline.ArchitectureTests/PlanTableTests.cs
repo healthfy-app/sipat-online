@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using SipatOnline.ArchitectureTests.Scoreboard;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 
 namespace SipatOnline.ArchitectureTests;
 

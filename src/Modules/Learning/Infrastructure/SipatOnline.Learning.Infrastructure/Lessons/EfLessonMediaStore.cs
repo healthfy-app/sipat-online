@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Lessons;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Infrastructure.Participation;
 using SipatOnline.Sipats.Contracts;
 

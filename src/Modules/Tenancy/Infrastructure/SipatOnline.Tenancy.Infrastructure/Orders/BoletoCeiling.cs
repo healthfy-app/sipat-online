@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 

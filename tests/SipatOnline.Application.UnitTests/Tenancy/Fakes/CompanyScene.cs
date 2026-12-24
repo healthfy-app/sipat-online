@@ -1,5 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 

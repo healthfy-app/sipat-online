@@ -1,3 +1,6 @@
+using SipatOnline.Engagement.Application.Help.Faq;
+using SipatOnline.Engagement.Application.Help.Lists;
+
 namespace SipatOnline.Engagement.Application.Help;
 
 /// <summary>What the company asked the operation, with the questions that may already answer it.</summary>

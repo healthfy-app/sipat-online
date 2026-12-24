@@ -1,4 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Comments.Likes;
 
 namespace SipatOnline.Engagement.Application.Comments.Likes;
 

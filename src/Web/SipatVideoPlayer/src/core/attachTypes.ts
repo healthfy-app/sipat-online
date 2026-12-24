@@ -45,3 +45,6 @@ export interface AttachedPlayer {
   delivery(): Delivery;
   detach(): void;
 }
+
+/** Listens to the video; the player takes every such listener off when it goes. */
+export type ListenToVideo = (name: keyof HTMLVideoElementEventMap, handler: () => void) => void;

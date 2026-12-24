@@ -1,6 +1,6 @@
 using PdfSharp.Drawing;
-using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 

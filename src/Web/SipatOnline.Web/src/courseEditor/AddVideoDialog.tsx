@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { SegmentedControl } from '@/courseCatalog/SegmentedControl';
-import { VideoUploadForm } from './CourseMediaForms';
+import { VideoUploadForm } from './VideoUploadForm';
 import ExternalVideoForm from './ExternalVideoForm';
 import LibraryVideoPicker from './LibraryVideoPicker';
 

@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Scheduling;
+using SipatOnline.Learning.Domain.Draws;
 using static SipatOnline.IntegrationTests.Support.CatalogCalls;
 
 namespace SipatOnline.IntegrationTests.Learning.Draws;
@@ -46,11 +48,11 @@ public sealed class DrawApiTests
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], answers.Order());
         var winner = Winner(await scenario.Get($"{Draws}/{Id(started)}"), round: 0);
         Assert.Equal(winner, Winner(await DoAsync("rounds/0/pick"), round: 0));
-        AssertRefused(await DoAsync("publish", HttpStatusCode.Conflict), DrawErrors.Unfinished);
+        AssertRefused(await DoAsync("publish", HttpStatusCode.Conflict), PrizeDrawErrors.Unfinished);
 
         // the other one is not there to take the second prize, and nobody else is left: the round ends without a winner
         Assert.NotEqual(winner, Winner(await DoAsync("rounds/1/pick"), round: 1));
-        AssertRefused(await DoAsync("rounds/1/pick?absent=true", HttpStatusCode.Conflict), DrawErrors.EmptyPool);
+        AssertRefused(await DoAsync("rounds/1/pick?absent=true", HttpStatusCode.Conflict), PrizeDrawErrors.EmptyPool);
         Assert.True((await DoAsync("rounds/1/skip")).GetProperty("rounds")[1].GetProperty("skipped").GetBoolean());
         Assert.Equal("Published", (await DoAsync("publish")).GetProperty("status").GetString());
         AssertRefused(await DoAsync("cancel", HttpStatusCode.Conflict), DrawErrors.Closed);

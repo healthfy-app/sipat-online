@@ -63,9 +63,12 @@ export function toneOf(red: number, green: number, blue: number) {
   return seen;
 }
 
+/** The piece of a picture a part takes its colours from: a cell of the palette, or the whole patch of the logo. */
+interface Source { picture: Pixels; patch: boolean; left: number; top: number; wide: number; tall: number; right: number; bottom: number }
+
 const taken = new Float32Array(4);
 /** The colour (as light) and the cover of a picture at a point, between its four nearest: as the 3D reads a texture. */
-function take(picture: Pixels, x: number, y: number, left: number, top: number, right: number, bottom: number) {
+function take({ picture, left, top, right, bottom }: Source, x: number, y: number) {
   const fx = Math.min(Math.max(x - 0.5, left), right), fy = Math.min(Math.max(y - 0.5, top), bottom);
   const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(x0 + 1, right), y1 = Math.min(y0 + 1, bottom);
   const across = fx - x0, down = fy - y0;
@@ -79,16 +82,15 @@ function take(picture: Pixels, x: number, y: number, left: number, top: number, 
   return taken;
 }
 
-/**
- * The picture of a character: what never changes, with every part that changes painted over it. `palette` is the one
- * the 3D would wear (8 by 4 cells), already in the company's colours; `patchOf` gives the logo as it goes on a patch,
- * about `wide` points across.
- */
-export function paintPicture(base: Pixels, light: Pixels, regions: PictureRegion[], palette: Pixels,
-  patchOf: (kind: 'sticker' | 'card', shape: number, wide: number) => Pixels | null): ImageData {
-  const { width, height } = base;
-  // the colours summed as the screen sums them: each already times how much of the point it covers
-  const sum = new Float32Array(width * height * 4);
+type PatchOf = (kind: 'sticker' | 'card', shape: number, wide: number) => Pixels | null;
+/** The picture being painted: the colours summed so far, and the light the studio saw on each part. */
+interface Painting { sum: Float32Array; width: number; light: Pixels }
+
+const shade = 1 / toLight[grey];
+
+/** What never changes, as colours summed the way the screen sums them: each already times how much of the point it covers. */
+function summed(base: Pixels): Float32Array {
+  const sum = new Float32Array(base.width * base.height * 4);
   for (let at = 0; at < sum.length; at += 4) {
     const cover = base.data[at + 3] / 255;
     sum[at] = base.data[at] * cover;
@@ -96,39 +98,46 @@ export function paintPicture(base: Pixels, light: Pixels, regions: PictureRegion
     sum[at + 2] = base.data[at + 2] * cover;
     sum[at + 3] = base.data[at + 3];
   }
-  const shade = 1 / toLight[grey];
+  return sum;
+}
+
+/** Where a part takes its colours from; null for a patch there is no logo for. */
+function sourceOf(region: PictureRegion, palette: Pixels, patchOf: PatchOf): Source | null {
+  const patch = region.logo ? patchOf(region.logo, region.shape ?? 1.6, Math.max(...region.tiles.map(tile => tile[2]))) : null;
+  if (region.logo && !patch) return null;
   const cellWide = palette.width / 8, cellTall = palette.height / 4;
-  // the cells first: a patch lies over what is under it
-  for (const region of [...regions].sort((first, second) => Number(!!first.logo) - Number(!!second.logo))) {
-    const patch = region.logo ? patchOf(region.logo, region.shape ?? 1.6, Math.max(...region.tiles.map(tile => tile[2]))) : null;
-    if (region.logo && !patch) continue;
-    const from = patch ?? palette;
-    const [column, row] = region.cell ?? [0, 0];
-    const left = patch ? 0 : column * cellWide, top = patch ? 0 : row * cellTall;
-    const wide = patch ? patch.width : cellWide, tall = patch ? patch.height : cellTall;
-    for (const [tileLeft, tileTop, tileWide, tileTall, x, y] of region.tiles) {
-      for (let down = 0; down < tileTall; down += 1) for (let across = 0; across < tileWide; across += 1) {
-        const lit = ((y + down) * light.width + x + across) * 4, shine = lit + tileWide * 4, where = shine + tileWide * 4;
-        const cover = light.data[lit + 3] / 255;
-        if (!cover) continue;
-        const colour = take(from, left + (light.data[where] / 255) * wide, top + (light.data[where + 1] / 255) * tall, left, top, left + wide - 1, top + tall - 1);
-        const share = cover * (patch ? colour[3] : 1);
-        if (share <= 0) continue;
-        const s0 = toLight[light.data[shine]], s1 = toLight[light.data[shine + 1]], s2 = toLight[light.data[shine + 2]];
-        const shown = toneOf(
-          s0 + Math.max(0, toLight[light.data[lit]] - s0) * shade * colour[0],
-          s1 + Math.max(0, toLight[light.data[lit + 1]] - s1) * shade * colour[1],
-          s2 + Math.max(0, toLight[light.data[lit + 2]] - s2) * shade * colour[2]);
-        const at = ((tileTop + down) * width + tileLeft + across) * 4;
-        // a cell fills what was left empty for it; a patch covers what is already there
-        const kept = patch ? 1 - share : 1;
-        sum[at] = sum[at] * kept + shown[0] * share;
-        sum[at + 1] = sum[at + 1] * kept + shown[1] * share;
-        sum[at + 2] = sum[at + 2] * kept + shown[2] * share;
-        sum[at + 3] = sum[at + 3] * kept + 255 * share;
-      }
-    }
+  const [column, row] = region.cell ?? [0, 0];
+  const left = patch ? 0 : column * cellWide, top = patch ? 0 : row * cellTall;
+  const wide = patch ? patch.width : cellWide, tall = patch ? patch.height : cellTall;
+  return { picture: patch ?? palette, patch: !!patch, left, top, wide, tall, right: left + wide - 1, bottom: top + tall - 1 };
+}
+
+/** One tile of a part over the picture: the colour of each point, under the light the studio saw on it. */
+function paintTile({ sum, width, light }: Painting, [tileLeft, tileTop, tileWide, tileTall, x, y]: PictureTile, source: Source) {
+  for (let down = 0; down < tileTall; down += 1) for (let across = 0; across < tileWide; across += 1) {
+    const lit = ((y + down) * light.width + x + across) * 4, shine = lit + tileWide * 4, where = shine + tileWide * 4;
+    const cover = light.data[lit + 3] / 255;
+    if (!cover) continue;
+    const colour = take(source, source.left + (light.data[where] / 255) * source.wide, source.top + (light.data[where + 1] / 255) * source.tall);
+    const share = cover * (source.patch ? colour[3] : 1);
+    if (share <= 0) continue;
+    const s0 = toLight[light.data[shine]], s1 = toLight[light.data[shine + 1]], s2 = toLight[light.data[shine + 2]];
+    const shown = toneOf(
+      s0 + Math.max(0, toLight[light.data[lit]] - s0) * shade * colour[0],
+      s1 + Math.max(0, toLight[light.data[lit + 1]] - s1) * shade * colour[1],
+      s2 + Math.max(0, toLight[light.data[lit + 2]] - s2) * shade * colour[2]);
+    const at = ((tileTop + down) * width + tileLeft + across) * 4;
+    // a cell fills what was left empty for it; a patch covers what is already there
+    const kept = source.patch ? 1 - share : 1;
+    sum[at] = sum[at] * kept + shown[0] * share;
+    sum[at + 1] = sum[at + 1] * kept + shown[1] * share;
+    sum[at + 2] = sum[at + 2] * kept + shown[2] * share;
+    sum[at + 3] = sum[at + 3] * kept + 255 * share;
   }
+}
+
+/** The colours alone again, as a picture holds them. */
+function pictureFrom(sum: Float32Array, width: number, height: number): ImageData {
   const picture = new ImageData(width, height);
   for (let at = 0; at < sum.length; at += 4) {
     const cover = Math.min(255, sum[at + 3]);
@@ -139,6 +148,22 @@ export function paintPicture(base: Pixels, light: Pixels, regions: PictureRegion
     picture.data[at + 3] = cover;
   }
   return picture;
+}
+
+/**
+ * The picture of a character: what never changes, with every part that changes painted over it. `palette` is the one
+ * the 3D would wear (8 by 4 cells), already in the company's colours; `patchOf` gives the logo as it goes on a patch,
+ * about `wide` points across.
+ */
+export function paintPicture(base: Pixels, light: Pixels, regions: PictureRegion[], palette: Pixels, patchOf: PatchOf): ImageData {
+  const { width, height } = base;
+  const painting: Painting = { sum: summed(base), width, light };
+  // the cells first: a patch lies over what is under it
+  for (const region of [...regions].sort((first, second) => Number(!!first.logo) - Number(!!second.logo))) {
+    const source = sourceOf(region, palette, patchOf);
+    if (source) for (const tile of region.tiles) paintTile(painting, tile, source);
+  }
+  return pictureFrom(painting.sum, width, height);
 }
 
 /** A picture or a canvas as its points. */

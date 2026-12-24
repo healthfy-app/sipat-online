@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Platform;
 

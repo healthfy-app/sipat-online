@@ -1,4 +1,4 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Persistence.Identity;
 

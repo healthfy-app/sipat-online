@@ -6,9 +6,9 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { openPartnerDemo } from './api';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 import { topPlan } from '@/plans/planCatalog';
+import { useSending } from '@/lib/useSending';
 
 const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -22,22 +22,16 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
   const [name, setName] = useState(`${partner} Demonstração`);
   const [key, setKey] = useState('');
   const [touched, setTouched] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const shownKey = touched ? key : keyOf(name);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError('');
-    try {
+    await send(async () => {
       await openPartnerDemo({ name: name.trim(), key: shownKey });
       setOpen(false);
       onOpened();
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

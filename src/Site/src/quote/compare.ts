@@ -24,7 +24,7 @@ export function comparison(doc: jsPDF, quote: Quote, logo: string | null): numbe
   let y = runningHead(doc, quote, logo);
   write(doc, 'Compare os planos', left, y, { size: 18, bold: true });
   const lead = `Os quatro planos para ${peopleText(quote.top)}, cada um uma SIPAT com 30 dias de acesso à plataforma. O ${quote.plan}, em destaque, é o plano deste orçamento.`;
-  y = paragraph(doc, lead, left, y + 6.5, width, { size: 9, color: color.soft });
+  y = paragraph(doc, lead, { x: left, y: y + 6.5, width }, { size: 9, color: color.soft });
   y = table(doc, quote, y + 4);
   notes(doc, quote, y + 7);
   return doc.getCurrentPageInfo().pageNumber;
@@ -44,7 +44,7 @@ function runningHead(doc: jsPDF, quote: Quote, logo: string | null): number {
   }
   write(doc, 'SIPAT Online', x, top + 5.3, { size: 11, bold: true });
   write(doc, 'Plataforma on-line para a SIPAT da sua empresa', x, top + 9.7, { size: 7.5, color: color.muted });
-  write(doc, `Orçamento nº ${quote.number}`, right, top + 5.3, { size: 8.5, bold: true, color: color.soft }, 'right');
+  write(doc, `Orçamento nº ${quote.number}`, right, top + 5.3, { size: 8.5, bold: true, color: color.soft, align: 'right' });
   pairRight(doc, 'Válido até', dateText(quote.validUntil), top + 9.7, { size: 7.5, bold: true, color: color.brand });
   rule(doc, top + 17);
   return top + 30;
@@ -63,12 +63,11 @@ function table(doc: jsPDF, quote: Quote, y: number): number {
   planNames.forEach((plan, index) => {
     const x = center(index);
     if (index === chosen) label(doc, 'Orçado', x, y + 4.8, 'center');
-    else if (index === planNames.length - 1) write(doc, 'MAIS COMPLETO', x, y + 4.8, { size: 6, bold: true, color: color.muted }, 'center');
-    const { fill, edge } = metalColors[plan];
-    disc(doc, x, y + 9, 1.8, fill, edge);
-    write(doc, plan, x, y + 15.5, { size: 10, bold: true }, 'center');
+    else if (index === planNames.length - 1) write(doc, 'MAIS COMPLETO', x, y + 4.8, { size: 6, bold: true, color: color.muted, align: 'center' });
+    disc(doc, x, y + 9, 1.8, metalColors[plan]);
+    write(doc, plan, x, y + 15.5, { size: 10, bold: true, align: 'center' });
     const price = priceOf(plan, quote.top);
-    write(doc, price.kind === 'value' ? money(price.value) : 'Sob consulta', x, y + 20.5, { size: 9, bold: true, color: index === chosen ? color.brand : color.ink }, 'center');
+    write(doc, price.kind === 'value' ? money(price.value) : 'Sob consulta', x, y + 20.5, { size: 9, bold: true, color: index === chosen ? color.brand : color.ink, align: 'center' });
     doc.link(first + index * column, y, column, head, { url: buyAddress({ ...quote, plan }).url });
   });
   let line = y + head;
@@ -91,6 +90,6 @@ function table(doc: jsPDF, quote: Quote, y: number): number {
 /** Under the table: what every plan has, and how to take another plan than the quote's. */
 function notes(doc: jsPDF, quote: Quote, y: number) {
   const style = { size: 8.5, color: color.soft };
-  y = paragraph(doc, 'Todos os planos abrem no navegador do celular e do computador, sem instalar aplicativo.', left, y, width, style) + 1;
-  paragraph(doc, `Valores para uma SIPAT de ${peopleText(quote.top)}, com 30 dias de acesso, válidos até ${dateText(quote.validUntil)}. Para ficar com outro plano, clique no nome dele na tabela ou fale com a gente: WhatsApp ${whatsappNumber} · ${contactEmail}.`, left, y, width, style);
+  y = paragraph(doc, 'Todos os planos abrem no navegador do celular e do computador, sem instalar aplicativo.', { x: left, y, width }, style) + 1;
+  paragraph(doc, `Valores para uma SIPAT de ${peopleText(quote.top)}, com 30 dias de acesso, válidos até ${dateText(quote.validUntil)}. Para ficar com outro plano, clique no nome dele na tabela ou fale com a gente: WhatsApp ${whatsappNumber} · ${contactEmail}.`, { x: left, y, width }, style);
 }

@@ -1,8 +1,7 @@
-import { CalendarPlus, Gift, MonitorPlay, PencilLine, Play, Radio, Trophy } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Gift, Radio, Trophy } from 'lucide-react';
 import type { DrawSummary } from '@/api';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { DrawRowActions } from './DrawRowActions';
 import { drawWhen, untilText } from './drawWords';
 import { plural, brasiliaZone } from '@/lib/format';
 
@@ -52,12 +51,6 @@ export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit
       </span>
       <span className="text-[0.8125rem] text-muted-foreground tabular-nums">{details}{draw.mode === 'Unit' && <> · <span data-no-translate>{draw.unitNames.join(', ')}</span></>}</span>
     </div>
-    <div className="flex flex-wrap gap-2">
-      {waiting && !placed && <Button asChild size="sm" variant="outline"><Link to={board}><CalendarPlus aria-hidden="true" />Pôr em um dia</Link></Button>}
-      {live && <Button className="bg-signal text-forest-deep hover:bg-signal/90" onClick={onOpen} size="sm"><Play aria-hidden="true" />Continuar o sorteio</Button>}
-      {published && <Button onClick={onOpen} size="sm" variant="outline"><Trophy aria-hidden="true" />Ver ganhadores</Button>}
-      {!live && (placed || published) && <Button onClick={onShow} size="sm" variant="outline"><MonitorPlay aria-hidden="true" />Telão</Button>}
-      {waiting && <Button disabled={busy} onClick={onEdit} size="sm" variant="ghost"><PencilLine aria-hidden="true" />Editar</Button>}
-    </div>
+    <DrawRowActions board={board} busy={busy} draw={draw} onEdit={onEdit} onOpen={onOpen} onShow={onShow} />
   </li>;
 }

@@ -9,6 +9,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.IntegrationTests.Learning.Catalog;

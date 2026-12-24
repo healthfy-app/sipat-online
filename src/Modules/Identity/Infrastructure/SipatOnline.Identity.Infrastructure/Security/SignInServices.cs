@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Sessions;
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Queries;

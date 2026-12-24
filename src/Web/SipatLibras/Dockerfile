@@ -23,7 +23,7 @@ RUN set -eu; \
     sed -i "s/__APP_VERSION__/$(printf '%s' "$VLIBRAS_REVISION" | cut -c1-12)/" index.js; \
     printf '%s\n' "$VLIBRAS_REVISION" > revision.txt
 
-FROM nginx:1.28-alpine
+FROM nginx:1.30-alpine
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY sign.conf /etc/nginx/libras-sign.conf
 COPY --from=avatar /avatar/ /usr/share/nginx/html/libras/avatar/

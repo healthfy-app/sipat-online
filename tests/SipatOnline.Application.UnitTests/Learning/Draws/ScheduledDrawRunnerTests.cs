@@ -4,9 +4,11 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Draws;
@@ -34,9 +36,9 @@ public sealed class ScheduledDrawRunnerTests
         Assert.Equal((DrawStatus.Published, (DateTimeOffset?)AtThree), (draw.Status, draw.PublishedAt));
         // only who finished the day is in the urn: the second prize has nobody left
         Assert.Equal(finished.PersonId, Assert.Single(draw.Entries).PersonId);
-        Assert.Equal(DrawRules.UrnCode(draw.Entries), draw.UrnCode);
+        Assert.True(draw.KeepsItsUrn());
         Assert.Equal([DrawPickKind.Winner, DrawPickKind.Skipped], draw.Picks.Select(pick => pick.Kind));
-        Assert.Equal((finished.PersonId, DrawRules.Automatic), (draw.Picks[0].PersonId, draw.Picks[0].By));
+        Assert.Equal((finished.PersonId, PrizeDraw.Automatic), (draw.Picks[0].PersonId, draw.Picks[0].By));
     }
 
     [Fact]

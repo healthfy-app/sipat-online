@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
@@ -48,11 +47,8 @@ internal static class SignupDoorRows
         db.SignupLinks.Add(door);
         try
         {
-            await db.SaveChangesAsync(token);
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            // someone else came to it at the same moment: it is there
+            // false: someone else came to it at the same moment, and it is there
+            await db.TrySaveAsync(token);
         }
         finally
         {

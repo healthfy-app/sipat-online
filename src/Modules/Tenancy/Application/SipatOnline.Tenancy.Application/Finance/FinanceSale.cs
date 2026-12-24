@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Finance;
+
 namespace SipatOnline.Tenancy.Application.Finance;
 
 /// <summary>One sale in a company's line: the site's carry the order's number, the ones by hand may carry a note.</summary>

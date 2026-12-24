@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Weeks;
+using SipatOnline.Learning.Domain.Audiences;
 using SipatOnline.Learning.Infrastructure.Reach;
 
 namespace SipatOnline.Learning.Infrastructure.Programs;

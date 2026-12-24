@@ -43,9 +43,9 @@ public sealed class LearningRefusalKindTests
         [
             "ActivityErrors.Stale", "BonusLessonErrors.Refused", "CatalogErrors.OfACompany", "CatalogErrors.OnlyAModelIsOffered", "CertificateErrors.Busy", "CertificateErrors.Changed", "CertificateErrors.Pending", "CompanyVideoErrors.LinkTaken",
             "CompanyVideoErrors.QuotaExceeded", "CompanyVideoErrors.TermsRequired", "CompanyVideoErrors.TermsRequiredOfAdministrator",
-            "DrawErrors.AlreadyDrawn", "DrawErrors.Busy", "DrawErrors.Closed", "DrawErrors.EmptyPool", "DrawErrors.RoundInvalid", "DrawErrors.RoundNotEmpty",
-            "DrawErrors.ScheduleDrawn", "DrawErrors.ScheduleFull", "DrawErrors.Unfinished",
-            "GameErrors.ExternalNoCheckpoints", "LearningErrors.DayClosed", "LearningTrackRevisionErrors.AlreadyPublished",
+            "DrawErrors.AlreadyDrawn", "DrawErrors.Busy", "DrawErrors.Closed", "PrizeDrawErrors.EmptyPool", "PrizeDrawErrors.RoundInvalid", "PrizeDrawErrors.RoundNotEmpty",
+            "DrawErrors.ScheduleDrawn", "DrawErrors.ScheduleFull", "PrizeDrawErrors.Unfinished",
+            "GameErrors.ExternalNoCheckpoints", "ProgramDayErrors.Closed", "LearningTrackRevisionErrors.AlreadyPublished",
             "LearningTrackRevisionErrors.Immutable", "ProgramErrors.Cancelled", "ProgramErrors.Finished", "ProgramErrors.Started", "VideoErrors.Failed",
             "VideoErrors.InUse", "VideoErrors.Processing", "VideoErrors.UploadAlreadyCompleted",
         ],

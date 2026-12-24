@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.Participation;

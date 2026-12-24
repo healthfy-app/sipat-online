@@ -5,6 +5,8 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -44,16 +46,9 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             PartnerId = order.PartnerId,
         };
         db.SiteOrders.Add(row);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            db.Entry(row).State = EntityState.Detached;
-            return false;
-        }
+        if (await db.TrySaveAsync(cancellationToken)) return true;
+        db.Entry(row).State = EntityState.Detached;
+        return false;
     }
 
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) =>

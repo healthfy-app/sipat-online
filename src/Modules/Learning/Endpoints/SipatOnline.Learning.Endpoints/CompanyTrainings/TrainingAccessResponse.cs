@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.CompanyTrainings;
+using SipatOnline.Learning.Domain.CompanyTrainings;
 
 namespace SipatOnline.Learning.Endpoints.CompanyTrainings;
 

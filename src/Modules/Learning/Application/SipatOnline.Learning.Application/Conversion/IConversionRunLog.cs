@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Conversion;
+
 namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>What a conversion reports as it goes.</summary>

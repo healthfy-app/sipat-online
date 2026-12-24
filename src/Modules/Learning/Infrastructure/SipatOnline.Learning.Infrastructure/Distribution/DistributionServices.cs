@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Participation;
-using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Launching;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;

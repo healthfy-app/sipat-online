@@ -1,8 +1,6 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Buyers;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
@@ -15,26 +13,11 @@ public sealed class ProtectedPartnerTickets(IDataProtectionProvider protection, 
 {
     private const int MaximumLength = 1024;
 
-    private readonly IDataProtector protector = protection.CreateProtector("sipat.partner-purchase");
+    private readonly TicketSeal<Sealed> seal = new(protection.CreateProtector("sipat.partner-purchase"), MaximumLength, clock);
 
-    public string Issue(Guid partnerId) => protector.Protect(JsonSerializer.Serialize(
-        new Sealed(partnerId, (clock.GetUtcNow() + options.Value.RenewalTicketLifetime).ToUnixTimeSeconds())));
+    public string Issue(Guid partnerId) => seal.Close(new Sealed(partnerId, seal.EndAfter(options.Value.RenewalTicketLifetime)));
 
-    public Guid? Read(string? ticket)
-    {
-        if (string.IsNullOrWhiteSpace(ticket) || ticket.Length > MaximumLength) return null;
-        Sealed? text;
-        try
-        {
-            text = JsonSerializer.Deserialize<Sealed>(protector.Unprotect(ticket));
-        }
-        catch (Exception exception) when (exception is CryptographicException or JsonException)
-        {
-            return null;
-        }
+    public Guid? Read(string? ticket) => seal.Open(ticket) is { PartnerId: var partner } && partner != Guid.Empty ? partner : null;
 
-        return text is { PartnerId: var partner, Ends: var ends } && partner != Guid.Empty && clock.GetUtcNow().ToUnixTimeSeconds() < ends ? partner : null;
-    }
-
-    private sealed record Sealed(Guid PartnerId, long Ends);
+    private sealed record Sealed(Guid PartnerId, long Ends) : IEndingTicket;
 }

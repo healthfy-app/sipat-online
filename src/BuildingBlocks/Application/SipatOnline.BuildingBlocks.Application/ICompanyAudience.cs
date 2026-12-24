@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.BuildingBlocks.Application;
 
 /// <summary>

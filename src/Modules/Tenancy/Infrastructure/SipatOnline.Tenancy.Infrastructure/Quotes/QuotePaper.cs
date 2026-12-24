@@ -93,7 +93,7 @@ internal sealed class QuotePaper : IDisposable
     /// <summary>Writes a text wrapped to a width and gives the baseline of the line after it.</summary>
     public double Paragraph(string text, double x, double y, double width, QuoteType type)
     {
-        foreach (var line in Wrap(text, width, type))
+        foreach (var line in TextLines.Of(text, line => Measure(line, type) <= width))
         {
             Write(line, x, y, type);
             y += LineOf(type.Size);
@@ -209,36 +209,4 @@ internal sealed class QuotePaper : IDisposable
 
     private void Stroke(double fromX, double fromY, double toX, double toY, XColor color, double weight) =>
         graphics.DrawLine(new XPen(color, weight * Point), At(fromX, fromY), At(toX, toY));
-
-    /// <summary>The lines of a text in a width; a word wider than the line is broken, as a long e-mail.</summary>
-    private List<string> Wrap(string text, double width, QuoteType type)
-    {
-        List<string> lines = [];
-        var line = string.Empty;
-        foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (Measure(candidate, type) <= width)
-            {
-                line = candidate;
-                continue;
-            }
-
-            if (line.Length > 0) lines.Add(line);
-            line = string.Empty;
-            foreach (var rune in word.EnumerateRunes())
-            {
-                if (line.Length > 0 && Measure(line + rune, type) > width)
-                {
-                    lines.Add(line);
-                    line = string.Empty;
-                }
-
-                line += rune;
-            }
-        }
-
-        if (line.Length > 0) lines.Add(line);
-        return lines;
-    }
 }

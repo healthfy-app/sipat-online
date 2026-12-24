@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 

@@ -1,47 +1,16 @@
 using System.Globalization;
 using System.Text;
 using PdfSharp.Drawing;
+using SipatOnline.Infrastructure.Pdf;
 
 namespace SipatOnline.Identity.Infrastructure.Profile;
 
-/// <summary>Cuts what a person wrote into the lines of a column: their own line breaks are kept, and a word wider than the column is broken.</summary>
+/// <summary>Cuts what a person wrote into the lines of a column, with their own line breaks kept.</summary>
 internal sealed class TextColumn(XGraphics graphics, XFont font, double width)
 {
-    public List<string> LinesOf(string content)
-    {
-        var lines = new List<string>();
-        foreach (var paragraph in Readable(content).Split('\n')) AddParagraph(lines, paragraph);
-        return lines;
-    }
-
-    private void AddParagraph(List<string> lines, string paragraph)
-    {
-        var line = "";
-        foreach (var word in paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (Fits(candidate)) { line = candidate; continue; }
-            if (line.Length > 0) lines.Add(line);
-            line = Broken(lines, word);
-        }
-
-        lines.Add(line);
-    }
-
-    /// <summary>A word that starts a line, cut wherever the column ends. Gives back what is left of it, the line still open.</summary>
-    private string Broken(List<string> lines, string word)
-    {
-        var line = "";
-        var elements = StringInfo.GetTextElementEnumerator(word);
-        while (elements.MoveNext())
-        {
-            var element = elements.GetTextElement();
-            if (line.Length > 0 && !Fits(line + element)) { lines.Add(line); line = ""; }
-            line += element;
-        }
-
-        return line;
-    }
+    /// <summary>A line the person left empty stays empty.</summary>
+    public IEnumerable<string> LinesOf(string content) =>
+        Readable(content).Split('\n').SelectMany(paragraph => TextLines.Of(paragraph, Fits).DefaultIfEmpty(""));
 
     private bool Fits(string line) => graphics.MeasureString(line, font).Width <= width;
 

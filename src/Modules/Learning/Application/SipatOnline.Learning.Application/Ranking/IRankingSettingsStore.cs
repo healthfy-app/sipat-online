@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Ranking;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>What each company lets its participants see of the ranking.</summary>

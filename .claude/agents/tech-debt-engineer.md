@@ -28,7 +28,7 @@ Autonomia não é permissão a mais: o agente segue o modo de permissão da sess
 ## Padrão de destino
 Rota (`<Módulo>.Endpoints`, sem referência à Infrastructure) → um caso de uso (`IUseCase<TRequest, TResponse>`, `sealed`, só `HandleAsync`, devolve `Result<T>`) → porta na Application (`I<Agregado>Store` para gravar, `I<Assunto>Queries` para ler) → implementação `Ef…` na `<Módulo>.Infrastructure` → `PlatformDbContext`. Regra pura fica no `<Módulo>.Domain`.
 
-- Até 300 linhas e um tipo por arquivo; até 8 métodos por interface; até 6 dependências no construtor.
+- Até 300 linhas e um tipo por arquivo; até 45 arquivos numa pasta; até 8 métodos por interface; até 6 dependências no construtor.
 - Erros só nos catálogos `*Errors.cs`; o código HTTP sai do `ErrorKind`.
 - Valor ajustável em `Options`, com `ValidateOnStart`.
 - Todo `.csproj` novo entra em `SipatOnline.slnx`, no `Dockerfile` e nas listas de `ModuleDependencyTests` e `ModulePatternTests`.

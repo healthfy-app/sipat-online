@@ -1,4 +1,5 @@
 using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 

@@ -9,8 +9,6 @@ import { allSubjects } from './subjects';
 import { sayError } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 
-/** The longest the server keeps (HelpFaqService). */
-
 export const audiences: { id: HelpAudience; name: string }[] = [
   { id: 'everyone', name: 'Todos' }, { id: 'participants', name: 'Participantes' }, { id: 'administration', name: 'Administração das empresas' },
 ];

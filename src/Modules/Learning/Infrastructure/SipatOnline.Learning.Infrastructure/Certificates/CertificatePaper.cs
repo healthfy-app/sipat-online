@@ -1,8 +1,7 @@
-using System.Globalization;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using SipatOnline.Infrastructure.Pdf;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
@@ -65,7 +64,7 @@ internal sealed class CertificatePaper : IDisposable
         {
             var font = Font(size, bold);
             var lineHeight = font.GetHeight();
-            var lines = Wrap(text, font);
+            var lines = TextLines.Of(text, line => Measure(line, font) <= TextWidth);
             if (lines.Count * lineHeight > height) continue;
             for (var index = 0; index < lines.Count; index++)
                 Write(lines[index], font, brush ?? Ink, new XRect(TextLeft, top + index * lineHeight, TextWidth, lineHeight), XStringFormats.TopCenter);
@@ -122,29 +121,5 @@ internal sealed class CertificatePaper : IDisposable
     {
         graphics.Dispose();
         document.Dispose();
-    }
-
-    /// <summary>The lines of a text in the column; a word wider than it is broken, never inside a letter with its accents.</summary>
-    private List<string> Wrap(string text, XFont font)
-    {
-        var lines = new List<string>();
-        var line = "";
-        foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (Measure(candidate, font) <= TextWidth) { line = candidate; continue; }
-            if (line.Length > 0) { lines.Add(line); line = ""; }
-            var elements = StringInfo.GetTextElementEnumerator(word);
-            while (elements.MoveNext())
-            {
-                var element = elements.GetTextElement();
-                if (Measure(line + element, font) > TextWidth && line.Length > 0)
-                { lines.Add(line); line = ""; }
-                line += element;
-            }
-        }
-
-        if (line.Length > 0) lines.Add(line);
-        return lines;
     }
 }

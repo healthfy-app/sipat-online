@@ -1,6 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Domain.Profile;
 
 namespace SipatOnline.Application.UnitTests.Profile;
 

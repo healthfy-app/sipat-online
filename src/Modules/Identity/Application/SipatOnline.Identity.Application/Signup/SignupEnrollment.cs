@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup;
 

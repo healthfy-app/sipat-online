@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Domain.Dubs;
 using SipatOnline.Learning.Infrastructure.Captions;
 using SipatOnline.Learning.Infrastructure.Dubs;

@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Signup.Desk;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
 

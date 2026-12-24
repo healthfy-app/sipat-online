@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Conversion;
+
 namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>How one conversion run ended: converted with <see cref="Plan"/>, an error to record, or the job taken over by another worker.</summary>

@@ -7,6 +7,8 @@ using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Entries;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 

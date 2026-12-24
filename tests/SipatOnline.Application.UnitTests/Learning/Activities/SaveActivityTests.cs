@@ -4,7 +4,9 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
@@ -108,7 +110,7 @@ public sealed class SaveActivityTests
         var closed = new FakeActivityStore(new LearningActivities(Guid.NewGuid(), [], tomorrow, Now.AddDays(5)));
         var ended = new FakeActivityStore(new LearningActivities(Guid.NewGuid(), [], tomorrow, Now.AddDays(-5)));
 
-        Assert.Equal(LearningErrors.DayClosed(tomorrow), (await Activities(closed, access: term).FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
+        Assert.Equal(ProgramDayErrors.Closed(tomorrow), (await Activities(closed, access: term).FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
         Assert.Equal(TrainingWindowErrors.Ended, (await Activities(ended, access: term).FindAsync(Guid.NewGuid(), CancellationToken.None)).Error);
     }
 

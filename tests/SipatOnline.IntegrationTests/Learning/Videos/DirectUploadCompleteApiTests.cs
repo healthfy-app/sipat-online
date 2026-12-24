@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 
 namespace SipatOnline.IntegrationTests.Learning.Videos;
 

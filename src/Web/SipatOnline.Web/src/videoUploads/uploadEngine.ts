@@ -67,6 +67,35 @@ async function openChunked(id: string, job: Job, item: UploadItem, signal: Abort
   return true;
 }
 
+/**
+ * One go at the whole file, opening or continuing the parts. Answers the video, or nothing when the answer of a complete
+ * that worked was lost.
+ */
+async function sendOnce(id: string, job: Job, item: UploadItem, signal: AbortSignal): Promise<PlatformCourseVideo | undefined> {
+  const chunked = await openChunked(id, job, item, signal);
+  if (!chunked) {
+    // no direct upload here (local file storage): one request through the API, with progress
+    update(id, { status: 'uploading' });
+    return withRetry(id, signal, () => uploadPlatformVideo(item.title, job.durationMs!, item.file, item.courseId, {
+      signal,
+      onProgress: (sent, total) => update(id, { sentBytes: sent, totalBytes: total }),
+    }));
+  }
+
+  const chunk = job.chunk!;
+  await sendMissingParts(id, job, signal);
+
+  update(id, { status: 'finishing', sentBytes: item.totalBytes, speed: 0 });
+  await withRetry(id, signal, () => finishChunkedUpload(chunk.videoId, chunk.uploadId));
+  try {
+    return await withRetry(id, signal, () => completeUploadedVideo(chunk.videoId, item.title, job.durationMs!, item.courseId));
+  } catch (error) {
+    // the answer of a complete that worked was lost: the video is already in the catalog
+    if (!(error instanceof ApiError && error.status === 409)) throw error;
+    return undefined;
+  }
+}
+
 async function run(id: string) {
   const job = newJob(jobs.get(id));
   jobs.set(id, job);
@@ -84,28 +113,7 @@ async function run(id: string) {
     let video: PlatformCourseVideo | undefined;
     for (let restarts = 0; ; restarts += 1) {
       try {
-        const chunked = await openChunked(id, job, item, signal);
-        if (!chunked) {
-          // no direct upload here (local file storage): one request through the API, with progress
-          update(id, { status: 'uploading' });
-          video = await withRetry(id, signal, () => uploadPlatformVideo(item.title, job.durationMs!, item.file, item.courseId, {
-            signal,
-            onProgress: (sent, total) => update(id, { sentBytes: sent, totalBytes: total }),
-          }));
-          break;
-        }
-
-        const chunk = job.chunk!;
-        await sendMissingParts(id, job, signal);
-
-        update(id, { status: 'finishing', sentBytes: item.totalBytes, speed: 0 });
-        await withRetry(id, signal, () => finishChunkedUpload(chunk.videoId, chunk.uploadId));
-        try {
-          video = await withRetry(id, signal, () => completeUploadedVideo(chunk.videoId, item.title, job.durationMs!, item.courseId));
-        } catch (error) {
-          // the answer of a complete that worked was lost: the video is already in the catalog
-          if (!(error instanceof ApiError && error.status === 409)) throw error;
-        }
+        video = await sendOnce(id, job, item, signal);
         break;
       } catch (error) {
         if (isUploadGone(error) && restarts < 1 && !signal.aborted) {
