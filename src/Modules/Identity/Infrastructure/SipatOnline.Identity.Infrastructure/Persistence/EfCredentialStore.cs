@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Credentials;
@@ -26,12 +25,11 @@ public sealed class EfCredentialStore(PlatformDbContext db, UserManager<Platform
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
-            // neither the change nor its audit stays tracked
-            db.ChangeTracker.Clear();
             return IdentityErrors.DuplicateLogin;
         }
+
         return Done.Success;
     }
 

@@ -6,7 +6,7 @@ namespace SipatOnline.Identity.Application.Credentials;
 /// <summary>What is corrected about someone's account beyond the name: the login and the password.</summary>
 public interface ICredentialStore
 {
-    /// <summary>Saves the new login with whatever was written with it; a login another account of the company has refuses both.</summary>
+    /// <summary>Saves the new login; refused when another account of the company has it.</summary>
     Task<Result<Done>> ChangeLoginAsync(TenantId tenantId, Guid userId, LoginIdentifier login, CancellationToken cancellationToken);
 
     /// <summary>Sets a new password; refused when it does not meet the security rules.</summary>

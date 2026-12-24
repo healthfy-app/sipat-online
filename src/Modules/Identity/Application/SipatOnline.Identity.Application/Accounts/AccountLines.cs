@@ -14,6 +14,13 @@ public static class AccountLines
     public static AuditRecord Account(this AuditLines lines, TenantId company, string action, Guid userId) =>
         lines.In(company, action, Subject, userId);
 
+    /// <summary>What someone did about a person where they are asking: in a company, or in none.</summary>
+    public static AuditRecord Account(this AuditLines lines, string action, Guid userId) => lines.Here(action, Subject, userId);
+
+    /// <summary>What was done to many accounts at once: the subject says what, and to how many.</summary>
+    public static AuditRecord Accounts(this AuditLines lines, TenantId company, string action, string subject) =>
+        lines.In(company, action, Subject, subject);
+
     /// <summary>The units given to people and the ones taken from them, a line for each: the subject is the person and the unit.</summary>
     public static IEnumerable<AuditRecord> Coordination(
         this AuditLines lines, TenantId company, IEnumerable<CoordinationLink> given, IEnumerable<CoordinationLink> taken)

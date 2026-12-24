@@ -115,7 +115,7 @@ public sealed class ProfileUseCaseTests
         var kept = Assert.Single(world.Store.KeptAvatars);
         Assert.Equal((world.Me, world.CurrentTenantId?.Value, Look), (kept.UserId, kept.TenantId, kept.Look));
         Assert.Empty(world.Audit);
-        Assert.Equal(["keep", "save"], world.Steps);
+        Assert.Equal(["keep"], world.Steps);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ProfileUseCaseTests
         Assert.NotNull(world.DataAskedAt);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.DataExported, world.Me.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["audit", "save"], world.Steps);
+        Assert.Equal(["audit", "commit"], world.Steps);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class ProfileUseCaseTests
 
         Assert.Same(world.Document, result.Value);
         Assert.Same(world.Data, world.Rendered);
-        Assert.Equal(["audit", "save"], world.Steps);
+        Assert.Equal(["audit", "commit"], world.Steps);
     }
 
     [Fact]

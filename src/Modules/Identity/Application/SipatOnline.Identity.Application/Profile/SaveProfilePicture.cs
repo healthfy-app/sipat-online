@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Domain.Profile;
 
 namespace SipatOnline.Identity.Application.Profile;
@@ -10,8 +10,13 @@ namespace SipatOnline.Identity.Application.Profile;
 /// Keeps the picture of whoever is signed in (a JPEG up to 400 KB and 1024 px, cleaned of its metadata) and gives its
 /// address. Every change is written down.
 /// </summary>
-public sealed class SaveProfilePicture(ICurrentActor actor, IChangePace pace, IProfileStore store, UserJournal journal, TimeProvider clock)
-    : IUseCase<SaveProfilePictureCommand, string>
+public sealed class SaveProfilePicture(
+    ICurrentActor actor,
+    IChangePace pace,
+    IProfileStore store,
+    AuditedChange audited,
+    AuditLines lines,
+    TimeProvider clock) : IUseCase<SaveProfilePictureCommand, string>
 {
     /// <summary>How much of the picture's hash names its version: the column holds 16.</summary>
     private const int VersionLength = 16;
@@ -27,10 +32,14 @@ public sealed class SaveProfilePicture(ICurrentActor actor, IChangePace pace, IP
 
         var version = Convert.ToHexString(SHA256.HashData(picture)).ToLowerInvariant()[..VersionLength];
         var changedAt = clock.GetUtcNow();
-        await store.KeepPictureAsync(userId, owner.TenantId, picture, version, changedAt, cancellationToken);
-        await journal.WriteAsync(ProfileAuditActions.PictureChanged, userId, changedAt, cancellationToken);
-        await store.SaveAsync(cancellationToken);
-        return Result<string>.Success(PictureAddress.Of(userId, version));
+        return await audited.RunAsync(
+            async token =>
+            {
+                await store.KeepPictureAsync(userId, owner.TenantId, picture, version, changedAt, token);
+                return Result<string>.Success(PictureAddress.Of(userId, version));
+            },
+            _ => lines.Account(ProfileAuditActions.PictureChanged, userId) with { OccurredAt = changedAt },
+            cancellationToken);
     }
 
     /// <summary>The bytes the text carries, or null when it is not base64.</summary>

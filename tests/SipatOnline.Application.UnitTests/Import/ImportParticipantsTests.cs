@@ -109,7 +109,7 @@ public sealed class ImportParticipantsTests
         var result = await world.PreviewAsync(Row(2, "Ana Souza", password: Password), Row(3, "Beatriz Souza", login: "bia"));
 
         Assert.Equal((1, 1, 0), (result.Value.Created, result.Value.Updated, result.Value.Unchanged));
-        Assert.Equal(["load:read"], world.Steps);
+        Assert.Equal(["load"], world.Steps);
         Assert.Null(world.Saved);
         Assert.Empty(world.Audit);
     }
@@ -124,7 +124,7 @@ public sealed class ImportParticipantsTests
         var result = await world.SaveAsync(Row(2, "Ana Souza", password: Password), Row(3, login: "bia", unit: "Obra"));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(["load:save", "begin", "seats:1", "audit", "save", "link", "arrived", "sync", "commit", "dispose"], world.Steps);
+        Assert.Equal(["load", "begin", "seats:1", "save", "arrived", "sync", "audit", "commit", "dispose"], world.Steps);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class ImportParticipantsTests
         var result = await world.SaveAsync(Row(2, "Ana Souza", password: Password));
 
         Assert.Same(world.SeatsFull, result.Error);
-        Assert.Equal(["load:save", "begin", "seats:1", "dispose"], world.Steps);
+        Assert.Equal(["load", "begin", "seats:1", "dispose"], world.Steps);
         Assert.Empty(world.Audit);
     }
 
@@ -165,7 +165,8 @@ public sealed class ImportParticipantsTests
         Assert.Equal("import.failed", result.Error.Code);
         Assert.Equal("Não foi possível gravar a carga. Nada foi alterado; tente de novo.", result.Error.Message);
         Assert.Equal(ErrorKind.Validation, result.Error.Kind);
-        Assert.Equal(["load:save", "begin", "seats:1", "audit", "save", "dispose"], world.Steps);
+        Assert.Equal(["load", "begin", "seats:1", "save", "dispose"], world.Steps);
+        Assert.Empty(world.Audit);
     }
 
     [Fact]
@@ -176,7 +177,7 @@ public sealed class ImportParticipantsTests
         var result = await world.SaveAsync(Row(2, "Ana Souza", password: Password));
 
         Assert.Equal("import.failed", result.Error.Code);
-        Assert.Equal(["load:save"], world.Steps);
+        Assert.Equal(["load"], world.Steps);
     }
 
     [Fact]
@@ -246,7 +247,7 @@ public sealed class ImportParticipantsTests
 
         await world.SaveAsync(Row(2, "Beatriz Souza", login: "bia"));
 
-        Assert.Equal(["load:save", "begin", "seats:0", "audit", "save", "link", "commit", "dispose"], world.Steps);
+        Assert.Equal(["load", "begin", "seats:0", "save", "audit", "commit", "dispose"], world.Steps);
     }
 
     [Fact]

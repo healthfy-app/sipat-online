@@ -123,7 +123,7 @@ public sealed class PlacementUseCaseTests
         Assert.Equal([moves], Assert.Single(world.CoordinationAsked));
         var line = Assert.Single(world.Audit);
         Assert.Equal((UserAuditActions.PlacementChanged, "unit:1"), (line.Action, line.SubjectId));
-        Assert.Equal(["place", "audit", "save", "sync", "coordination"], world.Steps);
+        Assert.Equal(["place", "sync", "audit", "commit", "coordination"], world.Steps);
     }
 
     [Fact]
@@ -154,6 +154,6 @@ public sealed class PlacementUseCaseTests
         Assert.Empty(result.Value.Coordinators!);
         Assert.Null(Assert.Single(world.Records.SectorAsks));
         Assert.Equal("sector:1", Assert.Single(world.Audit).SubjectId);
-        Assert.Equal(["place", "audit", "save", "sync"], world.Steps);
+        Assert.Equal(["place", "sync", "audit", "commit"], world.Steps);
     }
 }

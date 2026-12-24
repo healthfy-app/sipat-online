@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -26,9 +27,8 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         CurrentTenantId = inACompany ? TenantId.New() : null;
         var clock = new FixedClock(Now);
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
-        var journal = new UserJournal(this, this, this, this, clock);
         var planner = new ImportPlanner(new ImportLineJudge(new ImportLineUpdate(this), new ImportLineCreation(this)), this, clock);
-        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, planner, new ImportWriter(this, this, journal, this, this, clock));
+        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, planner, new ImportWriter(this, this, new AuditedChange(this, this), new AuditLines(this, this, clock), this, this));
     }
 
     public TenantId? CurrentTenantId { get; }
@@ -125,9 +125,9 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         return Task.FromResult(Units.Any(unit => unit.Id == unitId && unit.IsActive));
     }
 
-    public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, bool forSaving, CancellationToken cancellationToken)
+    public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken)
     {
-        Steps.Add(forSaving ? "load:save" : "load:read");
+        Steps.Add("load");
         return Task.FromResult(new ImportRoster(ParticipantRole, People.Select(Read).ToArray(), Units.ToArray(), Sectors.ToArray(), Seats));
     }
 
@@ -143,12 +143,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         if (SaveFails) return Task.FromResult(false);
         Saved = changes;
         return Task.FromResult(true);
-    }
-
-    public Task LinkPlacedAsync(TenantId tenant, CancellationToken cancellationToken)
-    {
-        Steps.Add("link");
-        return Task.CompletedTask;
     }
 
     public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
@@ -188,6 +182,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     private static ImportPerson Read(Stored stored) =>
         new(stored.Id, stored.Login, LoginIdentifier.Create(stored.Login).Value.NormalizedValue, stored.Level, stored.UnitId)
         {
+            Version = "v:" + stored.Login,
             DisplayName = stored.Name,
             DisplayNameLocked = stored.NameLocked,
             PasswordHash = stored.PasswordHash,
@@ -199,9 +194,4 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     /// <summary>Someone of the company as it is stored.</summary>
     internal sealed record Stored(Guid Id, string Login, CompanyLevel Level, string Name, Guid? UnitId, Guid? SectorId,
         string? Registration, string? Email, string? PasswordHash, bool NameLocked);
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

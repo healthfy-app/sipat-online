@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
 
@@ -14,7 +15,8 @@ public sealed class ChangeParticipantsPlacement(
     IParticipantRecordStore store,
     IParticipantProfileQueries queries,
     IPlacementSync placement,
-    UserJournal journal) : IUseCase<ChangeParticipantsPlacementCommand, PlacementResult>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeParticipantsPlacementCommand, PlacementResult>
 {
     public const int MaximumPeople = 2000;
     private const string UnitField = "unit";
@@ -43,16 +45,17 @@ public sealed class ChangeParticipantsPlacement(
         if (moved.Length == 0) return Result<PlacementResult>.Success(new PlacementResult(0, 0, 0, []));
 
         var movedIds = moved.Select(move => move.ParticipantId).ToArray();
-        PlacementTrainings trainings;
         // the places and the trainings in one transaction: a delivery that fails leaves everyone where they were
-        await using (var transaction = await journal.BeginAsync(cancellationToken))
-        {
-            store.Place(movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId);
-            await journal.WriteAsync(UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}", cancellationToken);
-            await store.SaveAsync(tenant, cancellationToken);
-            trainings = await placement.ChangedAsync(tenant, moved, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
+        var placed = await audited.RunAsync(
+            async token =>
+            {
+                await store.PlaceAsync(tenant, movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId, token);
+                return Result<PlacementTrainings>.Success(await placement.ChangedAsync(tenant, moved, token));
+            },
+            _ => lines.Accounts(tenant, UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}"),
+            cancellationToken);
+        if (!placed.IsSuccess) return Result<PlacementResult>.Failure(placed.Error);
+        var trainings = placed.Value;
 
         return Result<PlacementResult>.Success(new PlacementResult(
             moved.Length,

@@ -169,7 +169,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, email: " Ana@X.com "), CancellationToken.None);
 
         Assert.Equal(new ParticipantProfile(person, null, "ana@x.com", null, UnitA, null), result.Value);
-        Assert.Equal(["change", "audit", "save"], world.Steps);
+        Assert.Equal(["change", "audit", "commit"], world.Steps);
         var line = Assert.Single(world.Audit);
         Assert.Equal((UserAuditActions.ProfileChanged, "user", person.ToString("D")), (line.Action, line.SubjectType, line.SubjectId));
     }
@@ -187,7 +187,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         Assert.Same(coordinates, result.Value.Moved);
         Assert.Equal(new PlacementMove(person, UnitA, Sector), Assert.Single(world.Synced));
-        Assert.Equal(["change", "audit", "save", "sync", "coordination"], world.Steps);
+        Assert.Equal(["change", "sync", "audit", "commit", "coordination"], world.Steps);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector), CancellationToken.None);
 
         Assert.Null(result.Value.Moved);
-        Assert.Equal(["change", "audit", "save", "sync"], world.Steps);
+        Assert.Equal(["change", "sync", "audit", "commit"], world.Steps);
     }
 
     private static ChangeParticipantProfileCommand Form(

@@ -64,7 +64,7 @@ public sealed class ProfilePictureUseCaseTests
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureChanged, world.Me.ToString("D")), (line.Action, line.SubjectId));
         Assert.Equal(kept.At, line.OccurredAt);
-        Assert.Equal(["keep", "audit", "save"], world.Steps);
+        Assert.Equal(["keep", "audit", "commit"], world.Steps);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class ProfilePictureUseCaseTests
         Assert.Equal([world.Me], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureRemoved, world.Me.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["remove", "audit", "save"], world.Steps);
+        Assert.Equal(["remove", "audit", "commit"], world.Steps);
         Assert.Empty(world.Store.ModerationAsked);
     }
 
@@ -187,7 +187,7 @@ public sealed class ProfilePictureUseCaseTests
         Assert.Equal([other], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureTakenDown, other.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["remove", "audit", "save"], world.Steps);
+        Assert.Equal(["remove", "audit", "commit"], world.Steps);
     }
 
     [Fact]

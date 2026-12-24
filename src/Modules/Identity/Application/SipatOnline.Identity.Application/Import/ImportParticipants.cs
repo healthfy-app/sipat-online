@@ -33,7 +33,7 @@ public sealed class ImportParticipants(
         if (defaultUnit is { } chosen && (!reach.Covers(chosen) || !await store.UnitListedAsync(tenant, chosen, cancellationToken)))
             return Result<ImportResult>.Failure(reach.WholeCompany ? ImportErrors.UnitNotListed : ImportErrors.NotYourUnit);
 
-        var roster = await store.LoadAsync(tenant, reach, forSaving: !command.DryRun, cancellationToken);
+        var roster = await store.LoadAsync(tenant, reach, cancellationToken);
         var company = new ImportCompany(tenant, roster, reach, me, defaultUnit);
         var plan = await planner.PlanAsync(rows, company, command.CreateOnly);
         var report = ImportReport.Of(plan, company);

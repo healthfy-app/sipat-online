@@ -148,6 +148,8 @@ public sealed class CompanyAccountUseCaseTests
 
         Assert.Equal("identity.login_identifier.duplicate", result.Error.Code);
         Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
+        Assert.Empty(world.Audit);
+        Assert.False(world.Committed);
     }
 
     [Fact]
@@ -201,12 +203,11 @@ public sealed class CompanyAccountUseCaseTests
         public World(CompanyReach reach)
         {
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
-            var journal = new UserJournal(this, this, this, this, TimeProvider.System);
             var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
             Promote = new PromoteToAdministrator(access, this, Accounts, Coordination, audited, lines);
             Remove = new RemoveAdministrator(access, this, Accounts, audited, lines);
             Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination, new FakeArrival()), audited, lines);
-            ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
+            ChangeLogin = new ChangeEmployeeLogin(access, Credentials, audited, lines);
             ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }
 

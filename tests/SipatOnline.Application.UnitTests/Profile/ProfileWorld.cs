@@ -28,10 +28,10 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         Store.Accounts[Me] = new ProfileOwner(CurrentTenantId?.Value);
         var clock = new TickingClock();
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
-        var journal = new UserJournal(this, this, this, this, clock);
-        var export = new PersonalDataExport(this, this, Store, journal, clock);
-        SavePicture = new SaveProfilePicture(this, this, Store, journal, clock);
-        RemovePicture = new RemoveProfilePicture(access, Store, journal);
+        var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, clock));
+        var export = new PersonalDataExport(this, this, audited, lines, clock);
+        SavePicture = new SaveProfilePicture(this, this, Store, audited, lines, clock);
+        RemovePicture = new RemoveProfilePicture(access, Store, audited, lines);
         ReadPicture = new ReadProfilePicture(this, this, this);
         SaveAvatar = new SaveProfileAvatar(this, this, Store, clock);
         GetMine = new GetMyProfile(this, this);
@@ -108,7 +108,11 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IApplicationTransaction>(this);
 
-    public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task CommitAsync(CancellationToken cancellationToken)
+    {
+        Steps.Add("commit");
+        return Task.CompletedTask;
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -170,10 +174,11 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         public Task<ProfileOwner?> FindPictureAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(Pictures.GetValueOrDefault(userId));
 
-        public void RemovePicture(Guid userId)
+        public Task RemovePictureAsync(Guid userId, CancellationToken cancellationToken)
         {
             Removed.Add(userId);
             world.Steps.Add("remove");
+            return Task.CompletedTask;
         }
 
         public Task<bool> ModeratesAsync(TenantId tenantId, CompanyReach reach, Guid userId, CancellationToken cancellationToken)
@@ -186,12 +191,6 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         {
             KeptAvatars.Add((userId, tenantId, look, changedAt));
             world.Steps.Add("keep");
-            return Task.CompletedTask;
-        }
-
-        public Task SaveAsync(CancellationToken cancellationToken)
-        {
-            world.Steps.Add("save");
             return Task.CompletedTask;
         }
     }
