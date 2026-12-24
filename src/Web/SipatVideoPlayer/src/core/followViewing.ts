@@ -17,9 +17,10 @@ export function followViewing(video: HTMLVideoElement, on: ListenToVideo, player
   emit: (event: PlayerEvent) => unknown;
   durationS: () => number;
   positionS: () => number;
-  save: (reason: SaveReason, snapshot?: { positionMs: number; range: WatchedRange | null }) => Promise<boolean>;
+  save: (reason: SaveReason) => Promise<boolean>;
+  saveClosed: (range: WatchedRange) => void;
 }) {
-  const { rules, coverage, file, watch, emit, durationS, positionS, save } = player;
+  const { rules, coverage, file, watch, emit, durationS, positionS, save, saveClosed } = player;
   let played = false; // the video played at least once in this player: before that there is nothing to save
 
   on('ratechange', () => {
@@ -40,7 +41,7 @@ export function followViewing(video: HTMLVideoElement, on: ListenToVideo, player
     const position = clamp(video.currentTime, 0, durationS() || Infinity);
     // a jump the browser did not announce: the stretch before it is saved like a seek's
     const jumped = coverage.onTimeUpdate(position);
-    if (jumped) void save('seeked', { positionMs: jumped.endMs, range: jumped });
+    if (jumped) saveClosed(jumped);
     if (passedMilestone(position, durationS())) void save('milestone');
   });
   on('seeking', () => {
@@ -52,7 +53,7 @@ export function followViewing(video: HTMLVideoElement, on: ListenToVideo, player
       return;
     }
     const closed = coverage.onSeeking(positionS());
-    if (closed) void save('seeked', { positionMs: closed.endMs, range: closed });
+    if (closed) saveClosed(closed);
   });
   // the seek itself sends nothing: what it closed went at 'seeking', and the new place goes with the next save
   on('seeked', () => {

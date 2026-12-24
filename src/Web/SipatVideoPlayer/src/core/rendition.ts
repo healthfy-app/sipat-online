@@ -86,9 +86,23 @@ export function createRendition(video: HTMLVideoElement, player: {
     return true;
   }
 
+  /** Asks the same file again after an error, from the point where it stopped. */
+  function askAgain() {
+    if (player.detached()) return;
+    tried.clear();
+    tried.add(delivery);
+    player.watch().reset();
+    file.begin(
+      () => ({ position: metadataSeen ? positionS() : options.resumeAt ?? 0, resume: !video.paused }),
+      () => { if (metadataSeen) void player.requestSave('pause'); },
+    );
+    video.load();
+  }
+
   return {
     switchTo,
     reroute,
+    askAgain,
     nextDown,
     delivery: () => delivery,
     /** The address the storage is asked for now. */
