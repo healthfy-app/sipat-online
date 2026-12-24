@@ -13,6 +13,7 @@ import { ContactLines } from './ContactLines';
 import type { LetterTarget } from './LetterDialog';
 import { MarketPeople } from './MarketPeople';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 import { whole } from '@/lib/format';
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -32,8 +33,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   const [page, setPage] = useState<{ total: number; items: MarketCompany[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [leaving, setLeaving] = useState<MarketCompany | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send } = useSending();
 
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
       found => { if (current) { setPage(found); setError(''); } },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
-  }, [state, city, search, order, filter, version]);
+  }, [state, city, search, order, filter, version, setError]);
 
   async function more() {
     if (!page) return;
@@ -59,17 +59,12 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   }
 
   async function remove(company: MarketCompany) {
-    setBusy(true); setError('');
-    try {
+    await send(async () => {
       await removeMarketCompany(company.id);
       setLeaving(null);
       setPage(now => now && { total: now.total - 1, items: now.items.filter(item => item.id !== company.id) });
       onRemoved(company);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return <section aria-labelledby="map-prospects" className="flex min-h-0 flex-col gap-3 rounded-lg bg-card p-5 shadow-card">
