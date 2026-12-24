@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Captions;
-using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Progress;
 

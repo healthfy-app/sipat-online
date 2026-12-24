@@ -4,7 +4,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reach;

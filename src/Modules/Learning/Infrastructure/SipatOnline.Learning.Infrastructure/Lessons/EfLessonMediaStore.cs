@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Infrastructure.Participation;

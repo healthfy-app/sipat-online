@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Application.Letters;

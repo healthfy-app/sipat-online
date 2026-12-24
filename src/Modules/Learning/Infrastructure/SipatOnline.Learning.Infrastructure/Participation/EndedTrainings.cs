@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Participation;

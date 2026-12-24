@@ -1,5 +1,3 @@
-using SipatOnline.Learning.Domain.Captions;
-
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>

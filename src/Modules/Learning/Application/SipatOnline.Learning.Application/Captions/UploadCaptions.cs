@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Learning.Application.Captions;
 

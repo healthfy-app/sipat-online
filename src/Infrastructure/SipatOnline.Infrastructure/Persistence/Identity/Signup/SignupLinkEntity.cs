@@ -61,7 +61,7 @@ public sealed class SignupLinkEntity
 
     /// <summary>
     /// The login page's own way in, one for each company, with no key to hand out: whoever opens the company's address can
-    /// ask to come in, and waits for a person, whatever the HR list says. See <see cref="SignupDoor"/>.
+    /// ask to come in, and waits for a person, whatever the HR list says (SignupDoor, in the Identity module).
     /// </summary>
     public bool AtLogin { get; set; }
 

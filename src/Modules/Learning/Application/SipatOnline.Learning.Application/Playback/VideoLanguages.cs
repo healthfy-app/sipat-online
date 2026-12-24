@@ -1,5 +1,3 @@
-using SipatOnline.Learning.Application.Captions;
-
 namespace SipatOnline.Learning.Application.Playback;
 
 /// <summary>The languages a video can be read and heard in.</summary>

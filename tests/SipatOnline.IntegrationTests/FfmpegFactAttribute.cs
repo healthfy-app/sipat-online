@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>Needs ffmpeg and ffprobe on the PATH.</summary>
