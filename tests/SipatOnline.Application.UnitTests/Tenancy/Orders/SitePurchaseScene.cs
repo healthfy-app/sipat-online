@@ -71,7 +71,8 @@ public abstract class SitePurchaseScene
     protected NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 
     protected Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses, new FakeRenewalTickets()), Next, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses, new FakeRenewalTickets(), new FakePartnerTickets()), Next, clock)
+            .HandleAsync(command, CancellationToken.None);
 
     protected Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 

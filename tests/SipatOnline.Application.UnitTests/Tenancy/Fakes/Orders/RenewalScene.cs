@@ -99,7 +99,7 @@ internal sealed class RenewalScene
         "ana@aurora.test", "(11) 98888-7777", method, Guid.NewGuid(), Address, ticket ?? RenewalTickets.Issue(CompanyId));
 
     public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), RenewalTickets), Next, Clock)
+        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), RenewalTickets, new FakePartnerTickets()), Next, Clock)
             .HandleAsync(command, CancellationToken.None);
 
     /// <summary>The order placed and nothing noted yet.</summary>

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
@@ -32,5 +33,15 @@ internal sealed class FakeCompanySettingsStore(List<string> journal, IEnumerable
         rows[settings.Id] = settings;
         journal.Add("save");
         return Task.CompletedTask;
+    }
+
+    /// <summary>What the database says to a change it does not take, as a second demonstration of the same partner.</summary>
+    public DomainError? Refusal { get; set; }
+
+    public async Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken)
+    {
+        if (Refusal is { } refusal) return refusal;
+        await SaveAsync(settings, cancellationToken);
+        return Done.Success;
     }
 }
