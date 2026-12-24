@@ -35,7 +35,8 @@ if ! grep -q '^ROLLBACK-DONE$' "$work/remote.log"; then
 fi
 
 echo "==> Health check"
-curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"
+# as in deploy-vm.sh: the API's own answer, with the database asked
+curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health/ready"
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then

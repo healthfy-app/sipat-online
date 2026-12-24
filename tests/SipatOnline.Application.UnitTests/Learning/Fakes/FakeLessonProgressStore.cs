@@ -18,9 +18,19 @@ internal sealed class FakeLessonProgressStore(List<string> journal) : ILessonPro
         return Task.FromResult(Kept);
     }
 
+    /// <summary>The video left the day while its page was open.</summary>
+    public bool LeftTheDay { get; init; }
+
+    public Task HoldDayAsync(Guid trackId, CancellationToken cancellationToken)
+    {
+        journal.Add("day");
+        return Task.CompletedTask;
+    }
+
     public Task<bool> TryAddAsync(LearningProgress progress, CancellationToken cancellationToken)
     {
         journal.Add("add");
+        if (LeftTheDay) return Task.FromResult(false);
         Kept = CreatedByAnother ?? progress;
         return Task.FromResult(CreatedByAnother is null);
     }

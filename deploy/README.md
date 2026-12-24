@@ -93,7 +93,7 @@ Use `https://<chave-do-tenant>.<dominio>` para entrar. A raiz do domínio e chav
 ## Operação
 
 - Atualização: obtenha a nova versão do código e execute `docker compose ... up --build -d api web`. Revise migrations e execute `db-init` quando a release alterar o schema.
-- Saúde: `docker compose ... ps` e `curl -f https://<chave-do-tenant>.<dominio>/health`.
+- Saúde: `docker compose ... ps` e `curl -f https://<chave-do-tenant>.<dominio>/health/ready`.
 - Logs: `docker compose ... logs --tail 100 api web postgres`.
 - Backup local diário: systemd grava dumps compactados em `/var/backups/sipat-online` e mantém 14 dias. Como os dumps ficam no mesmo disco da VM, configure e teste uma cópia off-site antes de armazenar dados reais. Faça também ensaios de restauração.
 - Custos: compute, disco, IP público e DNS podem gerar cobrança conforme região/assinatura. Revise o custo no Azure Pricing Calculator antes de aplicar.

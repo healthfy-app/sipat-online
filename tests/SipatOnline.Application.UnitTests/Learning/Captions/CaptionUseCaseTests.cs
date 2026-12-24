@@ -67,12 +67,19 @@ public sealed class CaptionUseCaseTests
     public async Task A_translation_needs_ready_portuguese_and_a_language_there_is()
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
-        var translate = new TranslateCaptions(captions, Changes, clock);
+        captions.Keep(video, "en", CaptionStatus.Disabled);
+        var translate = new TranslateCaptions(captions, captions.States, Changes, clock);
 
         Assert.True((await translate.HandleAsync(new TranslateCaptionsCommand(video, "es"), default)).IsSuccess);
         Assert.Equal(CaptionStatus.Queued, (await captions.FindAsync(video, "es", default))!.Status);
         Assert.Equal(CaptionErrors.NothingToTranslate, (await translate.HandleAsync(new TranslateCaptionsCommand(video, "fr"), default)).Error);
         Assert.Equal(CaptionErrors.NothingToTranslate, (await translate.HandleAsync(new TranslateCaptionsCommand(Guid.NewGuid(), "es"), default)).Error);
+
+        // turned off it stays off, and the history does not say it was asked for
+        Assert.True((await translate.HandleAsync(new TranslateCaptionsCommand(video, "en"), default)).IsSuccess);
+        Assert.Equal(CaptionStatus.Disabled, (await captions.FindAsync(video, "en", default))!.Status);
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal(("learning.video_captions.translation_requested", "es"), (line.Action, line.Detail));
     }
 
     [Fact]
@@ -108,13 +115,16 @@ public sealed class CaptionUseCaseTests
         captions.Keep(video, CaptionLanguages.Portuguese);
         captions.Keep(Guid.NewGuid(), CaptionLanguages.Portuguese);
         captions.Keep(Guid.NewGuid(), CaptionLanguages.Portuguese, CaptionStatus.Queued);
-        var translate = new TranslateMissingCaptions(new MissingTranslations(captions, captions, clock), captions.Progress, Changes);
+        var translate = new TranslateMissingCaptions(new MissingTranslations(captions, captions, clock), captions.Progress, scene.Access, scene.Changes);
 
         Assert.Equal(2, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("fr"), default)).Value.Asked);
         // the whole library is read at once, not a query per video
-        Assert.Equal(2, captions.BulkReads);
+        Assert.Equal(1, captions.BulkReads);
+        // only what went to the queue is in the history
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal(("learning.video_captions.missing_requested", "es · 2 vídeos"), (line.Action, line.Detail));
     }
 
     [Fact]

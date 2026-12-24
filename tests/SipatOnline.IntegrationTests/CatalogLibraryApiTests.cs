@@ -33,15 +33,9 @@ public sealed class CatalogLibraryApiTests
         var listed = (await Get(operation, $"{Catalog}/subjects")).EnumerateArray().Select(Id).ToList();
         Assert.True(listed.IndexOf(b) >= 0 && listed.IndexOf(b) < listed.IndexOf(a), "The assuntos are listed by name.");
 
-        // of one video: exactly the ones given
-        await Send(operation, HttpMethod.Put, $"videos/{Guid.NewGuid()}/subjects", new { subjectIds = new[] { a } }, HttpStatusCode.NotFound);
-        AssertRefused(await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { a, Guid.NewGuid() } }, HttpStatusCode.BadRequest),
-            "catalog.subject_not_found", SubjectNotFound);
-        Assert.Equal([a, b], TrainingAudienceScenario.Ids(await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { a, b, a } }), "subjectIds"));
-        await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { b } });
+        // of many videos: the checked ones come in, the unchecked ones leave; a video that is gone is passed over
+        await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first }, add = new[] { b, b } }, HttpStatusCode.NoContent);
         Assert.Equal([(first, b)], await Pairs(operation, "video-subjects", "videoId", "subjectIds"));
-
-        // of many: the checked ones come in, the unchecked ones leave; a video that is gone is passed over
         await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first, second, Guid.NewGuid() }, add = new[] { a }, remove = new[] { b } }, HttpStatusCode.NoContent);
         AssertRefused(await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first }, add = new[] { Guid.NewGuid() } }, HttpStatusCode.BadRequest),
             "catalog.subject_not_found", SubjectNotFound);
@@ -107,7 +101,8 @@ public sealed class CatalogLibraryApiTests
             "learning.platform_course.status_invalid", "O status do curso é inválido.");
         AssertRefused(await Send(operation, HttpMethod.Put, $"courses/{model}", new { title = "Modelo", status = "draft", gameType = "Xadrez" }, HttpStatusCode.BadRequest),
             "learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
-        Assert.Equal("Selecione uma foto para o curso.", (await SendFile(operation, HttpMethod.Put, $"{Catalog}/courses/{model}/cover", "foto", [], HttpStatusCode.BadRequest)).GetProperty("title").GetString());
+        AssertRefused(await SendFile(operation, HttpMethod.Put, $"{Catalog}/courses/{model}/cover", "foto", [], HttpStatusCode.BadRequest),
+            "learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
 
         // what each plan uses
         AssertRefused(await Send(operation, HttpMethod.Put, "plan-subjects/Platina", new { }, HttpStatusCode.BadRequest), "tenant.plan.invalid", "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");

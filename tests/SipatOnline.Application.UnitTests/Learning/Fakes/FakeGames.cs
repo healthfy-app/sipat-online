@@ -40,12 +40,12 @@ internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, 
         return Task.FromResult(Kept.Remove(moduleId));
     }
 
-    public Task<int> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<Guid>> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken)
     {
         journal.Add("game:ranking");
         var changed = Kept.Values.Where(game => moduleIds.Contains(game.Id) && game.CountsForRanking != counts).ToArray();
         foreach (var game in changed) Kept[game.Id] = game with { CountsForRanking = counts };
-        return Task.FromResult(changed.Length);
+        return Task.FromResult<IReadOnlyList<Guid>>([.. changed.Select(game => game.Id)]);
     }
 
     public Task AddAsync(GameImage image, CancellationToken cancellationToken)

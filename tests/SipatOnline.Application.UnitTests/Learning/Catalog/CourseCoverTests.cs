@@ -20,7 +20,7 @@ public sealed class CourseCoverTests
 
         Assert.Equal(("image/png", scene.Clock.GetUtcNow()), (changed.Value.CoverContentType, changed.Value.CoverUpdatedAt));
         Assert.Equal(Png, scene.Courses.Covers[course.Id].Data);
-        Assert.Equal(["begin", "course:cover", "audit:learning.platform_course.cover_set", "commit"], scene.Journal);
+        Assert.Equal(["begin", "course:held", "course:cover", "audit:learning.platform_course.cover_set", "commit"], scene.Journal);
         Assert.Equal(CatalogErrors.CourseNotFound, (await Set(Guid.NewGuid(), new CoverFile(new MemoryStream(Png), "image/png", Png.Length))).Error);
     }
 

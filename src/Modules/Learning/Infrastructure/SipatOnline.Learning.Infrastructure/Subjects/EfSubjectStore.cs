@@ -26,14 +26,14 @@ public sealed class EfSubjectStore(PlatformDbContext db) : ISubjectStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> DeleteAsync(Guid subjectId, CancellationToken cancellationToken)
+    public async Task<VideoSubject?> DeleteAsync(Guid subjectId, CancellationToken cancellationToken)
     {
         var subject = await db.VideoSubjects.SingleOrDefaultAsync(item => item.Id == subjectId, cancellationToken);
-        if (subject is null) return false;
+        if (subject is null) return null;
         // the database takes the games out of it by itself; the videos' links have no such rule
         db.VideoSubjectLinks.RemoveRange(await db.VideoSubjectLinks.Where(link => link.SubjectId == subjectId).ToListAsync(cancellationToken));
         db.VideoSubjects.Remove(subject);
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        return new VideoSubject(subject.Id, subject.Name);
     }
 }

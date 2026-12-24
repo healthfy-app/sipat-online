@@ -43,15 +43,11 @@ public static class SubjectEndpoints
                 .ToHttp(videos => Results.Ok(videos.Select(VideoSubjectsResponse.From).ToArray())))
             .WithName("ListVideoSubjects");
 
-        catalog.MapPut("/videos/{videoId:guid}/subjects", async (
-            Guid videoId, SetVideoSubjectsRequest request, IUseCase<SetVideoSubjectsCommand, VideoSubjects> set, CancellationToken cancellationToken) =>
-            (await set.HandleAsync(new SetVideoSubjectsCommand(videoId, request.SubjectIds), cancellationToken))
-                .ToHttp(video => Results.Ok(VideoSubjectsResponse.From(video))))
-            .WithName("SetVideoSubjects");
 
         catalog.MapPut("/videos/subjects", async (
             BulkVideoChangeRequest request, IUseCase<ChangeVideosSubjectsCommand, Done> change, CancellationToken cancellationToken) =>
-            (await change.HandleAsync(new ChangeVideosSubjectsCommand(request.ToChange()), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await change.HandleAsync(new ChangeVideosSubjectsCommand(request.VideoIds, request.Add, request.Remove), cancellationToken))
+                .ToHttp(_ => Results.NoContent()))
             .WithName("ChangeVideosSubjects");
 
         return endpoints;

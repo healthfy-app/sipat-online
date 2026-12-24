@@ -24,6 +24,7 @@ internal static class VideoLibraryServices
         // how the videos look, and where they come from, told to the other modules
         services.AddScoped<IVideoCards, VideoCards>();
         services.AddScoped<IVideoFileHost, VideoFileHost>();
+        services.AddScoped<VideoAcceptance>();
         services.AddScoped<NewVideos>();
         services.AddScoped<ChunkedUploads>();
         services.AddScoped<ChangeableVideos>();

@@ -20,6 +20,21 @@ public sealed class EfDeliveredDays(PlatformDbContext db) : IDeliveredDays
         return (await ReadAsync(tenantId.Value, participantId, given, cancellationToken)).FirstOrDefault();
     }
 
+    public Task<DeliveredDayTraining?> FindTrainingAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken)
+    {
+        // on the terms of the whole reading below: only a published revision, and of the day itself, is shown
+        var company = tenantId.Value;
+        return (
+                from assignment in Given(company, participantId)
+                join track in db.LearningTracks.AsNoTracking().OfCompany(company) on assignment.TrackId equals track.Id
+                join revision in db.LearningTrackRevisions.AsNoTracking().OfCompany(company) on track.CurrentRevisionId equals (Guid?)revision.Id
+                join training in db.SipatEvents.AsNoTracking().OfCompany(company) on track.SipatEventId equals training.Id into trainings
+                from training in trainings.DefaultIfEmpty()
+                where track.Id == trackId && revision.TrackId == trackId && revision.Status == nameof(LearningTrackRevisionStatus.Published)
+                select new DeliveredDayTraining(track.SipatEventId, training == null ? null : (DateTimeOffset?)training.EndsAt))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<LearningLessonContext?> FindLessonAsync(
         TenantId tenantId, Guid participantId, Guid trackId, Guid lessonId, CancellationToken cancellationToken)
     {

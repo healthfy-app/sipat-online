@@ -409,7 +409,6 @@ PUT /api/platform/catalog/videos/subjects | auth=policy:ManagePlatform | rate=- 
 PUT /api/platform/catalog/videos/{videoId:guid}/captions/disabled | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{disabled:Boolean}
 PUT /api/platform/catalog/videos/{videoId:guid}/captions/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:1048576 | meta=- | in=videoId:Path:Guid,language:Path:String
 PUT /api/platform/catalog/videos/{videoId:guid}/captions/{language}/disabled | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String,request:Body:{disabled:Boolean}
-PUT /api/platform/catalog/videos/{videoId:guid}/subjects | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{subjectIds:Guid[]}
 PUT /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=videoId:Path:Guid
 PUT /api/platform/catalog/videos/{videoId:guid}/title | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{title:String}
 PUT /api/platform/chat/companies/{companyId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{enabled:Boolean}

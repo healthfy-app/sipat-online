@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Distribution;
@@ -61,8 +62,8 @@ public sealed class SetCertificateLogoTests
     private SetCertificateLogo Set(FakeCertificateLogos logos, FakeCurrentActor? actor = null, CompanyPlan plan = CompanyPlan.Diamante)
     {
         actor ??= FakeCurrentActor.Operator;
-        var audit = new DistributionAudit(new FakeAuditTrail(journal), actor, new FixedClock(DateTimeOffset.UnixEpoch));
-        return new(Access(actor), new FakeCompanyPlans(plan), logos, logos, new FakeUnitOfWork(journal), audit);
+        return new(Access(actor), new FakeCompanyPlans(plan), logos, logos, new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
+            new AuditLines(actor, new FakeTenantContext(null), new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
     private static CompanyLearningAccess Access(FakeCurrentActor actor) => new(new FakeCompanyLearningReads(Company), actor, new FakeTenantContext(null));

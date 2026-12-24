@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SipatOnline.Api.Hosting.Health;
 using SipatOnline.Api.Middleware.Partners;
@@ -34,9 +33,10 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next)
             tenantOptions.Value.SubdomainOf(request.Host.Host) is not { } subdomain
                 ? null
                 : await addresses.OwnerOfAsync(subdomain, context.RequestAborted);
-        if (tenant is null || (tenant.Kind == TenantKind.Partner && !PartnerDoors.Open(request)))
+        if (tenant?.Kind == TenantKind.Partner) PartnerDoors.TakeCompanyOfTheScreen(request);
+        if (tenant is null || (tenant.Kind == TenantKind.Partner && !PartnerDoors.AreOpenTo(request)))
         {
-            await WriteTenantNotFoundAsync(context);
+            await ErrorResults.Problem(AccessErrors.CompanyNotFound).ExecuteAsync(context);
             return;
         }
 
@@ -55,16 +55,4 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next)
     private static bool IsOfNoTenant(PathString path, IWebHostEnvironment environment) =>
         HealthEndpoints.IsHealth(path) ||
         (environment.IsDevelopment() && path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase));
-
-    private static async Task WriteTenantNotFoundAsync(HttpContext context)
-    {
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        await context.Response.WriteAsJsonAsync(
-            new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Empresa não encontrada."
-            },
-            context.RequestAborted);
-    }
 }

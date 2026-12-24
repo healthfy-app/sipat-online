@@ -10,6 +10,9 @@ public interface ICompanyVideoAccounts
     /// <summary>False when they had been accepted before: the first time is the one that stays.</summary>
     Task<bool> AcceptTermsAsync(Guid companyId, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Holds the company's room until the transaction ends: whoever else is about to take some of it waits.</summary>
+    Task HoldAsync(Guid companyId, CancellationToken cancellationToken);
+
     /// <summary>The room of the company and what its videos take, without <paramref name="except"/>.</summary>
     Task<CompanyVideoRoom> RoomAsync(Guid companyId, Guid? except, CancellationToken cancellationToken);
 

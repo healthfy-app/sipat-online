@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Certificates;
 
-/// <summary>The refusals of the certificate template. The route answers them as it always did: the message alone.</summary>
+/// <summary>The refusals of the certificate template.</summary>
 public static class CertificateTemplateErrors
 {
     public static DomainError NotFound { get; } = new("tenant.certificate_template.not_found", "Não encontrado.", ErrorKind.NotFound);

@@ -11,6 +11,9 @@ public interface ITrainingRecords
     /// <summary>Nobody else changes the training until the transaction ends: what is read of it after this stays so.</summary>
     Task HoldAsync(Guid trainingId, CancellationToken cancellationToken);
 
+    /// <summary>The same, by its content. A content no company's training has (the operation's models) holds nothing.</summary>
+    Task HoldByContentAsync(Guid contentId, CancellationToken cancellationToken);
+
     /// <summary>A draft goes out to the people it is for; one already out stays so. Why not, or null.</summary>
     Task<DomainError?> PublishAsync(Guid trainingId, CancellationToken cancellationToken);
 

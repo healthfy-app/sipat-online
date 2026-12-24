@@ -95,6 +95,6 @@ public sealed class DirectVideoUploadTests
         new StartVideoUpload(scene.Access, scene.Bucket, scene.Links).HandleAsync(new StartVideoUploadCommand(type, size), default);
 
     private static Task<BuildingBlocks.Domain.Result<PlatformCourseVideo>> CompleteAsync(VideoScene scene, Guid videoId) =>
-        new CompleteVideoUpload(scene.NewVideos, scene.Library, scene.Bucket, scene.Storage)
+        new CompleteVideoUpload(scene.Acceptance, scene.NewVideos, scene.Library, scene.Bucket, scene.Storage)
             .HandleAsync(new CompleteVideoUploadCommand(videoId, new NewVideoDetails("Ergonomia", 60_000)), default);
 }
