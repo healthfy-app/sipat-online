@@ -86,7 +86,7 @@ const watch = async (person, whole) => {
     for (const lesson of experience.lessons) {
       const at = `/api/learning/tracks/${track}/lessons/${lesson.id}`; ids.lessonId ??= lesson.id; const size = lesson.durationMilliseconds ?? 20000; const say = shown++ ? async (_, run) => (await run()).json : step;
       const play = await say(`${person.name}: abre o vídeo`, () => person.post(`${at}/playback`)); ids.playUrl ??= play?.url;
-      for (const [from, to] of whole ? [[0, Math.floor(size / 2)], [Math.floor(size / 2), size]] : [[0, Math.floor(size / 4)]]) await say(`${person.name}: assistiu até ${to}`, () => person.post(`${at}/ranges`, { sessionId: play?.sessionId, startMilliseconds: from, endMilliseconds: to, positionMilliseconds: to }));
+      for (const [from, to] of whole ? [[0, Math.floor(size / 2)], [Math.floor(size / 2), size]] : [[0, Math.floor(size / 4)]]) { if (size < 60000) await sleep((to - from) / 2 + 300); await say(`${person.name}: assistiu até ${to}`, () => person.post(`${at}/ranges`, { sessionId: play?.sessionId, startMilliseconds: from, endMilliseconds: to, positionMilliseconds: to })); }
       if (!whole) continue;
       await say(`${person.name}: gostei do vídeo`, () => person.put(`${at}/like`, { liked: true }));
       const said = await say(`${person.name}: comenta`, () => person.post(`${at}/comments`, { text: 'Muito bom, gostei da explicação.', parentId: null })); ids.commentId ??= said?.id;
