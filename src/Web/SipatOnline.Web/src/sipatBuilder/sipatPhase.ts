@@ -1,3 +1,4 @@
+import { trainingEnded, trainingStarted } from '@/access/dates';
 import type { SipatEvent } from '@/api';
 
 /** Where a SIPAT is in its life: built, published, running or over. */
@@ -25,8 +26,8 @@ export const preparing: (typeof phaseLabel)[SipatPhase] = { text: 'Em preparaç�
 export function sipatPhase(event: Pick<SipatEvent, 'status' | 'startsAt' | 'endsAt'>, days: number, now: Date = new Date()): SipatPhase {
   if (event.status === 'Cancelled') return 'cancelled';
   if (event.status === 'Draft') return days > 0 ? 'created' : 'draft';
-  if (now >= new Date(event.endsAt)) return 'finished';
-  return now >= new Date(event.startsAt) ? 'running' : 'published';
+  if (trainingEnded(event.endsAt, now)) return 'finished';
+  return trainingStarted(event.startsAt, now) ? 'running' : 'published';
 }
 
 /** What the phase filter offers: the few states people look for. Concluído and Em andamento are still published. */

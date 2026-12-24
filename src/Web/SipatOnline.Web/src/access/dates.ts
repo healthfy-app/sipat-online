@@ -21,6 +21,9 @@ export const lastDayOf = (endsAt: string): string => brasiliaToday(new Date(Date
 /** Whether a training that ends at `endsAt` is over: its last day ended at the Brasília midnight after it, as the server says. */
 export const trainingEnded = (endsAt: string, now: Date = new Date()): boolean => daysUntil(lastDayOf(endsAt), now) < 0;
 
+/** Whether a training that starts at `startsAt` has begun: at the Brasília midnight that starts its first day, not 3 hours before. */
+export const trainingStarted = (startsAt: string, now: Date = new Date()): boolean => daysUntil(startsAt.slice(0, 10), now) <= 0;
+
 /** The days before the end in which the panel already says it is coming. */
 export const warningDays = 7;
 
