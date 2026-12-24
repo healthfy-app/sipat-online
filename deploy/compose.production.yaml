@@ -4,10 +4,7 @@ x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_HTTP_PORTS: 8080
   ConnectionStrings__SipatOnline: Host=postgres;Port=5432;Database=${POSTGRES_DB:-sipat_online};Username=${POSTGRES_USER:-sipat_online};Password=${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD in deploy/.env.production}
-  # the first company is optional: leave TENANT_ID, TENANT_KEY and TENANT_NAME empty and the platform starts with none (an empty ID is the zero GUID)
-  SipatOnline__Tenant__Id: ${TENANT_ID:-00000000-0000-0000-0000-000000000000}
-  SipatOnline__Tenant__Key: ${TENANT_KEY:-}
-  SipatOnline__Tenant__Name: ${TENANT_NAME:-}
+  # no first company: the platform starts with none, and the operation opens each one on its own screen
   SipatOnline__Tenant__BaseDomain: ${TENANT_BASE_DOMAIN:?Configure TENANT_BASE_DOMAIN in deploy/.env.production}
   SipatOnline__Tenant__PlatformHost: ${PLATFORM_HOST:?Configure PLATFORM_HOST (for example ops.example.com) in deploy/.env.production}
   # where the videos of the library are kept: a volume of the VM, to be backed up with the database
@@ -61,9 +58,6 @@ x-api-environment: &api-environment
   # Uma fabrica inteira entra pela mesma internet no comeco do turno, por isso o numero e alto. A protecao contra senha
   # chutada e por conta (10 tentativas por minuto) e nao muda com ele.
   SipatOnline__LoginRateLimit__PerAddressPerMinute: ${LOGIN_PER_ADDRESS_PER_MINUTE:-1200}
-  SipatOnline__BootstrapAdmin__LoginIdentifier: ${BOOTSTRAP_ADMIN_LOGIN_IDENTIFIER:-}
-  SipatOnline__BootstrapAdmin__DisplayName: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-}
-  SipatOnline__BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:-}
   # observabilidade (traces, metricas e logs por OTLP): desligada enquanto o endpoint estiver vazio.
   # Para o Grafana Cloud (camada gratis), veja deploy/CLOUDFLARE-VM.md, secao 7.
   # Para o Aspire Dashboard na propria VM (ASPIRE_DASHBOARD=true no deploy), veja deploy/PRODUCAO.md.

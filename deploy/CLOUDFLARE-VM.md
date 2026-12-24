@@ -53,7 +53,7 @@ Preencha:
 - `POSTGRES_PASSWORD`: senha aleatória longa.
 - `TENANT_BASE_DOMAIN=exemplo.com.br` e `PLATFORM_HOST=ops.exemplo.com.br`.
 - `PLATFORM_OPERATOR_LOGIN_IDENTIFIER`, `PLATFORM_OPERATOR_DISPLAY_NAME` e `PLATFORM_OPERATOR_PASSWORD`: o dono da plataforma (por exemplo, `rafael.palma`) e uma senha inicial forte.
-- Deixe `TENANT_ID`, `TENANT_KEY`, `TENANT_NAME` e os `BOOTSTRAP_ADMIN_*` **vazios**: sem primeira empresa.
+- O sistema sobe sem nenhuma empresa: cada uma é aberta na tela da operação.
 
 **Onde ficam as senhas.** Este arquivo vive só na VM (permissão 600, fora do Git). A senha do dono só é lida na **primeira subida**, quando a conta é criada; depois dela, apague a linha `PLATFORM_OPERATOR_PASSWORD` do arquivo. O segredo do token da Cloudflare fica em `/etc/letsencrypt/cloudflare.ini` (600). Os “secrets” da Cloudflare (Workers) servem para aplicações que rodam nela; como a nossa roda na VM, não são lidos por ela. Se o deploy for automatizado por GitHub Actions, os segredos de deploy ficam nos *Secrets* do repositório.
 

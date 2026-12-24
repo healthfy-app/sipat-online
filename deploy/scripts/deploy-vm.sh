@@ -37,6 +37,9 @@
 #           VIDEO_COPY (true, with R2: the VM keeps a copy of the videos of the bucket for contingency, brought up
 #           to date every night and after each deploy; see deploy/scripts/copy-videos.sh)
 #           VIDEO_COPY_MIN_FREE_GB (free space the disk keeps after that copy; default 10)
+#           VIDEO_COPY_PATH (folder of that copy on the VM; default /var/lib/sipat-online/video-copy)
+#           LOGIN_PER_ADDRESS_PER_MINUTE (sign-ins a minute from one internet address; default 1200)
+#           TRUSTED_PROXY_NETWORK (CIDR of a proxy in front of the VM; empty = only our own nginx is believed)
 #           SITE_HOST (host of the public site, src/Site, in a container of its own; outside production it is the
 #           TENANT_BASE_DOMAIN itself when empty, and production has no site without it)
 set -euo pipefail
@@ -223,6 +226,28 @@ if [ "${VIDEO_COPY:-}" = "true" ]; then
     fi
     put VIDEO_COPY_MIN_FREE_GB "$VIDEO_COPY_MIN_FREE_GB"
   fi
+fi
+# set apart from VIDEO_COPY: the api container reads the folder whether the copy is being kept up or not
+if [ -n "${VIDEO_COPY_PATH:-}" ]; then
+  if ! [[ "$VIDEO_COPY_PATH" =~ ^/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]]; then
+    echo "VIDEO_COPY_PATH must be an absolute path of its own (never the root of the disk)." >&2
+    exit 1
+  fi
+  put VIDEO_COPY_PATH "$VIDEO_COPY_PATH"
+fi
+if [ -n "${LOGIN_PER_ADDRESS_PER_MINUTE:-}" ]; then
+  if ! [[ "$LOGIN_PER_ADDRESS_PER_MINUTE" =~ ^[1-9][0-9]{0,8}$ ]]; then
+    echo "LOGIN_PER_ADDRESS_PER_MINUTE must be a whole number above zero." >&2
+    exit 1
+  fi
+  put LOGIN_PER_ADDRESS_PER_MINUTE "$LOGIN_PER_ADDRESS_PER_MINUTE"
+fi
+if [ -n "${TRUSTED_PROXY_NETWORK:-}" ]; then
+  if ! [[ "$TRUSTED_PROXY_NETWORK" =~ ^[0-9a-fA-F.:]+/[0-9]{1,3}$ ]]; then
+    echo "TRUSTED_PROXY_NETWORK must be a network, like 10.0.0.0/8." >&2
+    exit 1
+  fi
+  put TRUSTED_PROXY_NETWORK "$TRUSTED_PROXY_NETWORK"
 fi
 if [ "${ASPIRE_DASHBOARD:-}" = "true" ]; then
   # the API sends its telemetry to the Aspire Dashboard container on the VM (compose service aspire-dashboard)

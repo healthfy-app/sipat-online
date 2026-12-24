@@ -9,6 +9,7 @@ name: Deploy to VM
 #            CERTIFICATE_MODE (http01 | dns-cloudflare | dns-azure | manual), ACME_EMAIL (optional),
 #            VIDEO_STORAGE_PROVIDER (File | R2), R2_SERVICE_URL, R2_VIDEO_BUCKET, R2_DIRECT_UPLOAD,
 #            R2_BACKUP_BUCKET (optional: daily backup, and where a new VM restores from)
+#            VIDEO_COPY_PATH, LOGIN_PER_ADDRESS_PER_MINUTE, TRUSTED_PROXY_NETWORK (optional, see deploy-vm.sh)
 #            SITE_HOST (optional: host of the public site; empty = the base domain outside production, no site in it)
 # secrets:   DEPLOY_SSH_PRIVATE_KEY, DEPLOY_SSH_KNOWN_HOSTS, POSTGRES_PASSWORD,
 #            PLATFORM_OPERATOR_PASSWORD, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
@@ -130,6 +131,10 @@ jobs:
           # true: the VM keeps a copy of the R2 videos for contingency (deploy/scripts/copy-videos.sh)
           VIDEO_COPY: ${{ vars.VIDEO_COPY }}
           VIDEO_COPY_MIN_FREE_GB: ${{ vars.VIDEO_COPY_MIN_FREE_GB }}
+          VIDEO_COPY_PATH: ${{ vars.VIDEO_COPY_PATH }}
+          # sign-ins a minute from one address (a whole factory comes in by one), and a proxy of ours in front of the VM
+          LOGIN_PER_ADDRESS_PER_MINUTE: ${{ vars.LOGIN_PER_ADDRESS_PER_MINUTE }}
+          TRUSTED_PROXY_NETWORK: ${{ vars.TRUSTED_PROXY_NETWORK }}
           # subtitles: the Cloudflare account and a token with only "Workers AI Read"; CAPTIONS_AUTO=true captions the whole library
           CAPTIONS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CAPTIONS_CLOUDFLARE_ACCOUNT_ID }}
           CAPTIONS_AUTO: ${{ vars.CAPTIONS_AUTO }}
