@@ -201,6 +201,9 @@ public sealed class ClosedCompanyTests
         var dashboard = (await ReadAsync(await operation.GetAsync("/api/platform/dashboard"))).Json;
         var listed = Assert.Single(dashboard.EnumerateArray(), item => item.GetProperty("id").GetGuid() == aurora.Company.TenantId);
         Assert.Equal(1, listed.GetProperty("renewals").GetInt32());
+        // asked for alone, it is the same company: its term and its renewals too
+        var alone = (await ReadAsync(await operation.GetAsync($"/api/platform/companies/{aurora.Company.TenantId:D}"))).Json;
+        Assert.Equal(listed.GetRawText(), alone.GetRawText());
         var renewals = (await ReadAsync(await operation.GetAsync($"/api/platform/companies/{aurora.Company.TenantId:D}/renewals"))).Json;
         var renewal = Assert.Single(renewals.GetProperty("renewals").EnumerateArray());
         Assert.Equal(("operation", until), (renewal.GetProperty("origin").GetString(), renewal.GetProperty("until").GetString()));

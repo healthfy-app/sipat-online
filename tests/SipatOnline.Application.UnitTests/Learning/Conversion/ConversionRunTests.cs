@@ -78,7 +78,7 @@ public sealed class ConversionRunTests
     {
         scene.Library.Videos[job.VideoId] = false;
         await using var lease = scene.Lease(job.JobId);
-        scene.Bench.Meanwhile = () => scene.TakeOverAsync(lease);
+        scene.Bench.Meanwhile = _ => scene.TakeOverAsync(lease);
 
         Assert.Equal(ConversionOutcome.Lost, await scene.Run.ConvertAsync(job, lease, default));
         Assert.Equal(["store Hd720", "leave"], scene.Journal[^2..]);
@@ -98,7 +98,7 @@ public sealed class ConversionRunTests
     public async Task A_video_deleted_meanwhile_leaves_no_file_behind_and_the_job_is_not_done()
     {
         scene.Library.Videos[job.VideoId] = false;
-        scene.Bench.Meanwhile = () => Task.FromResult(scene.Library.Videos.Remove(job.VideoId));
+        scene.Bench.Meanwhile = _ => Task.FromResult(scene.Library.Videos.Remove(job.VideoId));
 
         Assert.Equal(ConversionErrors.DeletedDuring, (await ConvertAsync()).Error);
         // without its commit the job stays this worker's, to be failed by it
