@@ -72,6 +72,11 @@ if [ -n "$restore" ] && [ -z "${R2_BACKUP_BUCKET:-}" ]; then
 fi
 
 environment="${DEPLOY_ENVIRONMENT:-dev}"
+if [ "$environment" = "production" ] && [ "${IMAGES_SIGNATURE:-}" != "cosign" ] && [ "${ALLOW_UNSIGNED_IMAGES:-}" != "true" ]; then
+  echo "Production only takes images signed by GitHub Actions (merge to main, or Actions -> Deploy production)." >&2
+  echo "In an emergency, ALLOW_UNSIGNED_IMAGES=true deploys from this machine without a signature." >&2
+  exit 1
+fi
 # The public site answers at SITE_HOST. Outside production it answers by default at the base domain itself, the way
 # sipatonline.com will (on the dev VM: https://<ip-with-dashes>.sslip.io); production gets it only with SITE_HOST set.
 site_host="$(printf '%s' "${SITE_HOST:-}" | tr '[:upper:]' '[:lower:]')"
@@ -294,10 +299,6 @@ if [ "${IMAGES_SIGNATURE:-}" = "cosign" ]; then
     # for the build provenance attestation of the workflow
     echo "images_digest=sha256:$(sha256sum "$work/images.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
   fi
-elif [ "$environment" = "production" ] && [ "${ALLOW_UNSIGNED_IMAGES:-}" != "true" ]; then
-  echo "Production only takes images signed by GitHub Actions (merge to main, or Actions -> Deploy production)." >&2
-  echo "In an emergency, ALLOW_UNSIGNED_IMAGES=true deploys from this machine without a signature." >&2
-  exit 1
 fi
 
 echo "==> Prepare $DEPLOY_HOST"
