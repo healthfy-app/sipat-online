@@ -9,7 +9,7 @@ public sealed class ActivityIdsTests
     private static readonly Guid Puzzle = Guid.NewGuid();
 
     private static LearningContentSnapshot Day(params Guid[] games) =>
-        new(true, [], games.Select(game => new CourseModulePlacement(game, 1)).ToArray(), []);
+        new(true, [], games.Select(game => new SnapshotGame(game, 1)).ToArray(), []);
 
     [Fact]
     public void An_answer_follows_its_game_to_its_new_place()

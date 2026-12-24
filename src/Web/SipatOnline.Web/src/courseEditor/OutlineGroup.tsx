@@ -16,7 +16,7 @@ const addLink = 'm-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 bor
 /** A título of the list: its name and arrows, its videos and games, and what can be added at its end. */
 export default function OutlineGroup({ group, groupIndex, groupCount, isCollapsed, onToggle, selectedKey, flatItems, flatVideoIds, busy, gridBusy, actBusy, locks, actions }: {
   group: LessonGroup; groupIndex: number; groupCount: number; isCollapsed: boolean; onToggle: () => void; selectedKey: string | null;
-  /** Every item and every video of the training in order: where an arrow stops. */
+  /** Every item and every video of the training in order. */
   flatItems: LessonGroup['items']; flatVideoIds: string[];
   busy: boolean; gridBusy: boolean; actBusy: boolean; locks: EditorLocks; actions: OutlineActions;
 }) {
@@ -28,6 +28,11 @@ export default function OutlineGroup({ group, groupIndex, groupCount, isCollapse
   const endSlot = lastVideo?.kind === 'video' ? lastVideo.videoIndex + 1 : null;
   // as on the board of days: a título takes so many games between its videos
   const full = group.items.filter((item) => item.kind === 'activity').length >= maxGameRows;
+  // an arrow stops at the first place of the first título and at the last of the last one: a título with no videos is a place too
+  const endsOf = (item: LessonGroup['items'][number]) => {
+    const [index, last] = item.kind === 'video' ? [flatVideoIds.indexOf(item.video.id), flatVideoIds.length - 1] : [flatItems.indexOf(item), flatItems.length - 1];
+    return { atStart: groupIndex === 0 && index === 0, atEnd: groupIndex === groupCount - 1 && index === last };
+  };
   return (
     <section aria-label={group.title} className="grid gap-0.5">
       <div className="group/title flex items-center gap-1 rounded-md bg-accent py-1.5 pl-1 pr-2">
@@ -75,8 +80,7 @@ export default function OutlineGroup({ group, groupIndex, groupCount, isCollapse
         <div className="ml-4 grid gap-0.5 border-l border-border pl-2">
           <ol aria-label={`Vídeos de ${group.title}`} className="m-0 mt-1 grid list-none gap-0.5 p-0">
             {group.items.map((item) => (
-              <OutlineItem actBusy={actBusy} actions={actions} flatIndex={item.kind === 'video' ? flatVideoIds.indexOf(item.video.id) : flatItems.indexOf(item)} gridBusy={gridBusy}
-                item={item} key={item.key} lastIndex={flatItems.length - 1} lastVideoIndex={flatVideoIds.length - 1} selected={item.key === selectedKey} />
+              <OutlineItem {...endsOf(item)} actBusy={actBusy} actions={actions} gridBusy={gridBusy} item={item} key={item.key} selected={item.key === selectedKey} />
             ))}
           </ol>
           <div className="flex flex-wrap items-center gap-x-4 pl-1">

@@ -21,9 +21,10 @@ public sealed class EfTrainingCheckpoints(PlatformDbContext db) : ITrainingCheck
     public async Task SetAsync(Guid courseId, IReadOnlyDictionary<Guid, IReadOnlyList<VideoCheckpoint>> checkpoints, CancellationToken cancellationToken)
     {
         Guid[] videoIds = [.. checkpoints.Keys];
+        var there = await GamesInUse.HoldAsync(db, checkpoints.Values.SelectMany(stops => stops).Select(stop => stop.ModuleId), cancellationToken);
         db.PlatformVideoCheckpoints.RemoveRange(await db.PlatformVideoCheckpoints
             .Where(stop => stop.CourseId == courseId && videoIds.Contains(stop.VideoId)).ToListAsync(cancellationToken));
-        db.PlatformVideoCheckpoints.AddRange(checkpoints.SelectMany(video => video.Value.Select(stop => new PlatformVideoCheckpointEntity
+        db.PlatformVideoCheckpoints.AddRange(checkpoints.SelectMany(video => video.Value.Where(stop => there.Contains(stop.ModuleId)).Select(stop => new PlatformVideoCheckpointEntity
         {
             Id = Guid.NewGuid(),
             CourseId = courseId,

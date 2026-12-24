@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Infrastructure.Distribution;
+using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Domain.Sipats;
@@ -18,8 +19,8 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
         return found.IsSuccess ? Result<ProgramTraining>.Success(Of(found.Value)) : Result<ProgramTraining>.Failure(found.Error);
     }
 
-    public async Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
-        (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, cancellationToken)).CourseId;
+    public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) =>
+        db.SipatEvents.Where(item => item.Id == sipatId).Select(item => (Guid?)item.CourseId).SingleOrDefaultAsync(cancellationToken);
 
     public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => records.HoldAsync(sipatId, cancellationToken);
 
@@ -31,7 +32,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
     public async Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken)
     {
         var trackIds = await TrackIdsAsync(sipatId, cancellationToken);
-        foreach (var trackId in trackIds) await DayTurn.OfChangeAsync(db, trackId, cancellationToken);
+        await DayTurn.OfChangeAsync(db, trackIds, cancellationToken);
         var revisionIds = await RevisionIdsAsync(trackIds, cancellationToken);
         var started = await db.LearningProgress.AnyAsync(progress => trackIds.Contains(progress.TrackId), cancellationToken)
             || await db.LearningActivityOutcomes.AnyAsync(outcome => revisionIds.Contains(outcome.RevisionId), cancellationToken)
@@ -56,8 +57,10 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             await db.LearningTracks.Where(item => trackIds.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        // the draws of its end go with it, their urns and picks too. The draws first: one being drawn at this moment is
-        // waited for, and what it leaves goes as well
+        // the draws of its end go with it, their urns and picks too. Whoever is making one finishes first, and whoever comes
+        // to make one finds no training. The draws before what is theirs: one being drawn at this moment is waited for, and
+        // what it leaves goes as well
+        await DrawTurn.OfTrainingAsync(db, training.Id, cancellationToken);
         var draws = await db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id)
             .Select(item => item.Id).ToListAsync(cancellationToken);
         await db.PrizeDraws.OfCompany(training.TenantId).Where(item => draws.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
@@ -78,8 +81,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             .AnyAsync(module => gameIds.Contains(module.Id) && module.TenantId != null && module.TenantId != tenantId, cancellationToken);
 
     private Task<List<Guid>> TrackIdsAsync(Guid sipatId, CancellationToken cancellationToken) =>
-        db.LearningTracks.Where(track => track.SipatEventId == sipatId).OrderBy(track => track.DayPosition).ThenBy(track => track.Id)
-            .Select(track => track.Id).ToListAsync(cancellationToken);
+        db.LearningTracks.Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(cancellationToken);
 
     private Task<List<Guid>> RevisionIdsAsync(List<Guid> trackIds, CancellationToken cancellationToken) =>
         db.LearningTrackRevisions.Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id).ToListAsync(cancellationToken);

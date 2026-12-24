@@ -22,9 +22,17 @@ public sealed class ScheduledDrawRunner(IScheduledDrawStore scheduled, DrawUrn u
         var drawn = 0;
         List<Exception> failed = [];
         DateTimeOffset? next = null;
-        foreach (var training in (await scheduled.ScheduledAsync(cancellationToken)).GroupBy(draw => (draw.TenantId, draw.SipatEventId)))
+        foreach (var training in (await scheduled.ScheduledAsync(cancellationToken)).GroupBy(draw => draw.SipatEventId))
         {
-            var days = await schedule.DaysAsync(training.Key.SipatEventId, cancellationToken);
+            // what fails (a company with bad data, a lost connection) does not keep the others of the turn from their hour
+            IReadOnlyDictionary<Guid, DrawDay> days;
+            try { days = await schedule.DaysAsync(training.Key, cancellationToken); }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                failed.Add(new InvalidOperationException($"The days of the training {training.Key:D}, with draws set ahead, could not be read.", exception));
+                continue;
+            }
+
             foreach (var draw in training)
             {
                 if (DrawSchedule.At(draw, days) is not { } at) continue;
@@ -34,7 +42,6 @@ public sealed class ScheduledDrawRunner(IScheduledDrawStore scheduled, DrawUrn u
                     continue;
                 }
 
-                // one draw that fails (a company with bad data, a lost connection) does not keep the others of the turn from their hour
                 try { if (await RunAsync(draw, days, cancellationToken)) drawn++; }
                 catch (Exception exception) when (exception is not OperationCanceledException) { failed.Add(new InvalidOperationException($"Scheduled draw {draw.Id:D} failed.", exception)); }
             }

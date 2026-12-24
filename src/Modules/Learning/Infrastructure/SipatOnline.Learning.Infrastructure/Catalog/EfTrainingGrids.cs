@@ -36,13 +36,15 @@ public sealed class EfTrainingGrids(PlatformDbContext db, ITrainingRecords recor
         var before = GridRows.Grid(lessons, videos, games);
         var after = change(before);
 
-        WriteVideos(courseId, videos, after.Videos);
-        WriteLessons(courseId, lessons, after.Lessons);
         if (!after.Games.SequenceEqual(before.Games))
         {
+            var there = await GamesInUse.HoldAsync(db, after.Games.Select(game => game.ModuleId), cancellationToken);
             db.PlatformCourseModuleLinks.RemoveRange(games);
-            db.PlatformCourseModuleLinks.AddRange(after.Games.Select(game => game.ToEntity(courseId)));
+            db.PlatformCourseModuleLinks.AddRange(after.Games.Where(game => there.Contains(game.ModuleId)).Select(game => game.ToEntity(courseId)));
         }
+
+        WriteVideos(courseId, videos, after.Videos);
+        WriteLessons(courseId, lessons, after.Lessons);
 
         Guid[] had = [.. before.Videos.Select(video => video.VideoId)];
         Guid[] has = [.. after.Videos.Select(video => video.VideoId)];

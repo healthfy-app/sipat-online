@@ -173,7 +173,7 @@ public sealed class CourseTests
 
     private static CreateCourse Create(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Changes);
 
-    private static UpdateCourseDetails Update(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.CourseChanges);
+    private static UpdateCourseDetails Update(CatalogScene scene) => new(scene.Access, scene.DetailsChange);
 
     private static DuplicateCourse Duplicate(CatalogScene scene) =>
         new(scene.Access, scene.Courses, new CourseCopying(scene.Courses, scene.Grids, scene.Stops, scene.Courses), scene.Changes);

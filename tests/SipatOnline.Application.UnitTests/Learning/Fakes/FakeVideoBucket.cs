@@ -28,8 +28,12 @@ internal sealed class FakeVideoBucket(List<string> journal) : IDirectVideoUpload
 
     public Task<UploadedObject?> InspectAsync(Guid videoId, CancellationToken ct) => Task.FromResult(Arrived);
 
+    /// <summary>Another complete of the same video already moved what arrived.</summary>
+    public bool AlreadyMoved { get; init; }
+
     public Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct)
     {
+        if (AlreadyMoved) throw new InvalidOperationException("Not there.");
         journal.Add("bucket:promote");
         return Task.CompletedTask;
     }

@@ -1,4 +1,5 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Distribution;
 
@@ -12,20 +13,22 @@ public sealed class AssignmentDeliveryTests
     private static readonly Guid Minas = Guid.NewGuid();
     private static readonly Guid Ana = Guid.NewGuid();
     private static readonly Guid Bruno = Guid.NewGuid();
+    private readonly List<string> journal = [];
     private readonly FakeDistributionPeople company = new();
-    private readonly FakeAssignedDays days = new();
+    private readonly FakeAssignedDays days;
     private readonly LiveTrack monday = new(Guid.NewGuid(), Guid.NewGuid(), "SIPAT de São Paulo");
     private readonly LiveTrack tuesday;
 
     public AssignmentDeliveryTests()
     {
+        days = new FakeAssignedDays(journal);
         tuesday = monday with { TrackId = Guid.NewGuid() };
         company.Live.AddRange([monday, tuesday, new LiveTrack(Guid.NewGuid(), Guid.NewGuid(), "SIPAT de todos")]);
         company.Audiences[monday.SipatId] = new TrainingAudience([new AudienceTarget(SaoPaulo, null)]);
         days.Places.AddRange([new PlacedParticipant(Ana, Minas, null), new PlacedParticipant(Bruno, SaoPaulo, null)]);
     }
 
-    private AssignmentDelivery Delivery => new(company, days, days);
+    private AssignmentDelivery Delivery => new(company, days, days, new FakeUnitOfWork(journal));
 
     [Fact]
     public async Task Who_arrives_is_given_what_is_live_and_an_import_looks_only_at_who_came_in_it()
@@ -55,6 +58,8 @@ public sealed class AssignmentDeliveryTests
         Assert.Equal((2, 2), (sync.Added, sync.Removed));
         Assert.Equal(["SIPAT de São Paulo"], sync.ReceivedTrainings);
         Assert.Equal([Ana, Bruno], Assert.Single(days.Asked).People!);
+        // nobody starts the days between the look at who did and the days going away
+        Assert.Equal(["begin", "hold:2", "started", "remove", "commit"], journal);
     }
 
     [Fact]

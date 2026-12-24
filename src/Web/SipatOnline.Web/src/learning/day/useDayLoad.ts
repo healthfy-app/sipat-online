@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { listAssignedLearningTracks, type LearningActivity, type LearningExperience, type LearningTrackCard } from '@/api';
 import { getLearningErrorMessage, getNextLesson, isClosed } from '../learningHelpers';
 import { useDayOpening } from '../useDayOpening';
@@ -18,6 +18,7 @@ export function useDayLoad(
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
+  const reload = useCallback(() => setRetry((value) => value + 1), []);
 
   useEffect(() => {
     let active = true;
@@ -64,7 +65,6 @@ export function useDayLoad(
   return {
     assignedTracks, experience, setExperience, experienceRef, apiTrackId,
     selectedLessonId, setSelectedLessonId, selectedLesson, selectedLessonRef,
-    activities, setActivities, isLoading, error,
-    reload: () => setRetry((value) => value + 1),
+    activities, setActivities, isLoading, error, reload,
   };
 }

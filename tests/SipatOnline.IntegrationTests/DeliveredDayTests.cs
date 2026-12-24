@@ -8,7 +8,7 @@ namespace SipatOnline.IntegrationTests;
 public sealed class DeliveredDayTests
 {
     [DockerFact]
-    public async Task A_day_nobody_started_is_made_again_with_the_videos_it_has_now()
+    public async Task A_day_nobody_started_has_the_videos_it_has_now_and_the_one_that_stays_is_the_same_lesson()
     {
         await using var scenario = await BonusLessonScenario.StartEmptyAsync();
         var a = await scenario.SeedHouseVideoAsync("Vídeo A");
@@ -23,7 +23,8 @@ public sealed class DeliveredDayTests
         var lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray().ToArray();
         Assert.Equal(["Vídeo B", "Vídeo C"], lessons.Select(lesson => lesson.GetProperty("title").GetString()));
         Assert.Equal([1, 2], lessons.Select(lesson => lesson.GetProperty("position").GetInt32()));
-        Assert.Empty(before.Intersect(lessons.Select(lesson => lesson.GetProperty("id").GetGuid())));
+        // whoever has the page open on B goes on being saved
+        Assert.Equal([before[1]], before.Intersect(lessons.Select(lesson => lesson.GetProperty("id").GetGuid())));
         // the game in the middle of A left with it
         Assert.Empty((await scenario.Activities()).GetProperty("items").EnumerateArray());
     }

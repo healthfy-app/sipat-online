@@ -24,6 +24,8 @@ public sealed class GamePlacementTests
         Assert.Equal(["begin", "course:held", "course:grid", "audit:learning.platform_course.modules_changed", "commit"], scene.Journal);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, 3))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, -1))).Error);
+        // one that would open a Título of another training
+        Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, 1, Guid.NewGuid()))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, [.. Enumerable.Repeat(new CourseModulePlacement(game.Id, 1), 51)])).Error);
         Assert.Equal(GameErrors.ModuleNotFound, (await Place(course.Id, new CourseModulePlacement(Guid.NewGuid(), 1))).Error);
         Assert.Equal(CatalogErrors.CourseNotFound, (await Place(Guid.NewGuid())).Error);

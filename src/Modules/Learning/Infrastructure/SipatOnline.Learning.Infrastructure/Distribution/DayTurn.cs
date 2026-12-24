@@ -15,10 +15,13 @@ internal static class DayTurn
         db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock_shared(hashtextextended({Key(trackId)}, 0))", cancellationToken);
 
-    /// <summary>To change the day.</summary>
-    public static Task OfChangeAsync(PlatformDbContext db, Guid trackId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({Key(trackId)}, 0))", cancellationToken);
+    /// <summary>To change these days: always in the same order, whoever asks, so that two changes never wait for each other.</summary>
+    public static async Task OfChangeAsync(PlatformDbContext db, IEnumerable<Guid> trackIds, CancellationToken cancellationToken)
+    {
+        foreach (var trackId in trackIds.Order())
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({Key(trackId)}, 0))", cancellationToken);
+    }
 
     private static string Key(Guid trackId) => $"sipat.day:{trackId:D}";
 }
