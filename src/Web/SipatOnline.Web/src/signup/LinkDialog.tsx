@@ -24,7 +24,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
   const { mine, unitId: own } = useUnitScope();
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: brasiliaEndOfDay(addDays(brasiliaToday(), 15)), isOpen: true,
+    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, limits.linkPlaces), expiresAt: brasiliaEndOfDay(addDays(brasiliaToday(), 15)), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
   const [day, setDay] = useState(() => brasiliaToday(new Date(link ? link.expiresAt : form.expiresAt)));
@@ -50,10 +50,10 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field hint={room === null ? 'Quantas pessoas podem usar.' : `Restam ${whole(room)} acessos contratados.`} htmlFor="link-places" label="Vagas">
-          <Input id="link-places" inputMode="numeric" max={20000} min={1} onChange={event => setPlaces(event.target.value)} required step={1} type="number" value={places} />
+          <Input id="link-places" inputMode="numeric" max={limits.linkPlaces} min={1} onChange={event => setPlaces(event.target.value)} required step={1} type="number" value={places} />
         </Field>
         <Field hint="Depois, o link fecha." htmlFor="link-day" label="Vale até">
-          <Input id="link-day" max={addDays(brasiliaToday(), 364)} min={link ? undefined : brasiliaToday()} onChange={event => setDay(event.target.value)} required type="date" value={day} />
+          <Input id="link-day" max={addDays(brasiliaToday(), limits.linkDays - 2)} min={link ? undefined : brasiliaToday()} onChange={event => setDay(event.target.value)} required type="date" value={day} />
         </Field>
       </div>
       {units.length > 0 && <div className="grid grid-cols-2 gap-4">

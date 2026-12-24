@@ -7,6 +7,7 @@ import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 
@@ -50,7 +51,7 @@ export default function PeopleLimitDialog({ company, named = false, onClose, onC
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       <ErrorNote>{error}</ErrorNote>
       <Field hint={`Em uso agora: ${whole(used)}. Em branco, sem limite.`} htmlFor="people-limit" label="Pessoas contratadas">
-        <Input className="max-w-40" data-autofocus id="people-limit" inputMode="numeric" max={1000000} min={1} onChange={(event) => setText(event.target.value)} step={1} type="number" value={text} />
+        <Input className="max-w-40" data-autofocus id="people-limit" inputMode="numeric" max={limits.companyPeople} min={1} onChange={(event) => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
       {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.

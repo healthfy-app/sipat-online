@@ -1,7 +1,8 @@
 import type { SignupRosterRow } from '@/api';
 import { mapHeader } from '@/collaborators/importSheet';
+import { limits } from '@/lib/limits';
 
-const MAX_ROSTER_ROWS = 10_000;
+const MAX_ROSTER_ROWS = limits.rosterLines;
 /** Lines per call: each is one transaction on the server. */
 export const ROSTER_CHUNK = 500;
 

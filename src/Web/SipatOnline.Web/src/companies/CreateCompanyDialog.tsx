@@ -17,7 +17,7 @@ import { useSending } from '@/lib/useSending';
 import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
-const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), 30) });
+const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), limits.accessDays) });
 
 
 export default function CreateCompanyDialog({
@@ -85,7 +85,7 @@ export default function CreateCompanyDialog({
           <PlanSelect disabled={isSaving} id="company-plan" onChange={(plan) => setForm((current) => ({ ...current, plan }))} value={form.plan ?? firstPlan} />
           <p className="m-0 text-xs text-muted-foreground">O plano define o que a empresa pode personalizar. Ela não vê o nome do plano; só as opções que ele libera.</p>
           <Field hint="Quantas pessoas podem ter acesso, com o administrador, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de pessoas">
-            <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={1000000} min={1} step={1} type="number"
+            <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={limits.companyPeople} min={1} step={1} type="number"
               value={form.maxPeople ?? ''} onChange={(event) => setForm((current) => ({ ...current, maxPeople: event.target.value ? Number(event.target.value) : null }))} />
           </Field>
         </fieldset>
@@ -94,7 +94,7 @@ export default function CreateCompanyDialog({
           <Field hint="O último dia em que a empresa fica aberta. Começa em hoje mais 30 dias." htmlFor="company-access-until" label="Aberta até">
             <div className="flex flex-wrap items-center gap-3">
               <Input className="w-auto" disabled={form.accessUntil === null} id="company-access-until" onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.value || null }))} type="date" value={form.accessUntil ?? ''} />
-              <label className="flex items-center gap-2 text-sm"><input checked={form.accessUntil === null} onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.checked ? null : addDays(brasiliaToday(), 30) }))} type="checkbox" />Sem prazo</label>
+              <label className="flex items-center gap-2 text-sm"><input checked={form.accessUntil === null} onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.checked ? null : addDays(brasiliaToday(), limits.accessDays) }))} type="checkbox" />Sem prazo</label>
             </div>
           </Field>
         </fieldset>

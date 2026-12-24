@@ -7,6 +7,7 @@ import { ErrorNote, WarningNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** What was sold to a company, in one window: its plan and how many people it may have. */
@@ -51,7 +52,7 @@ export default function CompanyContractDialog({ company, onClose, onChanged }: {
       <ErrorNote>{error}</ErrorNote>
       <PlanSelect disabled={busy} onChange={setPlan} value={plan} />
       <Field hint={`Em uso agora: ${whole(used)}. Em branco, sem limite.`} htmlFor="contract-limit" label="Limite de pessoas">
-        <Input className="max-w-40" disabled={busy} id="contract-limit" inputMode="numeric" max={1000000} min={1} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
+        <Input className="max-w-40" disabled={busy} id="contract-limit" inputMode="numeric" max={limits.companyPeople} min={1} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
       {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.

@@ -53,7 +53,7 @@ export default function CompanyAccessDialog({ companyId, companyName, accessUnti
       <Field hint={accessUntil ? `Hoje: aberta até ${dayLabel(accessUntil)}.` : 'Hoje: sem prazo.'} htmlFor="access-until" label="Aberta até">
         <div className="flex flex-wrap items-center gap-2">
           <Input className="w-auto" data-autofocus id="access-until" onChange={event => setDay(event.target.value)} type="date" value={day} />
-          <Button disabled={busy} onClick={() => setDay(addDays(today, 30))} type="button" variant="outline">+30 dias</Button>
+          <Button disabled={busy} onClick={() => setDay(addDays(today, limits.accessDays))} type="button" variant="outline">+30 dias</Button>
           <Button disabled={busy} onClick={() => setDay('')} type="button" variant="outline">Sem prazo</Button>
         </div>
       </Field>

@@ -3,9 +3,10 @@ import { approveSignups, listCleanSignups, refuseSignups, signupsNotMine, type S
 import { pluralize } from '@/courseEditor/courseFormat';
 import { whole } from '@/lib/format';
 import { alertText, say, signupChanged } from './signupText';
+import { limits } from '@/lib/limits';
 
 /** The server decides about up to a hundred at a time. */
-const chunk = 100;
+const chunk = limits.signupDecisions;
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 
 /** Letting in, refusing and handing back who is waiting: asked about first, done in pieces, and told how it went. */
