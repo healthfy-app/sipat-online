@@ -3,7 +3,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Reports;
-using SipatOnline.Learning.Domain.Progress;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Infrastructure.Reports;
@@ -41,91 +40,73 @@ public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationR
         Guid company, IQueryable<LearningAssignmentEntity> given, bool everyone, CancellationToken token)
     {
         var assignments = await given
-            .Select(assignment => new { assignment.ParticipantId, assignment.TrackId, assignment.AssignedAt })
+            .Select(assignment => new ParticipationRows.Assignment(assignment.ParticipantId, assignment.TrackId, assignment.AssignedAt))
             .ToListAsync(token);
         if (assignments.Count == 0) return [];
 
-        var trackIds = assignments.Select(assignment => assignment.TrackId).Distinct().ToArray();
-        var tracks = await db.LearningTracks.AsNoTracking().OfCompany(company).Where(track => trackIds.Contains(track.Id))
-            .Select(track => new { track.Id, track.Title, track.SipatEventId, track.CurrentRevisionId, track.DayPosition, track.OpensOn })
-            .ToDictionaryAsync(track => track.Id, token);
+        var tracks = await TracksAsync(company, assignments.Select(assignment => assignment.TrackId).Distinct().ToArray(), token);
         var revisionIds = tracks.Values.Select(track => track.CurrentRevisionId).OfType<Guid>().Distinct().ToArray();
         if (revisionIds.Length == 0) return [];
 
-        var published = await db.LearningTrackRevisions.AsNoTracking().OfCompany(company)
+        var published = await PublishedAsync(company, revisionIds, token);
+        var participantIds = assignments.Select(assignment => assignment.ParticipantId).Distinct().ToArray();
+        return new ParticipationRows
+        {
+            Tracks = tracks,
+            Lessons = await LessonsAsync(company, published, token),
+            People = await PeopleAsync(company, participantIds, token),
+            Trainings = await TrainingsAsync(company, tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray(), token),
+            // the whole company needs no list of people: its own rows are already the ones asked for
+            Watched = await TotalsAsync(company, published, everyone ? null : participantIds, token)
+        }.Of(assignments);
+    }
+
+    private Task<Dictionary<Guid, ParticipationRows.Track>> TracksAsync(Guid company, Guid[] trackIds, CancellationToken token) =>
+        db.LearningTracks.AsNoTracking().OfCompany(company).Where(track => trackIds.Contains(track.Id))
+            .Select(track => new ParticipationRows.Track(
+                track.Id, track.Title, track.SipatEventId, track.CurrentRevisionId, track.DayPosition, track.OpensOn))
+            .ToDictionaryAsync(track => track.Id, token);
+
+    private Task<Guid[]> PublishedAsync(Guid company, Guid[] revisionIds, CancellationToken token) =>
+        db.LearningTrackRevisions.AsNoTracking().OfCompany(company)
             .Where(revision => revisionIds.Contains(revision.Id) && revision.Status == nameof(LearningTrackRevisionStatus.Published))
             .Select(revision => revision.Id).ToArrayAsync(token);
-        // extras are left out of every number: only house lessons and their progress count
-        var counted = await db.LearningLessons.AsNoTracking().OfCompany(company)
+
+    /// <summary>The extras are left out of every number: only house lessons and their progress count.</summary>
+    private Task<Dictionary<Guid, ParticipationRows.CountedLessons>> LessonsAsync(Guid company, Guid[] published, CancellationToken token) =>
+        db.LearningLessons.AsNoTracking().OfCompany(company)
             .Where(lesson => published.Contains(lesson.RevisionId) && !lesson.IsBonus)
             .GroupBy(lesson => lesson.RevisionId)
-            .Select(group => new { RevisionId = group.Key, Count = group.Count(), Duration = group.Sum(lesson => lesson.DurationMilliseconds) })
-            .ToDictionaryAsync(item => item.RevisionId, token);
-        var participantIds = assignments.Select(assignment => assignment.ParticipantId).Distinct().ToArray();
-        // only the two columns the rows show, not the whole account (hash, stamps)
-        var people = await db.Users.AsNoTracking().OfCompany(company).Where(user => participantIds.Contains(user.Id))
-            .Select(user => new { user.Id, user.EmployeeIdentifier, user.DisplayName })
-            .ToDictionaryAsync(user => user.Id, token);
-        // the training of each row, for the pages that pick one among what people actually have
-        var trainingIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
-        var trainings = await db.SipatEvents.AsNoTracking().OfCompany(company).Where(training => trainingIds.Contains(training.Id))
-            .Select(training => new { training.Id, training.Title, training.StartsAt, training.EndsAt, training.Status })
-            .ToDictionaryAsync(training => training.Id, token);
-        // the whole company needs no list of people: its own rows are already the ones asked for
-        var watched = (await TotalsAsync(company, published, everyone ? null : participantIds, token))
-            .ToDictionary(item => (item.ParticipantId, item.RevisionId));
-
-        var rows = new List<LearningParticipantProgress>(assignments.Count);
-        foreach (var assignment in assignments)
-        {
-            if (!people.TryGetValue(assignment.ParticipantId, out var person) ||
-                !tracks.TryGetValue(assignment.TrackId, out var track) ||
-                track.CurrentRevisionId is not { } revisionId ||
-                !counted.TryGetValue(revisionId, out var lessons))
+            .Select(group => new ParticipationRows.CountedLessons
             {
-                continue;
-            }
+                RevisionId = group.Key,
+                Count = group.Count(),
+                Duration = group.Sum(lesson => lesson.DurationMilliseconds)
+            })
+            .ToDictionaryAsync(item => item.RevisionId, token);
 
-            var totals = watched.GetValueOrDefault((assignment.ParticipantId, revisionId));
-            var completed = totals?.Completed ?? 0;
-            var time = totals?.Watched ?? 0;
-            var done = DayProgress.IsDone(lessons.Count, completed);
-            var training = trainings.GetValueOrDefault(track.SipatEventId);
-            rows.Add(new LearningParticipantProgress(
-                assignment.ParticipantId,
-                person.EmployeeIdentifier,
-                person.DisplayName,
-                assignment.TrackId,
-                track.Title,
-                assignment.AssignedAt,
-                lessons.Count,
-                completed,
-                DayProgress.Percentage(lessons.Count, completed, lessons.Duration, time),
-                done,
-                time,
-                done ? totals?.LastCompletedAt : null,
-                totals?.LastAccessedAt,
-                track.SipatEventId,
-                training?.Title,
-                training?.StartsAt,
-                training?.EndsAt,
-                training?.Status.ToString(),
-                track.DayPosition,
-                track.OpensOn));
-        }
+    /// <summary>Only the two columns the rows show, not the whole account (hash, stamps).</summary>
+    private Task<Dictionary<Guid, ParticipationRows.Person>> PeopleAsync(Guid company, Guid[] participantIds, CancellationToken token) =>
+        db.Users.AsNoTracking().OfCompany(company).Where(user => participantIds.Contains(user.Id))
+            .Select(user => new ParticipationRows.Person(user.Id, user.EmployeeIdentifier, user.DisplayName))
+            .ToDictionaryAsync(user => user.Id, token);
 
-        return rows.OrderBy(item => item.DisplayName).ThenBy(item => item.TrackTitle).ToArray();
-    }
+    /// <summary>The training of each row, for the pages that pick one among what people actually have.</summary>
+    private Task<Dictionary<Guid, ParticipationRows.Training>> TrainingsAsync(Guid company, Guid[] trainingIds, CancellationToken token) =>
+        db.SipatEvents.AsNoTracking().OfCompany(company).Where(training => trainingIds.Contains(training.Id))
+            .Select(training => new ParticipationRows.Training(training.Id, training.Title, training.StartsAt, training.EndsAt, training.Status))
+            .ToDictionaryAsync(training => training.Id, token);
 
     /// <summary>
     /// One line per person and revision: lessons done, time watched (the length of every stretch kept in the row),
     /// last access and last completion. Extras and lessons of other revisions do not count.
     /// </summary>
-    private Task<List<WatchedTotals>> TotalsAsync(Guid company, Guid[] revisionIds, Guid[]? onlyParticipantIds, CancellationToken token)
+    private async Task<Dictionary<(Guid ParticipantId, Guid RevisionId), WatchedTotals>> TotalsAsync(
+        Guid company, Guid[] revisionIds, Guid[]? onlyParticipantIds, CancellationToken token)
     {
         var everyone = onlyParticipantIds is null;
         var participantIds = onlyParticipantIds ?? [];
-        return db.Database.SqlQuery<WatchedTotals>($"""
+        var totals = await db.Database.SqlQuery<WatchedTotals>($"""
             SELECT p."ParticipantId" AS "ParticipantId", p."RevisionId" AS "RevisionId",
                    CAST(COUNT(p."CompletedAt") AS integer) AS "Completed",
                    CAST(COALESCE(SUM(watched.ms), 0) AS bigint) AS "Watched",
@@ -141,5 +122,6 @@ public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationR
               AND ({everyone} OR p."ParticipantId" = ANY({participantIds}))
             GROUP BY p."ParticipantId", p."RevisionId"
             """).ToListAsync(token);
+        return totals.ToDictionary(item => (item.ParticipantId, item.RevisionId));
     }
 }

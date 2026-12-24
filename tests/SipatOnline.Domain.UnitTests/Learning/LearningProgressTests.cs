@@ -80,13 +80,7 @@ public sealed class LearningProgressTests
     private static LearningProgress CreateProgress()
     {
         var result = LearningProgress.Start(
-            TenantId,
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            1000,
-            90,
+            new WatchedLesson(TenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1000, 90),
             DateTimeOffset.UtcNow);
         Assert.True(result.IsSuccess);
         return result.Value;
