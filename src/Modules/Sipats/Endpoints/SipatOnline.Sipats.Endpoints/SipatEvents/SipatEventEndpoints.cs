@@ -8,7 +8,7 @@ using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Endpoints.SipatEvents;
 
-/// <summary>The company's trainings: the list, one of them, a new one, its name and dates, and putting it out, off and back.</summary>
+/// <summary>The company's trainings: the list, one of them, a new one, its name and dates, and calling it off and back.</summary>
 public static class SipatEventEndpoints
 {
     public static IEndpointRouteBuilder MapSipatEventEndpoints(this IEndpointRouteBuilder endpoints)
@@ -17,13 +17,21 @@ public static class SipatEventEndpoints
             .WithTags("SIPAT events")
             .RequireAuthorization("ManageUnits");
 
+        MapReading(group);
+        MapWriting(group);
+        MapCancellation(group);
+        return endpoints;
+    }
+
+    private static void MapReading(RouteGroupBuilder group)
+    {
         group.MapGet("/", async (
                 int? offset,
                 int? limit,
-                IUseCase<ListSipatEventsRequest, SipatEventPage> listTrainings,
+                IUseCase<ListSipatEventsRequest, Page<SipatEvent>> listTrainings,
                 CancellationToken cancellationToken) =>
             (await listTrainings.HandleAsync(new ListSipatEventsRequest(offset ?? 0, limit ?? 50), cancellationToken))
-                .ToHttp(page => Results.Ok(new SipatEventListResponse(
+                .ToHttp(page => TypedResults.Ok(new SipatEventListResponse(
                     page.Offset,
                     page.Limit,
                     page.TotalCount,
@@ -35,15 +43,19 @@ public static class SipatEventEndpoints
                 IUseCase<GetSipatEventQuery, SipatEvent> getTraining,
                 CancellationToken cancellationToken) =>
             (await getTraining.HandleAsync(new GetSipatEventQuery(sipatEventId), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
+                .ToHttp(training => TypedResults.Ok(ToResponse(training))))
             .WithName("GetSipatEvent");
+    }
 
+    /// <summary>A new training, and the name and the dates of one.</summary>
+    private static void MapWriting(RouteGroupBuilder group)
+    {
         group.MapPost("/", async (
                 SipatEventDataRequest request,
                 IUseCase<SipatEventDataRequest, SipatEvent> createTraining,
                 CancellationToken cancellationToken) =>
             (await createTraining.HandleAsync(request, cancellationToken))
-                .ToHttp(training => Results.Created($"/api/admin/sipats/{training.Id:D}", ToResponse(training))))
+                .ToHttp(training => TypedResults.Created($"/api/admin/sipats/{training.Id:D}", ToResponse(training))))
             // a plan that does not build its own sees the operation's, and takes one ready (CreateSipatFromReady)
             .RequirePlan(PlanFeature.Grid)
             .WithName("CreateSipatEvent");
@@ -54,26 +66,20 @@ public static class SipatEventEndpoints
                 IUseCase<UpdateSipatEventCommand, SipatEvent> updateTraining,
                 CancellationToken cancellationToken) =>
             (await updateTraining.HandleAsync(new UpdateSipatEventCommand(sipatEventId, request), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
+                .ToHttp(training => TypedResults.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("UpdateSipatEvent");
+    }
 
-        group.MapPost("/{sipatEventId:guid}/publish", async (
-                Guid sipatEventId,
-                IUseCase<PublishSipatEventCommand, SipatEvent> publishTraining,
-                CancellationToken cancellationToken) =>
-            (await publishTraining.HandleAsync(new PublishSipatEventCommand(sipatEventId), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
-            .RequirePlan(PlanFeature.Grid)
-            .RequireAuthorization("ManageCompany")
-            .WithName("PublishSipatEvent");
-
+    /// <summary>A training called off, and one that comes back.</summary>
+    private static void MapCancellation(RouteGroupBuilder group)
+    {
         group.MapPost("/{sipatEventId:guid}/cancel", async (
                 Guid sipatEventId,
                 IUseCase<CancelSipatEventCommand, SipatEvent> cancelTraining,
                 CancellationToken cancellationToken) =>
             (await cancelTraining.HandleAsync(new CancelSipatEventCommand(sipatEventId), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
+                .ToHttp(training => TypedResults.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("CancelSipatEvent");
 
@@ -82,11 +88,9 @@ public static class SipatEventEndpoints
                 IUseCase<ReactivateSipatEventCommand, SipatEvent> reactivateTraining,
                 CancellationToken cancellationToken) =>
             (await reactivateTraining.HandleAsync(new ReactivateSipatEventCommand(sipatEventId), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
+                .ToHttp(training => TypedResults.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("ReactivateSipatEvent");
-
-        return endpoints;
     }
 
     private static SipatEventResponse ToResponse(SipatEvent sipatEvent) =>

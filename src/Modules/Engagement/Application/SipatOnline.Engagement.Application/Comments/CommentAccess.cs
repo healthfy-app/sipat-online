@@ -18,7 +18,7 @@ public sealed class CommentAccess(ITenantContext tenantContext, ICurrentActor ac
         var member = await directory.MemberAsync(user, tenant.Value, cancellationToken);
         if (member is null || !member.IsActive || (!outside && member.TenantId != tenant.Value)) return Result<CommentViewer>.Failure(CommentErrors.NotMember);
         var reach = await companyReach.CurrentAsync(cancellationToken);
-        return Result<CommentViewer>.Success(new CommentViewer(tenant.Value, user, operation ? SpeakerNames.Operation : member.Name,
+        return Result<CommentViewer>.Success(new CommentViewer(tenant.Value, user, SpeakerNames.Of(member.Name, operation),
             operation ? null : member.Picture, operation, reach.WholeCompany, !operation && member.Muted, member.Enabled, reach));
     }
 

@@ -417,10 +417,10 @@ Como ficou (Fase 3b-8, mesa de pedidos e lista do RH):
 
 Como ficou (Fase 3b-9, unidades e setores da empresa):
 - **Casos de uso:** o `CompanyRegistryService` (429 linhas, 8 tipos num arquivo) virou sete, em `Identity.Application/Registry/`: ver, incluir, alterar e tirar da lista unidades e setores, incluir e tirar setores de uma unidade e gravar os campos obrigatórios.
-- **Banco:** fica atrás de `IRegistryQueries`, `IRegistryStore`, `IUnitSectorStore` e `IProfileRulesStore`.
+- **Banco:** fica atrás de `IRegistryQueries`, `IRegistryStore` e `IUnitSectorStore`.
 - **Acesso e histórico:** quem pode o quê está em `RegistryAccess` (ler; mudar a empresa toda; mudar uma unidade) e o histórico em `RegistryHistory`.
 - **Rotas:** saíram do Api e foram para `Identity.Endpoints/Registry`, com as mesmas rotas, nomes e políticas.
-- **Campos obrigatórios:** a regra de que nenhum campo é obrigatório virou `ProfileRules.None`. A importação usa esse valor direto, sem passar pelo serviço.
+- **Campos obrigatórios:** nenhum campo é obrigatório. A rota `PUT /registry/rules` e o tipo `ProfileRules`, que nenhuma tela usava, saíram do código em 23/12/2026; a tabela `identity."CompanyProfileRules"` continua no banco até ser apagada.
 - **Setores das pessoas:** `LinkPlacedAsync` virou `PlacedSectorLinks`, no Identity.Infrastructure, onde estão os quatro usos.
 
 Como ficou (Fase 3b-10, listas da operação):

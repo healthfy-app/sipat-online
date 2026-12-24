@@ -1,6 +1,7 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
 
@@ -32,10 +33,15 @@ public sealed class ListCompanyRenewalsTests
             Site = [new CompanyRenewal(First, CompanyRenewal.Site, new DateOnly(2027, 2, 9))],
             Reopenings =
             [
-                new CompanyAccessChange(First.AddDays(40), "2027-02-09→2027-03-31 · Pedido da Aurora · reabertura"),
-                new CompanyAccessChange(First.AddDays(-5), "2026-12-31→2027-01-04 · reabertura"),
+                Reopening(First.AddDays(40), new DateOnly(2027, 2, 9), new DateOnly(2027, 3, 31), "Pedido da Aurora"),
+                Reopening(First.AddDays(-5), new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 4)),
             ],
-            Latest = [new CompanyAccessChange(First.AddDays(40), "2027-02-09→2027-03-31 · Pedido da Aurora · reabertura")],
+            Latest =
+            [
+                Reopening(First.AddDays(40), new DateOnly(2027, 2, 9), new DateOnly(2027, 3, 31), "Pedido da Aurora"),
+                new AccessChange(Aurora, new DateOnly(2027, 2, 9), null, First.AddDays(30), "operator-1", AccessOrigin.Operation),
+                new AccessChange(Aurora, null, new DateOnly(2027, 2, 9), First, "site", AccessOrigin.Purchase),
+            ],
         };
 
         var result = await Handle(history);
@@ -47,19 +53,19 @@ public sealed class ListCompanyRenewalsTests
                 new CompanyRenewal(First.AddDays(-5), CompanyRenewal.Operation, new DateOnly(2027, 1, 4)),
             ],
             result.Value.Renewals);
-        Assert.Equal(history.Latest, result.Value.Changes);
+        // the words the page shows are the ones the audit always had
+        Assert.Equal(
+            [
+                new CompanyAccessChange(First.AddDays(40), "2027-02-09→2027-03-31 · Pedido da Aurora · reabertura"),
+                new CompanyAccessChange(First.AddDays(30), "2027-02-09→sem prazo"),
+                new CompanyAccessChange(First, "sem prazo→2027-02-09 · compra"),
+            ],
+            result.Value.Changes);
         Assert.Equal(["site", "reopenings:200", $"latest:{ListCompanyRenewals.LatestChanges}"], history.Asked);
     }
 
-    [Fact]
-    public async Task A_record_whose_new_day_cannot_be_read_still_counts_without_a_day()
-    {
-        var history = new History { Reopenings = [new CompanyAccessChange(First, "registro antigo · reabertura")] };
-
-        var result = await Handle(history);
-
-        Assert.Null(Assert.Single(result.Value.Renewals).Until);
-    }
+    private static AccessChange Reopening(DateTimeOffset at, DateOnly before, DateOnly after, string? reason = null) =>
+        new(Aurora, before, after, at, "operator-1", AccessOrigin.Operation, reason, IsReopening: true);
 
     private static Task<Result<CompanyRenewals>> Handle(History history) =>
         new ListCompanyRenewals(FakeCurrentActor.Operator, new FakeTenantContext(null), history)
@@ -69,11 +75,13 @@ public sealed class ListCompanyRenewalsTests
     {
         public IReadOnlyList<CompanyRenewal> Site { get; init; } = [];
 
-        public IReadOnlyList<CompanyAccessChange> Reopenings { get; init; } = [];
+        public IReadOnlyList<AccessChange> Reopenings { get; init; } = [];
 
-        public IReadOnlyList<CompanyAccessChange> Latest { get; init; } = [];
+        public IReadOnlyList<AccessChange> Latest { get; init; } = [];
 
         public List<string> Asked { get; } = [];
+
+        public Task AddAsync(AccessChange change, CancellationToken cancellationToken) => throw new InvalidOperationException("Reading writes nothing.");
 
         public Task<IReadOnlyList<CompanyRenewal>> SiteRenewalsAsync(Guid companyId, CancellationToken cancellationToken)
         {
@@ -82,7 +90,7 @@ public sealed class ListCompanyRenewalsTests
             return Task.FromResult(Site);
         }
 
-        public Task<IReadOnlyList<CompanyAccessChange>> ChangesAsync(Guid companyId, bool reopeningsOnly, int take, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<AccessChange>> ChangesAsync(Guid companyId, bool reopeningsOnly, int take, CancellationToken cancellationToken)
         {
             Assert.Equal(Aurora, companyId);
             Asked.Add($"{(reopeningsOnly ? "reopenings" : "latest")}:{take}");

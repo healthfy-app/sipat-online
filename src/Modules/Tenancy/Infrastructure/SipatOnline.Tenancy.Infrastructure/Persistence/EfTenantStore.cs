@@ -1,16 +1,15 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache, CompanyAccessCache accessCache) : ITenantStore
+public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache, AfterCommit afterCommit) : ITenantStore
 {
     public async Task<Tenant?> FindAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -49,15 +48,10 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            hostCache.Forget(entity.Key);
+            afterCommit.Run(() => hostCache.Forget(entity.Key));
             return Result<Tenant>.Success(tenant);
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: "IX_Tenants_Key"
-            })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation("IX_Tenants_Key"))
         {
             dbContext.Entry(entity).State = EntityState.Detached;
             return Result<Tenant>.Failure(TenancyErrors.KeyDuplicate);
@@ -75,7 +69,6 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             LogoReference = tenant.LogoReference,
             PrimaryColor = tenant.PrimaryColor,
             SecondaryColor = tenant.SecondaryColor,
-            CustomDomain = tenant.CustomDomain,
             CreatedAt = tenant.CreatedAt,
             IsActive = tenant.IsActive,
             Plan = tenant.Plan,
@@ -89,8 +82,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         var branding = TenantBranding.Reconstitute(
             entity.LogoReference,
             entity.PrimaryColor,
-            entity.SecondaryColor,
-            entity.CustomDomain);
+            entity.SecondaryColor);
         if (!branding.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -104,9 +96,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             branding.Value,
             entity.CreatedAt,
             entity.IsActive,
-            (TenantKind)entity.Kind,
-            entity.PartnerId is { } partner ? new TenantId(partner) : null,
-            entity.Cnpj);
+            new TenantRole((TenantKind)entity.Kind, entity.PartnerId is { } partner ? new TenantId(partner) : null, entity.Cnpj));
         if (!tenant.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -125,7 +115,6 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             LogoReference = tenant.Branding.LogoReference,
             PrimaryColor = tenant.Branding.PrimaryColor.Value,
             SecondaryColor = tenant.Branding.SecondaryColor.Value,
-            CustomDomain = tenant.Branding.CustomDomain,
             CreatedAt = tenant.CreatedAt,
             IsActive = tenant.IsActive,
             Kind = (int)tenant.Kind,
@@ -133,28 +122,13 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             Cnpj = tenant.Cnpj?.Value
         };
 
-    public Task<Result<bool>> TrySaveAsync(Tenant tenant, CancellationToken cancellationToken) =>
-        PartnerDemoIndex.SaveAsync(() => SaveAsync(tenant, cancellationToken));
-
-    public async Task SaveAsync(Tenant tenant, CancellationToken cancellationToken)
+    // one column, sent on its own: no cache keeps who takes care of a company
+    public async Task<Result<Done>> SavePartnerAsync(Tenant company, CancellationToken cancellationToken)
     {
-        var entity = await dbContext.Tenants
-            .SingleOrDefaultAsync(item => item.Id == tenant.Id.Value, cancellationToken);
-        if (entity is null)
-        {
-            throw new InvalidOperationException($"Tenant {tenant.Id.Value:D} was not found for update.");
-        }
-
-        entity.Name = tenant.Name.Value;
-        entity.LogoReference = tenant.Branding.LogoReference;
-        entity.PrimaryColor = tenant.Branding.PrimaryColor.Value;
-        entity.SecondaryColor = tenant.Branding.SecondaryColor.Value;
-        entity.CustomDomain = tenant.Branding.CustomDomain;
-        entity.IsActive = tenant.IsActive;
-        entity.PartnerId = tenant.PartnerId?.Value;
-        await dbContext.SaveChangesAsync(cancellationToken);
-        hostCache.Forget(entity.Key);
-        // the name a closed company's refusal says is the new one from the next request
-        accessCache.Forget(entity.Id);
+        var (id, partner) = (company.Id.Value, company.PartnerId?.Value);
+        var kept = 0;
+        var saved = await PartnerDemoIndex.SaveAsync(async () => kept = await dbContext.Tenants.Where(tenant => tenant.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(tenant => tenant.PartnerId, partner), cancellationToken));
+        return saved.IsSuccess && kept == 0 ? PartnerErrors.CompanyNotFound : saved;
     }
 }

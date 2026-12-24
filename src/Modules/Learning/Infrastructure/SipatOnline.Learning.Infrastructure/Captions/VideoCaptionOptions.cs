@@ -1,15 +1,4 @@
-using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Captions.Work;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -27,6 +16,9 @@ public sealed class VideoCaptionOptions
     /// <summary>A Cloudflare API token with only "Workers AI Read". Never logged.</summary>
     public string ApiToken { get; set; } = string.Empty;
 
+    /// <summary>Where the models of an account answer.</summary>
+    public string AccountsUrl { get; set; } = "https://api.cloudflare.com/client/v4/accounts";
+
     public string Model { get; set; } = "@cf/openai/whisper-large-v3-turbo";
 
     /// <summary>
@@ -43,6 +35,31 @@ public sealed class VideoCaptionOptions
 
     public int MaximumAttempts { get; set; } = 3;
 
+    /// <summary>With nothing to make, the queue is looked at again after this long.</summary>
+    public TimeSpan IdleInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>A pause between two videos: the queue goes slowly on purpose, so the machine never feels it.</summary>
+    public TimeSpan BetweenVideos { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>A translation is one small request: hardly a rest between two of them.</summary>
+    public TimeSpan BetweenTranslations { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long everything waits when Workers AI says too many requests came at once.</summary>
+    public TimeSpan BurstWait { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>How long the signed link ffmpeg reads the sound of a video from lasts.</summary>
+    public TimeSpan SoundLinkLasts { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>The most one piece of audio takes to be written down.</summary>
+    public TimeSpan SpeechTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>The most one batch of sentences takes to be translated.</summary>
+    public TimeSpan TranslationTimeout { get; set; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>The most the government's translator takes for one sentence.</summary>
+    public TimeSpan LibrasTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+
     /// <summary>The open model on Workers AI that translates the subtitles (same account and token).</summary>
     public string TranslationModel { get; set; } = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -57,29 +74,36 @@ public sealed class VideoCaptionOptions
     public string LibrasTranslatorUrl { get; set; } = "https://traducao2.vlibras.gov.br/translate";
 
     /// <summary>
+    /// Who asks it. It answers 403 to a request that does not say, which is how a server asks by default: every video fell
+    /// back to word by word.
+    /// </summary>
+    public string LibrasUserAgent { get; set; } = "SipatOnline/1.0 (+https://sipatonline.com)";
+
+    /// <summary>The pause between two sentences asked of it: it limits the requests of one address.</summary>
+    public TimeSpan LibrasPace { get; set; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
     /// With the government's translator out, the avatar signs the sentence word by word, as its own site does.
     /// False: the video waits for the translator.
     /// </summary>
     public bool LibrasFallback { get; set; } = true;
 
-    /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
-    public string DubSpeaker { get; set; } = "celeste";
-
-    /// <summary>The Aura-2 voice of the dub when a man's voice is asked for.</summary>
-    public string DubMaleSpeaker { get; set; } = "javier";
-
-    /// <summary>
-    /// How loud the original stays under the dubbed voice (1 = as it is). 0.06 is 24 dB down: the original is also a
-    /// voice, and a voice under a voice needs more room than the 20 dB that is enough for music under speech.
-    /// </summary>
-    public double DubOriginalVolume { get; set; } = 0.06;
-
-    /// <summary>The most a spoken sentence is sped up to fit the time of the original one.</summary>
-    public double DubMaximumSpeed { get; set; } = 1.35;
 
     public IReadOnlyList<string> Languages => TranslateTo
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Where(PlatformVideoCaptionEntity.IsTranslation).Distinct().ToList();
+        .Where(CaptionLanguages.IsTranslation).Distinct().ToList();
 
     public bool Enabled => !string.IsNullOrWhiteSpace(AccountId) && !string.IsNullOrWhiteSpace(ApiToken);
+
+    public CaptionQueueSettings Queue => new(Enabled, RetryAfter, MaximumAttempts, AutoCaption, Languages);
+
+    public QueuePace Pace => new(IdleInterval, BetweenVideos, BetweenTranslations);
+
+    public bool IsValid => MaximumAttempts > 0 && Times.All(time => time > TimeSpan.Zero);
+
+    private TimeSpan[] Times =>
+    [
+        PieceLength, RetryAfter, IdleInterval, BetweenVideos, BetweenTranslations, BurstWait, SoundLinkLasts,
+        SpeechTimeout, TranslationTimeout, LibrasTimeout, LibrasPace
+    ];
 }

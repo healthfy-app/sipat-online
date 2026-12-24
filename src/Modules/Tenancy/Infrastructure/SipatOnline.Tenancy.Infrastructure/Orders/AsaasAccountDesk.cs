@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Application.Payments;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
+using SipatOnline.Tenancy.Domain.Payments;
+using SipatOnline.Tenancy.Infrastructure.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
@@ -9,9 +11,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// The account at Asaas, seen and set up by its API: the operation only pastes the key. The notices are found again by the
 /// address they go to, so the ones of another environment, or of something else the account is used for, are left alone.
 /// </summary>
-public sealed class AsaasAccountDesk(AsaasClient asaas, IPortalAddresses portals, IOptions<QuoteMailOptions> mail) : IPaymentAccountDesk
+public sealed class AsaasAccountDesk(AsaasClient asaas, IPortalAddresses portals, IOptions<MailServerOptions> mail) : IPaymentAccountDesk
 {
-    private const string NoticePath = "/api/site/payments/asaas";
     private const string Webhooks = "webhooks";
     private const int ApiVersion = 3;
 
@@ -23,7 +24,7 @@ public sealed class AsaasAccountDesk(AsaasClient asaas, IPortalAddresses portals
     ];
 
     /// <summary>The operation answers at its own address in every environment, whether the site has one or not.</summary>
-    private string Address => portals.Operation + NoticePath;
+    private string Address => portals.Operation + PaymentNoticeAddress.Asaas;
 
     public async Task<PaymentStanding> PrepareAsync(PaymentAccount account, bool isNew, CancellationToken cancellationToken)
     {

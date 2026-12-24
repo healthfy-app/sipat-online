@@ -1,0 +1,14 @@
+import { cn } from '@/lib/utils';
+
+/** A line of the side menu. `under` is one that hangs from another, lower and smaller. */
+export function sideLinkLook(place: 'bar' | 'sheet', lit: boolean, under = false) {
+  return cn(
+    'flex items-center px-3 font-medium',
+    place === 'bar'
+      ? 'min-h-[36px] rounded-[8px] text-[14px] [transition:background-color_150ms_ease,color_150ms_ease]'
+      : 'min-h-11 rounded-lg text-[15px] max-[681px]:flex-none motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_var(--ease-out)]',
+    under && 'min-h-8 text-[0.8125rem]',
+    lit ? 'bg-accent font-semibold text-primary'
+      : place === 'bar' ? 'text-desk-quiet hover:bg-desk hover:text-ink' : 'text-muted-foreground',
+  );
+}

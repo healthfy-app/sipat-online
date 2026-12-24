@@ -2,6 +2,7 @@ import { Gift } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { request } from '@/api/http';
 import { cn } from '@/lib/utils';
+import { colors } from '@/ui/colors';
 
 const LIMIT = 110_000;
 
@@ -12,7 +13,7 @@ async function encode(bitmap: ImageBitmap, side: number, quality: number): Promi
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.fillStyle = '#fff';
+  context.fillStyle = colors.white;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -66,9 +67,9 @@ function usePhoto(url: string | null | undefined): string | null {
 export default function PrizePhoto({ url, src, alt, className, iconClassName }: { url?: string | null; src?: string | null; alt: string; className?: string; iconClassName?: string }) {
   const loaded = usePhoto(src ? null : url);
   const shown = src ?? loaded;
-  return <span className={cn('relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-[radial-gradient(120%_120%_at_30%_0%,#14694b_0%,#0b241f_75%)]', className)}>
+  return <span className={cn('relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-[radial-gradient(120%_120%_at_30%_0%,var(--color-sipat)_0%,var(--color-forest-deep)_75%)]', className)}>
     {shown
-      ? <img alt={alt} className="absolute inset-0 size-full object-cover" src={shown} />
+      ? <img alt={alt} className="absolute inset-0 size-full object-cover" data-no-translate="name" src={shown} />
       : <Gift aria-hidden="true" className={cn('size-1/2 max-h-12 max-w-12 text-signal', iconClassName)} />}
   </span>;
 }

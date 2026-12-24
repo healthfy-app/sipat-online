@@ -4,7 +4,10 @@ import { createCourseCategory, deleteCourseCategory, renameCourseCategory, type 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { ErrorNote } from '@/components/ui/note';
+import { pluralize } from '@/courseEditor/courseFormat';
+import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
 /** The list of categories of the library: add, rename and remove. Removing one only unplaces its subjects. */
 export default function ManageCategoriesDialog({
@@ -19,21 +22,8 @@ export default function ManageCategoriesDialog({
   const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError('');
-    try {
-      await action();
-      await onChanged();
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { busy, error, send } = useSending();
+  const run = (action: () => Promise<unknown>) => send(async () => { await action(); await onChanged(); });
 
   async function add() {
     if (!newName.trim()) return;
@@ -56,7 +46,7 @@ export default function ManageCategoriesDialog({
         <p className="m-0 text-sm text-muted-foreground">
           Agrupam os treinamentos da biblioteca (Alimentação, Postura...). Excluir uma categoria não apaga os treinamentos.
         </p>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
 
         <ul aria-label="Categorias" className="m-0 grid list-none gap-2 p-0">
           {categories.map((category) => (
@@ -67,7 +57,7 @@ export default function ManageCategoriesDialog({
                     aria-label={`Novo nome de ${category.name}`}
                     autoFocus
                     disabled={busy}
-                    maxLength={80}
+                    maxLength={limits.categoryName}
                     onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
                     onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void rename(); } if (event.key === 'Escape') setEditing(null); }}
                     value={editing.name}
@@ -78,7 +68,7 @@ export default function ManageCategoriesDialog({
               ) : removing === category.id ? (
                 <>
                   <span className="min-w-0 flex-1 text-sm" role="alert">
-                    Excluir <strong className="font-semibold">{category.name}</strong>?
+                    Excluir <strong className="font-semibold" data-no-translate>{category.name}</strong>?
                     {category.courseCount > 0 && ` ${pluralize(category.courseCount, 'treinamento fica', 'treinamentos ficam')} sem categoria.`}
                   </span>
                   <Button autoFocus disabled={busy} onClick={() => void remove(category)} size="sm" variant="destructive">Excluir</Button>
@@ -86,7 +76,7 @@ export default function ManageCategoriesDialog({
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{category.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold" data-no-translate>{category.name}</span>
                   <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{pluralize(category.courseCount, 'treinamento', 'treinamentos')}</span>
                   <Button aria-label={`Renomear ${category.name}`} disabled={busy} onClick={() => setEditing({ id: category.id, name: category.name })} size="icon-sm" variant="ghost"><Pencil /></Button>
                   <Button aria-label={`Excluir ${category.name}`} disabled={busy} onClick={() => { setEditing(null); setRemoving(category.id); }} size="icon-sm" variant="ghost"><Trash2 /></Button>
@@ -98,7 +88,7 @@ export default function ManageCategoriesDialog({
         </ul>
 
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void add(); }}>
-          <Input aria-label="Nova categoria" disabled={busy} maxLength={80} onChange={(event) => setNewName(event.target.value)} placeholder="Nova categoria" value={newName} />
+          <Input aria-label="Nova categoria" disabled={busy} maxLength={limits.categoryName} onChange={(event) => setNewName(event.target.value)} placeholder="Nova categoria" value={newName} />
           <Button disabled={busy || !newName.trim()} type="submit"><Plus /> Adicionar</Button>
         </form>
       </div>

@@ -1,9 +1,9 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Application.Payments;
 
+/// <summary>The account that charges for the site, as the operation may see it: never a secret, and the last signs of it.</summary>
 public sealed class GetPaymentAccount(ICurrentActor actor, ITenantContext tenantContext, IPaymentAccountStore accounts, IPaymentPulse pulse)
     : IUseCase<GetPaymentAccountQuery, PaymentAccountView>
 {

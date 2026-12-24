@@ -1,3 +1,5 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
@@ -19,20 +21,25 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         this.roles = roles.Length == 0 ? [PlatformRoles.PlatformOperator] : [.. roles];
         var operation = new PlatformOperatorCheck(this, this);
         Companies = new ListPlatformCompanies(operation, this);
+        Company = new GetPlatformCompany(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this), this, this, new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(DateTimeOffset.UnixEpoch));
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination(), Arrival),
+            new AuditedChange(this, this), new AuditLines(this, this, new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
     public string? UserId { get; }
     public TenantId? CurrentTenantId { get; }
     public ListPlatformCompanies Companies { get; }
+    public GetPlatformCompany Company { get; }
     public ListPlatformUsers Users { get; }
     public ListPlatformEmployees Employees { get; }
     public ChangePlatformEmployees Change { get; }
+    public FakeArrival Arrival { get; } = new();
 
     public PlatformUserSearch? AskedUsers { get; private set; }
     public bool CompanyExists { get; set; } = true;
+    public bool CompanyActive { get; set; } = true;
     /// <summary>The ones leaving administer the company, and nobody else does.</summary>
     public bool LeavesNoAdministrator { get; set; }
     public (Guid Tenant, Guid[] Ids, bool Active)? AskedStatus { get; private set; }
@@ -41,19 +48,26 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public bool IsInRole(string role) => roles.Contains(role);
 
-    public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
+    public Task<bool> ExistsAsync(TenantId companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
+
+    public Task<PlatformCompanyReference?> FindAsync(TenantId companyId, CancellationToken cancellationToken) =>
+        Task.FromResult(CompanyExists ? new PlatformCompanyReference(companyId, "acme", "Acme", CompanyActive) : null);
+
+    public Task<PlatformCompanyOverview?> OverviewAsync(TenantId companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists ? Overview(companyId.Value) : null);
 
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);
+        Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([Overview(Guid.NewGuid())]);
 
-    public Task<PlatformUserDirectoryPage> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
+    private PlatformCompanyOverview Overview(Guid companyId) => new(companyId, "acme", "Acme", CompanyActive, DateTimeOffset.UnixEpoch, 3, 1, 4);
+
+    public Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {
         AskedUsers = search;
-        return Task.FromResult(new PlatformUserDirectoryPage([], search.Offset, search.Limit, 0));
+        return Task.FromResult(search.Page.Of<PlatformUserSummary>([], 0));
     }
 
     public Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch search, CancellationToken cancellationToken) =>
-        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", [], search.Offset, search.Limit, 0) : null);
+        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", search.Page.Of<PlatformCompanyEmployeeSummary>([], 0)) : null);
 
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -70,13 +84,13 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) => Task.CompletedTask;
-
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(new Transaction(this));
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record) => Audit.Add(record);
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        Audit.Add(record);
+        Queue(record);
         return Task.CompletedTask;
     }
 

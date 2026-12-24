@@ -53,39 +53,35 @@ public sealed class LearningLesson
         var normalizedReference = providerAssetReference?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedTitle))
         {
-            return Failure("learning.lesson.title_required", "O título do vídeo é obrigatório.");
+            return LearningLessonErrors.TitleRequired;
         }
 
         if (normalizedTitle.Length > MaximumTitleLength)
         {
-            return Failure("learning.lesson.title_too_long", "O título do vídeo excede o limite permitido.");
+            return LearningLessonErrors.TitleTooLong;
         }
 
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (normalizedDescription?.Length > MaximumDescriptionLength)
         {
-            return Failure(
-                "learning.lesson.description_too_long",
-                "A descrição do vídeo excede o limite permitido.");
+            return LearningLessonErrors.DescriptionTooLong;
         }
 
         if (string.IsNullOrWhiteSpace(normalizedReference) ||
             normalizedReference.Length > MaximumProviderReferenceLength)
         {
-            return Failure(
-                "learning.lesson.provider_reference_invalid",
-                "A referência de mídia do provedor é obrigatória e deve ser válida.");
+            return LearningLessonErrors.ProviderReferenceInvalid;
         }
 
         // an extra may come without a known duration; a house video always has one
         if (durationMilliseconds < 0 || (durationMilliseconds == 0 && !isBonus))
         {
-            return Failure("learning.lesson.duration_invalid", "A duração do vídeo deve ser positiva.");
+            return LearningLessonErrors.DurationInvalid;
         }
 
         if (position < 1)
         {
-            return Failure("learning.lesson.position_invalid", "A posição do vídeo deve ser positiva.");
+            return LearningLessonErrors.PositionInvalid;
         }
 
         return Result<LearningLesson>.Success(
@@ -98,54 +94,4 @@ public sealed class LearningLesson
                 position,
                 isBonus));
     }
-
-    public static Result<LearningLesson> Reconstitute(
-        Guid id,
-        string title,
-        string? description,
-        string providerAssetReference,
-        long durationMilliseconds,
-        int position,
-        bool isBonus = false)
-    {
-        if (id == Guid.Empty)
-        {
-            return Failure("learning.lesson.id_required", "O identificador do vídeo é obrigatório.");
-        }
-
-        var result = Create(
-            title,
-            description,
-            providerAssetReference,
-            durationMilliseconds,
-            position,
-            isBonus);
-        if (!result.IsSuccess)
-        {
-            return result;
-        }
-
-        return Result<LearningLesson>.Success(
-            new LearningLesson(
-                id,
-                result.Value.Title,
-                result.Value.Description,
-                result.Value.ProviderAssetReference,
-                result.Value.DurationMilliseconds,
-                result.Value.Position,
-                result.Value.IsBonus));
-    }
-
-    internal LearningLesson CopyForNewRevision(int position) =>
-        new(
-            Guid.NewGuid(),
-            Title,
-            Description,
-            ProviderAssetReference,
-            DurationMilliseconds,
-            position,
-            IsBonus);
-
-    private static Result<LearningLesson> Failure(string code, string message) =>
-        Result<LearningLesson>.Failure(new DomainError(code, message));
 }

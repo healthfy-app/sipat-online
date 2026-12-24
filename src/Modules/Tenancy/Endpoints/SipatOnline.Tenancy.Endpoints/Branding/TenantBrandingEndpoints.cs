@@ -21,8 +21,9 @@ public static class TenantBrandingEndpoints
                 IUseCase<GetCompanyBrandingQuery, TenantBrandingResponse> getBranding,
                 CancellationToken cancellationToken) =>
             (await getBranding.HandleAsync(new GetCompanyBrandingQuery(platformHost.Matches(context.Request.Host.Host)), cancellationToken))
-                .ToHttp(branding => Results.Ok(branding)))
+                .ToHttp(branding => TypedResults.Ok(branding)))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetTenantBranding");
 
         return endpoints;

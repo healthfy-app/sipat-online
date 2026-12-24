@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Companies;
 
@@ -7,22 +8,12 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// The operator sets how many people the company may have, or takes the limit away. Lowering it under what the company has
 /// takes nobody's access away; it only lets nobody else in.
 /// </summary>
-public sealed class ChangeCompanyPeopleLimit(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyPeopleLimitCommand, bool>
+public sealed class ChangeCompanyPeopleLimit(CompanyDesk desk) : IUseCase<ChangeCompanyPeopleLimitCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(ChangeCompanyPeopleLimitCommand command, CancellationToken cancellationToken)
-    {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.PeopleLimitForbidden);
-        if (!CompanyPeopleLimit.IsValid(command.MaxPeople)) return Result<bool>.Failure(TenancyErrors.PeopleLimitInvalid);
-        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return Result<bool>.Failure(TenancyErrors.PeopleLimitNotFound);
-
-        if (company.MaxPeople != command.MaxPeople)
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyPeopleLimitCommand command, CancellationToken cancellationToken) =>
+        (await desk.ChangeAsync(command.CompanyId, new CompanyChange(TenancyErrors.PeopleLimitForbidden, TenancyErrors.PeopleLimitNotFound,
+            company => company with { MaxPeople = command.MaxPeople }, CompanyAuditActions.PeopleLimitChanged)
         {
-            await audit.WriteCompanyChangeAsync(actor, company.Id, "tenant.people_limit.changed", clock, cancellationToken);
-            await companies.SaveAsync(company with { MaxPeople = command.MaxPeople }, cancellationToken);
-        }
-
-        return Result<bool>.Success(true);
-    }
+            Invalid = CompanyPeopleLimit.IsValid(command.MaxPeople) ? null : TenancyErrors.PeopleLimitInvalid,
+        }, cancellationToken)).AsDone();
 }

@@ -48,7 +48,7 @@ Este plano parte do que foi definido na conversa e do que o código tem hoje.
 - **Endpoints sob `/api/admin`** (o operador usa os mesmos, dentro da empresa, pelo cabeçalho de contexto):
   - `GET /sipat-catalog` e `/sipat-catalog/courses/{id}/cover` (somente leitura);
   - `GET /sipat-plans`; `GET/PUT /sipats/{id}/plan`; `POST /sipats/{id}/plan/copy-from/{origem}`; `POST /sipats/{id}/plan/launch`.
-- **A remover do backend** quando as telas antigas saírem: programas globais (`/api/platform/catalog/programs`, `SipatPrograms`) e `ApplyProgram` por empresa.
+- **Removido do backend** (PR 464), já sem tela: os programas globais (`/api/platform/catalog/programs`) e a aplicação de um programa a uma empresa. A tabela `SipatPrograms` fica até a produção seguinte, porque a versão anterior ainda a lê.
 
 ## 5. Fases
 

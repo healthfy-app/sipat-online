@@ -22,7 +22,7 @@ export function CityPicker({ id, cities, picked, onPick, placeholder = 'Campinas
           return <li key={city.code}>
             <button aria-pressed={on} className={cn('flex w-full cursor-pointer items-center gap-2 rounded-md border border-transparent bg-transparent px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-muted',
               on && 'border-primary bg-primary/10 font-semibold')} onClick={() => onPick(city)} type="button">
-              <span className="min-w-0 flex-1 truncate">{city.name}</span>
+              <span className="min-w-0 flex-1 truncate" data-no-translate>{city.name}</span>
               <span className="text-xs text-muted-foreground">{city.uf}</span>
               {on && <Check aria-hidden="true" className="size-4 text-primary" />}
             </button>

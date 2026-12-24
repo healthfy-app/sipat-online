@@ -7,12 +7,13 @@ import { PlanBadge } from '@/companies/PlanSelect';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { digitsOf, whatsappNumber } from '@/finance/map/contacts';
-import { money, phoneText, plural } from '@/finance/format';
+import { money, phoneText } from '@/finance/format';
 import { cn } from '@/lib/utils';
 import { entryChoices, entryHint, entryLook, noteOf, paymentChoices, paymentHint, paymentLook, placeOf, since } from './entryStatus';
 import type { EntryChange } from './entryWords';
 import { JoinToCompany, OrderMarks } from './JoinToCompany';
 import { StatusMenu } from './StatusMenu';
+import { plural } from '@/lib/format';
 
 /** On the phone each one is as tall as a finger needs. */
 const link = 'inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-primary underline-offset-2 hover:underline max-sm:min-h-9 [&_svg]:size-3.5 [&_svg]:shrink-0';
@@ -38,7 +39,7 @@ export function EntryCard({ row, chatAddress, busy, onChange, onCopy, onJoined }
     <div className="flex items-start gap-3">
       <CompanyAvatar className="size-11 text-base" name={row.company} />
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{row.company}</strong>
+        <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{row.company}</strong>
         <CompanyAddress className="min-h-6" companyKey={row.key} inactive={row.entry === 'Blocked'} pending={row.entry !== 'Allowed' || row.companyId === null} />
       </div>
       {(row.companyId || payable) && <DropdownMenu modal={false}>
@@ -62,7 +63,7 @@ export function EntryCard({ row, chatAddress, busy, onChange, onCopy, onJoined }
     </div>
 
     <div className="grid gap-1 text-[0.8125rem] leading-snug max-sm:gap-0">
-      <span className="wrap-anywhere"><span className="font-medium">{row.name}</span> <span className="text-muted-foreground">comprou {since(row.createdAt)}</span></span>
+      <span className="wrap-anywhere"><span className="font-medium" data-no-translate>{row.name}</span> <span className="text-muted-foreground">comprou {since(row.createdAt)}</span></span>
       <a className={link} href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu pedido ${row.number}`)}`} title={row.email}><Mail aria-hidden="true" /><span className="truncate">{row.email}</span></a>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:gap-y-0">
         <a className={link} href={`tel:${digitsOf(row.phone)}`}><Phone aria-hidden="true" />{phoneText(row.phone)}</a>

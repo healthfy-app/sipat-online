@@ -2,7 +2,7 @@ import { CalendarDays, LockOpen, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { PlanTag } from '@/plans/PlanPieces';
+import { LockTag } from '@/plans/PlanPieces';
 import { isValidDate, type DaySlots } from './model';
 import { openingLabel, OpeningSwitch } from './Opening';
 
@@ -25,7 +25,7 @@ export default function TrainingDates({ editable, busy, days, period, firstDate,
       <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
       <span className="text-muted-foreground">{name}</span>
       <strong className="font-semibold">{value}</strong>
-      {onChangeLocked && <Button aria-label={change} onClick={onChangeLocked} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>}
+      {onChangeLocked && <Button aria-label={change} onClick={onChangeLocked} size="sm" variant="outline">Mudar <LockTag compact lock="stage" /></Button>}
     </p>;
     return <div className="grid gap-1.5 max-[760px]:w-full">
       {line(CalendarDays, 'Quando:', period, 'Mudar as datas do treinamento')}

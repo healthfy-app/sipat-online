@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { developmentEntry } from './developmentEntry';
+import { developmentEntry } from './developmentEntry.ts';
 
 export default defineConfig({
   resolve: {
@@ -24,6 +24,9 @@ export default defineConfig({
       ],
     }),
   ],
+  // the oldest browsers it opens in: the phone somebody already has. Vite's own list moves forward with each version of Vite,
+  // this one when somebody decides to
+  build: { target: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
   // the 3D of the participant's home loads on demand: prepared at start, the dev server never has to stop and
   // re-prepare it in the middle of a visit (which made that first load fail)
   optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] },
@@ -47,8 +50,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    // games and the player load on demand; under a full parallel run the first import can pass 5 s
-    testTimeout: 15000,
+    // more than one wait for the screen (test/setup.ts) fits in a test, and in what prepares it: the pages load there on demand
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     setupFiles: './src/test/setup.ts',
     css: true,
   },

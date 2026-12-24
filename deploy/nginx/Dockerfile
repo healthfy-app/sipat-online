@@ -12,7 +12,7 @@ ARG APP_VERSION=""
 ENV VITE_APP_VERSION=$APP_VERSION
 RUN npm run build
 
-FROM nginx:1.28-alpine
+FROM nginx:1.30-alpine
 COPY deploy/nginx/http.conf /etc/nginx/sipat-online-http.conf
 COPY deploy/nginx/https.conf /etc/nginx/sipat-online-https.conf
 COPY deploy/nginx/security-headers.conf /etc/nginx/sipat-online-security-headers.conf

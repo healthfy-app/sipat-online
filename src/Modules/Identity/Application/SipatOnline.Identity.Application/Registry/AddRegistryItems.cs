@@ -1,44 +1,35 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Identity.Application.Registry;
 
 /// <summary>Adds units or sectors; a name the company already has is skipped.</summary>
-public sealed class AddRegistryItems(RegistryAccess access, IRegistryStore store, RegistryHistory history, IRegistryQueries queries, TimeProvider clock)
-    : IUseCase<AddRegistryItemsCommand, CompanyRegistry>
+public sealed class AddRegistryItems(
+    RegistryAccess access,
+    IRegistryStore store,
+    IRegistryQueries queries,
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<AddRegistryItemsCommand, CompanyRegistry>
 {
     public async Task<Result<CompanyRegistry>> HandleAsync(AddRegistryItemsCommand command, CancellationToken cancellationToken)
     {
         var caller = await access.CompanyAsync(cancellationToken);
-        if (!caller.IsSuccess) return Result<CompanyRegistry>.Failure(caller.Error);
+        if (!caller.IsSuccess) return caller.Error;
         var (tenant, reach) = caller.Value;
+        var names = RegistryNames.Read(command.Names);
+        if (!names.IsSuccess) return names.Error;
 
-        var wanted = new List<(string Name, string Key)>();
-        foreach (var raw in command.Names ?? [])
+        var existing = (await store.AllAsync(tenant, command.Kind, cancellationToken)).Select(item => item.NameKey).ToHashSet(StringComparer.Ordinal);
+        var added = names.Value.Where(name => !existing.Contains(name.Key)).Select(RegistryEntry.New).ToArray();
+        if (added.Length > 0)
         {
-            var name = RegistryErrors.Normalize(raw);
-            if (name.Length == 0) continue;
-            if (name.Length > RegistryErrors.MaximumNameLength) return Result<CompanyRegistry>.Failure(RegistryErrors.NameInvalid);
-            wanted.Add((name, ProfileText.CatalogKey(name)));
-        }
-
-        var now = clock.GetUtcNow();
-        var existing = (await store.AllAsync(tenant, command.Kind, cancellationToken)).Select(item => item.NameKey).ToHashSet();
-        var added = 0;
-        foreach (var (name, key) in wanted)
-        {
-            if (!existing.Add(key)) continue;
-            store.Put(tenant, command.Kind, new RegistryEntry(Guid.NewGuid(), name, key, true), now);
-            added++;
-        }
-
-        if (added > 0)
-        {
-            await history.WriteAsync(command.Kind == RegistryKind.Unit ? "identity.registry.unit_added" : "identity.registry.sector_added", command.Kind,
-                tenant.ToString("D"), cancellationToken);
-            // someone pasted the same name at the same time; nothing was saved, the caller can try again
-            if (!await store.SaveAsync(cancellationToken)) return Result<CompanyRegistry>.Failure(RegistryErrors.Duplicate);
+            var saved = await audited.RunAsync(
+                // someone pasted the same name at the same time: nothing is saved, and the caller can try again
+                async token => await store.AddAsync(tenant, command.Kind, added, token) ? Done.Success : RegistryErrors.Duplicate,
+                _ => lines.RegistryAdded(tenant, command.Kind),
+                cancellationToken);
+            if (!saved.IsSuccess) return saved.Error;
         }
 
         return Result<CompanyRegistry>.Success(await queries.LoadAsync(tenant, reach, cancellationToken));

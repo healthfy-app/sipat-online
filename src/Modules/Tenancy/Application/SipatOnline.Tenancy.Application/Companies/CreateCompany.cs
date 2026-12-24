@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Provisioning;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Companies;
 
@@ -12,13 +13,13 @@ namespace SipatOnline.Tenancy.Application.Companies;
 public sealed class CreateCompany(
     IUseCase<ProvisionCompanyCommand, TenantSummary> provisionCompany,
     IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
-    IUseCase<ChangeCompanyPeopleLimitCommand, bool> changePeopleLimit,
+    IUseCase<ChangeCompanyPeopleLimitCommand, Done> changePeopleLimit,
     IUseCase<ChangeCompanyAccessCommand, CompanySettings> changeAccess,
     IApplicationUnitOfWork unitOfWork) : IUseCase<CreateTenantRequest, TenantSummary>
 {
     public async Task<Result<TenantSummary>> HandleAsync(CreateTenantRequest request, CancellationToken cancellationToken)
     {
-        if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _)) return Result<TenantSummary>.Failure(TenancyErrors.PlanInvalid);
+        if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _)) return Result<TenantSummary>.Failure(PlanErrors.Invalid);
         if (!CompanyPeopleLimit.IsValid(request.MaxPeople)) return Result<TenantSummary>.Failure(TenancyErrors.PeopleLimitInvalid);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);

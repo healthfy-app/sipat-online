@@ -17,6 +17,7 @@ const sizes = {
  */
 export function Dialog({
   title,
+  named = false,
   description,
   onClose,
   busy = false,
@@ -25,6 +26,8 @@ export function Dialog({
   children,
 }: {
   title: string;
+  /** The title is somebody's name for the thing (a video, a link), and not words of ours. */
+  named?: boolean;
   description?: ReactNode;
   onClose: () => void;
   busy?: boolean;
@@ -42,14 +45,14 @@ export function Dialog({
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
-          className="fixed inset-0 z-50 bg-[rgb(8_26_21/0.45)] backdrop-blur-[2px] animate-overlay-in"
+          className="fixed inset-0 z-50 bg-scrim/45 backdrop-blur-[2px] animate-overlay-in"
           data-slot="dialog-overlay"
           style={theme}
         />
         <DialogPrimitive.Content
           className={cn(
             'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] -translate-x-1/2 -translate-y-1/2 gap-0 overflow-hidden',
-            'rounded-xl bg-card text-card-foreground shadow-overlay outline-none animate-dialog-in',
+            'rounded-xl bg-card font-sans text-card-foreground shadow-overlay outline-none animate-dialog-in',
             sizes[size],
             className,
           )}
@@ -65,10 +68,10 @@ export function Dialog({
         >
           <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
             <div className="grid gap-1">
-              <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-snug tracking-tight">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-snug tracking-tight" data-no-translate={named || undefined}>{title}</DialogPrimitive.Title>
               {description
                 ? <DialogPrimitive.Description className="m-0 text-sm text-muted-foreground">{description}</DialogPrimitive.Description>
-                : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
+                : <DialogPrimitive.Description className="sr-only" data-no-translate={named || undefined}>{title}</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close
               aria-label={`Fechar ${title.toLowerCase()}`}

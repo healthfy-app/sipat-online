@@ -1,14 +1,13 @@
 /api/admin/learning/participants/{person}/report
 /api/admin/learning/participation?unitId={unit}
 /api/admin/learning/ranking/?unitId={unit}&sectorId={sector}
-/api/admin/learning/tracks
 /api/admin/registry/
+/api/admin/signup/
 /api/admin/sipats/
 /api/admin/sipats/{training}
 /api/admin/sipats/{training}/plan
 /api/admin/team
 /api/admin/training-editor/sipats/{training}
-/api/admin/users/
 /api/admin/users/participants?unitId={unit}
 /api/chat/state
 /api/identity/session

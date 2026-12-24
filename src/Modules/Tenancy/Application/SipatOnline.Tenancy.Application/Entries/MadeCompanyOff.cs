@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Entries;
 
@@ -10,14 +10,19 @@ namespace SipatOnline.Tenancy.Application.Entries;
 /// operation turns off any company, never deleted, with the record of the one that took its place. The record is written
 /// even when it could not be turned off, saying so, and the operation is told.
 /// </summary>
-public sealed class MadeCompanyOff(ChangeCompanyStatus status, IAuditTrail audit, IJoinAlarm alarm, TimeProvider clock)
+public sealed class MadeCompanyOff(ChangeCompanyStatus status, AuditedChange audited, IJoinAlarm alarm, TimeProvider clock)
 {
-    public async Task TurnOffAsync(Guid made, string madeKey, CompanySettings company, SiteOrder joined, string actor, CancellationToken cancellationToken)
-    {
-        var off = await status.HandleAsync(new ChangeCompanyStatusCommand(made, IsActive: false), cancellationToken);
-        if (!off.IsSuccess) alarm.CompanyStayedOn(joined, made, off.Error);
-        var detail = $"{madeKey}→{company.Key} · pedido {joined.Number}" + (off.IsSuccess ? string.Empty : $" · não foi desligada ({off.Error.Code})");
-        await audit.WriteAsync(new AuditRecord(actor, new TenantId(made), "tenant.joined", "tenant", company.Id.ToString("D"), clock.GetUtcNow(), detail),
+    public Task TurnOffAsync(Guid made, string madeKey, CompanySettings company, SiteOrder joined, string actor, CancellationToken cancellationToken) =>
+        audited.RunAsync(
+            async token =>
+            {
+                var off = await status.HandleAsync(new ChangeCompanyStatusCommand(made, IsActive: false), token);
+                if (off.IsSuccess) return Result<string>.Success(string.Empty);
+                alarm.CompanyStayedOn(joined, made, off.Error);
+                return Result<string>.Success(EntryWords.StayedOn(off.Error.Code));
+            },
+            // the line is of the company that was made, and about the one that took its place
+            stayed => new AuditRecord(actor, new TenantId(made), CompanyAuditActions.Joined, CompanyAuditActions.Subject, company.Id.ToString("D"),
+                clock.GetUtcNow(), EntryWords.Joined(madeKey, company.Key, joined.Number, stayed)),
             cancellationToken);
-    }
 }

@@ -4,13 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { sayError } from '../parts';
 import { lastOf } from './helpText';
 import { allSubjects } from './subjects';
-
-/** The longest the server keeps (HelpFaqService). */
-const QUESTION = 200;
-const ANSWER = 4000;
+import { sayError } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export const audiences: { id: HelpAudience; name: string }[] = [
   { id: 'everyone', name: 'Todos' }, { id: 'participants', name: 'Participantes' }, { id: 'administration', name: 'Administração das empresas' },
@@ -23,7 +20,7 @@ export const emptyDraft = (over: Partial<HelpArticleDraft> = {}): HelpArticleDra
  * person asked answers that person: the question is theirs, and so is who it is for.
  */
 export const draftOf = (thread: HelpThread): HelpArticleDraft => emptyDraft({
-  question: (thread.origin?.excerpt ?? thread.messages[0]?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION),
+  question: (thread.origin?.excerpt ?? thread.messages[0]?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, limits.helpQuestion),
   answer: lastOf(thread.messages, item => item.side !== 'requester')?.body ?? '',
   subject: thread.origin?.subject ?? thread.subject,
   audience: thread.toOperation && !thread.origin ? 'administration' : 'participants',
@@ -58,10 +55,10 @@ export function FaqDialog({ article, draft, onSaved, onClose }: {
       <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void save(true); }}>
         {form.sourceRequestId && <p className="m-0 rounded-lg bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning" role="note">Veio de um pedido. Antes de publicar, tire nomes e qualquer dado da pessoa ou da empresa.</p>}
         <Field htmlFor="faq-question" label="Pergunta">
-          <Input autoComplete="off" data-autofocus id="faq-question" maxLength={QUESTION} onChange={event => set({ question: event.target.value })} placeholder="Como a pessoa perguntaria" value={form.question} />
+          <Input autoComplete="off" data-autofocus id="faq-question" maxLength={limits.helpQuestion} onChange={event => set({ question: event.target.value })} placeholder="Como a pessoa perguntaria" value={form.question} />
         </Field>
         <Field htmlFor="faq-answer" label="Resposta">
-          <Textarea className="min-h-36" id="faq-answer" maxLength={ANSWER} onChange={event => set({ answer: event.target.value })} placeholder="O que fazer, passo a passo" value={form.answer} />
+          <Textarea className="min-h-36" id="faq-answer" maxLength={limits.helpAnswer} onChange={event => set({ answer: event.target.value })} placeholder="O que fazer, passo a passo" value={form.answer} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="faq-subject" label="Assunto">

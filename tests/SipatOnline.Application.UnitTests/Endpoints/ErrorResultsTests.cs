@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.BuildingBlocks.Endpoints;
 
 namespace SipatOnline.Application.UnitTests.Endpoints;
@@ -31,8 +32,7 @@ public sealed class ErrorResultsTests
     [Fact]
     public void The_problem_carries_code_title_and_detail()
     {
-        var problem = Assert.IsType<ProblemHttpResult>(
-            ErrorResults.Problem(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada.", ErrorKind.NotFound)));
+        var problem = ErrorResults.Problem(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada.", ErrorKind.NotFound));
         Assert.Equal(404, problem.StatusCode);
         Assert.Equal("tenant.plan.not_found", problem.ProblemDetails.Title);
         Assert.Equal("A empresa não foi encontrada.", problem.ProblemDetails.Detail);
@@ -40,11 +40,21 @@ public sealed class ErrorResultsTests
     }
 
     [Fact]
+    public void What_the_plan_holds_back_says_which_plan_has_it()
+    {
+        var problem = ErrorResults.Problem(new PlanRefusal(PlanFeature.Videos, "Enviar vídeos está no plano Diamante."));
+        Assert.Equal((403, PlanRefusal.PlanRequired, "Enviar vídeos está no plano Diamante."),
+            (problem.StatusCode, problem.ProblemDetails.Title, problem.ProblemDetails.Detail));
+        Assert.Equal(PlanFeatures.From(PlanFeature.Videos).ToString(), problem.ProblemDetails.Extensions["plan"]);
+        Assert.Equal("videos", problem.ProblemDetails.Extensions["feature"]);
+    }
+
+    [Fact]
     public void A_success_takes_the_given_answer_and_a_failure_the_translator()
     {
-        Assert.IsType<Ok<int>>(Result<int>.Success(7).ToHttp(value => TypedResults.Ok(value)));
-        var problem = Assert.IsType<ProblemHttpResult>(
-            Result<int>.Failure(new DomainError("tenant.key.duplicate", "Já existe.", ErrorKind.Conflict)).ToHttp(value => TypedResults.Ok(value)));
-        Assert.Equal(409, problem.StatusCode);
+        Assert.Equal(7, Assert.IsType<Ok<int>>(Answer(Result<int>.Success(7))).Value);
+        Assert.Equal(409, Assert.IsType<ProblemHttpResult>(Answer(Result<int>.Failure(new DomainError("tenant.key.duplicate", "Já existe.", ErrorKind.Conflict)))).StatusCode);
     }
+
+    private static IResult Answer(Result<int> result) => result.ToHttp(value => TypedResults.Ok(value)).Result;
 }

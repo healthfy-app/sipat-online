@@ -1,0 +1,16 @@
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Identity.Application.Platform;
+
+/// <summary>What the operation's account creation says when it cannot create the account.</summary>
+public static class PlatformUserErrors
+{
+    public static DomainError Forbidden { get; } =
+        new("identity.platform_user.forbidden", "Você não tem permissão para cadastrar usuários entre empresas.", ErrorKind.Forbidden);
+
+    public static DomainError CompanyNotFound { get; } =
+        new("platform.user.tenant_not_found", "A empresa selecionada não foi encontrada.", ErrorKind.NotFound);
+
+    public static DomainError CompanyInactive { get; } =
+        new("platform.user.tenant_inactive", "Não é possível cadastrar usuários em uma empresa inativa.", ErrorKind.Conflict);
+}

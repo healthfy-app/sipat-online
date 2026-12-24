@@ -1,10 +1,10 @@
 using SipatOnline.Identity.Application.Sessions;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 
-/// <summary>Reads the address of the video storage from Learning. It is no secret: every link to a video shows it.</summary>
-public sealed class LearningVideoStorageOrigin(IPlatformCourseVideoStorage storage) : IVideoStorageOrigin
+/// <summary>The session answers with the address of the video storage, which Learning tells.</summary>
+public sealed class LearningVideoStorageOrigin(IVideoFileHost files) : IVideoStorageOrigin
 {
-    public string? Origin => storage.PlaybackOrigin?.GetLeftPart(UriPartial.Authority);
+    public string? Origin => files.Origin;
 }

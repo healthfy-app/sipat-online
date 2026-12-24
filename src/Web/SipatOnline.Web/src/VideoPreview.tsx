@@ -4,6 +4,7 @@ import GameStage from '@/games/GameStage';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { SipatVideoPlayer, type PlayerEvent } from '@sipat/video-player';
 import { videoVersions, type MadeVersions } from '@/videoVersions';
+import { videoFrame } from '@/videoFrame';
 
 /**
  * Free playback (no rules) of a library video, on the same SIPAT player participants use, with the same versions
@@ -27,7 +28,7 @@ export default function VideoPreview({ src, versions, title, preload = 'metadata
 
   // Closing the game drops the activity; the player then plays on by itself.
   const closeGame = () => setActive(null);
-  return <div className="video-preview">
+  return <div className={videoFrame}>
     <SipatVideoPlayer
       activity={active && <GameStage label={active.module.title} onClose={closeGame}>
         <GamePlayer key={active.id} module={active.module} onClose={closeGame} />

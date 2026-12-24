@@ -1,20 +1,30 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Application.Auditing;
 using SipatOnline.Engagement.Application.Help.Counters;
+using SipatOnline.Engagement.Application.Help.Lists;
 
 namespace SipatOnline.Engagement.Application.Help.Requests;
 
 /// <summary>Ends a request, for whichever side says so. Writing in it again opens it again.</summary>
-public sealed class CloseHelpRequest(HelpCounters counters, HelpRecords records, IHelpQueries queries, TimeProvider clock) : IUseCase<CloseHelpCommand, HelpThread>
+public sealed class CloseHelpRequest(HelpChanges changes, IHelpRequestStore requests, IHelpQueries queries, AuditLines lines, TimeProvider clock)
+    : IUseCase<CloseHelpCommand, HelpThread>
 {
     public async Task<Result<HelpThread>> HandleAsync(CloseHelpCommand command, CancellationToken cancellationToken)
     {
-        var found = await counters.FindAsync(command.Counter, command.Id, cancellationToken);
-        if (!found.IsSuccess) return Result<HelpThread>.Failure(found.Error);
-        var (counter, viewer, request) = found.Value;
+        var closed = await changes.ChangeAsync(command.Counter, command.Id, CloseAsync, cancellationToken);
+        return closed.IsSuccess
+            ? Result<HelpThread>.Success(await queries.ThreadAsync(closed.Value.Request, closed.Value.Reader, cancellationToken))
+            : closed.Error;
+    }
+
+    private async Task<Result<ChangeTrace>> CloseAsync(HelpAtCounter at, CancellationToken cancellationToken)
+    {
+        var (counter, viewer, request) = at;
         var side = counter.SideFor(viewer, request);
-        if (!side.IsSuccess) return Result<HelpThread>.Failure(side.Error);
-        await records.ClosedAsync(request, viewer.User, clock.GetUtcNow(), cancellationToken);
-        return Result<HelpThread>.Success(await queries.ThreadAsync(request, found.Value.Reader, cancellationToken));
+        if (!side.IsSuccess) return side.Error;
+        if (!request.Close(viewer.User, clock.GetUtcNow())) return ChangeTrace.None;
+        await requests.UpdateAsync(request, cancellationToken);
+        return ChangeTrace.Of(lines.OnRequest(HelpAuditActions.Closed(request), request));
     }
 }

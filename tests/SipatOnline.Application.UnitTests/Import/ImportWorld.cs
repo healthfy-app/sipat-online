@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -6,6 +7,8 @@ using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Import;
+using SipatOnline.Identity.Domain.Participants;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Import;
@@ -26,9 +29,8 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         CurrentTenantId = inACompany ? TenantId.New() : null;
         var clock = new FixedClock(Now);
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
-        var journal = new UserJournal(this, this, this, this, clock);
         var planner = new ImportPlanner(new ImportLineJudge(new ImportLineUpdate(this), new ImportLineCreation(this)), this, clock);
-        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, planner, new ImportWriter(this, this, journal, this, this, clock));
+        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, planner, new ImportWriter(this, this, new AuditedChange(this, this), new AuditLines(this, this, clock), this, this));
     }
 
     public TenantId? CurrentTenantId { get; }
@@ -39,7 +41,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public List<Stored> People { get; } = [];
     public List<CatalogEntry> Units { get; } = [];
     public List<CatalogEntry> Sectors { get; } = [];
-    public RequiredProfileFields Rules { get; set; } = new(false, false, false, false, false);
     public CompanySeats? Seats { get; set; }
     public DomainError? SeatsFull { get; set; }
     public bool SaveFails { get; set; }
@@ -84,10 +85,15 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
 
     public bool IsInRole(string role) => false;
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record)
     {
         audit.Add(record);
         Steps.Add("audit");
+    }
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
+    {
+        Queue(record);
         return Task.CompletedTask;
     }
 
@@ -126,10 +132,10 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         return Task.FromResult(Units.Any(unit => unit.Id == unitId && unit.IsActive));
     }
 
-    public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, bool forSaving, CancellationToken cancellationToken)
+    public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken)
     {
-        Steps.Add(forSaving ? "load:save" : "load:read");
-        return Task.FromResult(new ImportRoster(ParticipantRole, People.Select(Read).ToArray(), Units.ToArray(), Sectors.ToArray(), Rules, Seats));
+        Steps.Add("load");
+        return Task.FromResult(new ImportRoster(ParticipantRole, People.Select(Read).ToArray(), Units.ToArray(), Sectors.ToArray(), Seats));
     }
 
     public Task<DomainError?> SeatsRefusalAsync(TenantId tenant, int adding, CompanyReach reach, CancellationToken cancellationToken)
@@ -146,12 +152,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         return Task.FromResult(true);
     }
 
-    public Task LinkPlacedAsync(TenantId tenant, CancellationToken cancellationToken)
-    {
-        Steps.Add("link");
-        return Task.CompletedTask;
-    }
-
     public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
 
     public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
@@ -162,9 +162,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public Task<string> HashAsync(string password, CancellationToken cancellationToken) => Task.FromResult("hash:" + password);
 
     public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
-
-    public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("The sheet tells the trainings of everyone who arrived at once.");
 
     public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
     {
@@ -190,22 +187,15 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
 
     /// <summary>Someone as the store reads them: a new copy each time, as from the database.</summary>
     private static ImportPerson Read(Stored stored) =>
-        new(stored.Id, stored.Login, LoginIdentifier.Create(stored.Login).Value.NormalizedValue, stored.Level, stored.UnitId)
+        new(stored.Id, stored.Login, LoginIdentifier.Create(stored.Login).Value.NormalizedValue, stored.Level,
+            new PersonRecord(stored.Name, stored.Registration, stored.Email, Phone: null, stored.UnitId, stored.SectorId))
         {
-            DisplayName = stored.Name,
+            Version = "v:" + stored.Login,
             DisplayNameLocked = stored.NameLocked,
             PasswordHash = stored.PasswordHash,
-            RegistrationNumber = stored.Registration,
-            Email = stored.Email,
-            SectorId = stored.SectorId,
         };
 
     /// <summary>Someone of the company as it is stored.</summary>
     internal sealed record Stored(Guid Id, string Login, CompanyLevel Level, string Name, Guid? UnitId, Guid? SectorId,
         string? Registration, string? Email, string? PasswordHash, bool NameLocked);
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

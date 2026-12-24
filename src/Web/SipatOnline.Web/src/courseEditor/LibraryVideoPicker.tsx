@@ -1,7 +1,9 @@
 import { Film, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { youTubePicture } from '@/addresses';
 import { isExternal, listSubjects, listVideoSubjects, type PlatformLibraryVideo } from '@/api';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './courseFormat';
 
@@ -18,17 +20,15 @@ function Thumb({ item }: { item: PlatformLibraryVideo }) {
   }, []);
   const { video } = item;
   const youtube = video.provider === 'YouTube' && video.externalId;
-  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-[#0b1f19] text-white/60" ref={ref}>
+  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-moss-780 text-white/60" ref={ref}>
     {visible && (youtube
-      ? <img alt="" className="size-full object-cover" loading="lazy" src={`https://i.ytimg.com/vi/${video.externalId}/mqdefault.jpg`} />
+      ? <img alt="" className="size-full object-cover" loading="lazy" src={youTubePicture(youtube, 'mq')} />
       : !isExternal(video) && video.fileUrl
         ? <video className="pointer-events-none size-full object-cover" muted playsInline preload="metadata" src={`${video.fileUrl}#t=1`} />
         : <Film aria-hidden="true" className="size-6" />)}
     {video.durationMilliseconds > 0 && <span aria-hidden="true" className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[0.625rem] font-semibold tabular-nums text-white">{formatDuration(video.durationMilliseconds)}</span>}
   </div>;
 }
-
-const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
 
 /**
  * Every library video as small tiles with its picture and name, to see and pick one; a search and the assunto filter
@@ -50,7 +50,7 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
   }, []);
 
   const shown = useMemo(() => videos.filter(item => {
-    if (query.trim() && !normalize(item.video.title).includes(normalize(query.trim()))) return false;
+    if (query.trim() && !plain(item.video.title).includes(plain(query.trim()))) return false;
     if (!subject) return true;
     const ids = videoSubjects.get(item.video.id) ?? [];
     return subject === 'none' ? ids.length === 0 : ids.includes(subject);
@@ -65,7 +65,7 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
       {subjects.length > 0 && <NativeSelect aria-label="Filtrar por assunto" className="w-auto min-w-0 flex-[1_1_10rem]" onChange={event => setSubject(event.target.value)} value={subject}>
         <option value="">Todos os assuntos</option>
         <option value="none">Sem assunto</option>
-        {subjects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {subjects.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title}</option>)}
       </NativeSelect>}
     </div>
     <div aria-label="Vincular da biblioteca" className="grid max-h-[46vh] auto-rows-max grid-cols-3 content-start gap-2 overflow-y-auto pr-0.5 max-[640px]:grid-cols-2" role="listbox">
@@ -73,9 +73,9 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
       {shown.map(item => {
         const picked = item.video.id === value;
         return <button aria-label={item.video.title} aria-selected={picked} className={cn('grid min-h-0 content-start gap-1 overflow-hidden rounded-md border bg-card p-0 text-left transition-colors hover:border-primary',
-          picked ? 'border-primary ring-2 ring-primary' : 'border-border')} key={item.video.id} onClick={() => onChange(picked ? '' : item.video.id)} role="option" type="button">
+          picked ? 'border-primary ring-2 ring-primary' : 'border-border')} data-no-translate="hints" key={item.video.id} onClick={() => onChange(picked ? '' : item.video.id)} role="option" type="button">
           <Thumb item={item} />
-          <span className="line-clamp-2 px-1.5 pb-1.5 text-[0.6875rem] font-semibold leading-tight" title={item.video.title}>{item.video.title}</span>
+          <span className="line-clamp-2 px-1.5 pb-1.5 text-[0.6875rem] font-semibold leading-tight" data-no-translate title={item.video.title}>{item.video.title}</span>
         </button>;
       })}
     </div>

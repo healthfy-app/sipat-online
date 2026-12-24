@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { sessionOf } from '@/testSession';
+import { sessionOf } from '@/test/testSession';
 import SignupPage from './SignupPage';
 
 vi.mock('@/api', async importOriginal => ({
@@ -12,7 +12,7 @@ vi.mock('@/api', async importOriginal => ({
 }));
 
 const key = '7K2M9-QXD4T-RB8WH';
-const tenant = { tenantKey: 'acme', tenantName: 'Acme Alimentos', logoReference: '/logo.png', primaryColor: '#8B1E3F', secondaryColor: '#FFFFFF', customDomain: null };
+const tenant = { tenantKey: 'acme', tenantName: 'Acme Alimentos', logoReference: '/logo.png', primaryColor: '#8B1E3F', secondaryColor: '#FFFFFF' };
 const opening: api.SignupOpening = {
   company: 'Acme Alimentos', unit: null, sector: null, rosterOnly: false, registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   units: [{ id: 'u-1', name: 'Matriz', sectors: [{ id: 's-1', name: 'Produção' }, { id: 's-2', name: 'Limpeza' }] }, { id: 'u-2', name: 'Filial', sectors: [] }],
@@ -127,11 +127,11 @@ describe('signing up by the link', () => {
     vi.mocked(api.sendSignup).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new api.ApiError('', 429)).mockResolvedValue(waiting);
     open();
     await fill();
-    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' }, { timeout: 10_000 })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' })).toBeVisible();
     const receipts = vi.mocked(api.sendSignup).mock.calls.map(([form]) => form.receipt);
     expect(receipts).toHaveLength(3);
     expect(new Set(receipts).size).toBe(1);
-  }, 25_000);
+  });
 
   it('empties itself when left halfway, so the next person on the device sees nothing of this one', async () => {
     vi.useFakeTimers();

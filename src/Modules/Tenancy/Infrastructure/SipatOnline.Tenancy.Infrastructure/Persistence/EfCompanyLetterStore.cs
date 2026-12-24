@@ -1,13 +1,17 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Letters;
-using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfCompanyLetterStore(PlatformDbContext db) : ICompanyLetterStore
 {
+    public async Task<LetterCompany?> CompanyAsync(Guid id, CancellationToken cancellationToken) =>
+        await db.Tenants.Companies().AsNoTracking().Where(item => item.Id == id).Select(item => new LetterCompany(item.Name, true)).SingleOrDefaultAsync(cancellationToken)
+        ?? await db.MarketCompanies.AsNoTracking().Where(item => item.Id == id).Select(item => new LetterCompany(item.Name, false)).SingleOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(CompanyLetter letter, CancellationToken cancellationToken)
     {
         db.CompanyLetters.Add(new CompanyLetterEntity

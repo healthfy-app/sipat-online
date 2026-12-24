@@ -27,7 +27,6 @@ public static partial class TextGuard
         // a broken half of a character comes out of EnumerateRunes as U+FFFD, so what is kept is always valid text
         foreach (var rune in (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).EnumerateRunes())
         {
-            var category = Rune.GetUnicodeCategory(rune);
             if (rune.Value == '\n')
             {
                 if (++blankLines > 2) continue;
@@ -39,12 +38,8 @@ public static partial class TextGuard
             }
 
             if (rune.Value == '\t') clean.Append(' ');
-            if (category is UnicodeCategory.Control or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
-                or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) continue;
-            // invisible and direction characters go; the joiner stays only where it makes an emoji
-            if (category is UnicodeCategory.Format && !(rune.Value == 0x200D && Rune.GetUnicodeCategory(previous) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.NonSpacingMark)) continue;
-            // letters with nothing to see, used to send "empty" walls
-            if (rune.Value is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800) continue;
+            var category = Rune.GetUnicodeCategory(rune);
+            if (IsUnseen(rune, category, previous)) continue;
             if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
             {
                 if (++marks > MaximumMarks) continue;
@@ -64,17 +59,25 @@ public static partial class TextGuard
         return clean.ToString().Normalize(NormalizationForm.FormC).Trim();
     }
 
-    /// <summary>Why a cleaned text cannot be sent, or null when it can. <paramref name="place"/>: who refuses a link, as it is said.</summary>
-    public static string? Refusal(string text, string place = "o chat não aceita")
+    /// <summary>What nobody sees in a message, and only breaks the screen of who reads it.</summary>
+    private static bool IsUnseen(Rune rune, UnicodeCategory category, Rune previous)
     {
-        if (text.Count(character => character == '\n') >= MaximumLines)
-            return $"O texto tem linhas demais (até {MaximumLines}).";
-        if (text.EnumerateRunes().Count(rune => Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol) > MaximumSymbols)
-            return $"O texto tem emojis demais (até {MaximumSymbols}).";
+        if (category is UnicodeCategory.Control or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
+            or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) return true;
+        // invisible and direction characters go; the joiner stays only where it makes an emoji
+        if (category is UnicodeCategory.Format)
+            return !(rune.Value == 0x200D && Rune.GetUnicodeCategory(previous) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.NonSpacingMark);
+        // letters with nothing to see, used to send "empty" walls
+        return rune.Value is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800;
+    }
+
+    /// <summary>Why a cleaned text cannot be sent, or null when it can.</summary>
+    public static TextRefusal? Refusal(string text)
+    {
+        if (text.Count(character => character == '\n') >= MaximumLines) return TextRefusal.TooManyLines;
+        if (text.EnumerateRunes().Count(rune => Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol) > MaximumSymbols) return TextRefusal.TooManySymbols;
         // the compatibility form, so a link in full-width or fancy letters is still a link
-        if (Link().IsMatch(text.Normalize(NormalizationForm.FormKC)))
-            return $"Por segurança, {place} links nem e-mails. Escreva sem o endereço.";
-        return null;
+        return Link().IsMatch(text.Normalize(NormalizationForm.FormKC)) ? TextRefusal.Address : null;
     }
 
     [GeneratedRegex(@"(?:[a-z][a-z0-9+.-]{1,15}://|(?:javascript|vbscript|mailto|intent):\S|\bwww\s?\.|\b[a-z0-9](?:[a-z0-9-]{0,62})[.](?:com|net|org|br|app|xyz|top|site|online|shop|store|link|click|info|biz|io|me|ly|gl|gg|ru|cn|tk|ml|ga|cf|live|club|vip|icu|apk|exe|zip|rar|bat|scr|msi)\b|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+|/)|\S+@\S+\.\S+)",

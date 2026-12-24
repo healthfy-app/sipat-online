@@ -4,15 +4,14 @@ using MailKit;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
 using SmtpClient = MailKit.Net.Smtp.SmtpClient;
 
 namespace SipatOnline.Tenancy.Infrastructure.Mail;
 
-/// <summary>Hands an e-mail to the SMTP server of SIPAT Online (<see cref="QuoteMailOptions"/>), sealed by <see cref="MailEnvelope"/>.</summary>
-public sealed class SmtpSiteMailPost(IOptions<QuoteMailOptions> options, IOptions<TenantRuntimeOptions> tenant, MailEnvelope envelope) : ISiteMailPost
+/// <summary>Hands an e-mail to the SMTP server of SIPAT Online (<see cref="MailServerOptions"/>), sealed by <see cref="MailEnvelope"/>.</summary>
+public sealed class SmtpSiteMailPost(IOptions<MailServerOptions> options, IOptions<TenantRuntimeOptions> tenant, MailEnvelope envelope) : ISiteMailPost
 {
     private const string Sender = "SIPAT Online";
 

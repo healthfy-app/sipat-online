@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Engagement.Domain.Comments;
 
@@ -38,8 +39,18 @@ public static class CommentErrors
     public static DomainError Empty { get; } = new("comments.empty", "Escreva o comentário antes de publicar.");
     public static DomainError EmptyFeedback { get; } = new("comments.empty", "Escreva o comentário antes de enviar.");
 
-    /// <summary>What the text guard refused, in its own words.</summary>
-    public static DomainError Unsafe(string refusal) => new("comments.unsafe", refusal, ErrorKind.Unprocessable);
+    /// <summary>A comment refused for what it carries (endless lines, a wall of emoji, a link), saying why.</summary>
+    public static DomainError Unsafe(TextRefusal why) => Refused(why, "Por segurança, os comentários não aceitam links nem e-mails. Escreva sem o endereço.");
+
+    /// <summary>The same of the feedback of a like, which is one comment only.</summary>
+    public static DomainError UnsafeFeedback(TextRefusal why) => Refused(why, "Por segurança, o comentário não aceita links nem e-mails. Escreva sem o endereço.");
+
+    private static DomainError Refused(TextRefusal why, string address) => new("comments.unsafe", why switch
+    {
+        TextRefusal.TooManyLines => $"O texto tem linhas demais (até {TextGuard.MaximumLines}).",
+        TextRefusal.TooManySymbols => $"O texto tem emojis demais (até {TextGuard.MaximumSymbols}).",
+        _ => address
+    }, ErrorKind.Unprocessable);
 
     private static DomainError Forbidden(string message) => new("comments.forbidden", message, ErrorKind.Forbidden);
 

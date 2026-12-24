@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { CourseCategory } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
 const CREATE = '__create__';
 
@@ -27,23 +28,16 @@ export default function CategorySelect({
 }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send } = useSending();
 
   async function create() {
     if (!name.trim()) { setError('Informe o nome da categoria.'); return; }
-    setBusy(true);
-    setError('');
-    try {
+    await send(async () => {
       const category = await onCreate(name.trim());
       onChange(category.id);
       setCreating(false);
       setName('');
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
@@ -59,7 +53,7 @@ export default function CategorySelect({
         value={creating ? CREATE : value ?? ''}
       >
         <option value="">Sem categoria</option>
-        {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        {categories.map((category) => <option data-no-translate key={category.id} value={category.id}>{category.name}</option>)}
         <option value={CREATE}>＋ Criar categoria…</option>
       </NativeSelect>
       {creating && (
@@ -69,7 +63,7 @@ export default function CategorySelect({
               aria-label="Nome da nova categoria"
               autoFocus
               disabled={busy}
-              maxLength={80}
+              maxLength={limits.categoryName}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void create(); } }}
               placeholder="Ex.: Ergonomia"

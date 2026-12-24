@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { CompanyPlan } from '@/api';
 import { roundMoney as money } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
+import { planOptions } from '@/plans/planCatalog';
 import type { PartnerPriceRow } from './api';
 
-const plans: CompanyPlan[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
+const plans = planOptions.map(plan => plan.id);
 
 /**
  * The partner's table: for the size of company picked, what each plan costs the partner, what the same SIPAT costs on

@@ -1,12 +1,21 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Market;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider clock) : IMarketCompanyStore
 {
+    private static readonly Expression<Func<MarketCompanyEntity, MarketCompany>> Read = item => new MarketCompany(item.Id, item.RegisteredAt, item.Name,
+        item.CityCode, (MarketCompanySize)item.Size, item.Contact, item.Source, item.SourceUrl, item.Note, item.Address,
+        new MarketFigures(item.Activity, item.Capital, item.OpenedIn, item.Employees));
+
+    public Task<MarketCompany?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.MarketCompanies.AsNoTracking().Where(item => item.Id == id).Select(Read).SingleOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(IReadOnlyCollection<MarketCompany> companies, CancellationToken cancellationToken)
     {
         db.MarketCompanies.AddRange(companies.Select(company => new MarketCompanyEntity
@@ -31,13 +40,12 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
 
     public async Task<int> CompleteAsync(IReadOnlyCollection<MarketCompany> companies, CancellationToken cancellationToken)
     {
-        var cities = companies.Select(item => item.CityCode).Distinct().ToArray();
-        var there = (await db.MarketCompanies.Where(item => cities.Contains(item.CityCode)).ToListAsync(cancellationToken))
-            .ToLookup(item => (item.CityCode, item.Name.ToUpperInvariant()));
+        var there = (await Named([.. companies.Select(MarketCompanyName.Of)]).ToListAsync(cancellationToken))
+            .ToLookup(item => MarketCompanyName.Of(item.Name, item.CityCode));
         var completed = 0;
         foreach (var company in companies)
         {
-            foreach (var kept in there[(company.CityCode, company.Name.ToUpperInvariant())])
+            foreach (var kept in there[MarketCompanyName.Of(company)])
             {
                 kept.Activity ??= company.Figures?.Activity;
                 kept.Capital ??= company.Figures?.Capital;
@@ -60,9 +68,12 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
         await db.MarketCompanies.Where(item => item.Id == id).ExecuteUpdateAsync(
             company => company.SetProperty(item => item.Employees, employees).SetProperty(item => item.Size, (int)size), cancellationToken) > 0;
 
-    public async Task<IReadOnlyList<MarketCompanyName>> NamesInAsync(IReadOnlyCollection<int> cityCodes, CancellationToken cancellationToken) =>
-        await db.MarketCompanies.AsNoTracking().Where(item => cityCodes.Contains(item.CityCode))
-            .Select(item => new MarketCompanyName(item.Name, item.CityCode)).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<MarketCompanyName>> ThereAsync(IReadOnlyCollection<MarketCompanyName> names, CancellationToken cancellationToken)
+    {
+        var there = await Named(names).AsNoTracking().Select(item => new { item.Name, item.CityCode }).ToListAsync(cancellationToken);
+        // the query matches a name in any of the cities asked for; which city it is of is seen here
+        return [.. there.Select(item => MarketCompanyName.Of(item.Name, item.CityCode)).Intersect(names)];
+    }
 
     public async Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken) =>
         await db.MarketCompanies.Where(item => item.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
@@ -88,8 +99,8 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var pattern = $"%{query.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
-            chosen = chosen.Where(item => EF.Functions.ILike(item.Name, pattern, "\\"));
+            var pattern = SearchPattern.Containing(query.Search);
+            chosen = chosen.Where(item => EF.Functions.ILike(item.Name, pattern, SearchPattern.Escape));
         }
 
         var total = await chosen.CountAsync(cancellationToken);
@@ -97,53 +108,65 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
             ? chosen.OrderByDescending(item => item.Capital ?? -1).ThenBy(item => item.Name)
             : chosen.OrderBy(item => item.Name);
         var items = await ordered.ThenBy(item => item.Id).Skip(query.Skip).Take(take)
-            .Select(item => new MarketCompany(item.Id, item.RegisteredAt, item.Name, item.CityCode, (MarketCompanySize)item.Size, item.Contact, item.Source,
-                item.SourceUrl, item.Note, item.Address, new MarketFigures(item.Activity, item.Capital, item.OpenedIn, item.Employees)))
-            .ToListAsync(cancellationToken);
+            .Select(Read).ToListAsync(cancellationToken);
         return new MarketCompanyPage(total, items);
+    }
+
+    /// <summary>The companies with one of these names in one of their cities: the index of the city finds them, and only the ones asked for are read.</summary>
+    private IQueryable<MarketCompanyEntity> Named(IReadOnlyCollection<MarketCompanyName> wanted)
+    {
+        var cities = wanted.Select(item => item.CityCode).Distinct().ToArray();
+        var names = wanted.Select(item => item.Name).Distinct().ToArray();
+        return db.MarketCompanies.Where(item => cities.Contains(item.CityCode) && names.Contains(item.Name.ToUpper()));
     }
 
     /// <summary>The companies the filter lets through, on the map and in the list alike.</summary>
     private IQueryable<MarketCompanyEntity> Chosen(MarketFilter filter)
     {
         var chosen = db.MarketCompanies.AsNoTracking();
-        if (filter.Sector is { } sector)
-        {
-            var divisions = MarketSectors.Divisions(sector);
-            chosen = chosen.Where(item => item.Activity != null && divisions.Contains(item.Activity.Value / MarketSectors.ActivitiesOfDivision));
-        }
-
-        if (filter.PeopleFrom is not null || filter.PeopleTo is not null)
-        {
-            // who has only a size is let through when that size and the range asked for meet
-            var (from, to, unknown) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue, filter.PeopleUnknown);
-            var small = from <= 99 && to >= 20;
-            var medium = from <= 499 && to >= 100;
-            chosen = chosen.Where(item =>
-                (item.Employees != null && item.Employees >= from && item.Employees <= to)
-                || (item.Employees == null && ((small && item.Size == (int)MarketCompanySize.Small) || (medium && item.Size == (int)MarketCompanySize.Medium)
-                    || (unknown && item.Size == (int)MarketCompanySize.Unknown))));
-        }
-
+        if (filter.Sector is { } sector) chosen = OfSector(chosen, sector);
+        if (filter.PeopleFrom is not null || filter.PeopleTo is not null) chosen = WithPeople(chosen, filter);
         if (filter.CapitalFrom is { } least) chosen = chosen.Where(item => item.Capital >= least);
         if (filter.CapitalTo is { } most) chosen = chosen.Where(item => item.Capital < most);
         if (filter.OpenedUntil is { } year) chosen = chosen.Where(item => item.OpenedIn <= year);
-        if (filter.Channel == MarketChannel.Email) chosen = chosen.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%@%"));
-        // a mobile number, "(19) 99999-0000": nine digits that start with nine
-        if (filter.Channel == MarketChannel.WhatsApp) chosen = chosen.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%(__) 9____-____%"));
-        if (filter.Letters is { } letters)
-        {
-            var week = clock.GetUtcNow().AddDays(-MarketCompanyRules.WaitingDays);
-            var written = db.CompanyLetters.Select(letter => letter.CompanyId);
-            var lately = db.CompanyLetters.Where(letter => letter.WrittenAt >= week).Select(letter => letter.CompanyId);
-            chosen = letters switch
-            {
-                MarketLetters.None => chosen.Where(item => !written.Contains(item.Id)),
-                MarketLetters.Written => chosen.Where(item => written.Contains(item.Id)),
-                _ => chosen.Where(item => written.Contains(item.Id) && !lately.Contains(item.Id)),
-            };
-        }
-
+        if (filter.Channel is { } channel) chosen = ReachedBy(chosen, channel);
+        if (filter.Letters is { } letters) chosen = WrittenTo(chosen, letters);
         return chosen;
+    }
+
+    private static IQueryable<MarketCompanyEntity> OfSector(IQueryable<MarketCompanyEntity> companies, MarketSector sector)
+    {
+        var divisions = MarketSectors.Divisions(sector);
+        return companies.Where(item => item.Activity != null && divisions.Contains(item.Activity.Value / MarketSectors.ActivitiesOfDivision));
+    }
+
+    /// <summary>By the people at work or, where only the size is known, by the size.</summary>
+    private static IQueryable<MarketCompanyEntity> WithPeople(IQueryable<MarketCompanyEntity> companies, MarketFilter filter)
+    {
+        var (from, to) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue);
+        var sizes = MarketCompanyRules.SizesWithin(from, to, filter.PeopleUnknown).Select(size => (int)size).ToArray();
+        return companies.Where(item =>
+            (item.Employees != null && item.Employees >= from && item.Employees <= to) || (item.Employees == null && sizes.Contains(item.Size)));
+    }
+
+    private static IQueryable<MarketCompanyEntity> ReachedBy(IQueryable<MarketCompanyEntity> companies, MarketChannel channel) => channel switch
+    {
+        MarketChannel.Email => companies.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%@%")),
+        // a mobile number, "(19) 99999-0000": nine digits that start with nine
+        MarketChannel.WhatsApp => companies.Where(item => item.Contact != null && EF.Functions.Like(item.Contact, "%(__) 9____-____%")),
+        _ => companies,
+    };
+
+    private IQueryable<MarketCompanyEntity> WrittenTo(IQueryable<MarketCompanyEntity> companies, MarketLetters letters)
+    {
+        var week = clock.GetUtcNow().AddDays(-MarketCompanyRules.WaitingDays);
+        var written = db.CompanyLetters.Select(letter => letter.CompanyId);
+        var lately = db.CompanyLetters.Where(letter => letter.WrittenAt >= week).Select(letter => letter.CompanyId);
+        return letters switch
+        {
+            MarketLetters.None => companies.Where(item => !written.Contains(item.Id)),
+            MarketLetters.Written => companies.Where(item => written.Contains(item.Id)),
+            _ => companies.Where(item => written.Contains(item.Id) && !lately.Contains(item.Id)),
+        };
     }
 }

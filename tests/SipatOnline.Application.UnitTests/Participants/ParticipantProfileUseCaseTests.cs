@@ -1,7 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Participants;
 
 namespace SipatOnline.Application.UnitTests.Participants;
 
@@ -31,7 +31,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         var result = await world.List.HandleAsync(new ListParticipantProfilesQuery(null, null), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.participants.forbidden", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Null(world.ListedScope);
     }
@@ -103,7 +103,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         var result = await world.Change.HandleAsync(Form(person, unit: UnitB), CancellationToken.None);
 
-        Assert.Equal("profile.unit.invalid", result.Error.Code);
+        Assert.Equal("profile.unit.not_yours", result.Error.Code);
         Assert.Equal("Escolha uma das suas unidades.", result.Error.Message);
         Assert.Empty(world.Steps);
     }
@@ -169,7 +169,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, email: " Ana@X.com "), CancellationToken.None);
 
         Assert.Equal(new ParticipantProfile(person, null, "ana@x.com", null, UnitA, null), result.Value);
-        Assert.Equal(["change", "audit", "save"], world.Steps);
+        Assert.Equal(["change", "audit", "commit"], world.Steps);
         var line = Assert.Single(world.Audit);
         Assert.Equal((UserAuditActions.ProfileChanged, "user", person.ToString("D")), (line.Action, line.SubjectType, line.SubjectId));
     }
@@ -187,7 +187,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         Assert.Same(coordinates, result.Value.Moved);
         Assert.Equal(new PlacementMove(person, UnitA, Sector), Assert.Single(world.Synced));
-        Assert.Equal(["change", "audit", "save", "sync", "coordination"], world.Steps);
+        Assert.Equal(["change", "sync", "audit", "commit", "coordination"], world.Steps);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class ParticipantProfileUseCaseTests
         var result = await world.Change.HandleAsync(Form(person, unit: UnitA, sector: Sector), CancellationToken.None);
 
         Assert.Null(result.Value.Moved);
-        Assert.Equal(["change", "audit", "save", "sync"], world.Steps);
+        Assert.Equal(["change", "sync", "audit", "commit"], world.Steps);
     }
 
     private static ChangeParticipantProfileCommand Form(

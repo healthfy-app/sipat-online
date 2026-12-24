@@ -31,7 +31,7 @@ export const lead = 'text-lg leading-relaxed text-pretty text-muted';
  * second colour written after the first does not win, the style sheet's order does.
  */
 export const eyebrowLight = 'text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300';
-export const leadLight = 'text-lg leading-relaxed text-pretty text-[#c9dbd2]';
+export const leadLight = 'text-lg leading-relaxed text-pretty text-moss-125';
 
 /** The heading of a checkout step. It takes the focus when the step changes, so it draws no outline. */
 export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';
@@ -44,8 +44,5 @@ export const textButton = 'min-h-11 cursor-pointer rounded-lg font-bold text-bra
 
 /** A text field: the border turns green and a soft ring shows where the person is typing; red when it needs fixing. */
 export const field = 'h-13 w-full min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-base font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
-
-/** A number field without the browser's arrows, which are too small to hit on a phone. */
-export const numberField = '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
 export const errorText = 'text-sm font-semibold text-danger motion-safe:animate-caption';

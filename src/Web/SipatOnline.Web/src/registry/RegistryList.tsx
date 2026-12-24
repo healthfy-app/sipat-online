@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { ErrorNote } from '@/components/ui/note';
+import { useSending } from '@/lib/useSending';
 
 const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
 
@@ -23,16 +24,10 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: run } = useSending();
 
   const names = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const ordered = [...items.filter(item => item.isActive), ...items.filter(item => !item.isActive)];
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true); setError('');
-    try { await action(); return true; } catch (failure) { setError(getErrorMessage(failure)); return false; } finally { setBusy(false); }
-  }
 
   const add = async () => { if (onAdd && await run(() => onAdd(names))) setText(''); };
   const save = async (item: RegistryItem) => {
@@ -48,7 +43,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
       <Textarea id={`add-${idPrefix}`} onChange={event => setText(event.target.value)} rows={3} value={text} />
     </Field>
     <div><Button disabled={busy || names.length === 0} onClick={() => void add()}>Adicionar</Button></div></>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
 
     {ordered.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Nenhum item cadastrado ainda.</p>
@@ -62,7 +57,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
             </form>
             : <>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'}>{item.name}</span>
+                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'} data-no-translate>{item.name}</span>
                 {!item.isActive && <Badge variant="neutral">Desativado</Badge>}
                 <span className="text-sm text-muted-foreground">{peopleText(item.peopleCount)}</span>
               </div>

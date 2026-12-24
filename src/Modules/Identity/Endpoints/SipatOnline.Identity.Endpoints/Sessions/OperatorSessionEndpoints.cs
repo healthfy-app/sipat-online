@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
 namespace SipatOnline.Identity.Endpoints.Sessions;
@@ -17,13 +19,13 @@ public static class OperatorSessionEndpoints
         identity.MapPost("/login", async (
                 LoginRequest request,
                 HttpContext context,
-                IUseCase<SignInOperatorCommand, bool> signIn,
+                IUseCase<SignInOperatorCommand, Done> signIn,
                 CancellationToken cancellationToken) =>
             {
                 var result = await signIn.HandleAsync(
                     new SignInOperatorCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
+                return result.ToHttp(_ => TypedResults.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
@@ -35,16 +37,16 @@ public static class OperatorSessionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var session = await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken);
-                return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
+                return (await getSession.HandleAsync(new GetOperatorSessionQuery(), cancellationToken))
+                    .ToHttp(session => TypedResults.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformOperatorSession");
 
-        identity.MapPost("/logout", async (IUseCase<SignOutCommand, bool> signOut, CancellationToken cancellationToken) =>
+        identity.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
-                return Results.NoContent();
+                return TypedResults.NoContent();
             })
             .RequireAuthorization("ManagePlatform")
             .WithName("SignOutPlatformOperator");

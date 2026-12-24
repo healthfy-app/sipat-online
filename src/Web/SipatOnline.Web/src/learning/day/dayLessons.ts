@@ -1,4 +1,4 @@
-import type { LearningLessonProgress } from '@/api';
+import type { LearningLessonProgress, LearningActivity } from '@/api';
 import { houseLessons } from '../learningHelpers';
 
 /** "Extra · YouTube": the quiet mark of a video that is an appendix of the day. */
@@ -39,6 +39,17 @@ export function dayStanding(lessons: LearningLessonProgress[]): DayStanding {
   };
 }
 
+/** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
+export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
+
+/** The games between the videos and after them, each after the last video that comes before it. */
+export function playlistGamesOf(lessons: LearningLessonProgress[], activities: LearningActivity[]): DayPlaylistGame[] {
+  return activities.filter(item => item.timeMilliseconds === null).map(item => ({
+    id: item.id, title: item.module.title, outcome: item.outcome,
+    afterLessonId: lessons.filter(lesson => lesson.position <= item.afterVideoCount).at(-1)?.id ?? null,
+  }));
+}
+
 /** One step of the day, in the order of "Vídeos do dia": a video, or a game between the videos. */
 export type DayStep = { kind: 'video'; lesson: LearningLessonProgress } | { kind: 'game'; id: string };
 
@@ -51,7 +62,7 @@ export function daySteps(lessons: LearningLessonProgress[], games: { id: string;
 }
 
 /** Where the person is in the day: at the video on stage, or at a game after it; and the step that comes next, if any. */
-export interface DayPlace { gameId: string | null; next: DayStep | null }
+interface DayPlace { gameId: string | null; next: DayStep | null }
 
 /**
  * The place of who has this video on stage. `opened`: the games that opened since it came to the stage, in whatever way

@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Conversion;
 

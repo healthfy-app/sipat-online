@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { Eye, Lock } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { shuffled, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { shuffled, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 import { levelOf } from './difficulty';
 
 /** Fewest swaps that solve a permutation: pieces minus the cycles they form. */
@@ -30,7 +30,8 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
   const size = columns ** 2;
   const imageUrl = module.content?.imageUrl ?? '';
   const [order, setOrder] = useState(() => shuffled(size));
-  const best = useMemo(() => Math.max(1, fewestSwaps(order)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // of the board as it was dealt
+  const [best] = useState(() => Math.max(1, fewestSwaps(order)));
   const [selected, setSelected] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
@@ -90,7 +91,9 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
     </div>
     <DndContext onDragCancel={() => setDragging(null)} onDragEnd={drop} onDragStart={event => { setSelected(null); setDragging(Number(event.active.id)); }} sensors={sensors}>
       <div className="relative mx-auto w-full max-w-[30rem]">
-        <div className={cn('puzzle-board grid aspect-square w-full gap-1 rounded-xl bg-foreground/90 p-1', solved && 'is-solved')}
+        <div className={cn('grid aspect-square w-full rounded-xl bg-foreground/90', solved
+          ? 'gap-0 p-0 shadow-[0_0_0_4px_var(--color-fern-270),0_18px_40px_-12px_--alpha(var(--color-success)/60%)] transition-[gap,padding] duration-400 ease-[ease] motion-reduce:transition-none'
+          : 'gap-1 p-1')}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {order.map((piece, index) => <PuzzlePiece index={index} key={piece} locked={piece === index} onPick={() => pick(index)}
             piece={piece} selected={selected === index} solved={solved} style={pieceStyle(piece)} />)}
@@ -98,7 +101,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
         {peek && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-cover bg-center opacity-90 ring-4 ring-signal"
           style={{ backgroundImage: `url(${JSON.stringify(imageUrl)})` }} />}
       </div>
-      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'var(--ease-out)' }}>
         {dragging !== null && <div className="aspect-square rotate-3 rounded-md shadow-overlay ring-4 ring-signal" style={pieceStyle(order[dragging])} />}
       </DragOverlay>
     </DndContext>
@@ -114,8 +117,12 @@ function PuzzlePiece({ index, piece, locked, selected, solved, style, onPick }: 
   const dropZone = useDroppable({ id: String(index), disabled });
   return <button {...drag.attributes} {...drag.listeners}
     aria-label={`Peça ${piece + 1}, posição ${index + 1}${locked ? ', encaixada' : ''}`} aria-pressed={selected}
-    className={cn('puzzle-piece relative min-w-0 overflow-hidden rounded-md border-0 bg-cover p-0',
-      locked && 'is-locked', selected && 'is-selected', dropZone.isOver && !drag.isDragging && 'is-target', drag.isDragging && 'opacity-30')}
+    className={cn('relative min-w-0 touch-none overflow-hidden rounded-md border-0 bg-cover p-0 transition-[transform,box-shadow,filter] duration-160 ease-[ease] motion-reduce:transition-none',
+      'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-signal focus-visible:outline-solid',
+      locked ? 'cursor-default shadow-[inset_0_0_0_2px_--alpha(var(--color-fern-270)/85%)]' : 'cursor-grab active:cursor-grabbing',
+      selected && '[transform:scale(.94)] shadow-[inset_0_0_0_4px_var(--color-signal)]',
+      dropZone.isOver && !drag.isDragging && 'shadow-[inset_0_0_0_4px_var(--color-white)] [filter:brightness(1.15)]',
+      drag.isDragging && 'opacity-30', solved && 'rounded-none shadow-none')}
     disabled={disabled}
     onClick={onPick}
     ref={node => { drag.setNodeRef(node); dropZone.setNodeRef(node); }}

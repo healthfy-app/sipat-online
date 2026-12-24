@@ -4,6 +4,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Contracts\SipatOnline.Identity.Contracts\SipatOnline.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
     <ProjectReference Include="..\..\..\..\BuildingBlocks\Endpoints\SipatOnline.BuildingBlocks.Endpoints\SipatOnline.BuildingBlocks.Endpoints.csproj" />
   </ItemGroup>

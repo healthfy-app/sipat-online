@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import FinancePage from './FinancePage';
+import { entryRow } from '@/test/entryRow';
+import { whole } from '@/test/whole';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
@@ -39,13 +41,20 @@ const account: api.PaymentAccount = {
   noticeAt: null, answeredAt: '2026-12-01T12:00:00Z', chargedAt: null, failedAt: '2026-12-12T12:00:00Z', failure: 'Refused', failing: true, standing: null,
 };
 const standing: api.PaymentStanding = { approval: 'Approved', hasPixKey: true, isNotified: true };
-const order: api.SiteOrderRow = {
+const order: api.EntryRow = entryRow({
   id: 'o1', number: '20261120-00000007', createdAt: '2026-11-20T12:00:00Z', status: 'Paid', plan: 'Prata', people: 50, value: 900, company: 'Aurora',
-  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null, letIn: false, keptOut: false, dueOn: null, renewal: false, knownCompany: null,
-};
+  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null,
+  keptOut: false, dueOn: null, entry: 'Waiting', payment: 'Paid', boleto: null,
+});
+/** The route of the site's orders, with these ones. */
+const sells = (...orders: api.EntryRow[]) => vi.mocked(api.listSiteOrders).mockImplementation(async ({ offset, limit, status }) => {
+  const found = orders.filter(item => !status || item.status === status);
+  return { items: found.slice(offset, offset + limit), offset, limit, totalCount: found.length };
+});
 const show = (address = '/') => render(<MemoryRouter initialEntries={[address]}><FinancePage /></MemoryRouter>);
 
 beforeEach(() => {
+  sells();
   vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, failing: false });
   vi.mocked(api.checkPaymentAccount).mockResolvedValue({ ...account, failing: false, standing });
 });
@@ -79,7 +88,7 @@ describe("the operation's finance", () => {
 
   it('keeps one history of the sales of the site and of the ones written by hand, and warns when the payments fail', async () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
-    vi.mocked(api.listSiteOrders).mockResolvedValue([order, { ...order, id: 'o2', status: 'Pending', paidAt: null, company: 'Cedro', name: 'Beto' }]);
+    sells(order, { ...order, id: 'o2', status: 'Pending', paidAt: null, company: 'Cedro', name: 'Beto' });
     vi.mocked(api.getPaymentAccount).mockResolvedValue(account);
     vi.mocked(api.checkPaymentAccount).mockResolvedValue(account);
     const user = userEvent.setup();
@@ -150,7 +159,7 @@ describe("the operation's finance", () => {
 
   it('marks the orders of a customer CNPJ in the history too, and joins them after asking', async () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
-    vi.mocked(api.listSiteOrders).mockResolvedValue([{ ...order, id: 'o5', company: 'Cedro', number: '20261120-00000009', knownCompany: { id: 'k1', name: 'Aurora' } }, { ...order, id: 'o6', company: 'Dama', renewal: true }]);
+    sells({ ...order, id: 'o5', company: 'Cedro', number: '20261120-00000009', knownCompany: { id: 'k1', name: 'Aurora' } }, { ...order, id: 'o6', company: 'Dama', renewal: true });
     vi.mocked(api.getPaymentAccount).mockResolvedValue(account);
     vi.mocked(api.checkPaymentAccount).mockResolvedValue(account);
     vi.mocked(api.joinOrderToCompany).mockResolvedValue({} as api.EntryRow);
@@ -158,22 +167,22 @@ describe("the operation's finance", () => {
     show('/?aba=vendas');
 
     const cedro = within(await screen.findByRole('row', { name: /Cedro/ }));
-    expect(cedro.getByText('CNPJ de cliente: Aurora')).toBeVisible();
-    expect(within(screen.getByRole('row', { name: /Dama/ })).getByText('Renovação · Dama')).toBeVisible();
+    expect(cedro.getByText(whole('CNPJ de cliente: Aurora'))).toBeVisible();
+    expect(within(screen.getByRole('row', { name: /Dama/ })).getByText(whole('Renovação · Dama'))).toBeVisible();
     await user.click(cedro.getByRole('button', { name: /^Juntar à empresa Aurora/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Juntar à empresa Aurora' }));
     expect(api.joinOrderToCompany).toHaveBeenCalledWith('o5', 'k1');
-    await waitFor(() => expect(api.listSiteOrders).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.listSiteOrders).toHaveBeenCalledTimes(4));
   });
 
   it('warns of a charge that was not made, and shows as owed the purchase of a company that came in before paying', async () => {
     const late: api.FinanceSale = { id: 'o3', origin: 'Site', day: '2026-12-10', value: 981, people: 120, received: false, note: null, number: '2026-000009' };
     vi.mocked(api.getFinanceReport).mockResolvedValue({ ...report(), totals: { ...report().totals, overdue: 981, overdueSales: 1 },
       companies: [{ ...report().companies[1], sales: [late] }] });
-    vi.mocked(api.listSiteOrders).mockResolvedValue([
+    sells(
       { ...order, id: 'o3', status: 'Pending', method: 'Boleto', paidAt: null, company: 'Boreal', companyId: 'b', letIn: true, dueOn: '2026-12-10' },
       { ...order, id: 'o4', status: 'Pending', method: 'Boleto', paidAt: null, company: 'Cedro', dueOn: '2026-12-10' },
-    ]);
+    );
     vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, failure: 'Charge' });
     vi.mocked(api.checkPaymentAccount).mockResolvedValue({ ...account, failure: 'Charge', standing });
     const user = userEvent.setup();

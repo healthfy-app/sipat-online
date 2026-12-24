@@ -32,7 +32,7 @@ export function addressOf(source: VideoSource, delivery: Delivery): string {
 
 export const QUALITY_PREFERENCE_KEY = 'sipat-player-quality';
 
-export interface ConnectionInfo { effectiveType?: string; downlink?: number; saveData?: boolean }
+interface ConnectionInfo { effectiveType?: string; downlink?: number; saveData?: boolean }
 
 const isPreference = (value: unknown): value is QualityPreference =>
   value === 'auto' || (QUALITY_ORDER as readonly unknown[]).includes(value);
@@ -127,7 +127,7 @@ export function chooseSource(
   return named(start)!;
 }
 
-export interface DowngradeWatch {
+interface DowngradeWatch {
   /** True when the player should step down one version now. */
   recordStall(atMs: number, current: SourceQuality | undefined): boolean;
 }
@@ -152,4 +152,9 @@ export function createDowngradeWatch(options: { stalls?: number; windowMs?: numb
       return true;
     },
   };
+}
+
+/** The source of a quality; a lone source answers for 'single'. */
+export function sourceFor(all: VideoSource[], label: string): VideoSource | undefined {
+  return all.find(source => source.quality === label) ?? (all.length === 1 ? all[0] : undefined);
 }

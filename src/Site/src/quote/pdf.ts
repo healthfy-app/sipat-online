@@ -3,9 +3,10 @@ import { company } from '../lib/company';
 import { contactEmail, whatsappNumber } from '../lib/contact';
 import { plans } from '../plans';
 import { comparison } from './compare';
-import { badge, bottom, check, color, disc, label, left, lineHeightFactor, lineOf, metalOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
+import { badge, bottom, check, disc, label, left, lineHeightFactor, lineOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
 import logoUrl from './logo-sipat-online.png';
 import { buyAddress, clientLines, conditions, dateText, included, issuer, money, peopleText, type Quote } from './quote';
+import { metalColors, quoteColors as color } from './quoteColors';
 import { inWords } from './words';
 
 /** Loads jsPDF ahead of the click. */
@@ -73,9 +74,9 @@ function letterhead(doc: jsPDF, quote: Quote, logo: string | null): number {
   write(doc, 'SIPAT Online', x, top + 6.5, { size: 15, bold: true });
   write(doc, 'Plataforma on-line para a SIPAT da sua empresa', x, top + 11.5, { size: 8.5, color: color.soft });
   let line = top + 16;
-  for (const text of issuer()) line = paragraph(doc, text, x, line, 80, { size: 8, color: color.muted });
-  write(doc, 'Orçamento', right, top + 7.5, { size: 22, bold: true }, 'right');
-  write(doc, `Nº ${quote.number}`, right, top + 13.5, { size: 9, bold: true, color: color.soft }, 'right');
+  for (const text of issuer()) line = paragraph(doc, text, { x, y: line, width: 80 }, { size: 8, color: color.muted });
+  write(doc, 'Orçamento', right, top + 7.5, { size: 22, bold: true, align: 'right' });
+  write(doc, `Nº ${quote.number}`, right, top + 13.5, { size: 9, bold: true, color: color.soft, align: 'right' });
   pairRight(doc, 'Emitido em', dateText(quote.issued), top + 18.5, { size: 8.5, bold: true });
   pairRight(doc, 'Válido até', dateText(quote.validUntil), top + 22.5, { size: 8.5, bold: true, color: color.brand });
   const end = Math.max(top + 29, line + 1.5);
@@ -88,8 +89,8 @@ function recipient(doc: jsPDF, quote: Quote, y: number): number {
   const [first, ...rest] = clientLines(quote.client);
   if (!first) return y;
   label(doc, 'Para', left, y);
-  let next = paragraph(doc, first, left, y + 5.5, width, { size: 10.5, bold: true });
-  if (rest.length) next = paragraph(doc, rest.join(' · '), left, next - 0.6, width, { size: 8.5, color: color.soft });
+  let next = paragraph(doc, first, { x: left, y: y + 5.5, width }, { size: 10.5, bold: true });
+  if (rest.length) next = paragraph(doc, rest.join(' · '), { x: left, y: next - 0.6, width }, { size: 8.5, color: color.soft });
   return next + 5;
 }
 
@@ -103,22 +104,21 @@ function item(doc: jsPDF, quote: Quote, y: number): number {
   label(doc, 'Pessoas', people, y + 4.9, 'right');
   label(doc, 'Valor', price, y + 4.9, 'right');
   const base = y + 14.5;
-  const { fill, edge } = metalOf(quote.plan);
-  disc(doc, left + 5.6, base - 1.4, 1.6, fill, edge);
+  disc(doc, left + 5.6, base - 1.4, 1.6, metalColors[quote.plan]);
   write(doc, `Plano ${quote.plan}`, left + 9.5, base, { size: 11, bold: true });
-  write(doc, `até ${quote.top.toLocaleString('pt-BR')}`, people, base, { size: 10 }, 'right');
-  write(doc, money(quote.value), price, base, { size: 10.5, bold: true }, 'right');
+  write(doc, `até ${quote.top.toLocaleString('pt-BR')}`, people, base, { size: 10, align: 'right' });
+  write(doc, money(quote.value), price, base, { size: 10.5, bold: true, align: 'right' });
   const pitch = plans.find(plan => plan.name === quote.plan)?.pitch ?? '';
   const text = `SIPAT Online para ${peopleText(quote.top)}, com 30 dias de acesso à plataforma. ${pitch}`.trim();
-  y = paragraph(doc, text, left + 9.5, base + 4.8, people - 28 - (left + 9.5), { size: 8.5, color: color.soft }) + 0.5;
+  y = paragraph(doc, text, { x: left + 9.5, y: base + 4.8, width: people - 28 - (left + 9.5) }, { size: 8.5, color: color.soft }) + 0.5;
   rule(doc, y);
   const box = { x: right - 82, y: y + 4, width: 82, height: 18 };
   doc.setFillColor(color.mint);
   doc.roundedRect(box.x, box.y, box.width, box.height, 2, 2, 'F');
   write(doc, 'Total', box.x + 5, box.y + 8.6, { size: 9.5, bold: true, color: color.soft });
-  write(doc, money(quote.value), price, box.y + 8.6, { size: 17, bold: true, color: color.brand }, 'right');
+  write(doc, money(quote.value), price, box.y + 8.6, { size: 17, bold: true, color: color.brand, align: 'right' });
   const words = inWords(quote.value);
-  if (words) write(doc, words, price, box.y + 13.9, { size: 7.5, italic: true, color: color.muted }, 'right');
+  if (words) write(doc, words, price, box.y + 13.9, { size: 7.5, italic: true, color: color.muted, align: 'right' });
   return box.y + box.height + 9;
 }
 
@@ -137,7 +137,7 @@ function features(doc: jsPDF, quote: Quote, y: number, heading: { page: number; 
     let line = y + 7;
     for (const text of column) {
       check(doc, x + 0.3, line);
-      line = paragraph(doc, text, x + 5, line, columnWidth - 5, { size: 9 }) + 1.3;
+      line = paragraph(doc, text, { x: x + 5, y: line, width: columnWidth - 5 }, { size: 9 }) + 1.3;
     }
     end = Math.max(end, line);
   });
@@ -164,7 +164,7 @@ function terms(doc: jsPDF, quote: Quote, y: number): number {
     if (index > 0) rule(doc, top, left, right, 0.2);
     const base = top + 4.8;
     write(doc, name, left, base, { size: 8.5, bold: true });
-    top = paragraph(doc, text, left + 24, base, width - 24, { size: 8.5, color: color.soft }) - lineOf(8.5) + 2.6;
+    top = paragraph(doc, text, { x: left + 24, y: base, width: width - 24 }, { size: 8.5, color: color.soft }) - lineOf(8.5) + 2.6;
   });
   return top + 6;
 }
@@ -192,7 +192,7 @@ function howToBuy(doc: jsPDF, quote: Quote, y: number) {
   const step = (tileX - 6 - x) / steps.length;
   steps.forEach((text, index) => {
     badge(doc, index + 1, x + index * step + 2.2, y + 14.8);
-    paragraph(doc, text, x + index * step + 6.5, y + 15.7, step - 9, { size: 8, color: color.soft });
+    paragraph(doc, text, { x: x + index * step + 6.5, y: y + 15.7, width: step - 9 }, { size: 8, color: color.soft });
   });
   setStyle(doc, { size: 8.5, bold: true, color: color.brand });
   doc.textWithLink(address.text, x, y + 26, { url: address.url });
@@ -207,6 +207,6 @@ function footer(doc: jsPDF, quote: Quote) {
     rule(doc, page.height - 15);
     write(doc, `Orçamento nº ${quote.number} · gerado em ${window.location.host} em ${dateText(quote.issued)}, às ${time}`, left, page.height - 10, { size: 7, color: color.muted });
     write(doc, `${company.legalName} · CNPJ ${company.cnpj} · ${company.address}`, left, page.height - 6.5, { size: 6.5, color: color.muted });
-    if (pages > 1) write(doc, `Página ${index} de ${pages}`, right, page.height - 10, { size: 7, color: color.muted }, 'right');
+    if (pages > 1) write(doc, `Página ${index} de ${pages}`, right, page.height - 10, { size: 7, color: color.muted, align: 'right' });
   }
 }

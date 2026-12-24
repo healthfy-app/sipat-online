@@ -1,14 +1,14 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>
 /// The comments of the people who moderates reaches. The company is the one of the address: the global filter keeps the
-/// others' comments out. The people are not under it, so they are looked up in the company by hand.
+/// others' comments out. The people are not under it, so they are looked up in the company.
 /// </summary>
 public sealed class CommentReach(PlatformDbContext db)
 {
@@ -28,5 +28,5 @@ public sealed class CommentReach(PlatformDbContext db)
         return comments.Where(item => authors.Contains(item.AuthorId));
     }
 
-    private IQueryable<Guid> Authors(CommentViewer viewer, PeopleScope scope) => db.Users.Where(user => user.TenantId == viewer.Tenant).Within(scope).Select(user => user.Id);
+    private IQueryable<Guid> Authors(CommentViewer viewer, PeopleScope scope) => db.Users.OfCompany(viewer.Tenant).Within(scope).Select(user => user.Id);
 }

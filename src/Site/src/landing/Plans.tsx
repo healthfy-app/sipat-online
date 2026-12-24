@@ -1,11 +1,12 @@
 import { FileDown, Handshake } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { button, container, numberField } from '../components/ui';
+import { button, container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
+import { digitsOf } from '../lib/forms';
 import { Reveal } from '../lib/motion';
-import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
+import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, topPlan, type Plan, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import { Heading } from './parts';
 
@@ -35,8 +36,8 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
         </div>
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
           <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
-          <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-            className={cn('h-12 w-36 min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-lg font-bold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15', numberField)} />
+          <input id="pessoas-planos" type="text" inputMode="numeric" autoComplete="off" value={people} onChange={event => onPeople(digitsOf(event.target.value))}
+            className={cn('h-12 w-36 min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-lg font-bold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15')} />
           <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
             {shortcuts.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}
@@ -50,7 +51,7 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <Reveal key={plan.name} delay={index * 90} className="h-full">
-              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
+              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? topPlan) ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
                 onQuote={() => setQuote({ plan: plan.name, open: true })} />
             </Reveal>
           ))}
@@ -68,7 +69,8 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
 /** One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start. */
 function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: number; highlight: string | null; onQuote: () => void }) {
   const recommended = highlight !== null;
-  const price = priceOf(plan.name, people);
+  // the page's own table, always: on the way back from a partner's purchase that one is still in place for a moment
+  const price = priceOf(plan.name, people, 'cliente');
   const top = bracketOf(people);
   const card = (
     <div className="flex h-full flex-col gap-4 rounded-[26px] bg-surface p-6">
@@ -102,9 +104,9 @@ function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: nu
   if (!recommended) return <div className="h-full rounded-[28px] bg-surface p-[2px] inset-ring inset-ring-line">{card}</div>;
   return (
     <div className="relative h-full">
-      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
+      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_--alpha(var(--color-signal-deep)/80%)] motion-safe:animate-pop">{highlight}</span>
       <div className="relative isolate h-full overflow-clip rounded-[28px] p-[2px]">
-        <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,#ffd166,#e0a100_18%,#fff5d9_34%,#ffd166_50%,#e0a100_68%,#fff5d9_84%,#ffd166)] motion-safe:animate-turn" />
+        <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,var(--color-signal),var(--color-signal-deep)_18%,var(--color-signal-soft)_34%,var(--color-signal)_50%,var(--color-signal-deep)_68%,var(--color-signal-soft)_84%,var(--color-signal))] motion-safe:animate-turn" />
         {card}
       </div>
     </div>

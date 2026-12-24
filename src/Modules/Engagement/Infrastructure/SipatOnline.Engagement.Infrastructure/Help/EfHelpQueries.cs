@@ -1,14 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Counters;
+using SipatOnline.Engagement.Application.Help.Lists;
+using SipatOnline.Engagement.Application.Help.Requests;
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
 /// <summary>How the help is read from the database.</summary>
-public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpReading reading, HelpChannelReading channel) : IHelpQueries
+public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpReading reading, HelpNewsReading news) : IHelpQueries
 {
     public Task<HelpThread> ThreadAsync(HelpRequest request, HelpReader reader, CancellationToken cancellationToken) =>
         reading.ThreadAsync(request, reader, cancellationToken);
@@ -25,9 +28,12 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
         await Reached(scope, company).GroupBy(item => new { item.ToOperation, item.Status })
             .Select(group => new HelpTally(group.Key.ToOperation, group.Key.Status, group.Count())).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<HelpCompany>> CompaniesAsync(CancellationToken cancellationToken) =>
-        await db.Tenants.Companies().AsNoTracking().Where(company => db.HelpRequests.Any(item => item.TenantId == company.Id))
+    public async Task<IReadOnlyList<HelpCompany>> CompaniesAsync(CancellationToken cancellationToken)
+    {
+        var asking = db.HelpRequests.Select(item => item.TenantId);
+        return await db.Tenants.Companies().AsNoTracking().Where(company => asking.Contains(company.Id))
             .OrderBy(company => company.Name).Select(company => new HelpCompany(company.Id, company.Name)).ToListAsync(cancellationToken);
+    }
 
     public Task<int> WaitingAtOperationAsync(CancellationToken cancellationToken) =>
         db.HelpRequests.AsNoTracking().CountAsync(item => item.ToOperation && item.Status == HelpStatus.Waiting, cancellationToken);
@@ -36,7 +42,7 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
         await db.HelpRequests.AsNoTracking().Where(item => item.OpenedAt >= since).GroupBy(item => new { item.Subject, item.ToOperation })
             .Select(group => new HelpAsked(group.Key.Subject, group.Key.ToOperation, group.Count())).ToListAsync(cancellationToken);
 
-    public Task<ChatHelp> ChannelAsync(HelpViewer viewer, CancellationToken cancellationToken) => channel.ReadAsync(viewer, cancellationToken);
+    public Task<HelpNews> NewsAsync(HelpScope? answering, HelpScope? asking, CancellationToken cancellationToken) => news.ReadAsync(answering, asking, cancellationToken);
 
     /// <summary>The scope; of one company only when the operation picks one.</summary>
     private IQueryable<HelpRequestEntity> Reached(HelpScope scope, Guid? company)
@@ -50,9 +56,9 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
     {
         if (!string.IsNullOrWhiteSpace(subject)) requests = requests.Where(item => item.Subject == subject);
         if (string.IsNullOrWhiteSpace(search)) return requests;
-        var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, "\\")) ||
-            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, "\\")));
+        var pattern = SearchPattern.Containing(search);
+        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape)) ||
+            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, SearchPattern.Escape)));
     }
 
     /// <summary>Who waits comes first by who waits the longest; what does not wait, by what moved last.</summary>

@@ -5,13 +5,13 @@ import type { HelpArticle, HelpRow, HelpThread } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
-import { sayError } from '../parts';
 import { FaqList } from './FaqList';
 import { HelpConversation } from './HelpConversation';
 import { lastOf, MAXIMUM, thisDevice } from './helpText';
 import { AskedRow, Failure, mark, StatusPill, StripButton } from './HelpPieces';
 import type { AskKind } from './kinds';
 import { subjectOf } from './subjects';
+import { sayError } from '@/lib/errorMessage';
 
 const title = 'm-0 text-[0.9375rem] leading-snug font-semibold';
 
@@ -58,7 +58,7 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
           <ul className={cn('m-0 grid list-none grid-cols-2 gap-2 p-0', cascade)}>
             {kind.subjects.map(({ id, name, hint, icon: Icon }) => (
               <li className="contents" key={id}>
-                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out-soft hover:border-[#14694b]/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-sipat/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                   onClick={() => onNew(id)} type="button">
                   <span aria-hidden="true" className={cn(mark, 'size-9 rounded-[0.625rem]')}><Icon className="size-4.5" /></span>
                   <span className="grid gap-0.5">
@@ -144,7 +144,7 @@ export function NewRequest({ kind, subject, start = '', originId, drafts, onSent
       </div>
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="alert">{error}</p>}
       <div className="border-t border-border p-3">
-        <Button className="w-full bg-[#14694b] text-white hover:bg-[#0f5a40]" disabled={busy || text.trim().length === 0} size="lg" type="submit">{busy ? 'Enviando…' : 'Enviar pedido'}</Button>
+        <Button className="w-full bg-sipat text-white hover:bg-sipat-deep" disabled={busy || text.trim().length === 0} size="lg" type="submit">{busy ? 'Enviando…' : 'Enviar pedido'}</Button>
       </div>
     </form>
   );
@@ -173,8 +173,8 @@ export function AskedConversation({ kind, id, drafts, onThread, onChanged, onOri
             </div>
             {thread.origin && onOrigin && (
               <div className="flex flex-wrap gap-1.5">
-                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>Ver o pedido de {first}</StripButton>
-                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>Responder a {first} com este texto</StripButton>}
+                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>{`Ver o pedido de ${first}`}</StripButton>
+                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>{`Responder a ${first} com este texto`}</StripButton>}
               </div>
             )}
           </div>

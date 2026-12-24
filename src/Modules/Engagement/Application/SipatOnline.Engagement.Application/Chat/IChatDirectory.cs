@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>The accounts, companies and groups, as the chat reads them.</summary>
@@ -13,7 +15,4 @@ public interface IChatDirectory
 
     /// <summary>The unit is of the company of the address, active, and its chat is on.</summary>
     Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken);
-
-    /// <summary>The person is one this viewer moderates.</summary>
-    Task<bool> MayModerateAsync(ChatViewer viewer, Guid user, CancellationToken cancellationToken);
 }

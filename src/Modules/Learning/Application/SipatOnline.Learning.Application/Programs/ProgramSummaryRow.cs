@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Audiences;
+
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>A training of the company as its card is read, before the reach of who asks is applied.</summary>

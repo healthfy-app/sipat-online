@@ -1,34 +1,22 @@
-using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Engagement.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
-/// <summary>How long a request is kept, and how long one that was answered waits for who asked.</summary>
-public static class HelpRetention
+/// <summary>The requests for help past their time. In the same round, an answered one nobody wrote in for long is closed.</summary>
+public sealed class HelpRetention(PlatformDbContext db, HelpOptions options) : IRetention
 {
-    /// <summary>After the last message; a year, so what was asked in one SIPAT is still there in the next.</summary>
-    public static readonly TimeSpan Kept = TimeSpan.FromDays(365);
+    public string Subject => "help requests";
 
-    /// <summary>An answered request nobody wrote in for this long is over.</summary>
-    public static readonly TimeSpan Quiet = TimeSpan.FromDays(10);
-
-    public static async Task<int> PurgeAsync(PlatformDbContext db, DateTimeOffset now, CancellationToken token)
+    public async Task<int> PurgeAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var quiet = now - Quiet;
+        var quiet = now - options.Quiet;
         await db.HelpRequests.Where(item => item.Status == HelpStatus.Answered && item.LastMessageAt < quiet)
-            .ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, HelpStatus.Closed).SetProperty(item => item.ClosedAt, now), token);
-        var limit = now - Kept;
-        return await db.HelpRequests.Where(item => item.LastMessageAt < limit).ExecuteDeleteAsync(token);
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, HelpStatus.Closed).SetProperty(item => item.ClosedAt, now), cancellationToken);
+        var limit = now - options.Kept;
+        return await db.HelpRequests.Where(item => item.LastMessageAt < limit).ExecuteDeleteAsync(cancellationToken);
     }
 }

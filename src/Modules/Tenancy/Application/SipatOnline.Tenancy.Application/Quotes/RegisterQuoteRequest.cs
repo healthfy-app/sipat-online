@@ -1,6 +1,8 @@
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Contacts;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
@@ -10,42 +12,48 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// It needs no session: anyone on the site makes a quote. The e-mail is asked with the quote, in one transaction, and leaves
 /// afterwards: the visitor's PDF never waits for a mail server.
 /// </summary>
-public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
-    : IUseCase<RegisterQuoteRequestCommand, Guid>
+public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCeiling ceiling, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
+    : IUseCase<RegisterQuoteRequestCommand, RegisteredQuote>
 {
-    public async Task<Result<Guid>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
+    public async Task<Result<RegisteredQuote>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
     {
-        var name = QuoteRequestRules.Optional(command.Name);
-        if (name is null || name.Length > QuoteRequestRules.NameLength) return Result<Guid>.Failure(TenancyErrors.QuoteNameInvalid);
+        var read = Read(command);
+        if (!read.IsSuccess) return read.Error;
+        var asked = read.Value;
 
-        var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        if (email is null || !QuoteRequestRules.IsEmail(email)) return Result<Guid>.Failure(TenancyErrors.QuoteEmailInvalid);
-
-        var company = QuoteRequestRules.Optional(command.Company);
-        var cnpj = QuoteRequestRules.Optional(command.Cnpj);
-        var number = QuoteRequestRules.Optional(command.Number);
-        if (!PlanCatalog.TryParse(command.Plan, out var plan) ||
-            command.People is < 1 or > QuoteRequestRules.MaxPeople ||
-            command.Value is < 0 or > QuoteRequestRules.MaxValue ||
-            company?.Length > QuoteRequestRules.CompanyLength ||
-            cnpj?.Length > QuoteRequestRules.CnpjLength ||
-            number is null || number.Length > QuoteRequestRules.NumberLength ||
-            command.Delivery is null || !QuoteRequestRules.Deliveries.Contains(command.Delivery) ||
-            command.Origin is null || !QuoteRequestRules.Origins.Contains(command.Origin))
-        {
-            return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
-        }
-
-        if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
-            return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
-
-        var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
-            decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
+        // asked after every refusal, so that a refused request takes nothing from the ceilings. A full one holds its e-mail
+        // back and nothing else: the quote is kept, saying so, and with it whom to call back
+        var byEmail = asked.Delivery == QuoteRequestRules.EmailDelivery;
+        var emailed = byEmail && ceiling.TryTake(QuoteRequestRules.Mailbox(asked.Email));
+        var noticed = ceiling.TryTakeNotice();
+        var request = byEmail && !emailed ? asked with { Delivery = QuoteRequestRules.HeldDelivery } : asked;
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(request, cancellationToken);
-        await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
-        if (request.Delivery == "email") await mails.AddAsync(SiteMailKind.QuoteSent, request.Id, TimeSpan.Zero, cancellationToken);
+        if (noticed) await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
+        if (emailed) await mails.AddAsync(SiteMailKind.QuoteSent, request.Id, TimeSpan.Zero, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<Guid>.Success(request.Id);
+        return Result<RegisteredQuote>.Success(new(request.Id, emailed));
+    }
+
+    /// <summary>The quote as the visitor asked for it, or why it is not one of the site's.</summary>
+    private Result<QuoteRequest> Read(RegisterQuoteRequestCommand command)
+    {
+        if (ContactRules.Name(command.Name) is not { } name) return TenancyErrors.QuoteNameInvalid;
+        if (ContactRules.Email(command.Email) is not { } email) return TenancyErrors.QuoteEmailInvalid;
+
+        var (company, cnpj) = (PlaceText.Clean(command.Company), PlaceText.Clean(command.Cnpj));
+        if (!PlanCatalog.TryParse(command.Plan, out var plan) ||
+            PlaceText.Clean(command.Number) is not { } number ||
+            !QuoteRequestRules.TakesCompany(company, cnpj) ||
+            !QuoteRequestRules.TakesFigures(command.People, command.Value, number) ||
+            !QuoteRequestRules.TakesWay(command.Delivery, command.Origin) ||
+            // by e-mail it goes out signed by us
+            (command.Delivery == QuoteRequestRules.EmailDelivery && !SignedQuote.IsOurs(plan, command.People, command.Value, number)))
+        {
+            return TenancyErrors.QuoteInvalid;
+        }
+
+        return Result<QuoteRequest>.Success(new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
+            decimal.Round(command.Value, 2), number, command.Delivery, command.Origin));
     }
 }

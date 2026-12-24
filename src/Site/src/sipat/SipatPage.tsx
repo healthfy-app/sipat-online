@@ -40,17 +40,17 @@ export default function SipatPage() {
         <div id="topo" className="relative isolate overflow-hidden bg-forest-900 text-white">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_70%_at_80%_20%,black,transparent)]" />
-            <div className="absolute -top-56 -right-44 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)]" />
+            <div className="absolute -top-56 -right-44 size-[680px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)]" />
           </div>
           <div className={cn(container, 'flex flex-col gap-5 py-16 lg:py-24')}>
             <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Guia da SIPAT</p>
             <h1 className="max-w-[880px] font-display text-[clamp(2.5rem,6vw,4.25rem)] font-extrabold leading-none tracking-[-0.035em] text-balance">
               O que é a SIPAT e <span className="text-signal">o que diz a lei</span>
             </h1>
-            <p className="max-w-[680px] text-lg leading-relaxed text-pretty text-[#c9dbd2] sm:text-[19px]">
+            <p className="max-w-[680px] text-lg leading-relaxed text-pretty text-moss-125 sm:text-[19px]">
               A Semana Interna de Prevenção de Acidentes do Trabalho é uma obrigação anual da CIPA, prevista na NR-5 desde, pelo menos, 1983. Veja o que a norma pede, quais empresas precisam fazer e como organizar a da sua.
             </p>
-            <p className="text-sm font-semibold text-[#9fbcae]">Revisado em dezembro de 2026, a partir do texto oficial das normas.</p>
+            <p className="text-sm font-semibold text-moss-231">Revisado em dezembro de 2026, a partir do texto oficial das normas.</p>
           </div>
         </div>
         <div className={cn(container, 'grid gap-12 py-16 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-16 lg:py-24')}>
@@ -85,11 +85,11 @@ export default function SipatPage() {
 function Invitation() {
   return (
     <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] bg-forest-900 p-8 text-white sm:p-10">
-      <div aria-hidden="true" className="absolute -top-40 -right-32 -z-10 size-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)]" />
+      <div aria-hidden="true" className="absolute -top-40 -right-32 -z-10 size-[460px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)]" />
       <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.375rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance">
         A SIPAT da sua empresa, <span className="text-signal">no celular de cada pessoa.</span>
       </h2>
-      <p className="max-w-[580px] text-lg leading-relaxed text-[#c9dbd2]">
+      <p className="max-w-[580px] text-lg leading-relaxed text-moss-125">
         A CIPA monta a programação com a biblioteca de conteúdos e os vídeos da empresa. Cada pessoa assiste no celular, e você vê quem assistiu, dia por dia, com o certificado de cada um.
       </p>
       <div className="flex flex-wrap gap-3">

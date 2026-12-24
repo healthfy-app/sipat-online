@@ -5,9 +5,6 @@ namespace SipatOnline.Learning.Application.Programs;
 /// <summary>The refusals of the days of a training, with the status each always had.</summary>
 public static class ProgramErrors
 {
-    public static DomainError TenantRequired { get; } =
-        new("tenant.context.required", "Não foi possível identificar a empresa.");
-
     public static DomainError NotFound { get; } =
         new("sipat.not_found", "O treinamento não foi encontrado.", ErrorKind.NotFound);
 
@@ -34,9 +31,6 @@ public static class ProgramErrors
 
     public static DomainError GameNotFound { get; } =
         new("learning.game_module.not_found", "Um dos jogos não foi encontrado.");
-
-    public static DomainError LimitBeforeLastDay { get; } =
-        new("sipat.limit_before_last_day", "A data limite não pode ser antes do último dia do treinamento.");
 
     public static DomainError Undated(string day) =>
         new("sipat.day_undated",

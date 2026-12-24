@@ -1,7 +1,7 @@
 /** How a person is in what is on screen: with nothing left to do, with something to finish, or not started. */
 export type UnitGroup = 'ok' | 'behind' | 'not-started';
 
-export interface UnitRow {
+interface UnitRow {
   /** null: the people with no unit. */
   unitId: string | null;
   name: string;

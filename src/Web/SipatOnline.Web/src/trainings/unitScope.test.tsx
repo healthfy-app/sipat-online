@@ -2,14 +2,15 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { forgetCompanyPeople } from '@/collaborators/companyPeople';
 import { MemoryRouter } from 'react-router-dom';
-import { UnitMenu, UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } from './unitScope';
+import { UnitMenu } from './UnitMenu';
+import { UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } from './unitScope';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyRegistry: vi.fn() }));
 
-const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
 const unit = (id: string, name: string, isActive = true) => ({ id, name, isActive, peopleCount: 1 });
-const company = (...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ units, sectors: [], rules });
+const company = (...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ units, sectors: [] });
 const withUnplaced = (unplaced: number, ...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ ...company(...units), people: 700, unplaced });
 
 function Probe() {
@@ -47,6 +48,7 @@ describe('the unit chosen in the side bar', () => {
     expect(screen.getByRole('menuitem', { name: 'São Paulo' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Unidades e setores' })).toHaveAttribute('href', '/admin/cadastro');
     cleanup();
+    forgetCompanyPeople();
 
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(company());
     mount('acme', '/admin/cadastro');
@@ -96,6 +98,7 @@ describe('the unit chosen in the side bar', () => {
     mount('acme');
     expect(await screen.findByRole('button', { name: 'Vendo: São Paulo' })).toBeVisible();
     cleanup();
+    forgetCompanyPeople();
     mount('other');
     expect(await screen.findByRole('button', { name: 'Vendo: Empresa inteira' })).toBeVisible();
   });
@@ -120,6 +123,7 @@ describe('the unit chosen in the side bar', () => {
     expect(localStorage.getItem('sipat:unit:acme')).toBe(api.NO_UNIT);
     expect(screen.getByRole('button', { name: 'Vendo: Sem unidade' })).toBeVisible();
     cleanup();
+    forgetCompanyPeople();
 
     // remembered, and the last one was placed meanwhile: back to the whole company
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(0, unit('sp', 'São Paulo')));
@@ -137,6 +141,7 @@ describe('the unit chosen in the side bar', () => {
     expect(screen.getByTestId('scope')).toHaveTextContent('São Paulo');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     cleanup();
+    forgetCompanyPeople();
 
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(3, unit('sp', 'São Paulo'), unit('minas', 'Minas Gerais')));
     mount('acme', undefined, true);

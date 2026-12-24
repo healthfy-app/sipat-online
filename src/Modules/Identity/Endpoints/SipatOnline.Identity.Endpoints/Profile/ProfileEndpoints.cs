@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Contracts;
 
 namespace SipatOnline.Identity.Endpoints.Profile;
 
@@ -19,12 +21,18 @@ public static class ProfileEndpoints
 
     public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var profile = endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile");
+        MapOwnProfile(endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile"));
+        MapPictureModeration(endpoints);
+        MapPersonalData(endpoints);
+        return endpoints;
+    }
+
+    private static void MapOwnProfile(RouteGroupBuilder profile)
+    {
         profile.MapGet("", async (HttpContext context, IUseCase<GetMyProfileQuery, MyProfile> getProfile, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            var mine = await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken);
-            return mine.IsSuccess ? Results.Ok(mine.Value) : Results.Unauthorized();
+            return (await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken)).ToHttp(mine => TypedResults.Ok(MyProfileResponse.Of(mine)));
         });
         profile.MapGet("/picture/{userId:guid}", async (
             Guid userId,
@@ -32,51 +40,54 @@ public static class ProfileEndpoints
             HttpContext context,
             IUseCase<ReadProfilePictureQuery, byte[]> readPicture,
             CancellationToken cancellationToken) =>
-        {
-            var picture = await readPicture.HandleAsync(new ReadProfilePictureQuery(userId), cancellationToken);
-            if (!picture.IsSuccess) return Results.NotFound();
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
-            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
-            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-            VersionedFile.Cache(context, v);
-            return Results.File(picture.Value, "image/jpeg");
-        });
+            (await readPicture.HandleAsync(new ReadProfilePictureQuery(userId), cancellationToken)).ToHttp(picture =>
+            {
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
+                context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+                context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+                VersionedFile.Cache(context, v);
+                return TypedResults.File(picture, "image/jpeg");
+            }))
+            .HandsOver("image/jpeg");
         profile.MapPut("/picture", async (
                 ProfilePictureRequest request,
-                IUseCase<SaveProfilePictureCommand, string> savePicture,
+                IUseCase<SaveProfilePictureCommand, SavedPicture> savePicture,
                 CancellationToken cancellationToken) =>
             (await savePicture.HandleAsync(new SaveProfilePictureCommand(request.PictureBase64), cancellationToken))
-                .ToHttp(address => Results.Ok(new { picture = address })))
+                .ToHttp(saved => TypedResults.Ok(new ProfilePictureResponse(ProfilePictureAddress.Of(saved.UserId, saved.Version)))))
             .WithMetadata(new RequestSizeLimitAttribute(PictureRequestBytes));
-        profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, bool> removePicture, CancellationToken cancellationToken) =>
-            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => Results.NoContent()));
+        profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
+            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => TypedResults.NoContent()));
         // the character of the library the person chose, which stands for them in the games ranking
         profile.MapPut("/avatar", async (
                 ProfileAvatarRequest request,
                 IUseCase<SaveProfileAvatarCommand, string> saveAvatar,
                 CancellationToken cancellationToken) =>
             (await saveAvatar.HandleAsync(new SaveProfileAvatarCommand(request.Look), cancellationToken))
-                .ToHttp(look => Results.Ok(new { avatar = look })));
+                .ToHttp(look => TypedResults.Ok(new ProfileAvatarResponse(look))));
+    }
 
-        // who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there
+    /// <summary>Who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there.</summary>
+    private static void MapPictureModeration(IEndpointRouteBuilder endpoints) =>
         endpoints.MapDelete("/api/admin/profile/pictures/{userId:guid}", async (
                 Guid userId,
-                IUseCase<RemoveProfilePictureCommand, bool> removePicture,
+                IUseCase<RemoveProfilePictureCommand, Done> removePicture,
                 CancellationToken cancellationToken) =>
-            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(userId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(userId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageUnits")
             .WithTags("Profile");
 
-        // LGPD, art. 18: the person reads and keeps what the platform has about them
+    /// <summary>LGPD, art. 18: the person reads and keeps what the platform has about them.</summary>
+    private static void MapPersonalData(IEndpointRouteBuilder endpoints)
+    {
         endpoints.MapGet("/api/privacy/my-data", async (
                 HttpContext context,
                 IUseCase<GetPersonalDataQuery, PersonalData> getData,
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var mine = await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken);
-                return mine.IsSuccess ? Results.Ok(mine.Value) : Results.Unauthorized();
+                return (await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken)).ToHttp(mine => TypedResults.Ok(mine));
             })
             .RequireAuthorization()
             .WithTags("Privacy");
@@ -88,14 +99,11 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var document = await getDocument.HandleAsync(new GetPersonalDataDocumentQuery(), cancellationToken);
-                return document.IsSuccess
-                    ? Results.File(document.Value, "application/pdf", "meus-dados-sipat-online.pdf")
-                    : Results.Unauthorized();
+                return (await getDocument.HandleAsync(new GetPersonalDataDocumentQuery(), cancellationToken))
+                    .ToHttp(document => TypedResults.File(document, "application/pdf", "meus-dados-sipat-online.pdf"));
             })
+            .HandsOver("application/pdf")
             .RequireAuthorization()
             .WithTags("Privacy");
-
-        return endpoints;
     }
 }

@@ -2,8 +2,9 @@ import { CalendarX2, Lock, LockOpen } from 'lucide-react';
 import { useId } from 'react';
 import { SegmentedControl } from '@/courseCatalog/SegmentedControl';
 import { cn } from '@/lib/utils';
-import { dayAndMonth, opensWhen, todayInBrasilia } from '@/trainings/dayOpening';
+import { dayAndMonth, opensWhen } from '@/trainings/dayOpening';
 import { addDays, isValidDate } from './model';
+import { brasiliaToday } from '@/access/dates';
 
 /*
  * When the days of a training open to the participants: all of them since it is published, or each on its own date.
@@ -30,7 +31,7 @@ export function OpeningSwitch({ byDay, onChange, disabled }: { byDay: boolean; o
 
 /** Under the date of a day that opens on it: what the participants find there now. */
 export function OpeningMark({ date, className }: { date: string; className?: string }) {
-  const today = todayInBrasilia();
+  const today = brasiliaToday();
   const dated = isValidDate(date);
   const open = dated && date <= today;
   const Icon = !dated ? CalendarX2 : open ? LockOpen : Lock;
@@ -57,7 +58,7 @@ export function OpeningCards({ byDay, onChange, dayCount, startDate, limit }: {
     className={cn('relative m-0 grid cursor-pointer content-start gap-2.5 rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
       byDay === value ? 'border-primary bg-accent' : 'border-border hover:bg-muted')}>
     <span className="flex items-center gap-2.5">
-      <input aria-label={label} checked={byDay === value} className="m-0 size-4 shrink-0 accent-[var(--brand-primary)] outline-none" name={name} onChange={() => onChange(value)} type="radio" />
+      <input aria-label={label} checked={byDay === value} className="m-0 size-4 shrink-0 accent-primary outline-none" name={name} onChange={() => onChange(value)} type="radio" />
       <strong className="text-sm font-semibold">{label}</strong>
     </span>
     {/* the days of the training, as they are for the participants halfway through it */}

@@ -1,5 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Domain.Users;
 using static SipatOnline.Application.UnitTests.Import.ImportWorld;
 
@@ -29,7 +30,7 @@ public sealed class ImportLineReadingTests
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza", login: "1,23E+10", password: Password));
 
-        Assert.Equal(new ImportRejection(2, "1,23E+10", ProfileText.ScientificNotationMessage), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, "1,23E+10", UserErrors.ScientificNotation), Assert.Single(result.Value.Rejected));
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public sealed class ImportLineReadingTests
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza", login: login, password: Password));
 
-        Assert.Equal(new ImportRejection(2, login, "O login é longo demais."), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, login, "O login deve ter no máximo 128 caracteres."), Assert.Single(result.Value.Rejected));
     }
 
     [Fact]

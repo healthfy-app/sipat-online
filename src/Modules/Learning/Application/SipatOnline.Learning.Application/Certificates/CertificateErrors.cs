@@ -2,20 +2,23 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Certificates;
 
-/// <summary>The refusals of the certificate template. The route answers them as it always did: the message alone.</summary>
+/// <summary>The refusals of the participant's certificates.</summary>
 public static class CertificateErrors
 {
-    public static DomainError NotFound { get; } = new("tenant.certificate_template.not_found", "Não encontrado.", ErrorKind.NotFound);
+    public static DomainError NotFound { get; } =
+        new("learning.certificate_not_found", "Certificado não encontrado.", ErrorKind.NotFound);
 
-    public static DomainError Both(string picture) =>
-        new("tenant.certificate_template.both", $"{picture}: escolha entre enviar uma imagem ou remover a atual.");
+    public static DomainError TrainingNotFound { get; } =
+        new("learning.sipat_not_found", "O treinamento não foi encontrado para este participante.", ErrorKind.NotFound);
 
-    public static DomainError TooLarge(string picture, int maximumBytes) =>
-        new("tenant.certificate_template.too_large", $"{picture} deve ter até {CertificatePictureLimits.Words(maximumBytes)}.", ErrorKind.TooLarge);
+    public static DomainError Pending { get; } =
+        new("learning.certificate_pending", "Conclua todos os dias deste treinamento para emitir o certificado.", ErrorKind.Conflict);
 
-    public static DomainError NotAFile(string picture) =>
-        new("tenant.certificate_template.invalid_file", $"{picture}: o arquivo não é válido.");
+    /// <summary>It could be issued when the page was read, and cannot any more.</summary>
+    public static DomainError Changed { get; } =
+        new("learning.certificate_pending",
+            "A situação dos dias ou da logo mudou. Atualize a página antes de emitir o certificado.", ErrorKind.Conflict);
 
-    public static DomainError Refused(string picture, string? refusal) =>
-        new("tenant.certificate_template.refused", $"{picture} {refusal}");
+    public static DomainError Busy { get; } =
+        new("learning.certificate_busy", "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente.", ErrorKind.Conflict);
 }

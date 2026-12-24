@@ -1,6 +1,8 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
@@ -42,7 +44,8 @@ public sealed class PartnerPurchaseTests
     public async Task Partner_turned_off_does_not_buy()
     {
         var ticket = scene.PartnerTickets.Issue(partner.Id.Value);
-        partner.Deactivate();
+        scene.Tenants.Tenants[scene.Tenants.Tenants.IndexOf(partner)] = Tenant.Reconstitute(partner.Id, partner.Key.Value, partner.Name.Value,
+            partner.Branding, partner.CreatedAt, isActive: false, new TenantRole(TenantKind.Partner, Cnpj: partner.Cnpj?.Value)).Value;
 
         Assert.Equal(SiteOrderErrors.PartnerInvalid, (await scene.PlaceAsync(BoletoScene.Good with { Value = 981m, PartnerTicket = ticket })).Error);
     }

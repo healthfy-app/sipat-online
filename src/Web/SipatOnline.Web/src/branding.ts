@@ -28,30 +28,24 @@ export function shownPrimary(chosenPrimary: string): string {
 
 export function tenantTheme(chosenPrimary: string, secondary: string): CSSProperties {
   const primary = shownPrimary(chosenPrimary);
-  let accent = primary;
-  while (colorContrast(accent, '#FFFFFF') < 4.5) {
-    accent = `#${[1, 3, 5].map(index => Math.floor(parseInt(accent.slice(index, index + 2), 16) * 0.85)
-      .toString(16).padStart(2, '0')).join('')}`;
-  }
   return {
     '--brand-primary': primary,
     '--brand-secondary': secondary,
-    '--green': accent,
-    '--green-soft': `color-mix(in srgb, ${primary} 8%, white)`,
-    '--green-tint': `color-mix(in srgb, ${primary} 10%, white)`,
-    '--green-line': `color-mix(in srgb, ${primary} 22%, white)`,
+    '--brand-strong': stageStrong(chosenPrimary),
+    '--brand-soft': `color-mix(in srgb, ${primary} 8%, white)`,
+    '--brand-line': `color-mix(in srgb, ${primary} 22%, white)`,
     // the participant's stages (banners, the ranking) are painted in the company's colour everywhere
     ...stageColors(chosenPrimary),
   } as CSSProperties;
 }
 
 /** The company's colour as the stage uses it: the SIPAT green for a company that chose none. */
-export function stagePrimary(chosenPrimary: string | null | undefined): string {
+function stagePrimary(chosenPrimary: string | null | undefined): string {
   return shownPrimary(chosenPrimary && isBrandColor(chosenPrimary) ? chosenPrimary : '#1f2937');
 }
 
 /** The company's colour, dark enough to read on white: for text, bars and marks on the white of the lists. */
-export function stageStrong(chosenPrimary: string | null | undefined): string {
+function stageStrong(chosenPrimary: string | null | undefined): string {
   let strong = stagePrimary(chosenPrimary);
   while (colorContrast(strong, '#FFFFFF') < 4.5) {
     strong = `#${[1, 3, 5].map(index => Math.floor(parseInt(strong.slice(index, index + 2), 16) * 0.85).toString(16).padStart(2, '0')).join('')}`;

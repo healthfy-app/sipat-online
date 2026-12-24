@@ -1,7 +1,13 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 
@@ -14,6 +20,7 @@ public sealed class SiteCompanyOpenerAccessTests
     private readonly List<string> journal = [];
     private readonly FakeAuditTrail audit;
     private readonly BoughtCompanies companies;
+    private readonly FakeAccessHistory history = new();
 
     public SiteCompanyOpenerAccessTests()
     {
@@ -32,8 +39,11 @@ public sealed class SiteCompanyOpenerAccessTests
         Assert.True(companies.Saved.IsActive);
         var record = audit.Records.Single(record => record.Action == "tenant.access_until");
         Assert.Equal(("site", "sem prazo→2027-02-14 · compra"), (record.ActorId, record.Detail));
-        // the date and its record go to the database together
-        Assert.Equal(["audit:tenant.bought", "audit:tenant.access_until", "settings"], journal.Where(line => line.StartsWith("audit") || line == "settings"));
+        Assert.Equal((AccessOrigin.Purchase, (DateOnly?)null, (DateOnly?)new DateOnly(2027, 2, 14)),
+            (Assert.Single(history.Changes).Origin, history.Changes[0].Before, history.Changes[0].After));
+        // all of it in one transaction, and the purchase is not after the date it gave
+        Assert.Equal(["begin", "add", "settings", "admin", "settings", "audit:tenant.access_until", "audit:tenant.bought", "commit"], journal);
+        Assert.True(audit.Records.Single(line => line.Action == "tenant.bought").OccurredAt <= record.OccurredAt);
     }
 
     [Fact]
@@ -54,9 +64,13 @@ public sealed class SiteCompanyOpenerAccessTests
         Assert.Null(companies.Saved!.AccessUntil);
         Assert.False(companies.Saved.IsActive);
         Assert.DoesNotContain(audit.Records, record => record.Action == "tenant.access_until");
+        Assert.Empty(history.Changes);
     }
 
-    private Task<SipatOnline.BuildingBlocks.Domain.Result<SipatOnline.Tenancy.Domain.Tenants.Tenant>> Open(SiteOrder order, DateTimeOffset now) =>
-        new SiteCompanyOpener(new FakeTenantStore(journal), new FakeAdministrators(journal), companies, audit, new FakePortalAddresses(), new FixedClock(now))
-            .OpenAsync(order, "senha-da-ana", CancellationToken.None);
+    private Task<Result<Tenant>> Open(SiteOrder order, DateTimeOffset now)
+    {
+        var (clock, tenants, audited) = (new FixedClock(now), new FakeTenantStore(journal), new AuditedChange(new JoiningUnitOfWork(journal), audit));
+        return new SiteCompanyOpener(tenants, new NewAddress(tenants, companies, new FakePortalAddresses()), new FakeAdministrators(journal),
+            new AccessDates(companies, history, audited, clock), audited, clock).OpenAsync(order, "senha-da-ana", CancellationToken.None);
+    }
 }

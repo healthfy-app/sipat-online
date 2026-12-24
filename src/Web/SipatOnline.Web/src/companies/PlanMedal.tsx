@@ -3,7 +3,8 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import type { CompanyPlan } from '@/api';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { planFeatures, planIncludes, planInfo, planOptions } from './PlanSelect';
+import { planInfo, topPlan } from '@/plans/planCatalog';
+import { planFeatures, planIncludes } from '@/plans/planFeatures';
 
 const narrowShell = '(max-width: 860px)';
 
@@ -31,7 +32,7 @@ export default function PlanMedal({ plan, className, upgrade = true }: { plan: C
   const narrow = useNarrowShell();
   const [open, setOpen] = useState(false);
   const included = planFeatures.filter(feature => planIncludes(info.id, feature)).length;
-  const isTop = info.id === planOptions[planOptions.length - 1].id;
+  const isTop = info.id === topPlan;
 
   // a tap (touch has no hover) opens it too; a click keeps it open instead of the default of closing it
   const keepOpen = (event: MouseEvent) => { event.preventDefault(); setOpen(true); };
@@ -39,7 +40,13 @@ export default function PlanMedal({ plan, className, upgrade = true }: { plan: C
   return <TooltipProvider>
     <Tooltip onOpenChange={setOpen} open={open}>
       <TooltipTrigger asChild>
-        <button aria-label={`Plano ${info.label}`} className={cn('plan-medal', className)} onClick={keepOpen}
+        <button aria-label={`Plano ${info.label}`} className={cn(
+            'm-0 grid size-8 min-h-0 flex-none cursor-default place-items-center rounded-[0.625rem] border-0 p-0 shadow-[inset_0_0_0_1px_--alpha(var(--color-ink)/6%)]',
+            '[transition:box-shadow_160ms_ease,transform_160ms_var(--ease-firm)] motion-reduce:[transition:box-shadow_160ms_ease]',
+            'hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_40%,transparent)] data-[state$=open]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_40%,transparent)]',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:[transform:scale(0.95)]',
+            className,
+          )} onClick={keepOpen}
           style={{ backgroundColor: info.tint, color: info.ink }} type="button">
           <Icon aria-hidden="true" className="size-[1.125rem]" />
         </button>

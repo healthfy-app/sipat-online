@@ -2,9 +2,9 @@ import { Lock, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const samples = [
-  { name: 'Fala do diretor: segurança é o nosso valor', time: '2:40', look: 'bg-linear-to-br from-[#226050] to-forest' },
-  { name: 'Os riscos da nossa linha de produção', time: '4:15', look: 'bg-linear-to-br from-[#b07d00] to-[#5c4100]' },
-  { name: 'Como usar o extintor da nossa planta', time: '3:05', look: 'bg-linear-to-br from-[#a8412c] to-[#4d160c]' },
+  { name: 'Fala do diretor: segurança é o nosso valor', time: '2:40', look: 'bg-linear-to-br from-forest-glow to-forest' },
+  { name: 'Os riscos da nossa linha de produção', time: '4:15', look: 'bg-linear-to-br from-gold-375 to-gold-605' },
+  { name: 'Como usar o extintor da nossa planta', time: '3:05', look: 'bg-linear-to-br from-coral-487 to-coral-711' },
 ];
 
 /** The company's own videos as they would be on the page: each opens the upgrade. */

@@ -1,40 +1,25 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Audiences;
+using SipatOnline.Infrastructure.Persistence.Sipats;
+using SipatOnline.Learning.Contracts;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Infrastructure.Persistence;
 
 /// <summary>
-/// The trainings of the company. A save writes only what the request changed from the training it was given: an editor
-/// changing the title and another publishing, at the same moment, each keep their change.
+/// The trainings of the company. One is changed while it is held (<see cref="HoldAsync"/>): an editor changing the title and
+/// another publishing, at the same moment, each keep their change.
 /// </summary>
-public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach trainings) : ISipatEventStore
+public sealed class EfSipatEventStore(PlatformDbContext dbContext, ITrainingReach reach, ITrainingContents contents) : ISipatEventStore
 {
-    // what was handed out, as it was: the training itself is changed in place by the use case before it comes back
-    private readonly Dictionary<Guid, Fields> given = [];
-
-    private sealed record Fields(string Title, string? Description, DateTimeOffset StartsAt, DateTimeOffset EndsAt, SipatEventStatus Status)
-    {
-        public static Fields Of(SipatEvent item) => new(item.Title.Value, item.Description, item.StartsAt, item.EndsAt, item.Status);
-    }
-
     public Task AddAsync(SipatEvent sipatEvent, IReadOnlyList<SipatEventTarget> targets, CancellationToken cancellationToken)
     {
-        // a training is born with its content: a training of its own, the company's, where its days (Títulos), videos and cover live
-        var course = new PlatformCourseEntity
-        {
-            Id = Guid.NewGuid(),
-            Title = sipatEvent.Title.Value,
-            CreatedAt = sipatEvent.CreatedAt,
-            TenantId = sipatEvent.TenantId.Value,
-        };
-        dbContext.PlatformCourses.Add(course);
         var entity = ToEntity(sipatEvent);
-        entity.CourseId = course.Id;
+        entity.CourseId = contents.Open(entity.TenantId, entity.Title, entity.CreatedAt);
         dbContext.SipatEvents.Add(entity);
         // who it is for goes in the same save as the training: there is no moment when it is everyone's
         dbContext.SipatEventTargets.AddRange(targets.Select(target => new SipatEventTargetEntity
@@ -50,59 +35,54 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
 
     public async Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
+        if (await reach.SeenAsync(cancellationToken) is { } seen && !seen.Contains(id)) return null;
         // the company filter keeps it to the company of the request
-        var visible = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking(), cancellationToken);
-        var entity = await visible.SingleOrDefaultAsync(sipatEvent => sipatEvent.Id == id, cancellationToken);
-        if (entity is null) return null;
-        var found = ToDomain(entity);
-        given[found.Id] = Fields.Of(found);
-        return found;
+        var entity = await dbContext.SipatEvents.AsNoTracking().SingleOrDefaultAsync(sipatEvent => sipatEvent.Id == id, cancellationToken);
+        return entity is null ? null : ToDomain(entity);
     }
 
-    public async Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
-        await trainings.OwnsAsync(tenantId.Value, id, cancellationToken) ? Done.Success : TrainingReach.NotTheirs;
+    // its key stays as it is, so what other tables write about the training does not wait
+    public Task HoldAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM sipats."SipatEvents" WHERE "Id" = {id} FOR NO KEY UPDATE""", cancellationToken);
 
-    public async Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+    public async Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
+        await reach.RefuseNotTheirsAsync(tenantId.Value, id, cancellationToken) is { } refused ? refused : Done.Success;
+
+    public async Task<Page<SipatEvent>> ListAsync(PageRequest page, CancellationToken cancellationToken)
     {
         // the company filter keeps it to the company of the request
-        var tenantEvents = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking(), cancellationToken);
+        var tenantEvents = dbContext.SipatEvents.AsNoTracking();
+        if (await reach.SeenAsync(cancellationToken) is { } seen)
+        {
+            var ids = seen.ToArray();
+            tenantEvents = tenantEvents.Where(sipatEvent => ids.Contains(sipatEvent.Id));
+        }
+
         var totalCount = await tenantEvents.CountAsync(cancellationToken);
         var entities = await tenantEvents
             .OrderBy(sipatEvent => sipatEvent.StartsAt)
             .ThenBy(sipatEvent => sipatEvent.Id)
-            .Skip(offset)
-            .Take(limit)
+            .Skip(page.Offset)
+            .Take(page.Limit)
             .ToListAsync(cancellationToken);
-        return new SipatEventPage(
-            entities.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount);
+        return page.Of(entities.Select(ToDomain).ToArray(), totalCount);
     }
 
     public async Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)
     {
-        var entity = await dbContext.SipatEvents.SingleOrDefaultAsync(existing => existing.Id == sipatEvent.Id, cancellationToken);
-        if (entity is null)
-        {
-            throw new InvalidOperationException(
-                $"SIPAT event {sipatEvent.Id:D} was not found in tenant {sipatEvent.TenantId.Value:D}.");
-        }
-
-        var before = given.GetValueOrDefault(sipatEvent.Id);
-        var after = Fields.Of(sipatEvent);
-        bool Changed<T>(Func<Fields, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(after));
-        if (Changed(item => item.Description)) entity.Description = sipatEvent.Description;
-        if (Changed(item => item.StartsAt)) entity.StartsAt = sipatEvent.StartsAt;
-        if (Changed(item => item.EndsAt)) entity.EndsAt = sipatEvent.EndsAt;
-        if (Changed(item => item.Status)) entity.Status = sipatEvent.Status;
-        given[sipatEvent.Id] = after;
-        if (!Changed(item => item.Title)) return;
-
+        var entity = await dbContext.SipatEvents.SingleAsync(existing => existing.Id == sipatEvent.Id, cancellationToken);
+        // what this request had already read of it may be from before it was held
+        await dbContext.Entry(entity).ReloadAsync(cancellationToken);
+        var renamed = entity.Title != sipatEvent.Title.Value;
         entity.Title = sipatEvent.Title.Value;
-        // one name: the training's content carries it too
-        var course = await dbContext.PlatformCourses.SingleOrDefaultAsync(item => item.Id == entity.CourseId, cancellationToken);
-        if (course is not null) course.Title = entity.Title;
+        entity.Description = sipatEvent.Description;
+        entity.StartsAt = sipatEvent.StartsAt;
+        entity.EndsAt = sipatEvent.EndsAt;
+        entity.Status = sipatEvent.Status;
+        if (renamed) await contents.RenameAsync(entity.CourseId, entity.Title, cancellationToken);
+        // written now: whoever reads the training next, in this same transaction, reads it as it is
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private static SipatEventEntity ToEntity(SipatEvent sipatEvent) =>
@@ -123,10 +103,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         var result = SipatEvent.Reconstitute(
             entity.Id,
             new TenantId(entity.TenantId),
-            entity.Title,
-            entity.Description,
-            entity.StartsAt,
-            entity.EndsAt,
+            new SipatEventData(entity.Title, entity.Description, entity.StartsAt, entity.EndsAt),
             entity.CreatedAt,
             entity.Status);
         if (!result.IsSuccess)

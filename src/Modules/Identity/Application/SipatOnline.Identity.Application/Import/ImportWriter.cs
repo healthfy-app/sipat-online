@@ -1,8 +1,10 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 
@@ -13,51 +15,51 @@ namespace SipatOnline.Identity.Application.Import;
 public sealed class ImportWriter(
     IParticipantImportStore store,
     IPasswordRules passwords,
-    UserJournal journal,
+    AuditedChange audited,
+    AuditLines lines,
     IParticipantArrival arrival,
-    IPlacementSync placement,
-    TimeProvider clock)
+    IPlacementSync placement)
 {
-    public async Task<Result<ImportResult>> SaveAsync(
-        TenantId tenant,
-        ImportCompany company,
-        ImportPlan plan,
-        ImportReport report,
-        CancellationToken cancellationToken)
+    public async Task<Result<ImportResult>> SaveAsync(ImportCompany company, ImportPlan plan, ImportReport report, CancellationToken cancellationToken)
+    {
+        if (Changes(company, plan, report) is not { } changes) return ImportErrors.Failed;
+        // a delivery that fails takes the sheet back too, so sending it again finds the same people still to create and
+        // gives them their days
+        return await audited.RunAsync(
+            token => ApplyAsync(company, changes, report.Result, token),
+            saved => lines.Accounts(company.Tenant, UserAuditActions.Imported, Subject(saved)),
+            cancellationToken);
+    }
+
+    /// <summary>Everything the sheet changes, or null when it creates people and the platform has no role to give them.</summary>
+    private ImportChanges? Changes(ImportCompany company, ImportPlan plan, ImportReport report)
     {
         IReadOnlyList<NewAccount> accounts = [];
         if (plan.Creates.Count > 0)
         {
-            if (company.ParticipantRoleId is not { } role) return Result<ImportResult>.Failure(ImportErrors.Failed);
+            if (company.ParticipantRoleId is not { } role) return null;
             // hashed before the transaction, all at once: one by one, the hashing alone makes a sheet of hundreds outlast the request
             var hashes = passwords.Hash(plan.Creates.Select(created => created.Password).ToArray());
-            accounts = plan.Creates.Select((created, index) => new NewAccount(created.Account, hashes[index], role)).ToArray();
+            accounts = plan.Creates.Select((created, index) => new NewAccount(created.Person, hashes[index], role)).ToArray();
         }
 
         var resetHashes = passwords.Hash(plan.NewPasswords.Select(change => change.Password).ToArray());
-        var resets = plan.NewPasswords.Select((change, index) => new PasswordReset(change.Person.Id, resetHashes[index])).ToArray();
+        var resets = plan.NewPasswords.Select((change, index) => new PasswordReset(change.Person.Id, change.Person.Version, resetHashes[index])).ToArray();
+        return new ImportChanges(company.Tenant, report.NewUnits, report.NewSectors, plan.Changed, resets, accounts);
+    }
 
-        // the people, the sectors of their units and their trainings in one transaction: a delivery that fails takes the
-        // sheet back too, so sending it again finds the same people still to create and gives them their days
-        await using var transaction = await journal.BeginAsync(cancellationToken);
+    private async Task<Result<ImportResult>> ApplyAsync(ImportCompany company, ImportChanges changes, ImportResult result, CancellationToken cancellationToken)
+    {
         // someone else may have taken the last places since they were counted
-        if (await store.SeatsRefusalAsync(tenant, accounts.Count, company.Reach, cancellationToken) is { } full)
-            return Result<ImportResult>.Failure(full);
-
-        var changes = new ImportChanges(tenant, clock.GetUtcNow(), report.NewUnits, report.NewSectors, plan.Changed, resets, accounts);
-        await journal.WriteAsync(UserAuditActions.Imported, Subject(report.Result), cancellationToken);
+        if (await store.SeatsRefusalAsync(company.Tenant, changes.Accounts.Count, company.Reach, cancellationToken) is { } full) return full;
         // not a problem of any line (someone saved the same login at the same time): nothing of the sheet stays
-        if (!await store.SaveAsync(changes, cancellationToken)) return Result<ImportResult>.Failure(ImportErrors.Failed);
+        if (!await store.SaveAsync(changes, cancellationToken)) return ImportErrors.Failed;
 
-        var moved = company.Moved();
-        // a line with a unit and a sector makes that sector one of that unit
-        await store.LinkPlacedAsync(tenant, cancellationToken);
         // people who arrive while a training is live start with its days already there
-        if (accounts.Count > 0)
-            await arrival.ArrivedAsync(tenant, accounts.Select(account => new UserId(account.Person.Id)).ToArray(), cancellationToken);
-        if (moved.Count > 0) await placement.ChangedAsync(tenant, moved, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<ImportResult>.Success(report.Result);
+        if (changes.Accounts.Count > 0)
+            await arrival.ArrivedAsync(company.Tenant, changes.Accounts.Select(account => account.Person.Account.Id).ToArray(), cancellationToken);
+        if (company.Moved() is { Count: > 0 } moved) await placement.ChangedAsync(company.Tenant, moved, cancellationToken);
+        return Result<ImportResult>.Success(result);
     }
 
     /// <summary>The line in the history: how many it created and updated, and whose passwords it changed.</summary>

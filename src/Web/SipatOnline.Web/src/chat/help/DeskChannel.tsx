@@ -1,14 +1,15 @@
 import { Check, Headset, MapPin, Search, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listHelpDesk, type HelpDesk, type HelpRow, type HelpStatus, type HelpThread } from '@/api';
-import { Button } from '@/components/ui/button';
+import { listHelpDesk, type HelpStatus, type HelpThread } from '@/api';
+import { useDebounced } from '@/lib/useDebounced';
 import { cn } from '@/lib/utils';
-import { sayError } from '../parts';
 import { HelpConversation } from './HelpConversation';
-import { Empty, Failure, QueueRow, StatusPill, StripButton } from './HelpPieces';
-import { askedStatus, followed, refreshed } from './helpText';
+import { HelpList } from './HelpList';
+import { QueueRow, StatusPill, StripButton } from './HelpPieces';
+import { askedStatus } from './helpText';
 import { deskTalk } from './kinds';
 import { subjectOf } from './subjects';
+import { useHelpList } from './useHelpList';
 
 const views: { id: HelpStatus; label: string; empty: string }[] = [
   { id: 'waiting', label: 'Esperando', empty: 'Ninguém esperando. Quando um colaborador pedir ajuda, aparece aqui.' },
@@ -20,31 +21,10 @@ const views: { id: HelpStatus; label: string; empty: string }[] = [
 export function DeskHome({ version, onOpen }: { version: string; onOpen: (id: number) => void }) {
   const [view, setView] = useState<HelpStatus>('waiting');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [desk, setDesk] = useState<HelpDesk | null>(null);
-  const [items, setItems] = useState<HelpRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const asked = useRef(0);
-
-  // typing searches a moment after it stops, on the server
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-  const load = useCallback((offset = 0, quiet = false) => {
-    const turn = ++asked.current;
-    if (!quiet) setLoading(true);
-    listHelpDesk({ view, q: search, offset }).then(loaded => {
-      if (turn !== asked.current) return;
-      setDesk(loaded);
-      setItems(current => (offset > 0 ? followed(current, loaded.items) : quiet ? refreshed(current, loaded.items) : loaded.items));
-      setError('');
-      setLoading(false);
-    }, (failure: unknown) => { if (turn === asked.current) { setError(sayError(failure)); setLoading(false); } });
-  }, [view, search]);
+  const search = useDebounced(query.trim(), 300);
+  const list = useHelpList(useCallback((offset: number) => listHelpDesk({ view, q: search, offset }), [view, search]));
+  const { desk, load } = list;
   const seen = useRef(version);
-  useEffect(() => { load(); }, [load]);
   // something arrived or was dealt with: the list follows without starting again
   useEffect(() => { if (seen.current !== version) { seen.current = version; load(0, true); } }, [load, version]);
 
@@ -55,8 +35,8 @@ export function DeskHome({ version, onOpen }: { version: string; onOpen: (id: nu
           const count = desk?.counts[id] ?? 0;
           return (
             <button aria-selected={view === id} className={cn('m-0 min-h-9 cursor-pointer rounded-lg border-0 bg-transparent px-1 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-              view === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => { if (id !== view) { setView(id); setItems([]); } }} role="tab" type="button">
-              {label}{id === 'waiting' && count > 0 && <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-[#3d2c00] tabular-nums">{count > 99 ? '99+' : count}</span>}
+              view === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => { if (id !== view) { setView(id); list.clear(); } }} role="tab" type="button">
+              {label}{id === 'waiting' && count > 0 && <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-on-signal tabular-nums">{count > 99 ? '99+' : count}</span>}
             </button>
           );
         })}
@@ -67,12 +47,9 @@ export function DeskHome({ version, onOpen }: { version: string; onOpen: (id: nu
           onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou palavra" type="search" value={query} />
       </label>
       <div className="flex flex-1 flex-col overflow-y-auto [scrollbar-width:thin]">
-        {error && items.length === 0 ? <Failure onRetry={() => load()}>{error}</Failure>
-          : items.length === 0 ? <Empty>{loading ? 'Carregando…' : search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty}</Empty>
-            : <>
-                <ul className={cn('m-0 list-none p-0 transition-opacity', loading && 'opacity-60')}>{items.map(row => <li key={row.id}><QueueRow onOpen={() => onOpen(row.id)} row={row} /></li>)}</ul>
-                {desk?.more && <Button className="m-3 self-center" disabled={loading} onClick={() => load(items.length)} size="sm" variant="outline">Ver mais</Button>}
-              </>}
+        <HelpList empty={search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty ?? ''} list={list}>
+          {row => <QueueRow onOpen={() => onOpen(row.id)} row={row} />}
+        </HelpList>
       </div>
     </div>
   );

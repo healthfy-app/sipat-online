@@ -2,7 +2,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { entryRow } from '@/entries/entryRow';
+import { entryRow } from '@/test/entryRow';
+import { entryPageOf } from '@/test/entryPage';
 import CompanyLifecycle from './CompanyLifecycle';
 
 vi.mock('@/api', async importOriginal => ({
@@ -31,7 +32,7 @@ const moves = async () => within(await screen.findByRole('group', { name: 'Mudar
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2027-01-10T15:00:00Z'));
-  vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: '', entries: [] });
+  vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf([], asked));
   vi.mocked(api.getCompanyRenewals).mockResolvedValue({
     renewals: [{ at: '2027-01-02T13:00:00Z', origin: 'operation', until: '2027-02-09' }, { at: '2026-12-01T13:00:00Z', origin: 'site', until: '2027-01-01' }],
     changes: [{ at: '2027-01-02T13:00:00Z', detail: '2026-12-31→2027-02-09 · Pedido da Aurora · reabertura' }],
@@ -86,13 +87,13 @@ describe('the lifecycle of a company, on its page', () => {
   });
 
   it('a boleto that waits is let in or blocked; another SIPAT that waits only marks an open company', async () => {
-    vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: '', entries: [entryRow({ id: 'o1', companyId: 'a1' })] });
+    vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf([entryRow({ id: 'o1', companyId: 'a1' })], asked));
     show(company({ isActive: false }));
     expect(await screen.findByText('Boleto esperando liberação')).toBeVisible();
     expect(current()).toHaveTextContent('Aguardando liberação');
     expect(await moves()).toEqual(['Liberar', 'Bloquear']);
     cleanup();
-    vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: '', entries: [entryRow({ id: 'o2', companyId: 'a1', renewal: true }), entryRow({ id: 'o3', companyId: 'z9' })] });
+    vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf([entryRow({ id: 'o2', companyId: 'a1', renewal: true }), entryRow({ id: 'o3', companyId: 'z9' })], asked));
     show(open);
     expect(await screen.findByText('renovação aguardando')).toBeVisible();
     expect(current()).toHaveTextContent('Aberta');

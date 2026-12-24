@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Conversion;
 
 namespace SipatOnline.Learning.Application.Conversion;
 
@@ -12,10 +13,6 @@ public sealed class ConversionResults(
     ConversionSources sources,
     TimeProvider clock)
 {
-    public const string DeletedBefore = "O vídeo foi excluído antes da conversão.";
-
-    public const string DeletedDuring = "O vídeo foi excluído durante a conversão.";
-
     /// <summary>Whether the video is already online (it only gains the 480p, see <see cref="RenditionPlan"/>); null when it was deleted.</summary>
     public Task<bool?> IsReadyAsync(Guid videoId, CancellationToken cancellationToken) =>
         videos.IsReadyAsync(videoId, cancellationToken);

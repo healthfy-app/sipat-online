@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Tenancy.Endpoints.Finance;
 
@@ -18,23 +20,23 @@ public static class FinanceEndpoints
         var platform = endpoints.MapGroup("/api/platform").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
         platform.MapGet("/finance", async (int? year, IUseCase<GetFinanceReportQuery, FinanceReport> read, CancellationToken cancellationToken) =>
-            (await read.HandleAsync(new GetFinanceReportQuery(year), cancellationToken)).ToHttp(FinanceAnswer.Of))
+            (await read.HandleAsync(new GetFinanceReportQuery(year), cancellationToken)).ToHttp(report => TypedResults.Ok(FinanceAnswer.Of(report))))
             .WithName("GetFinanceReport");
 
         platform.MapPost("/finance/sales", async (
                 DirectSaleRequest request, IUseCase<RegisterDirectSaleCommand, Guid> register, CancellationToken cancellationToken) =>
             (await register.HandleAsync(new RegisterDirectSaleCommand(request.CompanyId, Terms(request)), cancellationToken))
-                .ToHttp(id => Results.Ok(new { id })))
+                .ToHttp(id => TypedResults.Ok(new IdAnswer(id))))
             .WithName("RegisterDirectSale");
 
         platform.MapPut("/finance/sales/{id:guid}", async (
-                Guid id, DirectSaleRequest request, IUseCase<ChangeDirectSaleCommand, bool> change, CancellationToken cancellationToken) =>
-            (await change.HandleAsync(new ChangeDirectSaleCommand(id, Terms(request)), cancellationToken)).ToHttp(_ => Results.NoContent()))
+                Guid id, DirectSaleRequest request, IUseCase<ChangeDirectSaleCommand, Done> change, CancellationToken cancellationToken) =>
+            (await change.HandleAsync(new ChangeDirectSaleCommand(id, Terms(request)), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("ChangeDirectSale");
 
         platform.MapDelete("/finance/sales/{id:guid}", async (
-                Guid id, IUseCase<RemoveDirectSaleCommand, bool> remove, CancellationToken cancellationToken) =>
-            (await remove.HandleAsync(new RemoveDirectSaleCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()))
+                Guid id, IUseCase<RemoveDirectSaleCommand, Done> remove, CancellationToken cancellationToken) =>
+            (await remove.HandleAsync(new RemoveDirectSaleCommand(id), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("RemoveDirectSale");
 
         return endpoints;

@@ -10,34 +10,25 @@ public sealed class ChangePlatformEmployees(
     PlatformOperatorCheck operation,
     IPlatformCompanyQueries companies,
     AccountAccess access,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange>
 {
     public async Task<Result<PlatformEmployeeStatusChange>> HandleAsync(ChangePlatformEmployeesCommand command, CancellationToken cancellationToken)
     {
-        if (!operation.Allowed) return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.CannotChangeEmployees);
+        if (!operation.Allowed) return PlatformDirectoryErrors.CannotChangeEmployees;
         var ids = (command.UserIds ?? []).Where(id => id != Guid.Empty).Distinct().ToArray();
         if (command.TenantId == Guid.Empty || ids.Length == 0 || ids.Length > PlatformDirectoryErrors.MaximumStatusBatch)
-            return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.BatchInvalid);
-        if (string.IsNullOrWhiteSpace(operation.ActorId)) return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.ActorRequired);
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await companies.ExistsAsync(command.TenantId, cancellationToken))
-            return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.CompanyNotFound);
+            return PlatformDirectoryErrors.BatchInvalid;
+        if (string.IsNullOrWhiteSpace(operation.ActorId)) return PlatformDirectoryErrors.ActorRequired;
         var tenant = new TenantId(command.TenantId);
-        var outcome = command.IsActive
-            ? await access.ReactivateAsync(tenant, ids, told: true, cancellationToken)
-            : await access.DeactivateAsync(tenant, ids, cancellationToken);
-        if (!outcome.IsSuccess) return Result<PlatformEmployeeStatusChange>.Failure(outcome.Error);
+        if (!await companies.ExistsAsync(tenant, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
 
-        foreach (var userId in outcome.Value)
-        {
-            await audit.WriteAsync(new AuditRecord(operation.ActorId, tenant,
-                command.IsActive ? "identity.user.activated" : "identity.user.deactivated", "user", userId.ToString("D"), clock.GetUtcNow()), cancellationToken);
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return Result<PlatformEmployeeStatusChange>.Success(new PlatformEmployeeStatusChange(ids.Length, outcome.Value.Count));
+        var changed = await audited.RunAsync(
+            token => command.IsActive
+                ? access.ReactivateAsync(tenant, ids, told: true, token)
+                : access.DeactivateAsync(tenant, ids, token),
+            change => lines.Access(tenant, command.IsActive ? UserAuditActions.Activated : UserAuditActions.Deactivated, change),
+            cancellationToken);
+        return changed.Map(change => new PlatformEmployeeStatusChange(ids.Length, change.Changed.Count));
     }
 }

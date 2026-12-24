@@ -1,10 +1,11 @@
 import { Rocket } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { countAudience, getCompanyRegistry, getTrainingAudience, type AudienceTarget, type CompanyRegistry } from '@/api';
+import { countAudience, getTrainingAudience, type AudienceTarget, type CompanyRegistry } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { audienceLabel } from './audienceLabel';
+import AudienceNames from './AudienceNames';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 
@@ -27,7 +28,7 @@ export default function PublishDialog({ title, sipatId, targets: given, opensByD
   const known = given !== undefined;
   useEffect(() => {
     let current = true;
-    getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
+    companyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
     if (!known && sipatId) getTrainingAudience(sipatId).then(loaded => { if (current) setTargets(loaded.targets); }, () => undefined);
     return () => { current = false; };
   }, [known, sipatId]);
@@ -40,7 +41,7 @@ export default function PublishDialog({ title, sipatId, targets: given, opensByD
   }, [key]);
 
   // a company with no unit in use has nobody to tell apart
-  const forWhom = targets && registry?.units.some(unit => unit.isActive) ? audienceLabel(targets, registry) : null;
+  const forWhom = targets && registry?.units.some(unit => unit.isActive) ? <AudienceNames registry={registry} targets={targets} /> : null;
   return <Dialog description={`Cada dia é entregue a quem recebe${opensByDay ? ' e abre na sua data' : ''}. Quem entrar depois recebe sozinho.`} onClose={onClose} title={`Publicar "${title}"?`}>
     <div aria-live="polite" className="grid gap-1 rounded-lg bg-accent px-4 py-3">
       <p className="m-0 text-base">

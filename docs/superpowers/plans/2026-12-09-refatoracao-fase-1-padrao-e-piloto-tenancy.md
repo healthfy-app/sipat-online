@@ -85,7 +85,7 @@ Testes que cobrem cada item: o contrato de rotas (1); `CompanySettingsApiTests` 
 Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../status`. Os testes daqui fixam o que elas respondem antes de mexer.
 
 **Files:**
-- Create: `tests/SipatOnline.IntegrationTests/CompanySettingsApiTests.cs`
+- Create: `tests/SipatOnline.IntegrationTests/Tenancy/Companies/CompanySettingsApiTests.cs`
 
 **Interfaces:**
 - Consumes: o montador do `CompanyPlanApiTests` (fábrica, cliente da operação em `ops.localhost`, `Send` com antiforgery, criação de empresa por `POST /api/platform/companies`). Copie o que for privado de lá; não altere aquele arquivo.
@@ -143,7 +143,7 @@ Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../s
 
 **Files:**
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs` (`SetAsync`, `SetMaxPeopleAsync`, `SetActiveAsync`)
-- Modify: `tests/SipatOnline.IntegrationTests/CompanySettingsApiTests.cs`
+- Modify: `tests/SipatOnline.IntegrationTests/Tenancy/Companies/CompanySettingsApiTests.cs`
 
 - [ ] **Step 1: Mudar o teste** `Operator_changes_leave_an_audit_trail` para esperar 1 registro de cada ação.
 - [ ] **Step 2: Rodar.** Expected: FAIL, com 0 registros em `tenant.plan.changed`.
@@ -194,7 +194,7 @@ Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../s
 - Create: `src/BuildingBlocks/Application/SipatOnline.BuildingBlocks.Application/IUseCase.cs`
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/UseCaseRegistration.cs`
 - Modify: `SipatOnline.slnx` (pasta `/src/BuildingBlocks/Endpoints/`), `tests/SipatOnline.Application.UnitTests/*.csproj` e `tests/SipatOnline.ArchitectureTests/*.csproj` (referência ao projeto novo), `tests/SipatOnline.ArchitectureTests/ModuleDependencyTests.cs`
-- Test: `tests/SipatOnline.Application.UnitTests/Endpoints/ErrorResultsTests.cs`, `tests/SipatOnline.IntegrationTests/UseCaseRegistrationTests.cs` (sem Docker)
+- Test: `tests/SipatOnline.Application.UnitTests/Endpoints/ErrorResultsTests.cs`, `tests/SipatOnline.IntegrationTests/Platform/UseCaseRegistrationTests.cs` (sem Docker)
 
 **Interfaces:**
 - Produces:
@@ -441,7 +441,7 @@ Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../s
 
 **Files:**
 - Create: `tests/SipatOnline.ArchitectureTests/TenancyPatternTests.cs`
-- Create: `tests/SipatOnline.IntegrationTests/UseCaseResolutionTests.cs` (sem Docker)
+- Create: `tests/SipatOnline.IntegrationTests/Platform/UseCaseResolutionTests.cs` (sem Docker)
 - Modify: `docs/superpowers/specs/2026-12-09-refatoracao-mapa-de-classes.md`, onde os destinos mudaram por decisão desta fase
 
 - [ ] **Step 1: Testes.**

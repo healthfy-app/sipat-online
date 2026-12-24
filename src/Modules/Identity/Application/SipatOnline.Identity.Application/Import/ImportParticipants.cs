@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 
@@ -33,12 +34,12 @@ public sealed class ImportParticipants(
         if (defaultUnit is { } chosen && (!reach.Covers(chosen) || !await store.UnitListedAsync(tenant, chosen, cancellationToken)))
             return Result<ImportResult>.Failure(reach.WholeCompany ? ImportErrors.UnitNotListed : ImportErrors.NotYourUnit);
 
-        var roster = await store.LoadAsync(tenant, reach, forSaving: !command.DryRun, cancellationToken);
-        var company = new ImportCompany(roster, reach, me, defaultUnit);
+        var roster = await store.LoadAsync(tenant, reach, cancellationToken);
+        var company = new ImportCompany(tenant, roster, reach, me, defaultUnit);
         var plan = await planner.PlanAsync(rows, company, command.CreateOnly);
         var report = ImportReport.Of(plan, company);
         return command.DryRun
             ? Result<ImportResult>.Success(report.Result)
-            : await writer.SaveAsync(tenant, company, plan, report, cancellationToken);
+            : await writer.SaveAsync(company, plan, report, cancellationToken);
     }
 }

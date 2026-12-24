@@ -7,9 +7,9 @@ import { ago, answeringStatus, askedStatus, late } from './helpText';
 import { subjectOf } from './subjects';
 
 /** The mark of the help in the chat: the dark green of the stage with the yellow of the signs, so it is told from a group at a glance. */
-export const mark = 'grid shrink-0 place-items-center rounded-full bg-[#12332c] text-signal';
+export const mark = 'grid shrink-0 place-items-center rounded-full bg-forest text-signal';
 
-export const rowClass = 'm-0 flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const rowClass = 'm-0 flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 const statusLook: Record<HelpStatus, { icon: typeof Clock3; look: string }> = {
   waiting: { icon: Clock3, look: 'bg-warning-soft text-warning' },
@@ -34,13 +34,13 @@ export function AskedRow({ row, onOpen }: { row: HelpRow; onOpen: () => void }) 
     <button className={cn(rowClass, 'min-h-16', row.unread && 'bg-accent/50')} onClick={onOpen} type="button">
       <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-full', row.status === 'closed' ? 'bg-muted text-muted-foreground' : 'bg-accent text-accent-foreground')}><Icon className="size-5" /></span>
       <span className="grid min-w-0 flex-1 gap-1">
-        <strong className={cn('truncate text-[0.9375rem]', row.unread ? 'font-bold' : 'font-semibold', row.status === 'closed' && 'font-medium text-muted-foreground')}>{row.excerpt}</strong>
+        <strong className={cn('truncate text-[0.9375rem]', row.unread ? 'font-bold' : 'font-semibold', row.status === 'closed' && 'font-medium text-muted-foreground')} data-no-translate>{row.excerpt}</strong>
         <span className="flex items-center justify-between gap-2">
           <StatusPill asking status={row.status} />
           <span className="shrink-0 text-xs text-muted-foreground">{ago(row.lastMessageAt)}</span>
         </span>
       </span>
-      {row.unread && <span className="size-2.5 shrink-0 rounded-full bg-[#14694b]"><span className="sr-only">Resposta nova</span></span>}
+      {row.unread && <span className="size-2.5 shrink-0 rounded-full bg-sipat"><span className="sr-only">Resposta nova</span></span>}
     </button>
   );
 }
@@ -53,18 +53,18 @@ export function QueueRow({ row, current = false, status = false, onOpen }: {
   status?: boolean;
   onOpen: () => void;
 }) {
-  const subject = subjectOf(row.subject);
+  const place = [row.company, row.unit].filter(Boolean).join(' · ');
   const waiting = row.status === 'waiting' && row.waitingSince;
   return (
     <button aria-current={current || undefined} className={cn(rowClass, 'items-start py-3', current && 'bg-accent hover:bg-accent')} onClick={onOpen} type="button">
       <Avatar name={row.requester} picture={row.picture} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
-          <strong className="truncate text-[0.9375rem] font-semibold">{row.requester}</strong>
+          <strong className="truncate text-[0.9375rem] font-semibold" data-no-translate="name">{row.requester}</strong>
           <span className={cn('shrink-0 text-xs', waiting && late(row.waitingSince) ? 'font-bold text-warning' : 'text-muted-foreground')}>{ago(waiting || row.lastMessageAt)}</span>
         </span>
-        <span className="line-clamp-2 text-sm leading-snug wrap-anywhere text-foreground/85">{row.excerpt}</span>
-        <span className="truncate text-xs text-muted-foreground">{[subject.name, row.company, row.unit].filter(Boolean).join(' · ')}</span>
+        <span className="line-clamp-2 text-sm leading-snug wrap-anywhere text-foreground/85" data-no-translate>{row.excerpt}</span>
+        <span className="truncate text-xs text-muted-foreground">{subjectOf(row.subject).name}{place && <> · <span data-no-translate>{place}</span></>}</span>
         {status && <StatusPill asking className="mt-1" status={row.status} />}
       </span>
     </button>

@@ -1,6 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Domain.Profile;
 
 namespace SipatOnline.Application.UnitTests.Profile;
 
@@ -32,7 +32,7 @@ public sealed class ProfileUseCaseTests
     [Fact]
     public async Task The_profile_is_the_one_of_whoever_is_signed_in()
     {
-        var mine = new MyProfile("Ana", "ana", null, null, null, null, null, "Empresa", null, []);
+        var mine = new MyProfile(Guid.NewGuid(), "Ana", "ana", null, null, null, null, null, "Empresa", null, []);
         var world = new ProfileWorld(CompanyReach.Collaborator) { Profile = mine };
 
         var result = await world.GetMine.HandleAsync(new GetMyProfileQuery(), CancellationToken.None);
@@ -113,9 +113,9 @@ public sealed class ProfileUseCaseTests
 
         Assert.Equal(Look, result.Value);
         var kept = Assert.Single(world.Store.KeptAvatars);
-        Assert.Equal((world.Me, world.CurrentTenantId?.Value, Look), (kept.UserId, kept.TenantId, kept.Look));
+        Assert.Equal((world.Me, world.CurrentTenantId, Look), (kept.UserId, kept.TenantId, kept.Look));
         Assert.Empty(world.Audit);
-        Assert.Equal(["keep", "save"], world.Steps);
+        Assert.Equal(["keep"], world.Steps);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ProfileUseCaseTests
         Assert.NotNull(world.DataAskedAt);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.DataExported, world.Me.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["audit", "save"], world.Steps);
+        Assert.Equal(["audit", "commit"], world.Steps);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class ProfileUseCaseTests
 
         Assert.Same(world.Document, result.Value);
         Assert.Same(world.Data, world.Rendered);
-        Assert.Equal(["audit", "save"], world.Steps);
+        Assert.Equal(["audit", "commit"], world.Steps);
     }
 
     [Fact]

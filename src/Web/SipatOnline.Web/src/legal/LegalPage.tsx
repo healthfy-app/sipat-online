@@ -32,7 +32,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
         </header>
         <div className="grid gap-6 rounded-xl bg-card p-6 shadow-card max-sm:p-5">
           <Part title="Quem cuida dos seus dados">
-            <p><strong>{tenantName}</strong> decide quais treinamentos você recebe e quais dados seus são cadastrados: é a controladora. A SIPAT Online fornece a plataforma e trata os dados em nome dela: é a operadora.</p>
+            <p><strong data-no-translate>{tenantName}</strong> decide quais treinamentos você recebe e quais dados seus são cadastrados: é a controladora. A SIPAT Online fornece a plataforma e trata os dados em nome dela: é a operadora.</p>
           </Part>
           <Part title="O que guardamos">
             <ul>
@@ -100,7 +100,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
             <p>Se não for atendido, você pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>
           </Part>
           <Part title="Contato">
-            <p>Fale primeiro com a administração ou o RH de {tenantName}, por exemplo em “Pedir ajuda”, no chat. Para falar com a SIPAT Online sobre privacidade, escreva para <a className="font-semibold text-primary" href="mailto:contato@sipatonline.com.br">contato@sipatonline.com.br</a>, aos cuidados do encarregado de dados, Rafael Abreu Palma.</p>
+            <p>Fale primeiro com a administração ou o RH de <span data-no-translate>{tenantName}</span>, por exemplo em “Pedir ajuda”, no chat. Para falar com a SIPAT Online sobre privacidade, escreva para <a className="font-semibold text-primary" href="mailto:contato@sipatonline.com.br">contato@sipatonline.com.br</a>, aos cuidados do encarregado de dados, Rafael Abreu Palma.</p>
           </Part>
         </div>
       </div>

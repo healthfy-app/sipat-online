@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -9,6 +10,6 @@ public sealed class GetSignupAvailability(ITenantContext tenantContext, ISignupL
 {
     public async Task<Result<SignupAvailability>> HandleAsync(GetSignupAvailabilityQuery query, CancellationToken cancellationToken) =>
         Result<SignupAvailability>.Success(tenantContext.CurrentTenantId is { IsEmpty: false } tenant
-            ? await links.AvailabilityAsync(tenant.Value, clock.GetUtcNow(), cancellationToken)
+            ? await links.AvailabilityAsync(tenant, clock.GetUtcNow(), cancellationToken)
             : new SignupAvailability(false, false));
 }

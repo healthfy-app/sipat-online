@@ -1,10 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Microsoft.Extensions.Logging;
 using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
@@ -14,6 +15,8 @@ public sealed class R2PlatformCourseVideoStorage(
     TimeProvider clock,
     ILogger<R2PlatformCourseVideoStorage>? logger = null) : IPlatformCourseVideoStorage
 {
+    private readonly LocalVideoCopy copy = new(options, logger);
+
     private bool UsesHttp => options.UsesHttp;
 
     /// <summary>The domain of the videos when there is one; otherwise the storage's own address, where the signed links point.</summary>
@@ -36,7 +39,7 @@ public sealed class R2PlatformCourseVideoStorage(
         long declaredSize,
         CancellationToken cancellationToken)
     {
-        var staged = await VideoUploadValidation.StageAsync(videoId, content, contentType, declaredSize, cancellationToken);
+        var staged = await VideoUploadValidation.StageAsync(videoId, content, contentType, declaredSize, Path.GetTempPath(), cancellationToken);
         if (!staged.IsSuccess)
         {
             return Result<StoredPlatformVideo>.Failure(staged.Error);
@@ -73,9 +76,9 @@ public sealed class R2PlatformCourseVideoStorage(
         Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
     {
         // the copy this machine keeps comes first: it is faster than a trip to the storage, and it is there when the storage is not
-        if (OpenLocalCopy(videoId, rendition) is { } copy)
+        if (copy.Open(videoId, rendition) is { } kept)
         {
-            return await StretchStream.OfAsync(copy, from, to, localCopy: true);
+            return await StretchStream.OfAsync(kept, from, to, localCopy: true);
         }
 
         var request = new GetObjectRequest { BucketName = options.Bucket, Key = KeyFor(videoId, rendition) };
@@ -109,88 +112,6 @@ public sealed class R2PlatformCourseVideoStorage(
         }
     }
 
-    /// <summary>
-    /// The file in the copy of the bucket (see <see cref="R2StorageOptions.LocalCopyPath"/>), or null when there is no
-    /// copy or the file is not in it yet. The copy is written whole under another name and only then given its own, so
-    /// a file found here is never half a file.
-    /// </summary>
-    private FileStream? OpenLocalCopy(Guid videoId, VideoRendition rendition)
-    {
-        if (string.IsNullOrEmpty(options.LocalCopyPath))
-        {
-            return null;
-        }
-
-        var path = LocalCopyFile(videoId, rendition);
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
-        try
-        {
-            // the copy may be replacing or removing this very file: neither is held back by a reader
-            return new FileStream(
-                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
-                128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // removed between the look and the opening, or not readable: the storage answers
-            return null;
-        }
-    }
-
-    private string LocalCopyFile(Guid videoId, VideoRendition rendition) =>
-        Path.Combine(options.LocalCopyPath, KeyFor(videoId, rendition).Replace('/', Path.DirectorySeparatorChar));
-
-    /// <summary>
-    /// Puts the version just stored in the bucket in the copy this machine keeps, while the file is still here: a new
-    /// video is in the copy at once, without waiting for the nightly run. The bucket is what counts: anything that
-    /// goes wrong here (no room, no permission) is logged and left for that run to put right, never an error of the
-    /// upload. The file takes its place whole, in one step, so a reader never finds half of it.
-    /// </summary>
-    private void KeepLocalCopy(Guid videoId, VideoRendition rendition, string filePath)
-    {
-        if (!options.KeepLocalCopy || string.IsNullOrEmpty(options.LocalCopyPath))
-        {
-            return;
-        }
-
-        var destination = LocalCopyFile(videoId, rendition);
-        string? partial = null;
-        try
-        {
-            var folder = Path.GetDirectoryName(destination)!;
-            Directory.CreateDirectory(folder);
-            var size = new FileInfo(filePath).Length;
-            var free = new DriveInfo(Path.GetFullPath(options.LocalCopyPath)).AvailableFreeSpace;
-            if (free - size < options.LocalCopyMinFreeBytes)
-            {
-                logger?.LogWarning(
-                    "Video {VideoId} {Rendition} was not put in the copy on this machine: {Free} bytes free, {Size} to copy, {Margin} to keep",
-                    videoId, rendition, free, size, options.LocalCopyMinFreeBytes);
-                return;
-            }
-
-            partial = Path.Combine(folder, $".{Guid.NewGuid():N}.partial");
-            File.Copy(filePath, partial, overwrite: true);
-            File.Move(partial, destination, overwrite: true);
-            partial = null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            logger?.LogWarning(exception, "Video {VideoId} {Rendition} was not put in the copy on this machine", videoId, rendition);
-        }
-        finally
-        {
-            if (partial is not null)
-            {
-                try { File.Delete(partial); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
-            }
-        }
-    }
-
     public async Task SaveRenditionAsync(
         Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken)
     {
@@ -202,7 +123,7 @@ public sealed class R2PlatformCourseVideoStorage(
             ContentType = rendition == VideoRendition.DubEs ? "audio/mp4" : "video/mp4",
             DisablePayloadSigning = !UsesHttp
         }, cancellationToken);
-        KeepLocalCopy(videoId, rendition, filePath);
+        await copy.KeepAsync(videoId, rendition, filePath, cancellationToken);
     }
 
     public Task<Uri?> GetPlaybackUrlAsync(
@@ -233,44 +154,6 @@ public sealed class R2PlatformCourseVideoStorage(
             await s3.DeleteObjectAsync(options.Bucket, KeyFor(videoId, rendition), cancellationToken);
         }
 
-        RemoveLocalCopy(videoId);
-    }
-
-    /// <summary>A video removed from the bucket leaves the copy this machine keeps too (the nightly run would remove it anyway).</summary>
-    private void RemoveLocalCopy(Guid videoId)
-    {
-        if (!options.KeepLocalCopy || string.IsNullOrEmpty(options.LocalCopyPath))
-        {
-            return;
-        }
-
-        try
-        {
-            foreach (var rendition in Enum.GetValues<VideoRendition>())
-            {
-                // a version in a folder of its own (the dubbed audio) may have no folder at all: deleting it would throw
-                var file = LocalCopyFile(videoId, rendition);
-                if (File.Exists(file))
-                {
-                    File.Delete(file);
-                }
-            }
-
-            var folder = Path.GetDirectoryName(LocalCopyFile(videoId, VideoRendition.Hd720))!;
-            RemoveIfEmpty(Path.GetDirectoryName(LocalCopyFile(videoId, VideoRendition.DubEs))!);
-            RemoveIfEmpty(folder);
-
-            static void RemoveIfEmpty(string path)
-            {
-                if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any())
-                {
-                    Directory.Delete(path);
-                }
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            logger?.LogWarning(exception, "The copy of video {VideoId} on this machine was not removed", videoId);
-        }
+        copy.Remove(videoId);
     }
 }

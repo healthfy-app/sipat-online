@@ -1,4 +1,4 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Entries;
 

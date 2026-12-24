@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -66,7 +66,7 @@ public sealed class CommentPageReading(PlatformDbContext db, CommentAuthors auth
     private static VideoComment Shown(VideoCommentEntity comment, CommentViewer viewer, IReadOnlyDictionary<Guid, CommentAuthor> names,
         int replyCount = 0, IReadOnlyList<VideoComment>? replies = null)
     {
-        var author = CommentAuthors.Of(comment, names);
+        var author = CommentAuthor.Of(names.GetValueOrDefault(comment.AuthorId), comment.FromOperation);
         return new VideoComment(comment.Id, author.Name, author.Picture, comment.AuthorId == viewer.User, comment.FromOperation,
             comment.FromCompany, comment.Body, comment.SentAt, replyCount, replies ?? []);
     }

@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
-
-/** The longest reason the server keeps. */
-export const reasonLength = 200;
+import { ErrorNote, WarningNote } from '@/components/ui/note';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * Where the operation says the last day a company is open: a date, "+30 dias" from today in Brasília, or no term at all, with a
@@ -49,7 +48,7 @@ export default function CompanyAccessDialog({ companyId, companyName, accessUnti
 
   return <Dialog busy={busy} description="O último dia em que a empresa fica aberta. Depois dele, só os administradores entram, e só para ler e baixar." onClose={onClose} title={`Prazo de uso da ${companyName}`}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field hint={accessUntil ? `Hoje: aberta até ${dayLabel(accessUntil)}.` : 'Hoje: sem prazo.'} htmlFor="access-until" label="Aberta até">
         <div className="flex flex-wrap items-center gap-2">
           <Input className="w-auto" data-autofocus id="access-until" onChange={event => setDay(event.target.value)} type="date" value={day} />
@@ -58,12 +57,12 @@ export default function CompanyAccessDialog({ companyId, companyName, accessUnti
         </div>
       </Field>
       {next === null && <p className="m-0 text-sm text-muted-foreground" role="status">Sem prazo, a empresa nunca fecha.</p>}
-      {refused && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">Uma demonstração não é encerrada: escolha hoje ou um dia depois.</p>}
-      {isPast && !refused && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">
+      {refused && <ErrorNote>Uma demonstração não é encerrada: escolha hoje ou um dia depois.</ErrorNote>}
+      {isPast && !refused && <WarningNote>
         Esse dia já passou: a empresa fecha agora. Só os administradores entram, e só para ler.
-      </p>}
+      </WarningNote>}
       <Field hint="Fica na história da empresa. Pode ficar em branco." htmlFor="access-reason" label="Motivo">
-        <Input id="access-reason" maxLength={reasonLength} onChange={event => setReason(event.target.value)} value={reason} />
+        <Input id="access-reason" maxLength={limits.accessReason} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>

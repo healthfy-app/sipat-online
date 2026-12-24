@@ -6,7 +6,28 @@ export interface PreviewCheckpoint { id: string; index: number; timeMilliseconds
 
 export type TrackItem =
   | { kind: 'video'; key: string; title: string; video: PlatformCourseVideo; videoIndex: number; checkpoints: PreviewCheckpoint[] }
-  | { kind: 'activity'; key: string; title: string; module: GameModule; afterVideoCount: number };
+  | { kind: 'activity'; key: string; title: string; module: GameModule; afterVideoCount: number; opensLessonId: string | null; opensLessonTitle: string | null };
+
+/** A game's place in a training, as saved. */
+type GamePlace = Pick<CourseModulePlacement, 'afterVideoCount' | 'opensLessonId'>;
+
+/**
+ * Where games really are: how many videos come before each, and the título it opens, if any. Any título after the first
+ * one can be opened by a game, even with no videos yet; what comes before every video is of the first.
+ */
+export function placing(course: PlatformCourse) {
+  const lessons = courseLessons(course);
+  const firstVideos = lessons.map((lesson) => course.videos.findIndex((video) => lesson.videoIds.includes(video.id)));
+  // in their order; one with no videos starts where the next one that has them does
+  const starts = lessons.map((lesson, index) => ({
+    lesson, slot: firstVideos.slice(index).find((slot) => slot >= 0) ?? course.videos.length,
+  })).slice(1);
+  const of = (placement: GamePlace) => {
+    const start = starts.find((item) => item.lesson.id === placement.opensLessonId);
+    return { slot: start?.slot ?? Math.min(placement.afterVideoCount, course.videos.length), opens: start?.lesson };
+  };
+  return { starts, of };
+}
 
 /**
  * Builds the learner's sequence: activities placed "after N videos" sit between the videos,
@@ -15,20 +36,25 @@ export type TrackItem =
 export function buildTrack(course: PlatformCourse, modules: GameModule[]): TrackItem[] {
   const moduleById = new Map(modules.map((module) => [module.id, module]));
   const lastSlot = course.videos.length;
+  const { starts, of } = placing(course);
+  const turnOf = (lessonId: string | null) => starts.findIndex((start) => start.lesson.id === lessonId);
 
-  const activitiesAt = (slot: number): TrackItem[] =>
+  const activitiesAt = (slot: number) =>
     course.modules.flatMap((placement, placementIndex) => {
-      const position = Math.min(placement.afterVideoCount, lastSlot);
+      const place = of(placement);
       const module = moduleById.get(placement.moduleId);
-      if (position !== slot || !module) return [];
+      if (place.slot !== slot || !module) return [];
       return [{
         kind: 'activity' as const,
         key: `activity-${placementIndex}-${module.id}`,
         title: module.title,
         module,
-        afterVideoCount: position,
+        afterVideoCount: slot,
+        opensLessonId: place.opens?.id ?? null,
+        opensLessonTitle: place.opens?.title ?? null,
       }];
-    });
+      // at the same place, the games closing a título come before the ones opening the next, and those título by título
+    }).sort((a, b) => turnOf(a.opensLessonId) - turnOf(b.opensLessonId));
 
   const items: TrackItem[] = [];
   course.videos.forEach((video, videoIndex) => {
@@ -46,59 +72,6 @@ export function buildTrack(course: PlatformCourse, modules: GameModule[]): Track
 /** The index of an activity's placement in `course.modules`, from its key in the track. */
 export function placementOf(item: Extract<TrackItem, { kind: 'activity' }>): number {
   return Number(/^activity-(\d+)-/.exec(item.key)?.[1] ?? -1);
-}
-
-type Step = { kind: 'video' } | { kind: 'activity'; index: number };
-
-/** The participant's order (videos, and activities by their placement) after one activity moves a step; null at an end. */
-function movedSteps(course: PlatformCourse, placementIndex: number, delta: -1 | 1): Step[] | null {
-  const lastSlot = course.videos.length;
-  // the order the participant gets them in: by place, then in the training's order
-  const steps: Step[] = [];
-  const at = (slot: number) => course.modules.forEach((placement, index) => {
-    if (Math.min(placement.afterVideoCount, lastSlot) === slot) steps.push({ kind: 'activity', index });
-  });
-  at(0);
-  course.videos.forEach((_, videoIndex) => { steps.push({ kind: 'video' }); at(videoIndex + 1); });
-  const from = steps.findIndex(step => step.kind === 'activity' && step.index === placementIndex);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= steps.length) return null;
-  [steps[from], steps[to]] = [steps[to], steps[from]];
-  return steps;
-}
-
-/**
- * The training's activities after one moves a step in the participant's order: past a video it changes place (before
- * or after that video), past another activity the two change turns. Null when it is already at that end.
- */
-export function moveActivity(course: PlatformCourse, placementIndex: number, delta: -1 | 1): CourseModulePlacement[] | null {
-  const steps = movedSteps(course, placementIndex, delta);
-  if (!steps) return null;
-  // written back in the new order, each after as many videos as come before it
-  let videos = 0;
-  const placements: CourseModulePlacement[] = [];
-  for (const step of steps) {
-    if (step.kind === 'video') videos++;
-    else placements.push({ moduleId: course.modules[step.index].moduleId, afterVideoCount: videos });
-  }
-  return placements;
-}
-
-/**
- * Where each placement is in the list that `moveActivity` gives: the activities are written back in the participant's
- * order, so a placement can change its index there even when it is another one that moved.
- */
-export function placementsAfterMove(course: PlatformCourse, placementIndex: number, delta: -1 | 1): ((index: number) => number) | null {
-  const steps = movedSteps(course, placementIndex, delta);
-  if (!steps) return null;
-  const order = steps.flatMap(step => (step.kind === 'activity' ? [step.index] : []));
-  return index => order.indexOf(index);
-}
-
-/** The training's activities without one placement; the others stay where they are. */
-export function removeActivity(course: PlatformCourse, placementIndex: number): CourseModulePlacement[] {
-  return course.modules.filter((_, index) => index !== placementIndex)
-    .map(placement => ({ moduleId: placement.moduleId, afterVideoCount: Math.min(placement.afterVideoCount, course.videos.length) }));
 }
 
 export function gameTypeLabel(module: GameModule): string {
@@ -121,19 +94,21 @@ export function courseLessons(course: PlatformCourse) {
 }
 
 /**
- * The título a game placed after that many videos belongs to, as the days are delivered: the one of the video right
+ * The título a game belongs to, as the days are delivered: the one it opens, or else the one of the video right
  * before it, and the first one for a game that comes before every video.
  */
-export function lessonAt(course: PlatformCourse, afterVideoCount: number) {
+export function lessonAt(course: PlatformCourse, place: GamePlace) {
   const lessons = courseLessons(course);
-  const before = course.videos[Math.min(afterVideoCount, course.videos.length) - 1];
+  const { opens } = placing(course).of(place);
+  if (opens) return opens;
+  const before = course.videos[Math.min(place.afterVideoCount, course.videos.length) - 1];
   return (before && lessons.find((lesson) => lesson.videoIds.includes(before.id))) ?? lessons[0];
 }
 
 /**
  * Agrupa a trilha por aula, como o servidor entrega os dias: uma atividade fica na aula do vídeo que vem logo antes
- * dela (a atividade "depois do vídeo N" é do dia que tem o vídeo N), e uma atividade antes do primeiro vídeo fica na
- * primeira aula, mesmo sem vídeos. Assim ela não troca de aula quando se põe ou tira um vídeo de uma aula vazia.
+ * dela (a atividade "depois do vídeo N" é do dia que tem o vídeo N), a que abre um dia fica nele, e uma atividade antes
+ * do primeiro vídeo fica na primeira aula, mesmo sem vídeos. Assim ela não troca de aula quando se põe ou tira um vídeo de uma aula vazia.
  */
 export function groupTrackByLesson(course: PlatformCourse, track: TrackItem[]): LessonGroup[] {
   const lessons = courseLessons(course);
@@ -146,6 +121,7 @@ export function groupTrackByLesson(course: PlatformCourse, track: TrackItem[]): 
   track.forEach((item, index) => {
     let lessonId: string | undefined;
     if (item.kind === 'video') lessonId = lessonOfVideo.get(item.video.id);
+    else if (item.opensLessonId) lessonId = item.opensLessonId;
     else {
       const previous = track.slice(0, index).reverse().find((candidate) => candidate.kind === 'video');
       lessonId = previous?.kind === 'video' ? lessonOfVideo.get(previous.video.id) : firstId;
@@ -154,3 +130,6 @@ export function groupTrackByLesson(course: PlatformCourse, track: TrackItem[]): 
   });
   return groups;
 }
+
+/** The games between the videos and the ones that stop a video. */
+export const gamesIn = (items: LessonGroup['items']) => items.reduce((total, item) => total + (item.kind === 'activity' ? 1 : item.checkpoints.length), 0);

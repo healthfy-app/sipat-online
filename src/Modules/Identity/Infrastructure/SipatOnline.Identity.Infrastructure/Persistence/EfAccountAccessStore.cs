@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The access of the people of a company, read and written. What changes is saved with the transaction.</summary>
-public sealed class EfAccountAccessStore(PlatformDbContext db, UnitCoordination coordination) : IAccountAccessStore
+/// <summary>The access of the people of a company, read and written in the transaction of whoever asks.</summary>
+public sealed class EfAccountAccessStore(PlatformDbContext db, ICompanySeats seats) : IAccountAccessStore
 {
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         CompanyLevels.LockCompanyAsync(db, tenantId.Value, cancellationToken);
@@ -29,7 +29,7 @@ public sealed class EfAccountAccessStore(PlatformDbContext db, UnitCoordination 
         CompanyLevels.OthersAdministerAsync(db, tenantId.Value, leaving, cancellationToken);
 
     public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) =>
-        PeopleLimit.CheckAsync(db, tenantId.Value, adding, cancellationToken, told);
+        seats.RefusalAsync(tenantId.Value, adding, told, cancellationToken);
 
     public async Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
     {
@@ -41,8 +41,7 @@ public sealed class EfAccountAccessStore(PlatformDbContext db, UnitCoordination 
             // a deactivated account's open sessions end with it: the new stamp makes their cookies stop being accepted
             if (!isActive) account.SecurityStamp = CompanyLevels.NewStamp();
         }
-    }
 
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-        coordination.RevokeAsync(tenantId.Value, userIds, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
 }

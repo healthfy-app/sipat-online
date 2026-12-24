@@ -17,14 +17,14 @@ export default function VideoCard({ video, place, dragId = `video:${video.id}`, 
     // already in a day: the card takes the colour of the brand, so what is left to place stands out at a glance
     place ? 'border-primary/45 bg-accent' : 'border-border bg-card', isDragging && 'opacity-40')} ref={setNodeRef} {...attributes} {...listeners}>
     {onPlay && video.source
-      ? <button aria-label={`Assistir ${video.title}`} className="group/play relative m-0 grid aspect-video w-22 short:w-17 min-h-0 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border-0 bg-[#0b1f19] p-0 text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      ? <button aria-label={`Assistir ${video.title}`} className="group/play relative m-0 grid aspect-video w-22 short:w-17 min-h-0 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border-0 bg-moss-780 p-0 text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={() => onPlay(video)} onKeyDown={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()} title="Assistir" type="button">
         <VideoThumbnail video={video.source} />
         <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55 transition-colors group-hover/play:bg-primary"><Play className="size-3 translate-x-px fill-current" /></span>
       </button>
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground"><Play className="size-3.5 translate-x-px" /></span>}
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-xs leading-tight" title={video.title}>{video.title}</strong>
+      <strong className="line-clamp-2 text-xs leading-tight" data-no-translate title={video.title}>{video.title}</strong>
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap tabular-nums text-muted-foreground">
         <span className="shrink-0">{videoTime(video)}</span>
         {isExtra(video) && <ExtraBadge className="shrink-0" />}

@@ -7,13 +7,13 @@ namespace SipatOnline.Engagement.Domain.Help;
 /// </summary>
 public sealed class HelpRequest
 {
-    public HelpRequest(long id, Guid tenantId, Guid requesterId, bool toOperation, long? originId, string subject, string excerpt, HelpStatus status,
-        DateTimeOffset openedAt, DateTimeOffset lastMessageAt, DateTimeOffset? waitingSince, DateTimeOffset? firstAnsweredAt, DateTimeOffset? closedAt,
-        Guid? closedBy, long lastAnswerId, long requesterReadId, string? page, string? device, Guid? articleId)
+    public HelpRequest(long id, HelpRequester requester, HelpMatter matter, HelpTurn turn, HelpAnswers answers)
     {
-        (Id, TenantId, RequesterId, ToOperation, OriginId, Subject, Excerpt, Status) = (id, tenantId, requesterId, toOperation, originId, subject, excerpt, status);
-        (OpenedAt, LastMessageAt, WaitingSince, FirstAnsweredAt, ClosedAt, ClosedBy) = (openedAt, lastMessageAt, waitingSince, firstAnsweredAt, closedAt, closedBy);
-        (LastAnswerId, RequesterReadId, Page, Device, ArticleId) = (lastAnswerId, requesterReadId, page, device, articleId);
+        Id = id;
+        (TenantId, RequesterId, ToOperation) = requester;
+        (Subject, Excerpt, OriginId, Page, Device) = matter;
+        (Status, OpenedAt, LastMessageAt, WaitingSince, FirstAnsweredAt, ClosedAt, ClosedBy) = turn;
+        (LastAnswerId, RequesterReadId, ArticleId) = answers;
     }
 
     public long Id { get; private set; }
@@ -38,10 +38,11 @@ public sealed class HelpRequest
 
     public bool IsClosed => Status == HelpStatus.Closed;
 
+    /// <summary>There is an answer the side that asked has not read.</summary>
+    public bool HasUnreadAnswer => LastAnswerId > RequesterReadId;
+
     /// <summary>A new request, waiting for who answers. It has its number once it is kept (<see cref="Numbered"/>).</summary>
-    public static HelpRequest Open(Guid tenant, Guid requester, bool toOperation, long? originId, string subject, string body, string? page, string? device,
-        DateTimeOffset now) => new(0, tenant, requester, toOperation, originId, subject, HelpWords.ExcerptOf(body), HelpStatus.Waiting, now, now, now,
-        null, null, null, 0, 0, page, device, null);
+    public static HelpRequest Open(HelpRequester requester, HelpMatter matter, DateTimeOffset now) => new(0, requester, matter, HelpTurn.Opened(now), HelpAnswers.None);
 
     public void Numbered(long id)
     {
@@ -57,16 +58,15 @@ public sealed class HelpRequest
         WaitingSince ??= now;
     }
 
-    /// <summary>Who answers wrote: it is the turn of who asked. The message it answered with is told once kept (<see cref="AnswerIs"/>).</summary>
-    public void Answered(DateTimeOffset now)
+    /// <summary>Who answers wrote, in the message of this number: it is the turn of who asked, and there is something they have not read.</summary>
+    public void Answered(long messageId, DateTimeOffset now)
     {
         Reopen(now);
         Status = HelpStatus.Answered;
         WaitingSince = null;
         FirstAnsweredAt ??= now;
+        LastAnswerId = messageId;
     }
-
-    public void AnswerIs(long messageId) => LastAnswerId = messageId;
 
     /// <summary>It is over, for whichever side says so; what was said stays, and writing in it opens it again. False when it already was.</summary>
     public bool Close(Guid by, DateTimeOffset now)

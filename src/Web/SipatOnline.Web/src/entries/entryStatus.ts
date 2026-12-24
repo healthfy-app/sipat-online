@@ -1,7 +1,7 @@
 import { Ban, Check, Clock, Hourglass, LockOpen, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
 import type { EntryPayment, EntryRow, EntryState } from '@/api';
-import { dayOf, dayText } from '@/finance/format';
 import { ago } from '@/signup/signupText';
+import { brasiliaDateOf, dayLabel } from '@/access/dates';
 
 /** Said by whatever changes who waits for the operation, so the number in the menu follows without a reload. */
 export const entriesChanged = 'sipat:entries-changed';
@@ -56,27 +56,14 @@ export function placeOf(row: EntryRow): EntryPlace {
   return row.payment === 'Paid' ? 'settled' : 'owing';
 }
 
-/** Whether there is somebody at the door now: one who has not created the password yet has no portal to come into. */
-export const isReady = (row: EntryRow) => row.companyId !== null || row.paidAfterBlocked;
-
-const at = (moment: string | null) => (moment ? Date.parse(moment) : 0);
-const sorting: Record<EntryPlace, (a: EntryRow, b: EntryRow) => number> = {
-  // who is at the door before who is still to create the password, the first to come first
-  deciding: (a, b) => Number(isReady(b)) - Number(isReady(a)) || at(a.entryAt ?? a.createdAt) - at(b.entryAt ?? b.createdAt),
-  owing: (a, b) => Number(b.overdue) - Number(a.overdue) || (a.boleto?.dueOn ?? '9').localeCompare(b.boleto?.dueOn ?? '9'),
-  settled: (a, b) => at(b.paidAt) - at(a.paidAt),
-  closed: (a, b) => at(b.entryAt ?? b.createdAt) - at(a.entryAt ?? a.createdAt),
-};
-
-/** The companies of each place, each in the order that helps there. */
+/** The companies of each place, in the order the server gave them. */
 export function byPlace(rows: EntryRow[]): Record<EntryPlace, EntryRow[]> {
   const places: Record<EntryPlace, EntryRow[]> = { deciding: [], owing: [], settled: [], closed: [] };
   for (const row of rows) places[placeOf(row)].push(row);
-  for (const place of Object.keys(places) as EntryPlace[]) places[place].sort(sorting[place]);
   return places;
 }
 
-const dayAt = (moment: string) => dayText(dayOf(moment));
+const dayAt = (moment: string) => dayLabel(brasiliaDateOf(moment));
 const wayOf = (row: EntryRow) => (row.method === 'Pix' ? 'Pix' : 'cartão');
 const twoDays = 48 * 60 * 60 * 1000;
 
@@ -94,7 +81,7 @@ export function paymentHint(row: EntryRow): string {
   if (row.payment === 'Pending') {
     if (!row.boleto) return row.method === 'Boleto' ? 'sem boleto emitido' : `trocou para ${wayOf(row)}`;
     if (row.boleto.over && !row.overdue) return 'boleto cancelado';
-    return `${row.overdue ? 'venceu' : 'vence'} em ${dayText(row.boleto.dueOn)}`;
+    return `${row.overdue ? 'venceu' : 'vence'} em ${dayLabel(row.boleto.dueOn)}`;
   }
   if (!row.paidAt) return '';
   return row.payment === 'Paid' ? `em ${dayAt(row.paidAt)}, ${row.paidByHand ? 'pela operação' : 'pelo Asaas'}` : `pago em ${dayAt(row.paidAt)}`;
@@ -106,20 +93,9 @@ export function noteOf(row: EntryRow): { warns: boolean; text: string } | null {
   if (row.payment === 'Refunded' && row.entry === 'Allowed') return { warns: true, text: 'O dinheiro foi devolvido e a entrada continua liberada.' };
   if (row.payment === 'Pending' && row.entry !== 'Blocked') {
     if (row.boleto?.over) return { warns: true, text: 'Este boleto não vale mais. Quem comprou gera outro na página do pedido.' };
-    if (row.overdue && row.boleto?.lastDay) return { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayText(row.boleto.lastDay)}.` };
+    if (row.overdue && row.boleto?.lastDay) return { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayLabel(row.boleto.lastDay)}.` };
     if (row.overdue && !row.boleto) return { warns: true, text: `Trocou o boleto pelo ${wayOf(row)} e ainda não pagou.` };
   }
   if (row.companyId === null && row.entry === 'Allowed' && row.payment !== 'Refunded') return { warns: false, text: 'O portal abre assim que a senha for criada.' };
   return null;
-}
-
-/** The numbers at the top. What is owed is of who already came in, as in the finance: without a portal there is nothing to charge. */
-export function numbersOf(places: Record<EntryPlace, EntryRow[]>) {
-  const ready = places.deciding.filter(isReady).length;
-  const inside = places.owing.filter(row => row.companyId !== null);
-  const sum = (rows: EntryRow[]) => ({ count: rows.length, value: rows.reduce((total, row) => total + row.value, 0) });
-  return {
-    ready, unready: places.deciding.length - ready, settled: places.settled.length,
-    due: sum(inside.filter(row => !row.overdue)), late: sum(inside.filter(row => row.overdue)),
-  };
 }

@@ -1,9 +1,23 @@
 using System.Reflection;
+using SipatOnline.ArchitectureTests.Scoreboard;
 
 namespace SipatOnline.ArchitectureTests;
 
 public sealed class ModuleDependencyTests
 {
+    private static readonly string[] Modules = ["Identity", "Tenancy", "Sipats", "Engagement", "Learning"];
+
+    /// <summary>
+    /// The inside of another module that one is allowed to know, and why. What a module needs of another goes in the other's
+    /// contracts (P8): a new line here is a decision of its own, at the reviewer's sight.
+    /// </summary>
+    private static readonly string[] Crossings =
+    [
+        // the training's row is one for the two modules, kept by the shared Infrastructure (ADR 0002), and it holds the
+        // status as the Sipats' aggregate names it: the queries of Learning ask it which trainings are out
+        "Learning.Infrastructure → Sipats.Domain",
+    ];
+
     [Fact]
     public void DomainModules_DoNotDependOnOuterLayers()
     {
@@ -53,6 +67,7 @@ public sealed class ModuleDependencyTests
     [InlineData("Sipats")]
     [InlineData("Identity")]
     [InlineData("Engagement")]
+    [InlineData("Learning")]
     public void Module_layers_point_one_way(string module)
     {
         AssertDoesNotReference($"SipatOnline.{module}.Application",
@@ -63,12 +78,44 @@ public sealed class ModuleDependencyTests
             "SipatOnline.Api", $"SipatOnline.{module}.Endpoints");
     }
 
+    /// <summary>
+    /// A module meets another only through its contracts (P8). This sees the types each side uses, not a query: the modules
+    /// share one database context, and a report may read through it what another module keeps (ADR 0001).
+    /// </summary>
+    [Fact]
+    public void Modules_meet_only_through_contracts()
+    {
+        var found = Modules
+            .SelectMany(module => new[] { "Domain", "Application", "Infrastructure", "Endpoints" }.Select(layer => $"{module}.{layer}"))
+            .SelectMany(from => References($"SipatOnline.{from}")
+                .Where(to => Modules.Any(other => !from.StartsWith($"{other}.", StringComparison.Ordinal) && to.StartsWith($"SipatOnline.{other}.", StringComparison.Ordinal)))
+                .Where(to => !to.EndsWith(".Contracts", StringComparison.Ordinal))
+                .Select(to => $"{from} → {to["SipatOnline.".Length..]}"))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(Crossings.Order(StringComparer.Ordinal), found);
+    }
+
+    /// <summary>Whoever uses a module's contracts gets nothing else of it with them.</summary>
+    [Fact]
+    public void Contracts_reference_only_the_shared_domain()
+    {
+        var contracts = RepositoryFiles.Source(".csproj")
+            .Select(path => Path.GetFileNameWithoutExtension(path))
+            .Where(name => name.EndsWith(".Contracts", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(contracts);
+        Assert.All(contracts, contract => Assert.All(
+            References(contract).Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)),
+            name => Assert.Equal("SipatOnline.BuildingBlocks.Domain", name)));
+    }
+
     /// <summary>What every module uses knows no module, no database and no host.</summary>
     [Fact]
     public void BuildingBlocks_reference_no_module_infrastructure_or_api()
     {
-        string[] modules = ["Identity", "Tenancy", "Sipats", "Engagement", "Learning"];
-        var forbiddenDependencies = modules
+        var forbiddenDependencies = Modules
             .SelectMany(module => new[] { $"SipatOnline.{module}.Domain", $"SipatOnline.{module}.Application" })
             .Concat(["SipatOnline.Infrastructure", "SipatOnline.Api"])
             .ToArray();
@@ -80,14 +127,14 @@ public sealed class ModuleDependencyTests
 
     private static void AssertDoesNotReference(string assemblyName, params string[] forbiddenDependencies)
     {
-        var assembly = Assembly.Load(assemblyName);
-        var referencedAssemblyNames = assembly.GetReferencedAssemblies()
-            .Select(reference => reference.Name)
-            .ToHashSet(StringComparer.Ordinal);
+        var referencedAssemblyNames = References(assemblyName).ToHashSet(StringComparer.Ordinal);
 
         foreach (var dependency in forbiddenDependencies)
         {
             Assert.DoesNotContain(dependency, referencedAssemblyNames);
         }
     }
+
+    private static IEnumerable<string> References(string assemblyName) =>
+        Assembly.Load(assemblyName).GetReferencedAssemblies().Select(reference => reference.Name!);
 }

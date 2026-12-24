@@ -1,11 +1,12 @@
 import { isExtra, videoProvider, type GameModule, type PlatformCourse, type PlatformLibraryVideo, type ProgramDay, type ProgramGamePlace, type VideoProvider } from '@/api';
+import { limits } from '@/lib/limits';
 
 /** Rows shown for videos and games in the planner, as in the sheet (VÍDEO 1 to 5, and the games slots). */
 export const defaultVideoRows = 5;
-export const maxVideoRows = 10;
+export const maxVideoRows = limits.dayVideos;
 export const defaultGameRows = 3;
-export const maxGameRows = 5;
-export const maxDays = 14;
+export const maxGameRows = limits.dayGames;
+export const maxDays = limits.days;
 
 /** `durationMs` of an extra is only what the operator typed: it never enters a sum. */
 export interface CatalogVideo {
@@ -36,9 +37,16 @@ function houseTotals(ids: string[], videos: Map<string, CatalogVideo>) {
   };
 }
 
+/** How the courses and the videos are filed: the categories of the courses, the assuntos and which each video has. */
+interface Classifications {
+  categories?: { id: string; name: string }[];
+  subjects?: { id: string; name: string }[];
+  videoSubjects?: { videoId: string; subjectIds: string[] }[];
+}
+
 /** Subjects are the courses of the catalog; videos that belong to no course go to "Sem assunto". */
-export function buildCatalog(courses: PlatformCourse[], library: PlatformLibraryVideo[], games: GameModule[], categories: { id: string; name: string }[] = [],
-  filterList: { id: string; name: string }[] = [], videoSubjects: { videoId: string; subjectIds: string[] }[] = []): Catalog {
+export function buildCatalog(courses: PlatformCourse[], library: PlatformLibraryVideo[], games: GameModule[],
+  { categories = [], subjects: filterList = [], videoSubjects = [] }: Classifications = {}): Catalog {
   const categoryNames = new Map(categories.map(item => [item.id, item.name]));
   const gameMap = new Map(games.map(game => [game.id, game]));
   const videos = new Map<string, CatalogVideo>();
@@ -53,7 +61,7 @@ export function buildCatalog(courses: PlatformCourse[], library: PlatformLibrary
     const ids = course.videos.map(video => video.id).filter(id => videos.has(id));
     if (ids.length === 0) continue;
     ids.forEach(id => used.add(id));
-    const gameIds = [...new Set([...(course.modules ?? [])].sort((a, b) => a.afterVideoCount - b.afterVideoCount).map(placement => placement.moduleId))].filter(id => gameMap.has(id));
+    const gameIds = [...new Set([...(course.modules ?? [])].sort((a, b) => a.afterVideoCount - b.afterVideoCount || Number(!!a.opensLessonId) - Number(!!b.opensLessonId)).map(placement => placement.moduleId))].filter(id => gameMap.has(id));
     subjects.push({ id: course.id, title: course.title, coverUrl: course.coverUrl ?? null, gameIds, option: (course.categoryId && categoryNames.get(course.categoryId)) || null, videoIds: ids, ...houseTotals(ids, videos) });
   }
   const loose = [...videos.keys()].filter(id => !used.has(id));
@@ -72,8 +80,6 @@ export function buildCatalog(courses: PlatformCourse[], library: PlatformLibrary
 
 /** A Título of a training of Conteúdo, as the planner offers it: it becomes one day. */
 export interface TrainingTitle { id: string; title: string; videoIds: string[] }
-/** A training of Conteúdo shown in the planner, with its Títulos in order (only the videos ready in the library). */
-export interface TrayTraining { id: string; title: string; coverUrl: string | null; titles: TrainingTitle[] }
 
 /** A name the operator never typed ("Dia 3", "Módulo 3"): it follows the word and the position of the day. */
 export const isGenericDayTitle = (title: string) => !title.trim() || /^(Dia|Módulo) [0-9]+$/.test(title.trim());
@@ -254,25 +260,6 @@ export function shortDate(date: string): string {
 
 export function normalize(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
-const palette = ['#2563eb', '#d97706', '#059669', '#7c3aed', '#dc2626', '#0d9488', '#db2777', '#4f46e5'];
-
-/**
- * Each Título of a training by its place, in the site's own tones (brand green, forest, teal, the gold of the top
- * bar, darkened): neighbours never share one, and white text reads on all of them.
- */
-const titlePalette = ['var(--brand-primary, #1b6b52)', '#12332c', '#0f766e', '#8a6416'];
-export function titleColor(index: number): string {
-  return titlePalette[index % titlePalette.length];
-}
-
-/** The same theme always gets the same color, like the colored blocks of the sheet. */
-export function subjectColor(subject: string): string {
-  if (!subject.trim()) return '#94a3b8';
-  let hash = 0;
-  for (const char of normalize(subject)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return palette[hash % palette.length];
 }
 
 /** Themes may share a title (the same subject in two categories): the label tells them apart. */

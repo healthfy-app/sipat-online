@@ -1,14 +1,15 @@
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
-/// The draw itself, on the server: a ticket among all the chances left in the round's urn, from the system's secure
-/// randomness, so nobody can choose who wins from the screen. Every pick is kept in order, an absent winner too.
+/// The draw itself, on the server: a ticket among all the chances left in the round's urn (<see cref="PrizeDraw.Draw"/>). Every
+/// pick is kept in order, an absent winner too. What is asked of a winner who is no longer the one of the round changes
+/// nothing: the draw comes back as it is, with who won now.
 /// </summary>
-public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading reading, TimeProvider clock) : IUseCase<PickWinnerCommand, DrawView>
+public sealed class PickWinner(DrawAccess access, DrawReading reading) : IUseCase<PickWinnerCommand, DrawView>
 {
     public async Task<Result<DrawView>> HandleAsync(PickWinnerCommand command, CancellationToken cancellationToken)
     {
@@ -17,35 +18,25 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
         var found = await access.RunningAsync(manager.Value, command.DrawId, cancellationToken);
         if (!found.IsSuccess) return Result<DrawView>.Failure(found.Error);
         var draw = found.Value;
-        var tenantId = manager.Value.Company.Value;
-        var order = draw.Picks.Count;
-
         if (command.Absent)
         {
-            // only the winner of the last round drawn, before anything else happened after it
-            if (DrawRules.Outcome(draw, command.Round) is not { Kind: DrawPickKind.Winner, PersonId: { } absent } || draw.Picks.Any(pick => pick.Round > command.Round))
-            {
-                return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
-            }
-
-            var away = new DrawPick(order++, command.Round, absent, DrawPickKind.Absent, clock.GetUtcNow(), By: access.Who);
-            if (!await store.TryAddPickAsync(tenantId, draw.Id, away, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
-            draw = draw with { Picks = [.. draw.Picks, away] };
+            if (command.PersonId is not { } absent) return Result<DrawView>.Failure(DrawErrors.AbsentUnknown);
+            // said twice, or on a screen that stopped in time: someone else was already drawn in their place
+            if (!draw.IsWonBy(command.Round, absent)) return await ShowAsync(draw, cancellationToken);
+            var missed = await access.KeepAsync(draw, draw.Miss(command.Round, absent, access.Now, access.Who), cancellationToken);
+            if (!missed.IsSuccess) return Result<DrawView>.Failure(missed.Error);
+            draw = missed.Value;
         }
-        else if (DrawRules.Outcome(draw, command.Round) is { Kind: DrawPickKind.Winner })
+        else if (draw.Outcome(command.Round) is { Kind: DrawPickKind.Winner })
         {
             // asked twice for the same round (a second click): the winner already drawn stays
-            return Result<DrawView>.Success(await reading.ViewAsync(tenantId, draw, cancellationToken));
+            return await ShowAsync(draw, cancellationToken);
         }
 
-        if (DrawRules.Current(draw) is not { } round || round.Index != command.Round) return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
-        var urn = DrawRules.Urn(draw, round);
-        if (urn.Count == 0) return Result<DrawView>.Failure(DrawErrors.EmptyPool);
-        var tickets = urn.Sum(entry => entry.Chances);
-        var ticket = RandomNumberGenerator.GetInt32(tickets);
-        var winner = DrawRules.Choose(urn, ticket);
-        var pick = new DrawPick(order, round.Index, winner.PersonId, DrawPickKind.Winner, clock.GetUtcNow(), ticket, tickets, access.Who);
-        if (!await store.TryAddPickAsync(tenantId, draw.Id, pick, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
-        return Result<DrawView>.Success(await reading.ViewAsync(tenantId, draw with { Picks = [.. draw.Picks, pick] }, cancellationToken));
+        var drawn = await access.KeepAsync(draw, draw.Draw(command.Round, access.Now, access.Who), cancellationToken);
+        return drawn.IsSuccess ? await ShowAsync(drawn.Value, cancellationToken) : Result<DrawView>.Failure(drawn.Error);
     }
+
+    private async Task<Result<DrawView>> ShowAsync(PrizeDraw draw, CancellationToken cancellationToken) =>
+        Result<DrawView>.Success(await reading.ViewAsync(draw.TenantId, draw, cancellationToken));
 }

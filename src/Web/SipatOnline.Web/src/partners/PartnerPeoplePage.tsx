@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Search, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import OpenCompany from '@/companies/OpenCompany';
 import { Badge } from '@/components/ui/badge';
@@ -8,37 +8,40 @@ import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { sayError } from '@/lib/errorMessage';
+import { useLoaded } from '@/lib/useLoaded';
 import LoadingState from '@/LoadingState';
 import { getPartnerPanel, getPartnerPeople, type PartnerCompanyCard } from './api';
-import { useLoaded } from './partnerLists';
 
 const peopleText = (card: PartnerCompanyCard) => `${card.people.toLocaleString('pt-BR')} ${card.people === 1 ? 'pessoa' : 'pessoas'}${card.maxPeople ? ` de ${card.maxPeople.toLocaleString('pt-BR')}` : ''}`;
+
+const readPanel = () => getPartnerPanel();
 
 /**
  * The partner's collaborators, one company at a time: the page starts with the companies and how many people each has,
  * and the people appear only after one is chosen. Nobody is listed mixed with another company's people.
  */
 export default function PartnerPeoplePage() {
-  const panel = useLoaded(() => getPartnerPanel(), 'panel');
+  const { answer: panel, down } = useLoaded(readPanel, sayError);
   const [company, setCompany] = useState<PartnerCompanyCard | null>(null);
   return (
     <Page>
       <PageHeader description="Escolha uma empresa para ver as pessoas dela. Cadastrar, mudar de unidade e liberar o acesso é dentro de cada empresa."
         eyebrow="Acompanhamento" title="Colaboradores" />
-      {panel.state === 'loading' && <LoadingState>Carregando as empresas...</LoadingState>}
-      {panel.state === 'failed' && <EmptyState description={panel.error} title="Não foi possível carregar as empresas" />}
-      {panel.state === 'done' && (company
+      {!panel && !down && <LoadingState>Carregando as empresas...</LoadingState>}
+      {down && <EmptyState description={down} title="Não foi possível carregar as empresas" />}
+      {panel && (company
         ? <CompanyPeople company={company} onBack={() => setCompany(null)} />
-        : panel.value.cards.length === 0
+        : panel.cards.length === 0
           ? <EmptyState description="Quando você tiver empresas, as pessoas delas aparecem aqui, empresa por empresa." title="Nenhuma empresa ainda" />
           : <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-3 p-0">
-            {panel.value.cards.map(card => (
+            {panel.cards.map(card => (
               <li key={card.id}>
                 <button className="group flex w-full cursor-pointer items-center gap-4 rounded-2xl border-0 bg-card p-4 text-left shadow-card transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
                   onClick={() => setCompany(card)} type="button">
                   <CompanyAvatar className="size-12 rounded-xl p-1 text-base" logo={card.logoReference} name={card.name} />
                   <span className="grid min-w-0 flex-1 gap-0.5">
-                    <strong className="truncate text-base font-semibold tracking-tight" title={card.name}>{card.name}</strong>
+                    <strong className="truncate text-base font-semibold tracking-tight" data-no-translate title={card.name}>{card.name}</strong>
                     <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users aria-hidden="true" className="size-4" />{peopleText(card)}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -58,13 +61,14 @@ function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBac
   const [size, setSize] = usePageSize();
   // the words are asked for when the typing stops, not at every letter
   useEffect(() => { const timer = window.setTimeout(() => { setSearch(typed); setPage(0); }, 300); return () => window.clearTimeout(timer); }, [typed]);
-  const people = useLoaded(() => getPartnerPeople({ companyId: company.id, search, page, size }), `${company.id}|${search}|${page}|${size}`);
+  const read = useCallback(() => getPartnerPeople({ companyId: company.id, search, page, size }), [company.id, search, page, size]);
+  const { answer: people, down } = useLoaded(read, sayError);
   return <>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-4 shadow-card">
       <Button aria-label="Voltar às empresas" onClick={onBack} size="icon" variant="outline"><ArrowLeft aria-hidden="true" /></Button>
       <CompanyAvatar className="size-12 rounded-xl p-1 text-base" logo={company.logoReference} name={company.name} />
       <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5">
-        <h2 className="m-0 truncate text-lg font-semibold tracking-tight">{company.name}</h2>
+        <h2 className="m-0 truncate text-lg font-semibold tracking-tight" data-no-translate>{company.name}</h2>
         <p className="m-0 text-sm text-muted-foreground">{peopleText(company)}</p>
       </div>
       <label className="relative min-w-56 flex-[1_1_14rem] sm:max-w-sm" htmlFor="people-search">
@@ -74,25 +78,25 @@ function CompanyPeople({ company, onBack }: { company: PartnerCompanyCard; onBac
       </label>
       <OpenCompany companyId={company.id} label={`Abrir os colaboradores da ${company.name}`} page="learning">Abrir na empresa</OpenCompany>
     </div>
-    {people.state === 'loading' && <LoadingState>Carregando os colaboradores...</LoadingState>}
-    {people.state === 'failed' && <EmptyState description={people.error} title="Não foi possível carregar os colaboradores" />}
-    {people.state === 'done' && (people.value.total === 0
+    {!people && !down && <LoadingState>Carregando os colaboradores...</LoadingState>}
+    {down && <EmptyState description={down} title="Não foi possível carregar os colaboradores" />}
+    {people && (people.total === 0
       ? <EmptyState description={search ? 'Ninguém com esse nome ou login.' : 'Quando a empresa cadastrar pessoas, elas aparecem aqui.'} title="Nenhum colaborador" />
       : <>
-        <div className="ops-table"><Table aria-label={`Colaboradores da ${company.name}`}>
+        <div><Table panel aria-label={`Colaboradores da ${company.name}`}>
           <TableHeader><TableRow>
             <TableHead scope="col">Nome</TableHead>
             <TableHead className="max-lg:hidden" scope="col">Unidade</TableHead>
             <TableHead scope="col">Situação</TableHead>
           </TableRow></TableHeader>
-          <TableBody>{people.value.items.map(person => <TableRow key={person.id}>
-            <TableCell><span className="grid gap-0.5"><strong className="font-medium wrap-anywhere">{person.name}</strong>
+          <TableBody>{people.items.map(person => <TableRow key={person.id}>
+            <TableCell><span className="grid gap-0.5"><strong className="font-medium wrap-anywhere" data-no-translate>{person.name}</strong>
               <span className="text-xs text-muted-foreground wrap-anywhere">{person.login}{person.administrator ? ' · Administrador' : ''}</span></span></TableCell>
-            <TableCell className="text-muted-foreground max-lg:hidden">{person.unit ?? '—'}</TableCell>
+            <TableCell className="text-muted-foreground max-lg:hidden" data-no-translate>{person.unit ?? '—'}</TableCell>
             <TableCell>{person.isActive ? <Badge variant="success">Ativo</Badge> : <Badge variant="neutral">Inativo</Badge>}</TableCell>
           </TableRow>)}</TableBody>
         </Table></div>
-        <Pagination busy={false} label="Paginação dos colaboradores" onPage={setPage} onSize={setSize} page={page} size={size} total={people.value.total} />
+        <Pagination busy={false} label="Paginação dos colaboradores" onPage={setPage} onSize={setSize} page={page} size={size} total={people.total} />
       </>)}
   </>;
 }

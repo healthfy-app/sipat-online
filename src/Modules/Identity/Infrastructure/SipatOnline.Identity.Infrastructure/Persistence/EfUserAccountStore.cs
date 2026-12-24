@@ -1,20 +1,20 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager) : IUserAccountStore
+    UserManager<PlatformIdentityUser> userManager,
+    ICompanySeats seats) : IUserAccountStore
 {
     public async Task<Result<User>> CreateAsync(
         User user,
@@ -26,13 +26,15 @@ public sealed class EfUserAccountStore(
 
         // one person, one access: whoever administers takes a place too
         if (user.IsActive &&
-            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+            await seats.RefusalAsync(user.TenantId.Value, 1, told: true, cancellationToken) is { } full)
         {
             return Result<User>.Failure(full);
         }
 
-        var identityUser = NewAccountRow.Of(user.Id.Value, user.TenantId.Value, user.LoginIdentifier.Value,
-            user.LoginIdentifier.NormalizedValue, user.DisplayName.Value, user.CreatedAt, user.IsActive);
+        // said before the password is weighed: another login is what whoever fills the form has to find first
+        if (await LoginTakenAsync(user, cancellationToken)) return Result<User>.Failure(IdentityErrors.DuplicateLogin);
+
+        var identityUser = AccountRows.NewRow(user);
 
         try
         {
@@ -50,12 +52,7 @@ public sealed class EfUserAccountStore(
                     IdentityErrors.RoleNotGiven);
             }
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: "UX_Users_Tenant_LoginIdentifier"
-            })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(PlatformIdentityUserConfiguration.CompanyLoginIndex))
         {
             dbContext.Entry(identityUser).State = EntityState.Detached;
             return Result<User>.Failure(
@@ -65,47 +62,23 @@ public sealed class EfUserAccountStore(
         return Result<User>.Success(user);
     }
 
+    private Task<bool> LoginTakenAsync(User user, CancellationToken cancellationToken) =>
+        dbContext.Users.OfCompany(user.TenantId.Value)
+            .AnyAsync(account => account.NormalizedEmployeeIdentifier == user.LoginIdentifier.NormalizedValue, cancellationToken);
+
     public async Task<User?> FindAsync(
         TenantId tenantId,
         UserId userId,
         CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                user => user.Id == userId.Value && user.TenantId == tenantId.Value,
-                cancellationToken);
-        return identityUser is null ? null : ToDomain(identityUser);
+        var identityUser = await dbContext.Users.AsNoTracking().OfCompany(tenantId.Value)
+            .SingleOrDefaultAsync(user => user.Id == userId.Value, cancellationToken);
+        return identityUser is null ? null : AccountRows.ToDomain(identityUser);
     }
 
-    public async Task<UserAccountPage> ListAsync(
+    public async Task<Page<ListedAccount>> ListParticipantsAsync(
         TenantId tenantId,
-        int offset,
-        int limit,
-        CancellationToken cancellationToken)
-    {
-        var tenantUsers = dbContext.Users
-            .AsNoTracking()
-            .OfCompany(tenantId.Value);
-        var totalCount = await tenantUsers.CountAsync(cancellationToken);
-        var users = await tenantUsers
-            .OrderBy(user => user.DisplayName)
-            .ThenBy(user => user.Id)
-            .Skip(offset)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
-
-        return new UserAccountPage(
-            users.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount);
-    }
-
-    public async Task<UserAccountPage> ListParticipantsAsync(
-        TenantId tenantId,
-        int offset,
-        int limit,
+        PageRequest page,
         PeopleScope scope,
         CancellationToken cancellationToken)
     {
@@ -114,29 +87,25 @@ public sealed class EfUserAccountStore(
         var users = await participants
             .OrderBy(user => user.DisplayName)
             .ThenBy(user => user.Id)
-            .Skip(offset)
-            .Take(limit)
+            .Skip(page.Offset)
+            .Take(page.Limit)
             .ToListAsync(cancellationToken);
 
         var ids = users.Select(user => user.Id).ToArray();
         var levels = await CompanyLevels.OfAsync(dbContext, tenantId.Value, ids, cancellationToken);
-        return new UserAccountPage(
-            users.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount,
-            users.ToDictionary(user => user.Id, user => new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId)));
+        return page.Of(
+            users.Select(user => new ListedAccount(AccountRows.ToDomain(user), new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId))).ToArray(),
+            totalCount);
     }
 
     public async Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken)
     {
-        var identityUser = await dbContext.Users.SingleOrDefaultAsync(
-            account => account.Id == user.Id.Value && account.TenantId == user.TenantId.Value,
-            cancellationToken);
+        var identityUser = await dbContext.Users.OfCompany(user.TenantId.Value)
+            .SingleOrDefaultAsync(account => account.Id == user.Id.Value, cancellationToken);
         if (identityUser is null)
         {
             return Result<User>.Failure(
-                IdentityErrors.UserNotFound);
+                IdentityErrors.CollaboratorNotFound);
         }
 
         if (!string.Equals(identityUser.DisplayName, user.DisplayName.Value, StringComparison.Ordinal))
@@ -153,14 +122,6 @@ public sealed class EfUserAccountStore(
                 IdentityErrors.UpdateFailed);
     }
 
-    public async Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
-    {
-        var account = await dbContext.People(tenantId.Value).AsNoTracking().Where(user => user.Id == userId.Value)
-            .Select(user => new { user.UnitId }).SingleOrDefaultAsync(cancellationToken);
-        return account is null ? null : new AccountStanding(
-            (await CompanyLevels.OfAsync(dbContext, tenantId.Value, [userId.Value], cancellationToken)).GetValueOrDefault(userId.Value), account.UnitId);
-    }
-
     private static DomainError MapIdentityErrors(IdentityResult result)
     {
         if (result.Errors.Any(error =>
@@ -175,29 +136,5 @@ public sealed class EfUserAccountStore(
         }
 
         return IdentityErrors.CreateFailed;
-    }
-
-    private static User ToDomain(PlatformIdentityUser identityUser)
-    {
-        if (identityUser.TenantId is not { } tenantId)
-        {
-            throw new InvalidOperationException(
-                $"User {identityUser.Id:D} is a platform operator and cannot be loaded as a tenant account.");
-        }
-
-        var result = User.Reconstitute(
-            new UserId(identityUser.Id),
-            new TenantId(tenantId),
-            identityUser.EmployeeIdentifier,
-            identityUser.DisplayName,
-            identityUser.CreatedAt,
-            identityUser.IsActive);
-        if (!result.IsSuccess)
-        {
-            throw new InvalidOperationException(
-                $"User {identityUser.Id:D} has invalid persisted data: {result.Error.Code}.");
-        }
-
-        return result.Value;
     }
 }

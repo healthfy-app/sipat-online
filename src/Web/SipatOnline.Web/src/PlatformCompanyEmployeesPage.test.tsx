@@ -8,9 +8,8 @@ import * as api from './api';
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   getPlatformCompanyEmployees: vi.fn(),
-  getPlatformDashboard: vi.fn(),
+  getPlatformCompany: vi.fn(),
   getCompanyTeam: vi.fn(),
-  listSipatPrograms: vi.fn(),
   changePlatformCompanyEmployeesStatus: vi.fn(),
   getCompanyRegistry: vi.fn(),
   importParticipants: vi.fn(),
@@ -24,18 +23,18 @@ async function openCollaborators() {
 afterEach(cleanup);
 
 beforeEach(() => {
-  vi.mocked(api.listSipatPrograms).mockResolvedValue([]);
   vi.mocked(api.getCompanyTeam).mockResolvedValue({ administrators: [], units: [], history: [], appoints: true });
-  vi.mocked(api.getPlatformDashboard).mockResolvedValue([{
+  vi.mocked(api.getPlatformCompany).mockResolvedValue({
     id: 'company-1',
     key: 'acme',
     name: 'Acme',
+    plan: 'Diamante',
     createdAt: '2026-10-21T12:00:00Z',
     isActive: true,
     employeeCount: 1,
     administratorCount: 2,
     totalUserCount: 3,
-  }]);
+  });
 });
 
 function Where() {
@@ -79,7 +78,7 @@ describe('Platform company employees', () => {
   it('lets the platform operator import the sheet of the company it is looking at', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false } });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
     vi.mocked(api.importParticipants).mockImplementation(async (_dryRun, rows) => ({
       created: rows.length, updated: 0, unchanged: 0, rejected: [],
       credentials: rows.map(row => ({ row: row.row, name: row.name ?? '', login: row.login ?? '' })),
@@ -183,7 +182,7 @@ describe('Platform company employees', () => {
 
   it('warns, with a way out, when the company has no administrator', async () => {
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
-    vi.mocked(api.getPlatformDashboard).mockResolvedValue((await api.getPlatformDashboard()).map(company => ({ ...company, administratorCount: 0 })));
+    vi.mocked(api.getPlatformCompany).mockResolvedValue({ ...await api.getPlatformCompany('company-1'), administratorCount: 0 });
     renderPage();
     await openCollaborators();
 

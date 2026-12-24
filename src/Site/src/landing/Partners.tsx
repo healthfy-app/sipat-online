@@ -18,8 +18,8 @@ const steps = [
 export function Partners({ onApply }: { onApply: () => void }) {
   return (
     <section id="parceiros" className="relative isolate overflow-clip bg-forest-950 py-16 text-white lg:py-20">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-48 -left-40 -z-10 size-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.26),transparent)] motion-safe:animate-drift" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-48 -bottom-56 -z-10 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.12),transparent)] motion-safe:animate-drift-late" />
+      <div aria-hidden="true" className="pointer-events-none absolute -top-48 -left-40 -z-10 size-[760px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/26%),transparent)] motion-safe:animate-drift" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-48 -bottom-56 -z-10 size-[680px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-signal)/12%),transparent)] motion-safe:animate-drift-late" />
       <div className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-14`}>
         <div className="flex flex-col justify-between gap-10">
           <Heading light eyebrow="Parceiros revendedores" parts={[{ text: 'Leve a SIPAT Online às empresas que você atende, ' }, { text: 'com a sua marca.', accent: true }]}
@@ -45,7 +45,7 @@ export function Partners({ onApply }: { onApply: () => void }) {
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal text-forest-950"><step.icon aria-hidden="true" className="size-5" /></span>
                 <span className="pt-0.5">
                   <strong className="block text-[17px] font-extrabold">{step.title}</strong>
-                  <span className="mt-1 block text-[15px] leading-relaxed text-[#c9dbd2]">{step.text}</span>
+                  <span className="mt-1 block text-[15px] leading-relaxed text-moss-125">{step.text}</span>
                 </span>
               </li>
             ))}
@@ -53,7 +53,7 @@ export function Partners({ onApply }: { onApply: () => void }) {
           <button type="button" onClick={onApply} className={button('signal', 'md', 'w-full')}>
             Quero ser parceiro<ArrowRight aria-hidden="true" className="size-[18px]" />
           </button>
-          <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-[#c9dbd2]">
+          <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-moss-125">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-mint-300" />
             <span>Cadastrar-se não custa nada. <strong className="text-white">A SIPAT Online aprova cada parceiro</strong> antes de o portal abrir.</span>
           </p>

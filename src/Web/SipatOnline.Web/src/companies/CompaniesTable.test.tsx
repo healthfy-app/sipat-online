@@ -8,7 +8,7 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const company = (name: string, over: Partial<PlatformCompanyOverview> = {}): PlatformCompanyOverview => ({
-  id: name, key: name.toLowerCase(), name, createdAt: '2026-11-01T00:00:00Z', isActive: true, employeeCount: 5, administratorCount: 1, totalUserCount: 6, ...over,
+  id: name, key: name.toLowerCase(), name, createdAt: '2026-11-01T00:00:00Z', isActive: true, plan: 'Diamante', employeeCount: 5, administratorCount: 1, totalUserCount: 6, ...over,
 });
 const none = () => undefined;
 const actions: CompanyRowActions = { open: none, contract: none, admin: none, plan: none, limit: none, access: none, status: none, change: async () => undefined };

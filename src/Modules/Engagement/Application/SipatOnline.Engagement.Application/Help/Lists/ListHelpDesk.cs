@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Help.Counters;
-using SipatOnline.Engagement.Application.Help.Faq;
 using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help.Lists;

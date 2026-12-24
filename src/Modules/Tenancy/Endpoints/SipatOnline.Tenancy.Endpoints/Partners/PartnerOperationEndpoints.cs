@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Partners;
 
@@ -18,27 +19,27 @@ public static class PartnerOperationEndpoints
         var platform = endpoints.MapGroup("/api/platform").WithTags("Partners").RequireAuthorization("ManagePlatform");
 
         platform.MapGet("/partners", async (IUseCase<ListPartnersQuery, IReadOnlyList<PartnerOverview>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListPartnersQuery(), cancellationToken)).ToHttp(partners => Results.Ok(partners)));
+            (await list.HandleAsync(new ListPartnersQuery(), cancellationToken)).ToHttp(partners => TypedResults.Ok(partners)));
 
         platform.MapPost("/partners", async (CreatePartnerRequest request, IUseCase<CreatePartnerCommand, Guid> create,
                 CancellationToken cancellationToken) =>
             (await create.HandleAsync(new CreatePartnerCommand(request.Key, request.Name, request.Cnpj, request.Manager?.Login,
                     request.Manager?.Name, request.Manager?.Password), cancellationToken))
-                .ToHttp(id => Results.Created($"/api/platform/partners/{id:D}", new { id })));
+                .ToHttp(id => TypedResults.Created($"/api/platform/partners/{id:D}", new IdAnswer(id))));
 
         platform.MapPost("/partners/{partnerId:guid}/managers", async (Guid partnerId, PartnerManagerRequest request,
                 IUseCase<AddPartnerManagerCommand, Guid> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddPartnerManagerCommand(partnerId, request.Login, request.Name, request.Password), cancellationToken))
-                .ToHttp(id => Results.Created($"/api/platform/partners/{partnerId:D}/managers/{id:D}", new { id })));
+                .ToHttp(id => TypedResults.Created($"/api/platform/partners/{partnerId:D}/managers/{id:D}", new IdAnswer(id))));
 
         platform.MapPut("/companies/{companyId:guid}/partner", async (Guid companyId, CompanyPartnerRequest request,
-                IUseCase<LinkCompanyToPartnerCommand, bool> link, CancellationToken cancellationToken) =>
+                IUseCase<LinkCompanyToPartnerCommand, Done> link, CancellationToken cancellationToken) =>
             (await link.HandleAsync(new LinkCompanyToPartnerCommand(companyId, request.PartnerId), cancellationToken))
-                .ToHttp(_ => Results.NoContent()));
+                .ToHttp(_ => TypedResults.NoContent()));
 
         platform.MapDelete("/companies/{companyId:guid}/partner", async (Guid companyId,
-                IUseCase<LinkCompanyToPartnerCommand, bool> link, CancellationToken cancellationToken) =>
-            (await link.HandleAsync(new LinkCompanyToPartnerCommand(companyId, null), cancellationToken)).ToHttp(_ => Results.NoContent()));
+                IUseCase<LinkCompanyToPartnerCommand, Done> link, CancellationToken cancellationToken) =>
+            (await link.HandleAsync(new LinkCompanyToPartnerCommand(companyId, null), cancellationToken)).ToHttp(_ => TypedResults.NoContent()));
         return endpoints;
     }
 }

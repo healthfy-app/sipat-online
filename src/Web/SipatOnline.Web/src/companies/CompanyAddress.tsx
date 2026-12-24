@@ -1,29 +1,20 @@
 import { Check, Copy, ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { companyAddress } from '@/addresses';
+import { useBriefly } from '@/lib/useBriefly';
 import { cn } from '@/lib/utils';
-
-/**
- * The address where the company's people sign in: its key under the domain of the operation portal
- * (ops.exemplo.com.br -> damare.exemplo.com.br).
- */
-export function companyAddress(key: string, host = window.location.host): string {
-  const base = host.replace(/^ops\./, '');
-  return `https://${key}.${base}`;
-}
 
 /**
  * The company's address as a link, with a discreet copy, for the operator to hand to the client. `pending` is for a company
  * still to come in: the address is already its own, and nobody answers there yet.
  */
 export default function CompanyAddress({ companyKey, className, inactive = false, pending = false }: { companyKey: string; className?: string; inactive?: boolean; pending?: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useBriefly(false, 1800);
   const url = companyAddress(companyKey);
   const shown = url.replace(/^https:\/\//, '');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
     } catch { /* no clipboard: the link is still there */ }
   };
   // an inactive company's address answers nobody: it is shown as what it was, not as a door to open

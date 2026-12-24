@@ -14,19 +14,28 @@ public sealed class DeleteUsers(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     AccountAccess access,
-    UserJournal journal) : IUseCase<DeleteUsersCommand, DeletedAccounts>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<DeleteUsersCommand, DeletedAccounts>
 {
     public const int MaximumDeletion = 5_000;
 
     public async Task<Result<DeletedAccounts>> HandleAsync(DeleteUsersCommand command, CancellationToken cancellationToken)
     {
         var manager = await people.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<DeletedAccounts>.Failure(manager.Error);
-        var (tenant, reach, me) = manager.Value;
+        if (!manager.IsSuccess) return manager.Error;
         var asked = (command.UserIds ?? []).Distinct().ToArray();
-        if (asked.Length is 0 or > MaximumDeletion) return Result<DeletedAccounts>.Failure(IdentityErrors.DeletionSize);
+        if (asked.Length is 0 or > MaximumDeletion) return IdentityErrors.DeletionSize;
 
-        await using var transaction = await journal.BeginAsync(cancellationToken);
+        var takenOut = await audited.RunAsync(
+            token => TakeOutAsync(manager.Value, asked, token),
+            result => lines.Access(manager.Value.Tenant, UserAuditActions.Deleted, result.Access),
+            cancellationToken);
+        return takenOut.Map(result => new DeletedAccounts(result.Access.Changed.Count, result.Kept));
+    }
+
+    private async Task<Result<TakenOut>> TakeOutAsync(CompanyManager manager, Guid[] asked, CancellationToken cancellationToken)
+    {
+        var (tenant, reach, me) = manager;
         await peopleStore.LockCompanyAsync(tenant, cancellationToken);
         var kept = new List<KeptAccount>();
         var going = new List<Guid>();
@@ -36,17 +45,15 @@ public sealed class DeleteUsers(
             if (power == AccountPower.Account) going.Add(person.Id);
             else if (power != AccountPower.None) kept.Add(new KeptAccount(person.Id, person.Name, Reason(person, me)));
         }
-        if (going.Count == 0) return Result<DeletedAccounts>.Success(new DeletedAccounts(0, kept));
 
-        var deactivated = await access.DeactivateAsync(tenant, going, cancellationToken);
-        if (!deactivated.IsSuccess) return Result<DeletedAccounts>.Failure(deactivated.Error);
-        foreach (var userId in deactivated.Value) await journal.WriteAsync(UserAuditActions.Deleted, userId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<DeletedAccounts>.Success(new DeletedAccounts(deactivated.Value.Count, kept));
+        if (going.Count == 0) return Result<TakenOut>.Success(new TakenOut(AccessChange.None, kept));
+        return (await access.DeactivateAsync(tenant, going, cancellationToken)).Map(change => new TakenOut(change, kept));
     }
 
     private static string Reason(PersonStanding person, Guid? me) =>
         person.Id == me ? IdentityErrors.KeptOwnAccount
         : person.Level == CompanyLevel.Administrator ? IdentityErrors.KeptAdministrator
         : IdentityErrors.KeptCoordinator;
+
+    private sealed record TakenOut(AccessChange Access, IReadOnlyList<KeptAccount> Kept);
 }

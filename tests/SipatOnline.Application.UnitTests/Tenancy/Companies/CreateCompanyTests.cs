@@ -1,6 +1,6 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Provisioning;
 
@@ -13,7 +13,7 @@ public sealed class CreateCompanyTests
     private readonly List<string> journal = [];
     private readonly RecordingUseCase<ProvisionCompanyCommand, TenantSummary> provision;
     private readonly RecordingUseCase<ChangeCompanyPlanCommand, CompanyPlan> plan;
-    private readonly RecordingUseCase<ChangeCompanyPeopleLimitCommand, bool> limit;
+    private readonly RecordingUseCase<ChangeCompanyPeopleLimitCommand, Done> limit;
     private readonly RecordingUseCase<ChangeCompanyAccessCommand, CompanySettings> access;
     private Result<TenantSummary> provisioned = Result<TenantSummary>.Success(Created);
 
@@ -21,7 +21,7 @@ public sealed class CreateCompanyTests
     {
         provision = new("provision", journal, _ => provisioned);
         plan = new("plan", journal, _ => Result<CompanyPlan>.Success(CompanyPlan.Bronze));
-        limit = new("limit", journal, _ => Result<bool>.Success(true));
+        limit = new("limit", journal, _ => Done.Success);
         access = new("access", journal, _ => Result<CompanySettings>.Success(CompanyScene.Company));
     }
 

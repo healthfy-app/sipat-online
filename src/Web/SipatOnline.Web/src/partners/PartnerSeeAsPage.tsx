@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { seeAsPartner } from '@/api';
 import { CompanyDoorContext, type CompanyDoor } from '@/companies/companyDoor';
 import { Button } from '@/components/ui/button';
+import { PageBoundary } from '@/components/ErrorBoundary';
 import LoadingState from '@/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { cn } from '@/lib/utils';
@@ -41,7 +42,7 @@ export default function PartnerSeeAsPage() {
   return (
     <div className="grid gap-4">
       <aside aria-label="Vendo como o parceiro" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
-        <span><strong>Vendo como {partner?.name ?? 'o parceiro'}</strong> · Só leitura: o portal como os gestores dele veem.</span>
+        <span><strong>Vendo como {partner ? <span data-no-translate>{partner.name}</span> : 'o parceiro'}</strong> · Só leitura: o portal como os gestores dele veem.</span>
         <Button asChild size="sm" variant="outline"><Link to="/platform/parceiros">Voltar aos parceiros</Link></Button>
       </aside>
       <nav aria-label="Páginas do parceiro" className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card">
@@ -53,7 +54,7 @@ export default function PartnerSeeAsPage() {
       </nav>
       {ready && (
         <CompanyDoorContext.Provider value={noWay}>
-          <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
+          <PageBoundary><Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
             <Routes>
               <Route element={<PartnerHomePage logo={partner?.logoReference} seeAs={partnerId} />} index />
               <Route element={<PartnerTrainingsPage />} path="conteudos" />
@@ -61,7 +62,7 @@ export default function PartnerSeeAsPage() {
               <Route element={<ReactionsPage description="O que as pessoas curtem e escrevem nos vídeos, nas empresas deste parceiro." eyebrow="Vendo como o parceiro" />} path="curtidas" />
               <Route element={<PartnerChatPage />} path="chat" />
             </Routes>
-          </Suspense>
+          </Suspense></PageBoundary>
         </CompanyDoorContext.Provider>
       )}
     </div>

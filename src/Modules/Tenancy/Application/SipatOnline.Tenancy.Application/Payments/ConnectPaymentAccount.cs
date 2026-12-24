@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Payments;
 
 namespace SipatOnline.Tenancy.Application.Payments;
 
@@ -36,8 +38,8 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
         }
 
         var before = await accounts.FindAsync(cancellationToken);
-        await door.WriteAsync(account.IsTest ? "payment.account.connected_test" : "payment.account.connected", cancellationToken);
-        await accounts.SaveAsync(account, cancellationToken);
+        await door.KeepAsync(token => accounts.SaveAsync(account, token),
+            account.IsTest ? PaymentAuditActions.ConnectedTest : PaymentAuditActions.Connected, cancellationToken);
 
         // the account is in place: the notices follow it even if the operation closes the page now
         var whatever = CancellationToken.None;

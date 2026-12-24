@@ -1,9 +1,9 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Engagement.Domain.Comments;
 
 namespace SipatOnline.Engagement.Application.Comments.Moderation;
 
+/// <summary>Who is silenced in the comments, by name.</summary>
 public sealed class ListMutedPeople(CommentAccess access, ICommentQueries queries) : IUseCase<MutedPeopleQuery, IReadOnlyList<CommentMuted>>
 {
     public async Task<Result<IReadOnlyList<CommentMuted>>> HandleAsync(MutedPeopleQuery query, CancellationToken cancellationToken)

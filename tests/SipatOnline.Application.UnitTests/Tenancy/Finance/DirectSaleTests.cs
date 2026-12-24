@@ -1,6 +1,7 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Finance;
 
@@ -57,7 +58,7 @@ public sealed class DirectSaleTests
     }
 
     [Fact]
-    public async Task A_new_sale_keeps_the_company_s_name_and_is_audited_before_it_is_kept()
+    public async Task A_new_sale_keeps_the_company_s_name_and_is_kept_with_its_record()
     {
         var scene = FinanceScene.Operation();
 
@@ -66,7 +67,7 @@ public sealed class DirectSaleTests
         Assert.True(result.IsSuccess);
         Assert.Equal(new DirectSale(result.Value, FinanceScene.Boreal.Id, "Boreal", 1_250.50m, 120, new DateOnly(2026, 12, 5), true,
             "Fechada por telefone", FinanceScene.Now), scene.Sales.Only);
-        Assert.Equal(new[] { "audit:finance.sale.registered", "add" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "add", "audit:finance.sale.registered", "commit" }, scene.Journal);
         var record = Assert.Single(scene.Audit.Records);
         Assert.Equal(("operator-1", null, "direct_sale", result.Value.ToString("D")), (record.ActorId, record.TenantId, record.SubjectType, record.SubjectId));
     }
@@ -92,7 +93,7 @@ public sealed class DirectSaleTests
         Assert.True(result.IsSuccess);
         Assert.Equal(sale with { Value = 1_250.50m, People = 120, Day = new DateOnly(2026, 12, 5), Received = true, Note = "Fechada por telefone" },
             scene.Sales.Only);
-        Assert.Equal(new[] { "audit:finance.sale.changed", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:finance.sale.changed", "commit" }, scene.Journal);
     }
 
     [Fact]
@@ -116,20 +117,20 @@ public sealed class DirectSaleTests
         Assert.True((await Remove(scene, sale.Id)).IsSuccess);
 
         Assert.Equal(0, scene.Sales.Count);
-        Assert.Equal(new[] { "audit:finance.sale.removed", "remove" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "remove", "audit:finance.sale.removed", "commit" }, scene.Journal);
         Refused.With(await Remove(scene, sale.Id), "finance.sale.not_found", ErrorKind.NotFound);
         Refused.With(await Change(scene, sale.Id, Good), "finance.sale.not_found", ErrorKind.NotFound);
     }
 
     private static Task<Result<Guid>> Register(FinanceScene scene, Guid companyId, DirectSaleTerms terms) =>
-        new RegisterDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Finance, scene.Audit, scene.Clock)
+        new RegisterDirectSale(scene.Operator, scene.Sales, scene.Finance, scene.Clock)
             .HandleAsync(new RegisterDirectSaleCommand(companyId, terms), CancellationToken.None);
 
-    private static Task<Result<bool>> Change(FinanceScene scene, Guid id, DirectSaleTerms terms) =>
-        new ChangeDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Audit, scene.Clock)
+    private static Task<Result<Done>> Change(FinanceScene scene, Guid id, DirectSaleTerms terms) =>
+        new ChangeDirectSale(scene.Operator, scene.Sales, scene.Clock)
             .HandleAsync(new ChangeDirectSaleCommand(id, terms), CancellationToken.None);
 
-    private static Task<Result<bool>> Remove(FinanceScene scene, Guid id) =>
-        new RemoveDirectSale(scene.Actor, scene.TenantContext, scene.Sales, scene.Audit, scene.Clock)
+    private static Task<Result<Done>> Remove(FinanceScene scene, Guid id) =>
+        new RemoveDirectSale(scene.Operator, scene.Sales)
             .HandleAsync(new RemoveDirectSaleCommand(id), CancellationToken.None);
 }

@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { gameTypeOptions } from '@/gamificationGames';
@@ -12,6 +13,7 @@ import { cascade } from '@/ui/motion';
 import type { GameModule, GamificationGameType } from '../api';
 import GameModuleForm from '../courseCatalog/GameModuleForm';
 import GameTypeGrid, { GameTypeIcon } from '../courseCatalog/GameTypeGrid';
+import { plain } from '@/lib/search';
 import { pluralize } from './courseFormat';
 import { gameTypeLabel } from './courseTrack';
 
@@ -24,7 +26,6 @@ export type GameTarget =
   | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number; taken: string[] };
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * Choosing a game for a place of the training, in the order one thinks of it: the kind of game, then the game.
@@ -48,9 +49,9 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
   const lastSecond = target.kind === 'during' ? Math.max(1, Math.floor(target.durationSeconds) - 1) : 1;
   const [seconds, setSeconds] = useState(() => (target.kind === 'during' ? Math.min(lastSecond, Math.max(1, Math.round(target.startSeconds))) : 0));
   // typing stays instant; the list catches up right after
-  const term = fold(useDeferredValue(query).trim());
+  const term = plain(useDeferredValue(query).trim());
   const shown = useMemo(
-    () => modules.filter((module) => (term ? fold(module.title).includes(term) : module.gameType === type)),
+    () => modules.filter((module) => (term ? plain(module.title).includes(term) : module.gameType === type)),
     [modules, term, type],
   );
   const taken = useMemo(() => new Set(target.taken), [target.taken]);
@@ -93,7 +94,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
       onClose={onClose} size="lg" title="Adicionar jogo"
     >
       <div className="grid gap-4">
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
 
         {target.kind === 'during' && (
           <div className="grid gap-2 rounded-lg bg-muted/60 px-3.5 py-3">
@@ -102,7 +103,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
               <output className="rounded-md bg-card px-2 py-0.5 font-mono text-sm tabular-nums shadow-card">{clock(seconds)}</output>
             </label>
             <input
-              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-[var(--brand-primary)]" id="game-moment" max={lastSecond} min={1}
+              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-primary" id="game-moment" max={lastSecond} min={1}
               onChange={(event) => setSeconds(Number(event.target.value))} step={1} type="range" value={seconds}
             />
             <span className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>00:01</span><span>{clock(lastSecond)}</span></span>
@@ -143,7 +144,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
                     >
                       <GameTypeIcon className="size-8" type={module.gameType} />
                       <span className="grid min-w-0 gap-0.5">
-                        <strong className="truncate text-sm font-semibold">{module.title}</strong>
+                        <strong className="truncate text-sm font-semibold" data-no-translate>{module.title}</strong>
                         <span className="truncate text-xs text-muted-foreground">
                           {[term ? gameTypeLabel(module) : '', `nível ${levelLabel(levelOf(module)).toLowerCase()}`, module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '', module.countsForRanking ? 'vale para o ranking' : '']
                             .filter(Boolean).join(' · ') || gameTypeLabel(module)}

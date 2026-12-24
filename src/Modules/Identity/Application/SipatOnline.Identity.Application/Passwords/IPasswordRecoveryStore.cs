@@ -12,5 +12,5 @@ public interface IPasswordRecoveryStore
     /// Sets the new password with the key of the link. The key opens once, for a short time and only for the account it was
     /// made for; a password that does not meet the rules leaves the key good for another try.
     /// </summary>
-    Task<Result<bool>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken);
+    Task<Result<Done>> RedeemAsync(TenantId tenantId, Guid userId, string key, string newPassword, CancellationToken cancellationToken);
 }

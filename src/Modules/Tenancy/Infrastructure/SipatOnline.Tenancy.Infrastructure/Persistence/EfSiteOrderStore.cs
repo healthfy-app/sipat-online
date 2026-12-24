@@ -1,9 +1,12 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -43,16 +46,9 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             PartnerId = order.PartnerId,
         };
         db.SiteOrders.Add(row);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            db.Entry(row).State = EntityState.Detached;
-            return false;
-        }
+        if (await db.TrySaveAsync(cancellationToken)) return true;
+        db.Entry(row).State = EntityState.Detached;
+        return false;
     }
 
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) =>
@@ -112,13 +108,29 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) =>
         One(id).ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded), cancellationToken);
 
-    public async Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
-        await db.SiteOrders.AsNoTracking()
+    public async Task<Page<SiteOrder>> PageAsync(SiteOrderFilter filter, PageRequest page, CancellationToken cancellationToken)
+    {
+        var found = db.SiteOrders.AsNoTracking()
             .Where(item => !db.Tenants.Any(company => company.Id == item.OpenedCompanyId && company.IsDemo))
-            .OrderByDescending(item => item.CreatedAt)
-            .Take(take)
-            .Select(ToOrder)
-            .ToListAsync(cancellationToken);
+            .Matching(filter.Search);
+        if (filter.Status is { } status) found = found.Where(item => item.Status == (int)status);
+        if (filter.Year is { } year) found = Of(found, year);
+        var total = await found.CountAsync(cancellationToken);
+        var orders = await found.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+            .Skip(page.Offset).Take(page.Limit).Select(ToOrder).ToListAsync(cancellationToken);
+        return page.Of(orders, total);
+    }
+
+    /// <summary>The orders of a year, by the day the finance counts each one on.</summary>
+    private static IQueryable<SiteOrderEntity> Of(IQueryable<SiteOrderEntity> orders, int year)
+    {
+        var (first, next) = (new DateOnly(year, 1, 1), new DateOnly(year + 1, 1, 1));
+        var (start, end) = (Brasilia.StartOf(first), Brasilia.StartOf(next));
+        return orders.Where(item =>
+            item.Status == (int)SiteOrderStatus.Pending && item.Entry == (int)EntryStatus.Allowed && item.OpenedCompanyId != null && item.BoletoDueOn != null
+                ? item.BoletoDueOn >= first && item.BoletoDueOn < next
+                : (item.PaidAt ?? item.CreatedAt) >= start && (item.PaidAt ?? item.CreatedAt) < end);
+    }
 
     private IQueryable<SiteOrderEntity> One(Guid id) => db.SiteOrders.Where(item => item.Id == id);
 }

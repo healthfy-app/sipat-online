@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event';
 import TenantAppearancePage from './TenantAppearancePage';
 import { colorContrast, tenantTheme } from './branding';
 import { saveTenantAppearance, type TenantBranding } from './api';
+import { whole } from '@/test/whole';
 
 vi.mock('./api', () => ({ saveTenantAppearance: vi.fn() }));
 const tenant: TenantBranding = {
   tenantKey: 'acme', tenantName: 'Acme', logoReference: '/logo.png',
-  primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+  primaryColor: '#123456', secondaryColor: '#FFFFFF',
 };
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
@@ -48,7 +49,7 @@ describe('company identity settings', () => {
     const picker = screen.getByLabelText('Selecionar cor principal');
     fireEvent.change(picker, { target: { value: '#234567' } });
     expect(screen.getByLabelText('Cor principal (HEX)')).toHaveValue('#234567');
-    expect(screen.getByText('Continuar treinamento').closest('.appearance-preview')).toHaveStyle('--brand-primary: #234567');
+    expect(screen.getByText('Continuar treinamento').closest('[style*="--brand-primary:"]')).toHaveStyle('--brand-primary: #234567');
     expect(screen.getByText('Alterações não publicadas')).toBeVisible();
     const hex = screen.getByLabelText('Cor principal (HEX)');
     await user.clear(hex); await user.type(hex, '#345678');
@@ -82,7 +83,7 @@ describe('company identity settings', () => {
     await user.upload(screen.getByLabelText('Selecionar capa da entrada'), new File(['x'], 'animado.gif', { type: 'image/gif' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB.');
     await user.upload(screen.getByLabelText('Selecionar capa da entrada'), banner);
-    await screen.findByText('banner.png · pronto para salvar');
+    await screen.findByText(whole('banner.png · pronto para salvar'));
     expect(screen.getByRole('img', { name: 'Prévia da capa da entrada' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Salvar identidade visual' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
@@ -100,7 +101,7 @@ describe('company identity settings', () => {
     render(<TenantAppearancePage tenant={tenant} onSaved={onSaved} />);
     const user = userEvent.setup();
     await user.upload(screen.getByLabelText('Selecionar logo PNG'), logo);
-    await screen.findByText('company.png · pronto para salvar');
+    await screen.findByText(whole('company.png · pronto para salvar'));
     fireEvent.change(screen.getByLabelText('Selecionar cor principal'), { target: { value: '#234567' } });
     expect(onSaved).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Salvar identidade visual' }));
@@ -148,6 +149,6 @@ describe('company identity settings', () => {
     const theme = tenantTheme('#FFFF00', '#000000') as Record<string, string>;
     expect(theme['--brand-primary']).toBe('#FFFF00');
     expect(theme['--brand-secondary']).toBe('#000000');
-    expect(colorContrast(theme['--green'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(colorContrast(theme['--brand-strong'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

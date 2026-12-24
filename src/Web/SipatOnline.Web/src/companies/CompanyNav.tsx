@@ -1,22 +1,24 @@
 import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, Route, ShieldCheck, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
-import { getPlatformDashboard, getTenantBranding, inCompany, type CompanyPlan } from '@/api';
+import { getTenantBranding, inCompany, type CompanyPlan } from '@/api';
 import { PromoteButton } from '@/promote/PromoteDialog';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
-import { offers, type PlanLock } from '@/plans/offers';
-import { PlanTag } from '@/plans/PlanPieces';
-import { UnitMenu } from '@/trainings/unitScope';
+import { planHas, type PlanLock } from '@/plans/offers';
+import { UnitMenu } from '@/trainings/UnitMenu';
 import { SideLink } from '@/shell/SideLink';
-import { companyAddress } from './CompanyAddress';
+import { MenuPlace } from '@/shell/menuPlace';
+import { sideLinkLook } from '@/shell/sideLinkLook';
+import { companyAddress } from '@/addresses';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
+import { readCompany } from './oneCompany';
 import { companyChanged } from './lifecycleLook';
 import DrawLink from '@/draws/DrawLink';
-import { planRank } from './PlanSelect';
+import { LockTag } from '@/plans/PlanPieces';
 
 /**
  * A name like "Damare - Laticínios Resende" should break after its dash, not strand the dash or one last word: the
@@ -44,14 +46,14 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     return () => window.removeEventListener(companyChanged, again);
   }, []);
   const { pathname } = useLocation();
+  const place = useContext(MenuPlace);
   const base = `/platform/companies/${companyId}`;
 
   useEffect(() => {
     let current = true;
-    getPlatformDashboard()
-      .then(companies => {
+    readCompany(companyId)
+      .then(company => {
         if (!current) return;
-        const company = companies.find(item => item.id === companyId);
         setName(company?.name ?? ''); setPlan(company?.plan ?? null); setLogo(company?.logoReference ?? null);
         setInactive(company ? !company.isActive : false);
         setAccessUntil(company?.accessUntil ?? null); setDemo(company?.isDemo ?? false);
@@ -60,18 +62,18 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     return () => { current = false; };
   }, [companyId, seen]);
 
-  const beyond = (lock: PlanLock) => plan !== null && planRank(plan) < planRank(offers[lock].from) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
+  const beyond = (lock: PlanLock) => plan !== null && !planHas(plan, lock) && <LockTag className="ml-auto" compact lock={lock} />;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);
   return <>
-    <NavLink className="sidebar-link text-[0.8125rem] text-muted-foreground" end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
+    <NavLink className={sideLinkLook(place, false)} end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
 
     {/* which company this is, and the unit it is looked at through: one card, so the menu below reads as "of this company" */}
-    <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-[#dfe6e3] bg-white p-2.5">
+    <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-edge bg-white p-2.5">
       <div className="flex min-w-0 items-start gap-2">
         {name && <CompanyAvatar className="size-9 shrink-0" logo={logo} name={name} />}
         <div className="grid min-w-0 flex-1 content-center gap-1 self-center">
           {/* two even lines instead of a long one and a leftover word; the whole name is in the tooltip */}
-          <strong className="block min-w-0 text-sm font-semibold leading-snug text-balance [overflow-wrap:anywhere]" title={name || undefined}>{name ? breakAtSeparator(name) : 'Carregando...'}</strong>
+          <strong className="block min-w-0 text-sm font-semibold leading-snug text-balance [overflow-wrap:anywhere]" data-no-translate={name ? true : undefined} title={name || undefined}>{name ? breakAtSeparator(name) : 'Carregando...'}</strong>
           {/* under the name, quietly: its plan and its term on one line, which wraps only when it has to */}
           {name && <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-tight [&_button]:min-h-0 [&_button]:text-left [&_button]:leading-tight">
             {plan && <CompanyPlanButton companyId={companyId} compact onChanged={setPlan} plan={plan} />}
@@ -101,7 +103,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     }))} />}
 
     {/* the company's own panel, as its administrator sees it: a way out of this menu, so it sits apart at the end */}
-    <a className="mt-3 flex min-h-10 items-center gap-2 border-t border-[#dfe6e3] px-3 pt-3 text-[0.8125rem] font-semibold text-primary no-underline transition-colors hover:text-[#0b241f]"
+    <a className="mt-3 flex min-h-10 items-center gap-2 border-t border-edge px-3 pt-3 text-[0.8125rem] font-semibold text-primary no-underline transition-colors hover:text-forest-deep"
       href={`/admin/dashboard?companyId=${encodeURIComponent(companyId)}`}>
       <span className="min-w-0 flex-1">Entrar como administrador</span>
       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />

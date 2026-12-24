@@ -1,22 +1,21 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
-/// <summary>Where the chat and the help are on, as the operation switches them. Changes wait for <see cref="SaveAsync"/>.</summary>
+/// <summary>Where the chat and the help are on, as the operation switches them. Each switch says whether it moved: false when it already was so.</summary>
 public interface IChatSwitches
 {
-    /// <summary>Every active company, by name, with its active units.</summary>
+    /// <summary>Every active company of the scope, by name, with its active units.</summary>
     Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CompanyScope scope, CancellationToken cancellationToken);
 
     Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
-    Task SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken);
+    Task<bool> HasUnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken);
 
-    Task SetHelpAsync(Guid companyId, bool enabled, CancellationToken cancellationToken);
+    Task<bool> SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken);
 
-    /// <summary>Whether the unit's chat is on; null when the company has no such unit.</summary>
-    Task<bool?> UnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken);
+    Task<bool> SetHelpAsync(Guid companyId, bool enabled, CancellationToken cancellationToken);
 
-    Task SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken);
-
-    Task SaveAsync(CancellationToken cancellationToken);
+    Task<bool> SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken);
 }

@@ -16,10 +16,4 @@ public sealed class UserAccess(ITenantContext tenantContext, ICurrentActor actor
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant
             ? Result<TenantId>.Success(tenant)
             : Result<TenantId>.Failure(IdentityErrors.CompanyRequired);
-
-    /// <summary>Whoever is asking, for the history: a change nobody can be named for is not made.</summary>
-    public Result<string> Actor() =>
-        string.IsNullOrWhiteSpace(actor.UserId)
-            ? Result<string>.Failure(IdentityErrors.ActorRequired)
-            : Result<string>.Success(actor.UserId);
 }

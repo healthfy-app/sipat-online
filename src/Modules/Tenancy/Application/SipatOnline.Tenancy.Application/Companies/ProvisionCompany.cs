@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Application.Provisioning;
 using SipatOnline.Tenancy.Domain.Tenants;
@@ -16,13 +15,13 @@ public sealed class ProvisionCompany(
     NewAddress addresses,
     IInitialClientAdminProvisioner administrators,
     AuditedChange audited,
+    AuditLines lines,
     TimeProvider clock) : IUseCase<ProvisionCompanyCommand, TenantSummary>
 {
     public async Task<Result<TenantSummary>> HandleAsync(ProvisionCompanyCommand command, CancellationToken cancellationToken)
     {
         if (!actor.IsInRole(PlatformRoles.PlatformOperator)) return Result<TenantSummary>.Failure(TenancyErrors.ProvisionForbidden);
-        var actorId = actor.UserId;
-        if (string.IsNullOrWhiteSpace(actorId)) return Result<TenantSummary>.Failure(TenancyErrors.ActorRequired);
+        if (string.IsNullOrWhiteSpace(actor.UserId)) return Result<TenantSummary>.Failure(TenancyErrors.ActorRequired);
 
         var created = Tenant.Create(command.Key, command.Name, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<TenantSummary>.Failure(created.Error);
@@ -39,7 +38,7 @@ public sealed class ProvisionCompany(
                     ? Result<TenantSummary>.Success(TenantSummary.Of(tenant))
                     : Result<TenantSummary>.Failure(administrator.Error);
             },
-            _ => new AuditRecord(actorId, tenant.Id, "tenant.provisioned", "tenant", tenant.Id.Value.ToString("D"), clock.GetUtcNow()),
+            _ => lines.In(tenant.Id, CompanyAuditActions.Provisioned, CompanyAuditActions.Subject, tenant.Id.Value),
             cancellationToken);
     }
 }

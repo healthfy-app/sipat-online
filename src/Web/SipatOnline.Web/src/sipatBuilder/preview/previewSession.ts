@@ -12,12 +12,12 @@ import type { PreviewDay } from './previewModel';
  */
 
 /** How far one video went in this preview. */
-export interface Watched { positionMs: number; furthestMs: number; completed: boolean }
+interface Watched { positionMs: number; furthestMs: number; completed: boolean }
 
 /** A game of the day as the participant's list shows it, with when it opens (see `PreviewGame`). */
-export type PreviewActivity = DayActivity & { module: GameModule; afterHouse: number };
+type PreviewActivity = DayActivity & { module: GameModule; afterHouse: number };
 
-export interface PreviewState {
+interface PreviewState {
   dayKey: string | null;
   /** The video on stage in each day already opened, by day key. */
   stage: Record<string, string>;
@@ -44,7 +44,7 @@ export interface PreviewState {
   list: { resume: boolean } | null;
 }
 
-export type PreviewAction =
+type PreviewAction =
   | { type: 'openDay'; dayKey: string }
   | { type: 'select'; dayKey: string; lessonId: string }
   | { type: 'backToVideo' }
@@ -58,6 +58,8 @@ export type PreviewAction =
   | { type: 'openGame'; id: string; at: number | null; resume: boolean; goOn?: boolean }
   | { type: 'closeGame'; outcome: GameOutcome; next: string | null };
 
+type ActionOf<Type extends PreviewAction['type']> = Extract<PreviewAction, { type: Type }>;
+
 /** The preview opens on the first day that has videos (the first day when none has). */
 export function startPreview(days: PreviewDay[]): PreviewState {
   return {
@@ -68,6 +70,45 @@ export function startPreview(days: PreviewDay[]): PreviewState {
 
 const clamp = (value: number, durationMs: number) => Math.max(0, durationMs > 0 ? Math.min(value, durationMs) : value);
 
+/** How far a video went grows, and where it stopped moves; nothing new keeps the same state. */
+function progressed(state: PreviewState, action: ActionOf<'progress'>): PreviewState {
+  const seen = state.watched[action.lessonId] ?? { positionMs: 0, furthestMs: 0, completed: false };
+  const furthestMs = Math.max(seen.furthestMs, clamp(action.reachedMs, action.durationMs));
+  const positionMs = action.positionMs === null ? seen.positionMs : clamp(action.positionMs, action.durationMs);
+  if (furthestMs === seen.furthestMs && positionMs === seen.positionMs) return state;
+  return { ...state, watched: { ...state.watched, [action.lessonId]: { ...seen, positionMs, furthestMs } } };
+}
+
+function ended(state: PreviewState, action: ActionOf<'ended'>): PreviewState {
+  const watched = { ...state.watched, [action.lessonId]: { positionMs: action.durationMs, furthestMs: action.durationMs, completed: true } };
+  // games that opened with the end of the video go first; the countdown waits for them
+  return state.game
+    ? { ...state, watched, playing: false, upNext: null, afterGames: action.upNext }
+    : { ...state, watched, playing: false, upNext: action.upNext };
+}
+
+function gameOpened(state: PreviewState, action: ActionOf<'openGame'>): PreviewState {
+  return {
+    ...state, list: null, upNext: null, opened: { ...state.opened, [action.id]: true }, openedHere: [...state.openedHere, action.id],
+    game: { id: action.id, at: action.at, resume: action.resume, goOn: action.goOn },
+  };
+}
+
+/** The game over the page closes, or gives its place to the next one due. */
+function gameClosed(state: PreviewState, action: ActionOf<'closeGame'>): PreviewState {
+  if (!state.game) return state;
+  // a game once completed stays completed, even when played again and skipped
+  const outcome: GameOutcome = state.outcomes[state.game.id] === 'completed' ? 'completed' : action.outcome;
+  const outcomes = { ...state.outcomes, [state.game.id]: outcome };
+  if (action.next) {
+    return {
+      ...state, outcomes, opened: { ...state.opened, [action.next]: true }, openedHere: [...state.openedHere, action.next],
+      game: { ...state.game, id: action.next },
+    };
+  }
+  return { ...state, outcomes, game: null, upNext: state.afterGames ?? state.upNext, afterGames: null };
+}
+
 export function reducePreview(state: PreviewState, action: PreviewAction): PreviewState {
   switch (action.type) {
     case 'openDay':
@@ -77,20 +118,10 @@ export function reducePreview(state: PreviewState, action: PreviewAction): Previ
       return { ...state, stage: { ...state.stage, [action.dayKey]: action.lessonId }, upNext: null, afterGames: null, playing: false, openedHere: [] };
     case 'backToVideo':
       return { ...state, openedHere: [] };
-    case 'progress': {
-      const seen = state.watched[action.lessonId] ?? { positionMs: 0, furthestMs: 0, completed: false };
-      const furthestMs = Math.max(seen.furthestMs, clamp(action.reachedMs, action.durationMs));
-      const positionMs = action.positionMs === null ? seen.positionMs : clamp(action.positionMs, action.durationMs);
-      if (furthestMs === seen.furthestMs && positionMs === seen.positionMs) return state;
-      return { ...state, watched: { ...state.watched, [action.lessonId]: { ...seen, positionMs, furthestMs } } };
-    }
-    case 'ended': {
-      const watched = { ...state.watched, [action.lessonId]: { positionMs: action.durationMs, furthestMs: action.durationMs, completed: true } };
-      // games that opened with the end of the video go first; the countdown waits for them
-      return state.game
-        ? { ...state, watched, playing: false, upNext: null, afterGames: action.upNext }
-        : { ...state, watched, playing: false, upNext: action.upNext };
-    }
+    case 'progress':
+      return progressed(state, action);
+    case 'ended':
+      return ended(state, action);
     case 'playing':
       // playing again (the finished video, say) calls the countdown off, as for the participant
       return { ...state, playing: true, upNext: null };
@@ -103,23 +134,9 @@ export function reducePreview(state: PreviewState, action: PreviewAction): Previ
     case 'closeList':
       return { ...state, list: null };
     case 'openGame':
-      return {
-        ...state, list: null, upNext: null, opened: { ...state.opened, [action.id]: true }, openedHere: [...state.openedHere, action.id],
-        game: { id: action.id, at: action.at, resume: action.resume, goOn: action.goOn },
-      };
-    case 'closeGame': {
-      if (!state.game) return state;
-      // a game once completed stays completed, even when played again and skipped
-      const outcome: GameOutcome = state.outcomes[state.game.id] === 'completed' ? 'completed' : action.outcome;
-      const outcomes = { ...state.outcomes, [state.game.id]: outcome };
-      if (action.next) {
-        return {
-          ...state, outcomes, opened: { ...state.opened, [action.next]: true }, openedHere: [...state.openedHere, action.next],
-          game: { ...state.game, id: action.next },
-        };
-      }
-      return { ...state, outcomes, game: null, upNext: state.afterGames ?? state.upNext, afterGames: null };
-    }
+      return gameOpened(state, action);
+    case 'closeGame':
+      return gameClosed(state, action);
   }
 }
 
@@ -136,7 +153,7 @@ export function withWatched(lessons: LearningLessonProgress[], watched: Record<s
 }
 
 /** The day's games as the participant's list shows them. The index keeps a game put twice on a day apart. */
-export function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutcome>): PreviewActivity[] {
+function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutcome>): PreviewActivity[] {
   return day.games.map(({ module, afterHouse }, index) => {
     const id = `${day.key}/${index}/${module.id}`;
     return { id, title: module.title, outcome: outcomes[id] ?? null, module, afterHouse };
@@ -144,7 +161,7 @@ export function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutc
 }
 
 /** The first game still to play that opens at `at` (after that many videos that count), other than `except`. */
-export function gameDue(activities: PreviewActivity[], state: Pick<PreviewState, 'opened'>, at: number, except?: string): string | null {
+function gameDue(activities: PreviewActivity[], state: Pick<PreviewState, 'opened'>, at: number, except?: string): string | null {
   return activities.find(item => item.afterHouse === at && item.outcome === null && !state.opened[item.id] && item.id !== except)?.id ?? null;
 }
 

@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 

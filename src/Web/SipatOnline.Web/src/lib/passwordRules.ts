@@ -1,8 +1,6 @@
-/**
- * Regra de senha do SIPAT Online. Precisa ser a mesma do backend
- * (InfrastructureServiceCollectionExtensions: RequiredLength = 6, sem exigir maiúscula, número ou símbolo).
- */
-export const passwordMinLength = 6;
+import { limits } from './limits';
+/** The server asks for the length alone: no capital, number or symbol. */
+export const passwordMinLength = limits.shortestPassword;
 
 // letters and digits that cannot be mistaken for one another when read aloud or copied by hand (no 0/O, 1/l/I)
 const readableAlphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';

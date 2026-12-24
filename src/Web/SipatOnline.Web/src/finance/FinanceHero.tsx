@@ -4,7 +4,8 @@ import type { FinanceReport } from '@/api';
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
-import { centsAsMoney, money, perPerson, plural, type Scenario } from './format';
+import { centsAsMoney, money, perPerson, type Scenario } from './format';
+import { plural } from '@/lib/format';
 
 const cents = (value: number) => Math.round(value * 100);
 
@@ -19,7 +20,7 @@ export function FinanceHero({ report, scenario }: { report: FinanceReport; scena
   const each = perPerson(sold, totals.people);
 
   return <section aria-label={`Números de ${year}`}
-    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,#1d4a3f_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
+    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_--alpha(var(--color-forest-deep)/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
     <div className="flex items-center gap-5">
       <span aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-white/12 ring-inset">
         <CircleDollarSign className="size-8 text-signal" />
@@ -32,7 +33,7 @@ export function FinanceHero({ report, scenario }: { report: FinanceReport; scena
         </strong>
         <span className="text-[0.9375rem] text-white/70">{totals.received === 1 ? 'recebido' : 'recebidos'} em {year}</span>
         {change !== null && <span className={cn('inline-flex w-max items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-          change > 0 ? 'bg-mint/15 text-mint' : change < 0 ? 'bg-[#ff8fa3]/15 text-[#ffb3c0]' : 'bg-white/10 text-white/70')}>
+          change > 0 ? 'bg-mint/15 text-mint' : change < 0 ? 'bg-coral-225/15 text-coral-158' : 'bg-white/10 text-white/70')}>
           {change > 0 ? <TrendingUp aria-hidden="true" className="size-3.5" /> : change < 0 ? <TrendingDown aria-hidden="true" className="size-3.5" /> : null}
           {change > 0 ? '+' : ''}{change}% frente a {year - 1}
         </span>}

@@ -6,13 +6,13 @@ import { NavLink } from 'react-router-dom';
 import { partnerActing, type CompanyCapabilities, type TenantBranding } from '@/api';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { insideCompanyAddress } from '@/companies/insideCompanyAddress';
-import { planOptions, planRank } from '@/companies/PlanSelect';
+import { planOptions, planRank, topPlan } from '@/plans/planCatalog';
 import { DrawLink } from '@/operationPages';
 import { metalButton } from '@/plans/metal';
-import { isLocked, offers, type PlanLock } from '@/plans/offers';
-import { PlanTag } from '@/plans/PlanPieces';
+import { isLocked, type PlanLock } from '@/plans/offers';
 import { PromoteButton } from '@/promote/PromoteDialog';
 import { SignupBadge } from '@/signup/SignupBadge';
+import { LockTag } from '@/plans/PlanPieces';
 import { SideGroup, SideLink } from './SideLink';
 
 /**
@@ -33,7 +33,7 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
   tenant: TenantBranding;
 }) {
   /** The lock beside a page of a plan above. */
-  const planTag = (lock: PlanLock) => isLocked(capabilities, lock) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
+  const planTag = (lock: PlanLock) => isLocked(capabilities, lock) && <LockTag className="ml-auto" compact lock={lock} />;
   return <>
     <SideGroup>{scope}</SideGroup>
     <SideLink icon={LayoutDashboard} to="/admin/dashboard">Visão geral</SideLink>
@@ -77,7 +77,7 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
       address: insideCompanyAddress(tenant.tenantKey),
     })} />
     {/* the partner's manager buys it too, at the site's checkout: the way up is everyone's who administers */}
-    {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
+    {administers && capabilities?.plan && capabilities.plan !== topPlan && <NavLink
       // made of the metal of the next plan, like everything that leads to it
       className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}
       to="/admin/plano"><ArrowUpCircle aria-hidden="true" className="size-4.5 shrink-0" />Fazer upgrade</NavLink>}

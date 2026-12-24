@@ -1,85 +1,60 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Npgsql;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Infrastructure.Signup;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>
-/// The links read here stay tracked until they are saved, and every save forgets what the login page was told about the
-/// company's ways in, so a closed link closes at once.
-/// </summary>
-public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) : ISignupLinkStore
+/// <summary>Every change forgets what the login page was told about the company's ways in, so a closed link closes at once.</summary>
+public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache, AfterCommit afterCommit) : ISignupLinkStore
 {
-    private readonly Dictionary<Guid, SignupLinkEntity> tracked = [];
+    public Task<int> CountLinksAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        db.SignupLinks.OfCompany(tenant.Value).CountAsync(item => !item.AtLogin, cancellationToken);
 
-    public Task<int> CountLinksAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupLinks.CountAsync(item => item.TenantId == tenant && !item.AtLogin, cancellationToken);
+    public async Task<SignupLinkRecord?> FindAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken) =>
+        await db.SignupLinks.AsNoTracking().OfCompany(tenant.Value).SingleOrDefaultAsync(item => item.Id == linkId && !item.AtLogin, cancellationToken) is { } row
+            ? SignupLinkRows.ToRecord(row)
+            : null;
 
-    public async Task<SignupLinkRecord?> FindAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
-    {
-        var row = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == linkId && item.TenantId == tenant && !item.AtLogin, cancellationToken);
-        return row is null ? null : Track(row);
-    }
-
-    public async Task<SignupLinkRecord> KeptDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<SignupLinkRecord> KeptDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await SignupDoorRows.KeepAsync(db, tenant, now, cancellationToken);
-        return Track(await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, cancellationToken));
+        return SignupLinkRows.ToRecord(await SignupDoorRows.ReadAsync(db, tenant, now, cancellationToken));
     }
 
     public Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken) =>
         db.SignupLinks.AcrossCompanies().AnyAsync(item => item.KeyHash == keyHash && item.Id != exceptLinkId, cancellationToken);
 
-    public async Task SaveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    public Task<Result<Done>> AddAsync(SignupLinkRecord link, CancellationToken cancellationToken)
     {
-        Put(link);
-        await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
+        db.SignupLinks.Add(SignupLinkRows.NewRow(link));
+        return SaveAsync(link.TenantId, cancellationToken);
     }
 
-    public async Task<bool> SaveKeyAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    public async Task<Result<Done>> UpdateAsync(SignupLinkRecord link, CancellationToken cancellationToken)
     {
-        try
-        {
-            await SaveAsync(link, cancellationToken);
-            return true;
-        }
+        if (await db.SignupLinks.OfCompany(link.TenantId.Value).SingleOrDefaultAsync(item => item.Id == link.Id, cancellationToken) is not { } row)
+            return SignupLinkErrors.NotFound;
+        SignupLinkRows.CopyTo(link, row);
+        return await SaveAsync(link.TenantId, cancellationToken);
+    }
+
+    public async Task RemoveAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken)
+    {
+        await db.SignupLinks.OfCompany(tenant.Value).Where(item => item.Id == linkId && !item.AtLogin).ExecuteDeleteAsync(cancellationToken);
+        ForgetAvailability(tenant);
+    }
+
+    private async Task<Result<Done>> SaveAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
         // another link took the same key a moment before
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            db.ChangeTracker.Clear();
-            tracked.Clear();
-            return false;
-        }
+        if (!await db.TrySaveAsync(cancellationToken)) return SignupLinkErrors.KeyTaken;
+        ForgetAvailability(tenant);
+        return Done.Success;
     }
 
-    public async Task RemoveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
-    {
-        db.SignupLinks.Remove(tracked[link.Id]);
-        await db.SaveChangesAsync(cancellationToken);
-        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
-    }
-
-    private SignupLinkRecord Track(SignupLinkEntity row)
-    {
-        tracked[row.Id] = row;
-        return SignupLinkRows.ToRecord(row);
-    }
-
-    private void Put(SignupLinkRecord link)
-    {
-        if (tracked.TryGetValue(link.Id, out var row))
-        {
-            SignupLinkRows.CopyTo(link, row);
-            return;
-        }
-
-        row = SignupLinkRows.NewRow(link);
-        tracked[link.Id] = row;
-        db.SignupLinks.Add(row);
-    }
+    private void ForgetAvailability(TenantId tenant) => afterCommit.Run(() => cache.Remove(SignupCache.AvailabilityKey(tenant)));
 }

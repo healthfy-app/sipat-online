@@ -6,11 +6,11 @@ namespace SipatOnline.Engagement.Domain.Chat;
 /// </summary>
 public sealed class ChatPost
 {
-    public const string SeriousReportReason = "Denúncia grave em análise";
-
-    public ChatPost(long id, Guid tenantId, Guid? unitId, Guid authorId, bool fromOperation, string body, DateTimeOffset sentAt)
+    public ChatPost(long id, ChatVoice voice, Guid? unitId, string body, DateTimeOffset sentAt, ChatPostModeration moderation)
     {
-        (Id, TenantId, UnitId, AuthorId, FromOperation, Body, SentAt) = (id, tenantId, unitId, authorId, fromOperation, body, sentAt);
+        (Id, UnitId, Body, SentAt) = (id, unitId, body, sentAt);
+        (TenantId, AuthorId, FromOperation) = voice;
+        (RemovedAt, RemovedBy, RemovalReason, HiddenAt, PreservedAt, PreservedReason) = moderation;
     }
 
     public long Id { get; private set; }
@@ -28,21 +28,7 @@ public sealed class ChatPost
     public string? PreservedReason { get; private set; }
 
     /// <summary>A new message, numbered when it is kept.</summary>
-    public static ChatPost Write(Guid tenant, Guid? unit, Guid author, bool fromOperation, string body, DateTimeOffset now) =>
-        new(0, tenant, unit, author, fromOperation, body, now);
-
-    /// <summary>How it was when it was read back.</summary>
-    public static ChatPost Read(long id, Guid tenant, Guid? unit, Guid author, bool fromOperation, string body, DateTimeOffset sentAt,
-        DateTimeOffset? removedAt, Guid? removedBy, string? removalReason, DateTimeOffset? hiddenAt, DateTimeOffset? preservedAt, string? preservedReason) =>
-        new(id, tenant, unit, author, fromOperation, body, sentAt)
-        {
-            RemovedAt = removedAt,
-            RemovedBy = removedBy,
-            RemovalReason = removalReason,
-            HiddenAt = hiddenAt,
-            PreservedAt = preservedAt,
-            PreservedReason = preservedReason
-        };
+    public static ChatPost Write(ChatVoice voice, Guid? unit, string body, DateTimeOffset now) => new(0, voice, unit, body, now, ChatPostModeration.None);
 
     public void Numbered(long id) => Id = id;
 
@@ -63,7 +49,7 @@ public sealed class ChatPost
         if (!serious) return;
         if (!reviewed) HiddenAt ??= now;
         PreservedAt ??= now;
-        PreservedReason ??= SeriousReportReason;
+        PreservedReason ??= ChatWords.SeriousReport;
     }
 
     /// <summary>The moderation left it where it is: back in sight, unless another report still waits.</summary>

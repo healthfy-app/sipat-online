@@ -1,18 +1,20 @@
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>The days (tracks) of a company's training, read and changed in the transaction of who calls.</summary>
 public interface IDayTracks
 {
-    /// <summary>The training has ended by the time given.</summary>
-    Task<bool> IsOverAsync(Guid tenantId, Guid sipatId, DateTimeOffset now, CancellationToken token);
+    /// <summary>
+    /// Nobody answers a game of the days the training already has, nor starts one of their videos, until the caller's
+    /// transaction ends (who was doing it finishes first): what people did in them, read after this, is all there is.
+    /// The company is held before the days. A day created now needs it, and asking for it with the days already held would
+    /// make everyone in them wait for the people being brought in or promoted.
+    /// </summary>
+    Task HoldAsync(Guid tenantId, Guid sipatId, CancellationToken token);
 
     /// <summary>The day of the training made from the course given, if it was delivered before.</summary>
     Task<Guid?> FindAsync(Guid tenantId, Guid sipatId, Guid courseId, CancellationToken token);
-
-    /// <summary>Brings the day to what the course has now; false when nothing changed.</summary>
-    Task<bool> RefreshAsync(Guid tenantId, Guid trackId, PlatformCourse course, bool over, CancellationToken token);
 
     /// <summary>Gives the day its title, place and date in the training.</summary>
     Task PlaceAsync(Guid tenantId, Guid trackId, ProgramDay day, int position, CancellationToken token);

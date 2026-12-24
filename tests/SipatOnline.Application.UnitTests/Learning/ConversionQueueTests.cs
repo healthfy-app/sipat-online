@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Conversion;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning;
 
@@ -59,7 +60,7 @@ public sealed class ConversionQueueTests
         public World(DateTimeOffset now)
         {
             this.now = now;
-            Queue = new ConversionQueue(this, null!, this, this, this);
+            Queue = new ConversionQueue(this, null!, this, new ConversionSettings(true, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)), this, this);
         }
 
         public ConversionQueue Queue { get; }

@@ -1,11 +1,12 @@
 import { TriangleAlert } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
-import { getCompanyRegistry, listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type MovedCoordinator, type ParticipantProfile } from '@/api';
+import { listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type MovedCoordinator, type ParticipantProfile } from '@/api';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { useUnitScope } from '@/trainings/unitScope';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import PlacementDialog from './PlacementDialog';
+import { companyRegistry } from './companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Puts everyone who has no unit in one, with the same dialog the list of people uses: it opens with all of them, read at
@@ -21,7 +22,7 @@ export function PlaceUnplaced({ label = 'Colocar em uma unidade', onPlaced, onEr
   async function start() {
     setBusy(true);
     try {
-      const [people, profiles, registry] = await Promise.all([listAllParticipants(NO_UNIT), listParticipantProfiles(NO_UNIT), getCompanyRegistry()]);
+      const [people, profiles, registry] = await Promise.all([listAllParticipants(NO_UNIT), listParticipantProfiles(NO_UNIT), companyRegistry()]);
       const waiting = people.filter(person => person.isActive).map(person => person.id);
       if (waiting.length === 0) { await onPlaced('Ninguém está sem unidade.'); return; }
       setOpen({ people: waiting, profiles: new Map(profiles.map(profile => [profile.id, profile])), registry });

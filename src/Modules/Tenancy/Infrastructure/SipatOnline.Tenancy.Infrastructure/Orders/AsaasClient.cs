@@ -4,8 +4,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SipatOnline.Tenancy.Application.Orders;
-using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Payments;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
@@ -91,7 +91,7 @@ public sealed partial class AsaasClient(HttpClient http, IOptions<AsaasOptions> 
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
         {
-            return "sem motivo legível";
+            return AsaasWords.NoReason;
         }
     }
 

@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Platform;
 
@@ -21,14 +22,27 @@ public sealed class PlatformDirectoryTests
     }
 
     [Fact]
+    public async Task One_company_alone_is_only_for_the_operation_and_answers_when_it_is_off()
+    {
+        var company = Guid.NewGuid();
+        var found = await new PlatformDirectoryWorld { CompanyActive = false }.Company.HandleAsync(new GetPlatformCompanyQuery(company), None);
+        Assert.Equal((company, false), (found.Value.Id, found.Value.IsActive));
+
+        var missing = await new PlatformDirectoryWorld { CompanyExists = false }.Company.HandleAsync(new GetPlatformCompanyQuery(company), None);
+        Assert.Equal(PlatformDirectoryErrors.CompanyNotFound, missing.Error);
+        foreach (var other in new[] { new PlatformDirectoryWorld(roles: PlatformRoles.ClientAdmin), new PlatformDirectoryWorld(tenant: new TenantId(company)) })
+            Assert.Equal(PlatformDirectoryErrors.CannotSeeCompanies, (await other.Company.HandleAsync(new GetPlatformCompanyQuery(company), None)).Error);
+    }
+
+    [Fact]
     public async Task The_search_and_role_go_trimmed_and_blank_is_none()
     {
         var world = new PlatformDirectoryWorld();
         var page = await world.Users.HandleAsync(new ListPlatformUsersQuery(null, "  ana ", " participant ", 10, 20), None);
         Assert.True(page.IsSuccess);
-        Assert.Equal(new PlatformUserSearch(null, "ana", "participant", 10, 20), world.AskedUsers);
+        Assert.Equal(new PlatformUserSearch(null, "ana", "participant", new PageRequest(10, 20)), world.AskedUsers);
         await world.Users.HandleAsync(new ListPlatformUsersQuery(null, "  ", "", 0, 50), None);
-        Assert.Equal(new PlatformUserSearch(null, null, null, 0, 50), world.AskedUsers);
+        Assert.Equal(new PlatformUserSearch(null, null, null, new PageRequest(0, 50)), world.AskedUsers);
     }
 
     [Theory]
@@ -41,7 +55,7 @@ public sealed class PlatformDirectoryTests
     {
         var world = new PlatformDirectoryWorld();
         var result = await world.Users.HandleAsync(new ListPlatformUsersQuery(null, searchLength is { } n ? new string('a', n) : null, role, offset, limit), None);
-        Assert.Equal("identity.platform_directory.pagination_invalid", result.Error.Code);
+        Assert.Equal("identity.platform_directory.users_page_invalid", result.Error.Code);
         Assert.Null(world.AskedUsers);
     }
 
@@ -65,6 +79,8 @@ public sealed class PlatformDirectoryTests
         Assert.Equal([ana, bia], world.AskedStatus!.Value.Ids);
         Assert.Equal(["identity.user.activated", "identity.user.activated"], world.Audit.Select(record => record.Action));
         Assert.All(world.Audit, record => Assert.Equal(("operador", new TenantId(tenant)), (record.ActorId, record.TenantId)));
+        // everyone who came back is told to the live trainings at once
+        Assert.Equal([new UserId(ana), new UserId(bia)], Assert.Single(world.Arrival.Told));
         Assert.True(world.Committed);
     }
 
@@ -75,7 +91,7 @@ public sealed class PlatformDirectoryTests
         var many = await world.Change.HandleAsync(new ChangePlatformEmployeesCommand(Guid.NewGuid(), Enumerable.Range(0, 501).Select(_ => Guid.NewGuid()).ToArray(), false), None);
         var none = await world.Change.HandleAsync(new ChangePlatformEmployeesCommand(Guid.NewGuid(), [Guid.Empty], false), None);
         Assert.Equal("Escolha de 1 a 500 participantes de uma empresa válida.", many.Error.Message);
-        Assert.Equal("identity.platform_directory.pagination_invalid", none.Error.Code);
+        Assert.Equal("identity.platform_directory.batch_invalid", none.Error.Code);
         Assert.Null(world.AskedStatus);
     }
 

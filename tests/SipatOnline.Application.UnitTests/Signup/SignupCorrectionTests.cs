@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Desk;
 
@@ -16,7 +15,7 @@ public sealed class SignupCorrectionTests
 
         var result = await world.Correct.HandleAsync(new CorrectSignupCommand(ana.Id, "  ana   lima ", "7788", null, null), None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         var corrected = world.Find(ana.Id);
         Assert.Equal(("7788", "7788", false), (corrected.Registration, corrected.Login, corrected.LoginGenerated));
         Assert.Equal("signup.request.corrected", Assert.Single(world.Audit).Action);
@@ -39,7 +38,7 @@ public sealed class SignupCorrectionTests
     public async Task A_registration_of_someone_else_is_refused()
     {
         var world = new DeskWorld(CompanyReach.Administrator);
-        world.People.Add(new SignupKnownPerson("Outro", "x", "555", null));
+        world.People.Add(new DeskWorld.Person("Outro", "x", "555", null));
         var ana = world.Add("Ana Lima", "100");
         var bia = world.Add("Bia Reis", "200");
 

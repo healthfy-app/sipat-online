@@ -45,6 +45,8 @@ jobs:
   deploy:
     name: Deploy ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    # one takes about 5 minutes; one that hangs would hold the next, and going back waits in the same line
+    timeout-minutes: 60
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url || steps.rollback.outputs.url }}
@@ -53,7 +55,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # the whole history: the version of the deploy counts its commits (deploy/scripts/deploy-vm.sh)
           fetch-depth: 0
@@ -61,11 +63,11 @@ jobs:
       # an arm64 VM (DEPLOY_PLATFORM=linux/arm64) needs emulation for the last stage of each image
       - name: Set up QEMU
         if: ${{ !inputs.rollback && vars.DEPLOY_PLATFORM == 'linux/arm64' }}
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Buildx
         if: ${{ !inputs.rollback }}
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # actions pinned by commit, not by tag: a tag can be moved to other code
       - name: Install cosign

@@ -2,10 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 
@@ -53,10 +51,10 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
                 user.IsActive,
                 user.UnitId,
                 user.UnitId is { } unit ? names.GetValueOrDefault(unit) : null,
-                user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture)));
+                user.Picture));
 
         IReadOnlyList<TeamMember> Named(IEnumerable<Guid> ids) => ids.Where(members.ContainsKey).Select(id => members[id])
-            .OrderBy(member => member.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            .OrderBy(member => member.Name, Portuguese.ByName).ToArray();
         return new CompanyTeam(
             Named(administrators),
             // a unit put away shows while someone still coordinates it
@@ -79,15 +77,15 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
         }).ToArray();
         var ids = read.SelectMany(item => new[] { item.By, item.Whose }).OfType<Guid>().Distinct().ToArray();
         var named = await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
-            .ToDictionaryAsync(user => user.Id, user => user.TenantId is null ? SipatOnline.Infrastructure.Chat.ChatNames.Operation : user.DisplayName, cancellationToken);
-        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, "Conta excluída") : SipatOnline.Infrastructure.Chat.ChatNames.Operation;
+            .ToDictionaryAsync(user => user.Id, user => user.TenantId is null ? PlatformTeam.Name : user.DisplayName, cancellationToken);
+        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, TeamNames.AccountGone) : PlatformTeam.Name;
         return read.Select(item => new TeamEvent(item.OccurredAt, item.Action switch
         {
             UserAuditActions.CoordinationGiven => "unit.given",
             UserAuditActions.CoordinationRemoved => "unit.removed",
             UserAuditActions.LevelGiven => "admin.given",
             _ => "admin.removed"
-        }, Name(item.By), Name(item.Whose), item.Unit is { } unit ? units.GetValueOrDefault(unit, "Unidade excluída") : null)).ToArray();
+        }, Name(item.By), Name(item.Whose), item.Unit is { } unit ? units.GetValueOrDefault(unit, TeamNames.UnitGone) : null)).ToArray();
 
         static Guid? Parsed(string value) => Guid.TryParse(value, out var id) ? id : null;
     }

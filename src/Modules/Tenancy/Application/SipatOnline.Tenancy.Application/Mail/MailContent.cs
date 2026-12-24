@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Letters;
+
 namespace SipatOnline.Tenancy.Application.Mail;
 
 /// <summary>

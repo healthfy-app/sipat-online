@@ -35,7 +35,33 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean };
+/**
+ * The plain button the management screens have where the design system's one would look different: beside a dead end
+ * and in the certificate dialogs.
+ */
+export const classicButton = cva(
+  [
+    'inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3.5 py-1.5',
+    'text-[0.875rem] font-semibold leading-[1.2] disabled:cursor-not-allowed disabled:opacity-55',
+    '[transition:background-color_150ms_ease,border-color_150ms_ease,color_150ms_ease,transform_120ms_ease]',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'motion-safe:pointer-fine:hover:not-disabled:[transform:translateY(-1px)]',
+    'active:not-disabled:[transform:scale(0.97)] motion-safe:pointer-fine:active:not-disabled:[transform:scale(0.97)]',
+  ],
+  {
+    variants: {
+      variant: {
+        plain: 'border-transparent',
+        primary: 'border-primary bg-primary text-white hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-primary)_90%,black)]',
+        secondary: 'border-border bg-card text-foreground hover:not-disabled:border-[color-mix(in_srgb,var(--brand-primary)_25%,var(--line))] hover:not-disabled:bg-accent hover:not-disabled:text-primary',
+        quiet: 'border-transparent bg-transparent text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-primary',
+      },
+    },
+    defaultVariants: { variant: 'plain' },
+  },
+);
+
+type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean };
 
 export function Button({ className, variant, size, asChild = false, type, ...props }: ButtonProps) {
   const Component = asChild ? Slot : 'button';

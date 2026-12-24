@@ -1,26 +1,27 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Registry;
+
 namespace SipatOnline.Identity.Application.Registry;
 
-/// <summary>The units and sectors of a company, changed and saved. What is found here is kept until it is saved.</summary>
+/// <summary>The units and sectors of a company. Each change finds what it changes by itself, and is saved in the transaction of whoever asks.</summary>
 public interface IRegistryStore
 {
     /// <summary>All the units, or all the sectors, of the company.</summary>
-    Task<IReadOnlyList<RegistryEntry>> AllAsync(Guid tenant, RegistryKind kind, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RegistryEntry>> AllAsync(TenantId tenant, RegistryKind kind, CancellationToken cancellationToken);
 
-    Task<RegistryEntry?> FindAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
+    Task<RegistryEntry?> FindAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
 
-    Task<bool> NameTakenAsync(Guid tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken);
+    Task<bool> NameTakenAsync(TenantId tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken);
 
     /// <summary>Whether someone of the company, or a training, has it.</summary>
-    Task<bool> InUseAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
+    Task<bool> InUseAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
 
-    /// <summary>A new item, or what changed in one found, for the next save.</summary>
-    void Put(Guid tenant, RegistryKind kind, RegistryEntry entry, DateTimeOffset now);
+    /// <summary>False when someone saved one of the names at the same moment; then none of them stays.</summary>
+    Task<bool> AddAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken);
 
-    /// <summary>Takes an item found away on the next save.</summary>
-    void Remove(RegistryKind kind, Guid id);
+    /// <summary>The names and the states of items of the list. False when someone saved one of the names at the same moment.</summary>
+    Task<bool> UpdateAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Guid>> CoordinatorsOfAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken);
-
-    /// <summary>False when someone saved the same name at the same moment; then nothing stays.</summary>
-    Task<bool> SaveAsync(CancellationToken cancellationToken);
+    /// <summary>Deletes an item nobody has, with which units had it and who coordinated it.</summary>
+    Task RemoveAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
 }

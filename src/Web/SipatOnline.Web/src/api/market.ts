@@ -34,7 +34,7 @@ export function countMarketCompanies(filter: MarketFilter): Promise<{ cityCode: 
 }
 
 /** What a page of the list is of: a city, a state (the first two digits of its cities' codes) or the country, and a part of the name. */
-export interface MarketCompaniesQuery { state: number | null; city: number | null; search: string; skip: number; order: 'name' | 'capital'; filter: MarketFilter }
+interface MarketCompaniesQuery { state: number | null; city: number | null; search: string; skip: number; order: 'name' | 'capital'; filter: MarketFilter }
 
 export function listMarketCompanies({ state, city, search, skip, order, filter }: MarketCompaniesQuery): Promise<{ total: number; items: MarketCompany[] }> {
   const query = add(new URLSearchParams({ skip: String(skip), order }), filter);

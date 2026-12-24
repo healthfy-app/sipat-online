@@ -1,8 +1,15 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Buyers;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -30,14 +37,17 @@ internal sealed class JoinScene
         Entries = new FakeSiteEntryStore(Orders);
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
-        Work = new FakeUnitOfWork(Journal);
-        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
-        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Desk = new EntryDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), Audit, Clock);
+        Work = new JoiningUnitOfWork(Journal);
+        Audited = new AuditedChange(Work, Audit);
+        Dates = new AccessDates(Companies, History, Audited, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Dates, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Dates, Audited, Clock), Mails, desk, Renewals, Clock);
+        Operation = new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), Audited, new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock));
+        Desk = new EntryDesk(Operation, Clock);
         Lines = new EntryLines(Known, Clock);
         First = new SiteOrder(Guid.NewGuid(), CompanyScene.Now.AddMonths(-3), SiteOrderStatus.Active, CompanyPlan.Prata, 50, 500, Buyer("aurora"),
             PaymentMethod.Pix, PaidAt: CompanyScene.Now.AddMonths(-3), CompanyId: ExistingId);
-        Orders.AddAsync(First, CancellationToken.None).GetAwaiter().GetResult();
+        Orders.Seed(First);
         Known.Rows.Add(new KnownOrder(First.Id, Cnpj, First.CreatedAt, new KnownCompany(ExistingId, "Aurora")));
     }
 
@@ -72,11 +82,20 @@ internal sealed class JoinScene
 
     public CompanySettings Made => Companies.Row(MadeId);
 
-    private FakeUnitOfWork Work { get; }
+    /// <summary>What was written of the companies' last open days.</summary>
+    public FakeAccessHistory History { get; } = new();
+
+    private JoiningUnitOfWork Work { get; }
+
+    private AuditedChange Audited { get; }
+
+    private AccessDates Dates { get; }
 
     private RenewalAccess Renewals { get; }
 
     private EntryDoor Door { get; }
+
+    private OperationDesk Operation { get; }
 
     private EntryDesk Desk { get; }
 
@@ -110,20 +129,20 @@ internal sealed class JoinScene
     public SiteOrder Order(Guid id) => Orders.All.Single(order => order.Id == id);
 
     public Task<Result<EntryLine>> JoinAsync(Guid order, Guid? company = null) =>
-        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, new MadeCompanyOff(Status, Audit, Alarm, Clock)), Work, Lines)
+        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, new MadeCompanyOff(Status, Audited, Alarm, Clock)), Lines)
             .HandleAsync(new JoinOrderToCompanyCommand(order, company ?? ExistingId), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(Guid order, string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(order, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(order, payment), CancellationToken.None);
 
     public Task<Result<EntryLine>> MoveAsync(Guid order, string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(order, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Lines).HandleAsync(new ChangeEntryCommand(order, entry), CancellationToken.None);
 
     /// <summary>The operation's list of all the sales of the site.</summary>
     public Task<Result<IReadOnlyList<EntryLine>>> ListSalesAsync() =>
         new ListSiteOrders(FakeCurrentActor.Operator, new FakeTenantContext(null), Orders, Lines).HandleAsync(new ListSiteOrdersQuery(), CancellationToken.None);
 
-    private ChangeCompanyStatus Status => new(FakeCurrentActor.Operator, new FakeTenantContext(null), Companies, Audit, Door, Clock);
+    private ChangeCompanyStatus Status => new(new CompanyDesk(Operation, Companies), Operation, Door);
 
     private static SiteBuyer Buyer(string key) => new(Cnpj, "Aurora", key, "Ana Lima", "ana@aurora.test", "11988887777");
 }

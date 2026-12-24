@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { LearningParticipantProgress, ParticipantAccount } from '../api';
 import { summarizeCompanyProgress, summarizeParticipants } from '../participantProgress';
 import { completionsByDate, toParticipantRows } from './companyDashboardData';
-import { buildCompanyExcelReport, excelReportFileName, readableBrand } from './companyExcelReport';
+import { buildCompanyExcelReport, excelReportFileName } from './companyExcelReport';
+import { readableBrand } from './excelStyle';
 
 const participants: ParticipantAccount[] = [
   { id: 'p1', displayName: 'Ana Costa', loginIdentifier: 'MAT-001', isActive: true },
@@ -82,8 +83,8 @@ describe('company Excel report', () => {
   });
 
   it('names the file after the company and day', () => {
-    expect(excelReportFileName('Indústria São José', new Date(2026, 10, 21))).toBe('relatorio-treinamentos-industria-sao-jose-2026-11-21.xlsx');
-    expect(excelReportFileName('Indústria São José', new Date(2026, 10, 21), 'Treinamento contra incêndios'))
+    expect(excelReportFileName('Indústria São José', new Date('2026-11-22T02:00:00Z'))).toBe('relatorio-treinamentos-industria-sao-jose-2026-11-21.xlsx');
+    expect(excelReportFileName('Indústria São José', new Date('2026-11-22T02:00:00Z'), 'Treinamento contra incêndios'))
       .toBe('relatorio-treinamento-contra-incendios-industria-sao-jose-2026-11-21.xlsx');
   });
 

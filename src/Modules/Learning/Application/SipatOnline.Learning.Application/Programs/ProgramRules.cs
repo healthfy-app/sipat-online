@@ -1,15 +1,18 @@
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Games;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>
-/// The rules of the company's plan (sipatonline.com.br/plans.html) applied to the days: the videos are of the assuntos
-/// its plan can use, the quiz at the end of each module is Diamante only, and so are the company's internal videos
-/// (the assuntos that belong to it). Who builds the grid is decided at the door (PlanGate): the company from Prata on,
-/// and the operation for any. On Bronze every training is the operation's, built for the company or taken ready and whole.
+/// The company's plan applied to the days: the videos are of the assuntos it can use, and the games and the company's own
+/// videos are there only when the plan has them (<see cref="CompanyCapabilities"/>). Who builds the days is decided at the
+/// door (PlanGate): the company when its plan lets it, and the operation for any.
 /// </summary>
-public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore catalog, IGameModuleStore games, BlockedVideos blockedVideos)
+public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IVideoLibraryReads library, BlockedVideos blockedVideos, IGameReads games)
 {
     /// <summary>The days as the plan has them: without games where it has none (they stay with the training, for when it does).</summary>
     public async Task<IReadOnlyList<ProgramDay>> InPlanAsync(IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken) =>
@@ -22,7 +25,7 @@ public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore 
         if (days is not null && !await plan.HasGamesAsync(cancellationToken))
             days = days.Select(day => day with { GameIds = [], GamePlaces = [] }).ToArray();
 
-        var cleaned = await ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays);
+        var cleaned = AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays));
         if (!cleaned.IsSuccess) return cleaned;
 
         var blocked = await blockedVideos.ListAsync(cancellationToken);
@@ -36,7 +39,7 @@ public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore 
     {
         var repeated = days.SelectMany(day => day.VideoIds).GroupBy(id => id).FirstOrDefault(group => group.Count() > 1);
         if (repeated is null) return null;
-        var video = await catalog.FindVideoAsync(repeated.Key, cancellationToken);
+        var video = await library.FindAsync(repeated.Key, cancellationToken);
         return ProgramErrors.RepeatedVideo(video?.Title);
     }
 
@@ -46,15 +49,35 @@ public sealed class ProgramRules(IProgramPlan plan, IPlatformCourseCatalogStore 
         await plan.HasGamesAsync(cancellationToken) ? days
             : days.Select(day => before.TryGetValue(day.Id, out var same) ? day with { GameIds = same.GameIds, GamePlaces = same.GamePlaces } : day).ToArray();
 
-    public Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken) =>
-        ProgramDayRules.CleanAsync(days, catalog, games, cancellationToken, allowEmptyDays: true);
-
-    /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
-    public static Result<bool> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
+    /// <summary>The days of a model: every company takes it, so it has none of the games one of them made for itself.</summary>
+    public async Task<Result<IReadOnlyList<ProgramDay>>> CleanTemplateAsync(IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken)
     {
-        var last = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).DefaultIfEmpty().Max();
-        return endsOn is { } limit && last != default && limit < last
-            ? Result<bool>.Failure(ProgramErrors.LimitBeforeLastDay)
-            : Result<bool>.Success(true);
+        var cleaned = AsInvalidDays(await dayRules.CleanAsync(days, cancellationToken, allowEmptyDays: true));
+        if (!cleaned.IsSuccess) return cleaned;
+        var foreign = await ForeignAsync(cleaned.Value, companyId: null, cancellationToken);
+        return foreign.Count == 0 ? cleaned : Result<IReadOnlyList<ProgramDay>>.Failure(GameErrors.OfACompany(foreign.Values.First()));
     }
+
+    /// <summary>Whether the days have a game that another company made for itself.</summary>
+    public async Task<bool> HasForeignGamesAsync(IReadOnlyList<ProgramDay> days, Guid companyId, CancellationToken cancellationToken) =>
+        (await ForeignAsync(days, companyId, cancellationToken)).Count > 0;
+
+    /// <summary>
+    /// The days of another training as this company may have them. A model made when it still took any game may bring one that
+    /// another company made for itself, and that one stays behind.
+    /// </summary>
+    public async Task<IReadOnlyList<ProgramDay>> WithoutForeignGamesAsync(IReadOnlyList<ProgramDay> days, Guid companyId, CancellationToken cancellationToken)
+    {
+        var foreign = await ForeignAsync(days, companyId, cancellationToken);
+        return foreign.Count == 0 ? days : [.. days.Select(day => day.Without([.. foreign.Keys]))];
+    }
+
+    private Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyList<ProgramDay> days, Guid? companyId, CancellationToken cancellationToken) =>
+        games.ForeignAsync(days.SelectMany(day => day.GameIds).ToHashSet(), companyId, cancellationToken);
+
+    /// <summary>
+    /// In a training, a video or a game that no longer exists is a day filled in wrong: what was asked for, the training, is there.
+    /// </summary>
+    private static Result<IReadOnlyList<ProgramDay>> AsInvalidDays(Result<IReadOnlyList<ProgramDay>> days) =>
+        days.IsSuccess ? days : days.Error with { Kind = ErrorKind.Validation };
 }

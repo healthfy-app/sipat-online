@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { calendarDay, lastCalendarDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
+import { topPlan } from '@/plans/planCatalog';
 import type { PartnerCompanyCard as Card } from './api';
 
 /** Where the company's training stands today: running, coming, over, or none yet. */
@@ -42,11 +43,11 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
       'transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:hover:translate-y-0',
       'max-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[640px]:grid-cols-[auto_minmax(0,1fr)]',
       !card.isActive && 'opacity-70',
-    )}>
+    )} data-no-translate="hints">
       <CompanyAvatar className="size-16 rounded-xl p-1.5 text-lg" logo={card.logoReference} name={card.name} />
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="m-0 truncate text-lg font-semibold tracking-tight">{card.name}</h3>
+          <h3 className="m-0 truncate text-lg font-semibold tracking-tight" data-no-translate>{card.name}</h3>
           <PlanMedal plan={card.plan} upgrade={false} />
           {card.isDemo && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Demonstração</span>}
           {!card.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>}
@@ -64,7 +65,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
         </div>}
       </div>
       <div className="grid min-w-0 gap-1.5 max-[1100px]:col-span-3 max-[1100px]:col-start-1 max-[640px]:col-span-2">
-        <p className="m-0 truncate text-sm font-semibold" title={card.currentTraining ?? undefined}>{card.currentTraining ?? 'Sem treinamento'}</p>
+        <p className="m-0 truncate text-sm font-semibold" data-no-translate={card.currentTraining ? true : undefined} title={card.currentTraining ?? undefined}>{card.currentTraining ?? 'Sem treinamento'}</p>
         <span className={cn('inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[moment.tone])}>
           <CalendarDays aria-hidden="true" className="size-3.5" />{moment.label}
         </span>
@@ -73,9 +74,9 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
         <Button aria-label={`Entrar na ${card.name}`} className="max-[640px]:w-full" disabled={!card.isActive} onClick={() => onEnter(card)}>
           Entrar<ArrowRight aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>
-        {card.isActive && card.plan !== 'Diamante' && <button aria-label={`Subir a ${card.name} para o Diamante`}
-          className={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton.Diamante)}
-          onClick={() => onUpgrade(card)} type="button"><ArrowUpCircle aria-hidden="true" className="size-4" />Diamante</button>}
+        {card.isActive && card.plan !== topPlan && <button aria-label={`Subir a ${card.name} para o ${topPlan}`}
+          className={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton[topPlan])}
+          onClick={() => onUpgrade(card)} type="button"><ArrowUpCircle aria-hidden="true" className="size-4" />{topPlan}</button>}
       </div>}
     </article>
   );

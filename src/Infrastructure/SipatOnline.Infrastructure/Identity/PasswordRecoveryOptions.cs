@@ -13,4 +13,6 @@ public sealed class PasswordRecoveryOptions
 
     /// <summary>Asked again within this time of the last ask, no second e-mail leaves: the link of the first is still good.</summary>
     public TimeSpan MailRest { get; set; } = TimeSpan.FromMinutes(2);
+
+    public bool IsValid => LinkLifetime > TimeSpan.Zero && MailRest >= TimeSpan.Zero;
 }

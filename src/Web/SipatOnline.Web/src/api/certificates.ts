@@ -32,25 +32,15 @@ export function issueCertificate(sipatId: string): Promise<ParticipationCertific
   return requestJson(`/api/learning/sipats/${sipatId}/certificate`, { method: 'POST', body: '{}' });
 }
 
-/** A certificate of the company, with where its person is now: the page puts it in the tree unit / sector / person. */
+/** A certificate of the company beside its person, whom the overview already knows by `participantId`. */
 export interface CompanyCertificate {
   id: string;
   participantId: string;
-  participantName: string;
-  login: string;
-  registrationNumber: string | null;
-  isActive: boolean;
-  unitId: string | null;
-  unitName: string | null;
-  sectorId: string | null;
-  sectorName: string | null;
   /** The training it is for. */
   sipatEventId: string;
   eventTitle: string;
   issuedAt: string;
   isDemonstration: boolean;
-  /** Its PDF is already kept in the archive (R2). */
-  saved: boolean;
 }
 
 /** Every certificate the company's people were given; with a unit, only its people's. */
@@ -68,7 +58,7 @@ export interface CertificatePeople {
   people: CertificatePerson[]; total: number; certificates: number; more: boolean; trainings: { id: string; title: string }[] | null;
 }
 
-/** The people who have certificates, by name, 50 at a time; searched and counted by the server. */
+/** The people who have certificates, by name, 100 at a time; searched and counted by the server. */
 export function listCertificatePeople(place: Place | undefined, { training, search, skip }: { training?: string | null; search?: string; skip?: number },
   signal?: AbortSignal): Promise<CertificatePeople> {
   const query = new URLSearchParams(placeParams(place));

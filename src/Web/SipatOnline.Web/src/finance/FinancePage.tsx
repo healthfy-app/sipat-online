@@ -7,13 +7,15 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { OverviewTab } from './OverviewTab';
 import { PaymentAccountTab } from './PaymentAccountTab';
 import { QuoteRequestsTab } from './QuoteRequestsTab';
-import { RemoveSaleDialog, SaleDialog, type SaleTarget } from './SaleDialog';
+import { RemoveSaleDialog } from './RemoveSaleDialog';
+import { SaleDialog, type SaleTarget } from './SaleDialog';
 import { SalesTab } from './SalesTab';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', recebimento: 'Recebimento' } as const;
 type Tab = keyof typeof tabs;
@@ -46,7 +48,8 @@ export default function FinancePage() {
       loaded => { if (turn === asking.current) setReport(loaded); },
       (failure: unknown) => { if (turn === asking.current) setError(getErrorMessage(failure)); });
   }, [year]);
-  useEffect(() => { load(); return () => { asking.current++; }; }, [load]);
+  // a counter, not an element: what the cleanup moves is the same object
+  useEffect(() => { const turns = asking; load(); return () => { turns.current++; }; }, [load]);
 
   // read with the page, since a gateway that stopped has to be seen from any tab, and again when its own tab opens
   const atAccount = tab === 'recebimento';
@@ -86,21 +89,18 @@ export default function FinancePage() {
         eyebrow="OPERAÇÃO"
         title="Gestor financeiro"
       />
-      {isFailing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 flex items-center gap-2 text-sm font-medium text-destructive"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
+      {isFailing && tab !== 'recebimento' && <ErrorNote className="flex flex-wrap items-center gap-3">
+        <p className="m-0 flex items-center gap-2"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
         <Button onClick={() => open('recebimento')} size="sm" variant="outline">Ver o recebimento</Button>
-      </div>}
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+      </ErrorNote>}
+      <DoneNote>{notice}</DoneNote>
 
       <Tabs onValueChange={open} value={tab}>
         <TabsList aria-label="Gestor financeiro">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]}</TabsTrigger>)}
         </TabsList>
-        {yearly && error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-          <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-          <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-        </div>}
-        {yearly && !report && !error && <LoadingState className="list-state">Carregando o financeiro...</LoadingState>}
+        {yearly && error && <ErrorNote retry={load}>{error}</ErrorNote>}
+        {yearly && !report && !error && <LoadingState>Carregando o financeiro...</LoadingState>}
         {report && <>
           <TabsContent value="resumo"><OverviewTab actions={actions} onNewSale={newSale} report={report} /></TabsContent>
           <TabsContent value="vendas"><SalesTab actions={actions} report={report} /></TabsContent>

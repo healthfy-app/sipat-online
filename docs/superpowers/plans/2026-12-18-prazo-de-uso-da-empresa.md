@@ -143,7 +143,7 @@ Expected: PASS
   - `src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfCompanySettingsStore.cs`: lê e grava; data mudada → `CompanyAccessCache.Forget(id)`
   - o registro de DI do módulo Tenancy, no mesmo lugar em que `EfCompanyPlans` é registrado
   - `tests/SipatOnline.Application.UnitTests/Tenancy/Fakes/FakeCompanySettingsStore.cs`
-- Test: `tests/SipatOnline.IntegrationTests/CompanyAccessReaderTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Tenancy/Companies/CompanyAccessReaderTests.cs`
 
 **Interfaces:**
 - Consumes: `CompanyAccess` (Task 1).
@@ -234,7 +234,7 @@ A rota fica no grupo `ManagePlatform`, como `/status`.
   - `src/Modules/Identity/Application/SipatOnline.Identity.Application/IdentityErrors.cs`: `CompanyClosed`
   - `src/Api/SipatOnline.Api/Endpoints/SipatPlanEndpoints.cs` (`/capabilities`): `accessUntil`, `closed`
 - Test:
-  - `tests/SipatOnline.IntegrationTests/ClosedCompanyTests.cs`
+  - `tests/SipatOnline.IntegrationTests/Tenancy/Companies/`
   - `tests/SipatOnline.Application.UnitTests/Identity/SignInClosedCompanyTests.cs`
 
 **Interfaces:**
@@ -303,7 +303,7 @@ Run: `dotnet test tests/SipatOnline.Application.UnitTests --filter "FullyQualifi
   - o caso de uso de `POST /api/admin/sipats/from-ready` e o de `.../plan/launch`: `RefuseEndAsync`
 - Test:
   - `tests/SipatOnline.Application.UnitTests/Plans/TrainingWindowTests.cs`
-  - `tests/SipatOnline.IntegrationTests/TrainingWindowApiTests.cs`
+  - `tests/SipatOnline.IntegrationTests/Sipats/TrainingWindowApiTests.cs`
 
 **Interfaces:**
 - Consumes: `ICompanyAccessReader` (Task 2), `ICurrentActor`, `TimeProvider`, `CompanyAccess.Freezes` e `CompanyAccess.AllowsEnd` (Task 1).
@@ -358,7 +358,7 @@ Run: `dotnet test tests/SipatOnline.Application.UnitTests --filter "FullyQualifi
   - a consulta de `GET /api/learning/tracks` e `GET /api/learning/tracks/{trackId}` (seguir a partir de `LearningEndpoints.cs:159` e `:205`)
   - os casos de uso de `PUT .../position` e `POST .../ranges` (`LearningEndpoints.cs:227`, `:241`)
   - o de `PUT .../activities/{activityId}/outcome` (`LearningEngagementEndpoints.cs:47`)
-- Test: `tests/SipatOnline.IntegrationTests/EndedTrainingLearnerTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Participation/EndedTrainingLearnerTests.cs`
 
 **Interfaces:**
 - Consumes: `ICompanyAccessReader`, `CompanyAccess.Freezes` (Task 1). A trilha chega ao treinamento por `LearningTracks` → `SipatEvents` (o `EndsAt`), pelo mesmo caminho que o `DistributionPeople` já usa.
@@ -443,8 +443,8 @@ Run: `dotnet test tests/SipatOnline.Application.UnitTests --filter "FullyQualifi
   - `SiteOrderEndpoints.cs`: `POST /api/admin/renewals` (grupo `ManageCompany`; emite o bilhete e devolve `{ url }` para `https://{site}/contratar?renovar={ticket}`) e `POST /api/site/orders/renewal` (anônima, lê o bilhete e devolve empresa, endereço e último comprador, para preencher o checkout).
   - `OpenDoorsTests.cs`: `"POST /api/site/orders/renewal"`, com o motivo.
 - Test:
-  - `tests/SipatOnline.Application.UnitTests/Tenancy/Orders/RenewalTests.cs`
-  - `tests/SipatOnline.IntegrationTests/RenewalApiTests.cs`
+  - `tests/SipatOnline.Application.UnitTests/Tenancy/Orders/`
+  - `tests/SipatOnline.IntegrationTests/Tenancy/Orders/RenewalApiTests.cs`
 
 **Interfaces:**
 - Consumes: `CompanyAccess.RenewedUntil` (Task 1); `ICompanySettingsStore` (Task 2); `ClosedCompany` (Task 4), com a rota `POST /api/admin/renewals` na lista de liberadas.

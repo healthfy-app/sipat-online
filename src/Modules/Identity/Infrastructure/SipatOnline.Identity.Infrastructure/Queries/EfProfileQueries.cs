@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 
@@ -9,30 +10,31 @@ public sealed class EfProfileQueries(PlatformDbContext db) : IProfileQueries
 {
     public async Task<MyProfile?> MineAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var found = await db.Users.AsNoTracking().Where(user => user.Id == userId && user.IsActive).Select(user => new
-        {
-            user.DisplayName,
-            user.EmployeeIdentifier,
-            user.RegistrationNumber,
-            user.Email,
-            user.Phone,
-            Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
-            Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
-            Company = db.Tenants.Where(company => company.Id == user.TenantId).Select(company => company.Name).FirstOrDefault(),
-            Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault(),
-            Avatar = db.UserAvatars.Where(avatar => avatar.UserId == user.Id).Select(avatar => avatar.Look).FirstOrDefault(),
-            Coordinates = db.UnitCoordinators.Where(item => item.UserId == user.Id)
-                .Join(db.CompanyUnits, item => item.UnitId, unit => unit.Id, (_, unit) => unit.Name).OrderBy(name => name).ToList()
-        }).SingleOrDefaultAsync(cancellationToken);
-        return found is null ? null : new MyProfile(found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email,
-            found.Phone, found.Unit, found.Sector, found.Company, found.Picture is null ? null : PictureAddress.Of(userId, found.Picture),
+        var found = await (from user in db.Users.AsNoTracking()
+                           join tenant in db.Tenants.AsNoTracking() on user.TenantId equals (Guid?)tenant.Id into companies
+                           from company in companies.DefaultIfEmpty()
+                           where user.Id == userId && user.IsActive
+                           select new
+                           {
+                               user.DisplayName,
+                               user.EmployeeIdentifier,
+                               user.RegistrationNumber,
+                               user.Email,
+                               user.Phone,
+                               Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
+                               Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
+                               Company = company == null ? null : company.Name,
+                               Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault(),
+                               Avatar = db.UserAvatars.Where(avatar => avatar.UserId == user.Id).Select(avatar => avatar.Look).FirstOrDefault(),
+                               Coordinates = db.UnitCoordinators.Where(item => item.UserId == user.Id)
+                                   .Join(db.CompanyUnits, item => item.UnitId, unit => unit.Id, (_, unit) => unit.Name).OrderBy(name => name).ToList()
+                           }).SingleOrDefaultAsync(cancellationToken);
+        return found is null ? null : new MyProfile(userId, found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email,
+            found.Phone, found.Unit, found.Sector, found.Company, found.Picture,
             found.Coordinates, found.Avatar);
     }
 
-    public Task<byte[]?> PictureAsync(Guid userId, Guid? companyId, CancellationToken cancellationToken)
-    {
-        var anyCompany = companyId is null;
-        return db.UserPictures.AsNoTracking().Where(item => item.UserId == userId && (anyCompany || item.TenantId == companyId))
+    public Task<byte[]?> PictureAsync(Guid userId, TenantId? company, CancellationToken cancellationToken) =>
+        db.UserPictures.AsNoTracking().InScope(CompanyScope.Every.Narrow(company?.Value)).Where(item => item.UserId == userId)
             .Select(item => item.Data).SingleOrDefaultAsync(cancellationToken);
-    }
 }

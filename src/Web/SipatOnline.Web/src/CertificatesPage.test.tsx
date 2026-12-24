@@ -48,7 +48,7 @@ describe('certificates', () => {
     expect(screen.getByText('Maria José · Microsoft')).toBeVisible();
     expect(screen.getByText(/Documento demonstrativo/)).toBeVisible();
     expect(api.issueCertificate).toHaveBeenCalledExactlyOnceWith('sipat');
-    expect(document.querySelector('.achievement-mark')).toHaveClass('is-celebrating');
+    expect(document.querySelector('svg[data-celebrating]')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Emitir certificado' })).not.toBeInTheDocument();
   });
   it('does not replay the achievement animation for a previously issued certificate', async () => {
@@ -56,18 +56,18 @@ describe('certificates', () => {
     vi.mocked(api.listCertificates).mockResolvedValue([{ ...pending, certificate }]);
     render(<CertificatesPage />);
     expect(await screen.findByRole('link', { name: 'Baixar certificado PDF' })).toBeVisible();
-    expect(document.querySelector('.achievement-mark')).not.toHaveClass('is-celebrating');
+    expect(document.querySelector('svg[data-celebrating]')).not.toBeInTheDocument();
   });
   it('celebrates once a certificate this device had not shown yet, such as one issued by itself', async () => {
     localStorage.removeItem('sipat:certificates-seen');
     vi.mocked(api.listCertificates).mockResolvedValue([{ ...pending, certificate }]);
     const first = render(<CertificatesPage />);
     expect(await screen.findByRole('link', { name: 'Baixar certificado PDF' })).toBeVisible();
-    expect(document.querySelector('.certificate-availability')).toHaveClass('is-new');
+    expect(document.querySelector('[data-new]')).toBeInTheDocument();
     first.unmount();
     render(<CertificatesPage />);
     expect(await screen.findByRole('link', { name: 'Baixar certificado PDF' })).toBeVisible();
-    expect(document.querySelector('.certificate-availability')).not.toHaveClass('is-new');
+    expect(document.querySelector('[data-new]')).not.toBeInTheDocument();
   });
   it('keeps a failed issuance retryable without displaying a download or success', async () => {
     vi.mocked(api.listCertificates).mockResolvedValue([{ ...pending, isEligible: true }]);

@@ -1,4 +1,4 @@
-using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
 

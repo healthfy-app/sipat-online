@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { getVideoLikeReport, type LikesScope, type VideoLikeCompany, type VideoLikeReport } from '@/api';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
-import { Attention, DaysChart, Hero, LatestFeedback, TopComments } from './LikesSummary';
+import { Attention } from './LikesAttention';
+import { DaysChart } from './LikesDaysChart';
+import { Hero } from './LikesHero';
+import { LatestFeedback } from './LikesLatestFeedback';
+import { TopComments } from './LikesTopComments';
 import { Row, TopCard } from './LikesVideos';
-import { ManyCompanies, whole } from './likesLook';
+import { ManyCompanies } from './likesLook';
+import { whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const periods = [{ value: '', label: 'Todo o período' }, { value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }];
 type Order = 'likes' | 'rate' | 'feedbacks';
@@ -41,7 +47,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
     setError('');
     getVideoLikeReport(companyId, period ? Number(period) : undefined).then(
       loaded => { if (current) setReport(loaded); },
-      (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as curtidas.'); });
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar as curtidas.')); });
     return () => { current = false; };
   }, [companyId, period]);
   useEffect(() => { setOpen(null); return load(); }, [load]);
@@ -59,11 +65,8 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
 
   return (
     <ManyCompanies value={companyId === 'all'}>
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
-      {!report && !error && <LoadingState className="list-state">Carregando as curtidas...</LoadingState>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
+      {!report && !error && <LoadingState>Carregando as curtidas...</LoadingState>}
 
       {report && <>
         <Hero period={period} report={report} />

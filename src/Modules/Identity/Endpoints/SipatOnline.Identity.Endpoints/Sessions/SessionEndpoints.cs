@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
@@ -20,8 +21,10 @@ public static class SessionEndpoints
             .WithTags("Identity");
 
         group.MapGet("/antiforgery", (IAntiforgery antiforgery, HttpContext context) =>
-                Results.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
+                TypedResults.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
             .AllowAnonymous()
+            .WhenCompanyCloses(StillAnswers.Everyone)
+            .WithDescription("The token every write of this session carries.")
             .WithName("GetAntiforgeryToken");
 
         group.MapGet("/session", async (
@@ -30,33 +33,35 @@ public static class SessionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                var session = await getSession.HandleAsync(new GetSessionQuery(), cancellationToken);
-                return session.IsSuccess ? Results.Ok(IdentitySessionResponse.Of(session.Value)) : Results.Unauthorized();
+                return (await getSession.HandleAsync(new GetSessionQuery(), cancellationToken))
+                    .ToHttp(session => TypedResults.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("GetIdentitySession");
 
         group.MapPost("/login", async (
                 LoginRequest request,
                 HttpContext context,
-                IUseCase<SignInCommand, bool> signIn,
+                IUseCase<SignInCommand, Done> signIn,
                 CancellationToken cancellationToken) =>
             {
                 var result = await signIn.HandleAsync(
                     new SignInCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
+                return result.ToHttp(_ => TypedResults.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SignInPolicy)
             .WithName("SignIn");
 
-        group.MapPost("/logout", async (IUseCase<SignOutCommand, bool> signOut, CancellationToken cancellationToken) =>
+        group.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
-                return Results.NoContent();
+                return TypedResults.NoContent();
             })
             .RequireAuthorization()
+            .WhenCompanyCloses(StillAnswers.Everyone)
             .WithName("SignOut");
 
         return endpoints;

@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Weeks;
+using SipatOnline.Learning.Domain.Audiences;
+using SipatOnline.Learning.Infrastructure.Reach;
 
 namespace SipatOnline.Learning.Infrastructure.Programs;
 
@@ -26,12 +27,8 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
         .Select(row => new SipatWeekInfo(row.CourseId, row.Id, row.TenantId, row.Title, row.Name, row.Status.ToString(), row.StartsAt, row.EndsAt, row.Days))
         .ToArray();
 
-    public async Task<IReadOnlySet<Guid>> CompanyCoursesAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().AcrossCompanies().Where(course => course.TenantId != null).Select(course => course.Id)
-            .ToListAsync(cancellationToken)).ToHashSet();
-
     public async Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().Where(course => course.TenantId == null)
+        (await db.PlatformCourses.AsNoTracking().OfThePlatform()
             .Select(course => new { course.Id, course.Status, Videos = course.VideoLinks.Select(link => link.VideoId).ToList() })
             .ToListAsync(cancellationToken))
         .Select(course => new SubjectVideos(course.Id, (PlatformCourseStatus)course.Status, course.Videos)).ToArray();
@@ -52,7 +49,8 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
             })
             .ToListAsync(cancellationToken);
         // who each training is for: the groups marked on it (none is the whole company)
-        var targets = (await db.SipatEventTargets.AsNoTracking().ToListAsync(cancellationToken))
+        var listed = rows.Select(row => row.Id).ToArray();
+        var targets = (await db.SipatEventTargets.AsNoTracking().Where(target => listed.Contains(target.SipatEventId)).ToListAsync(cancellationToken))
             .ToLookup(target => target.SipatEventId, target => new AudienceTarget(target.UnitId, target.SectorId));
         return rows
             .Select(row => new ProgramSummaryRow(row.Id, row.CourseId, row.Days, row.Videos, row.Duration, row.Cover, row.HasCover, row.OpensByDay,

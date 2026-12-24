@@ -1,0 +1,71 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
+
+namespace SipatOnline.Tenancy.Domain.Orders;
+
+/// <summary>
+/// A purchase made on the site: one SIPAT of a plan for up to <see cref="People"/> people. It becomes a company when the buyer
+/// chooses a password: once it is paid or, with a boleto, as soon as it is issued, and then the company waits for the
+/// operation to let it in (<see cref="Entry"/>). The charge is the last one made for it, since the way to pay may change.
+/// A renewal (<see cref="RenewsCompanyId"/>) is bought from the panel of a company that exists: it opens no company, its
+/// <see cref="CompanyId"/> is that one from the start, and it only moves the company's date, plan and limit, keeping what the
+/// company had (<see cref="PreviousPlan"/>) and the date it gave (<see cref="RenewedAccessUntil"/>) to give it back.
+/// One bought from a partner's panel (<see cref="PartnerId"/>) opens a company of that partner, at the partner's table.
+/// </summary>
+public sealed record SiteOrder(
+    Guid Id,
+    DateTimeOffset CreatedAt,
+    SiteOrderStatus Status,
+    CompanyPlan Plan,
+    int People,
+    decimal Value,
+    SiteBuyer Buyer,
+    PaymentMethod Method,
+    PaymentCharge? Charge = null,
+    DateTimeOffset? PaidAt = null,
+    Guid? CompanyId = null,
+    EntryStatus Entry = EntryStatus.None,
+    DateTimeOffset? EntryAt = null,
+    bool PaidByHand = false,
+    Guid? RenewsCompanyId = null,
+    DateOnly? PreviousAccessUntil = null,
+    CompanyPlan? PreviousPlan = null,
+    int? PreviousPeople = null,
+    DateOnly? RenewedAccessUntil = null,
+    Guid? PartnerId = null)
+{
+    /// <summary>What people quote back: the day and the end of the id, as 20261212-7F3A9C01.</summary>
+    public string Number => $"{CreatedAt:yyyyMMdd}-{Id.ToString("N")[^8..].ToUpperInvariant()}";
+
+    /// <summary>Whether it is another SIPAT of a company that exists, bought from its panel.</summary>
+    public bool IsRenewal => RenewsCompanyId is not null;
+
+    /// <summary>Where the money is, whether its company is open or not.</summary>
+    public OrderPaymentStatus Payment => Status switch
+    {
+        SiteOrderStatus.Pending => OrderPaymentStatus.Pending,
+        SiteOrderStatus.Refunded => OrderPaymentStatus.Refunded,
+        _ => OrderPaymentStatus.Paid,
+    };
+
+    /// <summary>Whether its company, once there is one, may be open: nothing to let in, or let in by the operation.</summary>
+    public bool IsLetIn => Entry is EntryStatus.None or EntryStatus.Allowed;
+
+    /// <summary>
+    /// Whether it was paid after the operation kept its company out: somebody paid and cannot come in. One kept out after it
+    /// paid, as when its time is over, was decided knowing it.
+    /// </summary>
+    public bool IsPaidAfterBlocked => Entry == EntryStatus.Blocked && Payment == OrderPaymentStatus.Paid && PaidAt > EntryAt;
+
+    /// <summary>Whether its company came in before paying: it has the portal, and owes it.</summary>
+    public bool IsOwed => this is { Payment: OrderPaymentStatus.Pending, Entry: EntryStatus.Allowed, CompanyId: not null };
+
+    /// <summary>
+    /// The day its money is expected, none once it was paid: the boleto's or, of a company that came in and then left the
+    /// boleto for another way to pay, the day it bought.
+    /// </summary>
+    public DateOnly? DueOn => Payment != OrderPaymentStatus.Pending ? null : Charge?.Boleto?.DueOn ?? (IsOwed ? Brasilia.DateOf(CreatedAt) : null);
+
+    /// <summary>Whether that day passed without the payment. A boleto can still be paid after it, until its charge ends.</summary>
+    public bool IsOverdueAt(DateTimeOffset now) => DueOn < Brasilia.DateOf(now);
+}

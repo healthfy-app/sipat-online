@@ -1,64 +1,47 @@
-using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Engagement.Application.Help;
-using SipatOnline.Engagement.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Lists;
+using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
-/// <summary>How the help is read: a request with its conversation, a page of a list, the search and the order of the lists.</summary>
+/// <summary>How the help is read: a request with its conversation, and a page of a list. What is not shown to who reads is not read.</summary>
 public sealed class HelpReading(PlatformDbContext db)
 {
     public async Task<HelpThread> ThreadAsync(HelpRequest request, HelpReader reader, CancellationToken token)
     {
-        var messages = await db.HelpMessages.AsNoTracking().Where(item => item.RequestId == request.Id).OrderBy(item => item.Id).ToListAsync(token);
-        var people = await PeopleAsync(messages.Select(item => item.AuthorId).Append(request.RequesterId), token);
-        var requester = people.GetValueOrDefault(request.RequesterId);
+        var said = await db.HelpMessages.AsNoTracking().Where(item => item.RequestId == request.Id).OrderBy(item => item.Id).ToListAsync(token);
+        var people = await PeopleAsync(said.Select(item => item.AuthorId).Append(request.RequesterId), token);
         var origin = reader.SeesTies && request.OriginId is { } originId
-            ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.Id == originId), token) : null;
+            ? await TieAsync(db.HelpRequests.AsNoTracking().Where(item => item.Id == originId), token) : null;
         var support = reader.SeesTies && !request.ToOperation
-            ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.OriginId == request.Id && item.ToOperation).OrderByDescending(item => item.Id).Take(1), token) : null;
-        var company = reader.Operation ? await db.Tenants.AsNoTracking().Where(item => item.Id == request.TenantId).Select(item => item.Name).SingleOrDefaultAsync(token) : null;
-        return new HelpThread(request.Id, request.Subject, HelpNames.Of(request.Status), request.ToOperation, reader.Asking, reader.CanAnswer, request.OpenedAt,
-            request.WaitingSince, requester?.Name ?? HelpNames.Unknown, requester?.Picture, requester?.Unit, requester?.Sector, company, request.TenantId, request.Page, request.Device,
-            origin, support, reader.Operation ? request.ArticleId : null, messages.Select(item =>
-            {
-                var author = people.GetValueOrDefault(item.AuthorId);
-                return item.Side == HelpSide.Operation
-                    ? new HelpMessage(item.Id, HelpNames.Of(item.Side), SpeakerNames.Operation, null, item.AuthorId == reader.User, item.Body, item.SentAt, reader.Operation ? author?.Name : null)
-                    : new HelpMessage(item.Id, HelpNames.Of(item.Side), author?.Name ?? HelpNames.Unknown, author?.Picture, item.AuthorId == reader.User, item.Body, item.SentAt, null);
-            }).ToArray());
+            ? await TieAsync(db.HelpRequests.AsNoTracking().Where(item => item.OriginId == request.Id && item.ToOperation).OrderByDescending(item => item.Id).Take(1), token) : null;
+        var company = reader.Operation ? (await CompanyNamesAsync([request.TenantId], token)).GetValueOrDefault(request.TenantId) : null;
+        return HelpThreadView.Of(request, reader, new HelpThreadRows(said.Select(HelpRequestRows.ToDomain).ToArray(), people, origin, support, company));
     }
 
     /// <summary>The page of a list that starts at <paramref name="offset"/>, as it is read. <paramref name="companies"/>: with the name of each one's company.</summary>
     public async Task<HelpRows> RowsAsync(IQueryable<HelpRequestEntity> requests, int offset, bool companies, CancellationToken token)
     {
         var found = await requests.Skip(Math.Max(0, offset)).Take(HelpLimits.PageSize + 1).ToListAsync(token);
-        var page = found.Take(HelpLimits.PageSize).ToArray();
+        var page = found.Take(HelpLimits.PageSize).Select(HelpRequestRows.ToDomain).ToArray();
         var people = await PeopleAsync(page.Select(item => item.RequesterId), token);
-        var tenants = page.Select(item => item.TenantId).Distinct().ToArray();
-        var names = companies ? await db.Tenants.AsNoTracking().Where(item => tenants.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.Name, token) : [];
-        return new HelpRows(page.Select(item =>
-        {
-            var requester = people.GetValueOrDefault(item.RequesterId);
-            return new HelpRow(item.Id, item.Subject, HelpNames.Of(item.Status), item.Excerpt, requester?.Name ?? HelpNames.Unknown, requester?.Picture, requester?.Unit,
-                names.GetValueOrDefault(item.TenantId), item.TenantId, item.ToOperation, item.OpenedAt, item.LastMessageAt, item.WaitingSince, item.LastAnswerId > item.RequesterReadId);
-        }).ToArray(), found.Count > HelpLimits.PageSize);
+        var names = companies ? await CompanyNamesAsync(page.Select(item => item.TenantId), token) : [];
+        return new HelpRows(page.Select(item => HelpRowView.Of(item, people.GetValueOrDefault(item.RequesterId), names.GetValueOrDefault(item.TenantId))).ToArray(),
+            found.Count > HelpLimits.PageSize);
     }
 
-    private sealed record Person(string Name, string? Picture, string? Unit, string? Sector);
+    private Task<Dictionary<Guid, string>> CompanyNamesAsync(IEnumerable<Guid> ids, CancellationToken token)
+    {
+        var asked = ids.Distinct().ToArray();
+        return db.Tenants.Where(company => asked.Contains(company.Id)).NamesAsync(token);
+    }
 
-    private async Task<Dictionary<Guid, Person>> PeopleAsync(IEnumerable<Guid> ids, CancellationToken token)
+    private async Task<Dictionary<Guid, HelpPerson>> PeopleAsync(IEnumerable<Guid> ids, CancellationToken token)
     {
         var asked = ids.Distinct().ToArray();
         if (asked.Length == 0) return [];
@@ -70,10 +53,10 @@ public sealed class HelpReading(PlatformDbContext db)
             Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
         }).ToListAsync(token)).ToDictionary(user => user.Id,
-            user => new Person(user.DisplayName, user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture), user.Unit, user.Sector));
+            user => new HelpPerson(user.DisplayName, user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture), user.Unit, user.Sector));
     }
 
-    private async Task<HelpReference?> ReferenceAsync(IQueryable<HelpRequestEntity> request, CancellationToken token)
+    private async Task<HelpReference?> TieAsync(IQueryable<HelpRequestEntity> request, CancellationToken token)
     {
         var found = await request.Select(item => new
         {
@@ -83,6 +66,6 @@ public sealed class HelpReading(PlatformDbContext db)
             item.Status,
             Requester = db.Users.Where(user => user.Id == item.RequesterId).Select(user => user.DisplayName).FirstOrDefault()
         }).SingleOrDefaultAsync(token);
-        return found is null ? null : new HelpReference(found.Id, found.Requester ?? HelpNames.Unknown, found.Subject, found.Excerpt, HelpNames.Of(found.Status));
+        return found is null ? null : HelpThreadView.Tie(found.Id, found.Requester, found.Subject, found.Excerpt, found.Status);
     }
 }

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   Check, Ear, Eye, FireExtinguisher, FlaskConical, Footprints, Glasses, Hand, HardHat, ShieldCheck, Sparkles, Wind, Zap, type LucideIcon,
 } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { cn } from '@/lib/utils';
-import { shuffled, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { shuffled, starsFor, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 import { levelOf } from './difficulty';
 
 /** Picks a safety icon from the card text; unknown words get a neutral one. */
@@ -24,6 +24,11 @@ const iconRules: [RegExp, LucideIcon][] = [
 function iconFor(text: string, fallback: LucideIcon) {
   return iconRules.find(([rule]) => rule.test(text))?.[1] ?? fallback;
 }
+
+/** The back of a card: a soft light and stripes over the company's colour. */
+const cardBack = 'absolute inset-0 grid place-items-center rounded-xl [-webkit-backface-visibility:hidden] [backface-visibility:hidden] '
+  + '[background:radial-gradient(circle_at_30%_20%,rgb(255_255_255/18%),transparent_45%),repeating-linear-gradient(45deg,rgb(255_255_255/6%)_0_8px,transparent_8px_16px),linear-gradient(150deg,var(--brand-primary,var(--color-sipat)),var(--game-deep))] '
+  + 'shadow-[inset_0_0_0_3px_rgb(255_255_255/14%),0_6px_14px_-6px_--alpha(var(--color-moss-815)/50%)]';
 
 export default function MemoryGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;
@@ -49,37 +54,39 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
 
   useEffect(() => { onProgress({ done: matched.length / 2, total: pairs.length, label: 'pares' }); }, [matched.length, pairs.length, onProgress]);
 
+  /** The two cards were seen: they stay, or they turn back. */
+  const settle = useEffectEvent((isPair: boolean) => {
+    const [first] = revealed;
+    if (isPair) {
+      revealed.forEach(card => matchedRef.current.add(card));
+      const next = [...matchedRef.current];
+      setMatched(next);
+      score.hit(200);
+      const pair = pairs[Math.floor(first / 2)];
+      const done = next.length === cards.length;
+      setMessage({ text: done ? 'Todos os pares encontrados!' : `Par encontrado: ${pair?.first} + ${pair?.second}.`, tone: 'good' });
+      if (done) {
+        const { score: points, hits, misses } = score.current();
+        // Memory always has some misses; judge by moves against the perfect run instead.
+        const extra = Math.max(0, misses - pairs.length);
+        onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra, level) });
+      }
+    } else {
+      score.miss();
+      setMessage({ text: 'Essas cartas não formam um par. Tente novamente.', tone: 'bad' });
+    }
+    setShaking([]);
+    revealedRef.current = []; setRevealed([]);
+  });
+
   useEffect(() => {
     if (revealed.length !== 2) return;
     const [first, second] = revealed;
     const isPair = Math.floor(first / 2) === Math.floor(second / 2);
     if (!isPair) setShaking(revealed);
-    const timer = window.setTimeout(() => {
-      if (isPair) {
-        revealed.forEach(card => matchedRef.current.add(card));
-        const next = [...matchedRef.current];
-        setMatched(next);
-        score.hit(200);
-        const pair = pairs[Math.floor(first / 2)];
-        const done = next.length === cards.length;
-        setMessage({ text: done ? 'Todos os pares encontrados!' : `Par encontrado: ${pair?.first} + ${pair?.second}.`, tone: 'good' });
-        if (done) {
-          const { score: points, hits, misses } = score.current();
-          // Memory always has some misses; judge by moves against the perfect run instead.
-          const extra = Math.max(0, misses - pairs.length);
-          onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra, level) });
-        }
-      } else {
-        score.miss();
-        setMessage({ text: 'Essas cartas não formam um par. Tente novamente.', tone: 'bad' });
-      }
-      setShaking([]);
-      revealedRef.current = []; setRevealed([]);
-    }, isPair ? 550 : level === 'Hard' ? 450 : 900);
+    const timer = window.setTimeout(() => settle(isPair), isPair ? 550 : level === 'Hard' ? 450 : 900);
     return () => window.clearTimeout(timer);
-  // score and onFinish are stable for the life of the board
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revealed, cards.length, pairs]);
+  }, [revealed, level]);
 
   function flip(card: number) {
     if (peeking || revealedRef.current.length >= 2 || revealedRef.current.includes(card) || matchedRef.current.has(card)) return;
@@ -95,7 +102,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
       <p className="m-0 text-sm font-medium tabular-nums">{moves} {moves === 1 ? 'jogada' : 'jogadas'}</p>
     </div>
     <p className="sr-only">{matched.length / 2} de {pairs.length} pares encontrados</p>
-    <div className={cn('memory-board grid gap-2.5 @lg:gap-3', columns)}>
+    <div className={cn('grid gap-2.5 [perspective:1100px] @lg:gap-3', columns)}>
       {cards.map((card, position) => {
         const isMatched = matched.includes(card);
         const visible = peeking || revealed.includes(card) || isMatched;
@@ -106,20 +113,23 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
         return <button
           aria-label={visible ? `${text}${isMatched ? ', par encontrado' : ''}` : `Revelar carta ${position + 1}`}
           aria-pressed={visible}
-          className={cn('memory-card group relative aspect-[3/4] min-w-0 rounded-xl border-0 bg-transparent p-0 @lg:aspect-[4/5]',
-            visible && 'is-revealed', isMatched && 'is-matched', shaking.includes(card) && 'is-shaking')}
-          disabled={visible || revealed.length === 2} key={card} onClick={() => flip(card)} type="button">
-          <span className="memory-card-inner absolute inset-0">
-            <span aria-hidden="true" className="memory-card-back absolute inset-0 grid place-items-center rounded-xl">
+          className={cn('group relative aspect-[3/4] min-w-0 cursor-pointer rounded-xl border-0 bg-transparent p-0 disabled:cursor-default @lg:aspect-[4/5]',
+            'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary focus-visible:outline-solid',
+            shaking.includes(card) && 'motion-safe:animate-card-shake')}
+          data-no-translate={visible && !isMatched ? 'hints' : undefined} disabled={visible || revealed.length === 2} key={card} onClick={() => flip(card)} type="button">
+          <span className={cn('absolute inset-0 transition-[transform] duration-480 ease-[cubic-bezier(.2,.8,.25,1.15)] [transform-style:preserve-3d] motion-reduce:transition-none',
+            visible ? '[transform:rotateY(180deg)]' : 'group-enabled:group-hover:[transform:translateY(-3px)_rotateY(8deg)]')}>
+            <span aria-hidden="true" className={cardBack}>
               <ShieldCheck className="size-8 text-white/85" strokeWidth={1.5} />
             </span>
-            <span className={cn('memory-card-face absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card p-2.5 text-center',
-              isMatched ? 'border-success bg-success-soft' : 'border-border')}>
+            <span className={cn('absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-2.5 text-center [transform:rotateY(180deg)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]',
+              isMatched ? 'border-success bg-success-soft motion-safe:animate-card-pop' : 'border-border bg-card',
+              shaking.includes(card) && 'border-destructive bg-destructive-soft')}>
               <span aria-hidden="true" className={cn('grid size-10 place-items-center rounded-full',
                 isMatched ? 'bg-success text-white' : isFirst ? 'bg-accent text-accent-foreground' : 'bg-warning-soft text-warning')}>
                 {isMatched ? <Check className="size-5" /> : <Icon className="size-5" />}
               </span>
-              <span className="text-[0.8125rem] leading-tight font-semibold [overflow-wrap:anywhere] @lg:text-sm">{text}</span>
+              <span className="text-[0.8125rem] leading-tight font-semibold [overflow-wrap:anywhere] @lg:text-sm" data-no-translate>{text}</span>
             </span>
           </span>
         </button>;

@@ -1,7 +1,7 @@
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos.Uploads;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
@@ -9,7 +9,8 @@ namespace SipatOnline.Learning.Infrastructure.Videos;
 /// The browser PUTs the original to <c>uploads/{videoId:N}/source</c>, the same key the conversion reads, so nothing
 /// is moved when conversion is on. The bucket needs a CORS rule allowing PUT with Content-Type from the web origin.
 /// </summary>
-public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions options, TimeProvider clock) : IDirectVideoUploadStore
+public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions options, TimeProvider clock)
+    : IDirectVideoUploadStore, IChunkedVideoUploadStore
 {
     private const int HeaderLength = 12;
 
@@ -85,9 +86,8 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
         }
     }
 
-    public async Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct)
-    {
-        await s3.CopyObjectAsync(new CopyObjectRequest
+    public Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct) =>
+        s3.CopyObjectAsync(new CopyObjectRequest
         {
             SourceBucket = options.Bucket,
             SourceKey = R2VideoSourceStore.KeyFor(videoId),
@@ -96,13 +96,11 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
             ContentType = contentType,
             MetadataDirective = S3MetadataDirective.REPLACE
         }, ct);
-        await DeleteAsync(videoId, ct);
-    }
 
     public async Task DeleteAsync(Guid videoId, CancellationToken ct) =>
         await s3.DeleteObjectAsync(options.Bucket, R2VideoSourceStore.KeyFor(videoId), ct);
 
-    public async Task<string> StartMultipartAsync(Guid videoId, string contentType, CancellationToken ct)
+    public async Task<string> StartAsync(Guid videoId, string contentType, CancellationToken ct)
     {
         var response = await s3.InitiateMultipartUploadAsync(new InitiateMultipartUploadRequest
         {
@@ -136,7 +134,7 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
         return parts?.Select(part => new StoredUploadPart(part.PartNumber ?? 0, part.Size ?? 0)).ToArray();
     }
 
-    public async Task<bool> FinishMultipartAsync(Guid videoId, string uploadId, CancellationToken ct)
+    public async Task<bool> FinishAsync(Guid videoId, string uploadId, CancellationToken ct)
     {
         // The ETags come from the bucket, not from the browser: the CORS rule need not expose them.
         var parts = await ReadPartsAsync(videoId, uploadId, ct);
@@ -155,7 +153,7 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
         return true;
     }
 
-    public async Task AbortMultipartAsync(Guid videoId, string uploadId, CancellationToken ct)
+    public async Task AbortAsync(Guid videoId, string uploadId, CancellationToken ct)
     {
         try
         {

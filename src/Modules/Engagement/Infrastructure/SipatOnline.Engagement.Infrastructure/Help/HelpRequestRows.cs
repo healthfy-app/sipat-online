@@ -1,46 +1,32 @@
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
-/// <summary>A request between its row and the domain: read as it is, and what changed written back onto the row.</summary>
+/// <summary>A request and its messages, between their rows and the domain.</summary>
 public static class HelpRequestRows
 {
-    public static HelpRequest ToDomain(HelpRequestEntity row) => new(row.Id, row.TenantId, row.RequesterId, row.ToOperation, row.OriginId, row.Subject, row.Excerpt,
-        row.Status, row.OpenedAt, row.LastMessageAt, row.WaitingSince, row.FirstAnsweredAt, row.ClosedAt, row.ClosedBy, row.LastAnswerId, row.RequesterReadId,
-        row.Page, row.Device, row.ArticleId);
+    public static HelpRequest ToDomain(HelpRequestEntity row) => new(row.Id,
+        new HelpRequester(row.TenantId, row.RequesterId, row.ToOperation),
+        new HelpMatter(row.Subject, row.Excerpt, row.OriginId, row.Page, row.Device),
+        new HelpTurn(row.Status, row.OpenedAt, row.LastMessageAt, row.WaitingSince, row.FirstAnsweredAt, row.ClosedAt, row.ClosedBy),
+        new HelpAnswers(row.LastAnswerId, row.RequesterReadId, row.ArticleId));
 
-    public static HelpRequestEntity NewRow(HelpRequest request)
+    public static HelpRequestEntity NewRow(HelpRequest request) => new()
     {
-        var row = new HelpRequestEntity
-        {
-            TenantId = request.TenantId,
-            RequesterId = request.RequesterId,
-            ToOperation = request.ToOperation,
-            OriginId = request.OriginId,
-            Subject = request.Subject,
-            Excerpt = request.Excerpt,
-            OpenedAt = request.OpenedAt,
-            Page = request.Page,
-            Device = request.Device
-        };
-        CopyTo(request, row);
-        return row;
-    }
-
-    /// <summary>Only what may change once a request is open.</summary>
-    public static void CopyTo(HelpRequest request, HelpRequestEntity row)
-    {
-        row.Status = request.Status;
-        row.LastMessageAt = request.LastMessageAt;
-        row.WaitingSince = request.WaitingSince;
-        row.FirstAnsweredAt = request.FirstAnsweredAt;
-        row.ClosedAt = request.ClosedAt;
-        row.ClosedBy = request.ClosedBy;
-        row.LastAnswerId = request.LastAnswerId;
-        row.RequesterReadId = request.RequesterReadId;
-        row.ArticleId = request.ArticleId;
-    }
+        TenantId = request.TenantId,
+        RequesterId = request.RequesterId,
+        ToOperation = request.ToOperation,
+        OriginId = request.OriginId,
+        Subject = request.Subject,
+        Excerpt = request.Excerpt,
+        Status = request.Status,
+        OpenedAt = request.OpenedAt,
+        LastMessageAt = request.LastMessageAt,
+        WaitingSince = request.WaitingSince,
+        Page = request.Page,
+        Device = request.Device
+    };
 
     public static HelpMessageEntity NewRow(HelpEntry entry) => new()
     {

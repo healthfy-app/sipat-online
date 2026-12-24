@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { whole } from '@/lib/format';
 
-export const whole = (value: number) => value.toLocaleString('pt-BR');
 
 /** The limit in words: "limite de 600 pessoas", "sem limite de pessoas". */
 export const limitText = (limit: number | null) => (limit === null ? 'sem limite de pessoas' : `limite de ${whole(limit)} ${limit === 1 ? 'pessoa' : 'pessoas'}`);
@@ -47,13 +48,13 @@ export default function PeopleLimitDialog({ company, named = false, onClose, onC
 
   return <Dialog busy={busy} description="Quantas pessoas podem ter acesso, como foi vendido, com administradores e coordenadores. Quem está inativo não conta." onClose={onClose} title={named ? `Limite de pessoas da ${company.name}` : 'Limite de pessoas'}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field hint={`Em uso agora: ${whole(used)}. Em branco, sem limite.`} htmlFor="people-limit" label="Pessoas contratadas">
         <Input className="max-w-40" data-autofocus id="people-limit" inputMode="numeric" max={1000000} min={1} onChange={(event) => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
-      {next !== null && next < used && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">
+      {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.
-      </p>}
+      </WarningNote>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
         <Button disabled={busy || next === limit} type="submit">{busy ? 'Salvando...' : 'Salvar limite'}</Button>

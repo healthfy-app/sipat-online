@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 

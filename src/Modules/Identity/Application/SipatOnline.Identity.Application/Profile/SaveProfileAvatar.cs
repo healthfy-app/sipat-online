@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Profile;
 
 namespace SipatOnline.Identity.Application.Profile;
 
@@ -16,7 +17,6 @@ public sealed class SaveProfileAvatar(ICurrentActor actor, IChangePace pace, IPr
             return Result<string>.Failure(ProfileErrors.SignInToChangeAvatar);
 
         await store.KeepAvatarAsync(userId, owner.TenantId, command.Look!, clock.GetUtcNow(), cancellationToken);
-        await store.SaveAsync(cancellationToken);
         return Result<string>.Success(command.Look!);
     }
 }

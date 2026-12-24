@@ -8,5 +8,5 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class ReactivateSipatEvent(ManagedSipatEvents trainings) : IUseCase<ReactivateSipatEventCommand, SipatEvent>
 {
     public Task<Result<SipatEvent>> HandleAsync(ReactivateSipatEventCommand command, CancellationToken cancellationToken) =>
-        trainings.ChangeAsync(command.SipatEventId, "sipat.reactivated", training => training.Reactivate(), cancellationToken);
+        trainings.ChangeAsync(command.SipatEventId, SipatAuditActions.Reactivated, training => training.Reactivate(), cancellationToken);
 }

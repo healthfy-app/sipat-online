@@ -45,59 +45,41 @@ public sealed class SipatEvent
 
     public SipatEventStatus Status { get; private set; }
 
-    public static Result<SipatEvent> Create(
-        TenantId tenantId,
-        string? title,
-        string? description,
-        DateTimeOffset startsAt,
-        DateTimeOffset endsAt,
-        DateTimeOffset createdAt)
+    public static Result<SipatEvent> Create(TenantId tenantId, SipatEventData data, DateTimeOffset createdAt)
     {
         if (tenantId.IsEmpty) return Result<SipatEvent>.Failure(SipatEventErrors.CompanyRequired);
 
-        var content = Check(title, description, startsAt, endsAt);
+        var content = Check(data);
         if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
         if (createdAt == default) return Result<SipatEvent>.Failure(SipatEventErrors.CreatedAtRequired);
 
         return Result<SipatEvent>.Success(
-            new SipatEvent(Guid.NewGuid(), tenantId, content.Value.Title, content.Value.Description, startsAt, endsAt, createdAt));
+            new SipatEvent(Guid.NewGuid(), tenantId, content.Value.Title, content.Value.Description, data.StartsAt, data.EndsAt, createdAt));
     }
 
-    public static Result<SipatEvent> Reconstitute(
-        Guid id,
-        TenantId tenantId,
-        string? title,
-        string? description,
-        DateTimeOffset startsAt,
-        DateTimeOffset endsAt,
-        DateTimeOffset createdAt,
-        SipatEventStatus status)
+    public static Result<SipatEvent> Reconstitute(Guid id, TenantId tenantId, SipatEventData data, DateTimeOffset createdAt, SipatEventStatus status)
     {
         if (id == Guid.Empty) return Result<SipatEvent>.Failure(SipatEventErrors.IdRequired);
         if (tenantId.IsEmpty) return Result<SipatEvent>.Failure(SipatEventErrors.CompanyRequired);
 
-        var content = Check(title, description, startsAt, endsAt);
+        var content = Check(data);
         if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
         if (createdAt == default) return Result<SipatEvent>.Failure(SipatEventErrors.CreatedAtRequired);
         if (!Enum.IsDefined(status)) return Result<SipatEvent>.Failure(SipatEventErrors.StatusInvalid);
 
         return Result<SipatEvent>.Success(
-            new SipatEvent(id, tenantId, content.Value.Title, content.Value.Description, startsAt, endsAt, createdAt) { Status = status });
+            new SipatEvent(id, tenantId, content.Value.Title, content.Value.Description, data.StartsAt, data.EndsAt, createdAt) { Status = status });
     }
 
-    public Result<SipatEvent> Update(
-        string? title,
-        string? description,
-        DateTimeOffset startsAt,
-        DateTimeOffset endsAt)
+    public Result<SipatEvent> Update(SipatEventData data)
     {
-        var content = Check(title, description, startsAt, endsAt);
+        var content = Check(data);
         if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
 
         Title = content.Value.Title;
         Description = content.Value.Description;
-        StartsAt = startsAt.ToUniversalTime();
-        EndsAt = endsAt.ToUniversalTime();
+        StartsAt = data.StartsAt.ToUniversalTime();
+        EndsAt = data.EndsAt.ToUniversalTime();
         return Result<SipatEvent>.Success(this);
     }
 
@@ -108,6 +90,13 @@ public sealed class SipatEvent
         Status = SipatEventStatus.Published;
         return Result<SipatEvent>.Success(this);
     }
+
+    /// <summary>
+    /// The training out, for who only needs it so: one already out stays as it is. Two people putting it out at the same
+    /// moment both have what they asked for.
+    /// </summary>
+    public Result<SipatEvent> EnsurePublished() =>
+        Status == SipatEventStatus.Published ? Result<SipatEvent>.Success(this) : Publish();
 
     public Result<SipatEvent> Cancel()
     {
@@ -127,20 +116,16 @@ public sealed class SipatEvent
     }
 
     /// <summary>The title, the description and the dates, checked in this order: the first that fails is the answer.</summary>
-    private static Result<(SipatEventTitle Title, string? Description)> Check(
-        string? title,
-        string? description,
-        DateTimeOffset startsAt,
-        DateTimeOffset endsAt)
+    private static Result<(SipatEventTitle Title, string? Description)> Check(SipatEventData data)
     {
-        var titleResult = SipatEventTitle.Create(title);
+        var titleResult = SipatEventTitle.Create(data.Title);
         if (!titleResult.IsSuccess) return Result<(SipatEventTitle Title, string? Description)>.Failure(titleResult.Error);
 
-        var normalizedDescription = NormalizeDescription(description);
-        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(description))
+        var normalizedDescription = NormalizeDescription(data.Description);
+        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(data.Description))
             return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.DescriptionTooLong);
-        if (startsAt == default || endsAt == default) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleRequired);
-        if (endsAt <= startsAt) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleInvalid);
+        if (data.StartsAt == default || data.EndsAt == default) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleRequired);
+        if (data.EndsAt <= data.StartsAt) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleInvalid);
 
         return Result<(SipatEventTitle Title, string? Description)>.Success((titleResult.Value, normalizedDescription));
     }

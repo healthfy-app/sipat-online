@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { entryRow as row } from './entryRow';
-import { byPlace, entryHint, noteOf, numbersOf, paymentChoices, paymentHint, paymentLook, placeOf, since } from './entryStatus';
+import { entryRow as row } from '@/test/entryRow';
+import { entryHint, noteOf, paymentChoices, paymentHint, paymentLook, placeOf, since } from './entryStatus';
 
 const paid = { payment: 'Paid', paidAt: '2026-12-14T12:00:00Z' } as const;
-const ids = (rows: { id: string }[]) => rows.map(item => item.id);
+
 
 describe('where a company is on the screen', () => {
   it('keeps who was let in among the pending ones until it pays', () => {
@@ -17,25 +17,6 @@ describe('where a company is on the screen', () => {
     expect(placeOf(row({ entry: 'Blocked', ...paid }))).toBe('closed');
     expect(placeOf(row({ entry: 'Blocked', ...paid, paidAfterBlocked: true }))).toBe('deciding');
     expect(placeOf(row({ entry: 'Waiting', payment: 'Refunded' }))).toBe('closed');
-  });
-
-  it('puts who is at the door first, and the late ones before the ones on time', () => {
-    const places = byPlace([
-      row({ id: 'no password', companyId: null, entryAt: null, createdAt: '2026-12-01T00:00:00Z' }), row({ id: 'second', entryAt: '2026-12-14T11:05:00Z' }), row({ id: 'first', entryAt: '2026-12-13T09:00:00Z' }),
-      row({ id: 'on time', entry: 'Allowed' }), row({ id: 'late', entry: 'Allowed', overdue: true, boleto: { text: '', dueOn: '2026-12-10', lastDay: null, over: false } }), row({ id: 'by Pix now', entry: 'Allowed', boleto: null, method: 'Pix' }),
-    ]);
-    expect(ids(places.deciding)).toEqual(['first', 'second', 'no password']);
-    expect(ids(places.owing)).toEqual(['late', 'on time', 'by Pix now']);
-  });
-});
-
-describe('the numbers at the top', () => {
-  it('counts as owed only what is of a company already inside', () => {
-    const numbers = numbersOf(byPlace([
-      row({ id: 'a' }), row({ id: 'b', companyId: null }), row({ id: 'c', entry: 'Allowed', value: 600 }), row({ id: 'd', entry: 'Allowed', value: 900, overdue: true }),
-      row({ id: 'e', entry: 'Allowed', companyId: null, value: 5000 }), row({ id: 'f', entry: 'Allowed', ...paid }),
-    ]));
-    expect(numbers).toEqual({ ready: 1, unready: 1, settled: 1, due: { count: 1, value: 600 }, late: { count: 1, value: 900 } });
   });
 });
 

@@ -20,10 +20,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -35,15 +35,20 @@ jobs:
 
   backend:
     name: .NET
-    runs-on: ubuntu-latest
+    # the Ubuntu the API's image is made from, so that its ffmpeg is the one tested here
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+
+      # the conversions of video are tested for real
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
 
       - name: Restore
         run: dotnet restore SipatOnline.slnx
@@ -59,10 +64,10 @@ jobs:
         working-directory: src/Web
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -70,6 +75,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # said without stopping the work: a flaw published today is not of the change being checked
+      - name: Packages with a known vulnerability
+        run: |
+          npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Web, see npm audit"
 
       - name: Type-check and hooks lint
         run: npm run lint
@@ -89,10 +99,10 @@ jobs:
         working-directory: src/Site
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -100,6 +110,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # said without stopping the work: a flaw published today is not of the change being checked
+      - name: Packages with a known vulnerability
+        run: |
+          npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Site, see npm audit"
+
+      - name: Test
+        run: npm test
 
       - name: Type-check and build
         run: npm run build
@@ -109,13 +127,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build API image
         run: docker build --file Dockerfile --tag sipat-online-api:ci .
 
-      - name: Build web image
-        run: docker build --file deploy/nginx/Dockerfile --tag sipat-online-web:ci .
+      # started as on the VM, without and with a certificate (each one reads a configuration of its own), and asked for the
+      # page and for the API's pulse: there is no API here, so the proxy says 502, and never answers with the page
+      - name: Build and try the web image
+        run: |
+          docker build --file deploy/nginx/Dockerfile --tag sipat-online-web:ci .
+          mkdir certificate
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=sipat.test -keyout certificate/privkey.pem -out certificate/fullchain.pem
+          docker run --detach --name web-http --add-host api:127.0.0.1 --publish 8091:80 sipat-online-web:ci
+          docker run --detach --name web-https --add-host api:127.0.0.1 --publish 8443:443 \
+            --volume "$PWD/certificate:/etc/letsencrypt/live/sipat-online:ro" \
+            --env ASPIRE_HOST=aspire.sipat.test --env SITE_HOST=sipat.test sipat-online-web:ci
+          for address in http://127.0.0.1:8091 https://127.0.0.1:8443; do
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do curl --insecure --fail --silent --output /dev/null "$address/health" && break; sleep 1; done
+            curl --insecure --fail --silent --show-error "$address/" | grep -q 'id="root"' || { docker logs web-http; docker logs web-https; exit 1; }
+            test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' "$address/health/ready")" = 502
+          done
 
       # the site is an image of its own: built, started, and asked for a page of the app (the checkout) and its headers
       - name: Build and try the site image
@@ -125,6 +157,10 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8 9 10; do curl --fail --silent --output /dev/null http://127.0.0.1:8090/ && break; sleep 1; done
           curl --fail --silent --show-error http://127.0.0.1:8090/contratar | grep -q 'id="root"'
           curl --fail --silent --show-error --head http://127.0.0.1:8090/ | grep -qi 'content-security-policy'
+          # a link preview gets the whole address of its picture, and the pictures of public/ are kept for a day
+          curl --fail --silent --show-error http://127.0.0.1:8090/ | grep -q 'content="https://127.0.0.1/videos/compartilhar.jpg"'
+          curl --fail --silent --show-error --head http://127.0.0.1:8090/videos/compartilhar.jpg | grep -qi 'max-age=86400'
+          if curl --silent --show-error --head http://127.0.0.1:8090/videos/nao-existe.jpg | grep -qi 'max-age'; then exit 1; fi
 
       # Libras is a service of its own: built, started, and asked for the avatar and for one sign
       - name: Build and try the Libras image

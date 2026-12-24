@@ -1,11 +1,13 @@
+import { hairColors, skinColors } from './buddyColors';
+
 /**
  * The characters of the library, all made in Blender on one rig and with the same ten animations: five heads, five
  * skin tones and two uniforms. A look is named `<head>-<uniform>-<tone>`, and its character is put together from the
  * parts in ./library (see partsOf). Its hair is the one its tone was drawn with, unless the person chose another: then
  * the name goes on, `<head>-<uniform>-<tone>-cabelo-<hair>`.
  */
-export type BuddyBody = 'homem' | 'mulher' | 'sem-genero' | 'homem-crespo' | 'mulher-crespo-puff';
-export type BuddyOutfit = 'fabrica' | 'escritorio';
+type BuddyBody = 'homem' | 'mulher' | 'sem-genero' | 'homem-crespo' | 'mulher-crespo-puff';
+type BuddyOutfit = 'fabrica' | 'escritorio';
 
 /**
  * The heads, in the order they are shown. None has a name on the screen: a person picks one by its face (the editor of
@@ -26,25 +28,25 @@ export const outfits: { id: BuddyOutfit; label: string }[] = [
 ];
 // a tone is chosen by its colour: on the screen it has a number, never a name for a person's skin
 export const tones = [
-  { id: '01-claro', label: 'Tom 1', color: '#F6D2B4' },
-  { id: '02-claro-moreno', label: 'Tom 2', color: '#E6AC82' },
-  { id: '03-moreno', label: 'Tom 3', color: '#C58A5E' },
-  { id: '04-escuro', label: 'Tom 4', color: '#8F5A3C' },
-  { id: '05-retinto', label: 'Tom 5', color: '#5E382A' },
+  { id: '01-claro', label: 'Tom 1', color: skinColors['01-claro'] },
+  { id: '02-claro-moreno', label: 'Tom 2', color: skinColors['02-claro-moreno'] },
+  { id: '03-moreno', label: 'Tom 3', color: skinColors['03-moreno'] },
+  { id: '04-escuro', label: 'Tom 4', color: skinColors['04-escuro'] },
+  { id: '05-retinto', label: 'Tom 5', color: skinColors['05-retinto'] },
 ] as const;
-export type BuddyTone = (typeof tones)[number]['id'];
+type BuddyTone = (typeof tones)[number]['id'];
 /**
  * The colours of hair, and of the eyebrows that go with it: the five the library was drawn with, one for each tone
  * (`of`). Any head wears any of them over any skin: the colour comes from the palette of that tone (see partsOf).
  */
 export const hairs = [
-  { id: 'loiro', label: 'Loiro', color: '#C49A5C', of: '01-claro' },
-  { id: 'castanho-claro', label: 'Castanho claro', color: '#8B5633', of: '02-claro-moreno' },
-  { id: 'castanho', label: 'Castanho', color: '#4E2F20', of: '03-moreno' },
-  { id: 'castanho-escuro', label: 'Castanho escuro', color: '#2A1B15', of: '04-escuro' },
-  { id: 'preto', label: 'Preto', color: '#15100E', of: '05-retinto' },
+  { id: 'loiro', label: 'Loiro', color: hairColors.loiro, of: '01-claro' },
+  { id: 'castanho-claro', label: 'Castanho claro', color: hairColors['castanho-claro'], of: '02-claro-moreno' },
+  { id: 'castanho', label: 'Castanho', color: hairColors.castanho, of: '03-moreno' },
+  { id: 'castanho-escuro', label: 'Castanho escuro', color: hairColors['castanho-escuro'], of: '04-escuro' },
+  { id: 'preto', label: 'Preto', color: hairColors.preto, of: '05-retinto' },
 ] as const satisfies readonly { id: string; label: string; color: string; of: BuddyTone }[];
-export type BuddyHair = (typeof hairs)[number]['id'];
+type BuddyHair = (typeof hairs)[number]['id'];
 /** the hair a tone was drawn with: the one of who chose none */
 const ownHair = (tone: BuddyTone): BuddyHair => hairs.find(hair => hair.of === tone)!.id;
 
@@ -74,7 +76,7 @@ const withHair = (look: BuddyLook, hair: BuddyHair): BuddyLook => {
 const marker = '-cabelo-';
 
 /** The look of a name; null for a name that is not one. */
-export function lookOf(slug: string | null | undefined): BuddyLook | null {
+function lookOf(slug: string | null | undefined): BuddyLook | null {
   if (!slug) return null;
   const listed = looks.find(look => look.slug === slug);
   if (listed) return listed;

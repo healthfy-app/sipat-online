@@ -1,6 +1,6 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
@@ -44,7 +44,7 @@ public sealed class ChangeCompanyPlanTests
     }
 
     [Fact]
-    public async Task A_new_plan_is_audited_before_it_is_saved()
+    public async Task A_new_plan_is_saved_with_its_record()
     {
         var scene = CompanyScene.Operation();
 
@@ -52,7 +52,7 @@ public sealed class ChangeCompanyPlanTests
 
         Assert.Equal(CompanyPlan.Ouro, result.Value);
         Assert.Equal(CompanyScene.Company with { Plan = CompanyPlan.Ouro }, scene.Store.Row(CompanyScene.CompanyId));
-        Assert.Equal(new[] { "audit:tenant.plan.changed", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.plan.changed", "commit" }, scene.Journal);
         var record = Assert.Single(scene.Audit.Records);
         Assert.Equal(("operator-1", new TenantId(CompanyScene.CompanyId), "tenant", CompanyScene.CompanyId.ToString("D"), CompanyScene.Now),
             (record.ActorId, record.TenantId, record.SubjectType, record.SubjectId, record.OccurredAt));
@@ -66,10 +66,10 @@ public sealed class ChangeCompanyPlanTests
         var result = await Handle(scene, "Prata");
 
         Assert.Equal(CompanyPlan.Prata, result.Value);
-        Assert.Equal(new[] { "audit:tenant.plan.changed", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.plan.changed", "commit" }, scene.Journal);
     }
 
     private static Task<Result<CompanyPlan>> Handle(CompanyScene scene, string? plan) =>
-        new ChangeCompanyPlan(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+        new ChangeCompanyPlan(scene.Desk)
             .HandleAsync(new ChangeCompanyPlanCommand(CompanyScene.CompanyId, plan), CancellationToken.None);
 }

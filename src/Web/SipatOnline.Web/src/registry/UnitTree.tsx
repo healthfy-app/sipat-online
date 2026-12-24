@@ -1,10 +1,13 @@
-import { MapPinned, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { ErrorNote } from '@/components/ui/note';
+import { pluralize } from '@/courseEditor/courseFormat';
+import { useSending } from '@/lib/useSending';
+import { UnitCoordinators } from './UnitCoordinators';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 /** Several names at once: one per line, or separated by ";" (a column pasted from a sheet). */
@@ -51,15 +54,9 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
   /** Chooses who coordinates the unit. */
   onDelegate?: (unit: RegistryItem) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: run } = useSending();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true); setError('');
-    try { await action(); return true; } catch (failure) { setError(getErrorMessage(failure)); return false; } finally { setBusy(false); }
-  }
 
   const units = [...registry.units.filter(unit => unit.isActive), ...registry.units.filter(unit => !unit.isActive)];
   const links = registry.unitSectors ?? [];
@@ -75,7 +72,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
         : 'Crie os setores da unidade. Cada colaborador fica em um deles.'}</p>
     </div>
     {onAddUnits && <AddLine busy={busy} label="Nova unidade" onAdd={names => run(() => onAddUnits(names))} placeholder="Nova unidade (ex.: Minas Gerais) e Enter" />}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
 
     {units.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">{onAddUnits ? 'Nenhuma unidade ainda. Comece criando a primeira.' : 'Nenhuma unidade.'}</p>
@@ -84,7 +81,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
           const own = sectorsOf(unit.id);
           const coordinators = (registry.coordinators ?? []).filter(person => person.unitId === unit.id);
           const suggestions = registry.sectors.filter(sector => sector.isActive && !own.some(item => item.sector.id === sector.id)).map(sector => sector.name);
-          return <li aria-label={unit.name} className="grid gap-3 rounded-lg border border-border p-4" key={unit.id}>
+          return <li aria-label={unit.name} className="grid gap-3 rounded-lg border border-border p-4" data-no-translate="hints" key={unit.id}>
             {editingId === unit.id && onChangeUnit
               ? <form className="flex min-w-0 flex-wrap items-center gap-2" onSubmit={async event => {
                 event.preventDefault();
@@ -97,7 +94,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
               </form>
               : <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <h3 className={unit.isActive ? 'm-0 text-base font-semibold' : 'm-0 text-base font-semibold text-muted-foreground'}>{unit.name}</h3>
+                  <h3 className={unit.isActive ? 'm-0 text-base font-semibold' : 'm-0 text-base font-semibold text-muted-foreground'} data-no-translate>{unit.name}</h3>
                   {!unit.isActive && <Badge variant="neutral">Desativada</Badge>}
                   <span className="text-sm tabular-nums text-muted-foreground">{people(unit.peopleCount)}</span>
                 </div>
@@ -109,17 +106,12 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                 </div>}
               </div>}
 
-            {onDelegate && unit.isActive && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <MapPinned aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">{coordinators.length > 1 ? 'Coordenadores:' : 'Coordenador:'}</span>
-              <span className={coordinators.length === 0 ? 'text-warning' : 'font-medium'}>{coordinators.map(person => person.name).join(' · ') || 'ninguém ainda'}</span>
-              <Button aria-label={`${coordinators.length === 0 ? 'Escolher' : 'Mudar'} quem coordena ${unit.name}`} disabled={busy} onClick={() => onDelegate(unit)} size="sm" variant="ghost">{coordinators.length === 0 ? '+ escolher' : 'Mudar'}</Button>
-            </p>}
+            {onDelegate && unit.isActive && <UnitCoordinators busy={busy} coordinators={coordinators} onChoose={() => onDelegate(unit)} unit={unit.name} />}
 
             <ul aria-label={`Setores de ${unit.name}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {own.length === 0 && <li className="text-sm text-muted-foreground">Sem setores ainda.</li>}
               {own.map(({ sector, count }) => <li className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-[0.8125rem] font-medium" key={sector.id}>
-                {sector.name}<span className="tabular-nums text-muted-foreground">{count}</span>
+                <span data-no-translate>{sector.name}</span><span className="tabular-nums text-muted-foreground">{count}</span>
                 <button aria-label={`Tirar ${sector.name} de ${unit.name}`} disabled={busy || count > 0} onClick={() => void run(() => onRemoveSector(unit, sector))} type="button"
                   className="m-0 grid size-6 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-card hover:text-destructive disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                   title={count > 0 ? `${people(count)} de ${unit.name} ${count === 1 ? 'está' : 'estão'} neste setor` : `Tirar de ${unit.name}`}>

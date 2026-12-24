@@ -1,0 +1,8 @@
+namespace SipatOnline.IntegrationTests.Support;
+
+/// <summary>Needs both a running Docker engine (PostgreSQL) and ffmpeg/ffprobe on the PATH.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class DockerFfmpegFactAttribute : FactAttribute
+{
+    public DockerFfmpegFactAttribute() => Skip = ExternalPrograms.WithoutDocker ?? ExternalPrograms.WithoutFfmpeg;
+}

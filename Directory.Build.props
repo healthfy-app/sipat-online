@@ -7,4 +7,17 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>
+
+  <!-- The doc comments travel with the code: the page of the API shows them (see SipatOnline.Api/Docs), and one that names
+       what is not there breaks the build. A public member without a comment, or with one that does not name every
+       parameter, is fine. -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1712</NoWarn>
+  </PropertyGroup>
+
+  <!-- A using nobody uses breaks the CI (which sets CI=true); to see it here: dotnet build -p:CI=true. -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
 </Project>

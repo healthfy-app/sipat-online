@@ -13,9 +13,9 @@ import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
 import { ActionButton, Eyebrow, Segmented, Stage } from '@/ranking/Stage';
+import { getErrorMessage } from '@/lib/errorMessage';
 
-const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível salvar. Tente de novo.');
+const say = (error: unknown): string => getErrorMessage(error, 'Não foi possível salvar. Tente de novo.');
 const caption = 'm-0 font-display text-[0.8125rem] font-bold tracking-[0.06em] text-white/60 uppercase';
 const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/10 p-0 text-white ring-1 ring-white/12 backdrop-blur-sm transition-colors ring-inset hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)';
 
@@ -133,7 +133,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
         <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
-            <Eyebrow icon={UserRound}>{tenantName}</Eyebrow>
+            <Eyebrow icon={UserRound} named>{tenantName}</Eyebrow>
             <h1 className="m-0 font-display text-[clamp(2rem,7vw,2.875rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Editar avatar</h1>
             <p className="m-0 max-w-prose text-[1.0625rem] leading-snug text-white/75 max-sm:text-base">
               Escolha quem representa você no ranking dos jogos.
@@ -160,7 +160,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
               <ActionButton disabled={busy || !changed} onClick={() => void save()}>
                 <Check aria-hidden="true" className="size-4" />{busy ? 'Salvando…' : changed || !saved ? 'Salvar avatar' : 'Avatar salvo'}
               </ActionButton>
-              {note && <p className={cn('m-0 text-[0.9375rem] font-bold', note.failed ? 'text-[#ffb4a8]' : 'text-(--rank-tint)')} role={note.failed ? 'alert' : 'status'}>{note.text}</p>}
+              {note && <p className={cn('m-0 text-[0.9375rem] font-bold', note.failed ? 'text-coral-163' : 'text-(--rank-tint)')} role={note.failed ? 'alert' : 'status'}>{note.text}</p>}
               {note && !note.failed && <Link className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 font-display text-[0.9375rem] font-bold text-white no-underline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)"
                 to="/learning/ranking"><Trophy aria-hidden="true" className="size-4 text-signal" />Ver no ranking</Link>}
             </motion.div>

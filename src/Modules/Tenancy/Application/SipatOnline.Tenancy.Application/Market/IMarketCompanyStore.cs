@@ -1,8 +1,12 @@
+using SipatOnline.Tenancy.Domain.Market;
+
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>Where the companies of the market are kept.</summary>
 public interface IMarketCompanyStore
 {
+    Task<MarketCompany?> FindAsync(Guid id, CancellationToken cancellationToken);
+
     Task AddAsync(IReadOnlyCollection<MarketCompany> companies, CancellationToken cancellationToken);
 
     /// <summary>Writes in the companies that are there already, by name and city, only the figures each one lacks.</summary>
@@ -11,8 +15,8 @@ public interface IMarketCompanyStore
     /// <summary>False when there was no such company.</summary>
     Task<bool> ChangeEmployeesAsync(Guid id, int? employees, MarketCompanySize size, CancellationToken cancellationToken);
 
-    /// <summary>The companies these cities have already.</summary>
-    Task<IReadOnlyList<MarketCompanyName>> NamesInAsync(IReadOnlyCollection<int> cityCodes, CancellationToken cancellationToken);
+    /// <summary>Of these, the ones that are on the map already.</summary>
+    Task<IReadOnlyList<MarketCompanyName>> ThereAsync(IReadOnlyCollection<MarketCompanyName> names, CancellationToken cancellationToken);
 
     /// <summary>False when there was no such company.</summary>
     Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken);

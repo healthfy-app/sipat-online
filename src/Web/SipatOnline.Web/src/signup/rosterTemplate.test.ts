@@ -5,9 +5,8 @@ import { rosterTemplate } from './rosterTemplate';
 import { readRoster } from './rosterText';
 
 it('the sheet to fill in is read back by the screen, with the units to pick from', async () => {
-  const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
   const item = (id: string, name: string) => ({ id, name, isActive: true, peopleCount: 0 });
-  const made = await rosterTemplate({ units: [item('u', 'Matriz')], sectors: [item('s', 'Produção')], unitSectors: [{ unitId: 'u', sectorId: 's', peopleCount: 0 }], rules });
+  const made = await rosterTemplate({ units: [item('u', 'Matriz')], sectors: [item('s', 'Produção')], unitSectors: [{ unitId: 'u', sectorId: 's', peopleCount: 0 }] });
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(made);
   expect(book.worksheets[0].getCell('C2').dataValidation.formulae).toEqual(["'Unidades e setores'!$A$2:$A$2"]);

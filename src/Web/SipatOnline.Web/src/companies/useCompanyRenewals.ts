@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getCompanyRenewals, type CompanyRenewals } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Each time the company was opened again and the latest changes of its last day, read again whenever `version` changes

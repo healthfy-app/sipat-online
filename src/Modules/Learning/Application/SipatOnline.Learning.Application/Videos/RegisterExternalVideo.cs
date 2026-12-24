@@ -1,0 +1,36 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
+
+namespace SipatOnline.Learning.Application.Videos;
+
+/// <summary>A YouTube or Vimeo link as a library item; the same link twice returns the first one.</summary>
+public sealed class RegisterExternalVideo(CatalogAccess access, IVideoLibraryReads library, IVideoLibraryStore store, AuditedChange changes)
+    : IUseCase<RegisterExternalVideoCommand, PlatformCourseVideo>
+{
+    public async Task<Result<PlatformCourseVideo>> HandleAsync(RegisterExternalVideoCommand command, CancellationToken cancellationToken)
+    {
+        var permission = access.Allowed(CatalogPermission.SendVideos, command.OwnerId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (ProviderOf(command.Provider) is not { } provider) return VideoErrors.ExternalProviderInvalid;
+        if (!ExternalVideoLink.TryParse(provider, command.Url, out var externalId) || externalId.Length > ExternalVideoLink.MaximumIdLength)
+            return VideoErrors.ExternalLinkInvalid;
+        if (VideoTitle.Of(command.Title) is not { } title) return VideoErrors.TitleInvalid;
+        if (access.AuthorId is null) return CatalogErrors.ActorRequired;
+        if (await library.FindExternalAsync(provider, externalId, cancellationToken) is { } existing)
+            return Result<PlatformCourseVideo>.Success(existing);
+
+        var asked = new PlatformCourseVideo(
+            Guid.NewGuid(), title, "external", SizeBytes: 0, command.DurationMilliseconds is > 0 ? command.DurationMilliseconds.Value : 0, access.Now, [],
+            Provider: provider, ExternalId: externalId, OwnerTenantId: command.OwnerId);
+        return await changes.RunAsync(
+            async token => Result<PlatformCourseVideo>.Success(await store.AddExternalAsync(asked, token)),
+            // another request may have registered the same link first: only what this one put in the library has a line
+            video => video.Id == asked.Id ? [access.Line("learning.catalog.external_video_created", "platform_course_video", video.Id)] : [],
+            cancellationToken);
+    }
+
+    private static VideoProvider? ProviderOf(string? name) =>
+        Choice.Of<VideoProvider>(name) is { } provider && provider != VideoProvider.Sipat ? provider : null;
+}

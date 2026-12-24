@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Domain.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

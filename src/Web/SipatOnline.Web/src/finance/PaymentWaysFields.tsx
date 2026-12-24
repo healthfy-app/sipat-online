@@ -1,10 +1,8 @@
 import type { PaymentWays } from '@/api';
 import { Field, Switch } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { plural } from './format';
-
-/** The most days the server lets a boleto have to fall due. */
-const mostDays = 30;
+import { plural } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** What a new account begins with: every way, and five days for a boleto. */
 export const everyWay: PaymentWays = { pix: true, boleto: true, card: true, dueInDays: 5 };
@@ -23,7 +21,7 @@ export function PaymentWaysFields({ ways, onChange }: { ways: PaymentWays; onCha
       {ways.boleto && (
         <Field className="mt-1.5" hint="Se cair no fim de semana, vence na segunda-feira. O banco ainda aceita por 30 dias depois, pelo mesmo valor." htmlFor="payment-days" label="Vencimento do boleto">
           <NativeSelect id="payment-days" onChange={event => set({ dueInDays: Number(event.target.value) })} value={ways.dueInDays}>
-            {Array.from({ length: mostDays }, (_, index) => index + 1).map(days => <option key={days} value={days}>{plural(days, 'dia', 'dias')} depois da compra</option>)}
+            {Array.from({ length: limits.boletoDays }, (_, index) => index + 1).map(days => <option key={days} value={days}>{plural(days, 'dia', 'dias')} depois da compra</option>)}
           </NativeSelect>
         </Field>
       )}

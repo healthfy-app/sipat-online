@@ -40,9 +40,14 @@ public static class SignupErrors
 
     public static DomainError ReceiptInvalid { get; } = new("signup.receipt.invalid", "Recarregue a página e tente de novo.");
 
-    /// <summary>Nobody sees it: the page asks by its receipt, and a receipt of nobody is answered 404 without a body.</summary>
+    /// <summary>Nobody reads it: the waiting screen asks by its receipt, and starts over when it is of nobody.</summary>
     public static DomainError ReceiptUnknown { get; } = new("signup.receipt.not_found",
         "Não encontramos esse pedido de cadastro.", ErrorKind.NotFound);
+
+    /// <summary>Nobody sees these two: the device gets the answer of the send that got in, and another login is drawn.</summary>
+    public static DomainError ReceiptTaken { get; } = new("signup.receipt.taken", "Esse pedido de cadastro já foi recebido.", ErrorKind.Conflict);
+
+    public static DomainError LoginTaken { get; } = new("signup.login.taken", "Esse login acabou de ser usado por outra pessoa.", ErrorKind.Conflict);
 
     public static DomainError Failed { get; } = new("signup.failed", "Não foi possível concluir. Tente de novo.");
 
@@ -68,9 +73,6 @@ public static class SignupErrors
 
     /// <summary>The phone as written cannot be one; the text says why.</summary>
     public static DomainError PhoneInvalid(string message) => Invalid("phone", message);
-
-    /// <summary>The password cannot be used; the text says why (<see cref="SignupPassword.Refusal"/>).</summary>
-    public static DomainError PasswordRefused(string message) => Invalid("password", message);
 
     private static DomainError Invalid(string field, string message) => new($"signup.{field}.invalid", message);
 }

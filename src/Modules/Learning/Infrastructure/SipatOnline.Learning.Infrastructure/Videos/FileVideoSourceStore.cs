@@ -1,8 +1,5 @@
-using System.Net;
-using Amazon.S3;
-using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
@@ -11,16 +8,12 @@ public sealed class FileVideoSourceStore(
     VideoConversionOptions options,
     IPlatformCourseVideoStorage storage) : IVideoSourceStore
 {
-    private const int CopyBufferSize = 81_920;
-
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(options.WorkPath))
         {
-            return Result<StoredPlatformVideo>.Failure(new DomainError(
-                "learning.platform_course.storage_unconfigured",
-                "A pasta de conversão de vídeos não está configurada neste ambiente."));
+            return VideoErrors.ConversionUnconfigured;
         }
 
         var saved = false;
@@ -55,13 +48,7 @@ public sealed class FileVideoSourceStore(
         }
 
         Directory.CreateDirectory(ConversionWorkspace.WorkFolder(options, videoId));
-        await using var source = new FileStream(
-            ConversionWorkspace.SourcePath(options, videoId),
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            CopyBufferSize,
-            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var source = BigFile.Create(ConversionWorkspace.SourcePath(options, videoId));
         await current.CopyToAsync(source, cancellationToken);
         return true;
     }

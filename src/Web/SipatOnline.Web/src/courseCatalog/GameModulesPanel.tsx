@@ -1,17 +1,12 @@
 import { useState } from 'react';
-import { Building2, Copy, Ellipsis, Play, Star, ThumbsUp, Trash2, Trophy } from 'lucide-react';
 import type { GameDifficulty, GameModule, LibraryGameMetric } from '@/api';
-import { difficulties, levelLabel, levelOf } from '@/games/difficulty';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/page';
-import { pluralize } from '@/courseEditor/courseFormat';
-import { gameTypeLabel } from '@/courseEditor/courseTrack';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
-import { GameTypeIcon } from './GameTypeGrid';
+import GameModuleRow from './GameModuleRow';
 
 export default function GameModulesPanel({
   modules,
@@ -63,77 +58,8 @@ export default function GameModulesPanel({
           : <EmptyState action={<Button onClick={onCreate}>Criar o primeiro jogo</Button>} title="Nenhum jogo ainda." />
       ) : (
         <ul className={cn('m-0 grid list-none overflow-hidden rounded-lg bg-card p-0 shadow-card', cascade)}>
-          {modules.map((module) => {
-            const metric = metrics?.get(module.id);
-            const voted = metric ? metric.likes + metric.dislikes : 0;
-            const changeable = canChange(module);
-            const owner = ownerLabel(module);
-            const detail = [
-              showType ? gameTypeLabel(module) : '',
-              levelLabel(levelOf(module)),
-              module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '',
-              module.usageCount === 0 ? 'não usado em treinamentos' : `usado ${module.usageCount}×`,
-              (subjectNames.get(module.id) ?? []).join(', '),
-            ].filter(Boolean).join(' · ');
-            return (
-              <li
-                // rows far from the screen are not laid out or painted until they come near
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border px-4 py-3 transition-colors [contain-intrinsic-size:auto_4rem] [content-visibility:auto] last:border-0 hover:bg-muted/60 max-sm:grid-cols-[auto_minmax(0,1fr)]"
-                key={module.id}
-              >
-                <GameTypeIcon type={module.gameType} />
-                <div className="grid min-w-0 gap-0.5">
-                  <strong className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold">
-                    <span className="truncate">{module.title}</span>
-                    {owner && <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-accent px-1.5 text-[0.6875rem] font-bold text-primary"><Building2 aria-hidden="true" className="size-3" />{owner}</span>}
-                  </strong>
-                  <span className="truncate text-[0.8125rem] text-muted-foreground" title={detail}>{detail}</span>
-                  {metric && metric.players > 0 && (
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] text-muted-foreground">
-                      <span className="tabular-nums">{pluralize(metric.players, 'pessoa jogou', 'pessoas jogaram')}</span>
-                      <span className="inline-flex items-center gap-1 tabular-nums"><Star aria-hidden="true" className="size-3.5 text-[#f5b301]" fill="currentColor" />{metric.averageStars.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} de 3</span>
-                      {voted > 0 && <span className="inline-flex items-center gap-1 tabular-nums"><ThumbsUp aria-hidden="true" className="size-3.5 text-success" />
-                        {Math.round(metric.likes / voted * 100)}% gostaram ({pluralize(voted, 'opinião', 'opiniões')})</span>}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 max-sm:col-span-2 max-sm:justify-end">
-                  {onToggleRanking && changeable ? (
-                    <Button
-                      aria-label={module.countsForRanking ? `Tirar o jogo ${module.title} do ranking` : `Fazer o jogo ${module.title} valer para o ranking`}
-                      aria-pressed={!!module.countsForRanking} className="transition-transform active:scale-90" disabled={busy} onClick={() => onToggleRanking(module)} size="icon-sm"
-                      title={module.countsForRanking ? 'Vale para o ranking. Clique para tirar.' : 'Fazer valer para o ranking'}
-                      variant="ghost">
-                      <Trophy className={cn('transition-colors', module.countsForRanking ? 'text-warning' : 'text-muted-foreground/50')} fill={module.countsForRanking ? 'currentColor' : 'none'} />
-                    </Button>
-                  ) : module.countsForRanking && <span className="grid size-8 place-items-center" title="Vale para o ranking"><Trophy aria-label="Vale para o ranking" className="size-4 text-warning" fill="currentColor" /></span>}
-                  <Button aria-label={`Testar jogo ${module.title}`} disabled={busy} onClick={() => setTesting(module)} size="sm" variant="ghost">
-                    <Play /> Testar
-                  </Button>
-                  {changeable && <Button aria-label={`Editar jogo ${module.title}`} disabled={busy} onClick={() => onEdit(module)} size="sm" variant="outline">
-                    Editar
-                  </Button>}
-                  {!changeable && onDuplicate && <Button aria-label={`Duplicar jogo ${module.title}`} disabled={busy} onClick={() => onDuplicate(module)} size="sm" variant="outline">
-                    <Copy /> Duplicar
-                  </Button>}
-                  {changeable && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-label={`Mais ações do jogo ${module.title}`} disabled={busy} size="icon-sm" variant="ghost"><Ellipsis /></Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        {onDuplicate && <DropdownMenuItem onSelect={() => onDuplicate(module)}><Copy /> Duplicar</DropdownMenuItem>}
-                        {onVersion && !module.tenantId && difficulties.filter(item => item.value !== levelOf(module)).map(item => (
-                          <DropdownMenuItem key={item.value} onSelect={() => onVersion(module, item.value)}><Copy /> Criar no nível {item.label.toLowerCase()}</DropdownMenuItem>
-                        ))}
-                        <DropdownMenuItem aria-label={`Remover jogo ${module.title}`} onSelect={() => onDelete(module)} variant="destructive"><Trash2 /> Remover</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-              </li>
-            );
-          })}
+          {modules.map((module) => <GameModuleRow busy={busy} canChange={canChange(module)} key={module.id} metric={metrics?.get(module.id)} module={module} onDelete={onDelete} onDuplicate={onDuplicate}
+            onEdit={onEdit} onTest={setTesting} onToggleRanking={onToggleRanking} onVersion={onVersion} owner={ownerLabel(module)} showType={showType} subjects={(subjectNames.get(module.id) ?? []).join(', ')} />)}
         </ul>
       )}
       {testing && <GameStage label={testing.title} onClose={() => setTesting(null)}>

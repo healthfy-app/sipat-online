@@ -1,0 +1,94 @@
+/*
+ * What an element looks like before a class touches it: the size of the type, a heading, a link, a bare button or field,
+ * where the focus is. It is the one sheet with rules of its own; a screen is made of classes and never adds one here.
+ *
+ * The portal has two places, marked in the page by `data-portal`: the management, and the participant's area, whose
+ * buttons and fields follow the type around them and are never smaller than a thumb.
+ */
+
+:root {
+  color-scheme: light;
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html { font-size: 101.5625%; scroll-behavior: smooth; }
+@media (max-width: 680px), (pointer: coarse) {
+  html { font-size: 100%; }
+}
+/* the course editor takes the whole window, and scrolls by itself */
+html:has([data-course-editor]) { overflow: hidden; }
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 20rem;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { font-family: 'Schibsted Grotesk', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; }
+
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--color-ocean-531);
+  outline-offset: 2px;
+}
+
+/* ---- the management: at zero weight, so that they only reach what no class dresses ---- */
+
+:where([data-portal='management'] :is(button, input, select, textarea):not([data-portal='learner'] *)) {
+  border-radius: 8px;
+}
+:where([data-portal='management'] button:not([data-portal='learner'] *)) { min-height: 44px; }
+:where([data-portal='management'] :is(input, select, textarea):not([data-portal='learner'] *)) {
+  border-color: var(--color-moss-171);
+  color: var(--color-ink);
+}
+:where([data-portal='management'] :is(input:not([type='checkbox'], [type='radio']), select, textarea):not([data-portal='learner'] *)) {
+  box-shadow: inset 0 1px 2px --alpha(var(--color-ink) / 3%);
+}
+:where([data-portal='management'] :is(input:not([type='checkbox'], [type='radio']), select):not([data-portal='learner'] *)) {
+  min-height: 44px;
+  background: var(--color-white);
+}
+
+/* ---- the participant's area ---- */
+
+[data-portal='learner'] {
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+}
+[data-portal='learner'] :is(button, input, select, textarea) { font: inherit; }
+/* heavier than a class of the component, whatever it asks for: a thumb has to find it */
+body [data-portal='learner'] button { min-height: 44px; }
+[data-portal='learner'] :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 3px;
+}
+
+/* ---- who asked the device for less movement ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  [data-slot] { animation: none !important; transition: none !important; }
+}

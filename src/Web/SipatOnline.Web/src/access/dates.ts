@@ -1,8 +1,14 @@
 /** "2027-01-15" as "15/01/2027". The server says days as text, so no time zone can move them. */
 export const dayLabel = (day: string): string => day.slice(0, 10).split('-').reverse().join('/');
 
-/** Today in Brasília (UTC-3, where the company's day turns over), as yyyy-MM-dd. */
+/** Today in Brasília (UTC-3, where the company's day turns over), or the day there of the instant given, as yyyy-MM-dd. */
 export const brasiliaToday = (now: Date = new Date()): string => new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+
+/** The day in Brasília of an instant the server said. */
+export const brasiliaDateOf = (moment: string): string => brasiliaToday(new Date(moment));
+
+/** The instant a day ends in Brasília, as the server keeps a validity: "até 30/12" includes the whole 30th. */
+export const brasiliaEndOfDay = (day: string): string => new Date(`${day}T23:59:59-03:00`).toISOString();
 
 const dayNumber = (day: string): number => { const [year, month, date] = day.slice(0, 10).split('-').map(Number); return Date.UTC(year, month - 1, date) / 86_400_000; };
 
@@ -22,7 +28,7 @@ export const warningDays = 7;
 export const addDays = (day: string, days: number): string => new Date((dayNumber(day) + days) * 86_400_000).toISOString().slice(0, 10);
 
 /** The days left of a term in words: "vence hoje", "vence em 4 dias"; nothing while it is far or gone. */
-export const dueText = (day: string, now: Date = new Date()): string | null => {
+const dueText = (day: string, now: Date = new Date()): string | null => {
   const left = daysUntil(day, now);
   if (left < 0 || left > warningDays) return null;
   return left === 0 ? 'vence hoje' : `vence em ${left} ${left === 1 ? 'dia' : 'dias'}`;

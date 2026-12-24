@@ -5,8 +5,8 @@ import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { levelOf } from './difficulty';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 
 const hintAfterSeconds = 15;
 
@@ -76,21 +76,25 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
   return <div className="grid gap-3 p-4 @2xl:grid-cols-[minmax(0,1fr)_13rem] @lg:p-5">
     <div className="grid min-w-0 gap-2">
       <p className="m-0 text-sm text-muted-foreground">Encontre os riscos na imagem. Você também pode usar Tab e Enter para identificá-los.</p>
-      <div className={cn('risk-scene relative w-full overflow-hidden rounded-xl bg-black select-none', !allFound && 'is-searching')}
+      <div className={cn('group/scene relative w-full cursor-crosshair touch-manipulation overflow-hidden rounded-xl bg-black select-none [--lens-x:50%] [--lens-y:50%]')}
         onClick={event => { if (!allFound) missAt(event); }} onPointerMove={moveLens} ref={scene}>
         <img alt="Ambiente de trabalho para identificar situações de risco" className="block w-full" draggable={false} src={module.content?.imageUrl ?? undefined} />
-        <div aria-hidden="true" className="risk-lens pointer-events-none absolute inset-0" />
+        {/* the flashlight that follows the pointer while there is something left to find */}
+        <div aria-hidden="true" className={cn('pointer-events-none absolute inset-0 opacity-0 transition-[opacity] duration-200 ease-[ease] motion-reduce:transition-none',
+          !allFound && 'pointer-fine:group-hover/scene:opacity-100 pointer-fine:group-hover/scene:bg-[radial-gradient(circle_110px_at_var(--lens-x)_var(--lens-y),transparent_0_70%,--alpha(var(--color-moss-815)/55%)_100%)]')} />
         {risks.map((risk, index) => {
           const isFound = found.includes(index);
           return <button
             aria-label={`Identificar risco: ${risk.label}`} aria-pressed={isFound}
-            className={cn('risk-region absolute min-h-6 min-w-6 rounded-lg border-0 bg-transparent p-0', isFound && 'is-found', hint === index && 'is-hinted')}
+            className={cn('absolute min-h-6 min-w-6 rounded-lg border-0 bg-transparent p-0', isFound ? 'cursor-default' : 'cursor-crosshair',
+              'focus-visible:shadow-[0_0_0_6px_var(--brand-primary,var(--color-sipat))] focus-visible:outline-3 focus-visible:outline-white focus-visible:outline-solid',
+              hint === index && 'motion-safe:animate-risk-hint')}
             key={index}
             onClick={event => { event.stopPropagation(); spot(index); }}
             style={{ left: `${risk.x}%`, top: `${risk.y}%`, width: `${risk.width}%`, height: `${risk.height}%` }}
             type="button">
             {isFound && <motion.span animate={{ scale: 1, opacity: 1 }} aria-hidden="true"
-              className="risk-found-mark absolute inset-0 grid place-items-center rounded-lg"
+              className="absolute inset-0 grid place-items-center rounded-lg border-3 border-white bg-success/38 shadow-[0_0_0_3px_--alpha(var(--color-success)/70%),0_8px_24px_rgb(0_0_0/35%)]"
               initial={reduced ? false : { scale: 1.6, opacity: 0 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }}>
               <span className="grid size-7 place-items-center rounded-full bg-success text-xs font-bold text-white shadow-lg">{found.indexOf(index) + 1}</span>
             </motion.span>}
@@ -117,7 +121,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
             index === undefined ? 'border border-dashed border-border text-muted-foreground' : 'bg-success-soft font-medium text-success')} key={slot}>
             {index === undefined ? <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-muted text-[0.6875rem] font-bold">{slot + 1}</span>
               : <Check aria-hidden="true" className="size-4 shrink-0" />}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{index === undefined ? 'Risco escondido' : risks[index].label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{index === undefined ? 'Risco escondido' : <span data-no-translate>{risks[index].label}</span>}</span>
           </li>;
         })}
       </ul>

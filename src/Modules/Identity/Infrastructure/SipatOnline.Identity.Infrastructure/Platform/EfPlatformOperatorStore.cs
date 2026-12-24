@@ -1,23 +1,22 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
 public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserManager<PlatformIdentityUser> userManager) : IPlatformOperatorStore
 {
     public async Task<IReadOnlyList<PlatformOperator>> ListAsync(CancellationToken cancellationToken) =>
-        await (from user in dbContext.Users.AsNoTracking()
+        await (from user in dbContext.Users.AsNoTracking().OfThePlatform()
                join userRole in dbContext.UserRoles on user.Id equals userRole.UserId
                join role in dbContext.Roles on userRole.RoleId equals role.Id
-               where user.TenantId == null && role.Name == PlatformRoles.PlatformOperator
+               where role.Name == PlatformRoles.PlatformOperator
                orderby user.DisplayName, user.Id
                select new PlatformOperator(user.Id, user.EmployeeIdentifier, user.DisplayName, user.IsActive, user.CreatedAt))
             .ToListAsync(cancellationToken);
@@ -39,13 +38,8 @@ public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserMan
                     : IdentityErrors.CreateFailed);
             }
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(PlatformIdentityUserConfiguration.OperatorLoginIndex))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "UX_PlatformOperators_LoginIdentifier"
-        })
-        {
-            dbContext.Entry(user).State = EntityState.Detached;
             return Result<PlatformOperator>.Failure(PlatformOperatorErrors.DuplicateLogin);
         }
 

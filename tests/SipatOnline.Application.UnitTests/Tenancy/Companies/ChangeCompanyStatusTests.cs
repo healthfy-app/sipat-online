@@ -1,10 +1,12 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
 
@@ -37,22 +39,23 @@ public sealed class ChangeCompanyStatusTests
 
         var result = await Handle(scene, isActive: true);
 
-        Assert.True(result.Value);
-        Assert.Empty(scene.Journal);
+        Assert.True(result.IsSuccess);
+        // only the entry is looked at, and this company has none
+        Assert.Equal(new[] { "begin", "commit" }, scene.Journal);
     }
 
     [Theory]
     [InlineData(false, "tenant.deactivated")]
     [InlineData(true, "tenant.reactivated")]
-    public async Task A_new_status_is_audited_before_it_is_saved_and_comes_back_as_asked(bool isActive, string action)
+    public async Task A_new_status_is_saved_with_its_record(bool isActive, string action)
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = !isActive });
 
         var result = await Handle(scene, isActive);
 
-        Assert.Equal(isActive, result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal(isActive, scene.Store.Row(CompanyScene.CompanyId).IsActive);
-        Assert.Equal(new[] { "audit:" + action, "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:" + action, "commit" }, scene.Journal);
     }
 
     [Theory]
@@ -71,7 +74,7 @@ public sealed class ChangeCompanyStatusTests
     }
 
     [Fact]
-    public async Task Asked_again_after_a_failure_halfway_the_entry_still_follows()
+    public async Task The_entry_of_a_company_that_is_already_on_still_follows()
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = true });
         await orders.AddAsync(Waiting, CancellationToken.None);
@@ -79,9 +82,9 @@ public sealed class ChangeCompanyStatusTests
         await Handle(scene, isActive: true);
 
         Assert.Equal(EntryStatus.Allowed, orders.Only.Entry);
-        // the first turn-on of a company of the site gives it its thirty days, even when the turn-on itself had been saved
+        // the first time a company of the site is let in gives it its thirty days, even when the company was already on
         Assert.Equal(new DateOnly(2027, 1, 8), scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.access_until", "commit" }, scene.Journal);
     }
 
     [Fact]
@@ -93,7 +96,7 @@ public sealed class ChangeCompanyStatusTests
         await Handle(scene, isActive: true);
 
         Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.reactivated", "commit" }, scene.Journal);
     }
 
     [Fact]
@@ -106,7 +109,7 @@ public sealed class ChangeCompanyStatusTests
         await Handle(scene, isActive: true);
 
         Assert.Equal(kept, scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.reactivated", "commit" }, scene.Journal);
     }
 
     /// <summary>A company of the site that waits to be let in.</summary>
@@ -117,9 +120,9 @@ public sealed class ChangeCompanyStatusTests
     private readonly FakeSiteOrderStore orders = new();
     private readonly FakeSiteMailOutbox mails = new([], new FixedClock(CompanyScene.Now));
 
-    private Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
-        new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit,
-                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Audit, scene.Clock), mails, new FakeMailDesk(),
-                    new RenewalAccess(orders, orders, scene.Store, scene.Audit, scene.Clock), scene.Clock), scene.Clock)
+    private Task<Result<Done>> Handle(CompanyScene scene, bool isActive) =>
+        new ChangeCompanyStatus(scene.Desk, scene.Operator,
+                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Dates, scene.Audited, scene.Clock), mails, new FakeMailDesk(),
+                    new RenewalAccess(orders, orders, scene.Store, scene.Dates, scene.Clock), scene.Clock))
             .HandleAsync(new ChangeCompanyStatusCommand(CompanyScene.CompanyId, isActive), CancellationToken.None);
 }

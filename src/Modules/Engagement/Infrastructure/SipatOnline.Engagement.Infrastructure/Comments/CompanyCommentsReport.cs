@@ -1,9 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -16,14 +15,14 @@ public sealed class CompanyCommentsReport(PlatformDbContext db) : ICompanyCommen
         using var across = db.AcrossCompanies();
         var companies = await db.Tenants.Companies().AsNoTracking().Where(company => scope.Companies == null || scope.Companies.Contains(company.Id)).OrderBy(company => company.Name)
             .Select(company => new { company.Id, company.Name, company.IsActive, company.Plan, company.CommentsDisabled }).ToListAsync(cancellationToken);
-        var comments = db.VideoComments.AsNoTracking().InScope(scope);
-        var roots = comments.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
-        var written = await roots.GroupBy(item => item.TenantId).Select(group => new { group.Key, Count = group.Count(), Last = group.Max(item => item.SentAt) })
-            .ToDictionaryAsync(item => item.Key, cancellationToken);
-        var questions = await roots.Unanswered(db).GroupBy(item => item.TenantId).Select(group => new { group.Key, Count = group.Count() })
-            .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
-        var reported = await comments.Where(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null))
-            .GroupBy(item => item.TenantId).Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
+        var written = await db.VideoComments.AsNoTracking().InScope(scope).Standing(db).GroupBy(item => item.Comment.TenantId).Select(group => new
+        {
+            group.Key,
+            InSight = group.Count(item => item.InSight),
+            Waiting = group.Count(item => item.Waiting),
+            Reported = group.Count(item => item.Reported),
+            Last = group.Max(item => item.InSight ? (DateTimeOffset?)item.Comment.SentAt : null)
+        }).ToDictionaryAsync(item => item.Key, cancellationToken);
 
         return companies.Select(company =>
         {
@@ -31,8 +30,8 @@ public sealed class CompanyCommentsReport(PlatformDbContext db) : ICompanyCommen
             var said = written.GetValueOrDefault(company.Id);
             // with the comments off nobody waits for an answer: the same rule as the number in the company's menu; and a
             // company that is not active cannot be opened, so nothing of it is left waiting for ever
-            return new CompanyComments(company.Id, company.Name, company.IsActive, enabled, said?.Count ?? 0,
-                enabled ? questions.GetValueOrDefault(company.Id) : 0, company.IsActive ? reported.GetValueOrDefault(company.Id) : 0, said?.Last);
+            return new CompanyComments(company.Id, company.Name, company.IsActive, enabled, said?.InSight ?? 0,
+                enabled && said is not null ? said.Waiting : 0, company.IsActive && said is not null ? said.Reported : 0, said?.Last);
         }).ToArray();
     }
 }

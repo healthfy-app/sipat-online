@@ -4,15 +4,8 @@ import { getCompanyAdministrationId, request, requestJson } from './http';
 import type { AudienceTarget } from './registry';
 import type { PlatformLibraryVideo, VideoSubject, VideoSubjects } from './videos';
 
-export interface CompanyLearningCatalog {
-  events: { id: string; title: string }[];
-  courses: { trackId: string; sourceCourseId: string | null; title: string; sipatEventId: string }[];
-}
-export function requestCompanyLearning(companyId: string): Promise<CompanyLearningCatalog> {
-  return requestJson(`/api/platform/companies/${companyId}/learning`);
-}
 /**
- * A day of a SIPAT program, as in the "Seletor de módulos" sheet: a title or slogan, an optional date,
+ * A day of a training, as in the "Seletor de módulos" sheet: a title or slogan, an optional date,
  * a main subject, the videos picked for the day (in order) and its games, quizzes or forms.
  */
 export interface ProgramDay {
@@ -29,28 +22,7 @@ export interface ProgramDay {
 }
 /** A game of a day opens after `afterVideo` of the day's videos (0: before the first). */
 export interface ProgramGamePlace { gameId: string; afterVideo: number }
-export interface SipatProgram { id: string; title: string; days: ProgramDay[]; createdAt: string }
-export interface SipatProgramData { title: string; days: ProgramDay[] }
 
-/** Programs saved before days held videos come back without lists; they read as days with nothing in them. */
-function tidyProgram(program: SipatProgram): SipatProgram {
-  return {
-    ...program,
-    days: (program.days ?? []).map(day => ({
-      ...day, title: day.title ?? '', date: day.date ?? null, subject: day.subject ?? null,
-      videoIds: day.videoIds ?? [], gameIds: day.gameIds ?? [],
-    })),
-  };
-}
-export async function listSipatPrograms(): Promise<SipatProgram[]> {
-  return (await requestJson<SipatProgram[]>('/api/platform/catalog/programs')).map(tidyProgram);
-}
-export async function createSipatProgram(data: SipatProgramData): Promise<SipatProgram> {
-  return tidyProgram(await requestJson<SipatProgram>('/api/platform/catalog/programs', { method: 'POST', body: JSON.stringify(data) }));
-}
-export async function updateSipatProgram(programId: string, data: SipatProgramData): Promise<SipatProgram> {
-  return tidyProgram(await requestJson<SipatProgram>(`/api/platform/catalog/programs/${programId}`, { method: 'PUT', body: JSON.stringify(data) }));
-}
 /** What a day of a SIPAT can be made of: published themes, library videos and games. Read only, for the company's administrator and the operator. */
 export interface SipatCatalog { courses: PlatformCourse[]; videos: PlatformLibraryVideo[]; games: GameModule[]; categories?: CourseCategory[]; subjects?: VideoSubject[]; videoSubjects?: VideoSubjects[] }
 export function getSipatCatalog(): Promise<SipatCatalog> {
@@ -120,9 +92,6 @@ export function launchSipat(sipatId: string): Promise<ProgramApplication> {
 function tidyDays(days: ProgramDay[]): ProgramDay[] {
   return (days ?? []).map(day => ({ ...day, title: day.title ?? '', date: day.date ?? null, subject: day.subject ?? null, videoIds: day.videoIds ?? [], gameIds: day.gameIds ?? [] }));
 }
-export async function deleteSipatProgram(programId: string): Promise<void> {
-  await request(`/api/platform/catalog/programs/${programId}`, { method: 'DELETE' });
-}
 export interface ProgramApplication {
   /** The training is over: the days somebody started stayed as they were. */
   over?: boolean;
@@ -132,15 +101,6 @@ export interface ProgramApplication {
   updated: number;
   /** Days left as they were because participants already have progress in them. */
   kept: number;
-}
-export function applyProgramToCompany(companyId: string, sipatId: string, programId: string): Promise<ProgramApplication> {
-  return requestJson(`/api/platform/companies/${companyId}/learning/sipats/${sipatId}/programs/${programId}`, { method: 'POST', body: '{}' });
-}
-
-export function distributeCompanyCourse(companyId: string, sipatId: string, courseId: string): Promise<{ trackId: string }> {
-  return requestJson(`/api/platform/companies/${companyId}/learning/sipats/${sipatId}/courses/${courseId}`, {
-    method: 'POST', body: '{}',
-  });
 }
 
 /** A SIPAT's week opened in the video editor: a copy training whose Títulos are the days of that SIPAT. */

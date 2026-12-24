@@ -1,25 +1,25 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>
-/// Changes the details of a training's content and, in the same transaction, the name of the company's training that
-/// carries it: one name, never one in each place. Whoever may change it is <see cref="PlatformCourses"/>'s to say.
-/// </summary>
-public sealed class UpdateCourseDetails(PlatformCourses courses, ICourseTrainingTitles titles, IApplicationUnitOfWork unitOfWork)
-    : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
+/// <summary>The operation changes the details of a training's content. A kind of game that is not said stays as it was.</summary>
+public sealed class UpdateCourseDetails(CatalogAccess access, CourseDetailsChange change) : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(UpdateCourseDetailsCommand command, CancellationToken cancellationToken)
     {
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var updated = await courses.UpdateAsync(command.CourseId, command.Title, command.Description, command.Status,
-            command.GamificationEnabled, command.GameType, cancellationToken);
-        if (!updated.IsSuccess) return updated;
+        var permission = access.Allowed(CatalogPermission.TrainingDetails, command.CourseId);
+        if (!permission.IsSuccess) return permission.Error;
+        if (command.Status is not { } status) return CatalogErrors.StatusInvalid;
+        var gameType = Choice.Of<GamificationGameType>(command.GameType);
+        if (gameType is null && !string.IsNullOrWhiteSpace(command.GameType)) return GameErrors.TypeInvalid;
+        var text = CourseText.Clean(command.Title, command.Description);
+        if (!text.IsSuccess) return text.Error;
 
-        // one name: a company's training carries its content's
-        await titles.FollowAsync(command.CourseId, updated.Value.Title, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return updated;
+        return await change.RunAsync(command.CourseId,
+            course => new CourseDetails(text.Value.Title, text.Value.Description, status, command.GamificationEnabled, gameType ?? course.GameType),
+            cancellationToken);
     }
 }

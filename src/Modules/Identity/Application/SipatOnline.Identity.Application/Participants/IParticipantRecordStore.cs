@@ -1,19 +1,22 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Participants;
 
 namespace SipatOnline.Identity.Application.Participants;
 
 /// <summary>
-/// The participants' records of a company as the forms change them: the registration, contact, unit and sector. What it
-/// changes is kept in the request and saved by <see cref="SaveAsync"/>.
+/// The participants' records of a company as the forms change them: the registration, contact, unit and sector. Each
+/// change is saved at once, in the transaction of whoever asks.
 /// </summary>
 public interface IParticipantRecordStore
 {
-    /// <summary>The record of someone of the company, kept to be changed by <see cref="Change"/>; null when they are not of it.</summary>
+    /// <summary>The record of someone of the company; null when they are not of it.</summary>
     Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>The ones of these people within the scope, with their level, kept to be moved by <see cref="Place"/>.</summary>
-    Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+    /// <summary>
+    /// The ones of these people within the scope, with their level and where they are, held until the end of the transaction:
+    /// nobody moves them in the meantime.
+    /// </summary>
+    Task<IReadOnlyList<PlacedPerson>> HoldAsync(
         TenantId tenantId,
         PeopleScope scope,
         IReadOnlyCollection<Guid> userIds,
@@ -32,12 +35,15 @@ public interface IParticipantRecordStore
         Guid sectorId,
         CancellationToken cancellationToken);
 
-    /// <summary>Replaces the record <see cref="FindAsync"/> read: an empty field clears.</summary>
-    void Change(ParticipantProfile record);
+    /// <summary>
+    /// Replaces the record of someone of the company: an empty field clears. Where they are now in a unit and a sector,
+    /// that sector becomes one of that unit.
+    /// </summary>
+    Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken);
 
-    /// <summary>Puts the people <see cref="PlacedAsync"/> read in the unit, or the sector, given; null takes it off.</summary>
-    void Place(IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId);
-
-    /// <summary>Saves what was changed and, wherever a person is now in a unit and a sector, makes that sector one of that unit.</summary>
-    Task SaveAsync(TenantId tenantId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Puts these people of the company in the unit, or the sector, given; null takes it off. Where each one is now in a
+    /// unit and a sector, that sector becomes one of that unit.
+    /// </summary>
+    Task PlaceAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId, CancellationToken cancellationToken);
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Endpoints.Sessions;
@@ -23,20 +24,20 @@ public static class PasswordRecoveryEndpoints
         group.MapPost("/forgot", async (
                 ForgotPasswordRequest request,
                 HttpContext context,
-                IUseCase<ForgotPasswordCommand, bool> forgot,
+                IUseCase<ForgotPasswordCommand, Done> forgot,
                 CancellationToken cancellationToken) =>
             (await forgot.HandleAsync(new ForgotPasswordCommand(context.Request.Host.Host, request.LoginIdentifier), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
             .WithName("ForgotPassword");
 
         group.MapPost("/new", async (
                 NewPasswordRequest request,
-                IUseCase<ChooseNewPasswordCommand, bool> choose,
+                IUseCase<ChooseNewPasswordCommand, Done> choose,
                 CancellationToken cancellationToken) =>
             (await choose.HandleAsync(new ChooseNewPasswordCommand(request.UserId, request.Key, request.NewPassword), cancellationToken))
-                .ToHttp(_ => Results.NoContent()))
+                .ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .RequireRateLimiting(SessionEndpoints.SignInPolicy)
             .WithName("ChooseNewPassword");

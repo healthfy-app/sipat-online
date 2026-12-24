@@ -132,7 +132,7 @@ git commit -m "feat(identity): standardize names, registration numbers, phones a
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/PlatformDbContext.cs` (três `DbSet` novos)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Identity/EfUserAccountStore.cs` (`UpdateAsync` liga `DisplayNameLocked` quando o nome muda)
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Migrations/20261126100000_AddParticipantProfile.cs` (+ `.Designer.cs`, snapshot)
-- Test: `tests/SipatOnline.IntegrationTests/CompanyRegistryApiTests.cs` (arquivo novo; o primeiro teste entra aqui)
+- Test: `tests/SipatOnline.IntegrationTests/Identity/CompanyRegistryApiTests.cs` (arquivo novo; o primeiro teste entra aqui)
 
 **Interfaces:**
 - Produces:
@@ -161,7 +161,7 @@ Expected: PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/Infrastructure/SipatOnline.Infrastructure tests/SipatOnline.IntegrationTests/CompanyRegistryApiTests.cs
+git add src/Infrastructure/SipatOnline.Infrastructure tests/SipatOnline.IntegrationTests/Identity/CompanyRegistryApiTests.cs
 git commit -m "feat(identity): participant profile fields, company units, sectors and required-field rules"
 ```
 
@@ -172,7 +172,7 @@ git commit -m "feat(identity): participant profile fields, company units, sector
 **Files:**
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs`
 - Create: `src/Api/SipatOnline.Api/Endpoints/CompanyRegistryEndpoints.cs` (registrar em `Program.cs` junto dos outros `Map…Endpoints`; o serviço vai em `InfrastructureServiceCollectionExtensions` como `Scoped`)
-- Test: `tests/SipatOnline.IntegrationTests/CompanyRegistryApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Identity/CompanyRegistryApiTests.cs`
 
 **Interfaces:**
 - Consumes: `ProfileText.CatalogKey` (Task 1); entidades da Task 2.
@@ -214,7 +214,7 @@ Expected: FAIL (404 nas rotas).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs src/Api/SipatOnline.Api tests/SipatOnline.IntegrationTests/CompanyRegistryApiTests.cs
+git add src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs src/Api/SipatOnline.Api tests/SipatOnline.IntegrationTests/Identity/CompanyRegistryApiTests.cs
 git commit -m "feat(api): company units, sectors and required fields"
 ```
 
@@ -225,7 +225,7 @@ git commit -m "feat(api): company units, sectors and required fields"
 **Files:**
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs`
 - Modify: `src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs` (rota nova)
-- Test: `tests/SipatOnline.IntegrationTests/ParticipantImportApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Identity/`
 
 **Interfaces:**
 - Consumes: `ProfileText` (Task 1); `CompanyRegistryService.GetRulesAsync` (Task 3); `LearningDistributionService.EnsureAssignmentsAsync(tenantId, null, token)`; `UserManager<PlatformIdentityUser>` para criar com senha e perfil `Participant`.
@@ -279,7 +279,7 @@ Expected: FAIL (404 na rota).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs tests/SipatOnline.IntegrationTests/ParticipantImportApiTests.cs
+git add src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs tests/SipatOnline.IntegrationTests/Identity/
 git commit -m "feat(api): participant import with preview, standardization and generated logins"
 ```
 
@@ -290,7 +290,7 @@ git commit -m "feat(api): participant import with preview, standardization and g
 **Files:**
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantProfileService.cs`
 - Modify: `src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs`
-- Test: `tests/SipatOnline.IntegrationTests/ParticipantProfileApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Identity/ParticipantProfileApiTests.cs`
 
 **Interfaces:**
 - Consumes: `ProfileText` (Task 1); a busca de participante de `EmployeeCredentialService.FindEmployeeAsync` (mesma regra de perfil e empresa; extrair para um método `internal static` compartilhado se for preciso).
@@ -321,7 +321,7 @@ Expected: FAIL
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/Infrastructure/SipatOnline.Infrastructure/Identity src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs tests/SipatOnline.IntegrationTests/ParticipantProfileApiTests.cs
+git add src/Infrastructure/SipatOnline.Infrastructure/Identity src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs tests/SipatOnline.IntegrationTests/Identity/ParticipantProfileApiTests.cs
 git commit -m "feat(api): edit a participant's registration, contact, unit and sector, one or many at a time"
 ```
 

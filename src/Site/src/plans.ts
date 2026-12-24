@@ -1,7 +1,15 @@
 import { Award, BookOpenCheck, CalendarClock, ChartColumn, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { digitsOf } from './lib/forms';
+import { limits } from './lib/limits';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
+/** The one with everything, and the one the checkout opens on when the page before chose none. */
+export const topPlan: PlanName = 'Diamante';
+export const openingPlan: PlanName = 'Ouro';
+
+/** The first plan that has what a part of the page shows: each has everything of the one before. */
+export const planWith = { ownWeek: 'Prata', brand: 'Ouro', games: 'Diamante', ownVideos: 'Diamante', chat: 'Diamante' } as const satisfies Record<string, PlanName>;
 
 export interface Plan {
   name: PlanName;
@@ -58,10 +66,10 @@ export const plans: Plan[] = [
 
 /** The metal of each plan, the same of the platform (plans/metal.ts in src/Web): whatever sells a plan is made of it. */
 export const metal: Record<PlanName, string> = {
-  Bronze: 'bg-linear-to-br from-[#f7dcc0] via-[#e0a672] to-[#c38450] text-[#3d1f08]',
-  Prata: 'bg-linear-to-br from-[#fafbfc] via-[#d6dde3] to-[#aab6c0] text-[#1b2733]',
-  Ouro: 'bg-linear-to-br from-[#ffedbd] via-[#ffd166] to-[#eab02a] text-[#3d2c00]',
-  Diamante: 'bg-linear-to-br from-[#effaff] via-[#a6e1fb] to-[#4fb9ea] text-[#06364f]',
+  Bronze: 'bg-linear-to-br from-bronze-light via-bronze to-bronze-deep text-on-bronze',
+  Prata: 'bg-linear-to-br from-silver-light via-silver to-silver-deep text-on-silver',
+  Ouro: 'bg-linear-to-br from-gold-light via-signal to-gold-deep text-on-signal',
+  Diamante: 'bg-linear-to-br from-diamond-light via-diamond to-diamond-deep text-on-diamond',
 };
 
 export const isPlanName = (value: string | null): value is PlanName => planNames.includes(value as PlanName);
@@ -87,14 +95,6 @@ export const shortcuts: Bracket[] = [50, 100, 300, 500, 1000, 2000];
 
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
-/** Where a number of people falls, as the field under it says: "de 101 a 150 pessoas", "até 50 pessoas", or null above the last bracket. */
-export function rangeText(people: number): string | null {
-  const index = brackets.findIndex(top => people <= top);
-  if (index < 0) return null;
-  const top = brackets[index].toLocaleString('pt-BR');
-  return index === 0 ? `até ${top} pessoas` : `de ${(brackets[index - 1] + 1).toLocaleString('pt-BR')} a ${top} pessoas`;
-}
-
 /**
  * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: the "Preço Cliente"
  * (final customer) tab of the owners' sheet "Tabela de Preços SIPAT Online_V2", sent on 18/12/2026. Each plan has a
@@ -102,9 +102,8 @@ export function rangeText(people: number): string | null {
  * R$ 11,25 to R$ 3,00; Diamante R$ 13,60 to R$ 3,38), and the price is the top of the bracket times it. The values are
  * the sheet's, copied as it rounds them, the bracket of 50 included. The sheet's "Preço Revenda" tab, the table the
  * site had before, is not on the page.
- * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
-export const prices: Record<PlanName, Record<Bracket, number | null>> = {
+export const prices: Record<PlanName, Record<Bracket, number>> = {
   Bronze: {
     50: 512, 100: 815, 150: 1070, 200: 1298, 250: 1508, 300: 1704, 350: 1890, 400: 2068, 450: 2237, 500: 2400,
     600: 2712, 700: 3010, 800: 3288, 900: 3564, 1000: 3820,
@@ -127,10 +126,10 @@ export const prices: Record<PlanName, Record<Bracket, number | null>> = {
   },
 };
 
-export type Price = { kind: 'value'; value: number } | { kind: 'pending' } | { kind: 'proposal' };
+type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
 
 /** Which table a price is read from: the page's, or the partner's, which only the server has. */
-export type PriceTable = 'cliente' | 'revenda';
+type PriceTable = 'cliente' | 'revenda';
 export type PriceValues = Record<PlanName, Record<Bracket, number>>;
 
 /**
@@ -149,18 +148,24 @@ export function priceOf(plan: PlanName, people: number, table: PriceTable = sell
   const top = bracketOf(people);
   if (!top) return { kind: 'proposal' };
   const value = table === 'revenda' && resale ? resale[plan][top] : prices[plan][top];
-  return value == null ? { kind: 'pending' } : { kind: 'value', value };
+  return { kind: 'value', value };
 }
+
+/** Whether the prices on screen are the partner's: whatever puts them on paper for the company's eyes must not. */
+export const atResale = () => selling === 'revenda';
 
 /** "R$ 1.490": the prices are whole reais, so no cents. */
 export const priceText = (price: Price) =>
   price.kind === 'value' ? price.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
-    : price.kind === 'pending' ? 'R$ [preço]' : 'Sob proposta';
+    : 'Sob proposta';
 
 export function bracketText(people: number): string {
   const top = bracketOf(people);
   return top ? `até ${top.toLocaleString('pt-BR')} pessoas` : `mais de ${largest} pessoas`;
 }
 
-/** How many people a field says: at least one, and an empty field counts as one while it is typed. */
-export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number.parseInt(value, 10) || 1));
+/**
+ * How many people a field says: at least one, and an empty field counts as one while it is typed. Only the digits count,
+ * so "1.500" is fifteen hundred.
+ */
+export const peopleFrom = (value: string) => Math.max(1, Math.min(limits.quotePeople, Number(digitsOf(value)) || 1));

@@ -1,24 +1,17 @@
-import { Award, ChevronDown, Download, ExternalLink, Search } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import {
-  certificatePdfUrl, downloadCertificatesZip, listCertificatePeople, listPersonCertificates, type CertificatePeople, type CertificatePerson, type PersonCertificate,
-} from '@/api';
-import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { downloadCertificatesZip, listCertificatePeople, type CertificatePeople, type PersonCertificate } from '@/api';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
-import { brasiliaDay } from '@/lib/format';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
-
-// the date printed on the certificate: the day in Brasília
-const issuedOn = brasiliaDay;
-const small = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'no-underline');
+import { getErrorMessage } from '@/lib/errorMessage';
+import { CertificatePeopleTable } from './CertificatePeopleTable';
 
 /** The search is sent once the typing stops. */
 function useSettled(value: string, delay = 300) {
@@ -28,47 +21,6 @@ function useSettled(value: string, delay = 300) {
     return () => window.clearTimeout(timer);
   }, [value, delay]);
   return settled;
-}
-
-/** Ver (the browser's viewer, in a new tab) and Baixar of one certificate. */
-function Actions({ certificate, name }: { certificate: PersonCertificate; name: string }) {
-  return <span className="inline-flex gap-1.5">
-    <a aria-label={`Ver o certificado de ${certificate.eventTitle} de ${name}`} className={small}
-      href={certificatePdfUrl(certificate.id, true)} rel="noopener noreferrer" target="_blank"><ExternalLink aria-hidden="true" />Ver</a>
-    <a aria-label={`Baixar o certificado de ${certificate.eventTitle} de ${name}`} className={small}
-      href={certificatePdfUrl(certificate.id)}><Download aria-hidden="true" />Baixar</a>
-  </span>;
-}
-
-function Training({ certificate }: { certificate: PersonCertificate }) {
-  return <span className="flex min-w-0 items-center gap-2"><Award aria-hidden="true" className="size-4 shrink-0 text-primary" />
-    <span className="truncate">{certificate.eventTitle}</span>
-    {certificate.isDemonstration && <Badge variant="neutral">Demonstrativo</Badge>}</span>;
-}
-
-/** The certificates of one person, fetched when the line is opened (and kept while the filters stay). */
-function PersonList({ person, training, cache }: {
-  person: CertificatePerson; training: string | null; cache: Map<string, PersonCertificate[]>;
-}) {
-  const [list, setList] = useState(() => cache.get(person.participantId) ?? null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (list) return;
-    let current = true;
-    listPersonCertificates(person.participantId, training).then(
-      found => { cache.set(person.participantId, found); if (current) setList(found); },
-      failure => { if (current) setError(getErrorMessage(failure)); });
-    return () => { current = false; };
-  }, [cache, list, person.participantId, training]);
-  if (error) return <p className="m-0 px-2 py-1.5 text-sm text-destructive" role="alert">{error}</p>;
-  if (!list) return <p className="m-0 px-2 py-1.5 text-sm text-muted-foreground">Carregando certificados...</p>;
-  return <ul aria-label={`Certificados de ${person.participantName}`} className="m-0 grid list-none gap-1 rounded-md border border-border bg-card p-1.5">
-    {list.map(certificate => <li className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded px-2 py-1.5 hover:bg-muted/60" key={certificate.id}>
-      <span className="min-w-0 flex-1"><Training certificate={certificate} /></span>
-      <span className="text-xs tabular-nums text-muted-foreground">Emitido em {issuedOn(certificate.issuedAt)}</span>
-      <Actions certificate={certificate} name={person.participantName} />
-    </li>)}
-  </ul>;
 }
 
 /**
@@ -167,43 +119,7 @@ export default function CertificatesRepositoryPage() {
           </div>
           {page.total === 0
             ? <EmptyState description="Tente outro nome ou outro treinamento." title="Ninguém encontrado" />
-            : <div className={cn('overflow-x-auto rounded-lg bg-card shadow-card transition-opacity', loading && 'opacity-60')}>
-              <Table aria-busy={loading} aria-label="Certificados por colaborador" className="min-w-[44rem]">
-                <TableHeader><TableRow>
-                  <TableHead>Colaborador</TableHead><TableHead>Unidade e setor</TableHead><TableHead>Certificados</TableHead>
-                  <TableHead>Último emitido</TableHead><TableHead className="text-right"><span className="sr-only">Ações</span></TableHead>
-                </TableRow></TableHeader>
-                <TableBody>
-                  {page.people.map(person => {
-                    const many = person.count > 1;
-                    const expanded = many && open.has(person.participantId);
-                    return [
-                      <TableRow className={cn(expanded && 'border-b-0 bg-accent/40')} key={person.participantId}>
-                        <TableCell>
-                          <span className="grid min-w-0">
-                            <span className="flex items-center gap-2 font-semibold">{person.participantName}{!person.isActive && <Badge variant="neutral">Inativo</Badge>}</span>
-                            <span className="text-xs text-muted-foreground">{person.registrationNumber ? `Matrícula ${person.registrationNumber}` : person.login}</span>
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{[person.unitName, person.sectorName].filter(Boolean).join(' · ') || '—'}</TableCell>
-                        <TableCell>{many
-                          ? <span className="font-semibold tabular-nums">{pluralize(person.count, 'certificado', 'certificados')}</span>
-                          : <Training certificate={person.latest} />}</TableCell>
-                        <TableCell className="tabular-nums">{issuedOn(person.latest.issuedAt)}</TableCell>
-                        <TableCell className="text-right">{many
-                          ? <Button aria-expanded={expanded} onClick={() => toggle(person.participantId)} size="sm" variant="outline">
-                            {expanded ? 'Fechar' : 'Ver todos'}<ChevronDown aria-hidden="true" className={cn('transition-transform', expanded && 'rotate-180')} />
-                          </Button>
-                          : <Actions certificate={person.latest} name={person.participantName} />}</TableCell>
-                      </TableRow>,
-                      expanded && <TableRow className="bg-accent/40 hover:bg-accent/40" key={`${person.participantId}-list`}>
-                        <TableCell className="pt-0" colSpan={5}><PersonList cache={cache.current} person={person} training={training} /></TableCell>
-                      </TableRow>,
-                    ];
-                  })}
-                </TableBody>
-              </Table>
-            </div>}
+            : <CertificatePeopleTable cache={cache.current} loading={loading} onToggle={toggle} open={open} page={page} training={training} />}
           {page.more && <Button className="justify-self-center" disabled={loadingMore} onClick={loadMore} variant="outline">
             {loadingMore ? 'Carregando...' : `Mostrar mais (${page.total - page.people.length} ${page.total - page.people.length === 1 ? 'pessoa' : 'pessoas'})`}
           </Button>}

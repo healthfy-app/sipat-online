@@ -1,5 +1,6 @@
 import { ApiError, type LearningLessonProgress, type LearningTrackCard } from '@/api';
 import { opensWhen } from '@/trainings/dayOpening';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What the side bar says: how far the person is, and how many of what they finished. */
 export interface LearningSummary {
@@ -123,6 +124,15 @@ export function createTrackSlug(title: string): string {
     .replace(/^-|-$/g, '');
 }
 
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+
+/** "2026-11-09" -> "segunda-feira, 09/11". */
+export function formatDayDate(date: string | null | undefined): string | null {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const value = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(value.getTime()) ? null : weekday.format(value);
+}
+
 export function formatDuration(milliseconds: number): string {
   const totalSeconds = Math.floor(milliseconds / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -134,11 +144,14 @@ export function formatDuration(milliseconds: number): string {
 }
 
 export function getLearningErrorMessage(error: unknown): string {
+  // only one refusal of the videos is of the environment; any other 503 is the server not coping at the moment
   if (error instanceof ApiError && error.status === 503) {
-    return 'A reprodução de vídeos não está configurada neste ambiente.';
+    return error.code === 'learning.platform_course.storage_unconfigured'
+      ? 'A reprodução de vídeos não está configurada neste ambiente.'
+      : 'Não conseguimos falar com o servidor agora. Tente de novo em instantes.';
   }
 
-  return error instanceof Error ? error.message : 'Não foi possível concluir a solicitação. Tente novamente.';
+  return getErrorMessage(error, 'Não foi possível concluir a solicitação. Tente novamente.');
 }
 
 export interface DayGroup {
@@ -165,7 +178,7 @@ export function groupTracksByDay(visible: LearningTrackCard[], all: LearningTrac
     const key = keyOf(track);
     const group = groups.get(key) ?? {
       key, position: track.dayTitle ? track.dayPosition ?? null : null,
-      title: track.dayTitle ?? 'Outros cursos', tracks: [], completed: 0, total: 0, percentage: 0,
+      title: track.dayTitle ?? 'Outros treinamentos', tracks: [], completed: 0, total: 0, percentage: 0,
     };
     group.total += 1;
     group.completed += getTrackProgress(track) === 100 ? 1 : 0;

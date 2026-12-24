@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
@@ -10,48 +10,49 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// writes only the fields that differ from it: the payment notice that renews the access and the operator who turns the draw
 /// on, at the same moment, each keep their change, instead of the last one putting back the other's field as it read it.
 /// </summary>
-public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache hostCache, CompanyAccessCache accessCache) : ICompanySettingsStore
+public sealed class EfCompanySettingsStore(
+    PlatformDbContext db, TenantHostCache hostCache, CompanyAccessCache accessCache, AfterCommit afterCommit) : ICompanySettingsStore
 {
     private readonly Dictionary<Guid, CompanySettings> given = [];
 
     public async Task<CompanySettings?> FindAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var found = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
-            .Select(item => new CompanySettings(item.Id, item.Key, (CompanyPlan)item.Plan, item.MaxPeople, item.Avatar3dDisabled, item.IsActive, item.IsDemo, item.CityCode,
+            .Select(item => new CompanySettings(item.Id, item.Key, CompanyCapabilities.PlanOf(item.Plan), item.MaxPeople, item.Avatar3dDisabled, item.IsActive, item.IsDemo, item.CityCode,
                 item.Contact, item.Address, item.DrawEnabled, item.AccessUntil, item.AwaitingApproval))
             .SingleOrDefaultAsync(cancellationToken);
         if (found is not null) given[found.Id] = found;
         return found;
     }
 
-    public Task<Result<bool>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
+    public async Task<CompanySettings?> HoldAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {companyId} FOR NO KEY UPDATE""", cancellationToken);
+        return await FindAsync(companyId, cancellationToken);
+    }
+
+    public Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
         PartnerDemoIndex.SaveAsync(() => SaveAsync(settings, cancellationToken));
 
     public async Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {
-        var tenant = await db.Tenants.SingleAsync(item => item.Id == settings.Id, cancellationToken);
-        var before = given.GetValueOrDefault(settings.Id);
-        bool Changed<T>(Func<CompanySettings, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(settings));
+        var (id, before) = (settings.Id, given.GetValueOrDefault(settings.Id));
+        if (settings == before) return;
+        var change = new CompanySettingsUpdate(before, settings);
 
-        var statusChanged = Changed(item => item.IsActive) && tenant.IsActive != settings.IsActive;
-        var accessChanged = Changed(item => item.AccessUntil) && tenant.AccessUntil != settings.AccessUntil;
-        if (Changed(item => item.Plan)) tenant.Plan = (int)settings.Plan;
-        if (Changed(item => item.MaxPeople)) tenant.MaxPeople = settings.MaxPeople;
-        if (Changed(item => item.Avatar3dDisabled)) tenant.Avatar3dDisabled = settings.Avatar3dDisabled;
-        if (Changed(item => item.DrawEnabled)) tenant.DrawEnabled = settings.DrawEnabled;
-        if (Changed(item => item.IsActive)) tenant.IsActive = settings.IsActive;
-        if (Changed(item => item.IsDemo)) tenant.IsDemo = settings.IsDemo;
-        if (Changed(item => item.CityCode)) tenant.CityCode = settings.CityCode;
-        if (Changed(item => item.Contact)) tenant.Contact = settings.Contact;
-        if (Changed(item => item.Address)) tenant.Address = settings.Address;
-        if (Changed(item => item.AccessUntil)) tenant.AccessUntil = settings.AccessUntil;
-        if (Changed(item => item.AwaitingApproval)) tenant.AwaitingApproval = settings.AwaitingApproval;
-        // one save for the change and the audit written before it; EF sends only the columns set to a new value
-        await db.SaveChangesAsync(cancellationToken);
-        given[settings.Id] = settings;
-        // a company turned off stops answering at once, and one turned on answers again
-        if (statusChanged) hostCache.Forget(tenant.Key);
+        // one update, sent on its own: the row holds the company's pictures, and none is read to change a number
+        var kept = await db.Tenants.Where(item => item.Id == id).ExecuteUpdateAsync(change.Write, cancellationToken);
+        if (kept == 0) throw new InvalidOperationException($"The company {id:D} was read and is not there any more.");
+
+        given[id] = settings;
+        // a company turned off stops answering at once, one turned on answers again, and an address given back is nobody's
+        if (change.Of(item => (item.Key, item.IsActive)))
+        {
+            afterCommit.Run(() => hostCache.Forget(settings.Key));
+            if (before is not null) afterCommit.Run(() => hostCache.Forget(before.Key));
+        }
+
         // a new last day counts on this instance at once; another instance sees it within the cache lifetime
-        if (accessChanged) accessCache.Forget(tenant.Id);
+        if (change.Of(item => item.AccessUntil)) afterCommit.Run(() => accessCache.Forget(id));
     }
 }

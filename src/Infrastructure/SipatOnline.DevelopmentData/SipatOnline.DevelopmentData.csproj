@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Learning\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
+    <ProjectReference Include="..\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

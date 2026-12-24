@@ -2,21 +2,17 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Domain.Tenants;
 
+/// <summary>The look of a company: its two colors, and its logo, which is always a picture kept by the portal.</summary>
 public sealed record TenantBranding
 {
     public const string DefaultPrimaryColor = "#1F2937";
     public const string DefaultSecondaryColor = "#FFFFFF";
 
-    private TenantBranding(
-        string? logoReference,
-        BrandColor primaryColor,
-        BrandColor secondaryColor,
-        string? customDomain)
+    private TenantBranding(string? logoReference, BrandColor primaryColor, BrandColor secondaryColor)
     {
         LogoReference = logoReference;
         PrimaryColor = primaryColor;
         SecondaryColor = secondaryColor;
-        CustomDomain = customDomain;
     }
 
     public string? LogoReference { get; }
@@ -25,93 +21,23 @@ public sealed record TenantBranding
 
     public BrandColor SecondaryColor { get; }
 
-    public string? CustomDomain { get; }
+    public static TenantBranding Default { get; } = Create(null, DefaultPrimaryColor, DefaultSecondaryColor).Value;
 
-    public static TenantBranding Default { get; } = Create(
-        logoReference: null,
-        DefaultPrimaryColor,
-        DefaultSecondaryColor,
-        customDomain: null).Value;
-
-    public static Result<TenantBranding> Create(
-        string? logoReference,
-        string? primaryColor,
-        string? secondaryColor,
-        string? customDomain)
+    public static Result<TenantBranding> Create(string? logoReference, string? primaryColor, string? secondaryColor)
     {
-        var normalizedLogo = NormalizeLogoReference(logoReference);
-        if (logoReference is not null && normalizedLogo is null)
-        {
-            return Result<TenantBranding>.Failure(
-                TenantErrors.LogoReferenceInvalid);
-        }
-
-        var primaryColorResult = BrandColor.Create(primaryColor);
-        if (!primaryColorResult.IsSuccess)
-        {
-            return Result<TenantBranding>.Failure(primaryColorResult.Error);
-        }
-
-        var secondaryColorResult = BrandColor.Create(secondaryColor);
-        if (!secondaryColorResult.IsSuccess)
-        {
-            return Result<TenantBranding>.Failure(secondaryColorResult.Error);
-        }
-
-        var normalizedDomain = NormalizeDomain(customDomain);
-        if (customDomain is not null && normalizedDomain is null)
-        {
-            return Result<TenantBranding>.Failure(
-                TenantErrors.CustomDomainInvalid);
-        }
-
-        return Result<TenantBranding>.Success(
-            new TenantBranding(
-                normalizedLogo,
-                primaryColorResult.Value,
-                secondaryColorResult.Value,
-                normalizedDomain));
+        if (logoReference is not null && OwnLogo(logoReference) is null) return TenantErrors.LogoReferenceInvalid;
+        var primary = BrandColor.Create(primaryColor);
+        if (!primary.IsSuccess) return primary.Error;
+        var secondary = BrandColor.Create(secondaryColor);
+        if (!secondary.IsSuccess) return secondary.Error;
+        return Result<TenantBranding>.Success(new TenantBranding(logoReference, primary.Value, secondary.Value));
     }
 
-    public static Result<TenantBranding> Reconstitute(
-        string? logoReference,
-        string? primaryColor,
-        string? secondaryColor,
-        string? customDomain) =>
-        Create(logoReference, primaryColor, secondaryColor, customDomain);
+    /// <summary>The look as it was kept. A logo kept as an address of another site, as it once could be, reads as none.</summary>
+    public static Result<TenantBranding> Reconstitute(string? logoReference, string? primaryColor, string? secondaryColor) =>
+        Create(OwnLogo(logoReference), primaryColor, secondaryColor);
 
-    private static string? NormalizeLogoReference(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        var candidate = value.Trim();
-        if (System.Text.RegularExpressions.Regex.IsMatch(candidate,
-            @"^/api/tenant/logo/[a-z0-9-]+\?v=[a-f0-9]{16}$",
-            System.Text.RegularExpressions.RegexOptions.CultureInvariant))
-        {
-            return candidate;
-        }
-        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) &&
-               uri.Scheme == Uri.UriSchemeHttps &&
-               string.IsNullOrEmpty(uri.UserInfo)
-            ? uri.AbsoluteUri
-            : null;
-    }
-
-    private static string? NormalizeDomain(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        var candidate = value.Trim().TrimEnd('.').ToLowerInvariant();
-        return Uri.CheckHostName(candidate) == UriHostNameType.Dns &&
-               !candidate.Contains("..", StringComparison.Ordinal)
-            ? candidate
-            : null;
-    }
+    /// <summary>The address of a logo when it is of a picture kept by the portal; any other is none.</summary>
+    public static string? OwnLogo(string? logoReference) =>
+        LogoAddress.IsOurs(logoReference) ? logoReference : null;
 }

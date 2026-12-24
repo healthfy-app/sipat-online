@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Participants;
@@ -6,8 +5,7 @@ namespace SipatOnline.Identity.Application.Participants;
 /// <summary>Every refusal about the participants' records: the form of one person and the placement of many.</summary>
 public static class ParticipantErrors
 {
-    public static DomainError InvalidEmail { get; } = new("profile.email.invalid", "O e-mail informado não é válido.");
-    public static DomainError NotYourUnit { get; } = new("profile.unit.invalid", "Escolha uma das suas unidades.");
+    public static DomainError NotYourUnit { get; } = new("profile.unit.not_yours", "Escolha uma das suas unidades.");
     public static DomainError UnitNotListed { get; } = new("profile.unit.invalid", "A unidade não está na lista da empresa.");
     public static DomainError SectorNotListed { get; } = new("profile.sector.invalid", "O setor não está na lista da empresa.");
     public static DomainError TooManyPeople { get; } =

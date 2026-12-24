@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import EntriesPage from './EntriesPage';
-import { entryRow as row } from './entryRow';
+import { entryRow as row } from '@/test/entryRow';
+import { entryPageOf } from '@/test/entryPage';
+import { whole } from '@/test/whole';
 import { entriesChanged } from './entryStatus';
 
 vi.mock('@/api', async importOriginal => ({
@@ -15,7 +17,16 @@ vi.mock('@/api', async importOriginal => ({
 const boreal = row({ id: 'e2', company: 'Boreal', key: 'boreal', name: 'Bruno Reis', email: 'bruno@boreal.com.br', entry: 'Allowed', companyId: 'c2', value: 600 });
 const cedro = row({ id: 'e3', company: 'Cedro', key: 'cedro', cnpj: '12345678000195', entry: 'Allowed', companyId: 'c3', payment: 'Paid', paidAt: '2026-12-13T12:00:00Z' });
 const account: api.PaymentAccount = { canKeep: true, connected: false, test: false, keyEnd: null, connectedAt: null, ways: null, noticeAt: null, answeredAt: null, chargedAt: null, failedAt: null, failure: null, failing: false, standing: null };
-const have = (...entries: api.EntryRow[]) => vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: 'https://chat.test', entries });
+let kept: api.EntryRow[] = [];
+const have = (...entries: api.EntryRow[]) => {
+  kept = entries;
+  vi.mocked(api.listEntries).mockImplementation(async asked => entryPageOf(kept, asked));
+};
+/** The server makes the change: the line it answers is also the one the list has from then on. */
+const made = (line: api.EntryRow) => async () => {
+  kept = kept.map(item => (item.id === line.id ? line : item));
+  return line;
+};
 const show = (address = '/') => render(<MemoryRouter initialEntries={[address]}><EntriesPage /></MemoryRouter>);
 const choose = async (user: ReturnType<typeof userEvent.setup>, status: RegExp, to: RegExp) => {
   await user.click(screen.getByRole('button', { name: status }));
@@ -30,27 +41,27 @@ describe('an order of a CNPJ that already is a company', () => {
 
   it('Juntar asks before joining, naming both companies, and calls the route', async () => {
     have(row({ knownCompany: known }));
-    vi.mocked(api.joinOrderToCompany).mockResolvedValue(row({ renewal: true, companyId: 'k1', knownCompany: null }));
+    vi.mocked(api.joinOrderToCompany).mockImplementation(made(row({ renewal: true, companyId: 'k1', knownCompany: null })));
     const user = userEvent.setup();
     show();
 
-    expect(await screen.findByText('CNPJ de cliente: Aurora')).toBeVisible();
+    expect(await screen.findByText(whole('CNPJ de cliente: Aurora'))).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^Juntar à empresa Aurora/ }));
     expect(api.joinOrderToCompany).not.toHaveBeenCalled();
     const asked = within(screen.getByRole('dialog', { name: 'Juntar à empresa Aurora?' }));
-    expect(asked.getByText(/A empresa Boa Safra, criada por este pedido, será inativada/)).toBeVisible();
+    expect(asked.getByText(whole(/A empresa Boa Safra, criada por este pedido, será inativada/))).toBeVisible();
     await user.click(asked.getByRole('button', { name: 'Juntar à empresa Aurora' }));
 
     expect(api.joinOrderToCompany).toHaveBeenCalledWith('e1', 'k1');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('agora é outra SIPAT da Aurora'));
-    expect(screen.getByText('Renovação · Boa Safra')).toBeVisible();
+    expect(screen.getByText(whole('Renovação · Boa Safra'))).toBeVisible();
     expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
   });
 
   it('marks a renewal and offers no join for it', async () => {
     have(row({ renewal: true, companyId: 'k1', knownCompany: known }));
     show();
-    expect(await screen.findByText('Renovação · Boa Safra')).toBeVisible();
+    expect(await screen.findByText(whole('Renovação · Boa Safra'))).toBeVisible();
     expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
   });
 
@@ -68,7 +79,7 @@ describe('an order of a CNPJ that already is a company', () => {
 describe('the companies that came in before paying', () => {
   it('lets one in with one click, keeps it among the pending ones and tells the menu', async () => {
     have(row(), boreal, cedro);
-    vi.mocked(api.changeEntry).mockResolvedValue(row({ entry: 'Allowed', entryAt: '2026-12-14T12:00:00Z' }));
+    vi.mocked(api.changeEntry).mockImplementation(made(row({ entry: 'Allowed', entryAt: '2026-12-14T12:00:00Z' })));
     const heard = vi.fn();
     window.addEventListener(entriesChanged, heard);
     const user = userEvent.setup();
@@ -91,8 +102,8 @@ describe('the companies that came in before paying', () => {
 
   it('moves the entry and the payment one apart from the other, and asks before what is hard to take back', async () => {
     have(boreal);
-    vi.mocked(api.changeEntry).mockResolvedValue({ ...boreal, entry: 'Blocked' });
-    vi.mocked(api.sayEntryPayment).mockResolvedValue({ ...boreal, payment: 'Paid', paidAt: '2026-12-14T12:00:00Z', paidByHand: true });
+    vi.mocked(api.changeEntry).mockImplementation(made({ ...boreal, entry: 'Blocked', payment: 'Paid' }));
+    vi.mocked(api.sayEntryPayment).mockImplementation(made({ ...boreal, payment: 'Paid', paidAt: '2026-12-14T12:00:00Z', paidByHand: true }));
     const user = userEvent.setup();
     show();
 
@@ -149,7 +160,7 @@ describe('the companies that came in before paying', () => {
     show();
 
     await user.click(await screen.findByRole('button', { name: /^Pagamento da Boreal: Pendente/ }));
-    const refused = await screen.findByRole('menuitemradio', { name: /^Devolvido Só depois de pago/ });
+    const refused = await screen.findByRole('menuitemradio', { name: /^Devolvido\s*Só depois de pago/ });
     expect(refused).toHaveAttribute('aria-disabled', 'true');
     await user.keyboard('{End}');
     expect(refused).toHaveFocus();
@@ -188,11 +199,12 @@ describe('the companies that came in before paying', () => {
 
     expect(await screen.findByText('Cedro')).toBeVisible();
     await user.type(screen.getByRole('searchbox'), '12.345.678/0001-95');
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Pendentes/ })).toHaveTextContent('0'));
     expect(screen.getByRole('tab', { name: /Em dia/ })).toHaveTextContent('1');
     expect(screen.getByRole('tab', { name: /Pendentes/ })).toHaveTextContent('0');
     await user.clear(screen.getByRole('searchbox'));
     await user.type(screen.getByRole('searchbox'), 'bruno');
-    expect(screen.getByText('Nenhuma empresa aqui com essa busca')).toBeVisible();
+    expect(await screen.findByText('Nenhuma empresa aqui com essa busca')).toBeVisible();
     expect(screen.getByRole('tab', { name: /Pendentes/ })).toHaveTextContent('1');
   });
 
@@ -239,5 +251,24 @@ describe('the companies that came in before paying', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(await screen.findByText('Boa Safra')).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('reads a page at a time, and goes back one when the last line of a page leaves the list', async () => {
+    const many = Array.from({ length: 26 }, (_, index) => row({ id: `m${index}`, company: `Empresa ${index}`, companyId: `c${index}`, entry: 'Allowed' }));
+    have(...many);
+    localStorage.setItem('sipat.list-page-size', '25');
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await screen.findByRole('button', { name: 'Próxima página' }));
+    await waitFor(() => expect(api.listEntries).toHaveBeenLastCalledWith({ offset: 25, limit: 25, group: 'Pending', search: '' }));
+    const last = await screen.findByRole('list', { name: 'Já liberadas, falta o pagamento' });
+    await waitFor(() => expect(within(last).getAllByRole('listitem')).toHaveLength(1));
+
+    kept = kept.slice(0, 25);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(api.listEntries).toHaveBeenLastCalledWith({ offset: 0, limit: 25, group: 'Pending', search: '' }));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Já liberadas, falta o pagamento' })).getAllByRole('listitem')).toHaveLength(25));
+    localStorage.clear();
   });
 });

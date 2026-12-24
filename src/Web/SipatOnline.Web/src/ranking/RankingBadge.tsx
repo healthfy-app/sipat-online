@@ -2,6 +2,7 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRanking } from '@/api';
+import { keptAnswer } from '@/lib/keptAnswer';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,11 @@ function remember(participantId: string | undefined, standing: Standing | null) 
   } catch { /* no storage: the badge simply waits for the answer next time */ }
 }
 
+// only the person's own place is shown here, so none of the first ones is asked for
+const kept = keptAnswer(() => getRanking('people', 'all', 'all', 0));
+/** A game may have been played: the next badge asks again. */
+export const forgetRankingStanding = kept.forget;
+
 /**
  * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
  * the screen). Null only while the company keeps the ranking closed: someone with no points yet sees 0 and can open it.
@@ -40,7 +46,7 @@ export function useRankingStanding(participantId?: string, enabled = true): Stan
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    getRanking().then(ranking => {
+    kept.ask(participantId).then(ranking => {
       if (!active) return;
       const next = ranking.visible === false ? null
         : { position: ranking.me?.position ?? null, points: ranking.me?.points ?? 0 };
@@ -72,17 +78,17 @@ export default function RankingBadge({ standing, gold = false, className }: {
     aria-label={ranked ? `Você está em ${standing.position}º lugar no ranking dos jogos, com ${points} pontos${rose ? `: ${rose}` : ''}. Abrir o ranking.` : 'Você tem 0 pontos no ranking dos jogos. Abrir o ranking.'}
     className={cn(
       'group relative inline-flex min-h-12 items-center gap-2.5 overflow-hidden rounded-full py-1.5 pr-3.5 pl-1.5 font-display no-underline',
-      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in',
+      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out motion-safe:animate-rise-in',
       'hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-      gold ? 'bg-signal text-(--rank-deep,#0b241f)'
-        : 'bg-linear-to-br from-[#f8fafb] via-[#d3dae0] to-[#aeb9c2] text-(--rank-deep,#0b241f) ring-1 ring-inset ring-white/60',
+      gold ? 'bg-signal text-(--rank-deep,var(--color-forest-deep))'
+        : 'bg-linear-to-br from-mist-16 via-steel-115 to-steel-220 text-(--rank-deep,var(--color-forest-deep)) ring-1 ring-inset ring-white/60',
       className,
     )}
     to="/learning/ranking"
   >
     <span aria-hidden="true" className={cn(
       'grid h-9 min-w-9 place-items-center rounded-full px-2 text-base font-bold tabular-nums',
-      'bg-(--rank-deep,#0b241f)', gold ? 'text-signal' : 'text-[#e3e9ee]', rose && 'motion-safe:animate-seal',
+      'bg-(--rank-deep,var(--color-forest-deep))', gold ? 'text-signal' : 'text-steel-69', rose && 'motion-safe:animate-seal',
     )}>
       {ranked ? `${standing.position}º` : <Trophy className="size-[1.125rem]" />}
     </span>

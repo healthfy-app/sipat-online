@@ -1,3 +1,6 @@
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
+
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>
@@ -7,7 +10,7 @@ namespace SipatOnline.Learning.Application.Captions;
 /// the other languages are billed by Workers AI and are still asked for in the library.
 /// </summary>
 public sealed class SignLanguageCatchUp(
-    ICaptionQueueStore queue, ICaptionJobs jobs, CaptionCommands commands, CaptionQueueSettings settings, TimeProvider clock)
+    ICaptionQueueStore queue, ICaptionJobs jobs, MissingTranslations missing, CaptionQueueSettings settings, TimeProvider clock)
 {
     /// <summary>How many videos went to the queue. What the operation turned off, or sent by hand, is left alone.</summary>
     public async Task<int> QueueAsync(CancellationToken cancellationToken)
@@ -19,12 +22,8 @@ public sealed class SignLanguageCatchUp(
         }
 
         var again = await queue.SignedWordByWordAsync(cancellationToken);
-        foreach (var videoId in again)
-        {
-            await jobs.QueueTranslationAsync(videoId, signs, keepRevised: true, clock.GetUtcNow(), cancellationToken);
-        }
-
+        await jobs.QueueTranslationsAsync(again, signs, clock.GetUtcNow(), cancellationToken);
         await jobs.SaveAsync(cancellationToken);
-        return again.Count + await commands.RequestMissingTranslationsAsync(signs, cancellationToken);
+        return again.Count + await missing.QueueAsync(signs, cancellationToken);
     }
 }

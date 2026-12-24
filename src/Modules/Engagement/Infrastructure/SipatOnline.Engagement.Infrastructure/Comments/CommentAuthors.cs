@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
-/// <summary>Who wrote the comments, as everyone reads it: the operation is never named.</summary>
+/// <summary>Who wrote the comments, as their accounts are now. Who wrote as the operation is not looked for: it is never named.</summary>
 public sealed class CommentAuthors(PlatformDbContext db)
 {
     /// <summary>The names, pictures and units of who wrote these comments.</summary>
@@ -24,8 +24,4 @@ public sealed class CommentAuthors(PlatformDbContext db)
         return people.ToDictionary(person => person.Id, person =>
             new CommentAuthor(person.DisplayName, person.Picture is null ? null : UserPictureEntity.Link(person.Id, person.Picture), person.UnitId));
     }
-
-    public static CommentAuthor Of(VideoCommentEntity comment, IReadOnlyDictionary<Guid, CommentAuthor> authors) =>
-        comment.FromOperation ? new CommentAuthor(SpeakerNames.Operation, null, null)
-            : authors.GetValueOrDefault(comment.AuthorId) ?? new CommentAuthor(SpeakerNames.Unknown, null, null);
 }

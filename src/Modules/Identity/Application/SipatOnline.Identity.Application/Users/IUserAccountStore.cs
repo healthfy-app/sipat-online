@@ -17,21 +17,12 @@ public interface IUserAccountStore
         UserId userId,
         CancellationToken cancellationToken);
 
-    Task<UserAccountPage> ListAsync(
+    /// <summary>The people of the company within the scope, by name.</summary>
+    Task<Page<ListedAccount>> ListParticipantsAsync(
         TenantId tenantId,
-        int offset,
-        int limit,
-        CancellationToken cancellationToken);
-
-    Task<UserAccountPage> ListParticipantsAsync(
-        TenantId tenantId,
-        int offset,
-        int limit,
+        PageRequest page,
         PeopleScope scope,
         CancellationToken cancellationToken);
 
     Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken);
-
-    /// <summary>What the account is in the company; null when it is not of it.</summary>
-    Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
 }

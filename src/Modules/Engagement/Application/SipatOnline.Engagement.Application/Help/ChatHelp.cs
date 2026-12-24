@@ -1,5 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
-
 namespace SipatOnline.Engagement.Application.Help;
 
 /// <summary>

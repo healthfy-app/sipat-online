@@ -1,19 +1,19 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>The operation takes a company off its market: written by mistake, or one that became a client.</summary>
-public sealed class RemoveMarketCompany(ICurrentActor actor, ITenantContext tenantContext, IMarketCompanyStore store)
-    : IUseCase<RemoveMarketCompanyCommand, bool>
+public sealed class RemoveMarketCompany(OperationDesk operation, IMarketCompanyStore store) : IUseCase<RemoveMarketCompanyCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(RemoveMarketCompanyCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Done>> HandleAsync(RemoveMarketCompanyCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<bool>.Failure(TenancyErrors.MarketForbidden);
+        if (!operation.IsAsking) return TenancyErrors.MarketForbidden;
+        if (await store.FindAsync(command.Id, cancellationToken) is not { } company) return TenancyErrors.MarketNotFound;
 
-        return await store.RemoveAsync(command.Id, cancellationToken)
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(TenancyErrors.MarketNotFound);
+        return await operation.KeepAsync(
+            async token => await store.RemoveAsync(company.Id, token) ? Done.Success : TenancyErrors.MarketNotFound,
+            (lines, _) => lines.In(null, MarketAuditActions.Removed, MarketAuditActions.Subject, company.Id, company.Name),
+            cancellationToken);
     }
 }

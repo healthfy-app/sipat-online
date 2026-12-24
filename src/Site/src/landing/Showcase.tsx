@@ -26,8 +26,8 @@ export function Showcase() {
           <h2 className="font-display text-[clamp(2.25rem,5.4vw,3.75rem)] font-extrabold leading-none tracking-[-0.03em] text-balance">
             <Words accentClassName="text-signal" parts={[{ text: 'Prevenção que as pessoas ' }, { text: 'assistem até o fim.', accent: true }]} />
           </h2>
-          <p className="max-w-[460px] text-lg leading-relaxed text-[#e1ece6] sm:text-[19px]">O sistema impede que o participante avance o vídeo, garantindo a visualização integral do conteúdo.</p>
-          <ul className="flex flex-col gap-2 text-[15px] font-semibold text-[#e1ece6] sm:flex-row sm:flex-wrap sm:gap-x-6">
+          <p className="max-w-[460px] text-lg leading-relaxed text-moss-67 sm:text-[19px]">O sistema impede que o participante avance o vídeo, garantindo a visualização integral do conteúdo.</p>
+          <ul className="flex flex-col gap-2 text-[15px] font-semibold text-moss-67 sm:flex-row sm:flex-wrap sm:gap-x-6">
             {gives.map(item => (
               <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-mint-300" />{item}</li>
             ))}

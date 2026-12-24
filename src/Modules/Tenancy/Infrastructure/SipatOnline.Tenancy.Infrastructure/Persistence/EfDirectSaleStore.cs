@@ -1,18 +1,17 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfDirectSaleStore(PlatformDbContext db) : IDirectSaleStore
 {
-    private static readonly Expression<Func<DirectSaleEntity, DirectSale>> ToSale = item => new DirectSale(
+    /// <summary>A sale as the application reads it; the finance screen reads them the same way.</summary>
+    internal static readonly Expression<Func<DirectSaleEntity, DirectSale>> ToSale = item => new DirectSale(
         item.Id, item.CompanyId, item.Company, item.Value, item.People, item.Day, item.Received, item.Note, item.CreatedAt);
-
-    public async Task<IReadOnlyList<DirectSale>> AllAsync(CancellationToken cancellationToken) =>
-        await db.DirectSales.AsNoTracking().OrderBy(item => item.Day).ThenBy(item => item.CreatedAt).Select(ToSale).ToListAsync(cancellationToken);
 
     public Task<DirectSale?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.DirectSales.AsNoTracking().Where(item => item.Id == id).Select(ToSale).SingleOrDefaultAsync(cancellationToken);

@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import PrizePhoto, { shrinkPhoto } from './PrizePhoto';
-import { failureText, plural, whole } from './drawWords';
+import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * A prize being prepared: its name and its photo. `photo` is what is sent: base64 of one chosen now, or "keep:N" for the
@@ -72,7 +74,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
     try {
       const photo = await shrinkPhoto(file);
       change(index, { photo, preview: `data:image/*;base64,${photo}`, url: null, failure: '' });
-    } catch (failure) { change(index, { failure: failureText(failure, 'Não foi possível usar esta foto.') }); }
+    } catch (failure) { change(index, { failure: getErrorMessage(failure, 'Não foi possível usar esta foto.') }); }
   };
   return <div className="grid gap-2">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -87,10 +89,10 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
           <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
             <span className="grid justify-items-center gap-1 text-xs font-semibold"><Camera aria-hidden="true" className="size-5" />{prize.photo ? 'Trocar foto' : 'Pôr foto'}</span>
           </span>
-          <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-[#0b241f] shadow">{index + 1}º</span>
+          <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-forest-deep shadow">{index + 1}º</span>
         </label>
         <div className="grid min-w-0 gap-1.5">
-          <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={80} onChange={event => change(index, { name: event.target.value })}
+          <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={limits.prizeName} onChange={event => change(index, { name: event.target.value })}
             placeholder={['Ex.: Kit de EPI', 'Ex.: Vale-compras de R$ 100', 'Ex.: Garrafa térmica'][index] ?? 'Nome do prêmio'} value={prize.name} />
           <span className={cn('text-xs', prize.failure ? 'font-medium text-destructive' : 'text-muted-foreground')}>
             {prize.failure || (prize.photo ? 'Foto pronta.' : 'Toque na imagem para pôr a foto do prêmio.')}
@@ -99,7 +101,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
         <Button aria-label={`Tirar o ${index + 1}º prêmio`} className="absolute top-1 right-1" disabled={list.length <= 1} onClick={() => onChange(list.filter((_, at) => at !== index))} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
       </li>)}
     </ol>
-    <Button className="justify-self-start" disabled={list.length >= 10} onClick={() => onChange([...list, blankPrize()])} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar prêmio</Button>
+    <Button className="justify-self-start" disabled={list.length >= limits.prizes} onClick={() => onChange([...list, blankPrize()])} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar prêmio</Button>
   </div>;
 }
 
@@ -118,8 +120,8 @@ export function UnitsChooser({ preview, mode, chances, marked, onToggle }: {
         const key = unitKey(unit.unitId);
         return <li key={key}>
           <label className="m-0 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted">
-            <input checked={marked?.has(key) ?? false} className="size-4 accent-[var(--brand-primary)]" onChange={() => onToggle(key)} type="checkbox" />
-            <span className="min-w-0 flex-1 font-medium">{unit.name}</span>
+            <input checked={marked?.has(key) ?? false} className="size-4 accent-primary" onChange={() => onToggle(key)} type="checkbox" />
+            <span className="min-w-0 flex-1 font-medium" data-no-translate={unit.unitId ? true : undefined}>{unit.name}</span>
             <span className={cn('tabular-nums', unit.eligible === 0 ? 'text-muted-foreground' : 'text-foreground')}>
               {whole(unit.eligible)} de {whole(unit.people)} na urna{chances === 'PerDay' && unit.eligible > 0 && <span className="text-muted-foreground"> · {plural(unit.chances, 'chance', 'chances')}</span>}
             </span>

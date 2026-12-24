@@ -1,37 +1,45 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>
 /// The operation brings many companies of the market at once. One that is wrong stops them all, so a list is never left
 /// half in; one that is on the map already, by name and city, only gains the figures it lacked, so the same list may be
-/// sent again.
+/// sent again. The ones that come in, the figures and the line of the history are one change: all of it or nothing.
 /// </summary>
-public sealed class RegisterMarketCompanies(ICurrentActor actor, ITenantContext tenantContext, IMarketCompanyStore store, TimeProvider clock)
+public sealed class RegisterMarketCompanies(OperationDesk operation, IMarketCompanyStore store, TimeProvider clock)
     : IUseCase<RegisterMarketCompaniesCommand, MarketCompaniesAdded>
 {
     public async Task<Result<MarketCompaniesAdded>> HandleAsync(RegisterMarketCompaniesCommand command, CancellationToken cancellationToken)
     {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<MarketCompaniesAdded>.Failure(TenancyErrors.MarketForbidden);
-        if (command.Companies.Count is 0 or > MarketCompanyRules.Batch) return Result<MarketCompaniesAdded>.Failure(TenancyErrors.MarketBatchInvalid);
+        if (!operation.IsAsking) return TenancyErrors.MarketForbidden;
+        if (command.Companies.Count is 0 or > MarketCompanyRules.Batch) return TenancyErrors.MarketBatchInvalid;
 
         var companies = new List<MarketCompany>(command.Companies.Count);
         foreach (var item in command.Companies)
         {
-            var company = MarketCompanyRules.Check(item, clock.GetUtcNow());
-            if (!company.IsSuccess) return Result<MarketCompaniesAdded>.Failure(company.Error);
+            var company = MarketCompanyRules.Check(item.ToDraft(), clock.GetUtcNow());
+            if (!company.IsSuccess) return company.Error;
             companies.Add(company.Value);
         }
 
-        var there = await store.NamesInAsync(companies.Select(item => item.CityCode).Distinct().ToArray(), cancellationToken);
-        var seen = there.Select(item => Key(item.Name, item.CityCode)).ToHashSet();
-        var added = companies.Where(item => seen.Add(Key(item.Name, item.CityCode))).ToArray();
-        await store.AddAsync(added, cancellationToken);
-        var completed = added.Length < companies.Count ? await store.CompleteAsync(companies.Except(added).ToArray(), cancellationToken) : 0;
-        return Result<MarketCompaniesAdded>.Success(new MarketCompaniesAdded(added.Length, companies.Count - added.Length, completed));
+        return await operation.KeepAsync(
+            async token => Result<MarketCompaniesAdded>.Success(await BringAsync(companies, token)),
+            // a list that brought nothing new leaves no line
+            (lines, brought) => brought is { Added: 0, Completed: 0 } ? [] : [lines.In(null, MarketAuditActions.ListRegistered, MarketAuditActions.Subject,
+                MarketAuditActions.WholeList, MarketWords.Registered(brought))],
+            cancellationToken);
     }
 
-    private static string Key(string name, int cityCode) => $"{cityCode}:{name.ToUpperInvariant()}";
+    private async Task<MarketCompaniesAdded> BringAsync(List<MarketCompany> companies, CancellationToken cancellationToken)
+    {
+        // the ones the map has, and then each one of the list that came before: a name twice in the list comes in once
+        var seen = (await store.ThereAsync([.. companies.Select(MarketCompanyName.Of).Distinct()], cancellationToken)).ToHashSet();
+        var added = companies.Where(item => seen.Add(MarketCompanyName.Of(item))).ToArray();
+        await store.AddAsync(added, cancellationToken);
+        var completed = added.Length < companies.Count ? await store.CompleteAsync(companies.Except(added).ToArray(), cancellationToken) : 0;
+        return new MarketCompaniesAdded(added.Length, companies.Count - added.Length, completed);
+    }
 }

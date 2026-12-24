@@ -1,4 +1,5 @@
 import type { CompanyRenewals } from '@/api';
+import { ErrorNote } from '@/components/ui/note';
 import LifecycleChanges from './LifecycleChanges';
 import LifecycleRenewals from './LifecycleRenewals';
 
@@ -9,7 +10,7 @@ import LifecycleRenewals from './LifecycleRenewals';
  */
 export default function LifecycleHistory({ history, failure, renewals }: { history: CompanyRenewals | null; failure: string; renewals: number }) {
   return <div className="grid grid-cols-2 items-start gap-5 max-[900px]:grid-cols-1 min-[1280px]:grid-cols-1">
-    {failure && <p className="col-span-full m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{failure}</p>}
+    <ErrorNote className="col-span-full">{failure}</ErrorNote>
     <LifecycleRenewals failed={!!failure} history={history} renewals={renewals} />
     <LifecycleChanges failed={!!failure} history={history} />
   </div>;

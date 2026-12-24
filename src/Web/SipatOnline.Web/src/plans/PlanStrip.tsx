@@ -1,18 +1,11 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { CompanyPlan } from '@/api';
-import { planOptions, planRank } from '@/companies/PlanSelect';
+import { nextPlan, planOptions, planRank } from './planCatalog';
 import { stage } from '@/learning/Stage';
 import { cn } from '@/lib/utils';
 import { usePlan } from './PlanContext';
 import { PlanMedallion, UpgradeButton } from './PlanPieces';
 
-/** What each plan says of the one above it. */
-const next: Partial<Record<CompanyPlan, { title: string; text: string }>> = {
-  Bronze: { title: 'Deixe a SIPAT com a cara da sua empresa', text: 'No Bronze você escolhe um treinamento pronto e acompanha. No Prata você monta vídeo a vídeo, muda os dias, o nome e a capa.' },
-  Prata: { title: 'Coloque a sua marca em tudo', text: 'No Ouro o portal e o certificado saem com a logo, as cores e as imagens da sua empresa.' },
-  Ouro: { title: 'Faça o time participar de verdade', text: 'No Diamante entram os jogos e o ranking, os vídeos da sua empresa, os comentários e o chat.' },
-};
 
 /** The invitation to the next plan, across the top of a page. The top plan has nothing above it and sees none, as does who does not choose the plan. */
 export default function PlanStrip({ comparing = false, className }: {
@@ -21,7 +14,7 @@ export default function PlanStrip({ comparing = false, className }: {
 }) {
   const { capabilities, companyName, buys } = usePlan();
   const plan = capabilities?.plan;
-  const pitch = plan ? next[plan] : undefined;
+  const pitch = plan ? nextPlan[plan] : undefined;
   if (!plan || !pitch || !buys) return null;
   const above = planOptions[planRank(plan) + 1].id;
   return <aside aria-label={`Upgrade para o plano ${above}`} className={cn(stage, 'flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl px-5 py-4', className)}>

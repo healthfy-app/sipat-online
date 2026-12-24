@@ -1,6 +1,6 @@
 import { Check, Hourglass, X } from 'lucide-react';
 import { useState } from 'react';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { companyAddress } from '@/addresses';
 import { Button } from '@/components/ui/button';
 import { cnpjText } from '@/finance/format';
 import { brasiliaDay as day } from '@/lib/format';
@@ -28,14 +28,14 @@ export default function PartnerRequests({ waiting, onDecide }: { waiting: Partne
       {waiting.map(partner => (
         <article aria-label={`Pedido da ${partner.name}`} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-card p-4 shadow-card" key={partner.id}>
           <div className="grid min-w-0 flex-[1_1_16rem] gap-0.5">
-            <h3 className="m-0 truncate text-base font-semibold tracking-tight">{partner.name}</h3>
+            <h3 className="m-0 truncate text-base font-semibold tracking-tight" data-no-translate>{partner.name}</h3>
             <p className="m-0 truncate text-sm text-muted-foreground">
               {companyAddress(partner.key).replace(/^https?:\/\//, '')}{partner.cnpj && ` · CNPJ ${cnpjText(partner.cnpj)}`}
             </p>
           </div>
           <dl className="m-0 grid min-w-0 flex-[1_1_16rem] gap-0.5 text-sm">
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">Quem pediu:</dt><dd className="m-0 truncate font-medium">{partner.managerName ?? '-'}</dd></div>
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">Contato:</dt><dd className="m-0 truncate">{[partner.managerLogin, partner.contact].filter(Boolean).join(' · ') || '-'}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-muted-foreground">Quem pediu:</dt><dd className="m-0 truncate font-medium" data-no-translate>{partner.managerName ?? '-'}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-muted-foreground">Contato:</dt><dd className="m-0 truncate" data-no-translate>{[partner.managerLogin, partner.contact].filter(Boolean).join(' · ') || '-'}</dd></div>
             <div className="flex gap-1.5"><dt className="text-muted-foreground">Pedido em:</dt><dd className="m-0">{day(partner.createdAt)}</dd></div>
           </dl>
           <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">

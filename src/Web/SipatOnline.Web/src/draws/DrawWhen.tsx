@@ -3,7 +3,8 @@ import type { DrawDay } from '@/api';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Options } from './drawForm';
-import { dayShort, plural } from './drawWords';
+import { dayShort } from './drawWords';
+import { plural } from '@/lib/format';
 
 /** When a draw happens: now, by hand; or at an hour, on a day of the training (or on none yet). */
 export interface When { now: boolean; dayId: string | null; time: string }
@@ -37,7 +38,7 @@ export function DrawWhen({ when, onChange, days, live, eligible, prizes, urns, b
       <div className="grid gap-2">
         <h2 className="m-0 text-base font-semibold">Dia do treinamento</h2>
         <div aria-label="Dia do sorteio" className="flex flex-wrap gap-2" role="group">
-          {days.map(item => <button aria-pressed={when.dayId === item.id} disabled={!item.date} key={item.id} onClick={() => onChange({ ...when, dayId: item.id })} type="button"
+          {days.map(item => <button aria-pressed={when.dayId === item.id} data-no-translate={item.date ? 'hints' : undefined} disabled={!item.date} key={item.id} onClick={() => onChange({ ...when, dayId: item.id })} type="button"
             className={cn(chip, when.dayId === item.id ? on : 'border-input bg-card text-foreground hover:border-primary hover:text-primary disabled:border-border disabled:text-muted-foreground disabled:opacity-60')}
             title={item.date ? item.title : 'Este dia ainda não tem data: dê uma data a ele em Conteúdos.'}>
             Dia {item.number}{item.date ? ` · ${dayShort(item.date)}` : ' · sem data'}

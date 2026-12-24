@@ -9,8 +9,8 @@ ChatMuteEntity | TenantId | required
 ChatReadEntity | TenantId | required
 ChatReportEntity | TenantId | required
 CommentLikeEntity | TenantId | required
+CompanyAccessChangeEntity | TenantId | required
 CompanyLetterEntity | CompanyId | required
-CompanyProfileRulesEntity | TenantId | required
 CompanySectorEntity | TenantId | required
 CompanySubjectEntity | TenantId | required
 CompanyUnitEntity | TenantId | required
@@ -48,11 +48,12 @@ PlanSubjectExclusionEntity | - | none | via -
 PlatformCourseCoverEntity | - | none | via PlatformCourseEntity
 PlatformCourseEntity | TenantId | optional
 PlatformCourseLessonEntity | - | none | via PlatformCourseEntity
-PlatformCourseModuleLinkEntity | - | none | via GameModuleEntity,PlatformCourseEntity
+PlatformCourseModuleLinkEntity | - | none | via GameModuleEntity,PlatformCourseEntity,PlatformCourseLessonEntity
 PlatformCourseVideoEntity | OwnerTenantId | optional
 PlatformCourseVideoLinkEntity | - | none | via PlatformCourseEntity,PlatformCourseLessonEntity,PlatformCourseVideoEntity
 PlatformIdentityUser | TenantId | optional
 PlatformVideoCaptionEntity | - | none | via PlatformCourseVideoEntity
+PlatformVideoCastEntity | - | none | via PlatformCourseVideoEntity
 PlatformVideoCheckpointEntity | - | none | via GameModuleEntity,PlatformCourseEntity,PlatformCourseVideoEntity
 PlatformVideoDubEntity | - | none | via PlatformCourseVideoEntity
 PlatformVideoThumbnailEntity | - | none | via PlatformCourseVideoEntity

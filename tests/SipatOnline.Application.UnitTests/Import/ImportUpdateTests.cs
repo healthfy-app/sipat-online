@@ -1,5 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 using static SipatOnline.Application.UnitTests.Import.ImportWorld;
 
 namespace SipatOnline.Application.UnitTests.Import;
@@ -42,7 +43,7 @@ public sealed class ImportUpdateTests
 
         var changed = Assert.Single(world.Saved!.Changed);
         Assert.Equal((bia, "Beatriz Lima", "200", "bia@empresa.com", "11987654321"),
-            (changed.Id, changed.DisplayName, changed.RegistrationNumber, changed.Email, changed.Phone));
+            (changed.Id, changed.DisplayName, changed.RegistrationNumber, changed.Record.Email, changed.Record.Phone));
         Assert.Equal(Assert.Single(world.Saved.Sectors).Id, changed.SectorId);
     }
 
@@ -56,7 +57,7 @@ public sealed class ImportUpdateTests
 
         Assert.Equal((1, 0, 1), (result.Value.Updated, result.Value.Unchanged, result.Value.PasswordsChanged));
         Assert.Equal(new ImportCredential(2, "Bia Souza", "bia"), Assert.Single(result.Value.Credentials));
-        Assert.Equal(new PasswordReset(bia, "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
+        Assert.Equal(new PasswordReset(bia, "v:bia", "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
         Assert.Empty(world.Saved.Changed);
     }
 

@@ -23,7 +23,8 @@ export interface ActivityResult { score: number; stars: number; answers?: { inde
  * A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed.
  * `gameId` is the game that was on screen: the company may change the day meanwhile, and the answer goes to that game.
  */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult, gameId?: string): Promise<{ saved: boolean }> {
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string,
+  { lessonId, result, gameId }: { lessonId?: string; result?: ActivityResult; gameId?: string } = {}): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
     method: 'PUT', body: JSON.stringify({
       outcome, ...(lessonId ? { lessonId } : {}), ...(gameId ? { gameId } : {}),
@@ -35,55 +36,6 @@ export function saveLearningActivityOutcome(trackId: string, activityId: string,
 /** What the participant says of a game on its result screen: liked it, did not, or took it back (null). */
 export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null, gameId?: string): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked, ...(gameId ? { gameId } : {}) }) });
-}
-
-export interface LearningTrackSummary {
-  id: string;
-  sipatEventId: string;
-  title: string;
-  description: string | null;
-  revisionNumber: number;
-  lessonCount: number;
-  isPublished: boolean;
-}
-
-export interface LearningTrackDraft {
-  trackId: string;
-  sipatEventId: string;
-  title: string;
-  description: string | null;
-  revisionId: string;
-  revisionNumber: number;
-  lessons: LearningDraftLesson[];
-}
-
-export interface LearningDraftLesson {
-  id: string;
-  title: string;
-  description: string | null;
-  providerAssetReference: string;
-  position: number;
-  durationMilliseconds: number;
-}
-
-export interface LearningLessonCreated {
-  id: string;
-  title: string;
-  description: string | null;
-  position: number;
-  durationMilliseconds: number;
-}
-
-export interface LearningTrackData {
-  title: string;
-  description: string | null;
-}
-
-export interface LearningLessonData {
-  title: string;
-  description: string | null;
-  providerAssetReference: string;
-  durationMilliseconds: number;
 }
 
 export interface LearningTrackCard {
@@ -154,53 +106,8 @@ export interface LearningProgress {
   completedAt: string | null;
 }
 
-export function listTenantLearningTracks(): Promise<LearningTrackSummary[]> {
-  return requestJson<LearningTrackSummary[]>('/api/admin/learning/tracks');
-}
-
 export function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
   return requestJson<LearningParticipantProgress[]>(`/api/admin/learning/participation${placeQuery(place, true)}`);
-}
-
-export function getLearningTrackDraft(trackId: string): Promise<LearningTrackDraft> {
-  return requestJson<LearningTrackDraft>(`/api/admin/learning/tracks/${trackId}/draft`);
-}
-
-export function createLearningTrack(
-  sipatEventId: string,
-  data: LearningTrackData,
-): Promise<{ id: string }> {
-  return requestJson<{ id: string }>(`/api/admin/sipats/${sipatEventId}/tracks`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export function addLearningLesson(
-  trackId: string,
-  data: LearningLessonData,
-): Promise<LearningLessonCreated> {
-  return requestJson<LearningLessonCreated>(`/api/admin/learning/tracks/${trackId}/lessons`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export function publishLearningTrack(trackId: string): Promise<void> {
-  return requestJson<void>(`/api/admin/learning/tracks/${trackId}/publish`, {
-    method: 'POST',
-    body: JSON.stringify({}),
-  });
-}
-
-export function assignLearningTrack(
-  trackId: string,
-  participantId: string,
-): Promise<void> {
-  return requestJson<void>(`/api/admin/learning/tracks/${trackId}/assignments`, {
-    method: 'POST',
-    body: JSON.stringify({ participantId }),
-  });
 }
 
 export function listAssignedLearningTracks(): Promise<LearningTrackCard[]> {
@@ -249,13 +156,13 @@ export function saveLearningPosition(
   );
 }
 
+/** A stretch of a video that was watched, and where the player is. */
+interface PlaybackRange { sessionId: string; startMilliseconds: number; endMilliseconds: number; positionMilliseconds: number }
+
 export function recordLearningPlaybackRange(
   trackId: string,
   lessonId: string,
-  sessionId: string,
-  startMilliseconds: number,
-  endMilliseconds: number,
-  positionMilliseconds: number,
+  { sessionId, startMilliseconds, endMilliseconds, positionMilliseconds }: PlaybackRange,
 ): Promise<LearningProgress> {
   return requestJson<LearningProgress>(
     `/api/learning/tracks/${trackId}/lessons/${lessonId}/ranges`,

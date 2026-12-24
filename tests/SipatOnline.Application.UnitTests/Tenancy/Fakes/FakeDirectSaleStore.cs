@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -11,13 +12,12 @@ internal sealed class FakeDirectSaleStore(List<string> journal) : IDirectSaleSto
 
     public int Count => rows.Count;
 
+    public IReadOnlyCollection<DirectSale> All => rows.Values;
+
     public void Seed(params DirectSale[] sales)
     {
         foreach (var sale in sales) rows.Add(sale.Id, sale);
     }
-
-    public Task<IReadOnlyList<DirectSale>> AllAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<DirectSale>>([.. rows.Values.OrderBy(sale => sale.Day).ThenBy(sale => sale.CreatedAt)]);
 
     public Task<DirectSale?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(rows.GetValueOrDefault(id));
 

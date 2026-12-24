@@ -1,4 +1,6 @@
 import type { BuddyBrand } from '@/branding';
+import { colors } from '@/ui/colors';
+import { sipatMark } from './buddyColors';
 import type { BuddyPaint } from './catalog';
 
 /**
@@ -125,15 +127,15 @@ function drawSipatMark(context: CanvasRenderingContext2D, left: number, top: num
   context.translate(left, top);
   context.scale(size / 48, size / 48);
   const green = context.createLinearGradient(5, 5, 43, 43);
-  green.addColorStop(0, '#55d900');
-  green.addColorStop(1, '#00783c');
+  green.addColorStop(0, sipatMark.light);
+  green.addColorStop(1, sipatMark.dark);
   context.fillStyle = green;
   context.fill(new Path2D(sipatGear));
-  context.fillStyle = '#fff';
+  context.fillStyle = colors.white;
   context.beginPath();
   context.arc(24, 24, 13, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = '#08783f';
+  context.fillStyle = sipatMark.cross;
   context.fill(new Path2D(sipatCross));
   context.restore();
 }
@@ -163,7 +165,7 @@ export function logoPatch(picture: HTMLImageElement | null, kind: 'sticker' | 'c
   context.fillRect(0, 0, wide, tall);
   const round = tall * (kind === 'sticker' ? 0.16 : 0.1);
   if (kind === 'sticker' || found?.pale) {
-    context.fillStyle = found?.pale ? backing(brand.primary) : '#fff';
+    context.fillStyle = found?.pale ? backing(brand.primary) : colors.white;
     context.beginPath();
     // an older browser has no rounded rectangle: there the sticker has square corners
     if (typeof context.roundRect === 'function') context.roundRect(0, 0, wide, tall, round); else context.rect(0, 0, wide, tall);

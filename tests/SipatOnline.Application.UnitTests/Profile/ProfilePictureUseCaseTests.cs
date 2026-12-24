@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
 
@@ -18,7 +17,7 @@ public sealed class ProfilePictureUseCaseTests
         var result = await world.SavePicture.HandleAsync(new SaveProfilePictureCommand(Picture), CancellationToken.None);
 
         Assert.Equal(
-            ("picture.forbidden", "Entre de novo para trocar a foto.", ErrorKind.Forbidden),
+            ("picture.change.signed_out", "Entre de novo para trocar a foto.", ErrorKind.Forbidden),
             (result.Error.Code, result.Error.Message, result.Error.Kind));
         Assert.Empty(world.Steps);
     }
@@ -35,16 +34,16 @@ public sealed class ProfilePictureUseCaseTests
     }
 
     [Theory]
-    [InlineData("isto não é base64", "O arquivo da foto não é válido.")]
-    [InlineData("AAAA", "Envie uma foto em JPEG de até 400 KB.")]
-    [InlineData("", "Envie uma foto em JPEG de até 400 KB.")]
-    public async Task What_is_not_a_jpeg_is_refused(string base64, string message)
+    [InlineData("isto não é base64", "picture.unreadable", "O arquivo da foto não é válido.")]
+    [InlineData("AAAA", "picture.invalid", "Envie uma foto em JPEG de até 400 KB.")]
+    [InlineData("", "picture.invalid", "Envie uma foto em JPEG de até 400 KB.")]
+    public async Task What_is_not_a_jpeg_is_refused(string base64, string code, string message)
     {
         var world = new ProfileWorld(CompanyReach.Collaborator);
 
         var result = await world.SavePicture.HandleAsync(new SaveProfilePictureCommand(base64), CancellationToken.None);
 
-        Assert.Equal(("picture.invalid", message, ErrorKind.Validation), (result.Error.Code, result.Error.Message, result.Error.Kind));
+        Assert.Equal((code, message, ErrorKind.Validation), (result.Error.Code, result.Error.Message, result.Error.Kind));
         Assert.Empty(world.Steps);
     }
 
@@ -59,12 +58,12 @@ public sealed class ProfilePictureUseCaseTests
         Assert.Equal(ProfileWorld.Jpeg().Length - ProfileWorld.ExifLength, kept.Picture.Length);
         var version = Convert.ToHexString(SHA256.HashData(kept.Picture)).ToLowerInvariant()[..16];
         Assert.Equal(version, kept.Version);
-        Assert.Equal($"/api/profile/picture/{world.Me:D}?v={version}", result.Value);
-        Assert.Equal(world.CurrentTenantId?.Value, kept.TenantId);
+        Assert.Equal(new SavedPicture(world.Me, version), result.Value);
+        Assert.Equal(world.CurrentTenantId, kept.TenantId);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureChanged, world.Me.ToString("D")), (line.Action, line.SubjectId));
         Assert.Equal(kept.At, line.OccurredAt);
-        Assert.Equal(["keep", "audit", "save"], world.Steps);
+        Assert.Equal(["keep", "audit", "commit"], world.Steps);
     }
 
     [Fact]
@@ -75,7 +74,7 @@ public sealed class ProfilePictureUseCaseTests
 
         var result = await world.SavePicture.HandleAsync(new SaveProfilePictureCommand(Picture), CancellationToken.None);
 
-        Assert.Equal(("picture.forbidden", ErrorKind.Forbidden), (result.Error.Code, result.Error.Kind));
+        Assert.Equal(("picture.change.signed_out", ErrorKind.Forbidden), (result.Error.Code, result.Error.Kind));
         Assert.Empty(world.Steps);
     }
 
@@ -86,7 +85,7 @@ public sealed class ProfilePictureUseCaseTests
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(null), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Empty(world.Steps);
     }
 
@@ -98,7 +97,7 @@ public sealed class ProfilePictureUseCaseTests
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(null), CancellationToken.None);
 
         Assert.Equal(
-            ("picture.forbidden", "Entre de novo para remover a foto.", ErrorKind.Forbidden),
+            ("picture.remove.signed_out", "Entre de novo para remover a foto.", ErrorKind.Forbidden),
             (result.Error.Code, result.Error.Message, result.Error.Kind));
     }
 
@@ -106,15 +105,15 @@ public sealed class ProfilePictureUseCaseTests
     public async Task A_person_removes_their_own_picture()
     {
         var world = new ProfileWorld(CompanyReach.Collaborator);
-        world.Store.Pictures[world.Me] = new ProfileOwner(world.CurrentTenantId?.Value);
+        world.Store.Pictures[world.Me] = new ProfileOwner(world.CurrentTenantId);
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(null), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal([world.Me], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureRemoved, world.Me.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["remove", "audit", "save"], world.Steps);
+        Assert.Equal(["remove", "audit", "commit"], world.Steps);
         Assert.Empty(world.Store.ModerationAsked);
     }
 
@@ -122,7 +121,7 @@ public sealed class ProfilePictureUseCaseTests
     public async Task A_collaborator_does_not_take_down_someone_else_s_picture()
     {
         var world = new ProfileWorld(CompanyReach.Collaborator);
-        var other = world.WithPicture(world.CurrentTenantId?.Value);
+        var other = world.WithPicture(world.CurrentTenantId);
         world.Store.Moderated.Add(other);
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(other), CancellationToken.None);
@@ -138,7 +137,7 @@ public sealed class ProfilePictureUseCaseTests
     public async Task A_picture_of_another_company_is_not_taken_down()
     {
         var world = new ProfileWorld(CompanyReach.Administrator);
-        var other = world.WithPicture(Guid.NewGuid());
+        var other = world.WithPicture(TenantId.New());
         world.Store.Moderated.Add(other);
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(other), CancellationToken.None);
@@ -165,7 +164,7 @@ public sealed class ProfilePictureUseCaseTests
     public async Task Who_is_not_moderated_by_whoever_asks_keeps_their_picture()
     {
         var world = new ProfileWorld(CompanyReach.Coordinator([Guid.NewGuid()]));
-        var other = world.WithPicture(world.CurrentTenantId?.Value);
+        var other = world.WithPicture(world.CurrentTenantId);
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(other), CancellationToken.None);
 
@@ -178,16 +177,16 @@ public sealed class ProfilePictureUseCaseTests
     public async Task An_administrator_takes_down_the_picture_of_who_they_moderate()
     {
         var world = new ProfileWorld(CompanyReach.Administrator);
-        var other = world.WithPicture(world.CurrentTenantId?.Value);
+        var other = world.WithPicture(world.CurrentTenantId);
         world.Store.Moderated.Add(other);
 
         var result = await world.RemovePicture.HandleAsync(new RemoveProfilePictureCommand(other), CancellationToken.None);
 
-        Assert.True(result.Value);
+        Assert.True(result.IsSuccess);
         Assert.Equal([other], world.Store.Removed);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureTakenDown, other.ToString("D")), (line.Action, line.SubjectId));
-        Assert.Equal(["remove", "audit", "save"], world.Steps);
+        Assert.Equal(["remove", "audit", "commit"], world.Steps);
     }
 
     [Fact]
@@ -210,7 +209,7 @@ public sealed class ProfilePictureUseCaseTests
         var result = await world.ReadPicture.HandleAsync(new ReadProfilePictureQuery(person), CancellationToken.None);
 
         Assert.Equal(new byte[] { 1, 2, 3 }, result.Value);
-        Assert.Equal((person, (Guid?)null), world.PictureAsked);
+        Assert.Equal((person, (TenantId?)null), world.PictureAsked);
     }
 
     [Fact]
@@ -222,6 +221,6 @@ public sealed class ProfilePictureUseCaseTests
         var result = await world.ReadPicture.HandleAsync(new ReadProfilePictureQuery(person), CancellationToken.None);
 
         Assert.Equal(("picture.none", ErrorKind.NotFound), (result.Error.Code, result.Error.Kind));
-        Assert.Equal((person, world.CurrentTenantId?.Value), world.PictureAsked);
+        Assert.Equal((person, world.CurrentTenantId), world.PictureAsked);
     }
 }

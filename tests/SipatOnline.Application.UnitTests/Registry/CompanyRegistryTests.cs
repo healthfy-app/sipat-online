@@ -1,5 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Application.Team;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Application.UnitTests.Registry;
 
@@ -12,7 +14,7 @@ public sealed class CompanyRegistryTests
     {
         var world = new RegistryWorld(CompanyReach.Collaborator);
         var result = await world.Get.HandleAsync(new GetCompanyRegistryQuery(), None);
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("registry.read_forbidden", result.Error.Code);
     }
 
     [Fact]
@@ -51,7 +53,7 @@ public sealed class CompanyRegistryTests
         var unit = Guid.NewGuid();
         var world = new RegistryWorld(CompanyReach.Coordinator([unit]));
         var result = await world.Add.HandleAsync(new AddRegistryItemsCommand(RegistryKind.Unit, ["Nova"]), None);
-        Assert.Equal(("identity.forbidden", "Só o administrador altera as listas da empresa."), (result.Error.Code, result.Error.Message));
+        Assert.Equal(("registry.administrator_only", "Só o administrador altera as listas da empresa."), (result.Error.Code, result.Error.Message));
     }
 
     [Fact]
@@ -112,7 +114,7 @@ public sealed class CompanyRegistryTests
         var world = new RegistryWorld(CompanyReach.Administrator);
         var unit = world.Unit("Matriz");
         var coordinator = Guid.NewGuid();
-        world.Coordinators[unit.Id] = [coordinator];
+        world.Coordination.Links.Add(new CoordinationLink(coordinator, unit.Id));
         var result = await world.Drop.HandleAsync(new RemoveRegistryItemCommand(RegistryKind.Unit, unit.Id), None);
         Assert.True(result.Value.Deleted);
         Assert.Empty(world.Units);
@@ -126,17 +128,5 @@ public sealed class CompanyRegistryTests
         var world = new RegistryWorld(CompanyReach.Administrator);
         var result = await world.Drop.HandleAsync(new RemoveRegistryItemCommand(RegistryKind.Sector, Guid.NewGuid()), None);
         Assert.Equal("registry.not_found", result.Error.Code);
-    }
-
-    [Fact]
-    public async Task Rules_that_did_not_change_are_not_saved()
-    {
-        var world = new RegistryWorld(CompanyReach.Administrator);
-        var same = await world.Rules.HandleAsync(new SaveProfileRulesCommand(ProfileRules.None), None);
-        var other = new ProfileRules(false, true, false, false, false);
-        var changed = await world.Rules.HandleAsync(new SaveProfileRulesCommand(other), None);
-        Assert.Equal((ProfileRules.None, other), (same.Value, changed.Value));
-        Assert.Equal(other, world.StoredRules);
-        Assert.Equal(["identity.registry.rules_changed"], world.Audit.Select(record => record.Action));
     }
 }

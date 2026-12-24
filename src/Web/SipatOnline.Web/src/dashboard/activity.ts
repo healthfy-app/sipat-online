@@ -1,7 +1,7 @@
 import type { LearningParticipantProgress } from '../api';
-import { localDateKey } from './companyDashboardData';
+import { addDays, brasiliaToday } from '../access/dates';
 
-export interface DayCount { date: string; count: number }
+interface DayCount { date: string; count: number }
 
 /**
  * How many different people came in on each of the last `days` days (today included), from the last access of each of
@@ -15,12 +15,12 @@ export function activeParticipantsByDay(
   const people = new Map<string, Set<string>>();
   for (const row of participation) {
     if (!row.lastAccessedAt) continue;
-    const key = localDateKey(new Date(row.lastAccessedAt));
+    const key = brasiliaToday(new Date(row.lastAccessedAt));
     (people.get(key) ?? people.set(key, new Set()).get(key)!).add(row.participantId);
   }
+  const last = brasiliaToday(today);
   return Array.from({ length: days }, (_, index) => {
-    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1 - index));
-    const date = localDateKey(day);
+    const date = addDays(last, index - (days - 1));
     return { date, count: people.get(date)?.size ?? 0 };
   });
 }

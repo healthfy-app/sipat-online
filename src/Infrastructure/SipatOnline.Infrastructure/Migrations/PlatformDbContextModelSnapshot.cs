@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -216,32 +216,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("AuditEntries", "audit");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyProfileRulesEntity", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("RequireEmail")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequirePhone")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireRegistration")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireSector")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireUnit")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("TenantId");
-
-                    b.ToTable("CompanyProfileRules", "identity");
-                });
-
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanySectorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -273,7 +248,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanySectors", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -319,7 +294,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyUnits", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.LoginAttemptWindowEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.LoginAttemptWindowEntity", b =>
                 {
                     b.Property<string>("Key")
                         .HasMaxLength(64)
@@ -338,7 +313,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LoginAttemptWindows", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -464,7 +439,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Users", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Draws.PrizeDrawEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -535,7 +510,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PrizeDraws", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntryEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Draws.PrizeDrawEntryEntity", b =>
                 {
                     b.Property<Guid>("DrawId")
                         .HasColumnType("uuid");
@@ -562,7 +537,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PrizeDrawEntries", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawPhotoEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Draws.PrizeDrawPhotoEntity", b =>
                 {
                     b.Property<Guid>("DrawId")
                         .HasColumnType("uuid");
@@ -589,7 +564,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PrizeDrawPhotos", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawPickEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Draws.PrizeDrawPickEntity", b =>
                 {
                     b.Property<Guid>("DrawId")
                         .HasColumnType("uuid");
@@ -629,7 +604,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PrizeDrawPicks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.CertificateTemplateEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Certificates.CertificateTemplateEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -669,7 +644,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CertificateTemplates", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.CourseCategoryEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.CourseCategoryEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -693,7 +668,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CourseCategories", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameModuleEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.GameModuleEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -734,7 +709,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("GameModules", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningActivityOutcomeEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.LearningActivityOutcomeEntity", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -778,7 +753,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LearningActivityOutcomes", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningAssignmentEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningAssignmentEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -811,7 +786,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LearningAssignments", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningContentSnapshotEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningContentSnapshotEntity", b =>
                 {
                     b.Property<Guid>("RevisionId")
                         .HasColumnType("uuid");
@@ -837,7 +812,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LearningContentSnapshots", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningLessonEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningLessonEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -897,7 +872,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningProgressEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Participation.LearningProgressEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -958,7 +933,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningTrackEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1015,7 +990,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LearningTracks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningTrackRevisionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackRevisionEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1052,7 +1027,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("LearningTrackRevisions", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.ParticipationCertificateEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Certificates.ParticipationCertificateEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1099,7 +1074,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("ParticipationCertificates", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseCoverEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseCoverEntity", b =>
                 {
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
@@ -1113,7 +1088,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformCourseCovers", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1174,6 +1149,8 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("TenantId");
@@ -1181,7 +1158,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformCourses", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseLessonEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1215,7 +1192,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformCourseLessons", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseModuleLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseModuleLinkEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1230,6 +1207,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("OpensLessonId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
@@ -1237,12 +1217,14 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasIndex("ModuleId");
 
+                    b.HasIndex("OpensLessonId");
+
                     b.HasIndex("CourseId", "Order");
 
                     b.ToTable("PlatformCourseModuleLinks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1322,7 +1304,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformCourseVideos", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.VideoSubjectEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.VideoSubjectEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1337,7 +1319,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("VideoSubjects", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.VideoSubjectLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.VideoSubjectLinkEntity", b =>
                 {
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("uuid");
@@ -1352,7 +1334,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("VideoSubjectLinks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameQuestionAnswerEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.GameQuestionAnswerEntity", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -1382,7 +1364,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("GameQuestionAnswers", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameSubjectLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.GameSubjectLinkEntity", b =>
                 {
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("uuid");
@@ -1397,7 +1379,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("GameSubjectLinks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameImageEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.GameImageEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1419,7 +1401,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("GameImages", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseVideoLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseVideoLinkEntity", b =>
                 {
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
@@ -1448,7 +1430,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformCourseVideoLinks", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoCheckpointEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCheckpointEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1477,7 +1459,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformVideoCheckpoints", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoThumbnailEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoThumbnailEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .HasColumnType("uuid");
@@ -1491,7 +1473,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformVideoThumbnails", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.CaptionQueueStateEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.CaptionQueueStateEntity", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -1507,7 +1489,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CaptionQueueState", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoCaptionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCaptionEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .HasColumnType("uuid");
@@ -1549,7 +1531,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformVideoCaptions", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoDubEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .HasColumnType("uuid");
@@ -1572,8 +1554,8 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Speaker")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1592,7 +1574,28 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlatformVideoDubs", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlaybackGrantEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PeopleJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TurnsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("VideoId");
+
+                    b.ToTable("PlatformVideoCasts", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Participation.PlaybackGrantEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1626,7 +1629,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlaybackGrants", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlaybackQualitySessionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Participation.PlaybackQualitySessionEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1720,7 +1723,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlaybackQualitySessions", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.SipatProgramEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.SipatProgramEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1742,7 +1745,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("SipatPrograms", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.VideoConversionJobEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.VideoConversionJobEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1787,7 +1790,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("VideoConversionJobs", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Sipats.SipatEventEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1834,7 +1837,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyUnitSectorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitSectorEntity", b =>
                 {
                     b.Property<Guid>("UnitId")
                         .HasColumnType("uuid");
@@ -1852,7 +1855,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyUnitSectors", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.UnitCoordinatorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.UnitCoordinatorEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -1878,7 +1881,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("UnitCoordinators", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Sipats.SipatEventTargetEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Audiences.SipatEventTargetEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1909,7 +1912,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanySubjectEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.CompanySubjectEntity", b =>
                 {
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
@@ -1924,7 +1927,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanySubjects", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanyVideoEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.CompanyVideoEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .HasColumnType("uuid");
@@ -1939,7 +1942,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyVideos", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanyVideoUploadEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.CompanyVideoUploadEntity", b =>
                 {
                     b.Property<Guid>("VideoId")
                         .ValueGeneratedOnAdd()
@@ -1958,7 +1961,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyVideoUploads", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.DirectSaleEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.DirectSaleEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -1998,7 +2001,46 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("DirectSales", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanyLetterEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyAccessChangeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsReopening")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("NewUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PreviousUntil")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ChangedAt");
+
+                    b.ToTable("CompanyAccessChanges", "tenancy");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyLetterEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2050,7 +2092,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyLetters", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.MarketCompanyEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.MarketCompanyEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2109,7 +2151,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("MarketCompanies", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.PaymentAccountEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.PaymentAccountEntity", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -2145,7 +2187,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PaymentAccounts", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.PlanSubjectExclusionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlanSubjectExclusionEntity", b =>
                 {
                     b.Property<int>("Plan")
                         .HasColumnType("integer");
@@ -2158,7 +2200,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlanSubjectExclusions", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.QuoteRequestEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.QuoteRequestEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2216,7 +2258,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("QuoteRequests", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.SiteMailEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.SiteMailEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2253,7 +2295,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("SiteMails", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.SiteOrderEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.SiteOrderEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2371,12 +2413,20 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ChargeId");
+
+                    b.HasIndex("Cnpj");
+
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OpenedCompanyId");
+
+                    b.HasIndex("RenewsCompanyId");
 
                     b.ToTable("SiteOrders", "tenancy");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatAcceptanceEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatAcceptanceEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -2397,7 +2447,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Acceptances", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatBlockedWordEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatBlockedWordEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2426,7 +2476,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("BlockedWords", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatMessageEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatMessageEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -2488,7 +2538,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Messages", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatMuteEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatMuteEntity", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -2511,7 +2561,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Mutes", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatReadEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatReadEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -2530,7 +2580,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Reads", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatExportEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatExportEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2581,7 +2631,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Exports", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatReportEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatReportEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2623,7 +2673,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Reports", "chat");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -2647,6 +2697,11 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("HiddenAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsQuestion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasComputedColumnSql("\"ParentId\" IS NULL AND NOT \"FromCompany\" AND NOT \"FromOperation\" AND strpos(\"Body\", '?') > 0", true);
 
                     b.Property<long?>("ParentId")
                         .HasColumnType("bigint");
@@ -2693,10 +2748,13 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("TenantId", "SipatEventId", "VideoReference", "Id")
                         .HasFilter("\"ParentId\" IS NULL");
 
+                    b.HasIndex(new[] { "TenantId", "Id" }, "IX_Comments_Questions")
+                        .HasFilter("\"IsQuestion\"");
+
                     b.ToTable("Comments", "comments");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentReportEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentReportEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2734,7 +2792,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentReports", "comments");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.CommentLikeEntity", b =>
                 {
                     b.Property<long>("CommentId")
                         .HasColumnType("bigint");
@@ -2757,7 +2815,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentLikes", "comments");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoLikeEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoLikeEntity", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -2789,7 +2847,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("VideoLikes", "comments");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Help.HelpArticleEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpArticleEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -2832,7 +2890,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("HelpArticles", "help");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Help.HelpMessageEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpMessageEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -2869,7 +2927,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("HelpMessages", "help");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Help.HelpRequestEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpRequestEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -2954,7 +3012,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("HelpRequests", "help");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserAvatarEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Profile.UserAvatarEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -2977,7 +3035,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("UserAvatars", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserPictureEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Profile.UserPictureEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -3004,7 +3062,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("UserPictures", "identity");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupLinkEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -3099,7 +3157,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("SignupLinks", "signup");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupRequestEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupRequestEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -3209,7 +3267,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("SignupRequests", "signup");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupRosterEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupRosterEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -3254,7 +3312,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("SignupRoster", "signup");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.TenantEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -3350,6 +3408,12 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<byte[]>("PortalBannerData")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("PortalBannerVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasComputedColumnSql("left(encode(sha256(\"PortalBannerData\"), 'hex'), 16)", true);
+
                     b.Property<byte[]>("PortalLogoData")
                         .HasColumnType("bytea");
 
@@ -3411,7 +3475,7 @@ namespace SipatOnline.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3420,7 +3484,7 @@ namespace SipatOnline.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3435,7 +3499,7 @@ namespace SipatOnline.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3444,204 +3508,203 @@ namespace SipatOnline.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.ChatReportEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatReportEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Chat.ChatMessageEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Chat.ChatMessageEntity", null)
                         .WithMany()
                         .HasForeignKey("MessageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentEntity", null)
                         .WithMany()
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentReportEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentReportEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentEntity", null)
                         .WithMany()
                         .HasForeignKey("CommentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Comments.CommentLikeEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Comments.VideoCommentEntity", null)
                         .WithMany()
                         .HasForeignKey("CommentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Help.HelpMessageEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpMessageEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Help.HelpRequestEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpRequestEntity", null)
                         .WithMany()
                         .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Help.HelpRequestEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpRequestEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Help.HelpArticleEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpArticleEntity", null)
                         .WithMany()
                         .HasForeignKey("ArticleId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Help.HelpRequestEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Engagement.Help.HelpRequestEntity", null)
                         .WithMany()
                         .HasForeignKey("OriginId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.TenantEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("PartnerId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyProfileRulesEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanySectorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", b =>
-                {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningActivityOutcomeEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.LearningActivityOutcomeEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningTrackRevisionEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackRevisionEntity", null)
                         .WithMany()
                         .HasForeignKey("RevisionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningAssignmentEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningAssignmentEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningTrackEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackEntity", null)
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningContentSnapshotEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningContentSnapshotEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningTrackRevisionEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackRevisionEntity", null)
                         .WithMany()
                         .HasForeignKey("RevisionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningLessonEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningLessonEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningTrackRevisionEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackRevisionEntity", null)
                         .WithMany()
                         .HasForeignKey("RevisionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningProgressEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Participation.LearningProgressEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningLessonEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningLessonEntity", null)
                         .WithMany()
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningTrackEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Sipats.SipatEventEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventEntity", null)
                         .WithMany()
                         .HasForeignKey("SipatEventId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.LearningTrackRevisionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackRevisionEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.LearningTrackEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Distribution.LearningTrackEntity", null)
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseCoverEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseCoverEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", null)
                         .WithOne()
-                        .HasForeignKey("SipatOnline.Infrastructure.Learning.PlatformCourseCoverEntity", "CourseId")
+                        .HasForeignKey("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseCoverEntity", "CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseLessonEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", "Course")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.CourseCategoryEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", "Course")
                         .WithMany("Lessons")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3650,39 +3713,44 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Navigation("Course");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseModuleLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseModuleLinkEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", "Course")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", "Course")
                         .WithMany("ModuleLinks")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.GameModuleEntity", "Module")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Games.GameModuleEntity", "Module")
                         .WithMany()
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OpensLessonId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Course");
 
                     b.Navigation("Module");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseVideoLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseVideoLinkEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", "Course")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", "Course")
                         .WithMany("VideoLinks")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseLessonEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", null)
                         .WithMany()
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", "Video")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", "Video")
                         .WithMany("CourseLinks")
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -3693,63 +3761,72 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Navigation("Video");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameSubjectLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Games.GameSubjectLinkEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.GameModuleEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Games.GameModuleEntity", null)
                         .WithMany()
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.VideoSubjectEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.VideoSubjectEntity", null)
                         .WithMany()
                         .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoThumbnailEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoThumbnailEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
                         .WithOne()
-                        .HasForeignKey("SipatOnline.Infrastructure.Learning.PlatformVideoThumbnailEntity", "VideoId")
+                        .HasForeignKey("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoThumbnailEntity", "VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoCaptionEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCaptionEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
                         .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoDubEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
                         .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoCheckpointEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", null)
+                        .WithOne()
+                        .HasForeignKey("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCastEntity", "VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformVideoCheckpointEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", null)
                         .WithMany()
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.GameModuleEntity", "Module")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Games.GameModuleEntity", "Module")
                         .WithMany()
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", "Video")
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", "Video")
                         .WithMany("Checkpoints")
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3760,115 +3837,115 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Navigation("Video");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Sipats.SipatEventEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", null)
                         .WithOne()
-                        .HasForeignKey("SipatOnline.Infrastructure.Sipats.SipatEventEntity", "CourseId")
+                        .HasForeignKey("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventEntity", "CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyUnitSectorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitSectorEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Identity.UnitCoordinatorEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.UnitCoordinatorEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.PlatformIdentityUser", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.PlatformIdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Sipats.SipatEventTargetEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Audiences.SipatEventTargetEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SipatOnline.Infrastructure.Sipats.SipatEventEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Sipats.SipatEventEntity", null)
                         .WithMany()
                         .HasForeignKey("SipatEventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupLinkEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupLinkEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupRequestEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupRequestEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Signup.SignupLinkEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupLinkEntity", null)
                         .WithMany()
                         .HasForeignKey("LinkId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Signup.SignupRosterEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.Signup.SignupRosterEntity", b =>
                 {
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanySectorEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", null)
                         .WithMany()
                         .HasForeignKey("SectorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SipatOnline.Infrastructure.Identity.CompanyUnitEntity", null)
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Identity.CompanyUnitEntity", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", b =>
                 {
                     b.Navigation("Lessons");
 
@@ -3877,7 +3954,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Navigation("VideoLinks");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.PlatformCourseVideoEntity", b =>
                 {
                     b.Navigation("Checkpoints");
 

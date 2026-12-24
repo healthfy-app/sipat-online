@@ -1,11 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { videoLinkExample } from '@/addresses';
 import { createCompanyExternalVideo, createExternalPlatformVideo, type PlatformCourseVideo } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import ExternalVideoPreview from '@/ExternalVideoPreview';
-import { formatDuration, getErrorMessage } from './courseFormat';
+import { formatDuration } from './courseFormat';
 import { externalIdFromLink } from './externalLink';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** A YouTube or Vimeo video by its link: the library and the training's editor add it the same way. */
 export default function ExternalVideoForm({ provider, busy, onBusyChange, onError, onLink, company = false }: {
@@ -58,14 +61,14 @@ export default function ExternalVideoForm({ provider, busy, onBusyChange, onErro
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
       <Field error={linkError} htmlFor="external-video-url" label="Link do vídeo">
         <Input aria-invalid={linkError ? true : undefined} id="external-video-url" onChange={(event) => { setUrl(event.target.value); setLinkError(''); setReadMs(null); }}
-          placeholder={provider === 'YouTube' ? 'https://www.youtube.com/watch?v=…' : 'https://vimeo.com/…'} value={url} />
+          placeholder={videoLinkExample[provider]} value={url} />
       </Field>
       {externalId && (
         <ExternalVideoPreview key={externalId} onDuration={(seconds) => setReadMs(Math.round(seconds * 1000))}
           title={`Prévia de ${title.trim() || 'vídeo'}`} video={{ provider, externalId }} />
       )}
       <Field htmlFor="external-video-title" label="Título">
-        <Input id="external-video-title" maxLength={160} onChange={(event) => setTitle(event.target.value)} value={title} />
+        <Input id="external-video-title" maxLength={limits.videoTitle} onChange={(event) => setTitle(event.target.value)} value={title} />
       </Field>
       {readMs !== null
         ? <p className="m-0 text-sm">Duração: <strong>{formatDuration(readMs)}</strong> <span className="text-muted-foreground">(lida do vídeo)</span></p>

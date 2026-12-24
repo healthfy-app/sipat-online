@@ -1,3 +1,4 @@
+import { brasiliaToday } from '@/access/dates';
 import type { ReadyTraining } from '@/api';
 import { addDays, dayFromTitle, type DaySlots } from './model';
 
@@ -14,8 +15,8 @@ export function datesFrom(first: string, count: number, weekdaysOnly: boolean): 
   return dates;
 }
 
-/** Today where the person is ("2026-12-01"). */
-export const today = (now = new Date()): string => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
-
-/** The next Monday after today: when a training usually starts. */
-export const nextMonday = (now = new Date()): string => addDays(today(now), (8 - now.getDay()) % 7 || 7);
+/** The next Monday after today, in Brasília: when a training usually starts. */
+export function nextMonday(now = new Date()): string {
+  const today = brasiliaToday(now);
+  return addDays(today, (8 - new Date(`${today}T00:00:00Z`).getUTCDay()) % 7 || 7);
+}

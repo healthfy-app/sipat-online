@@ -5,32 +5,20 @@ using SipatOnline.Identity.Application.People;
 namespace SipatOnline.Identity.Application.Signup.Desk;
 
 /// <summary>Refuses: what the person sent is deleted at once, and the place goes back to the link.</summary>
-public sealed class RefuseSignups(CompanyPeopleAccess people, IApplicationUnitOfWork unitOfWork, ISignupDecisionStore store, SignupDeskHistory history, TimeProvider clock)
-    : IUseCase<RefuseSignupsCommand, SignupOutcome>
+public sealed class RefuseSignups(SignupDecisions decisions, ISignupDecisionStore store, TimeProvider clock) : IUseCase<RefuseSignupsCommand, SignupOutcome>
 {
-    public async Task<Result<SignupOutcome>> HandleAsync(RefuseSignupsCommand command, CancellationToken cancellationToken)
+    public Task<Result<SignupOutcome>> HandleAsync(RefuseSignupsCommand command, CancellationToken cancellationToken) =>
+        decisions.TakeAsync(command.Ids, SignupAuditActions.Refused, RefuseAsync, cancellationToken);
+
+    private async Task<Result<SignupDecided>> RefuseAsync(CompanyManager manager, Guid[] ids, CancellationToken cancellationToken)
     {
-        var manager = await people.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<SignupOutcome>.Failure(manager.Error);
-        var (tenantId, reach, me) = manager.Value;
-        var ids = SignupDeskErrors.Chosen(command.Ids);
-        if (!ids.IsSuccess) return Result<SignupOutcome>.Failure(ids.Error);
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await store.LockAsync(tenantId.Value, ids.Value, cancellationToken);
-        var waiting = await store.PendingAsync(tenantId.Value, reach.Narrow(PeopleScope.Everyone), ids.Value, cancellationToken);
-        var now = clock.GetUtcNow();
-        foreach (var request in waiting)
-        {
-            store.Decide(request.Id, SignupStatus.Refused, null, me, now);
-            await history.RequestAsync("signup.request.refused", request.Id, cancellationToken);
-        }
-
-        foreach (var group in waiting.Where(item => item.LinkId != null).GroupBy(item => item.LinkId!.Value).OrderBy(group => group.Key))
-            await store.ReturnPlacesAsync(group.Key, group.Count(), cancellationToken);
-
-        if (!await store.SaveAsync(cancellationToken)) return Result<SignupOutcome>.Failure(SignupDeskErrors.Conflict);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<SignupOutcome>.Success(new SignupOutcome(waiting.Count, []));
+        var (tenant, reach, me) = manager;
+        var waiting = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
+        var refused = waiting.Select(request => request.Id).ToArray();
+        await store.RefuseAsync(tenant, refused, me, clock.GetUtcNow(), cancellationToken);
+        // always in the same order, so two people refusing at the same moment do not wait for each other
+        foreach (var link in waiting.Where(request => request.LinkId != null).GroupBy(request => request.LinkId!.Value).OrderBy(link => link.Key))
+            await store.ReturnPlacesAsync(link.Key, link.Count(), cancellationToken);
+        return Result<SignupDecided>.Success(new SignupDecided(refused, []));
     }
 }

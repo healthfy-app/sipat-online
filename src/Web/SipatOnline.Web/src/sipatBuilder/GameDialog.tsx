@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { duplicateCompanyGame, setEditorScope, type GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import GameModuleForm from '@/courseCatalog/GameModuleForm';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { gameTypeLabel } from '@/courseEditor/courseTrack';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * A game opened from the board, with the same form as "Jogos e perguntas", by who owns it: a company edits its own
@@ -52,13 +54,13 @@ export default function GameDialog({ game, template, onClose, onSaved, onDuplica
   }
 
   return <Dialog busy={busy} description={`${gameTypeLabel(current)}${current.questions.length > 0 ? ` · ${pluralize(current.questions.length, 'pergunta', 'perguntas')}` : ''}`}
-    onClose={onClose} title={current.title}>
+    named onClose={onClose} title={current.title}>
     <div className="grid gap-3">
       <p className="m-0 flex items-start gap-2.5 rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
         <Gamepad2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         Este jogo é da operação e entra em outros treinamentos também. Para mudar os textos, faça uma cópia só da sua empresa: ela fica no lugar dele neste treinamento.
       </p>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
     </div>
     <DialogActions>
       <Button onClick={onClose} variant="outline">Fechar</Button>

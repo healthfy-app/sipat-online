@@ -12,8 +12,11 @@ public interface IDubJobs
     /// <summary>Keeps every change made to what was found or added.</summary>
     Task SaveAsync(CancellationToken cancellationToken);
 
-    /// <summary>The voice asked for the dub, as it was written (read on its own, not followed).</summary>
-    Task<string?> AskedVoiceAsync(Guid videoId, string language, CancellationToken cancellationToken);
+    /// <summary>The video is still in the library (it may have been deleted during a try).</summary>
+    Task<bool> VideoExistsAsync(Guid videoId, CancellationToken cancellationToken);
+
+    /// <summary>What the dub was asked in, and when (read on its own, not followed); null when there is none.</summary>
+    Task<AskedDub?> AskedAsync(Guid videoId, string language, CancellationToken cancellationToken);
 
     /// <summary>True once the video has sound to play in that language (read on its own, not followed).</summary>
     Task<bool> HasAudioAsync(Guid videoId, string language, CancellationToken cancellationToken);

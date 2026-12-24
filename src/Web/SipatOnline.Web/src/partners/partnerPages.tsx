@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { configureCompanyAdministration, getCompanyAdministrationId, getTenantBranding, type IdentitySession, type TenantBranding } from '@/api';
+import { PageBoundary } from '@/components/ErrorBoundary';
 import LoadingState from '@/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { leavePartnerCompany, resells } from './partnerMode';
@@ -49,7 +50,7 @@ export function partnerPages({ tenant, session, onSignOut, onSaved }: {
 }) {
   const page = (content: ReactElement) => (session && resells(session) && tenant.partnerPortal
     ? <OutOfCompany><Suspense fallback={<LoadingState>Carregando...</LoadingState>}><PartnerPortal onSignOut={onSignOut} session={session} tenant={tenant}>
-      <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>{content}</Suspense>
+      <PageBoundary><Suspense fallback={<LoadingState>Carregando...</LoadingState>}>{content}</Suspense></PageBoundary>
     </PartnerPortal></Suspense></OutOfCompany>
     : <Navigate replace to="/" />);
   return <>

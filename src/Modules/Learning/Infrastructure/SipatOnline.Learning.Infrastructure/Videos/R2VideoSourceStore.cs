@@ -2,21 +2,19 @@ using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
 /// <summary>The original in the bucket under <c>uploads/{videoId:N}/source</c>; the work folder only ever holds scratch files.</summary>
 public sealed class R2VideoSourceStore(IAmazonS3 s3, R2StorageOptions options) : IVideoSourceStore
 {
-    private const int CopyBufferSize = 81_920;
-
     public static string KeyFor(Guid videoId) => $"uploads/{videoId:N}/source";
 
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken)
     {
-        var staged = await VideoUploadValidation.StageAsync(videoId, content, contentType, declaredSize, cancellationToken);
+        var staged = await VideoUploadValidation.StageAsync(videoId, content, contentType, declaredSize, Path.GetTempPath(), cancellationToken);
         if (!staged.IsSuccess)
         {
             return Result<StoredPlatformVideo>.Failure(staged.Error);
@@ -52,9 +50,7 @@ public sealed class R2VideoSourceStore(IAmazonS3 s3, R2StorageOptions options) :
         {
             Directory.CreateDirectory(jobFolder);
             var path = Path.Combine(jobFolder, "source");
-            await using var target = new FileStream(
-                path, FileMode.Create, FileAccess.Write, FileShare.None,
-                CopyBufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using var target = BigFile.Create(path);
             await response.ResponseStream.CopyToAsync(target, cancellationToken);
             return path;
         }

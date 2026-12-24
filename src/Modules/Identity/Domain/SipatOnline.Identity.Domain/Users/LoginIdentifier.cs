@@ -33,7 +33,8 @@ public sealed record LoginIdentifier
         }
 
         var normalizedValue = trimmedValue.Normalize(NormalizationForm.FormKC).ToUpperInvariant();
-        if (normalizedValue.Length > MaximumLength)
+        // both are kept, and an accent typed apart from its letter makes the one written longer than the one compared
+        if (trimmedValue.Length > MaximumLength || normalizedValue.Length > MaximumLength)
         {
             return Result<LoginIdentifier>.Failure(
                 UserErrors.LoginTooLong);

@@ -3,8 +3,11 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Payments;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
@@ -34,7 +37,9 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
         try
         {
             // from here on a buyer who leaves stops nothing: a charge that was made is kept by the order it belongs to
-            var charge = await turns.TakeAsync(order.Id, () => MakeAsync(account, order), cancellationToken);
+            var made = await turns.TakeAsync(order.Id, () => MakeAsync(account, order), cancellationToken);
+            // the line of a boleto may take seconds to come: nobody waits at the order's turn for it
+            var charge = await ReadyAsync(account, order.Method, made);
             await pulse.ChargedAsync(CancellationToken.None);
             return charge;
         }
@@ -102,25 +107,31 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
         }, CancellationToken.None);
     }
 
-    /// <summary>The charge of the order, by the way it asks to pay: the one already there, or one made now.</summary>
-    private async Task<PaymentCharge> MakeAsync(PaymentAccount account, SiteOrder order)
+    /// <summary>The charge of the order at Asaas, by the way it asks to pay: the one already there, or one made now. It always has an id and a day.</summary>
+    private async Task<AsaasPayment> MakeAsync(PaymentAccount account, SiteOrder order)
     {
         var type = AsaasPayment.TypeOf(order.Method);
-        var today = Today();
+        var today = Brasilia.Today(clock);
         var dueOn = DueOn(account, order.Method, today);
         var open = await OpenAsync(account, order.Id);
         foreach (var payment in open.Where(payment => IsInTheWay(payment, order))) await DeleteAsync(account, payment.Id!, CancellationToken.None);
 
         var made = open.FirstOrDefault(payment => payment.BillingType == type && payment.Value == order.Value && payment.Id != order.Charge?.Id && payment.DueDate >= today)
             ?? await asaas.SendAsync<AsaasPayment>(account, HttpMethod.Post, "payments", new AsaasCharge(await CustomerAsync(account, order), type, order.Value, dueOn,
-                $"SIPAT Online: plano {order.Plan}, até {order.People} pessoas. Pedido {order.Number}.", Reference(order.Id),
-                order.Method == PaymentMethod.Boleto ? options.Value.BoletoGraceDays : null), CancellationToken.None);
-        var id = Required(made?.Id);
-        return order.Method switch
+                AsaasWords.Charge(order), Reference(order.Id), order.Method == PaymentMethod.Boleto ? options.Value.BoletoGraceDays : null), CancellationToken.None);
+        Required(made?.Id);
+        return made! with { DueDate = made.DueDate ?? dueOn };
+    }
+
+    /// <summary>The charge with what the buyer pays it with: the code of a Pix, the line of a boleto or the page that takes the card.</summary>
+    private async Task<PaymentCharge> ReadyAsync(PaymentAccount account, PaymentMethod method, AsaasPayment made)
+    {
+        var (id, dueOn) = (made.Id!, made.DueDate!.Value);
+        return method switch
         {
             PaymentMethod.Pix => await PixAsync(account, id),
-            PaymentMethod.Boleto => await BoletoAsync(account, id, made!.DueDate ?? dueOn),
-            _ => new PaymentCharge(id, Required(made!.InvoiceUrl), null, null, EndOf(made.DueDate ?? dueOn)),
+            PaymentMethod.Boleto => await BoletoAsync(account, id, dueOn),
+            _ => new PaymentCharge(id, Required(made.InvoiceUrl), null, null, EndOf(dueOn)),
         };
     }
 
@@ -227,9 +238,7 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
     }
 
     /// <summary>The end of a day in Brasília.</summary>
-    private static DateTimeOffset EndOf(DateOnly day) => new DateTimeOffset(day.AddDays(1).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime();
-
-    private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Brasilia.Offset).DateTime);
+    private static DateTimeOffset EndOf(DateOnly day) => Brasilia.StartOf(day.AddDays(1));
 
     private static string Reference(Guid order) => order.ToString("D");
 

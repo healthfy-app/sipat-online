@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Application.Paces;
 using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help;
@@ -10,6 +11,6 @@ public sealed class HelpWriting(IWritingPace pace)
     {
         var body = HelpWords.Message(text);
         if (!body.IsSuccess) return body;
-        return pace.MayWrite(user) ? body : Result<string>.Failure(HelpErrors.TooFast);
+        return pace.MayWrite(user) ? body : HelpErrors.TooFast;
     }
 }

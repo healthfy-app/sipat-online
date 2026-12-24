@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Comments;
+
 namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>What the comments read of the rest of the platform: the account, the video being watched, the trainings and the company.</summary>
@@ -11,12 +13,6 @@ public interface ICommentDirectory
     /// <summary>Whether the training is one the person has.</summary>
     Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken);
 
-    /// <summary>Whether the person is of the company and within the reach of who moderates.</summary>
-    Task<bool> MayModerateAsync(CommentViewer viewer, Guid user, CancellationToken cancellationToken);
-
-    /// <summary>Whether the company switched its comments off, whatever its plan says.</summary>
-    Task<bool> SwitchedOffAsync(Guid tenant, CancellationToken cancellationToken);
-
-    /// <summary>Switches the comments of the company on or off, for the next save.</summary>
-    Task SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken);
+    /// <summary>Switches the comments of the company on or off, whatever its plan says. False when they already were so.</summary>
+    Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken);
 }

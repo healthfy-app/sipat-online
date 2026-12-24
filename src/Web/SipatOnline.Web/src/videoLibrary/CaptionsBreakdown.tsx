@@ -3,9 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listVideoCaptions, requestVideoCaptions, type VideoCaptionItem } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDuration, getErrorMessage } from '@/courseEditor/courseFormat';
+import { formatDuration } from '@/courseEditor/courseFormat';
+import { brasiliaShortMoment } from '@/lib/format';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Filter = 'all' | 'Failed' | 'Ready' | 'Empty' | 'waiting' | 'Disabled';
 
@@ -23,7 +25,7 @@ const statusTone: Record<VideoCaptionItem['status'], string> = {
   None: 'bg-muted text-muted-foreground',
   Queued: 'bg-accent text-primary',
   Running: 'bg-primary text-primary-foreground',
-  Ready: 'bg-[#e3f4ea] text-[#0f7a3d]',
+  Ready: 'bg-moss-48 text-action',
   Disabled: 'bg-muted text-muted-foreground',
   Empty: 'bg-muted text-muted-foreground',
   Failed: 'bg-destructive/10 text-destructive',
@@ -39,7 +41,7 @@ const filters: { key: Filter; label: string; matches: (item: VideoCaptionItem) =
 ];
 
 /** What went wrong, in words for the operation; the raw message stays in the tooltip. */
-export function captionErrorText(error: string): string {
+function captionErrorText(error: string): string {
   if (/4006|daily free allocation/i.test(error)) return 'Acabou a cota grátis do dia do Workers AI (Cloudflare). Volta a funcionar às 21h, horário de Brasília.';
   const status = /Workers AI respondeu (\d{3})/.exec(error)?.[1];
   if (status === '401' || status === '403') return 'A chave do Workers AI foi recusada (token sem permissão ou expirado).';
@@ -48,9 +50,7 @@ export function captionErrorText(error: string): string {
   return error;
 }
 
-const when = (value: string | null) => value
-  ? new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-  : '';
+const when = (value: string | null) => (value ? brasiliaShortMoment(value) : '');
 
 /**
  * The breakdown of the subtitles queue: every video with its state, its error in words and the way to try again.
@@ -97,7 +97,7 @@ export default function CaptionsBreakdown({ refresh, onAsked }: { refresh: numbe
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrar vídeos das legendas">
         {filters.map(item => <button aria-selected={filter === item.key} key={item.key} onClick={() => setFilter(item.key)} role="tab" type="button"
           className={cn('inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors',
-            filter === item.key ? 'border-[#12332c] bg-[#12332c] text-white' : 'border-border bg-card text-[#12332c] hover:border-[#12332c]/40',
+            filter === item.key ? 'border-forest bg-forest text-white' : 'border-border bg-card text-forest hover:border-forest/40',
             item.key === 'Failed' && filter !== item.key && (counts.get(item.key) ?? 0) > 0 && 'text-destructive')}>
           {item.label}<span className="tabular-nums opacity-70">{counts.get(item.key) ?? 0}</span>
         </button>)}
@@ -117,7 +117,7 @@ export default function CaptionsBreakdown({ refresh, onAsked }: { refresh: numbe
       : <ul className="m-0 grid max-h-[26rem] list-none gap-0 overflow-y-auto rounded-xl border border-border p-0">
         {shown.map(item => <li className="flex items-start gap-3 border-b border-border px-3.5 py-2.5 last:border-b-0 max-sm:flex-wrap" key={item.videoId}>
           <div className="grid min-w-0 flex-1 gap-0.5">
-            <span className="truncate text-sm font-semibold text-[#12332c]" title={item.title}>{item.title}</span>
+            <span className="truncate text-sm font-semibold text-forest" data-no-translate title={item.title}>{item.title}</span>
             <span className="text-xs tabular-nums text-muted-foreground">
               {formatDuration(item.durationMilliseconds)}
               {item.updatedAt && ` · ${when(item.updatedAt)}`}

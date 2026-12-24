@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
-import { Page, PageHeader } from '@/components/ui/page';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import type { PlatformCompanyOverview } from '@/api';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import CompanyLifecycle from './CompanyLifecycle';
+import { readCompany } from './oneCompany';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** "Ciclo de vida" in the company's menu, in the operation: the lifecycle of the company alone, read again after each move. */
 export default function CompanyLifecyclePage() {
@@ -16,22 +18,21 @@ export default function CompanyLifecyclePage() {
 
   useEffect(() => {
     let current = true;
-    getPlatformDashboard()
-      .then(companies => {
+    readCompany(companyId)
+      .then(found => {
         if (!current) return;
-        const found = companies.find(item => item.id === companyId) ?? null;
         setCompany(found); setError(found ? '' : 'Empresa não encontrada.');
       })
       .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [companyId, reads]);
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader description="Onde a empresa está no caminho dela, quantas vezes renovou e o que dá para fazer a partir daqui." title="Ciclo de vida" />
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!company && !error && <LoadingState>Carregando a empresa...</LoadingState>}
       {company && <CompanyLifecycle company={company} onChanged={again} />}
     </Page>
-  </div>;
+  </PageContent>;
 }

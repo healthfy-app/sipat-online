@@ -1,6 +1,6 @@
 import type { GamificationGameType } from './api';
 
-export interface GameTypeOption {
+interface GameTypeOption {
   value: GamificationGameType;
   label: string;
   description: string;

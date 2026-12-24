@@ -1,4 +1,6 @@
-import { ApiError, adminCompany, forgetAntiforgeryToken, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
+import { forgetAntiforgeryToken } from './antiforgery';
+import { ApiError } from './apiError';
+import { adminCompany, companyAdministrationId, okJson, request, requestJson, takeBoot } from './http';
 
 export interface TenantBranding {
   tenantKey: string;
@@ -6,7 +8,6 @@ export interface TenantBranding {
   logoReference: string | null;
   primaryColor: string;
   secondaryColor: string;
-  customDomain: string | null;
   bannerReference?: string | null;
   /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
   platformPortal?: boolean;
@@ -105,7 +106,32 @@ export function saveTenantAppearance(data: TenantAppearanceData): Promise<Tenant
 const inPartnerCompany = (session: IdentitySession | null): IdentitySession | null => (session?.can.resell && companyAdministrationId
   ? { ...session, can: { ...session.can, manage: true, wholeCompany: true, delegate: false, learn: false } } : session);
 
+/** `public/boot.js` reads it: on a device where someone who learns is signed in, the home is asked right with the page. */
+const learnsKey = 'sipat:learns';
+function noteLearner(session: IdentitySession | null) {
+  try {
+    if (session?.can.learn) localStorage.setItem(learnsKey, '1');
+    else localStorage.removeItem(learnsKey);
+  } catch { /* no storage: the home waits for the session */ }
+}
+
+/** What the pages keep on the device about one person, to open at once: it leaves with them (a shared phone). */
+const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey];
+function forgetPersonalCopies() {
+  try {
+    Object.keys(localStorage)
+      .filter(key => personalCopies.some(start => key.startsWith(start)))
+      .forEach(key => localStorage.removeItem(key));
+  } catch { /* no storage: nothing was kept */ }
+}
+
 export async function getSession(platform = false): Promise<IdentitySession | null> {
+  const session = await askSession(platform);
+  if (!platform) noteLearner(session);
+  return session;
+}
+
+async function askSession(platform: boolean): Promise<IdentitySession | null> {
   if (!platform) {
     // null: nobody signed in; undefined: no early answer, ask now
     const early = await takeBoot<IdentitySession | null>('session', async response => (response.status === 401 ? null : okJson<IdentitySession>(response)));
@@ -144,5 +170,6 @@ export async function signOut(platform = false): Promise<void> {
     });
   } finally {
     forgetAntiforgeryToken();
+    forgetPersonalCopies();
   }
 }

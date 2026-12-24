@@ -1,0 +1,22 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Tenancy.Application.Quotes;
+
+/// <summary>The operation reads who asked for a quote on the site, a page at a time.</summary>
+public sealed class ReadQuoteRequestPage(ICurrentActor actor, ITenantContext tenantContext, IQuoteRequestStore store, TimeProvider clock)
+    : IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage>
+{
+    /// <summary>What the screen calls "nos últimos 7 dias".</summary>
+    private const int RecentDays = 7;
+
+    public async Task<Result<QuoteRequestPage>> HandleAsync(ReadQuoteRequestPageQuery query, CancellationToken cancellationToken)
+    {
+        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.QuotesForbidden;
+        if (!query.Page.IsValid) return TenancyErrors.PageInvalid;
+
+        var found = await store.PageAsync(query.Search, query.Page, cancellationToken);
+        var totals = await store.TotalsAsync(query.Search, clock.GetUtcNow().AddDays(-RecentDays), cancellationToken);
+        return Result<QuoteRequestPage>.Success(new QuoteRequestPage(found, totals));
+    }
+}

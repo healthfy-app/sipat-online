@@ -1,4 +1,6 @@
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Domain.Entries;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Entries;
 
@@ -8,8 +10,16 @@ namespace SipatOnline.Tenancy.Application.Entries;
 /// </summary>
 public interface ISiteEntryStore
 {
-    /// <summary>The newest ones, up to <paramref name="take"/>, without those of the demonstration companies.</summary>
-    Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken);
+    /// <summary>
+    /// The entries the filter lets through, without those of the demonstration companies, as the screen shows them. The pending
+    /// ones come with the ones to decide about first, and among them who is at the door before who is still to create the
+    /// password; then the ones that owe, with what was due before <paramref name="today"/> before the rest. The other lists
+    /// come with the newest first.
+    /// </summary>
+    Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, DateOnly today, CancellationToken cancellationToken);
+
+    /// <summary>How many entries stand in each way, among the ones the search finds; late is what was due before <paramref name="today"/>.</summary>
+    Task<IReadOnlyList<EntryTally>> TallyAsync(string? search, DateOnly today, CancellationToken cancellationToken);
 
     /// <summary>How many companies the operation has to decide about: the ones ready at the door, and the ones that paid after it kept them out.</summary>
     Task<int> CountWaitingAsync(CancellationToken cancellationToken);

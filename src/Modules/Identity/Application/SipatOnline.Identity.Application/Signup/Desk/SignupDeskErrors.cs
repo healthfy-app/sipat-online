@@ -7,7 +7,9 @@ public static class SignupDeskErrors
 {
     public const int MaximumDecisions = 100;
 
-    public const string RegistrationLeftOut = "A matrícula já é de outro colaborador. Corrija antes de liberar.";
+    /// <summary>Why someone stays waiting while the others are let in.</summary>
+    public static DomainError RegistrationLeftOut { get; } =
+        new("signup.registration.left_out", "A matrícula já é de outro colaborador. Corrija antes de liberar.", ErrorKind.Conflict);
 
     public static DomainError TooManyIds { get; } = new("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
     public static DomainError Conflict { get; } =

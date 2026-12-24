@@ -5,6 +5,6 @@ import { Link } from 'react-router-dom';
  * typed goes along, so it is not typed twice. The operation has none here.
  */
 export function LoginHelp({ login }: { login: string }) {
-  return <Link className="rounded-sm text-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green)"
+  return <Link className="rounded-sm text-sm font-bold text-primary-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
     state={{ login: login.trim() }} to="/esqueci-senha">Esqueci minha senha</Link>;
 }

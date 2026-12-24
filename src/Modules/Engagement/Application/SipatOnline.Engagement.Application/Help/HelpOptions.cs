@@ -11,6 +11,18 @@ public sealed class HelpOptions
     /// <summary>Everyone reads the same frequent questions: they are kept in memory this long, and forgotten when one changes.</summary>
     public TimeSpan FaqKept { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>A request read by who answers is a visit: written down once in this time, for each person and request.</summary>
+    public TimeSpan VisitKept { get; set; } = TimeSpan.FromHours(1);
+
     /// <summary>How far back the operation looks to see what is asked the most.</summary>
     public int DemandDays { get; set; } = 90;
+
+    /// <summary>How long a request is kept after its last message: a year, so what was asked in one SIPAT is still there in the next.</summary>
+    public TimeSpan Kept { get; set; } = TimeSpan.FromDays(365);
+
+    /// <summary>An answered request nobody wrote in for this long is over.</summary>
+    public TimeSpan Quiet { get; set; } = TimeSpan.FromDays(10);
+
+    public bool IsValid => SameWords > TimeSpan.Zero && FaqKept > TimeSpan.Zero && VisitKept > TimeSpan.Zero && DemandDays > 0 &&
+        Kept > TimeSpan.Zero && Quiet > TimeSpan.Zero;
 }

@@ -12,16 +12,4 @@ public static class FinanceErrors
 
     public static DomainError SaleNotFound { get; } =
         new("finance.sale.not_found", "Esta venda não existe mais. Recarregue a página.", ErrorKind.NotFound);
-
-    public static DomainError ValueInvalid { get; } =
-        new("finance.sale.value.invalid", "Informe um valor maior que zero, com no máximo dois centavos.");
-
-    public static DomainError PeopleInvalid { get; } = new("finance.sale.people.invalid", "Informe para quantas pessoas foi a venda.");
-
-    public static DomainError DayInvalid { get; } = new("finance.sale.day.invalid", "Confira a data da venda.");
-
-    public static DomainError ReceivedAhead { get; } =
-        new("finance.sale.received.ahead", "Uma venda já recebida não pode ter data no futuro. Deixe como a receber.");
-
-    public static DomainError NoteTooLong { get; } = new("finance.sale.note.too_long", "A observação pode ter até 300 caracteres.");
 }

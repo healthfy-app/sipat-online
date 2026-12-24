@@ -2,16 +2,31 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
+    <ProjectReference Include="..\..\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Sipats\Contracts\SipatOnline.Sipats.Contracts\SipatOnline.Sipats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="SipatOnline.Infrastructure" />
-    <Using Include="SipatOnline.Infrastructure.Learning" />
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="SipatOnline.Infrastructure.Persistence" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Catalog" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Certificates" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Distribution" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Draws" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Games" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Participation" />
+    <Using Include="SipatOnline.Infrastructure.Persistence.Learning.Videos" />
     <Using Include="SipatOnline.Learning.Infrastructure.Videos" />
     <Using Include="SipatOnline.Learning.Infrastructure.Conversion" />
     <Using Include="SipatOnline.Learning.Infrastructure.Captions" />
+    <Using Include="SipatOnline.Learning.Infrastructure.Dubs" />
     <Using Include="SipatOnline.Learning.Domain.Catalog" />
+    <Using Include="SipatOnline.Learning.Domain.Captions" />
+    <Using Include="SipatOnline.Learning.Domain.Dubs" />
     <Using Include="SipatOnline.Learning.Application.Captions" />
     <Using Include="SipatOnline.Learning.Application.Conversion" />
   </ItemGroup>

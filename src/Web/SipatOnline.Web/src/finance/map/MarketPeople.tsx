@@ -3,29 +3,23 @@ import { useState, type FormEvent } from 'react';
 import { changeMarketEmployees, type MarketCompany } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
-import { plural } from '../format';
 import { marketSizes } from './marketNumbers';
+import { useSending } from '@/lib/useSending';
+import { plural } from '@/lib/format';
 
 /** How many people work at a company. No public list says it, so the operation writes it here once it learns the number. */
 export function MarketPeople({ company, onSaved }: { company: MarketCompany; onSaved: (employees: number | null) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const id = `people-${company.id}`;
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const employees = Number(typed) || null;
-    setBusy(true); setError('');
-    try {
+    await send(async () => {
       await changeMarketEmployees(company.id, employees);
       onSaved(employees); setTyped(null);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   if (typed === null) return <button aria-label={`Anotar quantos funcionários a ${company.name} tem`} onClick={() => setTyped(company.employees ? String(company.employees) : '')} title="Anotar funcionários" type="button"

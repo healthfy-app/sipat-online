@@ -19,8 +19,8 @@ describe('testing games while creating them', () => {
     const user = userEvent.setup();
     render(<GameModulesPanel busy={false} modules={[quiz]} onCreate={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Testar jogo Quiz de EPI' }));
-    expect(await screen.findByRole('dialog', { name: 'Quiz de EPI' }, { timeout: 5000 })).toBeVisible();
-    await user.click(await screen.findByRole('button', { name: 'Começar' }, { timeout: 5000 }));
+    expect(await screen.findByRole('dialog', { name: 'Quiz de EPI' })).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
     expect(screen.getByRole('button', { name: 'Sempre' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('testing games while creating them', () => {
     await user.type(screen.getByLabelText('Texto da pergunta 1'), 'Pergunta ainda não salva?');
     await user.click(screen.getByRole('button', { name: 'Testar jogo' }));
     expect(screen.getByText('Teste com o que está no formulário agora. Nada é salvo.')).toBeVisible();
-    await user.click(await screen.findByRole('button', { name: 'Começar' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
     expect(screen.getByRole('heading', { name: 'Pergunta ainda não salva?' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Voltar à edição' }));
     expect(screen.getByLabelText('Texto da pergunta 1')).toHaveValue('Pergunta ainda não salva?');
@@ -55,7 +55,7 @@ describe('testing games while creating them', () => {
     expect(screen.getByLabelText('Situação da carta 4')).toHaveFocus();
     expect(screen.getByText('1 segura · 3 arriscadas')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Testar jogo' }));
-    await user.click(await screen.findByRole('button', { name: 'Começar' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
     expect(screen.getByRole('heading', { name: 'Correr na escada' })).toBeVisible();
   });
 

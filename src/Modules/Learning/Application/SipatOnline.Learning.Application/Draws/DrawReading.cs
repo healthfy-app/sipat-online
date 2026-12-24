@@ -1,10 +1,12 @@
+using SipatOnline.Learning.Application.Draws.Scheduling;
+using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>A draw turned into what the screens show: names of the people and units, each round, the winners.</summary>
 public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
 {
-    private const string Gone = "Pessoa desativada";
-
     public async Task<DrawView> ViewAsync(Guid tenantId, PrizeDraw draw, CancellationToken cancellationToken) =>
         (await ViewsAsync(tenantId, [draw], cancellationToken))[0];
 
@@ -25,28 +27,28 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
     private static DrawView View(PrizeDraw draw, IReadOnlyDictionary<Guid, string> units, string title, IReadOnlyDictionary<Guid, DrawPerson> people,
         IReadOnlyDictionary<Guid, DrawDay>? days)
     {
-        var rounds = DrawRules.Rounds(draw).Select(round =>
+        var rounds = draw.Rounds().Select(round =>
         {
-            var urn = DrawRules.Urn(draw, round);
-            var outcome = DrawRules.Outcome(draw, round.Index);
+            var urn = draw.Urn(round);
+            var outcome = draw.Outcome(round.Index);
             var absent = draw.Picks.Where(pick => pick.Round == round.Index && pick.Kind == DrawPickKind.Absent && pick.PersonId is not null)
-                .Select(pick => people.TryGetValue(pick.PersonId!.Value, out var person) ? person.Name : Gone).ToArray();
-            return new DrawRoundView(round.Index, round.Prize, DrawRules.PrizeName(draw, round.Prize), round.UnitId, NameOf(round.UnitId, units), urn.Count, urn.Sum(entry => entry.Chances),
+                .Select(pick => people.TryGetValue(pick.PersonId!.Value, out var person) ? person.Name : DrawWords.Gone).ToArray();
+            return new DrawRoundView(round.Index, round.Prize, draw.PrizeName(round.Prize), round.UnitId, NameOf(round.UnitId, units), urn.Count, urn.Sum(entry => entry.Chances),
                 Winner(draw, outcome, round.Prize, people), outcome?.Kind == DrawPickKind.Skipped, absent);
         }).ToArray();
         var view = new DrawView(draw.Id, draw.SipatEventId, title, draw.Mode, draw.Rule, draw.Chances, draw.Prizes, draw.Status, draw.CreatedAt,
             draw.PublishedAt, draw.UnitIds.Select(unit => NameOf(unit, units) ?? string.Empty).ToArray(), draw.Entries.Count,
-            draw.Entries.Sum(entry => entry.Chances), DrawRules.Current(draw)?.Index, rounds, DrawRules.Prizes(draw, DrawRules.AdminPhotos),
-            draw.UrnCode, DrawRules.UrnCode(draw.Entries) == draw.UrnCode, draw.UnitIds, draw.Name);
+            draw.Entries.Sum(entry => entry.Chances), draw.Current()?.Index, rounds, DrawPrizeView.Of(draw, DrawAddresses.Administration),
+            draw.UrnCode, draw.KeepsItsUrn(), draw.UnitIds, draw.Name);
         if (!draw.IsScheduled) return view;
         // a draw set ahead that is on no day yet has its hour, and no moment
         if (draw.DayId is not { } dayId || days is null) return view with { Time = DrawSchedule.Hour(draw.Time!.Value) };
-        return view with { Day = days.GetValueOrDefault(dayId), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = DrawSchedule.At(draw, days) };
+        return view with { Day = days.GetValueOrDefault(dayId), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = draw.MomentOn(days) };
     }
 
-    /// <summary>The winners of a draw, in the order they were drawn; of one unit's rounds only, when given.</summary>
-    public async Task<IReadOnlyList<DrawWinner>> WinnersAsync(Guid tenantId, PrizeDraw draw, Guid? unitId, CancellationToken cancellationToken) =>
-        WinnersOf(await WinnersByRoundAsync(tenantId, draw, cancellationToken), unitId);
+    /// <summary>A participant looking at the draws, with every day they were given; one of no training counts for no draw.</summary>
+    public static DrawViewer ViewerOf(DrawPerson person, IEnumerable<LearningParticipantProgress> days) => new(person.PersonId, person.UnitId, person.UnitName,
+        [.. days.Where(day => day.SipatEventId is not null).Select(day => (day.SipatEventId!.Value, day.DayPosition, day.IsCompleted))]);
 
     /// <summary>The winners of one unit's rounds (and of the one urn); all of them when no unit is given.</summary>
     public static IReadOnlyList<DrawWinner> WinnersOf(IReadOnlyList<(Guid? UnitId, DrawWinner Winner)> winners, Guid? unitId) =>
@@ -58,8 +60,8 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
 
     /// <summary>The same, with the people drawn already read (<see cref="DrawnAsync"/>).</summary>
     public static IReadOnlyList<(Guid? UnitId, DrawWinner Winner)> WinnersByRound(PrizeDraw draw, IReadOnlyDictionary<Guid, DrawPerson> people) =>
-        DrawRules.Rounds(draw)
-            .Select(round => (round.UnitId, Winner: Winner(draw, DrawRules.Outcome(draw, round.Index), round.Prize, people)))
+        draw.Rounds()
+            .Select(round => (round.UnitId, Winner: Winner(draw, draw.Outcome(round.Index), round.Prize, people)))
             .Where(item => item.Winner is not null)
             .Select(item => (item.UnitId, item.Winner!))
             .ToArray();
@@ -78,9 +80,9 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
     private static DrawWinner? Winner(PrizeDraw draw, DrawPick? outcome, int prize, IReadOnlyDictionary<Guid, DrawPerson> people)
     {
         if (outcome is not { Kind: DrawPickKind.Winner, PersonId: { } personId }) return null;
-        var days = draw.Entries.FirstOrDefault(entry => entry.PersonId == personId)?.DaysDone ?? 0;
+        var days = draw.EntryOf(personId)?.DaysDone ?? 0;
         return people.TryGetValue(personId, out var person)
-            ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, DrawRules.PrizeName(draw, prize), person.Picture)
-            : new DrawWinner(personId, Gone, null, null, days, prize, DrawRules.PrizeName(draw, prize));
+            ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, draw.PrizeName(prize), person.Picture)
+            : new DrawWinner(personId, DrawWords.Gone, null, null, days, prize, draw.PrizeName(prize));
     }
 }

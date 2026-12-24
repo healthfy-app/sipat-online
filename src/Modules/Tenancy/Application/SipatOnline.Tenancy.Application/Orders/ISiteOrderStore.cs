@@ -1,3 +1,7 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Domain.Orders;
+
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
@@ -37,6 +41,6 @@ public interface ISiteOrderStore
 
     Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>The newest ones, up to <paramref name="take"/>, without those of the demonstration companies.</summary>
-    Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken);
+    /// <summary>The orders the filter lets through, the newest first, without those of the demonstration companies.</summary>
+    Task<Page<SiteOrder>> PageAsync(SiteOrderFilter filter, PageRequest page, CancellationToken cancellationToken);
 }

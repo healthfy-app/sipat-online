@@ -15,6 +15,9 @@ public sealed class AsaasOptions
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>The largest thing it sends is the file of a boleto, a page or two: a larger answer is refused.</summary>
+    public int LargestAnswerBytes { get; set; } = 10 * 1024 * 1024;
+
     /// <summary>How long a Pix may be paid, at most; after it the buyer asks for a new code on the order's page.</summary>
     public TimeSpan PixLifetime { get; set; } = TimeSpan.FromDays(1);
 
@@ -53,4 +56,17 @@ public sealed class AsaasOptions
     public TimeSpan BoletoWatchEvery { get; set; } = TimeSpan.FromMinutes(15);
 
     public TimeSpan BoletoWatchWindow { get; set; } = TimeSpan.FromDays(7);
+
+    public bool HasAddresses => IsAddress(ApiUrl) && IsAddress(TestApiUrl);
+
+    public bool HasChargeTerms => Timeout > TimeSpan.Zero && LargestAnswerBytes > 0 && PixLifetime > TimeSpan.Zero && CardDays > 0;
+
+    public bool HasWatch => WatchEvery > TimeSpan.Zero && WatchWindow > TimeSpan.Zero && WatchBatch > 0 &&
+        BoletoWatchEvery > TimeSpan.Zero && BoletoWatchWindow > TimeSpan.Zero;
+
+    public bool HasBoletoTerms => BoletoGraceDays >= 0 && BoletoLineTries >= 0 && BoletoLineEvery >= TimeSpan.Zero;
+
+    public bool HasBoletoCeiling => BoletoCeilingEach > 0 && BoletoCeiling >= BoletoCeilingEach && BoletoCeilingEvery > TimeSpan.Zero;
+
+    private static bool IsAddress(string text) => Uri.TryCreate(text, UriKind.Absolute, out var found) && found.Scheme == Uri.UriSchemeHttps;
 }

@@ -1,8 +1,14 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import type { GameModule } from './api';
-import { prefersReducedMotion, useElapsedSeconds, useGameScore, type GameOutcome, type GameResult } from '@/games/gameKit';
-import { GameCountdown, GameFrame, GameHud, GameIntro, GameSurface, GameVictory, stageButton, useTitleId, type HudProgress } from '@/games/GameShell';
+import { prefersReducedMotion, useElapsedSeconds, useGameScore, type GameOutcome, type GameResult, type HudProgress } from '@/games/gameKit';
+import { GameCountdown } from '@/games/GameCountdown';
+import { GameFrame } from '@/games/GameFrame';
+import { GameHud } from '@/games/GameHud';
+import { GameIntro } from '@/games/GameIntro';
+import { GameSurface } from '@/games/GameSurface';
+import { GameVictory } from '@/games/GameVictory';
+import { stageButton } from '@/games/stageLooks';
 import { levelOf } from '@/games/difficulty';
 import MemoryGame from '@/games/MemoryGame';
 import OrderingGame from '@/games/OrderingGame';
@@ -64,7 +70,7 @@ function GameSession({ module, onClose, onReplay, replay, onResult, ranked, onRe
   module: GameModule; onClose: (outcome?: GameOutcome) => void; onReplay: () => void; replay: boolean;
   onResult: (result: GameResult) => { points: number; improved: boolean }; ranked: boolean; onReact?: (liked: boolean | null) => void;
 }) {
-  const titleId = useTitleId();
+  const titleId = useId();
   const [phase, setPhase] = useState<'intro' | 'countdown' | 'play' | 'done'>(replay ? 'play' : 'intro');
   const [result, setResult] = useState<GameResult | null>(null);
   const [standing, setStanding] = useState<{ points: number; improved: boolean } | null>(null);

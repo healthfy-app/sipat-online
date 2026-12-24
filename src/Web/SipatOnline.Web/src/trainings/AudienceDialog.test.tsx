@@ -10,7 +10,6 @@ vi.mock('@/api', async (importOriginal) => ({
   saveTrainingAudience: vi.fn(), countAudience: vi.fn(), addRegistryItems: vi.fn(),
 }));
 
-const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
 const registry: api.CompanyRegistry = {
   units: [
     { id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 3 },
@@ -22,7 +21,6 @@ const registry: api.CompanyRegistry = {
     { id: 'hr', name: 'RH', isActive: true, peopleCount: 3 },
     { id: 'it', name: 'TI', isActive: true, peopleCount: 2 },
   ],
-  rules,
 };
 const person = (id: string, unitId: string | null, sectorId: string | null): api.ParticipantProfile =>
   ({ id, registrationNumber: null, email: null, phone: null, unitId, sectorId });

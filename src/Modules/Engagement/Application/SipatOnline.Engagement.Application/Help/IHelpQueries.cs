@@ -1,8 +1,11 @@
+using SipatOnline.Engagement.Application.Help.Counters;
+using SipatOnline.Engagement.Application.Help.Lists;
+using SipatOnline.Engagement.Application.Help.Requests;
 using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help;
 
-/// <summary>How the help is read: a conversation, the pages of a list, what is counted, and what the chat shows of it.</summary>
+/// <summary>How the help is read: a conversation, the pages of a list, and what is counted.</summary>
 public interface IHelpQueries
 {
     Task<HelpThread> ThreadAsync(HelpRequest request, HelpReader reader, CancellationToken cancellationToken);
@@ -22,6 +25,6 @@ public interface IHelpQueries
     /// <summary>What was asked since then, by subject and side.</summary>
     Task<IReadOnlyList<HelpAsked>> AskedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
 
-    /// <summary>The help as the chat of the company shows it to one of its people, or to the operation inside it.</summary>
-    Task<ChatHelp> ChannelAsync(HelpViewer viewer, CancellationToken cancellationToken);
+    /// <summary>What moves in what someone answers and in what they asked (null: they do not do it), counted in one reading.</summary>
+    Task<HelpNews> NewsAsync(HelpScope? answering, HelpScope? asking, CancellationToken cancellationToken);
 }

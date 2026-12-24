@@ -18,10 +18,7 @@ public sealed class SipatEventTests
     {
         var result = SipatEvent.Create(
             TenantId,
-            "  SIPAT 2026 ",
-            "  Prevenção e segurança  ",
-            StartsAt,
-            EndsAt,
+            new SipatEventData("  SIPAT 2026 ", "  Prevenção e segurança  ", StartsAt, EndsAt),
             CreatedAt);
 
         Assert.True(result.IsSuccess);
@@ -37,10 +34,7 @@ public sealed class SipatEventTests
     {
         var result = SipatEvent.Create(
             TenantId,
-            "SIPAT histórica",
-            null,
-            StartsAt.AddYears(-1),
-            EndsAt.AddYears(-1),
+            new SipatEventData("SIPAT histórica", null, StartsAt.AddYears(-1), EndsAt.AddYears(-1)),
             CreatedAt);
 
         Assert.True(result.IsSuccess);
@@ -54,10 +48,7 @@ public sealed class SipatEventTests
         var result = SipatEvent.Reconstitute(
             eventId,
             TenantId,
-            "SIPAT",
-            null,
-            StartsAt,
-            EndsAt,
+            new SipatEventData("SIPAT", null, StartsAt, EndsAt),
             CreatedAt,
             SipatEventStatus.Published);
 
@@ -72,7 +63,7 @@ public sealed class SipatEventTests
     [InlineData("   ", "sipat.title.required")]
     public void Create_WithInvalidTitle_ReturnsError(string title, string expectedErrorCode)
     {
-        var result = SipatEvent.Create(TenantId, title, null, StartsAt, EndsAt, CreatedAt);
+        var result = SipatEvent.Create(TenantId, new SipatEventData(title, null, StartsAt, EndsAt), CreatedAt);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(expectedErrorCode, result.Error.Code);
@@ -81,7 +72,7 @@ public sealed class SipatEventTests
     [Fact]
     public void Create_WhenEndIsNotAfterStart_ReturnsError()
     {
-        var result = SipatEvent.Create(TenantId, "SIPAT", null, StartsAt, StartsAt, CreatedAt);
+        var result = SipatEvent.Create(TenantId, new SipatEventData("SIPAT", null, StartsAt, StartsAt), CreatedAt);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("sipat.schedule.invalid", result.Error.Code);
@@ -93,7 +84,7 @@ public sealed class SipatEventTests
         var sipatEvent = CreateSipatEvent();
         Assert.True(sipatEvent.Cancel().IsSuccess);
 
-        var result = sipatEvent.Update("New title", null, StartsAt, EndsAt);
+        var result = sipatEvent.Update(new SipatEventData("New title", null, StartsAt, EndsAt));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("New title", sipatEvent.Title.Value);
@@ -108,6 +99,8 @@ public sealed class SipatEventTests
         Assert.True(sipatEvent.Publish().IsSuccess);
         Assert.Equal(SipatEventStatus.Published, sipatEvent.Status);
         Assert.False(sipatEvent.Publish().IsSuccess);
+        // who only needs it out has what they asked for
+        Assert.True(sipatEvent.EnsurePublished().IsSuccess);
     }
 
     [Fact]
@@ -117,13 +110,14 @@ public sealed class SipatEventTests
         Assert.True(sipatEvent.Cancel().IsSuccess);
 
         Assert.False(sipatEvent.Publish().IsSuccess);
+        Assert.False(sipatEvent.EnsurePublished().IsSuccess);
         Assert.False(sipatEvent.Cancel().IsSuccess);
         Assert.Equal(SipatEventStatus.Cancelled, sipatEvent.Status);
     }
 
     private static SipatEvent CreateSipatEvent()
     {
-        var result = SipatEvent.Create(TenantId, "SIPAT", null, StartsAt, EndsAt, CreatedAt);
+        var result = SipatEvent.Create(TenantId, new SipatEventData("SIPAT", null, StartsAt, EndsAt), CreatedAt);
         Assert.True(result.IsSuccess);
         return result.Value;
     }

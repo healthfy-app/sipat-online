@@ -1,4 +1,6 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain.Plans;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
@@ -22,6 +24,8 @@ internal sealed class CompanyScene
         TenantContext = new FakeTenantContext(workingIn);
         Store = new FakeCompanySettingsStore(Journal, companies);
         Audit = new FakeAuditTrail(Journal);
+        Audited = new AuditedChange(new JoiningUnitOfWork(Journal), Audit);
+        Operator = new OperationDesk(Actor, TenantContext, Audited, new AuditLines(Actor, TenantContext, Clock));
     }
 
     public List<string> Journal { get; } = [];
@@ -35,6 +39,18 @@ internal sealed class CompanyScene
     public FakeAuditTrail Audit { get; }
 
     public TimeProvider Clock { get; } = new FixedClock(Now);
+
+    /// <summary>The change and its record in one transaction, noted in the journal from "begin" to "commit".</summary>
+    public AuditedChange Audited { get; }
+
+    public OperationDesk Operator { get; }
+
+    public CompanyDesk Desk => new(Operator, Store);
+
+    /// <summary>What was written of the company's last open day.</summary>
+    public FakeAccessHistory History { get; } = new();
+
+    public AccessDates Dates => new(Store, History, Audited, Clock);
 
     /// <summary>The operation, on its own address, with the company in the store as given (or as <see cref="Company"/>).</summary>
     public static CompanyScene Operation(CompanySettings? company = null) => new(FakeCurrentActor.Operator, null, [company ?? Company]);

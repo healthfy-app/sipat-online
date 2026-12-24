@@ -1,11 +1,8 @@
-import { Check, ChevronsUpDown, MapPin, Plus, Settings2, TriangleAlert } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { getCompanyRegistry, NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { registryChangedEvent } from '@/api/registry';
+import { companyRegistry, forgetCompanyPeople } from '@/collaborators/companyPeople';
+import { NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
 import { useResetOn } from '@/lib/useResetOn';
-import { cn } from '@/lib/utils';
 
 /**
  * Whose people the company's pages are about, chosen once at the top and followed by all of them: trainings,
@@ -13,7 +10,7 @@ import { cn } from '@/lib/utils';
  * is chosen (a collaborator, a training) is made in it. Who has no unit is of none of them: they show in the whole
  * company and in a place of their own.
  */
-interface UnitScope {
+export interface UnitScope {
   /** A unit (its id), who has none (`NO_UNIT`), or everyone (null). */
   place: Place;
   /** The unit chosen, when it is one. */
@@ -40,8 +37,7 @@ const Context = createContext<UnitScope>(everything);
 export const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
 export const unplacedName = 'Sem unidade';
 
-/** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
-export const registryChangedEvent = 'sipat:registry-changed';
+export { registryChangedEvent };
 /** Many changes in a row (people inactivated one by one) read the registry once, a moment after the last. */
 const settleDelay = 250;
 
@@ -68,11 +64,14 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
   const [chosen, setChosen] = useState<Place>(() => read(scopeKey));
 
   useEffect(() => { setChosen(read(scopeKey)); setRegistry(null); }, [scopeKey]);
+  // a unit delegated or taken by someone else: what was kept of the registry does not count
+  const reached = useRef(reaches);
   useEffect(() => {
+    if (reached.current !== reaches) { reached.current = reaches; forgetCompanyPeople(); }
     if (!enabled) { setRegistry(null); return; }
     let current = true;
     let timer = 0;
-    const load = () => getCompanyRegistry(companyId).then(
+    const load = () => companyRegistry(companyId).then(
       loaded => { if (current) setRegistry(Array.isArray(loaded?.units) ? loaded : null); },
       () => { if (current) setRegistry(null); });
     const reload = () => { window.clearTimeout(timer); timer = window.setTimeout(() => void load(), settleDelay); };
@@ -123,86 +122,4 @@ export function trainingInPlace(training: { targets?: readonly AudienceTarget[] 
 /** A test of "is this person of what is chosen at the top": everyone is, in the whole company. */
 export function inPlace(profiles: ReadonlyMap<string, { unitId: string | null }>, place: Place): (personId: string) => boolean {
   return personId => place === null || (place === NO_UNIT ? !profiles.get(personId)?.unitId : profiles.get(personId)?.unitId === place);
-}
-
-/** From this many units on, the list opens with a field to search it. */
-const searchFrom = 8;
-const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
-const number = (value: number) => value.toLocaleString('pt-BR');
-
-/**
- * What the company is being looked at through, in the side bar right under the company's name: what is chosen here is
- * what the menu below it shows. It opens a list with how many people each place has; a long name is cut in the button
- * (and whole in its tooltip) and wraps to two lines in the list, which is wider than the bar; many units bring a field
- * to search them. Who coordinates one unit has it fixed here, without a list.
- */
-export function UnitMenu({ manageHref, className }: {
-  /** Where the units and their sectors are made; for a coordinator, the sectors of their units. */
-  manageHref?: string; className?: string;
-}) {
-  const { place, unit, unplaced, units, people, unplacedCount, mine, active, setPlace } = useUnitScope();
-  const [query, setQuery] = useState('');
-  if (!active) return null;
-
-  const current = unplaced ? unplacedName : unit?.name ?? wholeName(mine);
-  const eyebrow = !mine ? 'Vendo' : units.length === 1 ? 'Sua unidade' : 'Suas unidades';
-  const face = <>
-    {unplaced
-      ? <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
-      : <MapPin aria-hidden="true" className={cn('size-4 shrink-0', unit ? 'text-primary' : 'text-muted-foreground')} />}
-    <span className="grid min-w-0 flex-1">
-      <span className="text-[0.625rem] font-semibold uppercase leading-tight tracking-[0.08em] text-muted-foreground">{eyebrow}</span>
-      <span className="truncate text-[0.8125rem] font-semibold leading-snug text-[#12332c]">{current}</span>
-    </span>
-  </>;
-  const card = cn('m-0 mb-2 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] border border-[#dfe6e3] bg-white px-2.5 py-1.5 text-left', className);
-  if (mine && units.length <= 1) return <div aria-label={`${eyebrow}: ${unit?.name ?? 'nenhuma'}`} className={card} role="group" title={unit?.name}>
-    {face}
-    {manageHref && unit && <Link aria-label={`Setores de ${unit.name}`} title="Setores da unidade" to={manageHref}
-      className="-mr-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
-      <Settings2 aria-hidden="true" className="size-4" />
-    </Link>}
-  </div>;
-
-  const shown = units.filter(item => lower(item.name).includes(lower(query.trim())));
-  const option = (id: Place, name: string, count: number | null, warn = false) => <DropdownMenuItem className="items-start" key={id ?? 'all'} onSelect={() => setPlace(id)}>
-    {warn && <TriangleAlert aria-hidden="true" className="mt-0.5 text-warning!" />}
-    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" title={name}>{name}</span>
-    {/* how many people it has: said by the label of the list's numbers, not by the option's name */}
-    {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{number(count)}</span>}
-    <Check aria-hidden="true" className={cn('mt-0.5', id !== place && 'invisible')} />
-  </DropdownMenuItem>;
-
-  return <DropdownMenu modal={false} onOpenChange={open => { if (!open) setQuery(''); }}>
-    <DropdownMenuTrigger asChild>
-      <button aria-label={`${eyebrow}: ${current}`} title={current} type="button"
-        className={cn(card, 'cursor-pointer transition-colors hover:border-[#cdd7d3] hover:bg-[#f6f8f7] data-[state=open]:border-primary data-[state=open]:bg-accent')}>
-        {face}
-        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      </button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" className="flex max-h-[min(26rem,70vh)] w-[min(20rem,calc(100vw-1.5rem))] flex-col p-0">
-      {units.length >= searchFrom && <div className="border-b border-border p-1.5">
-        {/* typing here is searching, not the menu's own jump-to-letter */}
-        <Input aria-label="Buscar unidade" autoFocus onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key !== 'Escape' && event.key !== 'ArrowDown') event.stopPropagation(); }}
-          placeholder="Buscar unidade" type="search" value={query} />
-      </div>}
-      <div className="min-h-0 flex-1 overflow-y-auto p-1">
-        {query.trim() === '' && option(null, wholeName(mine), units.length > 0 ? people : null)}
-        {shown.map(item => option(item.id, item.name, item.peopleCount))}
-        {units.length === 0 && <p className="m-0 px-2.5 py-2 text-[0.8125rem] leading-snug text-muted-foreground">A empresa ainda não tem unidades.</p>}
-        {units.length > 0 && shown.length === 0 && <p className="m-0 px-2.5 py-2 text-[0.8125rem] text-muted-foreground">Nenhuma unidade com esse nome.</p>}
-        {/* apart from the units, because it is none of them */}
-        {unplacedCount > 0 && query.trim() === '' && <div className="mt-1 border-t border-border pt-1">{option(NO_UNIT, unplacedName, unplacedCount, true)}</div>}
-      </div>
-      {manageHref && <div className="border-t border-border p-1">
-        <DropdownMenuItem asChild>
-          <Link className="font-semibold text-primary no-underline" to={manageHref}>
-            {units.length === 0 && !mine ? <Plus aria-hidden="true" /> : <Settings2 aria-hidden="true" />}
-            {mine ? 'Setores das unidades' : units.length === 0 ? 'Criar unidades' : 'Unidades e setores'}
-          </Link>
-        </DropdownMenuItem>
-      </div>}
-    </DropdownMenuContent>
-  </DropdownMenu>;
 }

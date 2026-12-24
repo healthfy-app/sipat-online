@@ -44,7 +44,7 @@ function Player() {
   const track = tracks[current];
   return (
     <div ref={ref}>
-      <div aria-hidden="true" className="relative aspect-video overflow-hidden rounded-[28px] bg-forest-950 shadow-[0_40px_80px_-40px_rgba(7,26,22,0.6)]">
+      <div aria-hidden="true" className="relative aspect-video overflow-hidden rounded-[28px] bg-forest-950 shadow-[0_40px_80px_-40px_--alpha(var(--color-forest-950)/60%)]">
         <img src="/videos/sustentaveis-player.webp" alt="" width={1280} height={720} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-black/20" />
         <span key={`badge-${track.id}`} className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm motion-safe:animate-caption">
@@ -56,7 +56,7 @@ function Player() {
             who asked for less motion gets one sign of it, still. */}
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcSet={signerStill} />
-          <img src={signer} alt="" width={320} height={320} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
+          <img src={signer} alt="" width={240} height={240} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
         </picture>
         {/* the caption keeps to the left of the Libras window, as the player does */}
         <p key={track.id} className="absolute right-[31%] bottom-12 left-6 text-center text-[clamp(0.8rem,2.2vw,1.35rem)] max-sm:right-28 max-sm:bottom-10 font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.6)] motion-safe:animate-caption">
@@ -71,16 +71,18 @@ function Player() {
         </div>
       </div>
       {/* the menu comes out of the player's corner, over the controls and never over the caption */}
-      <div className="relative z-10 -mt-10 mr-3 ml-auto w-[min(280px,calc(100%-1.5rem))] rounded-3xl bg-surface p-3 shadow-[0_30px_60px_-24px_rgba(7,26,22,0.55)] ring-1 ring-hairline sm:-mr-4 lg:-mr-8">
+      <div className="relative z-10 -mt-10 mr-3 ml-auto w-[min(280px,calc(100%-1.5rem))] rounded-3xl bg-surface p-3 shadow-[0_30px_60px_-24px_--alpha(var(--color-forest-950)/55%)] ring-1 ring-hairline sm:-mr-4 lg:-mr-8">
         <p id="faixa-de-audio" className="px-2 pt-1 pb-2 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">Faixa de áudio</p>
         <div role="radiogroup" aria-labelledby="faixa-de-audio" className="relative flex flex-col">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-12 rounded-2xl bg-mint-50 ring-1 ring-mint-100 transition-[translate] duration-500 ease-in-out" style={{ translate: `0 ${current * 100}%` }} />
           {tracks.map((option, index) => (
-            <button key={option.id} type="button" role="radio" aria-checked={index === current} onClick={() => setPicked(index)}
-              className="relative flex h-12 items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand">
+            <label key={option.id}
+              className="relative flex h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 text-left has-focus-visible:outline-2 has-focus-visible:outline-offset-[-2px] has-focus-visible:outline-brand">
+              {/* the click on the track already on, which changes nothing, also stops the languages from taking turns */}
+              <input type="radio" name="faixa-de-audio" checked={index === current} onChange={() => setPicked(index)} onClick={() => setPicked(index)} className="sr-only" />
               <span className="flex-1 text-sm font-bold">{option.label} <span className="font-medium text-muted">({option.note})</span></span>
               <Check aria-hidden="true" className={cn('size-4 text-brand transition-[opacity,scale] duration-300 ease-out', index === current ? 'scale-100 opacity-100' : 'scale-50 opacity-0')} />
-            </button>
+            </label>
           ))}
         </div>
       </div>

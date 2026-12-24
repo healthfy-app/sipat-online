@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 
@@ -44,8 +43,13 @@ public sealed class CompanyPeopleAccess(UserAccess access, ICompanyPeopleStore s
     public async Task<Result<PersonStanding>> FindAsync(Guid userId, AccountPower need, CancellationToken cancellationToken)
     {
         var manager = await ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<PersonStanding>.Failure(manager.Error);
-        var (tenant, reach, me) = manager.Value;
+        return manager.IsSuccess ? await FindAsync(manager.Value, userId, need, cancellationToken) : manager.Error;
+    }
+
+    /// <summary>The same, by whoever was already found to administrate the company.</summary>
+    public async Task<Result<PersonStanding>> FindAsync(CompanyManager manager, Guid userId, AccountPower need, CancellationToken cancellationToken)
+    {
+        var (tenant, reach, me) = manager;
         var person = await store.FindAsync(tenant, userId, cancellationToken);
         if (person is null) return Result<PersonStanding>.Failure(IdentityErrors.CollaboratorNotFound);
         var power = reach.Over(person.Level, person.UnitId, me == userId);

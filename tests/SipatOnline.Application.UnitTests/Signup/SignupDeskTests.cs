@@ -1,8 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
-using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Desk;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 
@@ -11,48 +10,55 @@ public sealed class SignupDeskTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     [Fact]
-    public void Alerts_say_what_does_not_match_the_company()
+    public async Task Alerts_say_what_does_not_match_the_company()
     {
         var unit = Guid.NewGuid();
-        var people = new[] { new SignupKnownPerson("Ana Lima", "ANA", "100", unit), new SignupKnownPerson("Bia Reis", "BIA", null, Guid.NewGuid()), new SignupKnownPerson("Davi Antigo", "300", "300", Guid.NewGuid()) };
-        var lines = new Dictionary<string, SignupRosterMatch>
-        {
-            ["200"] = new("Carla Souza", null),
-            ["300"] = new("Davi Melo", Guid.NewGuid()),
-            ["100"] = new("Ana Lima", null),
-        };
-        var asking = new[]
-        {
-            new SignupAsking(Guid.NewGuid(), "Ana Lima", ProfileText.CatalogKey("Ana Lima"), "100", "100"),
-            new SignupAsking(Guid.NewGuid(), "Carla Souza", ProfileText.CatalogKey("Carla Souza"), "200", "200"),
-            new SignupAsking(Guid.NewGuid(), "Karla Sousa", ProfileText.CatalogKey("Karla Sousa"), "200", "200"),
-            new SignupAsking(Guid.NewGuid(), "Davi Melo", ProfileText.CatalogKey("Davi Melo"), "300", "300"),
-            new SignupAsking(Guid.NewGuid(), "Edu Paz", ProfileText.CatalogKey("Edu Paz"), "400", "400"),
-            new SignupAsking(Guid.NewGuid(), "Bia Reis", ProfileText.CatalogKey("Bia Reis"), null, null),
-            new SignupAsking(Guid.NewGuid(), "Fábio", ProfileText.CatalogKey("Fábio"), null, "BIA"),
-        };
-        var whole = SignupAlerts.For(CompanyReach.Administrator, true, asking, people, lines);
-        var coordinator = SignupAlerts.For(CompanyReach.Coordinator([unit]), true, asking, people, lines);
+        var (whole, coordinator) = (Asked(CompanyReach.Administrator), Asked(CompanyReach.Coordinator([unit])));
 
-        Assert.Equal(["taken", "same_name"], whole[asking[0].Id].Alerts);
-        Assert.Empty(whole[asking[1].Id].Alerts);
-        Assert.Equal(["other_name"], whole[asking[2].Id].Alerts);
-        Assert.Equal("Carla Souza", whole[asking[2].Id].ListName);
-        Assert.Equal(["claimed"], whole[asking[3].Id].Alerts);
-        Assert.Equal(["off_list"], whole[asking[4].Id].Alerts);
-        Assert.Equal(["off_list", "same_name"], whole[asking[5].Id].Alerts);
-        Assert.Equal(["taken", "off_list"], whole[asking[6].Id].Alerts);
+        var seen = await AlertsAsync(whole);
+        Assert.Equal(["taken", "same_name"], seen["Ana Lima"].Alerts);
+        Assert.Empty(seen["Carla Souza"].Alerts);
+        Assert.Equal(["other_name"], seen["Karla Sousa"].Alerts);
+        Assert.Equal("Carla Souza", seen["Karla Sousa"].ListName);
+        Assert.Equal(["claimed"], seen["Davi Melo"].Alerts);
+        Assert.Equal(["off_list"], seen["Edu Paz"].Alerts);
+        Assert.Equal(["off_list", "same_name"], seen["Bia Reis"].Alerts);
+        Assert.Equal(["taken", "off_list"], seen["Fábio"].Alerts);
+        // only who has nothing to say about them is taken by "approve all"
+        var clean = (await whole.Clean.HandleAsync(new ListCleanSignupsQuery(PeopleScope.Everyone, null), None)).Value;
+        Assert.Equal(["Carla Souza"], clean.Select(id => whole.Find(id).Name));
+
         // to a coordinator, nobody outside their units: not the name taken there, nor the HR list's name
-        Assert.Equal(["off_list"], coordinator[asking[5].Id].Alerts);
-        Assert.Null(coordinator[asking[2].Id].ListName);
+        var theirs = await AlertsAsync(coordinator);
+        Assert.Equal(["off_list"], theirs["Bia Reis"].Alerts);
+        Assert.Null(theirs["Karla Sousa"].ListName);
+
+        DeskWorld Asked(CompanyReach reach)
+        {
+            var world = new DeskWorld(reach);
+            world.People.AddRange([new("Ana Lima", "ANA", "100", unit), new("Bia Reis", "BIA", null, Guid.NewGuid()), new("Davi Antigo", "300", "300", Guid.NewGuid())]);
+            world.Roster["200"] = new("Carla Souza", null);
+            world.Roster["300"] = new("Davi Melo", Guid.NewGuid());
+            world.Roster["100"] = new("Ana Lima", null);
+            foreach (var (name, registration) in new[] { ("Ana Lima", "100"), ("Carla Souza", "200"), ("Karla Sousa", "200"), ("Davi Melo", "300"), ("Edu Paz", "400") })
+                world.Add(name, registration, unit);
+            world.Add("Bia Reis", unit: unit, generated: true);
+            world.Add("Fábio", unit: unit, login: "bia");
+            return world;
+        }
+
+        static async Task<Dictionary<string, SignupWaiting>> AlertsAsync(DeskWorld world) =>
+            (await world.List.HandleAsync(new ListSignupRequestsQuery(PeopleScope.Everyone, null, null, 0), None)).Value.Items.ToDictionary(item => item.Name);
     }
 
     [Fact]
-    public void Without_a_list_nobody_is_off_it()
+    public async Task Without_a_list_nobody_is_off_it()
     {
-        var asking = new[] { new SignupAsking(Guid.NewGuid(), "Edu Paz", ProfileText.CatalogKey("Edu Paz"), "400", "400") };
+        var world = new DeskWorld(CompanyReach.Administrator);
+        world.Add("Edu Paz", "400");
 
-        Assert.Empty(SignupAlerts.For(CompanyReach.Administrator, false, asking, [], new Dictionary<string, SignupRosterMatch>())[asking[0].Id].Alerts);
+        var queue = (await world.List.HandleAsync(new ListSignupRequestsQuery(PeopleScope.Everyone, null, null, 0), None)).Value;
+        Assert.Empty(Assert.Single(queue.Items).Alerts);
     }
 
     [Fact]
@@ -67,11 +73,11 @@ public sealed class SignupDeskTests
         Assert.Equal(2, result.Value.Done);
         Assert.Empty(result.Value.Left);
         Assert.True(world.Committed);
-        Assert.Equal(["100", "200"], world.Accounts.Select(account => account.Login.Value));
+        Assert.Equal(["100", "200"], world.Accounts.Select(account => account.Person.Account.LoginIdentifier.Value));
         Assert.Equal(["hash:Ana Lima", "hash:Bia Reis"], world.Accounts.Select(account => account.PasswordHash));
-        Assert.Equal(["v1", SignupPicture.Version([4])], world.PictureVersions);
+        Assert.Equal([[1, 2, 3], [4]], world.Accounts.Select(account => account.Picture!));
         Assert.All(world.Decided.Values, decided => Assert.Equal((SignupStatus.Approved, world.Me), (decided.Status, decided.DecidedBy!.Value)));
-        Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), world.Admitted.Order());
+        Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), Assert.Single(world.Arrival.Told).Select(userId => userId.Value).Order());
         Assert.Equal(["signup.request.approved", "signup.request.approved"], world.Audit.Select(record => record.Action));
         Assert.Equal((true, "signup_request"), (world.SeatsToldTheNumbers!.Value, world.Audit[0].SubjectType));
     }
@@ -85,15 +91,14 @@ public sealed class SignupDeskTests
         await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id], true), None);
 
         Assert.Null(Assert.Single(world.Accounts).Picture);
-        Assert.Null(Assert.Single(world.PictureVersions));
     }
 
     [Fact]
     public async Task Whose_registration_went_to_someone_else_stays_waiting_and_a_login_made_from_the_name_gives_way()
     {
         var world = new DeskWorld(CompanyReach.Administrator);
-        world.People.Add(new SignupKnownPerson("Outro", "100", "100", null));
-        world.People.Add(new SignupKnownPerson("Outra", "BIA.REIS", null, null));
+        world.People.Add(new DeskWorld.Person("Outro", "100", "100", null));
+        world.People.Add(new DeskWorld.Person("Outra", "BIA.REIS", null, null));
         world.Logins.Taken.Add("BIA.REIS");
         var ana = world.Add("Ana Lima", "100");
         var bia = world.Add("Bia Reis", login: "bia.reis", generated: true);
@@ -102,8 +107,9 @@ public sealed class SignupDeskTests
         var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id, bia.Id, caio.Id], false), None);
 
         Assert.Equal(1, result.Value.Done);
-        Assert.Equal([(ana.Id, SignupDeskErrors.RegistrationLeftOut), (caio.Id, SignupDeskErrors.RegistrationLeftOut)], result.Value.Left.Select(left => (left.Id, left.Reason)));
-        Assert.Equal("BIA.REIS2", Assert.Single(world.Accounts).Login.NormalizedValue);
+        Assert.Equal([(ana.Id, SignupDeskErrors.RegistrationLeftOut.Message), (caio.Id, SignupDeskErrors.RegistrationLeftOut.Message)],
+            result.Value.Left.Select(left => (left.Id, left.Reason)));
+        Assert.Equal("BIA.REIS2", Assert.Single(world.Accounts).Person.Account.LoginIdentifier.NormalizedValue);
         Assert.False(world.Decided.ContainsKey(ana.Id));
     }
 
@@ -131,7 +137,7 @@ public sealed class SignupDeskTests
         var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id], false), None);
 
         Assert.Equal((SignupDeskErrors.Conflict, ErrorKind.Conflict), (result.Error, result.Error.Kind));
-        Assert.Equal((false, 0, 0, 0), (world.Committed, world.Accounts.Count, world.Admitted.Count, world.Audit.Count));
+        Assert.Equal((false, 0, 0, 0), (world.Committed, world.Accounts.Count, world.Arrival.Told.Count, world.Audit.Count));
     }
 
     [Theory]
@@ -209,7 +215,7 @@ public sealed class SignupDeskTests
 
         Assert.Equal((2, 1, true), (queue.Total, queue.Clean, queue.Listed));
         var first = queue.Items[0];
-        Assert.Equal(("Obra Norte", $"/api/signup/pictures/{ana.Id:D}?v=v9", true), (first.Unit, first.Picture, first.AtLogin));
+        Assert.Equal((ana.Id, "Obra Norte", "v9", true), (first.Id, first.Unit, first.PictureVersion, first.AtLogin));
         Assert.Equal(["off_list"], queue.Items[1].Alerts);
         Assert.Equal([ana.Id], clean);
         Assert.Equal((1, 0), (searched.Total, searched.Items.Count));

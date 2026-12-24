@@ -6,18 +6,18 @@ import { fieldText } from './signupText';
 import { plate } from './textures';
 
 /** What a link, or the door of the login page, asks besides the name and the password. */
-export type AskedFields = Record<'registration' | 'picture' | 'email' | 'phone', SignupFieldRule>;
+type AskedFields = Record<'registration' | 'picture' | 'email' | 'phone', SignupFieldRule>;
 
 const asked: [keyof AskedFields, string][] = [['registration', 'Login (matrícula)'], ['picture', 'Foto'], ['email', 'E-mail'], ['phone', 'Celular']];
 
 /** The floor of the signup's page, under whatever of it shows here. */
-export const floor = <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(80%_120%_at_12%_-10%,rgb(127_224_166/20%),transparent_70%)]">
+export const floor = <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(80%_120%_at_12%_-10%,--alpha(var(--color-mint)/20%),transparent_70%)]">
   <span className="absolute inset-0 opacity-[0.08]" style={plate} />
 </span>;
 
 export function Choice({ title, text, name, checked, onChange }: { title: string; text: string; name: string; checked: boolean; onChange: () => void }) {
   return <label className={cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring', checked ? 'border-primary bg-accent' : 'border-border hover:border-primary/40')}>
-    <input checked={checked} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name={name} onChange={onChange} type="radio" />
+    <input checked={checked} className="mt-0.5 size-4 shrink-0 accent-primary" name={name} onChange={onChange} type="radio" />
     <span className="grid gap-0.5"><strong className="text-sm font-semibold">{title}</strong><small className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</small></span>
   </label>;
 }

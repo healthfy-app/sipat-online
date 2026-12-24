@@ -87,7 +87,7 @@ export default function PlaygroundApp() {
   }
 
   const activity = openId
-    ? <div style={{ background: '#fff', borderRadius: 8, color: '#111', padding: 16, textAlign: 'center' }}>
+    ? <div style={{ background: 'white', borderRadius: 8, color: 'black', padding: 16, textAlign: 'center' }}>
         <p>Atividade de exemplo</p>
         <button onClick={finishActivity} type="button">Concluir</button>
       </div>
@@ -173,7 +173,7 @@ export default function PlaygroundApp() {
       {showExternal && <ExternalVideoLink externalId="aqz-KE-bpKQ" provider="YouTube" />}
     </fieldset>
 
-    {quality && <section aria-label="Último resumo de qualidade" style={{ background: '#fff7d6', border: '1px solid #e0c34a', borderRadius: 8, margin: '16px 0', padding: 12 }}>
+    {quality && <section aria-label="Último resumo de qualidade" style={{ background: 'cornsilk', border: '1px solid goldenrod', borderRadius: 8, margin: '16px 0', padding: 12 }}>
       <strong>Último resumo de qualidade</strong>
       <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{JSON.stringify(quality, null, 2)}</pre>
     </section>}

@@ -1,16 +1,11 @@
+import { vLibras } from '../core/addresses';
+
 /** Where an avatar is: its page (it runs in a frame and takes the signs to make as messages), and whether it is ours. */
 export interface AvatarHome { origin: string; page: string; own: boolean }
 
 /** The government's own (VLibras): used while the site has no avatar of its own to serve. */
-const government: AvatarHome = { origin: 'https://vlibras.gov.br', page: 'https://vlibras.gov.br/app/unity/index.html', own: false };
-/**
- * Where the government keeps the signs. They are asked at the address where the files are: the one the dictionary
- * names only redirects there, one trip more for every sign.
- */
-const governmentSigns = 'https://dicionario2.vlibras.gov.br/static/BUNDLES/2018.3.1/WEBGL/BR/';
-/** The names of every sign the dictionary has: it publishes the list, about 24 thousand names. */
-const namesAt = 'https://dicionario2.vlibras.gov.br/bundles';
-/** How long that list is waited for when the browser does not have it yet (ms). */
+const government: AvatarHome = { origin: vLibras.origin, page: vLibras.page, own: false };
+/** How long the list of names is waited for when the browser does not have it yet (ms). */
 const namesPatienceMs = 5000;
 
 /** Where the browser keeps the signs (Cache API); the avatar's service worker (SipatLibras/sinais-sw.js) reads it. */
@@ -44,9 +39,9 @@ export function findAvatar(): Promise<AvatarHome> {
  */
 let signsHome: Promise<string> | null = null;
 export function findSigns(avatar: AvatarHome): Promise<string> {
-  if (!avatar.own) return Promise.resolve(governmentSigns);
+  if (!avatar.own) return Promise.resolve(vLibras.signs);
   const ownSigns = `${window.location.origin}/libras/sinais/2018.3.1/WEBGL/`;
-  signsHome ??= fetch(`${ownSigns}CASA`, { credentials: 'omit', cache: 'no-store' }).then(sign => sign.ok ? ownSigns : governmentSigns).catch(() => governmentSigns);
+  signsHome ??= fetch(`${ownSigns}CASA`, { credentials: 'omit', cache: 'no-store' }).then(sign => sign.ok ? ownSigns : vLibras.signs).catch(() => vLibras.signs);
   return signsHome;
 }
 
@@ -65,11 +60,11 @@ let names: Promise<Set<string> | null> | null = null;
 export function signNames(): Promise<Set<string> | null> {
   names ??= (async () => {
     const shelf = typeof caches === 'undefined' ? null : await caches.open(signShelf).catch(() => null);
-    const asked = fetch(namesAt, { credentials: 'omit' }).then(async response => {
-      if (response.ok) await shelf?.put(namesAt, response.clone()).catch(() => undefined);
+    const asked = fetch(vLibras.names, { credentials: 'omit' }).then(async response => {
+      if (response.ok) await shelf?.put(vLibras.names, response.clone()).catch(() => undefined);
       return readNames(response);
     }).catch(() => null);
-    return await readNames(await shelf?.match(namesAt).catch(() => undefined)) ?? asked;
+    return await readNames(await shelf?.match(vLibras.names).catch(() => undefined)) ?? asked;
   })();
   return Promise.race([names, new Promise<null>(resolve => { window.setTimeout(() => resolve(null), namesPatienceMs); })]);
 }

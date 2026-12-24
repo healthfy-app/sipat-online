@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -27,6 +26,11 @@
     <ProjectReference Include="..\..\src\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Engagement\Application\SipatOnline.Engagement.Application\SipatOnline.Engagement.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\shared\*.json" LinkBase="shared" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\shared\**\*.cs" LinkBase="shared" />
   </ItemGroup>
 
 </Project>

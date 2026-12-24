@@ -1,25 +1,22 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Application.Mutes;
 using SipatOnline.Engagement.Domain.Chat;
-using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Domain.Mutes;
 
 namespace SipatOnline.Engagement.Application.Chat.Moderation;
 
-/// <summary>A silenced person reads, and writes neither in the chat nor comments: it is one list for both.</summary>
-public sealed class MuteChatPerson(ChatAccess access, IChatDirectory directory, IMuteList mutes, IChatPosts posts, ChatAudit audit, TimeProvider clock)
-    : IUseCase<MuteChatPersonCommand, bool>
+/// <summary>Silences a person of the company from the chat, or lets them write again: see <see cref="SetMute"/>.</summary>
+public sealed class MuteChatPerson(ChatAccess access, SetMute mute) : IUseCase<MuteChatPersonCommand, Done>
 {
-    public async Task<Result<bool>> HandleAsync(MuteChatPersonCommand command, CancellationToken cancellationToken)
+    private static readonly MuteRefusals Refusals = new(ChatErrors.MuteSelf, ChatErrors.NoPerson);
+
+    public async Task<Result<Done>> HandleAsync(MuteChatPersonCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratorAsync(cancellationToken);
-        if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
-        if (!await directory.MayModerateAsync(viewer, command.UserId, cancellationToken)) return Result<bool>.Failure(ChatErrors.NoPerson);
-        if (!await mutes.SetAsync(viewer.Tenant, command.UserId, command.Muted, viewer.User, ChatWords.Short(command.Reason, ChatLimits.MuteReasonLength),
-                clock.GetUtcNow(), cancellationToken))
-            return Result<bool>.Success(true);
-        await audit.PersonAsync(viewer, command.Muted ? "chat.person.muted" : "chat.person.unmuted", command.UserId, cancellationToken);
-        await posts.SaveAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        var reason = ChatWords.Short(command.Reason, ChatLimits.MuteReasonLength);
+        return await mute.SetAsync(new MuteOrder(viewer.Tenant, viewer.User, viewer.Reach, command.UserId, command.Muted, reason), Refusals, cancellationToken);
     }
 }

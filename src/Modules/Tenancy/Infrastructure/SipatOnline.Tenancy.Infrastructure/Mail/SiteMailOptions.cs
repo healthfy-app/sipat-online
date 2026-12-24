@@ -1,12 +1,15 @@
 namespace SipatOnline.Tenancy.Infrastructure.Mail;
 
 /// <summary>
-/// The e-mails of the site, under <c>SipatOnline:SiteOrders</c> (the name the environments already have); the mail server
-/// is the one of <see cref="Quotes.QuoteMailOptions"/>.
+/// The public site, as its e-mails speak of it: where it is, who is behind it and at what pace the queue leaves. The mail
+/// server is the one of <see cref="MailServerOptions"/>.
 /// </summary>
 public sealed class SiteMailOptions
 {
-    public const string SectionName = "SipatOnline:SiteOrders";
+    public const string SectionName = "SipatOnline:Site";
+
+    /// <summary>What the environments still call it, from when only the orders sent e-mail: read first, so that the right name wins.</summary>
+    public const string FormerSectionName = "SipatOnline:SiteOrders";
 
     /// <summary>The site, as https://sipatonline.com. Empty, it is the base domain itself, where the site answers outside production.</summary>
     public string SiteUrl { get; set; } = string.Empty;
@@ -50,4 +53,16 @@ public sealed class SiteMailOptions
 
     /// <summary>Where the company is, at the foot of the quote: the same the site writes (VITE_COMPANY_ADDRESS).</summary>
     public string CompanyAddress { get; set; } = "Rua Caviana, 210, C1 FDS, Taquara, Jacarepaguá, Rio de Janeiro - RJ, CEP 22730-140";
+
+    /// <summary>The queue is looked at, a few at a time, and an e-mail that fails is tried again, further apart each time.</summary>
+    public bool HasPace => Interval > TimeSpan.Zero && Batch > 0 && Hold > TimeSpan.Zero && FirstRetry > TimeSpan.Zero &&
+        LongestRetry >= FirstRetry && Attempts > 0 && Shelf > TimeSpan.Zero;
+
+    public bool HasTimes => WelcomeAfter >= TimeSpan.Zero && RenewalTicketLifetime > TimeSpan.Zero;
+
+    /// <summary>Every address an e-mail takes someone to opens; the site's may be left out.</summary>
+    public bool HasAddresses => (string.IsNullOrWhiteSpace(SiteUrl) || IsAddress(SiteUrl)) && IsAddress(Whatsapp) && IsAddress(ChatAddress);
+
+    private static bool IsAddress(string text) => Uri.TryCreate(text.Trim(), UriKind.Absolute, out var found) &&
+        (found.Scheme == Uri.UriSchemeHttps || found.Scheme == Uri.UriSchemeHttp);
 }

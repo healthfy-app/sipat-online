@@ -4,6 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import VideoLibraryPage from './VideoLibraryPage';
 import * as api from '@/api';
+import { PlanProvider } from '@/plans/PlanContext';
+import { leftInPortuguese } from '@/test/spanish';
+import { whole } from '@/test/whole';
 import { enqueueUploads } from '@/videoUploads/uploadQueue';
 
 vi.mock('@/api', async (importOriginal) => {
@@ -63,6 +66,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Video library page (a company that left the plan)', () => {
+  it('says its videos are still here and which plan brings them back, in Spanish too', async () => {
+    const silver: api.CompanyCapabilities = { plan: 'Prata', customizeGrid: true, customBranding: false, customCertificate: false, quizzes: false, internalVideos: false };
+    render(<MemoryRouter initialEntries={['/admin/videos']}><PlanProvider capabilities={silver} companyName="Acme" settled><VideoLibraryPage company /></PlanProvider></MemoryRouter>);
+    expect(leftInPortuguese(await screen.findByText(/^Os vídeos que a sua empresa já enviou/))).toEqual([]);
+  });
+});
+
 describe('Video library page (the operation)', () => {
   it('lists the videos as cards, with where each is used, its assuntos and who it is private to', async () => {
     show();
@@ -76,7 +87,7 @@ describe('Video library page (the operation)', () => {
     await waitFor(() => expect(within(card('Abertura')).getByRole('button', { name: /Ergonomia.*Editar/ })).toBeVisible());
     expect(within(card('Encerramento')).getByRole('button', { name: /Sem assunto.*Editar/ })).toBeVisible();
     expect(within(card('Encerramento')).getByText('Ainda não usado em treinamentos')).toBeVisible();
-    expect(await within(card('Encerramento')).findByText('Privado: Damare')).toBeVisible();
+    expect(await within(card('Encerramento')).findByText(whole('Privado: Damare'))).toBeVisible();
   });
 
   it('filters by name', async () => {
@@ -87,6 +98,10 @@ describe('Video library page (the operation)', () => {
     expect(screen.queryByRole('button', { name: 'Assistir Abertura' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Assistir Encerramento' })).toBeVisible();
     expect(screen.getByText(/1 de 2/)).toBeVisible();
+    // without the accent the video has
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar vídeo' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar vídeo' }), 'abertúra');
+    expect(screen.getByRole('button', { name: 'Assistir Abertura' })).toBeVisible();
   });
 
   it('sends what is picked straight away, named after the files, and leaves out what cannot be sent', async () => {
