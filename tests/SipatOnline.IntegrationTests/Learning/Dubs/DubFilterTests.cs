@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Infrastructure.Dubs;
 
-namespace SipatOnline.IntegrationTests.Learning.Captions;
+namespace SipatOnline.IntegrationTests.Learning.Dubs;
 
 /// <summary>The ffmpeg filter that lays the sentences of a dub on the original.</summary>
 public sealed class DubFilterTests
