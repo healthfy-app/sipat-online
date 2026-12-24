@@ -44,8 +44,10 @@ public sealed class ProgressSaving(
         }
         else
         {
-            var startResult = LearningProgress.Start(participant.Tenant, participant.Id, trackId, lesson.RevisionId, lesson.LessonId,
-                lesson.DurationMilliseconds, options.CompletionThresholdPercent, now);
+            var startResult = LearningProgress.Start(
+                new WatchedLesson(participant.Tenant, participant.Id, trackId, lesson.RevisionId, lesson.LessonId,
+                    lesson.DurationMilliseconds, options.CompletionThresholdPercent),
+                now);
             if (!startResult.IsSuccess) return startResult;
 
             result = apply(startResult.Value, now);

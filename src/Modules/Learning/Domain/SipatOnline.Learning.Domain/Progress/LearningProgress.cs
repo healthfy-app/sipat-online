@@ -4,36 +4,21 @@ namespace SipatOnline.Learning.Domain.Progress;
 
 public sealed class LearningProgress
 {
-    private readonly List<WatchedRange> watchedRanges = [];
-
-    private LearningProgress(
-        Guid id,
-        TenantId tenantId,
-        Guid participantId,
-        Guid trackId,
-        Guid revisionId,
-        Guid lessonId,
-        long durationMilliseconds,
-        int completionThresholdPercent,
-        long lastPlaybackPositionMilliseconds,
-        DateTimeOffset firstStartedAt,
-        DateTimeOffset lastAccessedAt,
-        DateTimeOffset? completedAt,
-        IEnumerable<WatchedRange> watchedRanges)
+    private LearningProgress(Guid id, WatchedLesson lesson, KeptProgress kept)
     {
         Id = id;
-        TenantId = tenantId;
-        ParticipantId = participantId;
-        TrackId = trackId;
-        RevisionId = revisionId;
-        LessonId = lessonId;
-        DurationMilliseconds = durationMilliseconds;
-        CompletionThresholdPercent = completionThresholdPercent;
-        LastPlaybackPositionMilliseconds = lastPlaybackPositionMilliseconds;
-        FirstStartedAt = firstStartedAt.ToUniversalTime();
-        LastAccessedAt = lastAccessedAt.ToUniversalTime();
-        CompletedAt = completedAt?.ToUniversalTime();
-        this.watchedRanges.AddRange(watchedRanges.OrderBy(range => range.StartMilliseconds));
+        TenantId = lesson.TenantId;
+        ParticipantId = lesson.ParticipantId;
+        TrackId = lesson.TrackId;
+        RevisionId = lesson.RevisionId;
+        LessonId = lesson.LessonId;
+        DurationMilliseconds = lesson.DurationMilliseconds;
+        CompletionThresholdPercent = lesson.CompletionThresholdPercent;
+        LastPlaybackPositionMilliseconds = kept.LastPlaybackPositionMilliseconds;
+        FirstStartedAt = kept.FirstStartedAt.ToUniversalTime();
+        LastAccessedAt = kept.LastAccessedAt.ToUniversalTime();
+        CompletedAt = kept.CompletedAt?.ToUniversalTime();
+        WatchedRanges = [.. kept.WatchedRanges.OrderBy(range => range.StartMilliseconds)];
     }
 
     public Guid Id { get; }
@@ -60,134 +45,33 @@ public sealed class LearningProgress
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    public IReadOnlyList<WatchedRange> WatchedRanges => watchedRanges;
+    /// <summary>What was watched so far: ordered, and never overlapping.</summary>
+    public IReadOnlyList<WatchedRange> WatchedRanges { get; private set; }
 
-    public long WatchedMilliseconds => watchedRanges.Sum(range => range.LengthMilliseconds);
+    public long WatchedMilliseconds => WatchedRanges.Sum(range => range.LengthMilliseconds);
 
     public int WatchedPercentage =>
         (int)Math.Min(100m, (decimal)WatchedMilliseconds * 100 / DurationMilliseconds);
 
     public bool IsCompleted => CompletedAt is not null;
 
-    public static Result<LearningProgress> Start(
-        TenantId tenantId,
-        Guid participantId,
-        Guid trackId,
-        Guid revisionId,
-        Guid lessonId,
-        long durationMilliseconds,
-        int completionThresholdPercent,
-        DateTimeOffset startedAt)
+    private bool HasWatchedEnough => (decimal)WatchedMilliseconds * 100 >= (decimal)DurationMilliseconds * CompletionThresholdPercent;
+
+    public static Result<LearningProgress> Start(WatchedLesson lesson, DateTimeOffset startedAt)
     {
-        if (tenantId.IsEmpty || participantId == Guid.Empty || trackId == Guid.Empty ||
-            revisionId == Guid.Empty || lessonId == Guid.Empty)
-        {
-            return LearningProgressErrors.IdentitiesRequired;
-        }
-
-        if (durationMilliseconds <= 0)
-        {
-            return LearningProgressErrors.DurationInvalid;
-        }
-
-        if (completionThresholdPercent is < 1 or > 100)
-        {
-            return LearningProgressErrors.ThresholdInvalid;
-        }
-
-        if (startedAt == default)
-        {
-            return LearningProgressErrors.DateRequired;
-        }
-
+        if (Refuse(lesson, startedAt) is { } refused) return refused;
         return Result<LearningProgress>.Success(
-            new LearningProgress(
-                Guid.NewGuid(),
-                tenantId,
-                participantId,
-                trackId,
-                revisionId,
-                lessonId,
-                durationMilliseconds,
-                completionThresholdPercent,
-                0,
-                startedAt,
-                startedAt,
-                null,
-                []));
+            new LearningProgress(Guid.NewGuid(), lesson, new KeptProgress(0, startedAt, startedAt, null, [])));
     }
 
-    public static Result<LearningProgress> Reconstitute(
-        Guid id,
-        TenantId tenantId,
-        Guid participantId,
-        Guid trackId,
-        Guid revisionId,
-        Guid lessonId,
-        long durationMilliseconds,
-        int completionThresholdPercent,
-        long lastPlaybackPositionMilliseconds,
-        DateTimeOffset firstStartedAt,
-        DateTimeOffset lastAccessedAt,
-        DateTimeOffset? completedAt,
-        IEnumerable<WatchedRange> ranges)
+    public static Result<LearningProgress> Reconstitute(Guid id, WatchedLesson lesson, KeptProgress kept)
     {
-        if (id == Guid.Empty)
-        {
-            return LearningProgressErrors.IdRequired;
-        }
+        if (id == Guid.Empty) return LearningProgressErrors.IdRequired;
+        if (Refuse(lesson, kept.FirstStartedAt) is { } refused) return refused;
+        if (!kept.FitsIn(lesson.DurationMilliseconds)) return LearningProgressErrors.PersistedDataInvalid;
 
-        var result = Start(
-            tenantId,
-            participantId,
-            trackId,
-            revisionId,
-            lessonId,
-            durationMilliseconds,
-            completionThresholdPercent,
-            firstStartedAt);
-        if (!result.IsSuccess)
-        {
-            return result;
-        }
-
-        var materializedRanges = ranges.OrderBy(range => range.StartMilliseconds).ToArray();
-        if (lastPlaybackPositionMilliseconds < 0 ||
-            lastPlaybackPositionMilliseconds > durationMilliseconds ||
-            materializedRanges.Any(range =>
-                range.StartMilliseconds < 0 ||
-                range.EndMilliseconds <= range.StartMilliseconds ||
-                range.EndMilliseconds > durationMilliseconds) ||
-            materializedRanges.Zip(materializedRanges.Skip(1))
-                .Any(pair => pair.First.EndMilliseconds >= pair.Second.StartMilliseconds) ||
-            lastAccessedAt < firstStartedAt ||
-            (completedAt is not null && completedAt < firstStartedAt))
-        {
-            return LearningProgressErrors.PersistedDataInvalid;
-        }
-
-        var progress = new LearningProgress(
-            id,
-            tenantId,
-            participantId,
-            trackId,
-            revisionId,
-            lessonId,
-            durationMilliseconds,
-            completionThresholdPercent,
-            lastPlaybackPositionMilliseconds,
-            firstStartedAt,
-            lastAccessedAt,
-            completedAt,
-            materializedRanges);
-
-        if ((completedAt is null) !=
-        ((decimal)progress.WatchedMilliseconds * 100 <
-         (decimal)durationMilliseconds * completionThresholdPercent))
-        {
-            return LearningProgressErrors.CompletionInvalid;
-        }
-
+        var progress = new LearningProgress(id, lesson, kept);
+        if (progress.IsCompleted != progress.HasWatchedEnough) return LearningProgressErrors.CompletionInvalid;
         return Result<LearningProgress>.Success(progress);
     }
 
@@ -219,62 +103,28 @@ public sealed class LearningProgress
         long endMilliseconds,
         DateTimeOffset verifiedAt)
     {
-        if (startMilliseconds < 0 ||
-            endMilliseconds <= startMilliseconds ||
-            endMilliseconds > DurationMilliseconds)
-        {
-            return LearningProgressErrors.RangeInvalid;
-        }
-
+        var verified = new WatchedRange(startMilliseconds, endMilliseconds);
+        if (!verified.FitsIn(DurationMilliseconds)) return LearningProgressErrors.RangeInvalid;
         // a range that arrives after a newer save (requests racing) still counts: what was watched does not depend on order
-        if (verifiedAt == default)
-        {
-            return LearningProgressErrors.VerificationDateInvalid;
-        }
+        if (verifiedAt == default) return LearningProgressErrors.VerificationDateInvalid;
 
-        var start = startMilliseconds;
-        var end = endMilliseconds;
-        var merged = new List<WatchedRange>(watchedRanges.Count + 1);
-        var inserted = false;
-
-        foreach (var range in watchedRanges)
-        {
-            if (range.EndMilliseconds < start)
-            {
-                merged.Add(range);
-            }
-            else if (end < range.StartMilliseconds)
-            {
-                if (!inserted)
-                {
-                    merged.Add(new WatchedRange(start, end));
-                    inserted = true;
-                }
-
-                merged.Add(range);
-            }
-            else
-            {
-                start = Math.Min(start, range.StartMilliseconds);
-                end = Math.Max(end, range.EndMilliseconds);
-            }
-        }
-
-        if (!inserted)
-        {
-            merged.Add(new WatchedRange(start, end));
-        }
-
-        watchedRanges.Clear();
-        watchedRanges.AddRange(merged);
+        WatchedRanges = WatchedRange.Merge(WatchedRanges, verified);
         if (verifiedAt > LastAccessedAt) LastAccessedAt = verifiedAt.ToUniversalTime();
+        if (CompletedAt is null && HasWatchedEnough) CompletedAt = verifiedAt.ToUniversalTime();
+        return Result<LearningProgress>.Success(this);
+    }
 
-        if (CompletedAt is null &&
-            (decimal)WatchedMilliseconds * 100 >= (decimal)DurationMilliseconds * CompletionThresholdPercent)
+    /// <summary>Why no progress is kept of this video from this moment on; none when it is.</summary>
+    private static DomainError? Refuse(WatchedLesson lesson, DateTimeOffset startedAt)
+    {
+        if (lesson.TenantId.IsEmpty || lesson.ParticipantId == Guid.Empty || lesson.TrackId == Guid.Empty ||
+            lesson.RevisionId == Guid.Empty || lesson.LessonId == Guid.Empty)
         {
-            CompletedAt = verifiedAt.ToUniversalTime();
+            return LearningProgressErrors.IdentitiesRequired;
         }
 
-        return Result<LearningProgress>.Success(this);
+        if (lesson.DurationMilliseconds <= 0) return LearningProgressErrors.DurationInvalid;
+        if (lesson.CompletionThresholdPercent is < 1 or > 100) return LearningProgressErrors.ThresholdInvalid;
+        return startedAt == default ? LearningProgressErrors.DateRequired : null;
     }
 }
