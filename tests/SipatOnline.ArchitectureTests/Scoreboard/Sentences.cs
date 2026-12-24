@@ -11,7 +11,7 @@ internal static partial class Sentences
 {
     public static IReadOnlyList<string> In(string file)
     {
-        var code = Comment().Replace(file, "");
+        var code = Unsaid().Replace(file, "");
         var found = new List<string>();
         var end = 0;
         for (var at = code.IndexOf('"'); at >= 0; at = code.IndexOf('"', at))
@@ -72,8 +72,9 @@ internal static partial class Sentences
         ? code[at]
         : throw new FormatException("não achei onde um dos textos acaba; escreva-o entre aspas comuns, com \\ antes de cada aspa de dentro.");
 
-    [GeneratedRegex(@"^\s*//.*$", RegexOptions.Multiline)]
-    private static partial Regex Comment();
+    /// <summary>A comment, and a pattern to look for: nobody is told either.</summary>
+    [GeneratedRegex(@"^\s*(//|\[GeneratedRegex\().*$", RegexOptions.Multiline)]
+    private static partial Regex Unsaid();
 
     [GeneratedRegex(@"^\s*\+\s*$")]
     private static partial Regex Join();

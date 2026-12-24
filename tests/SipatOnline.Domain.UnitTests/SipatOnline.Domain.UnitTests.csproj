@@ -24,4 +24,9 @@
     <ProjectReference Include="..\..\src\Modules\Sipats\Domain\SipatOnline.Sipats.Domain\SipatOnline.Sipats.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\shared\*.json" LinkBase="shared" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\shared\**\*.cs" LinkBase="shared" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Videos;
@@ -7,10 +8,9 @@ using SipatOnline.Learning.Domain.Programs;
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>
-/// The rules of the company's plan (sipatonline.com.br/plans.html) applied to the days: the videos are of the assuntos
-/// its plan can use, the quiz at the end of each module is Diamante only, and so are the company's internal videos
-/// (the assuntos that belong to it). Who builds the grid is decided at the door (PlanGate): the company from Prata on,
-/// and the operation for any. On Bronze every training is the operation's, built for the company or taken ready and whole.
+/// The company's plan applied to the days: the videos are of the assuntos it can use, and the games and the company's own
+/// videos are there only when the plan has them (<see cref="CompanyCapabilities"/>). Who builds the days is decided at the
+/// door (PlanGate): the company when its plan lets it, and the operation for any.
 /// </summary>
 public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IVideoLibraryReads library, BlockedVideos blockedVideos, IGameReads games)
 {
@@ -70,15 +70,6 @@ public sealed class ProgramRules(IProgramPlan plan, ProgramDayRules dayRules, IV
     {
         var foreign = await ForeignAsync(days, companyId, cancellationToken);
         return foreign.Count == 0 ? days : [.. days.Select(day => day.Without([.. foreign.Keys]))];
-    }
-
-    /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
-    public static Result<Done> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
-    {
-        var last = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).DefaultIfEmpty().Max();
-        return endsOn is { } limit && last != default && limit < last
-            ? ProgramErrors.LimitBeforeLastDay
-            : Done.Success;
     }
 
     private Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyList<ProgramDay> days, Guid? companyId, CancellationToken cancellationToken) =>

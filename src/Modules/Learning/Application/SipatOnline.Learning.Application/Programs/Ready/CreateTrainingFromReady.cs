@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs.Ready;
 
@@ -19,13 +20,12 @@ public sealed class CreateTrainingFromReady(
         var ready = await date.HandleAsync(new DatedReadyTrainingQuery(command.CourseId, command.StartsOn, command.WeekdaysOnly), cancellationToken);
         if (!ready.IsSuccess) return ready.Error;
 
-        var days = ready.Value.Days;
-        var startsAt = new DateTimeOffset(days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var endsAt = new DateTimeOffset(days[^1].Date!.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        // one whose days were taken out meanwhile is no longer there to take
+        if (TrainingPeriod.Of(ready.Value.Days) is not { } period) return ProgramErrors.ReadyGone;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         // one taken ready is the whole company's
-        var created = await trainings.CreateForWholeCompanyAsync(ready.Value.Title, startsAt, endsAt, cancellationToken);
+        var created = await trainings.CreateForWholeCompanyAsync(ready.Value.Title, period.StartsAt, period.EndsAt, cancellationToken);
         if (!created.IsSuccess) return created;
 
         var taken = await take.HandleAsync(new TakeReadyTrainingCommand(created.Value, ready.Value, command.EndsOn, command.OpensByDay), cancellationToken);

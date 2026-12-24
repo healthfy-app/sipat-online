@@ -45,7 +45,7 @@ public sealed class ProgramPlan(ITenantContext tenant, ICompanyPlans plans, IPla
 
     private ProgramPlan Fresh()
     {
-        var current = tenant.CurrentTenantId is { IsEmpty: false } asking ? asking.Value : (Guid?)null;
+        var current = tenant.CurrentTenantId?.Value;
         if (current == company) return this;
         (company, capabilities, hiddenSubjects, hiddenVideos) = (current, null, null, null);
         return this;

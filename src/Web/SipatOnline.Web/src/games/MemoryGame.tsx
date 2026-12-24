@@ -4,8 +4,8 @@ import {
 } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { cn } from '@/lib/utils';
-import { shuffled, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { shuffled, starsFor, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 import { levelOf } from './difficulty';
 
 /** Picks a safety icon from the card text; unknown words get a neutral one. */

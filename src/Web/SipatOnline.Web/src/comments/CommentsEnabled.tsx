@@ -1,17 +1,12 @@
-import { useState } from 'react';
 import { saveCommentSettings } from '@/api';
 import { Switch } from '@/components/ui/field';
 import { sayError } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** The company's switch: off, the participants neither see nor write; on again, everything is where it was. */
 export default function Enabled({ enabled, onChanged, onTry }: { enabled: boolean; onChanged: (enabled: boolean) => void; /** A demonstration: nothing is turned on or off. */ onTry?: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const change = async (next: boolean) => {
-    setBusy(true);
-    setError('');
-    try { onChanged((await saveCommentSettings(next)).enabled); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
-  };
+  const { busy, error, send } = useSending(sayError);
+  const change = (next: boolean) => send(async () => onChanged((await saveCommentSettings(next)).enabled));
   return <div className="grid gap-1.5">
     <Switch checked={enabled} disabled={busy} id="comments-enabled" label={enabled ? 'Comentários ligados' : 'Comentários desligados'}
       description={enabled ? 'Os participantes leem e escrevem embaixo de cada vídeo.' : 'Os participantes não veem nem escrevem. O que já foi escrito volta quando você ligar.'}

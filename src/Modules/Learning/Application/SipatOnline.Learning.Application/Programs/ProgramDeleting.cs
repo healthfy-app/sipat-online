@@ -16,15 +16,15 @@ public sealed class ProgramDeleting(
     ProgramChange change,
     TimeProvider clock)
 {
-    public async Task<Result<Done>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
+    public async Task<Result<Done>> DeleteAsync(Guid sipatId, CancellationToken cancellationToken)
     {
-        var found = await FindAsync(sipatId, justCreated, cancellationToken);
+        var found = await access.FindAsync(sipatId, changes: true, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var deleted = await change.OnTrainingAsync(found.Value,
             async token =>
             {
                 // found again now that nobody else changes it: whoever was changing it may have deleted it, or put it out
-                var held = await FindAsync(sipatId, justCreated, token);
+                var held = await access.FindAsync(sipatId, changes: true, token);
                 if (!held.IsSuccess) return held.Error;
                 var sipat = held.Value;
                 if (await RefuseAsync(sipat, token) is { } refused) return refused;
@@ -35,9 +35,6 @@ public sealed class ProgramDeleting(
             _ => new ProgramAct("sipat.deleted"), cancellationToken);
         return deleted.AsDone();
     }
-
-    private Task<Result<ProgramTraining>> FindAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken) =>
-        justCreated ? access.FindJustCreatedAsync(sipatId, cancellationToken) : access.FindAsync(sipatId, changes: true, cancellationToken);
 
     /// <summary>Why it cannot be deleted before it is ended, or null: it is over, or somebody has started it.</summary>
     private async Task<DomainError?> RefuseAsync(ProgramTraining sipat, CancellationToken cancellationToken)

@@ -38,6 +38,9 @@ public static class ProgramDayErrors
     public static DomainError GameNotFound(string day) =>
         new("learning.program.game_not_found", $"Um dos jogos do dia \"{day}\" não existe mais.", ErrorKind.NotFound);
 
+    public static DomainError LimitBeforeLastDay { get; } =
+        new("sipat.limit_before_last_day", "A data limite não pode ser antes do último dia do treinamento.");
+
     /// <summary>Something of a day that has not opened yet.</summary>
     public static DomainError Closed(DateOnly opensOn) =>
         new("learning.day_closed",

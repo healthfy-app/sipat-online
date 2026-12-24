@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Domain.Certificates;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Certificates.Pictures;
 
@@ -12,7 +12,7 @@ public static class CertificatePictureWords
 
     public const string Unreadable = "não pôde ser lida. Salve a imagem de novo como PNG ou JPEG comum e envie outra vez.";
 
-    public static string TooHeavy(int maximumBytes) => $"deve ter até {CertificatePictureLimits.Words(maximumBytes)}.";
+    public static string TooHeavy(int maximumBytes) => $"deve ter até {SizeWords.Of(maximumBytes)}.";
 
     public static string TooLarge(int maximumPixels, int width, int height) =>
         $"deve ter no máximo {maximumPixels} px de largura e de altura; a enviada tem {width} × {height} px.";

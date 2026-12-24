@@ -1,6 +1,7 @@
 import { AudioLines, ChevronsUp, Headphones, UserRound } from 'lucide-react';
 import { videoDubUrl, type DubCasting, type DubVoice, type VideoCaptionState, type VideoDubState } from '@/api';
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { showState } from './captionActions';
 import { castingChoices, dubTitle, recastChoice, spokeAsOne } from './dubLabels';
 
 /** The Spanish dub of one video, inside its "⋯" menu: how it stands, asking for it and each person's voice. */
@@ -11,7 +12,7 @@ export default function DubMenuItems({ videoId, dub, onDub, onRecast, onFront, o
   /** Puts the dub that waits in the queue next. */
   onFront?: () => void;
 }) {
-  const apply = (asked: Promise<VideoCaptionState | null>) => void asked.then(state => { if (state) onState(state); });
+  const apply = (asked: Promise<VideoCaptionState | null>) => showState(asked, onState);
   return <>
     <DropdownMenuLabel>{dubTitle(dub)}</DropdownMenuLabel>
     {dub?.status === 'Failed' && dub.error && <DropdownMenuItem disabled>{dub.error.slice(0, 90)}</DropdownMenuItem>}

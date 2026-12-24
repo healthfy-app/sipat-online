@@ -1,17 +1,18 @@
-import { Flag, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { removeVideoComment, reportVideoComment, type VideoComment } from '@/api';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { boxMenu, boxText, itemMeta, personName } from '@/learning/box';
+import { boxText, itemMeta, personName } from '@/learning/box';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import { CommentAsk } from './CommentAsk';
 import { CommentHeart } from './CommentHeart';
+import { CommentOptions } from './CommentOptions';
 import { mark, quiet } from './commentStyles';
 import { commentTime } from './commentText';
 import { sayError } from '@/lib/errorMessage';
 import { brasiliaExact } from '@/lib/format';
+import { useSending } from '@/lib/useSending';
 
 /** One comment or one answer: who wrote it, when, the words, and what can be done about it. */
 export function CommentEntry({ item, moderates, small = false, action, children, onGone }: {
@@ -23,14 +24,9 @@ export function CommentEntry({ item, moderates, small = false, action, children,
   onGone: () => void;
 }) {
   const [asking, setAsking] = useState<'remove' | 'report' | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending(sayError);
   const [reported, setReported] = useState<'sent' | 'hidden' | null>(null);
-  const run = async (work: () => Promise<unknown>, done: () => void) => {
-    setBusy(true);
-    setError('');
-    try { await work(); setAsking(null); done(); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
-  };
+  const run = (work: () => Promise<unknown>, done: () => void) => send(async () => { await work(); setAsking(null); done(); });
 
   if (reported === 'hidden') {
     return <p className={cn('m-0 text-muted-foreground', boxText)} role="status">
@@ -50,19 +46,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
               <time className={itemMeta} dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </p>
           </div>
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <button aria-label={`Opções do comentário de ${item.mine ? 'você' : item.author}`}
-                className="m-0 grid size-9 min-h-9! shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground data-[state=open]:bg-secondary" type="button">
-                <MoreHorizontal aria-hidden="true" className="size-4.5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className={boxMenu}>
-              {(item.mine || moderates) && <DropdownMenuItem onSelect={() => setAsking('remove')} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
-              {!item.mine && reported === null && <DropdownMenuItem onSelect={() => setAsking('report')}><Flag aria-hidden="true" />Denunciar</DropdownMenuItem>}
-              {!item.mine && reported === 'sent' && <DropdownMenuItem disabled><Flag aria-hidden="true" />Denúncia enviada</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <CommentOptions item={item} moderates={moderates} onAsk={setAsking} reported={reported} />
         </div>
         <p className={cn('m-0 whitespace-pre-wrap wrap-anywhere', boxText)} data-no-translate>{item.body}</p>
         {asking === 'remove' && (

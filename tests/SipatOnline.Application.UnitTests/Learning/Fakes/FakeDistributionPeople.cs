@@ -14,8 +14,7 @@ internal sealed class FakeDistributionPeople : IDistributionPeople
     /// <summary>A training that is not here is for the whole company.</summary>
     public Dictionary<Guid, TrainingAudience> Audiences { get; } = [];
 
-    public Task<List<PlacedParticipant>> ActiveAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, CancellationToken token) =>
-        Task.FromResult(People.Where(person => participantIds is null || participantIds.Contains(person.Id)).ToList());
+    public Task<List<PlacedParticipant>> ActiveAsync(Guid tenantId, CancellationToken token) => Task.FromResult(People.ToList());
 
     public Task<List<LiveTrack>> LiveTracksAsync(Guid tenantId, Guid? onlySipatId, CancellationToken token) =>
         Task.FromResult(Live.Where(track => onlySipatId is null || track.SipatId == onlySipatId).ToList());

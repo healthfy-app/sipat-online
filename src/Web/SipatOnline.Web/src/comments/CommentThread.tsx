@@ -7,8 +7,9 @@ import { CommentEntry } from './CommentEntry';
 import { textual } from './commentStyles';
 import { plural } from '@/lib/format';
 import { sayError } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
-/** How many answers the server gives at a time (CommentService.ReplyPageSize). */
+/** How many answers the server gives at a time (CommentLimits.ReplyPageSize). */
 const REPLY_PAGE = 50;
 /** The answers together, each one once, the oldest first. */
 const inOrder = (some: VideoComment[], others: VideoComment[]): VideoComment[] =>
@@ -27,8 +28,7 @@ export function CommentThread({ comment, moderates, muted, onChange, onGone, onR
   const reached = useRef(comment.replies.at(-1)?.id);
   const [answering, setAnswering] = useState(false);
   const [text, setText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { busy: loading, error, send: reading } = useSending(sayError);
   const hidden = comment.replyCount - comment.replies.length;
 
   const send = async (body: string) => {
@@ -38,19 +38,15 @@ export function CommentThread({ comment, moderates, muted, onChange, onGone, onR
     setText('');
     setAnswering(false);
   };
-  const rest = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const next = await listVideoCommentReplies(comment.id, reached.current);
-      reached.current = next.at(-1)?.id ?? reached.current;
-      onChange(current => {
-        const all = inOrder(current.replies, next);
-        // a page that came short is the last one: what is here is all there is
-        return { ...current, replies: all, replyCount: next.length < REPLY_PAGE ? all.length : Math.max(current.replyCount, all.length) };
-      });
-    } catch (failure) { setError(sayError(failure)); } finally { setLoading(false); }
-  };
+  const rest = () => reading(async () => {
+    const next = await listVideoCommentReplies(comment.id, reached.current);
+    reached.current = next.at(-1)?.id ?? reached.current;
+    onChange(current => {
+      const all = inOrder(current.replies, next);
+      // a page that came short is the last one: what is here is all there is
+      return { ...current, replies: all, replyCount: next.length < REPLY_PAGE ? all.length : Math.max(current.replyCount, all.length) };
+    });
+  });
 
   return (
     <CommentEntry item={comment} moderates={moderates} onGone={onGone}

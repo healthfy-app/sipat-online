@@ -31,8 +31,7 @@ export function Bubble({ mine, operation, author, picture, first, body, sentAt, 
       <div className={cn('grid max-w-[78%] gap-0.5 rounded-2xl px-3 py-2 text-[0.9375rem] leading-snug shadow-card',
         mine ? 'rounded-br-md bg-sipat text-white' : 'rounded-bl-md border border-edge-mid bg-white text-moss-757',
         operation && !mine && 'bg-forest text-white', removed && 'opacity-70')}>
-        {first && !mine && <strong className={cn('text-xs font-semibold', operation ? 'text-signal' : 'text-primary')} data-no-translate="name">{author}</strong>}
-        {first && mine && by && <strong className="text-xs font-semibold text-white/85" data-no-translate="name">{by}</strong>}
+        {first && <Writer author={author} by={by} mine={mine} operation={operation} />}
         {removed && <em className="text-[0.8125rem] not-italic opacity-80">Mensagem removida</em>}
         {body !== null && <span className={cn('wrap-anywhere whitespace-pre-wrap', removed && 'line-through')} data-no-translate>{body}</span>}
         <span className={cn('justify-self-end text-xs font-medium', mine || operation ? 'text-white/85' : 'text-moss-542')}>{brasiliaTime(sentAt)}</span>
@@ -40,6 +39,12 @@ export function Bubble({ mine, operation, author, picture, first, body, sentAt, 
       {children}
     </div>
   );
+}
+
+/** Who wrote the first message of a run: on my side, only when it was somebody else of it. */
+function Writer({ mine, operation, author, by }: { mine: boolean; operation: boolean; author: string; by?: string | null }) {
+  if (!mine) return <strong className={cn('text-xs font-semibold', operation ? 'text-signal' : 'text-primary')} data-no-translate="name">{author}</strong>;
+  return by ? <strong className="text-xs font-semibold text-white/85" data-no-translate="name">{by}</strong> : null;
 }
 
 /** Where one writes: Enter sends, Shift+Enter breaks the line. */

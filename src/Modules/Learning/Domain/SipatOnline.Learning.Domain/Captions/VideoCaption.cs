@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>
@@ -111,7 +113,7 @@ public sealed class VideoCaption(Guid videoId, string language)
         var failed = outcome.Status == CaptionStatus.Failed;
         if (!failed) (Vtt, Engine, Revised) = (outcome.Vtt, outcome.Engine, false);
         Status = outcome.Status;
-        Error = outcome.Error is { } error ? error[..Math.Min(error.Length, MaximumErrorLength)] : null;
+        Error = outcome.Error?.UpTo(MaximumErrorLength);
         Attempts = failed ? Attempts + 1 : Attempts;
         UpdatedAt = now;
         return true;

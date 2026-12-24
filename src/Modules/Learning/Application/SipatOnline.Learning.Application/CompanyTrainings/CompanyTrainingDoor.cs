@@ -19,7 +19,7 @@ public sealed class CompanyTrainingDoor(
 {
     public async Task<Result<OpenTraining>> EnterAsync(Guid courseId, TrainingNeed need, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
+        if (tenant.CurrentTenantId is not { } company) return LearningErrors.TenantRequired;
         if (await trainings.OfCourseAsync(company.Value, courseId, cancellationToken) is not { } training) return ProgramErrors.NotFound;
 
         var plan = await plans.CurrentAsync(cancellationToken);

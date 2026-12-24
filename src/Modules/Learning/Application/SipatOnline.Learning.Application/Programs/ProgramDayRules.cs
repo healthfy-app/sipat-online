@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
@@ -21,9 +20,9 @@ public sealed class ProgramDayRules(IVideoLibraryReads library, IGameReads games
         var gamesExist = await games.AllExistAsync(IdsOf(days, day => day.GameIds, ProgramLimits.MaximumGamesPerDay), cancellationToken);
 
         var cleaned = new List<ProgramDay>(days.Count);
-        foreach (var day in days.Select(Trimmed))
+        foreach (var day in days.Select(day => day.Tidied()))
         {
-            if (Refuse(day, videos, allowEmptyDays) is { } refused) return refused;
+            if (day.Refuse(videos, allowEmptyDays) is { } refused) return refused;
             // all of them read at once; only when one is missing is each day asked again, to say which day it is
             if (!gamesExist && !await games.AllExistAsync(day.GameIds, cancellationToken)) return ProgramDayErrors.GameNotFound(day.Title);
             cleaned.Add(day);
@@ -36,32 +35,4 @@ public sealed class ProgramDayRules(IVideoLibraryReads library, IGameReads games
 
     private static HashSet<Guid> IdsOf(IReadOnlyList<ProgramDay> days, Func<ProgramDay, IReadOnlyList<Guid>> idsOf, int most) =>
         days.Select(idsOf).Where(ids => ids.Count <= most).SelectMany(ids => ids).ToHashSet();
-
-    /// <summary>A day keeps its id across edits; a new day gets one here. The board's places go along, for its games only.</summary>
-    private static ProgramDay Trimmed(ProgramDay day) => day with
-    {
-        Id = day.Id == Guid.Empty ? Guid.NewGuid() : day.Id,
-        Title = day.Title.Trim(),
-        Subject = string.IsNullOrWhiteSpace(day.Subject) ? null : day.Subject.Trim(),
-        GamePlaces = day.GamePlaces?.Where(place => day.GameIds.Contains(place.GameId)).ToArray(),
-    };
-
-    private static DomainError? Refuse(ProgramDay day, IReadOnlyDictionary<Guid, PlatformCourseVideo> videos, bool allowEmptyDays)
-    {
-        if (day.Title.Length is 0 or > ProgramLimits.MaximumDayTitleLength) return ProgramDayErrors.TitleInvalid;
-        if (day.Subject is { Length: > ProgramLimits.MaximumSubjectLength }) return ProgramDayErrors.SubjectInvalid(day.Title);
-
-        if ((day.VideoIds.Count == 0 && !allowEmptyDays) || day.VideoIds.Count > ProgramLimits.MaximumVideosPerDay)
-            return ProgramDayErrors.VideosInvalid(day.Title);
-        if (day.VideoIds.Distinct().Count() != day.VideoIds.Count) return ProgramDayErrors.VideoRepeated(day.Title);
-        foreach (var videoId in day.VideoIds)
-        {
-            if (videos.GetValueOrDefault(videoId) is not { } video) return ProgramDayErrors.VideoNotFound(day.Title);
-            if (video.Status != PlatformVideoStatus.Ready) return ProgramDayErrors.VideoProcessing(video.Title);
-        }
-
-        return day.GameIds.Count > ProgramLimits.MaximumGamesPerDay || day.GameIds.Distinct().Count() != day.GameIds.Count
-            ? ProgramDayErrors.GamesInvalid(day.Title)
-            : null;
-    }
 }

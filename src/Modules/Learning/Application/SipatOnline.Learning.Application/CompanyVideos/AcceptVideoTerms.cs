@@ -10,7 +10,7 @@ public sealed class AcceptVideoTerms(
 {
     public async Task<Result<Done>> HandleAsync(AcceptVideoTermsCommand command, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
+        if (tenant.CurrentTenantId is not { } company) return LearningErrors.TenantRequired;
         var accepted = await changes.RunAsync(
             async token => Result<bool>.Success(await accounts.AcceptTermsAsync(company.Value, clock.GetUtcNow(), token)),
             // asked again, the first acceptance is the one that stays, and so is its line

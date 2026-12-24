@@ -12,13 +12,9 @@ public sealed record QualityTotals(
     /// <summary>Nothing was played.</summary>
     public static QualityTotals None { get; } = new(0, 0, 0, 0, 0, null);
 
-    /// <summary>How much of the time in front of the video was spent waiting for it, from 0 to 1.</summary>
-    public double StalledShare
-    {
-        get
-        {
-            var played = WatchedMilliseconds + StallMilliseconds;
-            return played > 0 ? (double)StallMilliseconds / played : 0;
-        }
-    }
+    /// <summary>The time spent in front of the video, watching it or waiting for it.</summary>
+    public long PlayedMilliseconds => WatchedMilliseconds + StallMilliseconds;
+
+    /// <summary>How much of that time was spent waiting, from 0 to 1.</summary>
+    public double StalledShare => PlayedMilliseconds > 0 ? (double)StallMilliseconds / PlayedMilliseconds : 0;
 }

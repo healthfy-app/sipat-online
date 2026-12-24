@@ -17,13 +17,7 @@ public sealed class ModelCheckpoints(ITrainingCheckpoints checkpoints, IGameRead
         var stops = await checkpoints.InModelsAsync(addedVideoIds, cancellationToken);
         var foreign = await games.ForeignAsync(stops.Select(stop => stop.Checkpoint.ModuleId).ToHashSet(), companyId: null, cancellationToken);
         var brought = stops.Where(stop => !foreign.ContainsKey(stop.Checkpoint.ModuleId))
-            .GroupBy(stop => stop.VideoId).ToDictionary(video => video.Key, OfOldest);
+            .GroupBy(stop => stop.VideoId).ToDictionary(video => video.Key, ModelCheckpoint.OfOldest);
         if (brought.Count > 0) await checkpoints.SetAsync(courseId, brought, cancellationToken);
-    }
-
-    private static IReadOnlyList<VideoCheckpoint> OfOldest(IEnumerable<ModelCheckpoint> stops)
-    {
-        var ordered = stops.OrderBy(stop => stop.ModelCreatedAt).ThenBy(stop => stop.ModelId).ThenBy(stop => stop.Checkpoint.TimeMilliseconds).ToArray();
-        return [.. ordered.TakeWhile(stop => stop.ModelId == ordered[0].ModelId).Select(stop => stop.Checkpoint)];
     }
 }

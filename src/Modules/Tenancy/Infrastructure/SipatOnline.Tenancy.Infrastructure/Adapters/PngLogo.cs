@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Tenancy.Application.Appearance;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Tenancy.Infrastructure.Adapters;
 
@@ -10,7 +11,7 @@ public sealed class PngLogo(ITenantContext tenantContext, ILogger<PngLogo> logge
 {
     public bool IsValid(byte[] png)
     {
-        if (PngLogoValidator.IsValid(png)) return true;
+        if (PngLogoValidator.IsValid(png, TenantImageLimits.LogoMaximumBytes, TenantImageLimits.LogoMaximumPixels)) return true;
         logger.LogWarning("Invalid portal logo rejected for company {CompanyId}", tenantContext.CurrentTenantId?.Value);
         return false;
     }

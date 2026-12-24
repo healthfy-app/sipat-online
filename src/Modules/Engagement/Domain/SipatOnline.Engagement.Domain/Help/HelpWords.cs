@@ -18,7 +18,7 @@ public static class HelpWords
     public static string ExcerptOf(string body)
     {
         var line = string.Join(' ', body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length <= HelpLimits.ExcerptLength ? line : $"{Cut(line, HelpLimits.ExcerptLength - 1).TrimEnd()}…";
+        return line.Length <= HelpLimits.ExcerptLength ? line : $"{line.UpTo(HelpLimits.ExcerptLength - 1).TrimEnd()}…";
     }
 
     /// <summary>One line of context, cleaned and cut; null when nothing is left.</summary>
@@ -26,13 +26,9 @@ public static class HelpWords
     {
         if (text is null or { Length: > HelpLimits.ContextLength * 10 }) return null;
         var line = string.Join(' ', TextGuard.Clean(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length == 0 ? null : Cut(line, HelpLimits.ContextLength);
+        return line.Length == 0 ? null : line.UpTo(HelpLimits.ContextLength);
     }
 
     /// <summary>A frequent question as it is kept: on one line.</summary>
     public static string Question(string? text) => string.Join(' ', TextGuard.Clean(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-
-    /// <summary>Never in the middle of a character that takes two.</summary>
-    private static string Cut(string text, int length) =>
-        text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 }

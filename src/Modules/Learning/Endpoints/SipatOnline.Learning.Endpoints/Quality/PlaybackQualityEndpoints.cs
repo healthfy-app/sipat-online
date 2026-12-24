@@ -18,7 +18,7 @@ public static class PlaybackQualityEndpoints
                 PlaybackQualityRequest request,
                 IUseCase<RecordPlaybackQualityCommand, Done> record,
                 CancellationToken cancellationToken) =>
-            (await record.HandleAsync(new RecordPlaybackQualityCommand(trackId, request), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
+            (await request.OfDay(trackId).BindAsync(command => record.HandleAsync(command, cancellationToken))).ToHttp(_ => TypedResults.NoContent()))
             .WithTags("Learning")
             .RequireAuthorization("ParticipateInLearning")
             .WhenCompanyCloses(StillAnswers.NoOne)

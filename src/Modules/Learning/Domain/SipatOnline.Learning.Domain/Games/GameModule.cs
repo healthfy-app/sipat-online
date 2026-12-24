@@ -22,13 +22,16 @@ public sealed record GameModule(
     /// <summary>Whether this person made it. Nobody made one whose author is not known.</summary>
     public bool IsBy(Guid? person) => person is not null && CreatedBy == person;
 
+    /// <summary>Whether it can be played: it has what its kind is made of.</summary>
+    public bool IsReady => GameType.HasQuestions() ? Questions.Count > 0 : Content is not null;
+
     /// <summary>
     /// What it asks whoever plays it, in order, with the right answer of each: the questions of a quiz or of a scenario and,
     /// for each card of "Seguro ou arriscado?", whether its situation is safe. The other kinds ask nothing.
     /// </summary>
     public IReadOnlyList<GameQuestion> Asks() => GameType switch
     {
-        GamificationGameType.Quiz or GamificationGameType.Scenario => Questions,
+        _ when GameType.HasQuestions() => Questions,
         GamificationGameType.SafeOrRisky =>
             [.. (Content?.Cards ?? []).Select(card => new GameQuestion(card.Text, ["Arriscado", "Seguro"], card.Safe ? 1 : 0))],
         _ => []
