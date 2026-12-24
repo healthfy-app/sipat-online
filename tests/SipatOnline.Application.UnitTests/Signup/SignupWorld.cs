@@ -30,10 +30,28 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
 
     public SignupWorld()
     {
-        Link = new SignupLinkRecord { Id = Guid.NewGuid(), TenantId = Tenant, Name = "Obra Norte", KeyHash = SignupKey.Hash(SignupKey.Normalize(Key)!),
-            ExpiresAt = Now.AddDays(7), MaxPeople = 100, AskPlace = false, Registration = SignupField.Required };
-        Door = new SignupLinkRecord { TenantId = Tenant, Name = SignupDoor.Name, AtLogin = true, ExpiresAt = DateTimeOffset.MaxValue, MaxPeople = int.MaxValue,
-            AskPlace = false, Registration = SignupField.Required, Picture = SignupField.Optional };
+        Link = new SignupLinkRecord
+        {
+            Id = Guid.NewGuid(),
+            TenantId = Tenant,
+            Name = "Obra Norte",
+            KeyHash = SignupKey.Hash(SignupKey.Normalize(Key)!),
+            ExpiresAt = Now.AddDays(7),
+            MaxPeople = 100,
+            AskPlace = false,
+            Registration = SignupField.Required
+        };
+        Door = new SignupLinkRecord
+        {
+            TenantId = Tenant,
+            Name = SignupDoor.Name,
+            AtLogin = true,
+            ExpiresAt = DateTimeOffset.MaxValue,
+            MaxPeople = int.MaxValue,
+            AskPlace = false,
+            Registration = SignupField.Required,
+            Picture = SignupField.Optional
+        };
         var clock = new FixedClock(Now);
         var finder = new SignupLinkFinder(this, this, clock);
         var refusals = new SignupRefusalCounter(Attempts, Limits, clock);
