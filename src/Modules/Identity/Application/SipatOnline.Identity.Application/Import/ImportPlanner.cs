@@ -1,4 +1,5 @@
 using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 
