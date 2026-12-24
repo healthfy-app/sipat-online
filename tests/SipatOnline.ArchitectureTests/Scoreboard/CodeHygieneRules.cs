@@ -4,7 +4,8 @@ namespace SipatOnline.ArchitectureTests.Scoreboard;
 
 /// <summary>
 /// The text rules of the scoreboard. Production code is C# outside Migrations and TypeScript outside tests, type
-/// declarations, translations and release notes. What a comment says is not counted.
+/// declarations, translations and release notes. A test is held to the size of its file and to one type in it, and to
+/// nothing else. What a comment says is not counted.
 /// </summary>
 internal static class CodeHygieneRules
 {
@@ -48,13 +49,13 @@ internal static class CodeHygieneRules
     private static readonly Regex Word = new(@"[A-Za-z_$][\w$]*");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
-    /// <summary>Production files above 300 lines.</summary>
+    /// <summary>Files above 300 lines, the tests too.</summary>
     public static IReadOnlyDictionary<string, int> FileLines() =>
-        Count(CSharp().Concat(TypeScript()), text => RepositoryFiles.CountLines(text), above: MaxLines);
+        Count(CSharp().Concat(TypeScript()).Concat(Tests()), text => RepositoryFiles.CountLines(text), above: MaxLines);
 
-    /// <summary>C# files with more than one top-level type.</summary>
+    /// <summary>C# files with more than one top-level type, the tests too.</summary>
     public static IReadOnlyDictionary<string, int> FileTypes() =>
-        Count(CSharp(), text => TopLevelType.Count(text), above: 1);
+        Count(CSharp().Concat(Tests().Where(path => path.EndsWith(".cs", StringComparison.Ordinal))), text => TopLevelType.Count(text), above: 1);
 
     /// <summary>Fixed durations outside the Options classes.</summary>
     public static IReadOnlyDictionary<string, int> Timespans() =>
@@ -149,11 +150,17 @@ internal static class CodeHygieneRules
 
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>
-            !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
-            && !path.Contains("/test/", StringComparison.Ordinal)
+            !IsTest(path)
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));
+
+    /// <summary>The tests of the server and of the load, and the ones that live among the screens with what they share.</summary>
+    private static IEnumerable<string> Tests() =>
+        RepositoryFiles.Tests(".cs", ".js", ".mjs", ".ts").Concat(RepositoryFiles.Source(".ts", ".tsx").Where(IsTest));
+
+    private static bool IsTest(string path) =>
+        Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal) || path.Contains("/test/", StringComparison.Ordinal);
 
     private static IEnumerable<string> Styles() => RepositoryFiles.Source(".css").Where(path => !OwnStyles.IsMatch(path));
 
