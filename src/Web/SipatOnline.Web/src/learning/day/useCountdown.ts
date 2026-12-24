@@ -32,10 +32,10 @@ export function useCountdown(selectedLessonId: string | null, selectedLessonRef:
   const handleLikeBoxWriting = useCallback((writing: boolean) => writingAt('likeBox', writing), [writingAt]);
 
   /** The video ended and counts: the day goes on by itself, unless the person is writing or already left this video. */
-  function goOnAfter(lessonId: string) {
+  const goOnAfter = useCallback((lessonId: string) => {
     // not at once: a countdown over the finished video, then what comes next in the list starts by itself
     if (selectedLessonRef.current?.id === lessonId && !writingComment.current) setGoingOn(true);
-  }
+  }, [selectedLessonRef]);
 
   return {
     isPlaying, setIsPlaying, playingGame, handlePlayingGame, openedGames, setOpenedGames,

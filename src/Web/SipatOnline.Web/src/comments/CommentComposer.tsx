@@ -1,8 +1,9 @@
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { quiet, solid } from './commentStyles';
-import { MAXIMUM, sayError } from './commentText';
+import { MAXIMUM } from './commentText';
 import { Writing } from './writingContext';
+import { sayError } from '@/lib/errorMessage';
 
 /** Where a comment or an answer is written. Ctrl+Enter sends it; what is refused stays written, with the reason under it. */
 export function CommentComposer({ label, placeholder, action, busyAction, text, onText, onSend, onCancel, autoFocus = false }: {

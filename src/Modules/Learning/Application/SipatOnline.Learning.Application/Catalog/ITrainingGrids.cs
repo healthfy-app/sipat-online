@@ -12,7 +12,13 @@ public interface ITrainingGrids
     Task<IReadOnlySet<Guid>> TakenAsync(Guid courseId, IReadOnlyCollection<Guid> lessonIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Writes what the change makes of it (not saved yet) and says which videos are new in it. A video taken out takes its
+    /// Nobody else changes what the training holds until the caller's transaction ends: what is read of it after this stays
+    /// so. The company's training that shows it is held first, so whoever saves its days, or puts it out, waits as well.
+    /// </summary>
+    Task HoldAsync(Guid courseId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Holds it (<see cref="HoldAsync"/>), writes what the change makes of it (not saved yet) and says which videos are new in it. A video taken out takes its
     /// games in the middle with it: put back, it starts without them.
     /// </summary>
     Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken);

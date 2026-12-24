@@ -7,10 +7,10 @@ import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
 import { commentTime } from './commentText';
-import { From, heartRed, medals, Picture, plural, RateBar, scroll, whole } from './likesLook';
+import { From, heartRed, medals, Picture, RateBar, scroll } from './likesLook';
+import { plural, whole, calendarDay } from '@/lib/format';
 
-const dayLabel = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const weekdayAndDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /** The totals, on the dark green of the platform: how many likes (and how it moved), from how many people, on how many videos. */
@@ -74,7 +74,7 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
     <header className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="m-0 text-base font-semibold" id="likes-days">{title}</h2>
       <p className="m-0 text-[0.8125rem] text-muted-foreground">
-        {total === 0 ? 'Nenhuma curtida nestes dias' : <>Melhor dia: <strong className="font-semibold text-foreground">{dayLabel.format(asDate(best.day))}</strong> · {plural(best.likes, 'curtida', 'curtidas')}</>}
+        {total === 0 ? 'Nenhuma curtida nestes dias' : <>Melhor dia: <strong className="font-semibold text-foreground">{weekdayAndDate.format(asDate(best.day))}</strong> · {plural(best.likes, 'curtida', 'curtidas')}</>}
       </p>
     </header>
     <div aria-hidden="true" className="relative">
@@ -90,17 +90,17 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
       </div>
       {shown && hover !== null && <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"
         style={{ left: `${(hover + 0.5) / days.length * 100}%` }}>
-        <strong className="font-semibold tabular-nums">{plural(shown.likes, 'curtida', 'curtidas')}</strong> · {dayLabel.format(asDate(shown.day))}
+        <strong className="font-semibold tabular-nums">{plural(shown.likes, 'curtida', 'curtidas')}</strong> · {weekdayAndDate.format(asDate(shown.day))}
       </div>}
       <div className="relative mt-1.5 h-4 text-[0.6875rem] text-muted-foreground tabular-nums">
         {marks.map((index, position) => days[index] && <span className={cn('absolute', position === 0 ? 'left-0' : position === marks.length - 1 ? 'right-0' : '-translate-x-1/2')}
-          key={index} style={position > 0 && position < marks.length - 1 ? { left: `${(index + 0.5) / days.length * 100}%` } : undefined}>{shortDay.format(asDate(days[index].day))}</span>)}
+          key={index} style={position > 0 && position < marks.length - 1 ? { left: `${(index + 0.5) / days.length * 100}%` } : undefined}>{calendarDay(days[index].day, true)}</span>)}
       </div>
     </div>
     <table className="sr-only">
       <caption>{title}</caption>
       <thead><tr><th scope="col">Dia</th><th scope="col">Curtidas</th></tr></thead>
-      <tbody>{days.filter(day => day.likes > 0).map(day => <tr key={day.day}><td>{dayLabel.format(asDate(day.day))}</td><td>{day.likes}</td></tr>)}</tbody>
+      <tbody>{days.filter(day => day.likes > 0).map(day => <tr key={day.day}><td>{weekdayAndDate.format(asDate(day.day))}</td><td>{day.likes}</td></tr>)}</tbody>
     </table>
   </section>;
 }

@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { sayError } from '@/comments/commentText';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
+import { sayError } from '@/lib/errorMessage';
 
 /** What a page of the partner loaded: nothing yet, the rows, or why it could not. */
 export type Loaded<T> = { state: 'loading' } | { state: 'done'; value: T } | { state: 'failed'; error: string };

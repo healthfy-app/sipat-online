@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { Eye, Lock } from 'lucide-react';
 import type { GameModule } from '@/api';
@@ -30,7 +30,8 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
   const size = columns ** 2;
   const imageUrl = module.content?.imageUrl ?? '';
   const [order, setOrder] = useState(() => shuffled(size));
-  const best = useMemo(() => Math.max(1, fewestSwaps(order)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // of the board as it was dealt
+  const [best] = useState(() => Math.max(1, fewestSwaps(order)));
   const [selected, setSelected] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);

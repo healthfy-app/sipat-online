@@ -17,6 +17,21 @@ export class ApiError extends Error {
   }
 }
 
+export const offlineMessage = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+
+/**
+ * The request never got an answer: the network's error, in words a person reads (the browser's own say "Failed to fetch"
+ * or "Load failed"). It stays a TypeError, which is how a retry tells it apart from a refusal.
+ */
+export class OfflineError extends TypeError {
+  constructor(cause?: unknown) {
+    super(offlineMessage, { cause });
+    this.name = 'OfflineError';
+  }
+}
+/** A network failure as `OfflineError`; anything else (a cancel, a refusal) as it came. */
+export const asOffline = (error: unknown): unknown => (error instanceof TypeError && !(error instanceof OfflineError) ? new OfflineError(error) : error);
+
 export const companyClosedCode = 'sipat.company_closed';
 export const trainingEndedCode = 'sipat.training_ended';
 const inAdministration = (): boolean => typeof window !== 'undefined' && /^\/(admin|platform)(\/|$)/.test(window.location.pathname);

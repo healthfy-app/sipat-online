@@ -10,7 +10,7 @@ public sealed class PauseCaptions(ICaptionQueueStore queue, LibraryCaptionProgre
     public async Task<Result<VideoCaptionProgress>> HandleAsync(PauseCaptionsCommand command, CancellationToken cancellationToken)
     {
         await changes.OfQueueAsync(command.Paused ? "learning.caption_queue.paused" : "learning.caption_queue.resumed",
-            token => queue.SetPausedAsync(command.Paused, clock.GetUtcNow(), token), null, cancellationToken);
+            token => queue.SetPausedAsync(command.Paused, clock.GetUtcNow(), token), cancellationToken);
         return Result<VideoCaptionProgress>.Success(await progress.ReadAsync(cancellationToken));
     }
 }

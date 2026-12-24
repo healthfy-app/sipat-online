@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureCompanyAdministration, createParticipant, forgetAntiforgeryToken, getPlatformCompanyEmployees, getSession, getTenantBranding, uploadPlatformVideo, ApiError, listAllParticipants, signIn, saveLearningPosition, saveTenantAppearance, primeAntiforgeryToken, sendPlaybackQuality, createExternalPlatformVideo, isExtra, videoProvider, recordLearningPlaybackRange } from './api';
+import { configureCompanyAdministration, renameUser, forgetAntiforgeryToken, getPlatformCompanyEmployees, getSession, getTenantBranding, uploadPlatformVideo, ApiError, listAllParticipants, signIn, saveLearningPosition, saveTenantAppearance, primeAntiforgeryToken, sendPlaybackQuality, createExternalPlatformVideo, isExtra, videoProvider, recordLearningPlaybackRange } from './api';
 
 afterEach(() => {
   configureCompanyAdministration(null);
@@ -30,7 +30,7 @@ describe('API client', () => {
       .mockResolvedValueOnce(Response.json({ id: 'p1', displayName: 'Participant', loginIdentifier: 'MAT-1', isActive: true }));
     vi.stubGlobal('fetch', fetchMock);
     configureCompanyAdministration('company-1');
-    await createParticipant({ displayName: 'Participant', loginIdentifier: 'MAT-1', initialPassword: 'RuntimePassword123', role: 'Participant' });
+    await renameUser('p1', 'Participant');
     expect(fetchMock.mock.calls[0][0]).toBe('/api/identity/antiforgery');
     expect(new Headers(fetchMock.mock.calls[0][1].headers).has('X-Sipat-Company')).toBe(false);
     expect(new Headers(fetchMock.mock.calls[1][1].headers).get('X-Sipat-Company')).toBe('company-1');
@@ -49,6 +49,22 @@ describe('API client', () => {
     expect(new Headers(fetchMock.mock.calls[0][1].headers).get('X-Sipat-Company')).toBe('company-1');
     expect(new Headers(fetchMock.mock.calls[1][1].headers).has('X-Sipat-Company')).toBe(false);
     expect(new Headers(fetchMock.mock.calls[2][1].headers).has('X-Sipat-Company')).toBe(false);
+  });
+
+  it('says a lost connection in Portuguese, still as the network error it is', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(listAllParticipants()).rejects.toSatisfy((error: unknown) => error instanceof TypeError && /^Sem conexão com o servidor/.test(error.message));
+  });
+
+  it('reads every page of the people from the company it began with', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      configureCompanyAdministration('company-2');
+      return Response.json({ totalCount: 2, items: [{ id: 'p', loginIdentifier: 'p', displayName: 'P', isActive: true }] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    configureCompanyAdministration('company-1');
+    await listAllParticipants();
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get('X-Sipat-Company'))).toEqual(['company-1', 'company-1']);
   });
 
   it('on the operation\'s page of a company, sends that company to its admin routes even when no screen set it', async () => {

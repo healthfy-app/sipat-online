@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { listMyDraws, type MyDraw } from '@/api';
+import { keptAnswer } from '@/lib/keptAnswer';
 
-// the welcome card and a training's page both ask; one answer serves both while the person moves between them
-let asked: { at: number; answer: Promise<MyDraw[]> } | null = null;
-const FRESH_MS = 60_000;
+// the welcome card and a training's page both ask; one answer serves both while the person moves between them. It is
+// kept by person: a shared phone signs one out and another in without reloading the page
+const kept = keptAnswer(() => Promise.resolve().then(() => listMyDraws()));
 
 /** The draws of the participant's trainings; empty where the company has the draw off or nothing was drawn yet. */
-export function useMyDraws(enabled = true): MyDraw[] {
+export function useMyDraws(participantId?: string, enabled = true): MyDraw[] {
   const [draws, setDraws] = useState<MyDraw[]>([]);
   useEffect(() => {
     if (!enabled) return;
     let current = true;
-    if (!asked || Date.now() - asked.at > FRESH_MS) asked = { at: Date.now(), answer: Promise.resolve().then(() => listMyDraws()).catch((): MyDraw[] => []) };
-    void asked.answer.then(answer => { if (current) setDraws(answer); });
+    kept.ask(participantId).then(answer => { if (current) setDraws(answer); }, () => { if (current) setDraws([]); });
     return () => { current = false; };
-  }, [enabled]);
+  }, [participantId, enabled]);
   return draws;
 }
 
@@ -41,7 +41,7 @@ export function resultSeen(draw: MyDraw): boolean {
 }
 /** The draw's own screen showed its winners: the result does not open by itself afterwards, and the draws are asked again. */
 export function markDrawShown(drawId: string) {
-  asked = null;
+  kept.forget();
   try { localStorage.setItem(shownKey(drawId), '1'); } catch { /* no storage: it may open once more */ }
 }
 export function markResultSeen(draw: MyDraw) {

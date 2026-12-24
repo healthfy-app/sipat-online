@@ -5,12 +5,12 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Learning.Application.Videos;
 
 /// <summary>A video sent through the API in one form: stored (or left for the conversion) and put in the library.</summary>
-public sealed class UploadVideo(NewVideos newVideos, IVideoConversionQueue conversion, IPlatformCourseVideoStorage storage)
+public sealed class UploadVideo(VideoAcceptance acceptance, NewVideos newVideos, IVideoConversionQueue conversion, IPlatformCourseVideoStorage storage)
     : IUseCase<UploadVideoCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(UploadVideoCommand command, CancellationToken cancellationToken)
     {
-        var accepted = await newVideos.AcceptAsync(command.Details, cancellationToken);
+        var accepted = await acceptance.AcceptAsync(command.Details, cancellationToken);
         if (!accepted.IsSuccess) return accepted.Error;
 
         var videoId = Guid.NewGuid();
@@ -20,18 +20,21 @@ public sealed class UploadVideo(NewVideos newVideos, IVideoConversionQueue conve
             : await storage.SaveAsync(videoId, content, contentType, size, cancellationToken);
         if (!stored.IsSuccess) return stored.Error;
 
+        var registered = false;
         try
         {
-            return Result<PlatformCourseVideo>.Success(
-                await newVideos.RegisterAsync(videoId, accepted.Value, stored.Value, replacesUploading: false, cancellationToken));
+            var video = await newVideos.RegisterAsync(videoId, accepted.Value, stored.Value, replacesUploading: false, cancellationToken);
+            registered = video.IsSuccess;
+            return video;
         }
-        catch
+        finally
         {
-            // the file of a video that did not reach the library is nobody's
-            await (newVideos.Converts
-                ? conversion.DiscardSourceAsync(videoId, CancellationToken.None)
-                : storage.DeleteAsync(videoId, CancellationToken.None));
-            throw;
+            if (!registered) await DiscardAsync(videoId);
         }
     }
+
+    /// <summary>The file of a video that did not reach the library is nobody's.</summary>
+    private Task DiscardAsync(Guid videoId) => newVideos.Converts
+        ? conversion.DiscardSourceAsync(videoId, CancellationToken.None)
+        : storage.DeleteAsync(videoId, CancellationToken.None);
 }

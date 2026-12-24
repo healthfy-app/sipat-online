@@ -4,7 +4,7 @@ import { PodiumPlace } from './PodiumPlace';
 import { groupEntry, personEntry, type Shown } from './rankingEntry';
 import { RankingMessage } from './RankingMessage';
 import { MoreDots, RankingRow } from './RankingRow';
-import { plural, whole } from './rankingText';
+import { plural, whole } from '@/lib/format';
 
 /** The podium and the list: the first ten and, further down, the participant with their neighbours. */
 export function Board({ ranking, reduced, more }: {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawFace } from '@/api';
-import { STEPS, momentAt, pace, reelOf, sameMoment, showLength, stepEnds, timeLeft } from './drawTimeline';
+import { STEPS, momentAt, pace, reelOf, sameMoment, stepEnds, timeLeft } from './drawTimeline';
 
 const urn = (size: number): DrawFace[] => Array.from({ length: size }, (_, index) => ({ personId: `p${index}`, name: `Pessoa ${index}`, unitName: null, picture: null }));
 
@@ -21,13 +21,14 @@ describe('a linha do tempo do sorteio', () => {
     expect(momentAt(spin, 3)).toEqual({ kind: 'turn', turn: 0, step: null });
     // quem chega no meio do segundo prêmio está onde os outros estão
     expect(momentAt(spin + hold + spin + 10, 3)).toEqual({ kind: 'turn', turn: 1, step: null });
-    expect(momentAt(showLength(3), 3)).toEqual({ kind: 'over' });
+    expect(momentAt(3 * (spin + hold), 3)).toEqual({ kind: 'over' });
     expect(momentAt(10, 0)).toEqual({ kind: 'over' });
   });
 
   it('encurta a vez de cada um quando há muitos ganhadores', () => {
-    expect(showLength(15)).toBeLessThan(15 * (pace(3).spin + pace(3).hold));
-    expect(showLength(2)).toBe(2 * 14_000);
+    const turn = (winners: number) => pace(winners).spin + pace(winners).hold;
+    expect(turn(15)).toBeLessThan(turn(3));
+    expect(turn(2)).toBe(14_000);
   });
 
   it('só muda a tela quando o momento muda', () => {

@@ -1,9 +1,9 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import { acceptCompanyVideoTerms, listCompanyVideos } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { checkVideoFile, enqueueUploads, isActive, onVideoUploaded, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
 import type { Catalog } from './model';
 import type { BuilderState } from './useBuilderState';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The tag of an upload sent from a day: the day's key follows it. */
 const dayTag = 'day:';

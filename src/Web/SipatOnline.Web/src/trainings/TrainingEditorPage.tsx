@@ -5,10 +5,10 @@ import {
   type GameModule, type PlatformLibraryVideo, type TrainingEditorData,
 } from '@/api';
 import CourseEditor from '@/courseEditor/CourseEditor';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.

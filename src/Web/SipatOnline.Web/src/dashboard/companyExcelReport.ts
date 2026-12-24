@@ -1,3 +1,4 @@
+import { brasiliaToday } from '@/access/dates';
 import { saveFile, XLSX_TYPE } from '@/lib/saveFile';
 import type { Workbook } from 'exceljs';
 import type { LearningParticipantProgress } from '../api';
@@ -58,6 +59,6 @@ export function excelReportFileName(companyName: string, date: Date, trainingTit
   const slugOf = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const slug = slugOf(companyName) || 'empresa';
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const day = brasiliaToday(date);
   return `relatorio-${(trainingTitle && slugOf(trainingTitle)) || 'treinamentos'}-${slug}-${day}.xlsx`;
 }

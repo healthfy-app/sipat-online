@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   Check, Ear, Eye, FireExtinguisher, FlaskConical, Footprints, Glasses, Hand, HardHat, ShieldCheck, Sparkles, Wind, Zap, type LucideIcon,
 } from 'lucide-react';
@@ -49,37 +49,39 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
 
   useEffect(() => { onProgress({ done: matched.length / 2, total: pairs.length, label: 'pares' }); }, [matched.length, pairs.length, onProgress]);
 
+  /** The two cards were seen: they stay, or they turn back. */
+  const settle = useEffectEvent((isPair: boolean) => {
+    const [first] = revealed;
+    if (isPair) {
+      revealed.forEach(card => matchedRef.current.add(card));
+      const next = [...matchedRef.current];
+      setMatched(next);
+      score.hit(200);
+      const pair = pairs[Math.floor(first / 2)];
+      const done = next.length === cards.length;
+      setMessage({ text: done ? 'Todos os pares encontrados!' : `Par encontrado: ${pair?.first} + ${pair?.second}.`, tone: 'good' });
+      if (done) {
+        const { score: points, hits, misses } = score.current();
+        // Memory always has some misses; judge by moves against the perfect run instead.
+        const extra = Math.max(0, misses - pairs.length);
+        onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra, level) });
+      }
+    } else {
+      score.miss();
+      setMessage({ text: 'Essas cartas não formam um par. Tente novamente.', tone: 'bad' });
+    }
+    setShaking([]);
+    revealedRef.current = []; setRevealed([]);
+  });
+
   useEffect(() => {
     if (revealed.length !== 2) return;
     const [first, second] = revealed;
     const isPair = Math.floor(first / 2) === Math.floor(second / 2);
     if (!isPair) setShaking(revealed);
-    const timer = window.setTimeout(() => {
-      if (isPair) {
-        revealed.forEach(card => matchedRef.current.add(card));
-        const next = [...matchedRef.current];
-        setMatched(next);
-        score.hit(200);
-        const pair = pairs[Math.floor(first / 2)];
-        const done = next.length === cards.length;
-        setMessage({ text: done ? 'Todos os pares encontrados!' : `Par encontrado: ${pair?.first} + ${pair?.second}.`, tone: 'good' });
-        if (done) {
-          const { score: points, hits, misses } = score.current();
-          // Memory always has some misses; judge by moves against the perfect run instead.
-          const extra = Math.max(0, misses - pairs.length);
-          onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra, level) });
-        }
-      } else {
-        score.miss();
-        setMessage({ text: 'Essas cartas não formam um par. Tente novamente.', tone: 'bad' });
-      }
-      setShaking([]);
-      revealedRef.current = []; setRevealed([]);
-    }, isPair ? 550 : level === 'Hard' ? 450 : 900);
+    const timer = window.setTimeout(() => settle(isPair), isPair ? 550 : level === 'Hard' ? 450 : 900);
     return () => window.clearTimeout(timer);
-  // score and onFinish are stable for the life of the board
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revealed, cards.length, pairs]);
+  }, [revealed, level]);
 
   function flip(card: number) {
     if (peeking || revealedRef.current.length >= 2 || revealedRef.current.includes(card) || matchedRef.current.has(card)) return;

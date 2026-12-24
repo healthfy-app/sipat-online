@@ -9,6 +9,9 @@ public sealed class DayBoard(ITrainingGrids grids, ModelCheckpoints models)
     public async Task<IReadOnlyList<ProgramDay>> ReadAsync(Guid courseId, CancellationToken cancellationToken) =>
         (await grids.FindAsync(courseId, cancellationToken)).Days();
 
+    /// <summary>Nobody else changes the days until the caller's transaction ends.</summary>
+    public Task HoldAsync(Guid courseId, CancellationToken cancellationToken) => grids.HoldAsync(courseId, cancellationToken);
+
     /// <summary>
     /// Writes the days, kept by the commit of the caller's transaction: a day that was there keeps its Título, a new one gets
     /// its own, one taken out goes. A video new in the training brings the games in the middle it has in the models.

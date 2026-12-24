@@ -10,7 +10,6 @@ vi.mock('./api', async (importOriginal) => ({
   getPlatformCompanyEmployees: vi.fn(),
   getPlatformDashboard: vi.fn(),
   getCompanyTeam: vi.fn(),
-  listSipatPrograms: vi.fn(),
   changePlatformCompanyEmployeesStatus: vi.fn(),
   getCompanyRegistry: vi.fn(),
   importParticipants: vi.fn(),
@@ -24,7 +23,6 @@ async function openCollaborators() {
 afterEach(cleanup);
 
 beforeEach(() => {
-  vi.mocked(api.listSipatPrograms).mockResolvedValue([]);
   vi.mocked(api.getCompanyTeam).mockResolvedValue({ administrators: [], units: [], history: [], appoints: true });
   vi.mocked(api.getPlatformDashboard).mockResolvedValue([{
     id: 'company-1',

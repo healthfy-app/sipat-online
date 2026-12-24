@@ -8,6 +8,6 @@ public interface IVideoCompanyStore
     /// <summary>Every private video, with its companies.</summary>
     Task<IReadOnlyList<VideoCompanies>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>Gives the videos to some companies and takes them from others. A video that is gone is passed over.</summary>
-    Task ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken);
+    /// <summary>Gives the videos to some companies and takes them from others, and answers the ones that changed. A video that is gone is passed over.</summary>
+    Task<IReadOnlyList<ChangedVideo>> ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken);
 }

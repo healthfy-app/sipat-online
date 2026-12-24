@@ -23,8 +23,10 @@ export function getCompanyRegistry(companyId?: string): Promise<CompanyRegistry>
   return requestJson<CompanyRegistry>('/api/admin/registry', { headers: forCompany(companyId) });
 }
 
+/** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
+export const registryChangedEvent = 'sipat:registry-changed';
 /** Tells the switcher at the top that the units, or who is in them, changed (see trainings/unitScope). */
-export const registryChanged = <T,>(value: T): T => { try { window.dispatchEvent(new Event('sipat:registry-changed')); } catch { /* no window: nothing to tell */ } return value; };
+export const registryChanged = <T,>(value: T): T => { try { window.dispatchEvent(new Event(registryChangedEvent)); } catch { /* no window: nothing to tell */ } return value; };
 
 export async function addRegistryItems(kind: RegistryKind, names: string[]): Promise<CompanyRegistry> {
   return registryChanged(await requestJson<CompanyRegistry>(`/api/admin/registry/${kind}`, { method: 'POST', body: JSON.stringify({ names }) }));

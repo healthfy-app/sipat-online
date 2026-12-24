@@ -3,7 +3,7 @@ import type { PaymentWays } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { plural } from './format';
+import { plural } from '@/lib/format';
 
 /** The ways to pay the site offers now, and the door to change them. */
 export function PaymentWaysCard({ ways, onEdit, children }: { ways: PaymentWays; onEdit: () => void; children?: ReactNode }) {

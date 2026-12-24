@@ -32,14 +32,17 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             new("Número", request.Number),
             new("Validade", $"até {validUntil}"),
         ];
-        if (request.Company is { } company) facts.Insert(0, new("Empresa", company));
+        if (request.Company is { } company) facts.Insert(0, new("Empresa", QuoteRequestRules.IsRepeatable(company) ? company : "sua empresa"));
+        // anyone may ask a quote for any address: what reads as a link or a telephone is not repeated under our signature
+        var greeting = OrderWords.Greeting(request.Name);
+        if (!QuoteRequestRules.IsRepeatable(greeting)) greeting = "Olá.";
 
         var content = new MailContent(
             $"Plano {request.Plan}, {people}: {value}. Válido até {validUntil}.",
             "Orçamento",
             "O seu orçamento",
             "da SIPAT Online.",
-            [OrderWords.Greeting(request.Name), "Este é o orçamento que você pediu no site, com o PDF em anexo, pronto para encaminhar a quem aprova a compra."])
+            [greeting, "Este é o orçamento que você pediu no site, com o PDF em anexo, pronto para encaminhar a quem aprova a compra."])
         {
             Action = new MailAction("Contratar este plano", desk.BuyPage(request.Plan.ToString(), request.People),
                 "O link abre a contratação com o plano e o número de pessoas já escolhidos."),

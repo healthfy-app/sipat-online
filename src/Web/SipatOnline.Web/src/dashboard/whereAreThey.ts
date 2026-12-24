@@ -1,5 +1,6 @@
 import type { LearningParticipantProgress } from '../api';
-import { dayAndMonth, todayInBrasilia } from '../trainings/dayOpening';
+import { dayAndMonth } from '../trainings/dayOpening';
+import { brasiliaToday } from '@/access/dates';
 
 /** A step of the training and who is in it. Each person is in exactly one, so the steps add up to everyone who receives it. */
 export interface Step {
@@ -80,7 +81,7 @@ const byTitle = new Intl.Collator('pt-BR', { numeric: true });
  * The rows are read once and never sorted: what a track says (its day, title and date) is the same in every one of its
  * rows, so it is worked out on the first, the few tracks are put in order, and each person keeps one number per row.
  */
-export function standingOf(rows: readonly LearningParticipantProgress[], today: string = todayInBrasilia()): Standing {
+export function standingOf(rows: readonly LearningParticipantProgress[], today: string = brasiliaToday()): Standing {
   const tracks = new Map<string, Track>();
   const found: Track[] = [];
   const people = new Map<string, { started: boolean; own: number[] }>();

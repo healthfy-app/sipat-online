@@ -1,9 +1,8 @@
 import { Building2, Globe, RefreshCw } from 'lucide-react';
 import type { CompanyRenewals } from '@/api';
-import { dayLabel } from '@/access/dates';
 import { cn } from '@/lib/utils';
 import LifecycleCard from './LifecycleCard';
-import { dayOf } from './termFigure';
+import { brasiliaDateOf, dayLabel } from '@/access/dates';
 
 /**
  * How many times the company was opened again, large, and each time as a row: the day, by the site or by the operation,
@@ -19,7 +18,7 @@ export default function LifecycleRenewals({ renewals, history, failed }: { renew
       {history?.renewals.map((renewal, index) => {
         const Origin = renewal.origin === 'site' ? Globe : Building2;
         return <li className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm', index > 0 && 'border-t border-border')} key={`${renewal.at}-${renewal.origin}`}>
-          <span className="w-24 font-medium tabular-nums">{dayLabel(dayOf(renewal.at))}</span>
+          <span className="w-24 font-medium tabular-nums">{dayLabel(brasiliaDateOf(renewal.at))}</span>
           <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Origin aria-hidden="true" className="size-3.5" />{renewal.origin === 'site' ? 'pelo site' : 'pela operação'}</span>
           {renewal.until && <span className="ml-auto font-medium tabular-nums">até {dayLabel(renewal.until)}</span>}
         </li>;

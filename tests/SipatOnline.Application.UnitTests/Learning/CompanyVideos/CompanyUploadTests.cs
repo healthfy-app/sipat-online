@@ -33,6 +33,7 @@ public sealed class CompanyUploadTests
         var completed = await CompleteAsync(scene, videoId);
 
         Assert.Equal((videoId, scene.Company), (completed.Value.Id, completed.Value.OwnerTenantId));
+        Assert.Equal(scene.Company, scene.Accounts.Held);
         // the record stays: asked again after a lost answer, it is "already completed", not "not found"
         Assert.Equal(VideoErrors.UploadAlreadyCompleted, (await CompleteAsync(scene, videoId)).Error);
     }
@@ -46,9 +47,10 @@ public sealed class CompanyUploadTests
         var completed = await CompleteAsync(scene, videoId);
 
         Assert.Equal(CompanyVideoErrors.QuotaExceeded(900, 1_000), completed.Error);
-        Assert.Equal(videoId, scene.Accounts.Except);
-        Assert.Equal(["bucket:delete"], scene.Library.Journal);
-        Assert.Equal(CompanyVideoErrors.UploadNotFound, (await CompleteAsync(scene, videoId)).Error);
+        Assert.Equal((scene.Company, videoId), (scene.Accounts.Held, scene.Accounts.Except));
+        Assert.Equal(["bucket:promote", "begin", "bucket:delete", "storage:delete"], scene.Library.Journal);
+        Assert.Empty(scene.Library.Library.Videos);
+        Assert.Equal(VideoErrors.UploadNotFound, (await CompleteAsync(scene, videoId)).Error);
     }
 
     [Fact]
@@ -67,7 +69,8 @@ public sealed class CompanyUploadTests
     {
         var scene = new CompanyVideoScene();
         var videoId = Open(scene, arrived: null);
-        var abort = new AbortChunkedUpload(scene.Library.Chunked, scene.Library.Bucket, scene.Library.Library);
+        var library = scene.Library;
+        var abort = new AbortChunkedUpload(library.Chunked, library.Bucket, library.Library, library.Access, library.Changes);
 
         var aborted = await new AbortCompanyUpload(scene.Sending, scene.Uploads, abort).HandleAsync(new AbortCompanyUploadCommand(videoId, "upload-1"), default);
 
@@ -77,7 +80,8 @@ public sealed class CompanyUploadTests
 
     private static Guid Open(CompanyVideoScene scene, UploadedObject? arrived)
     {
-        var videoId = scene.Library.Keep(VideoScene.Video(PlatformVideoStatus.Uploading, scene.Company)).Id;
+        // a company opens its upload without a name: nothing shows in the library until it is whole
+        var videoId = Guid.NewGuid();
         scene.Opened.Opened[videoId] = scene.Company!.Value;
         scene.Library.Bucket.Arrived = arrived;
         return videoId;
@@ -86,8 +90,8 @@ public sealed class CompanyUploadTests
     private static Task<Result<PlatformCourseVideo>> CompleteAsync(CompanyVideoScene scene, Guid videoId)
     {
         var library = scene.Library;
-        var complete = new CompleteVideoUpload(library.NewVideos, library.Library, library.Bucket, library.Storage);
-        return new CompleteCompanyVideoUpload(scene.Sending, scene.Uploads, complete)
+        var complete = new CompleteVideoUpload(library.Acceptance, library.NewVideos, library.Library, library.Bucket, library.Storage);
+        return new CompleteCompanyVideoUpload(scene.Sending, complete)
             .HandleAsync(new CompleteCompanyVideoUploadCommand(videoId, "Ergonomia", 60_000), default);
     }
 }

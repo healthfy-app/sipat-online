@@ -17,8 +17,9 @@ public sealed class CompanyDrawsReading(IDrawDirectory directory, IDrawOutlines 
         var draws = (await store.OfCompanyAsync(tenantId, cancellationToken)).Where(item => item.Draw.Status != DrawStatus.Cancelled).ToArray();
         var trainings = await directory.TrainingsAsync(tenantId, cancellationToken);
         var days = new Dictionary<Guid, IReadOnlyDictionary<Guid, DrawDay>>();
-        // the days are read only for a training with draws set ahead
-        foreach (var training in draws.Where(item => item.Draw.IsScheduled).Select(item => item.Draw.SipatEventId).Distinct())
+        // the days are read only for a training with draws set ahead, and only of one still there: a draw left behind by a
+        // training that was deleted does not take the list from the whole company
+        foreach (var training in trainings.Select(item => item.Id).Intersect(draws.Where(item => item.Draw.IsScheduled).Select(item => item.Draw.SipatEventId)))
             days[training] = await schedule.DaysAsync(training, cancellationToken);
         var published = draws.Select(item => item.Draw).Where(draw => draw.Status == DrawStatus.Published).ToArray();
         // the people drawn in every published draw, in one reading

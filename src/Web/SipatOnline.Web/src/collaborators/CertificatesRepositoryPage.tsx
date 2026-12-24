@@ -8,13 +8,14 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { brasiliaDay } from '@/lib/format';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 // the date printed on the certificate: the day in Brasília
 const issuedOn = brasiliaDay;

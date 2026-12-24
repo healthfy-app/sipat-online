@@ -10,6 +10,7 @@ using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
+using SipatOnline.Infrastructure.Persistence.Learning.Audiences;
 using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Infrastructure.Persistence.Learning.Certificates;
 using SipatOnline.Infrastructure.Persistence.Learning.Distribution;

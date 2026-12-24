@@ -80,7 +80,7 @@ public sealed class CompanyUploadPartsTests
     }
 
     private static StartCompanyChunkedUpload Start(CompanyVideoScene scene) =>
-        new(scene.Sending, scene.Uploads, new StartChunkedVideoUpload(scene.Library.Access, scene.Library.NewVideos, scene.Library.Bucket, scene.Library.Library));
+        new(scene.Sending, scene.Uploads, new StartChunkedVideoUpload(scene.Library.Access, scene.Library.Acceptance, scene.Library.Bucket, scene.Library.Library));
 
     private static Task<Result<IReadOnlyList<SignedUploadPart>>> Sign(CompanyVideoScene scene, Guid videoId, params int[] parts) =>
         new SignCompanyUploadParts(scene.Sending, new SignUploadParts(scene.Library.Chunked, scene.Library.Bucket, scene.Library.Links))

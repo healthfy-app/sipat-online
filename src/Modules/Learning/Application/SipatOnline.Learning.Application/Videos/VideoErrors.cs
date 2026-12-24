@@ -8,6 +8,18 @@ public static class VideoErrors
     public static DomainError NotFound { get; } =
         new("learning.platform_course.video_not_found", "O vídeo não foi encontrado.", ErrorKind.NotFound);
 
+    /// <summary>A change to many videos with more of them, or of what comes in or leaves, than a library has.</summary>
+    public static DomainError TooManyAtOnce { get; } =
+        new("learning.platform_course.too_many_videos", $"Escolha até {BulkVideoChange.MaximumIds} vídeos de cada vez.");
+
+    /// <summary>The form came without the video.</summary>
+    public static DomainError FileRequired { get; } =
+        new("learning.platform_course.video_file_required", "Selecione um arquivo de vídeo.");
+
+    /// <summary>The form came without how long the video is.</summary>
+    public static DomainError DurationRequired { get; } =
+        new("learning.platform_course.video_duration_required", "Informe a duração do vídeo em milissegundos.");
+
     public static DomainError TitleInvalid { get; } =
         new("learning.platform_course.video_title_invalid", "O título do vídeo deve ter entre 1 e 200 caracteres.");
 

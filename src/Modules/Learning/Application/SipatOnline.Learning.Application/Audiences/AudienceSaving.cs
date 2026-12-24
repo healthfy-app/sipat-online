@@ -12,8 +12,8 @@ public sealed class AudienceSaving(
     ITrainingAudiences audiences,
     AudienceCheck check,
     ICompanyReach companyReach,
-    IApplicationUnitOfWork unitOfWork,
-    AudienceAudit audit)
+    AuditedChange changes,
+    AuditLines lines)
 {
     public async Task<Result<AudienceSaved>> SaveAsync(Guid sipatId, IReadOnlyList<AudienceTarget>? targets, CancellationToken cancellationToken)
     {
@@ -24,16 +24,19 @@ public sealed class AudienceSaving(
         var wanted = AudienceRules.Tidy(targets);
         // no group at all is the whole company, which is not a coordinator's to choose
         if (!(await companyReach.CurrentAsync(cancellationToken)).Owns(new TrainingAudience(wanted))) return AudienceErrors.OutOfReach;
-        var before = (await audiences.OfAsync(company.Value, [sipatId], cancellationToken))[sipatId];
-        if (await check.RefuseAsync(company.Value, wanted, before, cancellationToken) is { } refused) return refused;
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (await audiences.ReplaceAsync(company.Value, sipatId, wanted, cancellationToken))
-        {
-            await audit.WriteAsync(sipatId, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        return Result<AudienceSaved>.Success(new AudienceSaved(company.Value, new AudienceView(wanted), before));
+        return await changes.RunAsync(
+            async token =>
+            {
+                // read once it is held: who is publishing it, or changing its audience, finishes first, and what they left is
+                // what this change starts from
+                if (await training.HoldAsync(company.Value, sipatId, token) is { } gone) return gone;
+                var before = (await audiences.OfAsync(company.Value, [sipatId], token))[sipatId];
+                if (await check.RefuseAsync(company.Value, wanted, before, token) is { } refused) return refused;
+                var changed = await audiences.ReplaceAsync(company.Value, sipatId, wanted, token);
+                return Result<AudienceSaved>.Success(new AudienceSaved(company.Value, new AudienceView(wanted), before, changed));
+            },
+            saved => saved.Changed ? [lines.Here("sipats.audience_changed", "sipat_event", sipatId)] : [],
+            cancellationToken);
     }
 }

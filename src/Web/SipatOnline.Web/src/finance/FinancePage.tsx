@@ -7,13 +7,13 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { OverviewTab } from './OverviewTab';
 import { PaymentAccountTab } from './PaymentAccountTab';
 import { QuoteRequestsTab } from './QuoteRequestsTab';
 import { RemoveSaleDialog, SaleDialog, type SaleTarget } from './SaleDialog';
 import { SalesTab } from './SalesTab';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', recebimento: 'Recebimento' } as const;
 type Tab = keyof typeof tabs;

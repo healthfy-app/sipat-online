@@ -82,7 +82,7 @@
 /* the spinner sits on the big play button instead of above it: in the middle column of Media Chrome both would stack,
    and the hidden spinner pushed the button down onto the timeline */
 .sipat-player-controller media-loading-indicator { --media-primary-color: var(--sipat-player-accent); position: absolute; translate: 0 -44px; }
-.sipat-player .learning-video, .sipat-player .sipat-player-video {
+.sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
 /* What stands over the picture without being a control: the subtitles and the Libras avatar, in one layer inside the
@@ -361,10 +361,6 @@
 .video-preview .sipat-player { height: auto; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
 
 /* ---------- faixa de áudio: títulos dos grupos do menu da engrenagem e o volume próprio ---------- */
-.sipat-player-menulabel {
-  padding: 8px 12px 4px; color: var(--sipat-player-text); opacity: .62;
-  font: 700 11px/1.2 var(--sipat-player-display); letter-spacing: .06em; text-transform: uppercase;
-}
 /* the gear, as YouTube lays it out: a line per setting with its value, and a list with the way back on top */
 .sipat-player-settings { min-width: 264px; }
 .sipat-player-settings .sipat-player-menuitem svg { flex: none; width: 18px; height: 18px; }

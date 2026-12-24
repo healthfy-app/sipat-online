@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listCompanyVideos, listPlatformCompanies, listPlatformLibraryVideos, listSubjects, listVideoCompanies, listVideoSubjects } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { onVideoUploaded } from '@/videoUploads/uploadQueue';
 import type { Choice } from './AssociateVideosDialog';
 import { keepUnchanged, type LibraryItem } from './libraryItem';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** A company's own videos: the room it has, whether it accepted the terms for sending, and whether its plan sends at all. */
 export interface LibraryRoom { usedBytes: number; quotaBytes: number; termsAccepted: boolean; canSend: boolean }

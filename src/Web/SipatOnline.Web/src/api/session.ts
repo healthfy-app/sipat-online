@@ -117,7 +117,7 @@ function noteLearner(session: IdentitySession | null) {
 }
 
 /** What the pages keep on the device about one person, to open at once: it leaves with them (a shared phone). */
-const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', 'sipat:ranking-badge:', learnsKey];
+const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey];
 function forgetPersonalCopies() {
   try {
     Object.keys(localStorage)

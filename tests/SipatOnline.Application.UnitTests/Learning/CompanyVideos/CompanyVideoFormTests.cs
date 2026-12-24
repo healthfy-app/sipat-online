@@ -16,7 +16,8 @@ public sealed class CompanyVideoFormTests
     public async Task What_is_sent_is_the_companys_own_when_it_fits()
     {
         var scene = new CompanyVideoScene(Guid.NewGuid(), new FakeCompanyVideoAccounts { Room = new CompanyVideoRoom(900, 1_000) });
-        var upload = new UploadCompanyVideo(scene.Sending, new UploadVideo(scene.Library.NewVideos, scene.Library.Conversion, scene.Library.Storage));
+        var upload = new UploadCompanyVideo(scene.Sending,
+            new UploadVideo(scene.Library.Acceptance, scene.Library.NewVideos, scene.Library.Conversion, scene.Library.Storage));
         Task<Result<PlatformCourseVideo>> Send(long size) =>
             upload.HandleAsync(new UploadCompanyVideoCommand(new VideoFile(Stream.Null, "video/mp4", size), " Ergonomia ", 60_000), default);
 

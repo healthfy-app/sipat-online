@@ -12,6 +12,10 @@ public sealed class TrainingRecords(PlatformDbContext db, ISipatEventStore store
 {
     public Task HoldAsync(Guid trainingId, CancellationToken cancellationToken) => store.HoldAsync(trainingId, cancellationToken);
 
+    public Task HoldByContentAsync(Guid contentId, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM sipats."SipatEvents" WHERE "CourseId" = {contentId} FOR NO KEY UPDATE""", cancellationToken);
+
     public Task<DomainError?> PublishAsync(Guid trainingId, CancellationToken cancellationToken) =>
         ChangeAsync(trainingId, training => training.EnsurePublished(), cancellationToken);
 

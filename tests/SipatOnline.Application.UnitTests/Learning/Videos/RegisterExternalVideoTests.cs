@@ -59,6 +59,6 @@ public sealed class RegisterExternalVideoTests
     }
 
     private static Task<Result<PlatformCourseVideo>> RegisterAsync(VideoScene scene, string provider, string url, string title, long? duration) =>
-        new RegisterExternalVideo(scene.Access, scene.Library, scene.Library, scene.UnitOfWork)
+        new RegisterExternalVideo(scene.Access, scene.Library, scene.Library, scene.Changes)
             .HandleAsync(new RegisterExternalVideoCommand(provider, url, title, duration), default);
 }

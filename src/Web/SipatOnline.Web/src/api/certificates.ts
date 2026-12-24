@@ -68,7 +68,7 @@ export interface CertificatePeople {
   people: CertificatePerson[]; total: number; certificates: number; more: boolean; trainings: { id: string; title: string }[] | null;
 }
 
-/** The people who have certificates, by name, 50 at a time; searched and counted by the server. */
+/** The people who have certificates, by name, 100 at a time; searched and counted by the server. */
 export function listCertificatePeople(place: Place | undefined, { training, search, skip }: { training?: string | null; search?: string; skip?: number },
   signal?: AbortSignal): Promise<CertificatePeople> {
   const query = new URLSearchParams(placeParams(place));

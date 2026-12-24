@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import SelectCheck from '@/components/ui/select-check';
 import { pluralize } from '@/courseEditor/courseFormat';
+import { brasiliaExact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
@@ -18,9 +19,11 @@ import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import BlankBadge from './BlankBadge';
 import CorrectDialog from './CorrectSignupDialog';
-import { ago, alertText, say, signupChanged, whole } from './signupText';
+import { ago, alertText, say, signupChanged } from './signupText';
+import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET } from './useSignupPulse';
 import BadgeDialog from './WaitingBadgeDialog';
+import { whole } from '@/lib/format';
 
 /** The server decides about up to a hundred at a time. */
 const chunk = 100;
@@ -51,8 +54,10 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
   usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   const asked = useRef(0);
-  const load = useCallback(async (quiet = false) => {
+  const retry = useRetryLater();
+  const load = useCallback(async function read(quiet = false): Promise<void> {
     const turn = ++asked.current;
+    retry.cancel();
     try {
       const found = await listSignupRequests({ place, q: search, offset });
       if (turn !== asked.current) return;
@@ -60,8 +65,13 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       if (!quiet) setError('');
       // who was decided elsewhere is not selected any more
       setSelected(current => new Set([...current].filter(id => found.items.some(item => item.id === id))));
-    } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
-  }, [place, search, offset]);
+    } catch (failed) {
+      if (turn !== asked.current) return;
+      if (!quiet) setError(say(failed));
+      // the pulse does not tell twice about the same change
+      retry.again(() => void read(quiet), failed);
+    }
+  }, [place, search, offset, retry]);
   useEffect(() => { void load(); }, [load]);
   // who signs up appears at once (see useSignupPulse); the slow round is for what changes without anyone arriving
   useEffect(() => {
@@ -179,7 +189,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
               <span className="text-[0.8125rem] leading-snug text-foreground wrap-anywhere">{item.registration ? `Matrícula ${item.registration}` : `Sem matrícula · login ${item.login}`}</span>
               {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
               {(item.email || item.phone) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.email, item.phone].filter(Boolean).join(' · ')}</span>}
-              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('pt-BR')}>{ago(item.createdAt)}</time> · {item.link}</span>
+              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · {item.link}</span>
             </div>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button aria-label={`Opções de ${item.name}`} className="-mt-1 -mr-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>

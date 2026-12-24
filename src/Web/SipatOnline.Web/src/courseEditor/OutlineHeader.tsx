@@ -5,6 +5,7 @@ import TrainingTitle from '@/trainings/TrainingTitle';
 import { extrasSuffix, houseVideos, pluralize, statusLabels } from './courseFormat';
 import InlineText from './InlineText';
 import type { EditorLocks, OutlineActions } from './outlineContract';
+import { leadingInitials } from '@/lib/initials';
 
 /** The top of the list: the cover, the training's name and where it stands. */
 export default function OutlineHeader({ course, status, title, headingRef, busy, actions, week, locks, onCover, onRename }: {
@@ -40,7 +41,7 @@ export default function OutlineHeader({ course, status, title, headingRef, busy,
 
 function CourseThumb({ coverUrl, title }: { coverUrl: string | null; title: string }) {
   if (coverUrl) return <img alt="" className="size-11 shrink-0 rounded-sm object-cover" src={coverUrl} />;
-  const initials = title.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('');
+  const initials = leadingInitials(title);
   return (
     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-sm bg-[linear-gradient(140deg,var(--brand-primary),var(--learner-forest,#12332c))] text-sm font-bold text-white">
       {initials || 'S'}

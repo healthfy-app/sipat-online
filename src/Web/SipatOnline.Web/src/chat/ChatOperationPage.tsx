@@ -12,9 +12,8 @@ import { ChatExports, ChatLaw } from './ChatLawPage';
 import ChatReader from './ChatReader';
 import { FaqPanel } from './help/FaqPanel';
 import { SupportReader } from './help/SupportReader';
+import { sayError } from '@/lib/errorMessage';
 
-const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
 function Switch({ checked, disabled, label, onChange }: { checked: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
   return (
@@ -46,7 +45,7 @@ export default function ChatOperationPage() {
   const load = useCallback(() => {
     const asked = ++lastLoad.current;
     const latest = <T,>(show: (value: T) => void) => (value: T) => { if (asked === lastLoad.current) show(value); };
-    const failed = latest((failure: unknown) => setError(message(failure)));
+    const failed = latest((failure: unknown) => setError(sayError(failure)));
     listChatCompanies().then(latest(setCompanies), failed);
     listChatWords().then(latest(setWords), failed);
   }, []);
@@ -59,7 +58,7 @@ export default function ChatOperationPage() {
     if (inFlight.current.has(key)) return;
     inFlight.current.add(key); setSending(new Set(inFlight.current));
     setError('');
-    try { await action(); } catch (failure) { setError(message(failure)); } finally { inFlight.current.delete(key); setSending(new Set(inFlight.current)); }
+    try { await action(); } catch (failure) { setError(sayError(failure)); } finally { inFlight.current.delete(key); setSending(new Set(inFlight.current)); }
     load();
   };
   const add = (event: FormEvent) => {

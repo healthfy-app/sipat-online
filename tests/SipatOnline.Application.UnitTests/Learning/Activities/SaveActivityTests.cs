@@ -31,6 +31,19 @@ public sealed class SaveActivityTests
         Assert.Equal(new LearningParticipant(Participant, new(Company)), store.Asked);
     }
 
+    /// <summary>An answer is kept by the place of its game: the day is held before its games are read, and until the answer is in.</summary>
+    [Fact]
+    public async Task The_day_does_not_change_under_an_answer()
+    {
+        var (answered, liked) = (Day(Games.Between("placement-0", Quiz)), Day(Games.Between("placement-0", Quiz)));
+
+        await Outcome(answered, new(Guid.NewGuid(), "placement-0", ActivityOutcomes.Completed));
+        await Reaction(liked, new(Guid.NewGuid(), "placement-0", true));
+
+        Assert.Equal(["begin", "day", "games", "attempt", "commit"], answered.Journal);
+        Assert.Equal(["begin", "day", "games", "reaction", "commit"], liked.Journal);
+    }
+
     [Fact]
     public async Task A_skipped_game_keeps_no_points()
     {
@@ -103,10 +116,10 @@ public sealed class SaveActivityTests
     private static FakeActivityStore Day(params LearningActivity[] games) => new(new LearningActivities(Guid.NewGuid(), games));
 
     private static Task<Result<Done>> Outcome(FakeActivityStore store, SaveActivityOutcomeCommand command) =>
-        new SaveActivityOutcome(Activities(store), store).HandleAsync(command, CancellationToken.None);
+        new SaveActivityOutcome(Activities(store), store, new FakeUnitOfWork(store.Journal)).HandleAsync(command, CancellationToken.None);
 
     private static Task<Result<Done>> Reaction(FakeActivityStore store, SaveActivityReactionCommand command) =>
-        new SaveActivityReaction(Activities(store), store).HandleAsync(command, CancellationToken.None);
+        new SaveActivityReaction(Activities(store), store, new FakeUnitOfWork(store.Journal)).HandleAsync(command, CancellationToken.None);
 
     private static ParticipantActivities Activities(FakeActivityStore store, FakeCurrentActor? actor = null, CompanyAccess? access = null)
     {

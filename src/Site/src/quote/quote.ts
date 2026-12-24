@@ -1,6 +1,6 @@
 import { company } from '../lib/company';
 import { contactEmail, whatsappNumber } from '../lib/contact';
-import { bracketOf, planNames, plans, priceOf, type Bracket, type PlanName } from '../plans';
+import { atResale, bracketOf, planNames, plans, priceOf, type Bracket, type PlanName } from '../plans';
 
 /**
  * The quote a buyer takes to the company's approval. Medium and large companies compare at least three before a
@@ -36,7 +36,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
 export function makeQuote(plan: PlanName, people: number, client: Client, boleto: boolean, issued = new Date()): Quote | null {
   const top = bracketOf(people);
   const price = priceOf(plan, people);
-  if (!top || price.kind !== 'value') return null;
+  // no quote at the partner's table: it would show the partner's cost to its customer
+  if (atResale() || !top || price.kind !== 'value') return null;
   const suffix = Array.from(crypto.getRandomValues(new Uint8Array(3)), byte => letters[byte % letters.length]).join('');
   const day = `${issued.getFullYear()}${pad(issued.getMonth() + 1)}${pad(issued.getDate())}`;
   const validUntil = new Date(issued);

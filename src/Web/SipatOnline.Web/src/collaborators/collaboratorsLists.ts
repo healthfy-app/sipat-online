@@ -1,5 +1,6 @@
 import type { CompanyLevel } from '@/api';
 import type { ParticipantProgressFilter, ParticipantProgressStatus } from '@/participantProgress';
+import { leadingInitials } from '@/lib/initials';
 
 // the choices and words of the collaborators list
 
@@ -27,4 +28,4 @@ export const statusText: Record<ParticipantProgressStatus, string> = {
   completed: 'Concluiu', 'in-progress': 'Em andamento', 'not-started': 'Não iniciou', 'no-tracks': 'Não recebe', inactive: 'Inativo',
 };
 
-export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('') || '?';
+export const initials = (name: string) => leadingInitials(name) || '?';

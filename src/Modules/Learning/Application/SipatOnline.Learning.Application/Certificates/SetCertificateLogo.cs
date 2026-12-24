@@ -7,7 +7,7 @@ namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>The operation sets the logo of a company's certificates, when the company's plan has the personalized certificate.</summary>
 public sealed class SetCertificateLogo(CompanyLearningAccess companies, ICompanyPlans plans, ICertificatePictures pictures,
-    ICertificateLogoStore logos, IApplicationUnitOfWork unitOfWork, DistributionAudit audit) : IUseCase<SetCertificateLogoCommand, CertificateLogoStatus>
+    ICertificateLogoStore logos, AuditedChange changes, AuditLines lines) : IUseCase<SetCertificateLogoCommand, CertificateLogoStatus>
 {
     public async Task<Result<CertificateLogoStatus>> HandleAsync(SetCertificateLogoCommand command, CancellationToken cancellationToken)
     {
@@ -17,11 +17,13 @@ public sealed class SetCertificateLogo(CompanyLearningAccess companies, ICompany
         if (command.Data is not { } data) return CertificateLogoErrors.TooLarge;
         if (!pictures.TakesLogo(command.CompanyId, data, command.ContentType)) return CertificateLogoErrors.Invalid;
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await logos.SetAsync(command.CompanyId, data, cancellationToken);
-        await audit.WriteAsync(new AuditRecord(audit.UserId!, new TenantId(command.CompanyId), "learning.certificate.logo.updated",
-            "tenant", command.CompanyId.ToString("D"), audit.Now), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<CertificateLogoStatus>.Success(new(true));
+        return await changes.RunAsync(
+            async token =>
+            {
+                await logos.SetAsync(command.CompanyId, data, token);
+                return Result<CertificateLogoStatus>.Success(new(true));
+            },
+            _ => lines.In(new TenantId(command.CompanyId), "learning.certificate.logo.updated", "tenant", command.CompanyId),
+            cancellationToken);
     }
 }

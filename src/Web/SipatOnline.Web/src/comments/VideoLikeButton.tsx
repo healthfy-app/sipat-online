@@ -3,7 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { getVideoLike, saveVideoLike, saveVideoLikeComment, type VideoLike } from '@/api';
 import { cn } from '@/lib/utils';
-import { MAXIMUM, sayError } from './commentText';
+import { MAXIMUM } from './commentText';
+import { sayError } from '@/lib/errorMessage';
 
 /** The red of a heart: the one colour everybody reads as "liked". */
 const heartRed = '#ff4d6d';

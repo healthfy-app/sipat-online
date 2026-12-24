@@ -64,7 +64,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   basePath: string; canEditThemes?: boolean;
   /** A template of the operation (the route's `courseId`): the same board, of no company, so without dates, audience, link or publishing. */
   template?: boolean;
-}) {  const navigate = useNavigate();
+}) {
+  const navigate = useNavigate();
   const params = useParams();
   const [search, setSearch] = useSearchParams();
   const unitScope = useUnitScope();

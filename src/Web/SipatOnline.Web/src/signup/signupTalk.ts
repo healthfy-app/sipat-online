@@ -1,7 +1,6 @@
 import { ApiError } from '@/api';
 
-const offline = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
-export const say = (error: unknown) => (error instanceof TypeError ? offline : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+export const say = (error: unknown) => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 const wait = (milliseconds: number) => new Promise(resolve => window.setTimeout(resolve, milliseconds));
 /** The answer did not come, or the server is taking breath with everyone signing up at once: asking again is the thing to do. */
 export const isPassing = (error: unknown) => error instanceof TypeError ||

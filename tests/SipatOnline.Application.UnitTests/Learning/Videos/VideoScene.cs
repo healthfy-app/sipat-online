@@ -24,7 +24,7 @@ internal sealed class VideoScene
         Bucket = new FakeVideoBucket(Journal);
         Conversion = new FakeVideoConversion(Journal, converts);
         Storage = new FakeVideoStorage(journal: Journal);
-        Access = new CatalogAccess(Tenant, Actor, Grant, Audit, Clock);
+        Access = new CatalogAccess(Tenant, Actor, Grant, Lines, Clock);
     }
 
     public List<string> Journal { get; } = [];
@@ -43,6 +43,8 @@ internal sealed class VideoScene
 
     public CatalogAccess Access { get; }
 
+    public AuditLines Lines => new(Actor, Tenant, Clock);
+
     public FakeVideoLibrary Library { get; set; }
 
     public FakeGrids Grids { get; }
@@ -55,11 +57,16 @@ internal sealed class VideoScene
 
     public FakeVideoPictures Pictures { get; } = new();
 
+    /// <summary>The room of the company a video is sent for.</summary>
+    public FakeCompanyVideoAccounts Accounts { get; init; } = new();
+
     public PlatformCourse? Course { get; set; }
 
     public VideoLinkOptions Links { get; } = new();
 
-    public NewVideos NewVideos => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course), Library, Grids, Conversion, UnitOfWork);
+    public VideoAcceptance Acceptance => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course));
+
+    public NewVideos NewVideos => new(Access, Library, Grids, Conversion, Accounts, Changes);
 
     public ChunkedUploads Chunked => new(Access, Bucket);
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { opensWhen, todayInBrasilia } from './dayOpening';
+import { opensWhen } from './dayOpening';
+import { brasiliaToday } from '@/access/dates';
 
 describe('when a day opens', () => {
   it('counts the days in Brasília, wherever the device is', () => {
-    expect(todayInBrasilia(new Date('2026-12-08T02:59:59Z'))).toBe('2026-12-07');
-    expect(todayInBrasilia(new Date('2026-12-08T03:00:00Z'))).toBe('2026-12-08');
+    expect(brasiliaToday(new Date('2026-12-08T02:59:59Z'))).toBe('2026-12-07');
+    expect(brasiliaToday(new Date('2026-12-08T03:00:00Z'))).toBe('2026-12-08');
   });
 
   it('says tomorrow by its name and any other day by its date', () => {

@@ -12,7 +12,7 @@ public sealed class ModulePatternTests
 {
     private const string UseCaseContract = "SipatOnline.BuildingBlocks.Application.IUseCase`2";
 
-    private static readonly Regex Namespace = new(@"^namespace ([A-Za-z0-9_.]+);", RegexOptions.Multiline);
+    private static readonly Regex Namespace = new(@"^namespace ([A-Za-z0-9_.]+)", RegexOptions.Multiline);
 
     public static TheoryData<string> Modules => ["Tenancy", "Sipats", "Identity", "Engagement", "Learning"];
 
@@ -36,11 +36,12 @@ public sealed class ModulePatternTests
         Assert.Empty(allowances);
     }
 
-    [Theory]
-    [MemberData(nameof(Modules))]
-    public void A_module_s_namespaces_follow_the_folders(string module)
+    /// <summary>Everywhere, the entities of each module in the shared Infrastructure included: the folder says whose a table is.</summary>
+    [Fact]
+    public void Namespaces_follow_the_folders()
     {
-        var wrong = Files(module)
+        var wrong = RepositoryFiles.Source(".cs")
+            .Where(path => path.StartsWith("src/", StringComparison.Ordinal) && path != "src/Api/SipatOnline.Api/Program.cs")
             .Select(path => (Path: path, Expected: ExpectedNamespace(path), Actual: Namespace.Match(RepositoryFiles.Read(path)).Groups[1].Value))
             .Where(file => file.Expected != file.Actual)
             .Select(file => $"{file.Path}: {file.Actual}, devia ser {file.Expected}");
@@ -77,12 +78,9 @@ public sealed class ModulePatternTests
     private static IEnumerable<string> Files(string module) =>
         RepositoryFiles.Source(".cs").Where(path => path.StartsWith(Folder(module), StringComparison.Ordinal));
 
-    // src/Modules/<module>/<layer>/<project>/<folders>/<file>.cs → <project>.<folders>
-    private static string ExpectedNamespace(string path)
-    {
-        var parts = path.Split('/');
-        return string.Join('.', parts[4..^1]);
-    }
+    // src/…/<project>/<folders>/<file>.cs → <project>.<folders>
+    private static string ExpectedNamespace(string path) =>
+        string.Join('.', path.Split('/')[..^1].SkipWhile(part => !part.StartsWith("SipatOnline.", StringComparison.Ordinal)));
 
     private static bool IsUseCase(Type contract) =>
         contract.IsGenericType && contract.GetGenericTypeDefinition().FullName == UseCaseContract;

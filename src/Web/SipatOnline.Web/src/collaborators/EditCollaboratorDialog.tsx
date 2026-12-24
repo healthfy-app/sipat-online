@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { generateInitialPassword } from '@/participantCsv';
 import { useUnitScope } from '@/trainings/unitScope';
 import { may } from './levels';
 import { sectorsOfUnit } from './unitSectors';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the

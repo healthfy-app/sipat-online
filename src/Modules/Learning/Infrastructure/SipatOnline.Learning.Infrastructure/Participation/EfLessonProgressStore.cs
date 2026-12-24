@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Progress;
+using SipatOnline.Learning.Infrastructure.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Participation;
 
@@ -16,17 +17,21 @@ public sealed class EfLessonProgressStore(PlatformDbContext db) : ILessonProgres
         return row is null ? null : ProgressRows.ToDomain(row);
     }
 
+    public Task HoldDayAsync(Guid trackId, CancellationToken cancellationToken) => DayTurn.OfParticipantAsync(db, trackId, cancellationToken);
+
     public async Task<bool> TryAddAsync(LearningProgress progress, CancellationToken cancellationToken)
     {
         var row = ProgressRows.ToEntity(progress);
-        // ON CONFLICT waits for a concurrent insert of the same lesson to finish, then skips
+        // ON CONFLICT waits for a concurrent insert of the same lesson to finish, then skips. A video that left the day
+        // while the page was open has nowhere to go: the page is told that the day changed
         var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO learning."LearningProgress" ("Id", "TenantId", "ParticipantId", "TrackId", "RevisionId", "LessonId",
                 "DurationMilliseconds", "CompletionThresholdPercent", "LastPlaybackPositionMilliseconds", "WatchedRangesJson",
                 "FirstStartedAt", "LastAccessedAt", "CompletedAt")
-            VALUES ({row.Id}, {row.TenantId}, {row.ParticipantId}, {row.TrackId}, {row.RevisionId}, {row.LessonId},
+            SELECT {row.Id}, {row.TenantId}, {row.ParticipantId}, {row.TrackId}, {row.RevisionId}, {row.LessonId},
                 {row.DurationMilliseconds}, {row.CompletionThresholdPercent}, {row.LastPlaybackPositionMilliseconds},
-                {row.WatchedRangesJson}, {row.FirstStartedAt}, {row.LastAccessedAt}, {row.CompletedAt})
+                {row.WatchedRangesJson}, {row.FirstStartedAt}, {row.LastAccessedAt}, {row.CompletedAt}
+            WHERE EXISTS (SELECT 1 FROM learning."LearningLessons" WHERE "Id" = {row.LessonId} AND "RevisionId" = {row.RevisionId})
             ON CONFLICT ("TenantId", "ParticipantId", "LessonId") DO NOTHING
             """, cancellationToken);
         return inserted == 1;

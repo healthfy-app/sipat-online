@@ -40,6 +40,7 @@ public sealed class DayRefresh(IPublishedDays days, CourseSnapshots snapshots, T
     {
         var content = await snapshots.CreateSnapshotAsync(course, cancellationToken);
         if (!content.IsSuccess) return null;
+        await days.HoldAsync(trackId, cancellationToken);
         if (await days.FindAsync(companyId, trackId, content.Value, cancellationToken) is not { } day) return null;
         // the lessons are made in a revision of nobody's: the day takes the ones it needs of them
         var draft = LearningTrackRevision.CreateDraft(trackId, new TenantId(companyId), 1, clock.GetUtcNow()).Value;
