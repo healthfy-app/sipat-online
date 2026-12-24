@@ -57,19 +57,22 @@ public sealed class EfSiteMailOutbox(PlatformDbContext db, TimeProvider clock) :
         return [.. rows.Select(row => new SiteMail(row.Id, (SiteMailKind)row.Kind, row.Reference, row.CreatedAt, row.Attempts))];
     }
 
-    public Task MarkSentAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
-        db.SiteMails.Where(mail => mail.Id == id).ExecuteUpdateAsync(set => set
-            .SetProperty(mail => mail.SentAt, at)
-            .SetProperty(mail => mail.DueAt, (DateTimeOffset?)null)
-            .SetProperty(mail => mail.LastError, (string?)null), cancellationToken);
+    public Task MarkSentAsync(SiteMail mail, DateTimeOffset at, CancellationToken cancellationToken) =>
+        AsTaken(mail).ExecuteUpdateAsync(set => set
+            .SetProperty(row => row.SentAt, at)
+            .SetProperty(row => row.DueAt, (DateTimeOffset?)null)
+            .SetProperty(row => row.LastError, (string?)null), cancellationToken);
 
-    public Task PutOffAsync(Guid id, DateTimeOffset? until, string reason, CancellationToken cancellationToken)
+    public Task PutOffAsync(SiteMail mail, DateTimeOffset? until, string reason, CancellationToken cancellationToken)
     {
         var kept = reason.Length > SiteMailEntity.ErrorLength ? reason[..SiteMailEntity.ErrorLength] : reason;
-        return db.SiteMails.Where(mail => mail.Id == id).ExecuteUpdateAsync(set => set
-            .SetProperty(mail => mail.DueAt, until)
-            .SetProperty(mail => mail.LastError, kept), cancellationToken);
+        return AsTaken(mail).ExecuteUpdateAsync(set => set
+            .SetProperty(row => row.DueAt, until)
+            .SetProperty(row => row.LastError, kept), cancellationToken);
     }
+
+    /// <summary>The row of an e-mail while it is still the one that was taken: asked for again, the same row has a new date.</summary>
+    private IQueryable<SiteMailEntity> AsTaken(SiteMail mail) => db.SiteMails.Where(row => row.Id == mail.Id && row.CreatedAt == mail.CreatedAt);
 
     private sealed class Taken
     {

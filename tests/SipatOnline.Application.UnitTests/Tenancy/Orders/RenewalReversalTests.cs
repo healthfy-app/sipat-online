@@ -72,9 +72,9 @@ public sealed class RenewalReversalTests : RenewalCases
         Assert.Equal(Open, scene.Company.AccessUntil);
 
         // let in again, the money that went back opens nothing, and nobody hears that it did
-        var told = scene.Mails.Rows.Select(row => row.Id).ToList();
+        scene.Journal.Clear();
         Assert.True((await scene.MoveAsync("Allowed")).IsSuccess);
-        Assert.Equal(told, scene.Mails.Rows.Select(row => row.Id));
+        Assert.DoesNotContain(scene.Journal, line => line.StartsWith("mail:", StringComparison.Ordinal));
         await scene.Renewals.ApplyAsync(scene.Order, "site", CancellationToken.None);
 
         Assert.Equal((Open, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
