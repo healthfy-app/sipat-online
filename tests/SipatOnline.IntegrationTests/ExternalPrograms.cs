@@ -12,14 +12,14 @@ internal static class ExternalPrograms
     /// <summary>One slow answer would skip the whole suite: what it is asked for decides about every test there is.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-    /// <summary>GitHub's machines always have Docker: there the tests run whatever it answers, and without it they fail, instead of a green run that tested nothing.</summary>
+    /// <summary>The CI's machine has both programs: there the tests run whatever they answer, and without them they fail, instead of a green run that tested nothing.</summary>
     private static readonly bool OnTheCi = Environment.GetEnvironmentVariable("CI") == "true";
 
     private static readonly Lazy<string?> Docker = new(() =>
         OnTheCi || Answers("docker", "info") ? null : "A running Docker engine is required for PostgreSQL integration tests.");
 
     private static readonly Lazy<string?> Ffmpeg = new(() =>
-        Answers("ffmpeg", "-version") && Answers("ffprobe", "-version")
+        OnTheCi || (Answers("ffmpeg", "-version") && Answers("ffprobe", "-version"))
             ? null
             : "ffmpeg and ffprobe are required for the transcoder integration tests.");
 

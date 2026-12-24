@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -21,10 +20,9 @@ public sealed class AccessChangesFromAuditTests
     [DockerFact]
     public async Task The_changes_in_the_audit_are_copied_and_say_the_same_words()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         var options = new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseNpgsql(postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
+            .UseNpgsql(postgres.ConnectionString, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
             .Options;
         var company = Guid.NewGuid();
         string[] understood =

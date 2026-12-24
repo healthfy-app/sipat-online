@@ -6,25 +6,30 @@ using Testcontainers.Minio;
 
 namespace SipatOnline.IntegrationTests;
 
-/// <summary>A throwaway MinIO with one bucket, the S3 client the app would build for R2 and the matching options.</summary>
+/// <summary>A test's own bucket in the one MinIO of the run, the S3 client the app would build for R2 and the matching options.</summary>
 internal sealed class MinioFixture : IAsyncDisposable
 {
-    public const string Bucket = "videos";
-
-    private readonly MinioContainer container;
-
-    private MinioFixture(MinioContainer container, AmazonS3Client client)
+    // stopped by Testcontainers when the run ends
+    private static readonly Lazy<Task<MinioContainer>> Server = new(async () =>
     {
-        this.container = container;
+        var server = new MinioBuilder(TestImages.Minio).Build();
+        await server.StartAsync();
+        return server;
+    });
+
+    private MinioFixture(MinioContainer server, AmazonS3Client client)
+    {
         Client = client;
         Options = new R2StorageOptions
         {
-            ServiceUrl = container.GetConnectionString(),
-            AccessKeyId = container.GetAccessKey(),
-            SecretAccessKey = container.GetSecretKey(),
+            ServiceUrl = server.GetConnectionString(),
+            AccessKeyId = server.GetAccessKey(),
+            SecretAccessKey = server.GetSecretKey(),
             Bucket = Bucket
         };
     }
+
+    public string Bucket { get; } = $"videos-{Guid.NewGuid():N}";
 
     public AmazonS3Client Client { get; }
 
@@ -42,20 +47,20 @@ internal sealed class MinioFixture : IAsyncDisposable
 
     public static async Task<MinioFixture> StartAsync()
     {
-        var container = new MinioBuilder(TestImages.Minio).Build();
-        await container.StartAsync();
+        var server = await Server.Value;
         var client = new AmazonS3Client(
-            new BasicAWSCredentials(container.GetAccessKey(), container.GetSecretKey()),
+            new BasicAWSCredentials(server.GetAccessKey(), server.GetSecretKey()),
             new AmazonS3Config
             {
-                ServiceURL = container.GetConnectionString(),
+                ServiceURL = server.GetConnectionString(),
                 ForcePathStyle = true,
                 AuthenticationRegion = "auto",
                 RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
             });
-        await client.PutBucketAsync(new PutBucketRequest { BucketName = Bucket });
-        return new MinioFixture(container, client);
+        var fixture = new MinioFixture(server, client);
+        await client.PutBucketAsync(new PutBucketRequest { BucketName = fixture.Bucket });
+        return fixture;
     }
 
     public async Task<bool> ExistsAsync(string key)
@@ -79,9 +84,9 @@ internal sealed class MinioFixture : IAsyncDisposable
         return copy.ToArray();
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await container.DisposeAsync();
+        return ValueTask.CompletedTask;
     }
 }

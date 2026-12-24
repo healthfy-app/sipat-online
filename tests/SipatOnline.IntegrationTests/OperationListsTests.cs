@@ -6,7 +6,6 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -25,8 +24,8 @@ public sealed class OperationListsTests
     [DockerFact]
     public async Task The_database_chooses_the_orders_as_the_application_tells_them_apart()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await using var db = await MigratedAsync(postgres);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var db = ContextOf(postgres);
         var (client, demo) = (Company("aurora", isDemo: false), Company("vitrine", isDemo: true));
         db.Tenants.AddRange(client, demo);
         db.SiteOrders.AddRange(EveryKind(client.Id, demo.Id));
@@ -70,8 +69,8 @@ public sealed class OperationListsTests
     [DockerFact]
     public async Task An_order_is_found_without_its_accents_by_its_number_and_by_the_digits_of_its_cnpj()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await using var db = await MigratedAsync(postgres);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var db = ContextOf(postgres);
         var (furniture, works) = (Order(company: "Aurora Móveis", cnpj: "98765432000198"), Order(company: "Boreal (Construção) 100%", cnpj: "11222333000181"));
         db.SiteOrders.AddRange(furniture, works);
         await db.SaveChangesAsync();
@@ -87,15 +86,8 @@ public sealed class OperationListsTests
             [.. (await store.PageAsync(new SiteOrderFilter(typed), new PageRequest(0, 100), CancellationToken.None)).Items.Select(order => order.Id)];
     }
 
-    private static async Task<PlatformDbContext> MigratedAsync(PostgreSqlContainer postgres)
-    {
-        await postgres.StartAsync();
-        var db = new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseNpgsql(postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
-            .Options);
-        await db.Database.MigrateAsync();
-        return db;
-    }
+    private static PlatformDbContext ContextOf(TestDatabase postgres) =>
+        new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(postgres.ConnectionString).Options);
 
     private static void Same(IEnumerable<SiteOrder> expected, Page<SiteOrder> page)
     {

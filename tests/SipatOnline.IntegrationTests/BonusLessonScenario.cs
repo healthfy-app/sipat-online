@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -19,14 +18,14 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
     public const long HouseDuration = 1000;
     public const string YouTubeId = "dQw4w9WgXcQ";
 
-    private readonly PostgreSqlContainer postgres;
+    private readonly TestDatabase postgres;
     private Guid programId;
     private Guid dayId;
     // a model of Conteúdo holding the videos with games in the middle: a program (no training of its own) takes them from there
     private Guid stopsModelId;
     private readonly List<Guid> stopsModelVideos = [];
 
-    private BonusLessonScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory)
+    private BonusLessonScenario(TestDatabase postgres, SipatOnlineApiFactory factory)
     {
         this.postgres = postgres;
         Factory = factory;
@@ -271,9 +270,8 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
 
     private static async Task<BonusLessonScenario> CreateAsync()
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled: true);
+        var postgres = await TestDatabase.CreateAsync();
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled: true);
         var scenario = new BonusLessonScenario(postgres, factory);
         await using (var scope = factory.Services.CreateAsyncScope())
         {

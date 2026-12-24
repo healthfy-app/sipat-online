@@ -8,7 +8,6 @@ using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -70,9 +69,9 @@ public sealed class CompanyLevelsApiTests
 internal sealed class LevelsScenario : IAsyncDisposable
 {
     private const string Password = "SenhaInicial123";
-    private readonly PostgreSqlContainer postgres;
+    private readonly TestDatabase postgres;
 
-    private LevelsScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory, HttpClient operation, HttpClient admin, Guid companyId)
+    private LevelsScenario(TestDatabase postgres, SipatOnlineApiFactory factory, HttpClient operation, HttpClient admin, Guid companyId)
     {
         this.postgres = postgres;
         Factory = factory;
@@ -98,9 +97,8 @@ internal sealed class LevelsScenario : IAsyncDisposable
 
     public static async Task<LevelsScenario> StartAsync()
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        var postgres = await TestDatabase.CreateAsync();
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await using (var scope = factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
 
