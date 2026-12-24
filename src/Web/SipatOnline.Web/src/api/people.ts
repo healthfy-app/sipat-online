@@ -96,7 +96,7 @@ export async function listAllParticipants(place?: Place): Promise<ParticipantAcc
 export interface TeamMember { id: string; name: string; login: string; isActive: boolean; unitId: string | null; unitName: string | null; picture: string | null }
 /** One level that was given or taken: when, by whom, whose, and of which unit. */
 export interface TeamEvent { at: string; what: 'admin.given' | 'admin.removed' | 'unit.given' | 'unit.removed'; by: string; whose: string; unit: string | null }
-/** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation). */
+/** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation, or the partner's manager). */
 export interface CompanyTeam { administrators: TeamMember[]; units: TeamUnit[]; history: TeamEvent[]; appoints: boolean }
 export function getCompanyTeam(): Promise<CompanyTeam> {
   return requestJson<CompanyTeam>('/api/admin/team');

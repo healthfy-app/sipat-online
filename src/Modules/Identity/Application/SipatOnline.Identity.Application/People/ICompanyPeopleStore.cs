@@ -13,10 +13,4 @@ public interface ICompanyPeopleStore
         TenantId tenantId,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken);
-
-    /// <summary>One change of administrators at a time in the company: two at once could leave it without any. Holds until the transaction ends.</summary>
-    Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken);
-
-    /// <summary>Whether someone active still administrates the company without these people.</summary>
-    Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken);
 }

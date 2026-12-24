@@ -121,9 +121,11 @@ public sealed class CompanyReachTests
 
         Assert.True(partner.WholeCompany);
         Assert.True(partner.ForPartner);
+        Assert.True(partner.Appoints);
         Assert.Equal(AccountPower.See, partner.Over(CompanyLevel.Administrator, null, self: false));
         Assert.Equal(AccountPower.Account, partner.Over(CompanyLevel.Collaborator, null, self: false));
         Assert.Equal(AccountPower.Account, partner.Over(CompanyLevel.Coordinator, Serra, self: false));
         Assert.False(CompanyReach.Administrator.ForPartner);
+        Assert.False(CompanyReach.Administrator.Appoints);
     }
 }

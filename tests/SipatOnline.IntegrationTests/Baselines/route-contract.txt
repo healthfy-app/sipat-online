@@ -327,7 +327,7 @@ POST /api/platform/payment-account/check | auth=policy:ManagePlatform | rate=- |
 POST /api/platform/payment-account/disconnect | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{displayName:String,initialPassword:String,loginIdentifier:String,role:String,tenantId:Guid}
 POST /api/signup/open | auth=anonymous | rate=signup-open | csrf=- | limits=body:4096 | meta=AnswersWhenClosed { Who = NoOne } | in=request:Body:{door:Boolean,key:String}
-POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | limits=body:700000 | meta=AnswersWhenClosed { Who = NoOne } | in=form:Body:{door:Boolean,email:String,key:String,name:String,password:String,phone:String,pictureBase64:String,receipt:String,registration:String,sectorId:Guid?,unitId:Guid?}
+POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | limits=body:709976 | meta=AnswersWhenClosed { Who = NoOne } | in=form:Body:{door:Boolean,email:String,key:String,name:String,password:String,phone:String,pictureBase64:String,receipt:String,registration:String,sectorId:Guid?,unitId:Guid?}
 POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=body:4096 | meta=- | in=request:Body:{receipt:String}
 POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,partnerTicket:String,people:Int32,phone:String,plan:String,renewalTicket:String,request:Guid?,value:Decimal}
 POST /api/site/orders/activate | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{key:String,password:String,ticket:String}
@@ -424,6 +424,6 @@ PUT /api/platform/market-companies/{id:guid}/employees | auth=policy:ManagePlatf
 PUT /api/platform/payment-account | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{apiKey:String,boleto:Boolean,card:Boolean,dueInDays:Int32,password:String,pix:Boolean}
 PUT /api/platform/payment-account/ways | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{boleto:Boolean,card:Boolean,dueInDays:Int32,password:String,pix:Boolean}
 PUT /api/profile/avatar | auth=user | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{look:String}
-PUT /api/profile/picture | auth=user | rate=- | csrf=- | limits=body:700000 | meta=- | in=request:Body:{pictureBase64:String}
+PUT /api/profile/picture | auth=user | rate=- | csrf=- | limits=body:709976 | meta=- | in=request:Body:{pictureBase64:String}
 PUT /api/tenant/branding/appearance | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:2400000 | meta=RequiresPlan { Feature = Branding } | in=request:Body:{bannerBase64:String,logoBase64:String,primaryColor:String,removeBanner:Boolean,removeLogo:Boolean,secondaryColor:String}
 PUT /api/tenant/certificate-template/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:2400000 | meta=- | in=request:Body:{coverBase64:String,emblemBase64:String,footerBase64:String,removeCover:Boolean,removeEmblem:Boolean,removeFooter:Boolean}

@@ -13,7 +13,10 @@ public interface IRegistryStore
 
     Task<bool> NameTakenAsync(TenantId tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken);
 
-    /// <summary>Whether someone of the company, or a training, has it.</summary>
+    /// <summary>
+    /// Whether someone of the company, or a training, has it; or who is still to come in: a line of the HR list nobody used
+    /// yet, a link of the signup, someone waiting to be let in.
+    /// </summary>
     Task<bool> InUseAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);
 
     /// <summary>False when someone saved one of the names at the same moment; then none of them stays.</summary>

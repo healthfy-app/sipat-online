@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SipatOnline.Api.Endpoints.WebVitals;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.Signup;
 using SipatOnline.Identity.Infrastructure.Security;
@@ -43,7 +44,7 @@ internal static class RequestRateServices
         Add(SiteOrderEndpoints.NoticePolicy, rates.OrderNotices);
 
         void Add(string policy, int limit) => limiter.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            AddressOwner.Of(context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = rates.Window, QueueLimit = 0 }));
     }
 }

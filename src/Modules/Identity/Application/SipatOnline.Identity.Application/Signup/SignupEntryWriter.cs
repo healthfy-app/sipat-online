@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -22,7 +23,7 @@ public sealed class SignupEntryWriter(
     /// <summary>Who signs up is nobody yet: the history says it was the signup.</summary>
     private const string Actor = "signup";
 
-    public async Task<Result<Done>> SaveAsync(SignupLinkState link, SignupCandidate candidate, string passwordHash, string receipt,
+    public async Task<Result<Done>> SaveAsync(SignupLinkRecord link, SignupCandidate candidate, string passwordHash, string receipt,
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -33,7 +34,7 @@ public sealed class SignupEntryWriter(
         return saved.AsDone();
     }
 
-    private async Task<Result<Entry>> WriteAsync(SignupLinkState link, SignupCandidate candidate, string passwordHash, string receipt, DateTimeOffset now,
+    private async Task<Result<Entry>> WriteAsync(SignupLinkRecord link, SignupCandidate candidate, string passwordHash, string receipt, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         if (await NoPlaceAsync(link, candidate, now, cancellationToken) is { } refusal) return refusal;
@@ -64,7 +65,7 @@ public sealed class SignupEntryWriter(
 
     /// <summary>Takes a place in the link, or says why there is none.</summary>
     private async Task<DomainError?> NoPlaceAsync(
-        SignupLinkState link, SignupCandidate candidate, DateTimeOffset now, CancellationToken cancellationToken)
+        SignupLinkRecord link, SignupCandidate candidate, DateTimeOffset now, CancellationToken cancellationToken)
     {
         // if the link is still this one, open and with room; who comes at the same moment waits here
         if (!await store.TakePlaceAsync(link.Id, link.KeyHash, candidate.Missed, now, cancellationToken))
@@ -80,18 +81,18 @@ public sealed class SignupEntryWriter(
     /// company bought: in. Otherwise the person waits with the others, for someone to look. By the login page they always
     /// wait. A direct link, or the login page made direct, lets in whoever signs up, on the list or not.
     /// </summary>
-    private async Task<bool> EntersAsync(SignupLinkState link, SignupCandidate candidate, CancellationToken cancellationToken) =>
+    private async Task<bool> EntersAsync(SignupLinkRecord link, SignupCandidate candidate, CancellationToken cancellationToken) =>
         (link.Gate == SignupGate.Direct || (candidate.Known is not null && !link.AtLogin && link.Instant
             && !(await store.MissesAsync(link.Id, cancellationToken)).Guarded)) && await store.HasSeatAsync(link.TenantId, cancellationToken);
 
-    /// <summary>The account of who is let in. The HR list speaks for who is on it: its name counts, and its place when it has one.</summary>
+    /// <summary>The account of who is let in, as the HR list has them.</summary>
     private static Result<NewSignupAccount> Account(
         TenantId tenant, SignupCandidate candidate, LoginIdentifier login, string passwordHash, DateTimeOffset now)
     {
-        var (person, known) = (candidate.Person, candidate.Known);
-        var (unit, sector) = known?.UnitId is { } listed ? (listed, known.SectorId) : (person.UnitId, known?.SectorId ?? person.SectorId);
-        return User.Create(tenant, login.Value, known?.Name ?? person.Name, now).Map(account => new NewSignupAccount(
-            new NewParticipant(account, person.Registration, person.Email, person.Phone, unit, sector), passwordHash, person.Picture));
+        var person = candidate.Person;
+        var entrant = new SignupEntrant(person.Name, person.UnitId, person.SectorId).By(candidate.Known);
+        return User.Create(tenant, login.Value, entrant.Name, now).Map(account => new NewSignupAccount(
+            new NewParticipant(account, person.Registration, person.Email, person.Phone, entrant.UnitId, entrant.SectorId), passwordHash, person.Picture));
     }
 
     private static SignupWaitingData Waiting(SignupCandidate candidate, LoginIdentifier login, string passwordHash)

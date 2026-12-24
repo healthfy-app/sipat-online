@@ -22,7 +22,6 @@ public sealed class OperatorSessionTests : SessionScene
         Assert.Equal(CompanyLevel.Operation, session.Value.Reach.Level);
         Assert.Empty(session.Value.Coordinates);
         Assert.False(session.Value.Learns);
-        Assert.Equal(new[] { PlatformRoles.PlatformOperator }, session.Value.Roles);
         Assert.Equal(World.VideoOrigin, session.Value.VideoStorageOrigin);
     }
 

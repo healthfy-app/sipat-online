@@ -10,9 +10,6 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 /// <summary>The access of the people of a company, read and written in the transaction of whoever asks.</summary>
 public sealed class EfAccountAccessStore(PlatformDbContext db, ICompanySeats seats) : IAccountAccessStore
 {
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        CompanyLevels.LockCompanyAsync(db, tenantId.Value, cancellationToken);
-
     public async Task<IReadOnlyList<AccessHolder>> ChangingAsync(
         TenantId tenantId,
         IReadOnlyCollection<Guid> userIds,
@@ -24,9 +21,6 @@ public sealed class EfAccountAccessStore(PlatformDbContext db, ICompanySeats sea
         var administrators = (await changing.OnlyAdministrators(db).Select(user => user.Id).ToListAsync(cancellationToken)).ToHashSet();
         return ids.Select(id => new AccessHolder(id, administrators.Contains(id))).ToArray();
     }
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
-        CompanyLevels.OthersAdministerAsync(db, tenantId.Value, leaving, cancellationToken);
 
     public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) =>
         seats.RefusalAsync(tenantId.Value, adding, told, cancellationToken);

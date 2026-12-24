@@ -36,7 +36,7 @@ public abstract class UserUseCaseScene
             new ListParticipants(access, store),
             new ProvisionUser(access, new AccountProvisioning(store, arrival, audited, lines, clock)),
             new RenameUser(people, store, audited, lines),
-            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination(), arrival), audited, lines));
+            new ChangeUserStatus(people, store, new AccountAccess(store, store, new FakeCoordination(), arrival), audited, lines));
     }
 
     /// <summary>The user use cases over the same fakes, called the way these tests read.</summary>
@@ -110,7 +110,7 @@ public abstract class UserUseCaseScene
         public override DateTimeOffset GetUtcNow() => currentTime;
     }
 
-    protected sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore, ICompanyPeopleStore
+    protected sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore, IAdministrationGuard, ICompanyPeopleStore
     {
         private readonly List<User> users = [];
         private readonly Dictionary<UserId, AccountStanding> standings = [];

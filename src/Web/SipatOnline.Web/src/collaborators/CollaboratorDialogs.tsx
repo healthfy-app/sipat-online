@@ -12,8 +12,10 @@ import ProgressDialog from './ProgressDialog';
 import type { useCollaboratorDialogs } from './useCollaboratorDialogs';
 
 /** The dialogs of the list of collaborators, and what the page does when each one is done. */
-export function CollaboratorDialogs({ dialogs, chosen, profiles, registry, onRegistryChanged, trainingId, canDelegate, delegable, onAccountsChanged, onRefresh, onPlaced, onMoved }: {
+export function CollaboratorDialogs({ dialogs, chosen, me, profiles, registry, onRegistryChanged, trainingId, canDelegate, delegable, onAccountsChanged, onRefresh, onPlaced, onMoved }: {
   dialogs: ReturnType<typeof useCollaboratorDialogs>;
+  /** The account of whoever is signed in. */
+  me?: string;
   /** The ones selected in the list. */
   chosen: ParticipantAccount[];
   profiles: Map<string, ParticipantProfile> | null; registry: CompanyRegistry | null; onRegistryChanged: (registry: CompanyRegistry) => void;
@@ -35,7 +37,7 @@ export function CollaboratorDialogs({ dialogs, chosen, profiles, registry, onReg
   const closeAccounts = () => setAccountAction(null);
 
   return <>
-    {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
+    {editing && <EditCollaboratorDialog me={me} onClose={() => setEditing(null)} onSaved={edited} person={editing} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={onRegistryChanged} people={placeable.map(person => person.id)} profiles={profiles} registry={registry}
       onSaved={async (message, people) => { setPlacing(false); await onPlaced(message); if (people.length > 0 && canDelegate) setMoved({ people, message }); }} />}
     {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async message => { setMoved(null); if (message) await onMoved(`${moved.message} ${message}`); }} />}

@@ -25,7 +25,7 @@ describe('collaborators', () => {
       vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry());
       vi.mocked(api.getCompanyTeam).mockResolvedValue(team);
     });
-    const open = async (props?: { canAppoint?: boolean; canDelegate?: boolean }) => {
+    const open = async (props?: { canAppoint?: boolean; canDelegate?: boolean; me?: string }) => {
       renderPage(props);
       return within(await screen.findByRole('table', { name: 'Colaboradores da empresa' }));
     };
@@ -50,6 +50,16 @@ describe('collaborators', () => {
       await user.click(screen.getByRole('checkbox', { name: 'Selecionar todos os listados' }));
       expect(screen.getByRole('button', { name: 'Excluir 2' })).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Tornar administrador' })).not.toBeInTheDocument();
+    });
+
+    it.each([['another administrator', 'p-9', true], ['themselves', 'p-1', false]])('an administrator only reads the e-mail of %s: %s', async (_whose, me, onlyRead) => {
+      const user = userEvent.setup();
+      const table = await open({ me });
+      await user.click(row(table, 'Rita Administradora').getByRole('button', { name: /^Editar/ }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Editar administrador' }));
+      const email = dialog.getByLabelText<HTMLInputElement>('E-mail');
+      expect(email.readOnly).toBe(onlyRead);
+      expect(dialog.queryAllByText('Só a SIPAT Online ou a própria pessoa muda o e-mail de um administrador.')).toHaveLength(onlyRead ? 1 : 0);
     });
 
     it('shows no button to someone who only sees', async () => {

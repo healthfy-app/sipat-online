@@ -12,5 +12,5 @@ public sealed record ImportChanges(
     IReadOnlyList<CatalogAddition> Units,
     IReadOnlyList<CatalogAddition> Sectors,
     IReadOnlyList<ImportPerson> Changed,
-    IReadOnlyList<PasswordReset> Passwords,
+    IReadOnlyList<ImportedPassword> Passwords,
     IReadOnlyList<NewAccount> Accounts);

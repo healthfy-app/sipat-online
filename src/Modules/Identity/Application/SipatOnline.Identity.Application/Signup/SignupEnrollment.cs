@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
-using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -19,7 +19,7 @@ public sealed class SignupEnrollment(
     /// <summary>How many logins made from the name are tried before the answer is to try again in a while.</summary>
     private const int LoginTries = 8;
 
-    public async Task<Result<SignupReceipt>> EnrollAsync(SignupLinkState link, SignupCandidate candidate, string password, string receipt,
+    public async Task<Result<SignupReceipt>> EnrollAsync(SignupLinkRecord link, SignupCandidate candidate, string password, string receipt,
         CancellationToken cancellationToken)
     {
         // before any row is held: the hashing is the slow part

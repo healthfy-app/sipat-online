@@ -57,7 +57,7 @@ public sealed class ImportUpdateTests
 
         Assert.Equal((1, 0, 1), (result.Value.Updated, result.Value.Unchanged, result.Value.PasswordsChanged));
         Assert.Equal(new ImportCredential(2, "Bia Souza", "bia"), Assert.Single(result.Value.Credentials));
-        Assert.Equal(new PasswordReset(bia, "v:bia", "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
+        Assert.Equal(new ImportedPassword(bia, "v:bia", "hash:Nova12345"), Assert.Single(world.Saved!.Passwords));
         Assert.Empty(world.Saved.Changed);
     }
 
@@ -104,7 +104,7 @@ public sealed class ImportUpdateTests
 
         var result = await world.PreviewAsync(Row(2, "Beatriz Lima", login: "bia", password: "123"));
 
-        Assert.Equal(new ImportRejection(2, "bia", "A senha não atende aos requisitos."), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, "bia", "A senha precisa ter de 6 a 128 caracteres."), Assert.Single(result.Value.Rejected));
     }
 
     [Theory]
@@ -118,6 +118,20 @@ public sealed class ImportUpdateTests
         var result = await world.PreviewAsync(Row(2, "Chefe Lima", login: "chefe", password: "123"));
 
         Assert.Equal((1, 0, 0), (result.Value.Updated, result.Value.Rejected.Count, result.Value.PasswordsChanged));
+    }
+
+    [Theory]
+    [InlineData("administrator", "chefe@empresa.com")]
+    [InlineData("operation", "outro@empresa.com")]
+    public async Task The_email_of_an_administrator_is_only_of_who_takes_care_of_their_account(string importer, string kept)
+    {
+        var world = new ImportWorld(importer == "operation" ? CompanyReach.Operation : CompanyReach.Administrator);
+        world.Add(CompanyLevel.Administrator, "chefe", "Chefe Souza", email: "chefe@empresa.com");
+
+        await world.SaveAsync(Row(2, "Chefe Lima", login: "chefe", email: "outro@empresa.com"));
+
+        var changed = Assert.Single(world.Saved!.Changed);
+        Assert.Equal(("Chefe Lima", kept), (changed.DisplayName, changed.Record.Email));
     }
 
     [Fact]
