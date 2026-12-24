@@ -8,6 +8,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import CaptionsBreakdown from './CaptionsBreakdown';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 
 /** How often the panel asks again while the queue has work (ms). */
 const pollMs = 8000;
@@ -31,11 +32,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
 
   useEffect(() => { void load(); }, [load, refresh]);
   const working = !!progress && progress.configured && !progress.paused && (!!progress.currentVideoId || progress.asked > 0 || (progress.autoCaption && progress.waiting > 0) || progress.translations.some(item => item.queued > 0));
-  useEffect(() => {
-    if (!working) return;
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, pollMs);
-    return () => window.clearInterval(timer);
-  }, [working, load]);
+  useWhileSeen(load, working ? pollMs : null);
 
   if (!progress) return error ? <p className="m-0 text-sm text-muted-foreground">Legendas: {error}</p> : null;
 

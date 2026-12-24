@@ -6,6 +6,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { saveFile } from '@/lib/saveFile';
+import { useBriefly } from '@/lib/useBriefly';
 import { floor } from '@/signup/formPieces';
 import { cardFileName, type PromotedCompany } from './cardContent';
 import { drawPromoteCard, printCard } from './promoteCard';
@@ -20,7 +21,7 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
   const [company, setCompany] = useState<PromotedCompany | null>(null);
   const [card, setCard] = useState<{ picture: Blob; shown: string; file: File; shares: boolean } | null>(null);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useBriefly(false, 1800);
 
   useEffect(() => {
     let current = true;
@@ -54,7 +55,6 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
     if (!company) return;
     await navigator.clipboard.writeText(company.address);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
   });
 
   return <Dialog description="O QR Code leva ao endereço da empresa, onde cada pessoa entra com o seu login. Mande no WhatsApp, ponha na TV ou imprima para o mural."
