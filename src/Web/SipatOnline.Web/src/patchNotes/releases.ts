@@ -22,7 +22,7 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'A tela não pula mais enquanto termina de carregar: os textos, a posição no ranking e os sorteios já aparecem no lugar.' },
       { kind: 'melhoria', text: 'Quando muita gente entra ao mesmo tempo, quem já está dentro continua navegando sem esperar.' },
       { kind: 'melhoria', text: 'Os números de empresas com muita gente chegam mais rápido e gastam menos internet na Visão geral, em Colaboradores e nos relatórios.' },
-      { kind: 'correcao', text: 'Baixar a planilha de uma empresa grande não trava mais a página.' },
+      { kind: 'correcao', text: 'Baixar a planilha simples (CSV) de uma empresa grande não trava mais a página.' },
     ],
   },
   {
