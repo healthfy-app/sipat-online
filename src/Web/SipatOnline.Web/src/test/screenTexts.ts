@@ -26,7 +26,7 @@ function filesOf(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return filesOf(path);
-    return /\.tsx?$/.test(entry.name) && !/\.(test|d)\.tsx?$/.test(entry.name) ? [path] : [];
+    return /\.(tsx?|json)$/.test(entry.name) && !/\.(test|d)\.tsx?$/.test(entry.name) ? [path] : [];
   });
 }
 
@@ -95,8 +95,10 @@ const readOfTag = new Set(['placeholder', 'title', 'aria-label', 'alt', 'aria-de
 const leftAlone = /^(script|style|textarea|code|pre|noscript)$/;
 /** What a component of ours writes on the page, by the name it gives to it. */
 const written = /^(label|title|text|description|hint|message|empty|note|noun|word|says|subtitle|heading|eyebrow|question|answer|explanation|placeholder|aria-?label|alt|action|busyAction|confirm|detail)$/i;
+/** A bibliographic reference in a data file: it is quoted as it was published, whatever the language of the page. */
+const quoted = /^"reference"$/;
 /** Functions that take a code, never a text for people: classes, the page's own tree, addresses, requests, formats, logs. */
-const takesCode = /^(cn|cva|import|require|query\w+|closest|matches|matchMedia|getContext|createElement|\w+Attribute|\w+Header|\w+EventListener|\w+Item|\w+Property|startsWith|endsWith|includes|indexOf|split|join|replace|replaceAll|localeCompare|toLocale\w*|normalize|padStart|\w*Format|Collator|RegExp|URL|\w*Json|request|fetch|navigate|reportClientError|load)$|^(console|headers|search|params|searchParams|query)\./;
+const takesCode = /^(cn|cva|import|require|query\w+|closest|matches|matchMedia|getContext|createElement|\w+Attribute|\w+Header|\w+EventListener|\w+Item|\w+Property|startsWith|endsWith|includes|indexOf|split|join|replace|replaceAll|localeCompare|toLocale\w*|normalize|padStart|\w*Format|Collator|RegExp|URL|\w*Json|request|fetch|navigate|reportClientError|load)$|(^|\.)(console|headers|search|params|searchParams|query)\./;
 const isCodeCall = (node: ts.Node): node is ts.CallExpression | ts.NewExpression => (ts.isCallExpression(node) || ts.isNewExpression(node))
   && (takesCode.test(nameOf(node.expression)) || takesCode.test(node.expression.getText()));
 
@@ -113,7 +115,7 @@ function placeOf(node: ts.Node): Place {
     if (isTag) return readOfTag.has(name) ? 'text' : 'code';
     return written.test(name) ? 'text' : /class(Name)?$/i.test(name) ? 'code' : 'unknown';
   }
-  if (ts.isPropertyAssignment(parent)) return parent.initializer !== node ? 'code' : written.test(parent.name.getText()) ? 'label' : 'unknown';
+  if (ts.isPropertyAssignment(parent)) return parent.initializer !== node || quoted.test(parent.name.getText()) ? 'code' : written.test(parent.name.getText()) ? 'label' : 'unknown';
   if (ts.isBinaryExpression(parent)) return isBinary(parent, ts.SyntaxKind.EqualsToken) ? 'unknown' : 'code';
   const isName = ts.isCaseClause(parent) || ts.isLiteralTypeNode(parent) || ts.isElementAccessExpression(parent) || ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent);
   return isName ? 'code' : 'unknown';
@@ -124,7 +126,8 @@ export function screenTexts(): ScreenText[] {
   const sources = files.flatMap(({ path, file }) => {
     const text = readFileSync(path, 'utf8');
     if (elsewhere.some(kind => kind.test(file)) || writesASheet(text)) return [];
-    return [ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)];
+    const kind = path.endsWith('.json') ? ts.ScriptKind.JSON : path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    return [ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)];
   });
   const codes = codesOf(sources);
   return sources.flatMap(source => {
