@@ -18,8 +18,7 @@ public sealed class ProvisionUser(UserAccess access, AccountProvisioning account
         var reach = await access.ReachAsync(cancellationToken);
         if (!reach.WholeCompany) return IdentityErrors.CannotProvision;
         if (request.Refusal() is { } lacking) return lacking;
-        if (request.Role != PlatformRoles.Participant && reach.Level != CompanyLevel.Operation && !reach.ForPartner)
-            return IdentityErrors.OnlyOperationAppoints;
+        if (request.Role != PlatformRoles.Participant && !reach.Appoints) return IdentityErrors.OnlyOperationAppoints;
 
         return await accounts.ProvisionAsync(company.Value, request, UserAuditActions.Provisioned, cancellationToken);
     }

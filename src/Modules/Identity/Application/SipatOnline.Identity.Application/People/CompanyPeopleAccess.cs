@@ -29,12 +29,12 @@ public sealed class CompanyPeopleAccess(UserAccess access, ICompanyPeopleStore s
             : Result<CompanyManager>.Failure(IdentityErrors.CompanyAdministratorOnly);
     }
 
-    /// <summary>Who chooses the administrators of a company: the operation.</summary>
+    /// <summary>Who chooses the administrators of a company. The operation takes one away; the partner's manager only adds.</summary>
+    /// <param name="adds">What is asked is to add one.</param>
     public async Task<Result<CompanyManager>> AppointerAsync(CancellationToken cancellationToken, bool adds = false)
     {
         var manager = await ManagerAsync(cancellationToken);
-        // the partner's manager adds administrators to its companies, and takes none away
-        return !manager.IsSuccess || manager.Value.Reach.Level == CompanyLevel.Operation || (adds && manager.Value.Reach.ForPartner)
+        return !manager.IsSuccess || (adds ? manager.Value.Reach.Appoints : manager.Value.Reach.Level == CompanyLevel.Operation)
             ? manager
             : Result<CompanyManager>.Failure(IdentityErrors.OnlyOperationAppoints);
     }

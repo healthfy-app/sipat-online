@@ -43,8 +43,8 @@ public sealed partial class LimitsOnBothSidesTests
         ["login"] = LoginIdentifier.MaximumLength,
         ["registration"] = ProfileText.MaximumRegistrationLength,
         ["email"] = ProfileText.MaximumEmailLength,
-        ["shortestPassword"] = SignupPassword.MinimumLength,
-        ["longestPassword"] = SignupPassword.MaximumLength,
+        ["shortestPassword"] = PasswordLength.Minimum,
+        ["longestPassword"] = PasswordLength.Maximum,
         ["placeName"] = RegistryName.MaximumLength,
         ["importRows"] = ImportParticipants.MaximumRows,
         ["signupLinkName"] = SignupLinkLimits.MaximumNameLength,
@@ -120,7 +120,7 @@ public sealed partial class LimitsOnBothSidesTests
         ["quoteCompany"] = QuoteRequestRules.CompanyLength,
         ["quotePeople"] = QuoteRequestRules.MaxPeople,
         ["shortestPassword"] = ApplyAsPartner.PasswordLength,
-        ["longestPassword"] = SignupPassword.MaximumLength,
+        ["longestPassword"] = PasswordLength.Maximum,
     };
 
     [Fact]

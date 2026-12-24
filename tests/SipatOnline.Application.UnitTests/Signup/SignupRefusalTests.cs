@@ -95,7 +95,7 @@ public sealed class SignupRefusalTests
     public async Task Past_30_refusals_in_a_minute_an_address_gets_no_answer()
     {
         var world = new SignupWorld();
-        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = world.Limits.RefusalsPerMinute;
+        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now)] = world.Limits.RefusalsPerMinute;
 
         var result = await world.RegisterAsync(Form());
 
@@ -104,16 +104,27 @@ public sealed class SignupRefusalTests
     }
 
     [Fact]
+    public async Task The_addresses_of_one_connection_by_IPv6_are_counted_as_one()
+    {
+        var world = new SignupWorld();
+        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, "2001:db8:1:2::7", Now)] = world.Limits.RefusalsPerMinute;
+
+        var result = await world.RegisterAsync(Form() with { Address = "2001:db8:1:2:a:b:c:d" });
+
+        Assert.Equal(SignupErrors.TooMany, result.Error);
+    }
+
+    [Fact]
     public async Task The_login_page_takes_so_many_forms_from_one_address_in_a_minute()
     {
         var world = new SignupWorld();
-        var forms = SignupDoor.Forms(world.Tenant, Address, Now.UtcDateTime);
+        var forms = SignupDoor.Forms(world.Tenant, Address, Now);
         world.Attempts[forms] = world.Limits.DoorFormsPerMinute;
 
         var result = await world.RegisterAsync(Form(door: true));
 
         Assert.Equal((SignupErrors.Busy, ErrorKind.TooManyRequests), (result.Error, result.Error.Kind));
-        Assert.Equal(world.Limits.DoorFormsPerMinute + 1, world.Counted(forms));
+        Assert.Equal(world.Limits.DoorFormsPerMinute + 1, world.Attempts[forms]);
     }
 
     [Fact]
@@ -125,7 +136,7 @@ public sealed class SignupRefusalTests
         var result = await world.RegisterAsync(Form());
 
         Assert.Equal((SignupErrors.PersonExists, ErrorKind.Conflict), (result.Error, result.Error.Kind));
-        Assert.Equal(1, world.Counted(SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)));
+        Assert.Equal(1, world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now)]);
         Assert.Empty(world.Steps);
     }
 
@@ -134,7 +145,7 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.People.Add((Normalized("4521"), "4521", "João Lima"));
-        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)] = world.Limits.RefusalsPerMinute - 1;
+        world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now)] = world.Limits.RefusalsPerMinute - 1;
 
         var thirtieth = await world.RegisterAsync(Form());
         var next = await world.RegisterAsync(Form());
@@ -172,7 +183,7 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.Waiting.Add((Normalized("4521"), "4521", "hash:outra"));
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "Maria Souza", null, null, null);
+        world.PutOnTheList("Maria Souza");
 
         var result = await world.RegisterAsync(Form());
 
@@ -184,13 +195,13 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.Link = world.Link with { Gate = SignupGate.RosterOnly };
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "João Lima", null, null, null);
+        world.PutOnTheList("João Lima");
 
         var result = await world.RegisterAsync(Form());
 
         Assert.Equal((SignupErrors.NotOnRoster, ErrorKind.Forbidden), (result.Error, result.Error.Kind));
         Assert.Equal(1, world.CountedMisses);
-        Assert.Equal(1, world.Counted(SignupRefusalCounter.Refusals(world.Tenant, Address, Now.UtcDateTime)));
+        Assert.Equal(1, world.Attempts[SignupRefusalCounter.Refusals(world.Tenant, Address, Now)]);
         Assert.Empty(world.Steps);
     }
 
@@ -198,7 +209,7 @@ public sealed class SignupRefusalTests
     public async Task A_name_and_registration_not_together_on_the_list_is_a_miss_of_the_link()
     {
         var world = new SignupWorld();
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "João Lima", null, null, null);
+        world.PutOnTheList("João Lima");
 
         await world.RegisterAsync(Form());
 

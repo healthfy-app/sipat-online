@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Signup.Roster;
+
 namespace SipatOnline.Identity.Domain.Signup.Desk;
 
 /// <summary>What the company knows, against what each person who waits typed.</summary>
@@ -5,7 +7,7 @@ namespace SipatOnline.Identity.Domain.Signup.Desk;
 /// <param name="names">The names, as names are compared, of the people within reach.</param>
 /// <param name="tellsNames">Whether the name the list has may be told: only to who reaches the whole company.</param>
 public sealed class SignupComparison(
-    SignupTaken taken, IReadOnlyDictionary<string, SignupRosterMatch>? lines, IReadOnlySet<string> names, bool tellsNames)
+    SignupTaken taken, IReadOnlyDictionary<string, ListedPerson>? lines, IReadOnlySet<string> names, bool tellsNames)
 {
     public SignupAlert Of(SignupAsking person)
     {

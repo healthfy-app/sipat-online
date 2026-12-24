@@ -67,13 +67,13 @@ public sealed class SignupCorrectionTests
     {
         var (unit, sector) = (Guid.NewGuid(), Guid.NewGuid());
         var world = new DeskWorld(CompanyReach.Coordinator([unit]));
-        world.ActiveUnits.Add(unit);
-        world.ActiveSectors.Add(sector);
+        world.Places.Units.Add(unit);
+        world.Places.Sectors.Add(sector);
         var ana = world.Add("Ana Lima", "100", unit);
 
         Assert.Equal(SignupDeskErrors.NotYourUnit, (await world.Correct.HandleAsync(new CorrectSignupCommand(ana.Id, "Ana Lima", "100", Guid.NewGuid(), null), None)).Error);
         Assert.Equal(SignupDeskErrors.SectorNotOfUnit, (await world.Correct.HandleAsync(new CorrectSignupCommand(ana.Id, "Ana Lima", "100", unit, sector), None)).Error);
-        world.UnitSectors.Add((unit, sector));
+        world.Places.SectorsOfUnits.Add((unit, sector));
         Assert.True((await world.Correct.HandleAsync(new CorrectSignupCommand(ana.Id, "Ana Lima", "100", unit, sector), None)).IsSuccess);
         Assert.Equal(sector, world.Find(ana.Id).SectorId);
     }

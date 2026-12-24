@@ -5,6 +5,7 @@ using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Domain.Participants;
@@ -18,7 +19,7 @@ namespace SipatOnline.Application.UnitTests.Import;
 /// from 6 characters on, as the platform's validators do, and kept as "hash:" and the password.
 /// </summary>
 internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction,
-    ICompanyPeopleStore, IParticipantImportStore, IPasswordRules, IParticipantArrival, IPlacementSync
+    ICompanyPeopleStore, ICompanyPlaces, IParticipantImportStore, IPasswordRules, IParticipantArrival, IPlacementSync
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
     private readonly List<AuditRecord> audit = [];
@@ -29,7 +30,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         var clock = new FixedClock(Now);
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
         var planner = new ImportPlanner(new ImportLineJudge(new ImportLineUpdate(this), new ImportLineCreation(this)), this, clock);
-        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, planner, new ImportWriter(this, this, new AuditedChange(this, this), new AuditLines(this, this, clock), this, this));
+        Import = new ImportParticipants(new CompanyPeopleAccess(access, this), this, this, planner, new ImportWriter(this, this, new AuditedChange(this, this), new AuditLines(this, this, clock), this, this));
     }
 
     public TenantId? CurrentTenantId { get; }
@@ -120,16 +121,14 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PersonStanding>>([]);
 
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
-        Task.FromResult(true);
-
     public Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken)
     {
         Steps.Add("unit-listed");
         return Task.FromResult(Units.Any(unit => unit.Id == unitId && unit.IsActive));
     }
+
+    public Task<bool> SectorOfferedAsync(TenantId tenant, IReadOnlyCollection<Guid>? units, Guid sectorId, CancellationToken cancellationToken) =>
+        Task.FromResult(Sectors.Any(sector => sector.Id == sectorId && sector.IsActive));
 
     public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken)
     {
@@ -151,7 +150,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         return Task.FromResult(true);
     }
 
-    public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
+    public Task<bool> AcceptsAsync(string password) => Task.FromResult(PasswordLength.Fits(password));
 
     public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
 

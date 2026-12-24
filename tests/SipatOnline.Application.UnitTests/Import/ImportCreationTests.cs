@@ -117,7 +117,7 @@ public sealed class ImportCreationTests
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza"));
 
-        Assert.Equal(new ImportRejection(2, "ana.souza", "A senha não atende aos requisitos."), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, "ana.souza", "A senha precisa ter de 6 a 128 caracteres."), Assert.Single(result.Value.Rejected));
     }
 
     [Fact]

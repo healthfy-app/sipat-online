@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup.Desk;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
@@ -22,14 +23,9 @@ public sealed class EfSignupChecks(PlatformDbContext db) : ISignupChecks
                 .Select(user => user.RegistrationNumber!).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal));
     }
 
-    public async Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(
-        TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken)
-    {
-        var numbers = registrations.ToArray();
-        return await db.SignupRoster.OfCompany(tenant.Value).Where(line => numbers.Contains(line.RegistrationNumber))
-            .Select(line => new { line.RegistrationNumber, Match = new SignupRosterMatch(line.Name, line.UserId) })
-            .ToDictionaryAsync(line => line.RegistrationNumber, line => line.Match, StringComparer.Ordinal, cancellationToken);
-    }
+    public async Task<IReadOnlyDictionary<string, ListedPerson>> RosterLinesAsync(
+        TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+        (await ListedPeople.ReadAsync(db, tenant, registrations, cancellationToken)).ToDictionary(line => line.Registration, StringComparer.Ordinal);
 
     public async Task<IReadOnlyList<string>> PeopleNamesAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken) =>
         await db.Users.OfCompany(tenant.Value).Within(scope).Select(user => user.DisplayName).ToListAsync(cancellationToken);

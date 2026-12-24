@@ -11,7 +11,11 @@ namespace SipatOnline.Identity.Application.Accounts;
 /// the trainings already live. Whoever loses the access has their sessions ended and stops coordinating. It runs in the
 /// transaction of whoever asks, who writes the history and commits.
 /// </summary>
-public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore coordination, IParticipantArrival arrival)
+public sealed class AccountAccess(
+    IAccountAccessStore store,
+    IAdministrationGuard guard,
+    ICoordinationStore coordination,
+    IParticipantArrival arrival)
 {
     /// <summary>Takes the access of these people of the company.</summary>
     public async Task<Result<AccessChange>> DeactivateAsync(
@@ -19,10 +23,10 @@ public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore 
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken)
     {
-        await store.LockCompanyAsync(tenantId, cancellationToken);
+        await guard.LockCompanyAsync(tenantId, cancellationToken);
         var leaving = await store.ChangingAsync(tenantId, userIds, isActive: false, cancellationToken);
         var ids = leaving.Select(holder => holder.Id).ToArray();
-        if (leaving.Any(holder => holder.Administers) && !await store.OthersAdministerAsync(tenantId, ids, cancellationToken))
+        if (leaving.Any(holder => holder.Administers) && !await guard.OthersAdministerAsync(tenantId, ids, cancellationToken))
             return IdentityErrors.LastAdministrator;
         if (ids.Length == 0) return Result<AccessChange>.Success(AccessChange.None);
 
@@ -39,7 +43,7 @@ public sealed class AccountAccess(IAccountAccessStore store, ICoordinationStore 
         bool told,
         CancellationToken cancellationToken)
     {
-        await store.LockCompanyAsync(tenantId, cancellationToken);
+        await guard.LockCompanyAsync(tenantId, cancellationToken);
         var ids = (await store.ChangingAsync(tenantId, userIds, isActive: true, cancellationToken)).Select(holder => holder.Id).ToArray();
         if (ids.Length == 0) return Result<AccessChange>.Success(AccessChange.None);
         // coming back takes a place again

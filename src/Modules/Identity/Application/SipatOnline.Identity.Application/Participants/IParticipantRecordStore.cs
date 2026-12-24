@@ -25,16 +25,6 @@ public interface IParticipantRecordStore
     /// <summary>Whether someone else of the company has the registration number.</summary>
     Task<bool> RegistrationTakenAsync(TenantId tenantId, Guid userId, string registrationNumber, CancellationToken cancellationToken);
 
-    /// <summary>Whether the unit is one of the company's in use.</summary>
-    Task<bool> UnitListedAsync(TenantId tenantId, Guid unitId, CancellationToken cancellationToken);
-
-    /// <summary>Whether the sector is one of the company's in use and, when <paramref name="units"/> come, of one of them.</summary>
-    Task<bool> SectorOfferedAsync(
-        TenantId tenantId,
-        IReadOnlyCollection<Guid>? units,
-        Guid sectorId,
-        CancellationToken cancellationToken);
-
     /// <summary>
     /// Replaces the record of someone of the company: an empty field clears. Where they are now in a unit and a sector,
     /// that sector becomes one of that unit.

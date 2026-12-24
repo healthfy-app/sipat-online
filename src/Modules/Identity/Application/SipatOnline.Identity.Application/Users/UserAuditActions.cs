@@ -15,6 +15,10 @@ public static class UserAuditActions
     public const string LevelGiven = "identity.user.promoted_to_admin";
 
     public const string AdministratorRemoved = "identity.user.admin_removed";
+
+    /// <summary>Someone started managing a partner: they take care of its companies, and administrate none of them.</summary>
+    public const string PartnerManagementGiven = "identity.user.promoted_to_partner_manager";
+
     public const string Renamed = "identity.user.renamed";
     public const string Activated = "identity.user.activated";
     public const string Deactivated = "identity.user.deactivated";

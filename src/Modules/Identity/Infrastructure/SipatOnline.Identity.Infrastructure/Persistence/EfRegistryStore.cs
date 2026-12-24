@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Registry;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
@@ -18,12 +19,17 @@ public sealed class EfRegistryStore(PlatformDbContext db, TimeProvider clock) : 
     public Task<bool> NameTakenAsync(TenantId tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken) =>
         db.CompanyList(tenant, kind).AnyAsync(row => row.NameKey == nameKey && row.Id != exceptId, cancellationToken);
 
-    public async Task<bool> InUseAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken)
+    public Task<bool> InUseAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken)
     {
-        var (people, trainings) = (db.Users.OfCompany(tenant.Value), db.SipatEventTargets.OfCompany(tenant.Value));
+        var company = tenant.Value;
+        var places = db.Users.OfCompany(company).Select(user => new { user.UnitId, user.SectorId })
+            .Concat(db.SipatEventTargets.OfCompany(company).Select(target => new { target.UnitId, target.SectorId }))
+            .Concat(db.SignupRoster.OfCompany(company).Where(line => line.UserId == null).Select(line => new { line.UnitId, line.SectorId }))
+            .Concat(db.SignupLinks.OfCompany(company).Select(link => new { link.UnitId, link.SectorId }))
+            .Concat(db.SignupRequests.OfCompany(company).Where(request => request.Status == SignupStatus.Pending).Select(request => new { request.UnitId, request.SectorId }));
         return kind == RegistryKind.Unit
-            ? await people.AnyAsync(user => user.UnitId == id, cancellationToken) || await trainings.AnyAsync(target => target.UnitId == id, cancellationToken)
-            : await people.AnyAsync(user => user.SectorId == id, cancellationToken) || await trainings.AnyAsync(target => target.SectorId == id, cancellationToken);
+            ? places.AnyAsync(place => place.UnitId == id, cancellationToken)
+            : places.AnyAsync(place => place.SectorId == id, cancellationToken);
     }
 
     public Task<bool> AddAsync(TenantId tenant, RegistryKind kind, IReadOnlyCollection<RegistryEntry> entries, CancellationToken cancellationToken)

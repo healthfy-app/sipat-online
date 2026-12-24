@@ -7,4 +7,4 @@ namespace SipatOnline.Identity.Application.Import;
 /// stop being valid and someone locked out by the wrong password gets back in.
 /// </summary>
 /// <param name="Version">The state of the person the sheet read (<see cref="ImportPerson.Version"/>).</param>
-public sealed record PasswordReset(Guid PersonId, string? Version, string PasswordHash);
+public sealed record ImportedPassword(Guid PersonId, string? Version, string PasswordHash);

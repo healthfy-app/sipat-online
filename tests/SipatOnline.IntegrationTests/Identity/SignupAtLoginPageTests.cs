@@ -61,7 +61,9 @@ public sealed class SignupAtLoginPageTests : SignupScene
         Assert.Empty(maria.GetProperty("alerts").EnumerateArray());
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(maria.GetProperty("picture").GetString())).StatusCode);
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = new[] { maria.GetProperty("id").GetGuid() } });
-        Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/status", new { receipt })).GetProperty("status").GetString());
+        // with the name the list has, which is the one of the certificate, and not the one that was typed
+        var decided = await SendAsync(visitor, "/api/signup/status", new { receipt });
+        Assert.Equal(("approved", "Maria das Graças Souza"), (decided.GetProperty("status").GetString(), decided.GetProperty("name").GetString()));
         using (var signedIn = await SignInAsync(factory, "123", Password))
         {
             Assert.Equal("Collaborator", (await GetAsync(signedIn, "/api/identity/session")).GetProperty("level").GetString());

@@ -1,10 +1,11 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
-using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -15,7 +16,7 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// password; what is saved stays only when the transaction commits.
 /// </summary>
 internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ISignupLinks, ISignupDirectory,
-    ISignupRequestQueries, ISignupEntryStore, IParticipantArrival, IPasswordRules, ILoginAttemptCounter
+    ISignupRequestQueries, ISignupEntryStore, IParticipantArrival, IPasswordRules
 {
     public const string Key = "ABCDE-FGHJK-MNPQR";
     public const string Receipt = "recibo-do-aparelho-com-quarenta-caracteres-ou-mais";
@@ -28,13 +29,11 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
 
     public SignupWorld()
     {
-        Link = new SignupLinkState(Guid.NewGuid(), Tenant, "Obra Norte", SignupKey.Hash(SignupKey.Normalize(Key)!), false, true, Now.AddDays(7), 0, 100,
-            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.None);
-        Door = new SignupLinkState(Guid.Empty, Tenant, SignupDoor.Name, "", true, true, DateTimeOffset.MaxValue, 0, int.MaxValue,
-            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.Optional);
+        Link = SignupWorldLinks.WithKey(Tenant);
+        Door = SignupWorldLinks.AtLogin(Tenant);
         var clock = new FixedClock(Now);
         var finder = new SignupLinkFinder(this, this, clock);
-        var refusals = new SignupRefusalCounter(this, Limits, clock);
+        var refusals = new SignupRefusalCounter(Attempts, Limits, clock);
         var people = new SignupPersonCheck(this);
         var receipts = new SignupReceipts(this);
         var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
@@ -56,14 +55,14 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public GetSignupStatus Status { get; }
     public PendingSignups Pending { get; }
 
-    public SignupLinkState Link { get; set; }
-    public SignupLinkState Door { get; set; }
+    public SignupLinkRecord Link { get; set; }
+    public SignupLinkRecord Door { get; set; }
     /// <summary>What happens to the link between finding it and taking a place in it; with it, no place is taken.</summary>
-    public Func<SignupLinkState, SignupLinkState>? Meanwhile { get; set; }
+    public Func<SignupLinkRecord, SignupLinkRecord>? Meanwhile { get; set; }
     public SignupAvailability Offered { get; set; } = new(false, true);
     public List<SignupUnit> Units { get; } = [];
     public Dictionary<Guid, SignupPlace> Sectors { get; } = [];
-    public Dictionary<string, SignupRosterLine> Roster { get; } = [];
+    public Dictionary<string, ListedPerson> Roster { get; } = [];
     public List<(string NormalizedLogin, string Registration, string Name)> People { get; } = [];
     public List<(string NormalizedLogin, string? Registration, string PasswordHash)> Waiting { get; } = [];
     public HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
@@ -77,7 +76,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public Queue<DomainError> SaveRefusals { get; } = new();
     /// <summary>The request the same device got in with at the same moment, when a save finds its receipt taken.</summary>
     public SignupRequestFacts? Twin { get; set; }
-    public Dictionary<(string Key, DateTimeOffset Window), int> Attempts { get; } = [];
+    public SignupAttempts Attempts { get; } = new();
     public Dictionary<string, SignupRequestFacts> Requests { get; } = new(StringComparer.Ordinal);
     public Dictionary<Guid, SignupAccountFacts> Accounts { get; } = [];
     public Dictionary<Guid, string> PlaceNames { get; } = [];
@@ -96,9 +95,11 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         Guid? unitId = null, Guid? sectorId = null, string? key = Key, string? receipt = Receipt) =>
         new(door ? null : key, receipt, name, registration, null, null, unitId, sectorId, password, null, door, Address);
 
-    public Task<Result<SignupReceipt>> RegisterAsync(RegisterSignupCommand form) => Register.HandleAsync(form, CancellationToken.None);
+    /// <summary>Puts someone on the HR list, with the registration of the form.</summary>
+    public ListedPerson PutOnTheList(string name, Guid? unit = null, Guid? sector = null) =>
+        Roster["4521"] = new ListedPerson(Guid.NewGuid(), "4521", name, unit, sector, null);
 
-    public int Counted((string Key, DateTimeOffset Minute) window) => Attempts.GetValueOrDefault(window);
+    public Task<Result<SignupReceipt>> RegisterAsync(RegisterSignupCommand form) => Register.HandleAsync(form, CancellationToken.None);
 
     // ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction
     public void Queue(AuditRecord record)
@@ -157,13 +158,13 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     // ISignupLinks
     public Task<SignupAvailability> AvailabilityAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Offered);
 
-    public Task<SignupLinkState?> ByKeyAsync(TenantId tenant, string keyHash, CancellationToken cancellationToken) =>
+    public Task<SignupLinkRecord?> ByKeyAsync(TenantId tenant, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.TenantId == tenant && Link.KeyHash == keyHash && !Link.AtLogin ? Link : null);
 
-    public Task<SignupLinkState?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
+    public Task<SignupLinkRecord?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.Id == linkId && Link.KeyHash == keyHash ? Link : Door.Id == linkId ? Door : null);
 
-    public Task<SignupLinkState> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
+    public Task<SignupLinkRecord> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
 
     public Task KeepDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -184,9 +185,9 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public Task<IReadOnlyList<SignupUnit>> UnitsAsync(TenantId tenant, Guid? onlyUnit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupUnit>>(Units.Where(unit => onlyUnit is null || unit.Id == onlyUnit).ToArray());
 
-    public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
+    public Task<SignupPlace?> SectorAsync(TenantId tenant, Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
 
-    public Task<SignupRosterLine?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
+    public Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(Roster.GetValueOrDefault(registration));
 
     public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
@@ -274,7 +275,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     // IPasswordRules
-    public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
+    public Task<bool> AcceptsAsync(string password) => Task.FromResult(PasswordLength.Fits(password));
 
     public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
 
@@ -287,13 +288,4 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
-
-    // ILoginAttemptCounter
-    public Task<int> IncrementAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
-        Task.FromResult(Attempts[(key, windowStart)] = Attempts.GetValueOrDefault((key, windowStart)) + 1);
-
-    public Task<int> CountAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
-        Task.FromResult(Attempts.GetValueOrDefault((key, windowStart)));
-
-    public Task<int> PurgeBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) => Task.FromResult(0);
 }
