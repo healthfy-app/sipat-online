@@ -4,7 +4,7 @@
  * are in tailwind.css.
  *
  * The first ones have a job of their own. The others are named for their family and for how dark they are, from 0 (white)
- * to 1000 (black): moss-125 is a light grey green, moss-757 a nearly black one.
+ * to 1000 (black): moss-135 is a light grey green, moss-757 a nearly black one.
  */
 @theme static {
   /* the participant's forest green, the stage where the games, the ranking and the days happen */

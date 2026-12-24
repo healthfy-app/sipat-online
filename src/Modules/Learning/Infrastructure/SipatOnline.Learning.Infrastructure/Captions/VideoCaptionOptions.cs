@@ -73,6 +73,12 @@ public sealed class VideoCaptionOptions
     /// <summary>The government's translator from Portuguese to the signs of Libras (VLibras).</summary>
     public string LibrasTranslatorUrl { get; set; } = "https://traducao2.vlibras.gov.br/translate";
 
+    /// <summary>
+    /// Who asks it. It answers 403 to a request that does not say, which is how a server asks by default: every video fell
+    /// back to word by word.
+    /// </summary>
+    public string LibrasUserAgent { get; set; } = "SipatOnline/1.0 (+https://sipatonline.com)";
+
     /// <summary>The pause between two sentences asked of it: it limits the requests of one address.</summary>
     public TimeSpan LibrasPace { get; set; } = TimeSpan.FromMilliseconds(250);
 

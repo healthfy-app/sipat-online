@@ -12,5 +12,5 @@ export const statusColors: Record<ParticipantProgressStatus, string> = {
   inactive: '#e1e6e3',
 };
 
-/** The people active on each day. */
+/** The people active on each day: a blue, checked against the green of a situation, because it is not one. */
 export const activityColor = '#2a78d6';

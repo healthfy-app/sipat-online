@@ -7,7 +7,6 @@ import { heartRed } from './commentStyles';
 import { MAXIMUM } from './commentText';
 import { sayError } from '@/lib/errorMessage';
 
-/** The red of a heart: the one colour everybody reads as "liked". */
 /** The box goes away by itself when the person did not touch it. */
 const ASK_SECONDS = 9;
 
