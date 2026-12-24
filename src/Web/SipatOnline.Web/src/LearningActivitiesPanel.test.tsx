@@ -52,8 +52,8 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(save).toHaveBeenCalledExactlyOnceWith('track-1', 'checkpoint-0-0', 'completed', 'lesson-1',
-      { score: expect.any(Number), stars: 3, answers: [{ index: 0, correct: true, chosen: 0 }] }, 'quiz');
+    expect(save).toHaveBeenCalledExactlyOnceWith('track-1', 'checkpoint-0-0', 'completed',
+      { lessonId: 'lesson-1', result: { score: expect.any(Number), stars: 3, answers: [{ index: 0, correct: true, chosen: 0 }] }, gameId: 'quiz' });
     expect(video.play).toHaveBeenCalledTimes(1);
     fireEvent.timeUpdate(video);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('course activities during playback', () => {
     expect(video.play).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(save).toHaveBeenNthCalledWith(2, 'track-1', 'checkpoint-0-0', 'skipped', 'lesson-1', undefined, 'quiz');
+    expect(save).toHaveBeenNthCalledWith(2, 'track-1', 'checkpoint-0-0', 'skipped', { lessonId: 'lesson-1', gameId: 'quiz' });
     expect(video.play).toHaveBeenCalledTimes(1);
   });
 
@@ -133,7 +133,7 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(save).toHaveBeenCalledTimes(3);
-    expect(save).toHaveBeenLastCalledWith('track-1', 'placement-2', 'skipped', undefined, undefined, 'quiz');
+    expect(save).toHaveBeenLastCalledWith('track-1', 'placement-2', 'skipped', { gameId: 'quiz' });
     expect(video.play).toHaveBeenCalledTimes(1);
   });
 
