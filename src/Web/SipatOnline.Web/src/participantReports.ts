@@ -1,12 +1,10 @@
 import { brasiliaToday } from './access/dates';
 import type { LearningParticipantProgress, LearningParticipantReport, ParticipantAccount } from './api';
 import { brasiliaMoment } from './lib/format';
+import { csv } from './lib/csv';
+import { slug } from './lib/fileName';
 
-const cell = (value: string | number | null | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-const toCsv = (rows: (string | number | null | undefined)[][]) =>
-  `﻿${rows.map((row) => row.map(cell).join(';')).join('\r\n')}\r\n`;
-
-/** 5025000 ms -> "1h23m", no mesmo formato do relatório de acompanhamento. */
+/** 5025000 ms -> "1h23m", com os minutos marcados, para a planilha. */
 export function formatWatchTime(milliseconds: number | undefined): string {
   const minutes = Math.round((milliseconds ?? 0) / 60000);
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}m`;
@@ -37,7 +35,7 @@ export function companyReportCsv(
       `${track.progressPercentage}%`, formatReportDate(track.completedAt), formatReportDate(track.lastAccessedAt),
     ]);
   });
-  return toCsv([header, ...rows]);
+  return `${csv([header, ...rows])}\r\n`;
 }
 
 /** Relatório da pessoa: uma linha por vídeo de cada trilha. */
@@ -49,10 +47,10 @@ export function participantReportCsv(report: LearningParticipantReport): string 
     `${lesson.watchedPercentage}%`, lesson.isCompleted ? 'Concluído' : lesson.watchedPercentage > 0 ? 'Em andamento' : 'Não iniciado',
     formatReportDate(lesson.completedAt),
   ]));
-  return toCsv([header, ...rows]);
+  return `${csv([header, ...rows])}\r\n`;
 }
 
 export function reportFileName(prefix: string): string {
-  const slug = prefix.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return `relatorio-${slug || 'participantes'}-${brasiliaToday()}.csv`;
+  const name = slug(prefix);
+  return `relatorio-${name || 'participantes'}-${brasiliaToday()}.csv`;
 }
