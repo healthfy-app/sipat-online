@@ -14,9 +14,10 @@ on:
 permissions:
   contents: read
 
+# uma medição que começou vai até o fim; do que chegar enquanto isso, mede-se só o último
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   BASE: ${{ inputs.base || 'origin/dev' }}
@@ -114,6 +115,12 @@ jobs:
           merge-multiple: true
           path: imagens
 
+      - name: Uma senha só desta máquina
+        run: |
+          SENHA="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$SENHA"
+          echo "SENHA=$SENHA" >> "$GITHUB_ENV"
+
       - name: Preparar as duas versões
         run: |
           lscpu | grep -E 'Model name|^CPU\(s\)'; free -m | head -2
@@ -169,6 +176,12 @@ jobs:
           pattern: imagem-*-depois
           merge-multiple: true
           path: imagens
+
+      - name: Uma senha só desta máquina
+        run: |
+          SENHA="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$SENHA"
+          echo "SENHA=$SENHA" >> "$GITHUB_ENV"
 
       - name: Subir
         run: |

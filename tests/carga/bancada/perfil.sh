@@ -16,9 +16,9 @@ for rota in inicio dia trecho chat sessao participacao; do
   wait $!
   relatorio() { sudo perf report --input perf.data --stdio --call-graph none --percent-limit "$1" "${@:2}" 2>/dev/null | grep -v '^#' | grep -v '^$'; }
   {
-    echo "== $rota: de quem é o tempo"; relatorio 0.5 --no-children --sort dso | head -14
-    echo "== $rota: onde ele é gasto"; relatorio 0.4 --no-children --sort symbol | head -45
-    echo "== $rota: por dentro de quê"; relatorio 1.5 --children --sort symbol | head -160
+    echo "== $rota: de quem é o tempo"; relatorio 0.5 --no-children --sort dso | sed -n 1,14p
+    echo "== $rota: onde ele é gasto"; relatorio 0.4 --no-children --sort symbol | sed -n 1,45p
+    echo "== $rota: por dentro de quê"; relatorio 1.5 --children --sort symbol | sed -n 1,160p
   } > "$saida/$rota.txt"
   sed -n '1,62p' "$saida/$rota.txt" | cut -c1-190
 done

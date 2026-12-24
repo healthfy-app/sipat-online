@@ -5,6 +5,8 @@
 #   bancada.sh preparar <commit> <nome da versão>          o código em ../<versão> e as imagens de imagens/*-<versão>.tar.zst
 #   bancada.sh subir <pasta do código> <nome da versão>    usa as imagens sipat-api:<versão> e sipat-web:<versão>
 #   bancada.sh descer <pasta do código> <nome da versão>
+#
+# SENHA: a de todas as pessoas, inventada pela máquina antes de começar.
 set -euo pipefail
 
 acao="$1"; versao="$3"
@@ -22,23 +24,22 @@ fi
 
 fonte="$(cd "$2" && pwd)"
 ambiente="$fonte/deploy/.env.bancada"
-arquivos=(--file "$fonte/deploy/compose.production.yaml")
-if [ -n "${PERFIL:-}" ]; then
-  # o .NET diz ao perf que função é cada pedaço do código compilado na hora
-  echo 'services: { api: { environment: { DOTNET_PerfMapEnabled: "1" } } }' > "$fonte/deploy/perfil.yaml"
-  arquivos+=(--file "$fonte/deploy/perfil.yaml")
-fi
+arquivos=(--file "$fonte/deploy/compose.production.yaml" --file "$fonte/deploy/bancada.yaml")
+# só no endereço da própria máquina: num GitHub Actions a porta 443 de outro endereço já tem dono. Com PERFIL, o .NET diz
+# ao perf que função é cada pedaço do código compilado na hora
+cat > "$fonte/deploy/bancada.yaml" <<YAML
+services:
+  web:
+    ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+  api:
+    environment:
+      DOTNET_PerfMapEnabled: "${PERFIL:-0}"
+YAML
 
 compor() { docker compose --project-name bancada "${arquivos[@]}" --env-file "$ambiente" "$@"; }
 
 if [ "$acao" = descer ]; then compor --profile tools down --volumes --timeout 5; exit; fi
 
-# a mesma para todos, inventada em cada máquina
-if [ -z "${SENHA:-}" ]; then
-  SENHA="Aa1!$(openssl rand -hex 16)"
-  echo "::add-mask::$SENHA"
-  echo "SENHA=$SENHA" >> "$GITHUB_ENV"
-fi
 if ! grep -q bancada.test /etc/hosts; then
   echo '127.0.0.1 microsoft-demo.bancada.test ops.bancada.test bancada.test' | sudo tee -a /etc/hosts >/dev/null
   sudo mkdir -p /etc/letsencrypt/live/sipat-online /var/www/certbot
@@ -83,13 +84,7 @@ compor run --rm \
   -e SipatOnline__Learning__DevelopmentSampleParticipant__Password="$SENHA" \
   db-init > "$aqui/db-init-$versao.log" 2>&1 || { tail -60 "$aqui/db-init-$versao.log"; exit 1; }
 time sql < "$aqui/semear.sql"
-for vez in 1 2 3; do
-  compor up --detach --wait aspire-dashboard api web && break
-  # a porta 443 às vezes está ocupada por um instante na máquina que acabou de nascer
-  sudo ss -ltnp '( sport = :443 or sport = :80 )'; compor logs --tail 40 api web
-  if [ "$vez" = 3 ]; then exit 1; fi
-  sleep 5
-done
+compor up --detach --wait aspire-dashboard api web || { compor logs --tail 80 api web; exit 1; }
 # ao subir, a API desenha o PDF de cada certificado que ainda não foi guardado: numa produção que já roda isso está feito
 for _ in $(seq 1 100); do
   faltam="$(sql -At -c 'SELECT count(*) FROM learning."ParticipationCertificates" WHERE "ArchiveKey" IS NULL')"
