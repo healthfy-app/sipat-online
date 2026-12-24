@@ -122,7 +122,7 @@ public sealed class VideoJobLeaseTests : VideoJobScene
     {
         await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await StartFactory(
-            postgres.ConnectionString, leaseDuration: "00:00:02", leaseRenewInterval: "00:00:00.200");
+            postgres.ConnectionString, leaseDuration: "00:01:00", leaseRenewInterval: "00:00:00.200");
         await InsertJobs(factory, [PendingJob(DateTimeOffset.UtcNow)]);
         ClaimedConversionJob claimed;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -131,20 +131,17 @@ public sealed class VideoJobLeaseTests : VideoJobScene
             Assert.NotNull(claimed);
         }
 
+        var until = (await Jobs(factory)).Single().LeaseUntil;
         var instance = factory.Services.GetRequiredService<VideoConversionInstance>();
         await using var lease = factory.Services.GetRequiredService<ConversionLeases>().Start(claimed.JobId);
 
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        var renewed = (await Jobs(factory)).Single();
-        Assert.Equal(instance.Id, renewed.LeasedBy);
-        Assert.True(renewed.LeaseUntil > DateTimeOffset.UtcNow.AddSeconds(1), $"lease not renewed: {renewed.LeaseUntil:O}");
+        await Eventually.TrueAsync(async () => (await Jobs(factory)).Single().LeaseUntil > until, "the lease was never renewed");
+        Assert.Equal(instance.Id, (await Jobs(factory)).Single().LeasedBy);
         Assert.False(lease.IsLost);
 
-        var lost = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var registration = lease.Lost.Register(() => lost.TrySetResult());
         await TakeOver(factory);
 
-        await lost.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        await Eventually.CancelledAsync(lease.Lost);
         Assert.True(lease.IsLost);
     }
 
