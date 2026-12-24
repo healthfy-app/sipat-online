@@ -89,16 +89,7 @@ jobs:
           PLATFORM_HOST: ${{ vars.PLATFORM_HOST }}
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          : "${DEPLOY_SSH_PRIVATE_KEY:?Set secret DEPLOY_SSH_PRIVATE_KEY in the ${{ inputs.environment }} environment}"
-          : "${DEPLOY_SSH_KNOWN_HOSTS:?Set secret DEPLOY_SSH_KNOWN_HOSTS in the ${{ inputs.environment }} environment}"
-          export DEPLOY_SSH_KEY_FILE="$RUNNER_TEMP/deploy_key"
-          export DEPLOY_KNOWN_HOSTS_FILE="$RUNNER_TEMP/known_hosts"
-          (umask 077 && printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$DEPLOY_SSH_KEY_FILE" \
-            && printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$DEPLOY_KNOWN_HOSTS_FILE")
-          unset DEPLOY_SSH_PRIVATE_KEY
-          bash deploy/scripts/rollback-vm.sh
+        run: bash deploy/scripts/rollback-vm.sh
 
       - name: Deploy
         id: deploy
@@ -163,16 +154,7 @@ jobs:
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          : "${DEPLOY_SSH_PRIVATE_KEY:?Set secret DEPLOY_SSH_PRIVATE_KEY in the ${{ inputs.environment }} environment}"
-          : "${DEPLOY_SSH_KNOWN_HOSTS:?Set secret DEPLOY_SSH_KNOWN_HOSTS in the ${{ inputs.environment }} environment}"
-          export DEPLOY_SSH_KEY_FILE="$RUNNER_TEMP/deploy_key"
-          export DEPLOY_KNOWN_HOSTS_FILE="$RUNNER_TEMP/known_hosts"
-          (umask 077 && printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$DEPLOY_SSH_KEY_FILE" \
-            && printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$DEPLOY_KNOWN_HOSTS_FILE")
-          unset DEPLOY_SSH_PRIVATE_KEY
-          bash deploy/scripts/deploy-vm.sh
+        run: bash deploy/scripts/deploy-vm.sh
 
       # build provenance (SLSA) of the package that went to the VM: which commit and which workflow made it.
       # Listed under the repository's Attestations; check with `gh attestation verify`.

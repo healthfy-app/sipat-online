@@ -46,24 +46,9 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-# without a domain of our own the hosts follow the IP: a new VM only changes DEPLOY_HOST
-if [ -z "${TENANT_BASE_DOMAIN:-}" ] && [ -z "${PLATFORM_HOST:-}" ] \
-    && [[ "${DEPLOY_HOST:-}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-  TENANT_BASE_DOMAIN="${DEPLOY_HOST//./-}.sslip.io"
-  PLATFORM_HOST="ops.$TENANT_BASE_DOMAIN"
-  echo "Hosts from DEPLOY_HOST: $PLATFORM_HOST and <company>.$TENANT_BASE_DOMAIN"
-fi
-for name in DEPLOY_HOST DEPLOY_USER DEPLOY_APP_PATH DEPLOY_SSH_KEY_FILE DEPLOY_KNOWN_HOSTS_FILE \
-            TENANT_BASE_DOMAIN PLATFORM_HOST POSTGRES_PASSWORD PLATFORM_OPERATOR_LOGIN_IDENTIFIER; do
-  if [ -z "${!name:-}" ]; then
-    echo "Missing setting: $name" >&2
-    exit 1
-  fi
-done
-if ! [[ "$DEPLOY_APP_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
-  echo "DEPLOY_APP_PATH must be an absolute path." >&2
-  exit 1
-fi
+# shellcheck source=deploy/scripts/vm-connection.sh
+. deploy/scripts/vm-connection.sh
+require_settings TENANT_BASE_DOMAIN PLATFORM_HOST POSTGRES_PASSWORD PLATFORM_OPERATOR_LOGIN_IDENTIFIER
 restore="${RESTORE_BACKUP:-}"
 if [ -n "$restore" ] && [ "$restore" != "latest" ] && ! [[ "$restore" =~ ^sipat-online-[0-9]{8}-[0-9]{6}\.dump$ ]]; then
   echo "RESTORE_BACKUP must be 'latest' or a name like sipat-online-20261127-030000.dump." >&2
@@ -95,11 +80,6 @@ tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
 libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 src/Web/SipatLibras/sinais-sw.js | sha256sum | cut -c1-12)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-
-ssh_options=(-i "$DEPLOY_SSH_KEY_FILE" -o BatchMode=yes -o StrictHostKeyChecking=yes
-             -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS_FILE" -o ServerAliveInterval=30)
-target="$DEPLOY_USER@$DEPLOY_HOST"
-remote() { ssh "${ssh_options[@]}" "$target" "$@"; }
 
 echo "==> Environment file"
 provider="${VIDEO_STORAGE_PROVIDER:-File}"
@@ -476,8 +456,7 @@ if [ -n "$backup_warning" ]; then
 fi
 
 echo "==> Health check"
-# the API's own answer, with the database asked: /health is the proxy's, and says healthy even with the API down
-curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health/ready" || go_back
+platform_answers || go_back
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
 if [ -n "$site_host" ]; then
