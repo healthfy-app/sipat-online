@@ -5,7 +5,6 @@ using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -18,21 +17,17 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
         return new SignupPulse(waiting?.Count ?? 0, waiting?.Latest);
     }
 
-    public async Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, PeopleScope scope, Guid? linkId, string? term, int offset,
-        int? take, CancellationToken cancellationToken)
+    public async Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(
+        TenantId tenant, SignupSearch search, int offset, int take, CancellationToken cancellationToken)
     {
-        var matching = Matching(tenant, scope, linkId, term);
-        if (take is not { } size)
-        {
-            // everything: one read, and the total is what came
-            var all = await Rows(Ordered(matching)).ToListAsync(cancellationToken);
-            return (all.Count, all.Skip(offset).ToArray());
-        }
-
-        // a page: counted in the database, and only the page comes
+        var matching = SignupRequestScope.Matching(db, tenant, search);
         var total = await matching.CountAsync(cancellationToken);
         if (offset >= total) return (total, []);
-        return (total, await Rows(Ordered(matching).Skip(offset).Take(size)).ToListAsync(cancellationToken));
+        var rows = await matching.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).Skip(offset).Take(take)
+            .Select(item => new SignupQueueRow(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.Email, item.Phone, item.UnitId, item.SectorId,
+                item.Login, item.NormalizedLogin, item.LoginGenerated, item.LinkId, item.LinkName, item.CreatedAt, item.PictureVersion))
+            .ToListAsync(cancellationToken);
+        return (total, rows);
     }
 
     public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => db.SignupRoster.OfCompany(tenant.Value).AnyAsync(cancellationToken);
@@ -56,19 +51,4 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
         SignupRequestScope.Within(db.SignupRequests.AsNoTracking().InScope(CompanyScope.Every.Narrow(tenant?.Value))
                 .Where(item => item.Id == requestId && item.Status == SignupStatus.Pending), scope)
             .Select(item => item.Picture).SingleOrDefaultAsync(cancellationToken);
-
-    private IQueryable<SignupRequestEntity> Matching(TenantId tenant, PeopleScope scope, Guid? linkId, string? term)
-    {
-        var query = SignupRequestScope.Pending(db, tenant, scope).AsNoTracking();
-        if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
-        if (term is not null) query = query.Where(item => item.NameKey.Contains(term) || (item.RegistrationNumber != null && item.RegistrationNumber.Contains(term)));
-        return query;
-    }
-
-    private static IQueryable<SignupRequestEntity> Ordered(IQueryable<SignupRequestEntity> query) =>
-        query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id);
-
-    private static IQueryable<SignupQueueRow> Rows(IQueryable<SignupRequestEntity> query) =>
-        query.Select(item => new SignupQueueRow(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.Email, item.Phone, item.UnitId, item.SectorId,
-            item.Login, item.NormalizedLogin, item.LoginGenerated, item.LinkId, item.LinkName, item.CreatedAt, item.PictureVersion));
 }

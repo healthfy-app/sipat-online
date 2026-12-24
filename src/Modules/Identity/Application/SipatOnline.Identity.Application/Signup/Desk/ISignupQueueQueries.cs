@@ -8,12 +8,8 @@ public interface ISignupQueueQueries
 {
     Task<SignupPulse> PulseAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Who waits, of the scope, in the order they came; by one link, and whose name or registration has the term, when given.
-    /// <paramref name="take"/> null: all of them, from <paramref name="offset"/>. <c>Total</c>: how many match, page or not.
-    /// </summary>
-    Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
-        CancellationToken cancellationToken);
+    /// <summary>A page of who waits, in the order they came, and how many match in all.</summary>
+    Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, SignupSearch search, int offset, int take, CancellationToken cancellationToken);
 
     Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken);
 

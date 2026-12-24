@@ -12,48 +12,55 @@ public sealed class SignupDeskTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     [Fact]
-    public void Alerts_say_what_does_not_match_the_company()
+    public async Task Alerts_say_what_does_not_match_the_company()
     {
         var unit = Guid.NewGuid();
-        var people = new[] { new SignupKnownPerson("Ana Lima", "ANA", "100", unit), new SignupKnownPerson("Bia Reis", "BIA", null, Guid.NewGuid()), new SignupKnownPerson("Davi Antigo", "300", "300", Guid.NewGuid()) };
-        var lines = new Dictionary<string, SignupRosterMatch>
-        {
-            ["200"] = new("Carla Souza", null),
-            ["300"] = new("Davi Melo", Guid.NewGuid()),
-            ["100"] = new("Ana Lima", null),
-        };
-        var asking = new[]
-        {
-            new SignupAsking(Guid.NewGuid(), "Ana Lima", ProfileText.CatalogKey("Ana Lima"), "100", "100"),
-            new SignupAsking(Guid.NewGuid(), "Carla Souza", ProfileText.CatalogKey("Carla Souza"), "200", "200"),
-            new SignupAsking(Guid.NewGuid(), "Karla Sousa", ProfileText.CatalogKey("Karla Sousa"), "200", "200"),
-            new SignupAsking(Guid.NewGuid(), "Davi Melo", ProfileText.CatalogKey("Davi Melo"), "300", "300"),
-            new SignupAsking(Guid.NewGuid(), "Edu Paz", ProfileText.CatalogKey("Edu Paz"), "400", "400"),
-            new SignupAsking(Guid.NewGuid(), "Bia Reis", ProfileText.CatalogKey("Bia Reis"), null, null),
-            new SignupAsking(Guid.NewGuid(), "Fábio", ProfileText.CatalogKey("Fábio"), null, "BIA"),
-        };
-        var whole = SignupAlerts.For(CompanyReach.Administrator, true, asking, people, lines);
-        var coordinator = SignupAlerts.For(CompanyReach.Coordinator([unit]), true, asking, people, lines);
+        var (whole, coordinator) = (Asked(CompanyReach.Administrator), Asked(CompanyReach.Coordinator([unit])));
 
-        Assert.Equal(["taken", "same_name"], whole[asking[0].Id].Alerts);
-        Assert.Empty(whole[asking[1].Id].Alerts);
-        Assert.Equal(["other_name"], whole[asking[2].Id].Alerts);
-        Assert.Equal("Carla Souza", whole[asking[2].Id].ListName);
-        Assert.Equal(["claimed"], whole[asking[3].Id].Alerts);
-        Assert.Equal(["off_list"], whole[asking[4].Id].Alerts);
-        Assert.Equal(["off_list", "same_name"], whole[asking[5].Id].Alerts);
-        Assert.Equal(["taken", "off_list"], whole[asking[6].Id].Alerts);
+        var seen = await AlertsAsync(whole);
+        Assert.Equal(["taken", "same_name"], seen["Ana Lima"].Alerts);
+        Assert.Empty(seen["Carla Souza"].Alerts);
+        Assert.Equal(["other_name"], seen["Karla Sousa"].Alerts);
+        Assert.Equal("Carla Souza", seen["Karla Sousa"].ListName);
+        Assert.Equal(["claimed"], seen["Davi Melo"].Alerts);
+        Assert.Equal(["off_list"], seen["Edu Paz"].Alerts);
+        Assert.Equal(["off_list", "same_name"], seen["Bia Reis"].Alerts);
+        Assert.Equal(["taken", "off_list"], seen["Fábio"].Alerts);
+        // only who has nothing to say about them is taken by "approve all"
+        var clean = (await whole.Clean.HandleAsync(new ListCleanSignupsQuery(PeopleScope.Everyone, null), None)).Value;
+        Assert.Equal(["Carla Souza"], clean.Select(id => whole.Find(id).Name));
+
         // to a coordinator, nobody outside their units: not the name taken there, nor the HR list's name
-        Assert.Equal(["off_list"], coordinator[asking[5].Id].Alerts);
-        Assert.Null(coordinator[asking[2].Id].ListName);
+        var theirs = await AlertsAsync(coordinator);
+        Assert.Equal(["off_list"], theirs["Bia Reis"].Alerts);
+        Assert.Null(theirs["Karla Sousa"].ListName);
+
+        DeskWorld Asked(CompanyReach reach)
+        {
+            var world = new DeskWorld(reach);
+            world.People.AddRange([new("Ana Lima", "ANA", "100", unit), new("Bia Reis", "BIA", null, Guid.NewGuid()), new("Davi Antigo", "300", "300", Guid.NewGuid())]);
+            world.Roster["200"] = new("Carla Souza", null);
+            world.Roster["300"] = new("Davi Melo", Guid.NewGuid());
+            world.Roster["100"] = new("Ana Lima", null);
+            foreach (var (name, registration) in new[] { ("Ana Lima", "100"), ("Carla Souza", "200"), ("Karla Sousa", "200"), ("Davi Melo", "300"), ("Edu Paz", "400") })
+                world.Add(name, registration, unit);
+            world.Add("Bia Reis", unit: unit, generated: true);
+            world.Add("Fábio", unit: unit, login: "bia");
+            return world;
+        }
+
+        static async Task<Dictionary<string, SignupWaiting>> AlertsAsync(DeskWorld world) =>
+            (await world.List.HandleAsync(new ListSignupRequestsQuery(PeopleScope.Everyone, null, null, 0), None)).Value.Items.ToDictionary(item => item.Name);
     }
 
     [Fact]
-    public void Without_a_list_nobody_is_off_it()
+    public async Task Without_a_list_nobody_is_off_it()
     {
-        var asking = new[] { new SignupAsking(Guid.NewGuid(), "Edu Paz", ProfileText.CatalogKey("Edu Paz"), "400", "400") };
+        var world = new DeskWorld(CompanyReach.Administrator);
+        world.Add("Edu Paz", "400");
 
-        Assert.Empty(SignupAlerts.For(CompanyReach.Administrator, false, asking, [], new Dictionary<string, SignupRosterMatch>())[asking[0].Id].Alerts);
+        var queue = (await world.List.HandleAsync(new ListSignupRequestsQuery(PeopleScope.Everyone, null, null, 0), None)).Value;
+        Assert.Empty(Assert.Single(queue.Items).Alerts);
     }
 
     [Fact]
@@ -92,8 +99,8 @@ public sealed class SignupDeskTests
     public async Task Whose_registration_went_to_someone_else_stays_waiting_and_a_login_made_from_the_name_gives_way()
     {
         var world = new DeskWorld(CompanyReach.Administrator);
-        world.People.Add(new SignupKnownPerson("Outro", "100", "100", null));
-        world.People.Add(new SignupKnownPerson("Outra", "BIA.REIS", null, null));
+        world.People.Add(new DeskWorld.Person("Outro", "100", "100", null));
+        world.People.Add(new DeskWorld.Person("Outra", "BIA.REIS", null, null));
         world.Logins.Taken.Add("BIA.REIS");
         var ana = world.Add("Ana Lima", "100");
         var bia = world.Add("Bia Reis", login: "bia.reis", generated: true);

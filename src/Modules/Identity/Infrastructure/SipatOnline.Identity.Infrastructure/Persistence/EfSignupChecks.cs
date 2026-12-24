@@ -1,16 +1,15 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Desk;
+using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfSignupChecks(PlatformDbContext db) : ISignupChecks
 {
-    public async Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking().OfCompany(tenant.Value)
-            .Select(user => new SignupKnownPerson(user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber, user.UnitId)).ToListAsync(cancellationToken);
-
     public async Task<SignupTaken> TakenAsync(
         TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken)
     {
@@ -30,5 +29,21 @@ public sealed class EfSignupChecks(PlatformDbContext db) : ISignupChecks
         return await db.SignupRoster.OfCompany(tenant.Value).Where(line => numbers.Contains(line.RegistrationNumber))
             .Select(line => new { line.RegistrationNumber, Match = new SignupRosterMatch(line.Name, line.UserId) })
             .ToDictionaryAsync(line => line.RegistrationNumber, line => line.Match, StringComparer.Ordinal, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> PeopleNamesAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken) =>
+        await db.Users.OfCompany(tenant.Value).Within(scope).Select(user => user.DisplayName).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SignupListed>> ListedAsync(TenantId tenant, SignupSearch search, CancellationToken cancellationToken)
+    {
+        var users = db.Users.OfCompany(tenant.Value);
+        return await (from item in SignupRequestScope.Matching(db, tenant, search)
+                      join line in db.SignupRoster.OfCompany(tenant.Value) on item.RegistrationNumber equals line.RegistrationNumber
+                      where line.UserId == null
+                          // a login made from the name gives way to whoever has it
+                          && (item.LoginGenerated || !users.Any(user => user.NormalizedEmployeeIdentifier == item.NormalizedLogin))
+                          && !users.Any(user => user.RegistrationNumber == line.RegistrationNumber)
+                      orderby item.CreatedAt, item.Id
+                      select new SignupListed(item.Id, item.Name, item.NameKey, line.Name)).ToListAsync(cancellationToken);
     }
 }

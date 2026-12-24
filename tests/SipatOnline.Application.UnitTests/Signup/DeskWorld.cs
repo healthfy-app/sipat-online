@@ -35,7 +35,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         var alerts = new SignupAlerts(this);
         Pulse = new GetSignupPulse(people, this);
         List = new ListSignupRequests(people, this, alerts);
-        Clean = new ListCleanSignups(people, this, alerts);
+        Clean = new ListCleanSignups(people, alerts);
         Picture = new GetSignupPicture(new FakeCompanyReach(reach), this, this);
         Approve = new ApproveSignups(people, new SignupApproval(this, this, this, free, Arrival, clock), audited, lines);
         Refuse = new RefuseSignups(people, this, audited, lines, clock);
@@ -60,7 +60,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public LoginBook Logins { get; } = new();
     public List<SignupDeskRequest> Waiting { get; } = [];
     public Dictionary<Guid, (SignupStatus Status, Guid? UserId, Guid? DecidedBy)> Decided { get; } = [];
-    public List<SignupKnownPerson> People { get; } = [];
+    public List<Person> People { get; } = [];
     public Dictionary<string, SignupRosterMatch> Roster { get; } = new(StringComparer.Ordinal);
     public HashSet<Guid> ActiveUnits { get; } = [];
     public HashSet<Guid> ActiveSectors { get; } = [];
@@ -147,14 +147,16 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.FromResult(new SignupPulse(all.Length, all.Length == 0 ? null : all.Max(item => item.CreatedAt)));
     }
 
-    public Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
-        CancellationToken cancellationToken)
+    private IEnumerable<SignupDeskRequest> Matching(SignupSearch search) =>
+        Pending(search.Scope).Where(item => search.LinkId is null || item.LinkId == search.LinkId)
+            .Where(item => search.Term is not { } term || item.NameKey.Contains(term, StringComparison.Ordinal) || item.Registration?.Contains(term, StringComparison.Ordinal) == true);
+
+    public Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(TenantId tenant, SignupSearch search, int offset, int take, CancellationToken cancellationToken)
     {
-        var all = Pending(scope).Where(item => linkId is null || item.LinkId == linkId)
-            .Where(item => term is null || item.NameKey.Contains(term, StringComparison.Ordinal) || item.Registration?.Contains(term, StringComparison.Ordinal) == true)
+        var all = Matching(search)
             .Select(item => new SignupQueueRow(item.Id, item.Name, item.NameKey, item.Registration, item.Email, item.Phone, item.UnitId, item.SectorId, item.Login,
                 item.NormalizedLogin, item.LoginGenerated, item.LinkId, "Link", item.CreatedAt, item.PictureVersion)).ToArray();
-        return Task.FromResult<(int, IReadOnlyList<SignupQueueRow>)>((all.Length, all.Skip(offset).Take(take ?? int.MaxValue).ToArray()));
+        return Task.FromResult<(int, IReadOnlyList<SignupQueueRow>)>((all.Length, all.Skip(offset).Take(take).ToArray()));
     }
 
     public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
@@ -174,7 +176,15 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     }
 
     // ISignupChecks
-    public Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SignupKnownPerson>>(People);
+    public Task<IReadOnlyList<string>> PeopleNamesAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(People.Where(person => scope.Includes(person.Unit)).Select(person => person.Name).ToArray());
+
+    public Task<IReadOnlyList<SignupListed>> ListedAsync(TenantId tenant, SignupSearch search, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SignupListed>>([.. from item in Matching(search)
+            join line in Roster on item.Registration equals line.Key
+            where line.Value.UserId is null
+                && People.All(person => person.Registration != item.Registration && (item.LoginGenerated || person.NormalizedLogin != item.NormalizedLogin))
+            select new SignupListed(item.Id, item.Name, item.NameKey, line.Value.Name)]);
 
     public Task<SignupTaken> TakenAsync(TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
@@ -261,4 +271,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
 
         public Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
+
+    /// <summary>Someone the company already has.</summary>
+    internal sealed record Person(string Name, string NormalizedLogin, string? Registration, Guid? Unit);
 }
