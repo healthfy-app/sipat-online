@@ -23,7 +23,7 @@ public sealed class CreatePlatformOperator(
         if (!login.IsSuccess) return Result<PlatformOperator>.Failure(login.Error);
         var name = DisplayName.Create(command.DisplayName);
         if (!name.IsSuccess) return Result<PlatformOperator>.Failure(name.Error);
-        if (string.IsNullOrEmpty(command.InitialPassword)) return Result<PlatformOperator>.Failure(PlatformOperatorErrors.PasswordRequired);
+        if (string.IsNullOrEmpty(command.InitialPassword)) return Result<PlatformOperator>.Failure(IdentityErrors.InitialPasswordRequired);
 
         return await audited.RunAsync(
             token => operators.AddAsync(

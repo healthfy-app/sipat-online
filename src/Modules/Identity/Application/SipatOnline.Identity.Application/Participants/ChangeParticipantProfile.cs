@@ -19,8 +19,6 @@ public sealed class ChangeParticipantProfile(
     AuditedChange audited,
     AuditLines lines) : IUseCase<ChangeParticipantProfileCommand, ParticipantProfile>
 {
-    private const int MaximumEmailLength = 256;
-
     public async Task<Result<ParticipantProfile>> HandleAsync(ChangeParticipantProfileCommand command, CancellationToken cancellationToken)
     {
         var manager = await people.ManagerAsync(cancellationToken);
@@ -37,7 +35,6 @@ public sealed class ChangeParticipantProfile(
         if (!phone.IsSuccess) return Result<ParticipantProfile>.Failure(phone.Error);
         var email = ProfileText.Email(command.Email);
         if (!email.IsSuccess) return Result<ParticipantProfile>.Failure(email.Error);
-        if (email.Value.Value is { Length: > MaximumEmailLength }) return Result<ParticipantProfile>.Failure(ParticipantErrors.InvalidEmail);
         if (registration.Value.Value is { } number && await store.RegistrationTakenAsync(tenant, record.Id, number, cancellationToken))
             return Result<ParticipantProfile>.Failure(ParticipantErrors.RegistrationTaken(reach));
         if (await PlaceRefusalAsync(tenant, reach, record, command, cancellationToken) is { } refusal)

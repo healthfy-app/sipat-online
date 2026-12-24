@@ -31,7 +31,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         var result = await world.List.HandleAsync(new ListParticipantProfilesQuery(null, null), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.participants.forbidden", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Null(world.ListedScope);
     }
@@ -103,7 +103,7 @@ public sealed class ParticipantProfileUseCaseTests
 
         var result = await world.Change.HandleAsync(Form(person, unit: UnitB), CancellationToken.None);
 
-        Assert.Equal("profile.unit.invalid", result.Error.Code);
+        Assert.Equal("profile.unit.not_yours", result.Error.Code);
         Assert.Equal("Escolha uma das suas unidades.", result.Error.Message);
         Assert.Empty(world.Steps);
     }

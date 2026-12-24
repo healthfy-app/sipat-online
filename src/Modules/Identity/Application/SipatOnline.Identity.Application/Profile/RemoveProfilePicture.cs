@@ -33,7 +33,7 @@ public sealed class RemoveProfilePicture(UserAccess access, IProfileStore store,
     private async Task<bool> ModeratesAsync(ProfileOwner picture, Guid target, CancellationToken cancellationToken)
     {
         var reach = await access.ReachAsync(cancellationToken);
-        if (!reach.Manages || access.Company() is not { IsSuccess: true } company || picture.TenantId != company.Value.Value) return false;
+        if (!reach.Manages || access.Company() is not { IsSuccess: true } company || picture.TenantId != company.Value) return false;
         return await store.ModeratesAsync(company.Value, reach, target, cancellationToken);
     }
 }

@@ -21,7 +21,6 @@ public sealed class ImportLineJudge(ImportLineUpdate update, ImportLineCreation 
         {
             var named = LoginIdentifier.Create(lookup);
             if (!named.IsSuccess) return new LineRefused(lookup.Trim(), named.Error.Message);
-            if (named.Value.Value.Length > LoginIdentifier.MaximumLength) return new LineRefused(lookup.Trim(), ImportLineErrors.LoginTooLong.Message);
             login = named.Value;
         }
 

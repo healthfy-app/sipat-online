@@ -36,7 +36,7 @@ public sealed class CompanyAccountUseCaseTests
 
         var result = await world.Promote.HandleAsync(new PromoteToAdministratorCommand(person), CancellationToken.None);
 
-        Assert.Equal("user.inactive", result.Error.Code);
+        Assert.Equal("identity.admin.inactive", result.Error.Code);
         Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
         Assert.Empty(world.Accounts.Given);
     }
@@ -188,7 +188,7 @@ public sealed class CompanyAccountUseCaseTests
 
         var result = await world.ChangeLogin.HandleAsync(new ChangeEmployeeLoginCommand(other, "Mat-009"), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.account.administrator", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Empty(world.Credentials.Logins);
     }

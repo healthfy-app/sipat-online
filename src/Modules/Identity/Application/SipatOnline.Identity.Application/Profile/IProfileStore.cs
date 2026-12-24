@@ -13,7 +13,7 @@ public interface IProfileStore
     Task<ProfileOwner?> AccountAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Puts the picture in place of the one the person had, if any.</summary>
-    Task KeepPictureAsync(Guid userId, Guid? tenantId, byte[] picture, string version, DateTimeOffset changedAt, CancellationToken cancellationToken);
+    Task KeepPictureAsync(Guid userId, TenantId? tenantId, byte[] picture, string version, DateTimeOffset changedAt, CancellationToken cancellationToken);
 
     /// <summary>The company of the picture someone has; null when they have none.</summary>
     Task<ProfileOwner?> FindPictureAsync(Guid userId, CancellationToken cancellationToken);
@@ -24,5 +24,5 @@ public interface IProfileStore
     Task<bool> ModeratesAsync(TenantId tenantId, CompanyReach reach, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Puts the character in place of the one the person had, if any.</summary>
-    Task KeepAvatarAsync(Guid userId, Guid? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken);
+    Task KeepAvatarAsync(Guid userId, TenantId? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken);
 }

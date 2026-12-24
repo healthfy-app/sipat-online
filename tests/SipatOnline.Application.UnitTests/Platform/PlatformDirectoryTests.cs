@@ -42,7 +42,7 @@ public sealed class PlatformDirectoryTests
     {
         var world = new PlatformDirectoryWorld();
         var result = await world.Users.HandleAsync(new ListPlatformUsersQuery(null, searchLength is { } n ? new string('a', n) : null, role, offset, limit), None);
-        Assert.Equal("identity.platform_directory.pagination_invalid", result.Error.Code);
+        Assert.Equal("identity.platform_directory.users_page_invalid", result.Error.Code);
         Assert.Null(world.AskedUsers);
     }
 
@@ -78,7 +78,7 @@ public sealed class PlatformDirectoryTests
         var many = await world.Change.HandleAsync(new ChangePlatformEmployeesCommand(Guid.NewGuid(), Enumerable.Range(0, 501).Select(_ => Guid.NewGuid()).ToArray(), false), None);
         var none = await world.Change.HandleAsync(new ChangePlatformEmployeesCommand(Guid.NewGuid(), [Guid.Empty], false), None);
         Assert.Equal("Escolha de 1 a 500 participantes de uma empresa válida.", many.Error.Message);
-        Assert.Equal("identity.platform_directory.pagination_invalid", none.Error.Code);
+        Assert.Equal("identity.platform_directory.batch_invalid", none.Error.Code);
         Assert.Null(world.AskedStatus);
     }
 

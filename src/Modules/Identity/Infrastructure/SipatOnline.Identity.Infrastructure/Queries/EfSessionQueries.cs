@@ -45,6 +45,7 @@ public sealed class EfSessionQueries(PlatformDbContext db) : ISessionQueries
             .SingleOrDefaultAsync(cancellationToken);
         return user is null
             ? null
-            : new SessionAccount(user.Id, user.EmployeeIdentifier, user.DisplayName, user.TenantId, user.IsActive, [.. user.Roles.OfType<string>()]);
+            : new SessionAccount(user.Id, user.EmployeeIdentifier, user.DisplayName, user.TenantId is { } company ? new TenantId(company) : null,
+                user.IsActive, [.. user.Roles.OfType<string>()]);
     }
 }

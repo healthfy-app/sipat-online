@@ -18,7 +18,7 @@ public sealed class ImportParticipantsTests
 
         var result = await world.SaveAsync(Row(2, "Ana Souza", password: Password));
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.users.change_forbidden", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Empty(world.Steps);
     }
@@ -83,7 +83,7 @@ public sealed class ImportParticipantsTests
         var result = await world.Import.HandleAsync(
             new ImportParticipantsCommand(false, [Row(2, "Ana Souza", password: Password)], DefaultUnitId: other), CancellationToken.None);
 
-        Assert.Equal("import.unit.invalid", result.Error.Code);
+        Assert.Equal("import.unit.not_yours", result.Error.Code);
         Assert.Equal("Escolha uma das suas unidades.", result.Error.Message);
         Assert.Empty(world.Steps);
     }

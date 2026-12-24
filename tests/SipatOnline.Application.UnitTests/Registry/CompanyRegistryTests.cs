@@ -13,7 +13,7 @@ public sealed class CompanyRegistryTests
     {
         var world = new RegistryWorld(CompanyReach.Collaborator);
         var result = await world.Get.HandleAsync(new GetCompanyRegistryQuery(), None);
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("registry.read_forbidden", result.Error.Code);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class CompanyRegistryTests
         var unit = Guid.NewGuid();
         var world = new RegistryWorld(CompanyReach.Coordinator([unit]));
         var result = await world.Add.HandleAsync(new AddRegistryItemsCommand(RegistryKind.Unit, ["Nova"]), None);
-        Assert.Equal(("identity.forbidden", "Só o administrador altera as listas da empresa."), (result.Error.Code, result.Error.Message));
+        Assert.Equal(("registry.administrator_only", "Só o administrador altera as listas da empresa."), (result.Error.Code, result.Error.Message));
     }
 
     [Fact]

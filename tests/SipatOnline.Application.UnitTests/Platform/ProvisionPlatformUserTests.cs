@@ -51,7 +51,7 @@ public sealed class ProvisionPlatformUserTests
     {
         await RefusedAsync(PlatformUserErrors.Forbidden, new(Operator, null, PlatformRoles.ClientAdmin));
         await RefusedAsync(PlatformUserErrors.Forbidden, new(Operator, new TenantId(Company)));
-        await RefusedAsync(PlatformUserErrors.ActorRequired, new("operador"));
+        await RefusedAsync(PlatformDirectoryErrors.ActorRequired, new("operador"));
         await RefusedAsync(PlatformUserErrors.CompanyNotFound, new(Operator) { CompanyExists = false });
         await RefusedAsync(PlatformUserErrors.CompanyInactive, new(Operator) { CompanyActive = false });
     }

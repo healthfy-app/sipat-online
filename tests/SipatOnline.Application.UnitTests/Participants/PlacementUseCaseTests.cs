@@ -57,7 +57,7 @@ public sealed class PlacementUseCaseTests
 
         var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([person], "unit", UnitB), CancellationToken.None);
 
-        Assert.Equal(("profile.unit.invalid", "Escolha uma das suas unidades."), (result.Error.Code, result.Error.Message));
+        Assert.Equal(("profile.unit.not_yours", "Escolha uma das suas unidades."), (result.Error.Code, result.Error.Message));
         Assert.Empty(world.Steps);
     }
 

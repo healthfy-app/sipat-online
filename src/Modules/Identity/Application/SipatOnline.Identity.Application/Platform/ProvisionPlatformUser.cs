@@ -14,7 +14,7 @@ public sealed class ProvisionPlatformUser(PlatformOperatorCheck operation, IPlat
         if (!operation.Allowed) return PlatformUserErrors.Forbidden;
         var account = command.Account;
         if (account.Refusal() is { } lacking) return lacking;
-        if (!Guid.TryParse(operation.ActorId, out _)) return PlatformUserErrors.ActorRequired;
+        if (!Guid.TryParse(operation.ActorId, out _)) return PlatformDirectoryErrors.ActorRequired;
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company) return PlatformUserErrors.CompanyNotFound;
         if (!company.IsActive) return PlatformUserErrors.CompanyInactive;
 

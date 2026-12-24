@@ -25,7 +25,7 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         CurrentTenantId = inACompany ? TenantId.New() : null;
         UserId = Me.ToString();
         Store = new ProfileStore(this);
-        Store.Accounts[Me] = new ProfileOwner(CurrentTenantId?.Value);
+        Store.Accounts[Me] = new ProfileOwner(CurrentTenantId);
         var clock = new TickingClock();
         var access = new UserAccess(this, this, new FakeCompanyReach(reach));
         var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, clock));
@@ -56,7 +56,7 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
     public List<string> Steps { get; } = [];
     public MyProfile? Profile { get; set; }
     public byte[]? Picture { get; set; }
-    public (Guid UserId, Guid? CompanyId)? PictureAsked { get; private set; }
+    public (Guid UserId, TenantId? Company)? PictureAsked { get; private set; }
     public PersonalData? Data { get; set; }
     public DateTimeOffset? DataAskedAt { get; private set; }
     public byte[] Document { get; } = [0x25, 0x50, 0x44, 0x46];
@@ -87,7 +87,7 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         []);
 
     /// <summary>Someone else with a picture of this company (or of none).</summary>
-    public Guid WithPicture(Guid? company)
+    public Guid WithPicture(TenantId? company)
     {
         var person = Guid.NewGuid();
         Store.Pictures[person] = new ProfileOwner(company);
@@ -118,9 +118,9 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
 
     public Task<MyProfile?> MineAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(userId == Me ? Profile : null);
 
-    public Task<byte[]?> PictureAsync(Guid userId, Guid? companyId, CancellationToken cancellationToken)
+    public Task<byte[]?> PictureAsync(Guid userId, TenantId? company, CancellationToken cancellationToken)
     {
-        PictureAsked = (userId, companyId);
+        PictureAsked = (userId, company);
         return Task.FromResult(Picture);
     }
 
@@ -151,8 +151,8 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
         public Dictionary<Guid, ProfileOwner> Pictures { get; } = [];
         public HashSet<Guid> Moderated { get; } = [];
         public List<Guid> ModerationAsked { get; } = [];
-        public List<(Guid UserId, Guid? TenantId, byte[] Picture, string Version, DateTimeOffset At)> KeptPictures { get; } = [];
-        public List<(Guid UserId, Guid? TenantId, string Look, DateTimeOffset At)> KeptAvatars { get; } = [];
+        public List<(Guid UserId, TenantId? TenantId, byte[] Picture, string Version, DateTimeOffset At)> KeptPictures { get; } = [];
+        public List<(Guid UserId, TenantId? TenantId, string Look, DateTimeOffset At)> KeptAvatars { get; } = [];
         public List<Guid> Removed { get; } = [];
 
         public Task<ProfileOwner?> AccountAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -160,7 +160,7 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
 
         public Task KeepPictureAsync(
             Guid userId,
-            Guid? tenantId,
+            TenantId? tenantId,
             byte[] picture,
             string version,
             DateTimeOffset changedAt,
@@ -187,7 +187,7 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
             return Task.FromResult(Moderated.Contains(userId));
         }
 
-        public Task KeepAvatarAsync(Guid userId, Guid? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken)
+        public Task KeepAvatarAsync(Guid userId, TenantId? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken)
         {
             KeptAvatars.Add((userId, tenantId, look, changedAt));
             world.Steps.Add("keep");

@@ -64,6 +64,16 @@ public sealed class UserTests
     }
 
     [Fact]
+    public void LoginIdentifier_IsMeasuredAsWrittenToo()
+    {
+        // composed, it has 65 characters; as it was written, 130
+        var result = LoginIdentifier.Create(string.Concat(Enumerable.Repeat("e\u0301", 65)));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("user.login_identifier.maximum_length", result.Error.Code);
+    }
+
+    [Fact]
     public void Create_WithControlCharacterInLogin_ReturnsDomainError()
     {
         var result = User.Create(TenantId.New(), "mat-\n001", "Ana Silva", CreatedAt);

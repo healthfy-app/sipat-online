@@ -7,7 +7,6 @@ namespace SipatOnline.Identity.Application.Signup;
 /// <summary>The name a person types for themselves: it goes on the certificate and is what the company recognizes them by.</summary>
 public static class SignupName
 {
-    public const int MaximumLength = DisplayName.MaximumLength;
     private static readonly HashSet<string> Particles = ["DA", "DE", "DO", "DAS", "DOS", "E"];
 
     /// <summary>The name tidied, or null when it is not a person's full name (one word, numbers, symbols, hidden characters).</summary>
@@ -29,7 +28,7 @@ public static class SignupName
         var words = kept.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length < 2 || words.Any(word => !word.Any(char.IsLetter)) || words[0].Count(char.IsLetter) < 2) return null;
         var name = ProfileText.PersonName(string.Join(' ', words));
-        return name.Length <= MaximumLength ? name : null;
+        return name.Length <= DisplayName.MaximumLength ? name : null;
     }
 
     /// <summary>

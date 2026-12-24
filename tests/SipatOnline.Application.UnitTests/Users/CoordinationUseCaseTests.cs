@@ -22,7 +22,7 @@ public sealed class CoordinationUseCaseTests
 
         var result = await world.Set.HandleAsync(new SetCoordinationCommand(person, [UnitA]), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.company_administrator_only", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Empty(world.Coordination.Given);
     }

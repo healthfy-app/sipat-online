@@ -17,7 +17,6 @@ public sealed class ChangeEmployeeLogin(CompanyPeopleAccess people, ICredentialS
         if (!found.IsSuccess) return found.Error;
         var login = LoginIdentifier.Create(command.LoginIdentifier);
         if (!login.IsSuccess) return login.Error;
-        if (login.Value.Value.Length > LoginIdentifier.MaximumLength) return IdentityErrors.LoginTooLong;
 
         var person = found.Value;
         if (person.NormalizedLogin == login.Value.NormalizedValue) return Result<string>.Success(person.Login);

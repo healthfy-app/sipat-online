@@ -92,7 +92,7 @@ public sealed class UserUseCaseTests
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.users.create_forbidden", result.Error.Code);
         Assert.Null(store.LastCreatedUser);
     }
 
@@ -142,7 +142,7 @@ public sealed class UserUseCaseTests
         var result = await service.ChangeActiveStatusAsync(other.Id, false, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.account.administrator", result.Error.Code);
         Assert.True(store.IsActive(other));
         Assert.Empty(auditTrail.Records);
     }
@@ -289,10 +289,10 @@ public sealed class UserUseCaseTests
         store.AddCoordinator(peer, unit);
         var service = CreateCoordinated(tenantId, store, unit);
 
-        foreach (var person in new[] { admin, peer })
+        foreach (var (person, code) in new[] { (admin, "identity.account.administrator"), (peer, "identity.account.coordinator") })
         {
-            Assert.Equal("identity.forbidden", (await service.RenameAsync(person.Id, "Outro Nome", CancellationToken.None)).Error.Code);
-            Assert.Equal("identity.forbidden", (await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).Error.Code);
+            Assert.Equal(code, (await service.RenameAsync(person.Id, "Outro Nome", CancellationToken.None)).Error.Code);
+            Assert.Equal(code, (await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).Error.Code);
             Assert.True(store.IsActive(person));
         }
     }
@@ -331,7 +331,7 @@ public sealed class UserUseCaseTests
 
         var result = await service.ListParticipantsAsync(new ListParticipantsRequest(), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.participants.forbidden", result.Error.Code);
     }
 
     [Fact]

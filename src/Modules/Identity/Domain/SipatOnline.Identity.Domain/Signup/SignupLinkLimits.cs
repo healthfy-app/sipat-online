@@ -1,6 +1,6 @@
-namespace SipatOnline.Identity.Application.Signup.Links;
+namespace SipatOnline.Identity.Domain.Signup;
 
-/// <summary>What a link may be, as its form says; how many and how large they may be is <see cref="SignupLimitOptions"/>.</summary>
+/// <summary>What a link may be, as its form says; how many a company may have, and how large, is the configuration of the platform.</summary>
 public static class SignupLinkLimits
 {
     public const int MaximumNameLength = 80;

@@ -20,11 +20,11 @@ public sealed class GetSession(
     public async Task<Result<IdentitySession>> HandleAsync(GetSessionQuery query, CancellationToken cancellationToken)
     {
         var account = Guid.TryParse(actor.UserId, out var userId) ? await queries.AccountAsync(userId, cancellationToken) : null;
-        if (account is not { IsActive: true, TenantId: { } company } || tenantContext.CurrentTenantId?.Value != company)
+        if (account is not { IsActive: true, TenantId: { } company } || tenantContext.CurrentTenantId != company)
             return Result<IdentitySession>.Failure(IdentityErrors.NotSignedIn);
 
         var administrator = account.Roles.Contains(PlatformRoles.ClientAdmin);
-        IReadOnlyList<CoordinatedUnit> units = administrator ? [] : await queries.UnitsAsync(new TenantId(company), account.Id, cancellationToken);
+        IReadOnlyList<CoordinatedUnit> units = administrator ? [] : await queries.UnitsAsync(company, account.Id, cancellationToken);
         var reach = administrator ? CompanyReach.Administrator : CompanyReach.Coordinator(units.Select(unit => unit.Id));
         if (actor.IsInRole(PlatformRoles.ClientAdmin) != (reach.Level == CompanyLevel.Administrator) ||
             actor.IsInRole(PlatformRoles.Coordinator) != (reach.Level == CompanyLevel.Coordinator))

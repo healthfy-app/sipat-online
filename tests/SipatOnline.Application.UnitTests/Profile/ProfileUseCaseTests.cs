@@ -113,7 +113,7 @@ public sealed class ProfileUseCaseTests
 
         Assert.Equal(Look, result.Value);
         var kept = Assert.Single(world.Store.KeptAvatars);
-        Assert.Equal((world.Me, world.CurrentTenantId?.Value, Look), (kept.UserId, kept.TenantId, kept.Look));
+        Assert.Equal((world.Me, world.CurrentTenantId, Look), (kept.UserId, kept.TenantId, kept.Look));
         Assert.Empty(world.Audit);
         Assert.Equal(["keep"], world.Steps);
     }

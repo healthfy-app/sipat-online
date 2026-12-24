@@ -12,10 +12,6 @@ public static class ImportLineErrors
 
     public static DomainError LoginInScientificNotation { get; } = Line("login", ProfileText.ScientificNotationMessage);
 
-    public static DomainError LoginTooLong { get; } = Line("login", "O login é longo demais.");
-
-    public static DomainError InvalidEmail { get; } = Line("email", "O e-mail informado não é válido.");
-
     public static DomainError NameTooLong { get; } = Line("name", $"O nome deve ter no máximo {DisplayName.MaximumLength} caracteres.");
 
     public static DomainError NameMissing { get; } = Line("name", "Informe o nome.");

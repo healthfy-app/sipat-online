@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Persistence;
 
@@ -34,7 +35,7 @@ public sealed class EfProfileQueries(PlatformDbContext db) : IProfileQueries
             found.Coordinates, found.Avatar);
     }
 
-    public Task<byte[]?> PictureAsync(Guid userId, Guid? companyId, CancellationToken cancellationToken) =>
-        db.UserPictures.AsNoTracking().InScope(CompanyScope.Every.Narrow(companyId)).Where(item => item.UserId == userId)
+    public Task<byte[]?> PictureAsync(Guid userId, TenantId? company, CancellationToken cancellationToken) =>
+        db.UserPictures.AsNoTracking().InScope(CompanyScope.Every.Narrow(company?.Value)).Where(item => item.UserId == userId)
             .Select(item => item.Data).SingleOrDefaultAsync(cancellationToken);
 }

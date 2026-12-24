@@ -8,7 +8,8 @@ namespace SipatOnline.Identity.Domain.Users;
 /// <summary>How what a person's record says is written, whether it was typed or came in a spreadsheet.</summary>
 public static class ProfileText
 {
-    private const int MaximumRegistrationLength = 64;
+    public const int MaximumRegistrationLength = 64;
+    public const int MaximumEmailLength = 256;
 
     public const string ScientificNotationMessage =
         "A matrícula veio em notação científica (ex.: 1,23E+10). No Excel, formate a coluna como Texto e exporte de novo.";
@@ -95,7 +96,8 @@ public static class ProfileText
 
         var email = value.Trim().ToLowerInvariant();
         var at = email.IndexOf('@');
-        var valid = at > 0
+        var valid = email.Length <= MaximumEmailLength
+            && at > 0
             && at == email.LastIndexOf('@')
             && !email.Any(char.IsWhiteSpace);
         if (valid)
