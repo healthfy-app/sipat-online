@@ -1,12 +1,15 @@
 namespace SipatOnline.Tenancy.Infrastructure.Mail;
 
 /// <summary>
-/// The e-mails of the site, under <c>SipatOnline:SiteOrders</c> (the name the environments already have); the mail server
-/// is the one of <see cref="Quotes.QuoteMailOptions"/>.
+/// The public site, as its e-mails speak of it: where it is, who is behind it and at what pace the queue leaves. The mail
+/// server is the one of <see cref="MailServerOptions"/>.
 /// </summary>
 public sealed class SiteMailOptions
 {
-    public const string SectionName = "SipatOnline:SiteOrders";
+    public const string SectionName = "SipatOnline:Site";
+
+    /// <summary>What the environments still call it, from when only the orders sent e-mail: read first, so that the right name wins.</summary>
+    public const string FormerSectionName = "SipatOnline:SiteOrders";
 
     /// <summary>The site, as https://sipatonline.com. Empty, it is the base domain itself, where the site answers outside production.</summary>
     public string SiteUrl { get; set; } = string.Empty;

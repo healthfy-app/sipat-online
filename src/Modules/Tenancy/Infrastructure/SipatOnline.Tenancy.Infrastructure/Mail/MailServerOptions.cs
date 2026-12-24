@@ -1,13 +1,15 @@
-namespace SipatOnline.Tenancy.Infrastructure.Quotes;
+namespace SipatOnline.Tenancy.Infrastructure.Mail;
 
 /// <summary>
-/// The mail server of SIPAT Online and who at the operation reads the e-mails of the site, under <c>SipatOnline:QuoteMail</c>
-/// (the name the environments already have, from when only the quotes sent e-mail). Without a host, or without anyone to
-/// send to, no e-mail leaves: they wait in the queue, and the quotes and the orders are kept all the same.
+/// The mail server of SIPAT Online and who at the operation reads the e-mails of the site. Without a host, or without anyone
+/// to send to, no e-mail leaves: they wait in the queue, and the quotes and the orders are kept all the same.
 /// </summary>
-public sealed class QuoteMailOptions
+public sealed class MailServerOptions
 {
-    public const string SectionName = "SipatOnline:QuoteMail";
+    public const string SectionName = "SipatOnline:Mail";
+
+    /// <summary>What the environments still call it, from when only the quotes sent e-mail: read first, so that the right name wins.</summary>
+    public const string FormerSectionName = "SipatOnline:QuoteMail";
 
     /// <summary>The SMTP server, as mail.sipatonline.com.br; empty turns the e-mail off.</summary>
     public string Host { get; set; } = string.Empty;
