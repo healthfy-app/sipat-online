@@ -7,7 +7,6 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
 {
     private const string SipatProvider = nameof(VideoProvider.Sipat);
-    private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
 
     private readonly FollowedRows<PlatformVideoCaptionEntity, VideoCaption> followed = new(Read, Write);
 
@@ -55,8 +54,7 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
     }
 
     public Task<bool> IsReadyVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
-        db.PlatformCourseVideos.AnyAsync(
-            video => video.Id == videoId && video.Provider == SipatProvider && video.Status == ReadyVideo, cancellationToken);
+        db.PlatformCourseVideos.OursAndReady().AnyAsync(video => video.Id == videoId, cancellationToken);
 
     public Task<bool> IsOwnVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
         db.PlatformCourseVideos.AnyAsync(video => video.Id == videoId && video.Provider == SipatProvider, cancellationToken);
@@ -64,14 +62,8 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
     public Task<bool> VideoExistsAsync(Guid videoId, CancellationToken cancellationToken) =>
         db.PlatformCourseVideos.AnyAsync(video => video.Id == videoId, cancellationToken);
 
-    public Task<bool> HasReadyPortugueseAsync(Guid videoId, CancellationToken cancellationToken)
-    {
-        var portuguese = CaptionLanguages.Portuguese;
-        var ready = CaptionStatus.Ready;
-        return db.PlatformVideoCaptions.AnyAsync(
-            caption => caption.VideoId == videoId && caption.Language == portuguese && caption.Status == ready && caption.Vtt != null,
-            cancellationToken);
-    }
+    public Task<bool> HasReadyPortugueseAsync(Guid videoId, CancellationToken cancellationToken) =>
+        db.PlatformVideoCaptions.ReadyPortuguese().AnyAsync(caption => caption.VideoId == videoId, cancellationToken);
 
     private static VideoCaption Read(PlatformVideoCaptionEntity row) => VideoCaption.Kept(row.VideoId, row.Language, new KeptCaption(
         row.Status, row.Vtt, row.Error, row.Attempts, row.Engine, row.Revised, row.UpdatedAt, row.PrioritizedAt));

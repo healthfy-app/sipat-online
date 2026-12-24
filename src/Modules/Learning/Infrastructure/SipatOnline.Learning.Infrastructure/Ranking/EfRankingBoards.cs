@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Ranking;
 using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Ranking;
@@ -12,14 +12,11 @@ public sealed class EfRankingBoards(PlatformDbContext db, TimeProvider clock) : 
     public async Task<RankingBoard> GetAsync(Guid companyId, string period, CancellationToken cancellationToken)
     {
         var since = RankingPeriod.Since(period, clock.GetUtcNow());
-        var participant = PlatformRoles.Participant.ToUpperInvariant();
-        var people = await db.Users.AsNoTracking()
-            .OfCompany(companyId).Where(user => user.IsActive && db.UserRoles.Any(link => link.UserId == user.Id &&
-                db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)))
+        var people = await db.People(companyId).AsNoTracking().Where(user => user.IsActive)
             .Select(user => new { user.Id, user.DisplayName, user.UnitId, user.SectorId })
             .ToListAsync(cancellationToken);
-        // a game counts while it is marked, and only in the training as it is now: a republished training starts over,
-        // as its games do for the participant
+        // a game counts while it is marked. One taken out of the day after some had played it goes on counting for them: what
+        // was made of it stays with the day
         var made = await db.LearningActivityOutcomes.AsNoTracking()
             .OfCompany(companyId).Where(item => item.Outcome == ActivityOutcomes.Completed && (since == null || item.RecordedAt >= since) &&
                 db.GameModules.Any(game => game.Id == item.GameModuleId && game.CountsForRanking) &&

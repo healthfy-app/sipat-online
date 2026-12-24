@@ -83,17 +83,13 @@ public sealed class DemoActivities(PlatformDbContext db, ICourseReads catalog, C
     {
         var snapshot = (await snapshots.CreateSnapshotAsync(course, token)).OrThrow();
         var video = new SnapshotVideo(course.Videos[0].Id, course.Videos[0].Checkpoints);
-        var cover = course.CoverContentType is null ? null
-            : await db.PlatformCourseCovers.AsNoTracking().Where(item => item.CourseId == course.Id).Select(item => item.Data).SingleOrDefaultAsync(token);
         track.SourceCourseId = course.Id;
         db.LearningContentSnapshots.Add(new LearningContentSnapshotEntity
         {
             RevisionId = revisionId,
             TenantId = track.TenantId,
             SourceCourseId = course.Id,
-            ContentJson = JsonSerializer.Serialize(snapshot with { Videos = [.. Enumerable.Repeat(video, lessons)] }, SnapshotJson.Options),
-            CoverData = cover,
-            CoverContentType = cover is null ? null : course.CoverContentType
+            ContentJson = JsonSerializer.Serialize(snapshot with { Videos = [.. Enumerable.Repeat(video, lessons)] }, SnapshotJson.Options)
         });
     }
 }

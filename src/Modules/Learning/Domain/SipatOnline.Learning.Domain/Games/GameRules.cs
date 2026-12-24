@@ -37,7 +37,7 @@ public static class GameRules
         if (options.Length is < GameLimits.MinimumOptions or > GameLimits.MaximumOptions ||
             options.Any(option => option.Length is 0 or > GameLimits.MaximumTextLength)) return null;
         return question.CorrectIndex >= 0 && question.CorrectIndex < options.Length
-            ? new GameQuestion(text, options, question.CorrectIndex)
+            ? new GameQuestion(text, options, question.CorrectIndex, question.Number)
             : null;
     }
 }

@@ -15,8 +15,7 @@ public sealed class CompanyGameLibrary(CatalogAccess access, IProgramPlan plan, 
     {
         if (access.CurrentCompanyId is not { } company || !await plan.HasGamesAsync(cancellationToken)) return [];
         var all = (await reach.CurrentAsync(cancellationToken)).WholeCompany;
-        return [.. (await games.ListAsync(cancellationToken))
-            .Where(item => item.Module.IsFor(company))
+        return [.. (await games.ListForAsync(company, cancellationToken))
             .Select(item => item with { CanChange = all || item.Module.IsBy(access.AuthorId) })];
     }
 }

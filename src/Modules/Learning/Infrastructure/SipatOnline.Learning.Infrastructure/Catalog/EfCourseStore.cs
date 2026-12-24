@@ -39,6 +39,9 @@ public sealed class EfCourseStore(PlatformDbContext db) : ICourseStore
         // links, lessons, cover and module links go with it (cascade); videos and delivered tracks are untouched
         db.PlatformCourses.Remove(course);
         await db.SaveChangesAsync(cancellationToken);
+        // whose assunto it was and the plans without it: the database does not take these by itself
+        await db.CompanySubjects.Where(row => row.CourseId == courseId).ExecuteDeleteAsync(cancellationToken);
+        await db.PlanSubjectExclusions.Where(row => row.CourseId == courseId).ExecuteDeleteAsync(cancellationToken);
         return true;
     }
 }

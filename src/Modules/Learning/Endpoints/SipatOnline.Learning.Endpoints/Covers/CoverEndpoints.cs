@@ -21,19 +21,6 @@ public static class CoverEndpoints
             .WithTags("Learning activities")
             .WhenCompanyCloses(StillAnswers.NoOne);
 
-        day.MapGet("/cover", async (
-                Guid trackId,
-                string? v,
-                HttpContext context,
-                IUseCase<DayCoverQuery, PlatformCourseCover> getCover,
-                CancellationToken cancellationToken) =>
-            (await getCover.HandleAsync(new DayCoverQuery(trackId), cancellationToken)).ToHttp(cover =>
-            {
-                // asked without the version, it is kept for an hour
-                context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "private, max-age=3600" : VersionedFile.KeptForGood;
-                return new LightPicture(cover.Data, cover.ContentType, LightPicture.CoverWidth);
-            }));
-
         day.MapGet("/training-cover", async (
                 Guid trackId,
                 string? v,

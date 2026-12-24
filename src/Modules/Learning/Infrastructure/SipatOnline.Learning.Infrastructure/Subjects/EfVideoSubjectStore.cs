@@ -6,8 +6,16 @@ namespace SipatOnline.Learning.Infrastructure.Subjects;
 
 public sealed class EfVideoSubjectStore(PlatformDbContext db) : IVideoSubjectStore
 {
-    public async Task<IReadOnlyList<VideoSubjects>> ListAsync(CancellationToken cancellationToken) =>
-        (await db.VideoSubjectLinks.AsNoTracking().ToListAsync(cancellationToken)).GroupBy(link => link.VideoId)
+    public Task<IReadOnlyList<VideoSubjects>> ListAsync(CancellationToken cancellationToken) => ReadAsync(db.VideoSubjectLinks, cancellationToken);
+
+    public Task<IReadOnlyList<VideoSubjects>> OfVideosAsync(IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken)
+    {
+        var asked = videoIds.ToArray();
+        return ReadAsync(db.VideoSubjectLinks.Where(link => asked.Contains(link.VideoId)), cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<VideoSubjects>> ReadAsync(IQueryable<VideoSubjectLinkEntity> links, CancellationToken cancellationToken) =>
+        (await links.AsNoTracking().ToListAsync(cancellationToken)).GroupBy(link => link.VideoId)
         .Select(video => new VideoSubjects(video.Key, [.. video.Select(link => link.SubjectId)])).ToArray();
 
     public async Task<IReadOnlyList<ChangedVideo>> ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)

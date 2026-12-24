@@ -51,6 +51,7 @@ internal static class SignInServices
             })
             .AddEntityFrameworkStores<PlatformDbContext>()
             .AddPasswordValidator<PasswordLengthValidator>()
+            .AddUserManager<AccountManager>()
             .AddDefaultTokenProviders();
         services.AddOptions<IdentityOptions>().Configure<IOptions<AccountSecurityOptions>>((identity, security) =>
         {

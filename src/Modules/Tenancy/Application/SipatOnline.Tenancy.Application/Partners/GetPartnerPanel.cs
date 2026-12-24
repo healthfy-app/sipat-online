@@ -21,7 +21,7 @@ public sealed class GetPartnerPanel(PartnerReach reach, IPartnerQueries partners
         var now = clock.GetUtcNow();
         var cards = await partners.CompaniesAsync(found.Value, now, cancellationToken);
         return Result<PartnerPanel>.Success(new PartnerPanel(found.Value, name, cards.Count, cards.Sum(card => card.People),
-            cards.Count(card => card.CurrentTrainingStartsAt <= now && card.CurrentTrainingEndsAt >= now), cards,
+            cards.Count(card => card.CurrentTrainingStartsAt <= now && card.CurrentTrainingEndsAt > CompanyAccess.EndedBy(now)), cards,
             (await tenants.FindAsync(new TenantId(found.Value), cancellationToken))?.CreatedAt, Prices));
     }
 
