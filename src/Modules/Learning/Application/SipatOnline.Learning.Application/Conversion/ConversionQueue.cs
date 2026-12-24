@@ -16,7 +16,6 @@ public sealed class ConversionQueue(
     /// <summary>A video whose conversion failed is left alone by the nights that follow for this many days.</summary>
     public const int DaysBeforeRetrying = 7;
 
-
     /// <summary>
     /// Jobs left "Running" by a worker that stopped renewing them (its process died) go back to the queue.
     /// A job whose lease is still live is someone's current work and is left alone. Rows from before leases

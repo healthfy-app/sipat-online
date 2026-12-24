@@ -25,8 +25,17 @@ internal sealed class FakeConversionLibrary(List<string> journal) : IConversionJ
     /// <summary>What the last upload became.</summary>
     public ConvertedVideo? Converted { get; private set; }
 
+    /// <summary>Why the job failed, as it keeps it; null while it did not.</summary>
+    public string? JobError { get; private set; }
+
+    /// <summary>Why the video failed, as whoever sent it reads; null while it did not.</summary>
+    public string? VideoError { get; private set; }
+
     /// <summary>Another worker owns the job by the time it is recorded.</summary>
     public bool TakenOver { get; set; }
+
+    /// <summary>The queue cannot be written.</summary>
+    public bool OutOfReach { get; set; }
 
     /// <summary>The originals cannot be removed.</summary>
     public bool KeepsOriginals { get; set; }
@@ -86,12 +95,28 @@ internal sealed class FakeConversionLibrary(List<string> journal) : IConversionJ
     public Task<int> RequeueAbandonedAsync(DateTimeOffset now, int maximumAttempts, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<bool> FailAsync(Guid jobId, string error, DateTimeOffset at, JobFence fence, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    public Task<bool> FailAsync(Guid jobId, string error, DateTimeOffset at, JobFence fence, CancellationToken cancellationToken)
+    {
+        if (OutOfReach) throw new TimeoutException();
+        if (TakenOver) return Task.FromResult(false);
+        journal.Add("job:failed");
+        JobError = error;
+        return Task.FromResult(true);
+    }
 
-    public Task ReturnAsync(Guid jobId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task ReturnAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        if (OutOfReach) throw new TimeoutException();
+        journal.Add("job:returned");
+        return Task.CompletedTask;
+    }
 
-    public Task FailUploadAsync(Guid videoId, string error, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task FailUploadAsync(Guid videoId, string error, CancellationToken cancellationToken)
+    {
+        journal.Add("video:failed");
+        VideoError = error;
+        return Task.CompletedTask;
+    }
 
     public Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken) => throw new NotSupportedException();

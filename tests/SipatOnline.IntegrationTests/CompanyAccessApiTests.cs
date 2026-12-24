@@ -41,6 +41,15 @@ public sealed class CompanyAccessApiTests
         using (var simple = await MutateAsync(owner, HttpMethod.Post, "/api/platform/users",
             new CreatePlatformUserRequest(company.Id, "operador-6", "Operador Seis", "abcdef", "Participant")))
             Assert.Equal(HttpStatusCode.Created, simple.StatusCode);
+
+        // login repetido com senha fraca: o login é dito antes, para o formulário não voltar duas vezes
+        using (var taken = await MutateAsync(owner, HttpMethod.Post, "/api/platform/users",
+            new CreatePlatformUserRequest(company.Id, "OPERADOR-6", "Operador Seis", "abc", "Participant")))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, taken.StatusCode);
+            Assert.Contains("identity.login_identifier.duplicate", await taken.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
         using var participant = Client(factory, "simple-passwords.localhost");
         await LoginAsync(participant, "operador-6", "abcdef");
     }

@@ -23,7 +23,7 @@ public sealed class DubStudio(
     {
         await voice.SynthesizeAsync(text, language, speaker, path, cancellationToken);
         var milliseconds = await probe.DurationMillisecondsAsync(path, cancellationToken)
-            ?? throw new WorkFailedException("Não foi possível ler o áudio de uma das falas.");
+            ?? throw new WorkFailedException(CaptionEngineErrors.SpokenUnreadable);
         return milliseconds / 1000.0;
     }
 

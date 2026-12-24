@@ -7,11 +7,11 @@ public sealed class SentPictures(ICertificatePictures checker)
 {
     public Result<TemplateChange> Read(SaveCertificateTemplateCommand sent)
     {
-        var cover = Read(sent.Cover, CertificatePictureLimits.MaximumCoverBytes, "A capa");
+        var cover = Read(sent.Cover, CertificatePictureLimits.MaximumCoverBytes, CertificateWords.Cover);
         if (!cover.IsSuccess) return cover.Error;
-        var emblem = Read(sent.Emblem, CertificatePictureLimits.MaximumSmallPictureBytes, "O emblema");
+        var emblem = Read(sent.Emblem, CertificatePictureLimits.MaximumSmallPictureBytes, CertificateWords.Emblem);
         if (!emblem.IsSuccess) return emblem.Error;
-        var footer = Read(sent.Footer, CertificatePictureLimits.MaximumSmallPictureBytes, "A imagem do rodapé");
+        var footer = Read(sent.Footer, CertificatePictureLimits.MaximumSmallPictureBytes, CertificateWords.Footer);
         return footer.Map(picture => new TemplateChange(cover.Value, emblem.Value, picture));
     }
 

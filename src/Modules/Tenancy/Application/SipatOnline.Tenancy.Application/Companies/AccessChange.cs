@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Application.Companies;
@@ -10,20 +9,12 @@ public sealed record AccessChange(Guid CompanyId, DateOnly? Before, DateOnly? Af
     string? Reason = null, bool IsReopening = false)
 {
     /// <summary>Where it came from in a few words, or what the operation typed; null when it typed nothing.</summary>
-    public string? Note => Origin switch
-    {
-        AccessOrigin.Purchase => "compra",
-        AccessOrigin.Renewal => "renovação",
-        AccessOrigin.RenewalUndone => "renovação desfeita",
-        AccessOrigin.RenewalDaysTaken => "renovação desfeita (só os dias desta renovação)",
-        _ => Reason,
-    };
+    public string? Note => AccessWords.From(Origin, Reason);
 
     /// <summary>
     /// What the page of the company and its audit say: "old→new" as yyyy-MM-dd, "sem prazo" for no term, the note after a dot
     /// when there is one, and the mark of a reopening.
     /// </summary>
-    public string Detail => $"{Day(Before)}→{Day(After)}{(Note is { } note ? $" · {note}" : "")}{(IsReopening ? CompanyAccess.ReopeningMark : "")}";
-
-    private static string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "sem prazo";
+    public string Detail =>
+        $"{AccessWords.Day(Before)}→{AccessWords.Day(After)}{(Note is { } note ? $" · {note}" : "")}{(IsReopening ? CompanyAccess.ReopeningMark : "")}";
 }

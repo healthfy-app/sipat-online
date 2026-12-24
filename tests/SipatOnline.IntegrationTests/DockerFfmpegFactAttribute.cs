@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>Needs both a running Docker engine (PostgreSQL) and ffmpeg/ffprobe on the PATH.</summary>

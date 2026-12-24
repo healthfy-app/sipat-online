@@ -15,7 +15,7 @@ public static class GameErrors
     public static DomainError SelectionInvalid { get; } = new("learning.game_module.selection_invalid", "Escolha de 1 a 1000 jogos.");
 
     public static DomainError PlacementInvalid { get; } =
-        new("learning.game_module.placement_invalid", "Cada módulo deve ser posicionado entre o início e o último vídeo do curso.");
+        new("learning.game_module.placement_invalid", "Cada jogo deve ficar entre o início e o último vídeo do treinamento.");
 
     public static DomainError VideoNotInTraining { get; } =
         new("learning.platform_course.video_not_found", "O vídeo não está neste treinamento.", ErrorKind.NotFound);

@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -41,11 +40,9 @@ public sealed class AccessDates(ICompanySettingsStore companies, ICompanyRenewal
         var lines = new List<AuditRecord> { Line(CompanyAccess.ChangedAction, change.Detail) };
         if (before.Plan != after.Plan) lines.Add(Line(CompanyAuditActions.PlanChanged, $"{before.Plan}→{after.Plan} · {change.Note}"));
         if (before.MaxPeople != after.MaxPeople)
-            lines.Add(Line(CompanyAuditActions.PeopleLimitChanged, $"{People(before.MaxPeople)}→{People(after.MaxPeople)} · {change.Note}"));
+            lines.Add(Line(CompanyAuditActions.PeopleLimitChanged, $"{AccessWords.People(before.MaxPeople)}→{AccessWords.People(after.MaxPeople)} · {change.Note}"));
         return lines;
 
         AuditRecord Line(string action, string detail) => CompanyLine.Of(change.Actor, change.CompanyId, action, change.At, detail);
     }
-
-    private static string People(int? people) => people?.ToString(CultureInfo.InvariantCulture) ?? "sem limite";
 }

@@ -4,7 +4,7 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// What each plan adds to the one before, in the words of the site (src/Site/src/plans.ts): the quote that goes by e-mail
 /// says the same as the one the site draws, and a test keeps the two equal.
 /// </summary>
-public static class PlanOffers
+public static class PlanOfferWords
 {
     private const string NoInstall = "Sem instalar aplicativo: abre no navegador do celular e do computador";
 

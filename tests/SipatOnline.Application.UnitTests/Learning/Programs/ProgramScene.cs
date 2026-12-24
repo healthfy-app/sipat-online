@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Sipats.Application.Window;
@@ -11,7 +12,12 @@ internal sealed class ProgramScene(CatalogScene catalog, JournaledTrainings trai
 {
     public bool HasGames { get; init; } = true;
 
-    public ProgramAccess Access => new(catalog.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(), catalog.Actor, catalog.Clock));
+    /// <summary>The company's time of use; none said, it has no end.</summary>
+    public CompanyAccess? Term { get; init; }
+
+    public FakeProgramDelivery Delivery { get; } = new(catalog.Journal);
+
+    public ProgramAccess Access => new(catalog.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(Term), catalog.Actor, catalog.Clock));
 
     public DayBoard Board => new(catalog.Grids, new ModelCheckpoints(catalog.Stops));
 
@@ -29,4 +35,6 @@ internal sealed class ProgramScene(CatalogScene catalog, JournaledTrainings trai
     public ProgramReading Reading => new(Access, Board, Rules);
 
     public ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
+
+    public ProgramLaunching Launching => new(Access, Board, Rules, contents, new ProgramRelease(trainings, Change, Delivery));
 }

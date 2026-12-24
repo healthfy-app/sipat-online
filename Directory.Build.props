@@ -7,4 +7,13 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>
+
+  <!-- A using nobody uses, or a doc comment that names what is not there, breaks the CI (which sets CI=true); to see it
+       here: dotnet build -p:CI=true. The compiler only knows that a using is unused when it also reads the doc comments.
+       A public member without a comment, or with one that does not name every parameter, is fine. -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1712</NoWarn>
+  </PropertyGroup>
 </Project>

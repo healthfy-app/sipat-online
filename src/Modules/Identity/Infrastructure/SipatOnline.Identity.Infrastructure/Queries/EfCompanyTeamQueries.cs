@@ -78,14 +78,14 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
         var ids = read.SelectMany(item => new[] { item.By, item.Whose }).OfType<Guid>().Distinct().ToArray();
         var named = await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
             .ToDictionaryAsync(user => user.Id, user => user.TenantId is null ? PlatformTeam.Name : user.DisplayName, cancellationToken);
-        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, "Conta excluída") : PlatformTeam.Name;
+        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, TeamNames.AccountGone) : PlatformTeam.Name;
         return read.Select(item => new TeamEvent(item.OccurredAt, item.Action switch
         {
             UserAuditActions.CoordinationGiven => "unit.given",
             UserAuditActions.CoordinationRemoved => "unit.removed",
             UserAuditActions.LevelGiven => "admin.given",
             _ => "admin.removed"
-        }, Name(item.By), Name(item.Whose), item.Unit is { } unit ? units.GetValueOrDefault(unit, "Unidade excluída") : null)).ToArray();
+        }, Name(item.By), Name(item.Whose), item.Unit is { } unit ? units.GetValueOrDefault(unit, TeamNames.UnitGone) : null)).ToArray();
 
         static Guid? Parsed(string value) => Guid.TryParse(value, out var id) ? id : null;
     }

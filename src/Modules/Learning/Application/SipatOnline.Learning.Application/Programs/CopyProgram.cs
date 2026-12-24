@@ -7,8 +7,9 @@ namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>
 /// Starts the training from the days of another one (same company): new days, same videos and games, dates left to
-/// the new start date. The copy is the same training with new dates: how its days open, its cover and the games in
-/// the middle of its videos come along, all in one transaction: a step that fails leaves the training as it was.
+/// the new start date. The copy is the same training with new dates: how its days open, its cover, the games in the
+/// middle of its videos and the ones its plan hides come along, all in one transaction: a step that fails leaves the
+/// training as it was.
 /// </summary>
 public sealed class CopyProgram(
     ProgramReading reading,
@@ -20,14 +21,14 @@ public sealed class CopyProgram(
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(CopyProgramCommand command, CancellationToken cancellationToken)
     {
-        var source = await reading.GetAsync(command.SourceId, cancellationToken);
+        var source = await reading.KeptAsync(command.SourceId, cancellationToken);
         if (!source.IsSuccess) return source;
         if (source.Value.Count == 0) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.EmptyToCopy);
         var copy = source.Value.Select(day => day with { Id = Guid.NewGuid(), Date = null }).ToArray();
         if (await trainings.CourseOfAsync(command.SourceId, cancellationToken) is not { } from) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         var opensByDay = (await contents.ScheduleAsync(from, cancellationToken)).OpensByDay;
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var saved = await saving.SaveAsync(command.SipatId, copy, endsOn: null, keepLimit: true, opensByDay, cancellationToken);
+        var saved = await saving.SaveCopyAsync(command.SipatId, copy, endsOn: null, keepLimit: true, opensByDay, cancellationToken);
         if (!saved.IsSuccess) return saved;
 
         if (await trainings.CourseOfAsync(command.SipatId, cancellationToken) is not { } to) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);

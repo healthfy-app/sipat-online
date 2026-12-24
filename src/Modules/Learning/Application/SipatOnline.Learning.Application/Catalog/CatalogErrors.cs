@@ -6,30 +6,30 @@ namespace SipatOnline.Learning.Application.Catalog;
 public static class CatalogErrors
 {
     public static DomainError Forbidden { get; } =
-        new("learning.platform_course.forbidden", "Somente a operação global pode gerenciar o catálogo de cursos.", ErrorKind.Forbidden);
+        new("learning.platform_course.forbidden", "Somente a operação pode gerenciar o catálogo de treinamentos.", ErrorKind.Forbidden);
 
     public static DomainError ActorRequired { get; } =
         new("learning.platform_course.actor_required", "Não foi possível identificar o operador da plataforma.");
 
     public static DomainError CourseNotFound { get; } =
-        new("learning.platform_course.not_found", "O curso não foi encontrado.", ErrorKind.NotFound);
+        new("learning.platform_course.not_found", "O treinamento não foi encontrado.", ErrorKind.NotFound);
 
     public static DomainError TitleInvalid { get; } =
-        new("learning.platform_course.title_invalid", "O título do curso deve ter entre 1 e 200 caracteres.");
+        new("learning.platform_course.title_invalid", "O título do treinamento deve ter entre 1 e 200 caracteres.");
 
     public static DomainError DescriptionInvalid { get; } =
         new("learning.platform_course.description_invalid", "A descrição deve ter no máximo 2.000 caracteres.");
 
     public static DomainError StatusInvalid { get; } =
-        new("learning.platform_course.status_invalid", "O status do curso é inválido.");
+        new("learning.platform_course.status_invalid", "O status do treinamento é inválido.");
 
     /// <summary>It cannot be published while it has no video.</summary>
     public static DomainError PublishRequiresVideo { get; } =
-        new("learning.platform_course.publish_requires_video", "Vincule ao menos um vídeo antes de publicar o curso.");
+        new("learning.platform_course.publish_requires_video", "Vincule ao menos um vídeo antes de publicar o treinamento.");
 
     /// <summary>One already published cannot be left without videos.</summary>
     public static DomainError PublishedRequiresVideo { get; } =
-        new("learning.platform_course.publish_requires_video", "Um curso publicado precisa ter ao menos um vídeo.");
+        new("learning.platform_course.publish_requires_video", "Um treinamento publicado precisa ter ao menos um vídeo.");
 
     public static DomainError VideosRepeated { get; } =
         new("learning.platform_course.videos_invalid", "Informe cada vídeo no máximo uma vez.");
@@ -56,7 +56,7 @@ public static class CatalogErrors
         new("learning.platform_course.cover_content_invalid", "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");
 
     public static DomainError CoverNotFound { get; } =
-        new("learning.platform_course.cover_not_found", "O curso não tem foto.", ErrorKind.NotFound);
+        new("learning.platform_course.cover_not_found", "O treinamento não tem foto.", ErrorKind.NotFound);
 
     /// <summary>A company's training is its content: it leaves only with the training, from the company's own list.</summary>
     public static DomainError OfACompany { get; } =
@@ -67,5 +67,5 @@ public static class CatalogErrors
         new("learning.platform_course.company_training", "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.", ErrorKind.Conflict);
 
     public static DomainError VideoNotReady(string video) =>
-        new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num curso.");
+        new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num treinamento.");
 }

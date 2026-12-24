@@ -2,7 +2,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
-using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Application.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;

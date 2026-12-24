@@ -28,7 +28,7 @@ public sealed class RegisterMarketCompanies(OperationDesk operation, IMarketComp
             async token => Result<MarketCompaniesAdded>.Success(await BringAsync(companies, token)),
             // a list that brought nothing new leaves no line
             (lines, brought) => brought is { Added: 0, Completed: 0 } ? [] : [lines.In(null, MarketAuditActions.ListRegistered, MarketAuditActions.Subject,
-                MarketAuditActions.WholeList, $"incluídas: {brought.Added}, já estavam: {brought.Repeated}, completadas: {brought.Completed}")],
+                MarketAuditActions.WholeList, MarketWords.Registered(brought))],
             cancellationToken);
     }
 

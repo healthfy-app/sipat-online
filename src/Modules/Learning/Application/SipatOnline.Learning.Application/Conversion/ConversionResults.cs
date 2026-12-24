@@ -12,7 +12,6 @@ public sealed class ConversionResults(
     ConversionSources sources,
     TimeProvider clock)
 {
-
     /// <summary>Whether the video is already online (it only gains the 480p, see <see cref="RenditionPlan"/>); null when it was deleted.</summary>
     public Task<bool?> IsReadyAsync(Guid videoId, CancellationToken cancellationToken) =>
         videos.IsReadyAsync(videoId, cancellationToken);

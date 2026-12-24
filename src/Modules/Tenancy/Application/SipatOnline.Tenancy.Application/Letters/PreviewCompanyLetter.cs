@@ -15,6 +15,6 @@ public sealed class PreviewCompanyLetter(
         if (await letters.CompanyAsync(query.Draft.CompanyId, cancellationToken) is not { } company) return TenancyErrors.LetterCompanyNotFound;
 
         return CompanyLetterRules.Check(query.Draft with { Channel = nameof(LetterChannel.Email) }, company, string.Empty, clock.GetUtcNow())
-            .Map(letter => new CompanyLetterPage(drawing.Draw(CompanyLetterWriter.Write(letter, desk))));
+            .Map(letter => new CompanyLetterPage(drawing.Draw(OperatorLetter.Write(letter, desk))));
     }
 }

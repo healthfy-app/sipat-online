@@ -1,5 +1,3 @@
-using SipatOnline.Learning.Domain.Captions;
-
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>Who listens to the videos and writes down what is said.</summary>

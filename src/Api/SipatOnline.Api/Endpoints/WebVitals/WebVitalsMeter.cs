@@ -21,11 +21,11 @@ public sealed class WebVitalsMeter : IDisposable
 
     public WebVitalsMeter() => vitals = new(StringComparer.Ordinal)
     {
-        ["LCP"] = (Histogram("sipat.web.lcp", "ms", "Maior elemento pintado (Largest Contentful Paint)", LoadBuckets), LongestLoad),
-        ["FCP"] = (Histogram("sipat.web.fcp", "ms", "Primeira pintura (First Contentful Paint)", LoadBuckets), LongestLoad),
-        ["TTFB"] = (Histogram("sipat.web.ttfb", "ms", "Primeiro byte da página (Time to First Byte)", LoadBuckets), LongestLoad),
-        ["INP"] = (Histogram("sipat.web.inp", "ms", "Resposta ao toque ou clique (Interaction to Next Paint)", InteractionBuckets), LongestInteraction),
-        ["CLS"] = (Histogram("sipat.web.cls", null, "Quanto a página pula enquanto carrega (Cumulative Layout Shift)", ShiftBuckets), LargestShift),
+        ["LCP"] = (Histogram("sipat.web.lcp", "ms", WebVitalsWords.LargestPaint, LoadBuckets), LongestLoad),
+        ["FCP"] = (Histogram("sipat.web.fcp", "ms", WebVitalsWords.FirstPaint, LoadBuckets), LongestLoad),
+        ["TTFB"] = (Histogram("sipat.web.ttfb", "ms", WebVitalsWords.FirstByte, LoadBuckets), LongestLoad),
+        ["INP"] = (Histogram("sipat.web.inp", "ms", WebVitalsWords.Interaction, InteractionBuckets), LongestInteraction),
+        ["CLS"] = (Histogram("sipat.web.cls", null, WebVitalsWords.LayoutShift, ShiftBuckets), LargestShift),
     };
 
     /// <summary>Counts a measure, unless it is not one of these or its value makes no sense.</summary>

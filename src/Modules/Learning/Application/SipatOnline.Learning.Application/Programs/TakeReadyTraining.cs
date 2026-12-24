@@ -19,7 +19,7 @@ public sealed class TakeReadyTraining(
     {
         // days, cover, publication and delivery in one transaction: a step that fails leaves the training as it was
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var saved = await saving.SaveAsync(command.SipatId, command.Ready.Days, command.EndsOn, keepLimit: false,
+        var saved = await saving.SaveCopyAsync(command.SipatId, command.Ready.Days, command.EndsOn, keepLimit: false,
             command.OpensByDay ?? command.Ready.OpensByDay, cancellationToken);
         if (!saved.IsSuccess) return Result<ProgramApplication>.Failure(saved.Error);
         if (await trainings.CourseOfAsync(command.SipatId, cancellationToken) is not { } courseId) return ProgramErrors.NotFound;

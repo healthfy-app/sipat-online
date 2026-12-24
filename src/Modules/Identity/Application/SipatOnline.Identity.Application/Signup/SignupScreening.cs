@@ -39,7 +39,7 @@ public sealed class SignupScreening(
         var login = person.Registration is { } registration ? LoginIdentifier.Create(registration) : null;
         if (login is { IsSuccess: false }) return Result<SignupCandidate>.Failure(SignupErrors.LoginInvalid);
         if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name)) is { } weak)
-            return Result<SignupCandidate>.Failure(SignupErrors.PasswordRefused(weak));
+            return Result<SignupCandidate>.Failure(weak);
         return Result<SignupCandidate>.Success(new SignupCandidate(person, known, missed, login?.Value));
     }
 }

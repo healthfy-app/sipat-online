@@ -102,10 +102,15 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public int Counted((string Key, DateTimeOffset Minute) window) => Attempts.GetValueOrDefault(window);
 
     // ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record)
     {
         Steps.Add("audit");
         stagedAudit.Add(record);
+    }
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
+    {
+        Queue(record);
         return Task.CompletedTask;
     }
 

@@ -92,6 +92,10 @@ public sealed class SipatPlanApiTests
             Assert.Equal(new DateOnly(2026, 11, 9), tracks[0].DayDate);
             Assert.Equal(1, await db.LearningLessons.CountAsync(lesson => lesson.TrackId == tracks[0].Id));
             Assert.Equal(2, await db.LearningLessons.CountAsync(lesson => lesson.TrackId == tracks[1].Id));
+            // it was published once, by the first of the two, and the history says so
+            var subject = sipatId.ToString("D");
+            Assert.Equal(1, await db.AuditEntries.CountAsync(entry => entry.Action == "sipat.published" && entry.SubjectId == subject));
+            Assert.Equal(2, await db.AuditEntries.CountAsync(entry => entry.Action == "learning.sipat.launched" && entry.SubjectId == subject));
         }
 
         // next year's SIPAT starts from this one: same themes, new days, dates left to the new start date

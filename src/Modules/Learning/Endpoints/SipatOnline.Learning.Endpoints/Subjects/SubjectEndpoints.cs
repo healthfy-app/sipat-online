@@ -43,7 +43,6 @@ public static class SubjectEndpoints
                 .ToHttp(videos => Results.Ok(videos.Select(VideoSubjectsResponse.From).ToArray())))
             .WithName("ListVideoSubjects");
 
-
         catalog.MapPut("/videos/subjects", async (
             BulkVideoChangeRequest request, IUseCase<ChangeVideosSubjectsCommand, Done> change, CancellationToken cancellationToken) =>
             (await change.HandleAsync(new ChangeVideosSubjectsCommand(request.VideoIds, request.Add, request.Remove), cancellationToken))

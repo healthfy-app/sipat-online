@@ -10,6 +10,9 @@ indent_size = 4
 [*.{cs,csproj,props,targets}]
 indent_size = 4
 
+[*.cs]
+dotnet_diagnostic.IDE0005.severity = warning
+
 [*.{json,yml,yaml}]
 indent_size = 2
 

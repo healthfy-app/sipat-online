@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.Learning.Infrastructure.Videos;
 
 namespace SipatOnline.Api.Hosting.Commands;
@@ -12,27 +11,13 @@ internal static class CopyVideosToR2Command
     {
         if (!services.GetRequiredService<VideoStorageOptions>().InBucket)
         {
-            Console.WriteLine($"Configure {VideoStorageOptions.ProviderSetting}=R2 antes de copiar.");
+            Console.WriteLine(CommandWords.NoBucket);
             return 1;
         }
 
         var lines = await services.GetRequiredService<CatalogVideoCopier>().CopyAllAsync(cancellationToken);
-        foreach (var line in lines) Console.WriteLine(Describe(line));
-
-        var copied = lines.Count(line => line.Copied);
-        var heavy = lines.Count(line => line.TooHeavy);
-        Console.WriteLine($"{copied} de {lines.Count} vídeos copiados; {heavy} acima de {CatalogVideoCopier.HeavyMbps:0.#} Mbps (PESADO).");
-        return copied == lines.Count ? 0 : 1;
-    }
-
-    private static string Describe(CatalogVideoCopyLine line)
-    {
-        var rate = $"{line.Mbps.ToString("0.00", CultureInfo.InvariantCulture)} Mbps{(line.TooHeavy ? "  PESADO" : string.Empty)}";
-        return line.Status switch
-        {
-            CatalogVideoCopyStatus.Copied => $"copiado  {line.Title}  {rate}",
-            CatalogVideoCopyStatus.SourceMissing => $"sem arquivo na origem  {line.Title}  {rate}",
-            _ => $"falha ao copiar: {line.Error}  {line.Title}  {rate}"
-        };
+        foreach (var line in lines) Console.WriteLine(CommandWords.Copy(line));
+        Console.WriteLine(CommandWords.Copied(lines));
+        return lines.All(line => line.Copied) ? 0 : 1;
     }
 }

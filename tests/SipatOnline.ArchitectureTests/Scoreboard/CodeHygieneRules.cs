@@ -30,7 +30,10 @@ internal static class CodeHygieneRules
     private static readonly Regex Color = new(@"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b");
     private static readonly Regex ColorFile = new(@"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$");
     private static readonly Regex Literal = new(@"""[^""\n]*""");
-    private static readonly Regex AccentedMessage = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
+    private static readonly Regex AccentedText = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
+    // A line of the log and an expression that reads what people wrote are not texts said to anybody.
+    private static readonly Regex NotSaid = new(@"\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]");
+    private static readonly Regex TextFile = new(@"(?:Errors|Words|Names|Letter|Pdf|PdfRenderer|Sheets?|Options|/Portuguese)\.cs$");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
     /// <summary>Production files above 300 lines.</summary>
@@ -69,6 +72,15 @@ internal static class CodeHygieneRules
         Count(CSharp(), text => TenantFilter.Count(text), above: 0);
 
     /// <summary>
+    /// Texts for people written in the middle of the code. They have their places: the refusals of a subject in its *Errors.cs,
+    /// what is said of it in its *Words.cs or *Names.cs, an e-mail, a document or a sheet in the file that writes it, and what a
+    /// setting says when it is wrong in its *Options.cs. The sample content of the development data is left out.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> Texts() =>
+        Count(CSharp().Where(path => !TextFile.IsMatch(path) && !path.Contains("/SipatOnline.DevelopmentData/", StringComparison.Ordinal)),
+            TextsIn, above: 0);
+
+    /// <summary>
     /// Colours written in the code. A screen asks the theme for them (ui/palette.css); what is drawn away from the page (a
     /// canvas, a printed document, a chart in a spreadsheet) has them in a file of colours.
     /// </summary>
@@ -84,17 +96,9 @@ internal static class CodeHygieneRules
     /// <summary>In C# the names of the plans are also the members of CompanyPlan: only what is inside a text counts.</summary>
     public static int PlanTextsIn(string text) => Literal.Matches(Code(text)).Sum(literal => PlanName.Count(literal.Value));
 
-    private static string Code(string text) => Comment.Replace(text, "");
+    public static int TextsIn(string text) => AccentedText.Count(NotSaid.Replace(Code(text), ""));
 
-    /// <summary>Rule → file → occurrences, only files with at least one.</summary>
-    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
-    {
-        var csharp = CSharp().ToList();
-        return new Dictionary<string, IReadOnlyDictionary<string, int>>
-        {
-            ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
-        };
-    }
+    private static string Code(string text) => Comment.Replace(text, "");
 
     private static IEnumerable<string> CSharp() =>
         RepositoryFiles.Source(".cs").Where(path => !path.Contains("/Migrations/", StringComparison.Ordinal));

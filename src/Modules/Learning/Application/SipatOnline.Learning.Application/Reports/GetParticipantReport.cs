@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Reach;

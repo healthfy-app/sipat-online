@@ -4,16 +4,12 @@ namespace SipatOnline.Infrastructure.Auditing;
 
 public sealed class EfAuditTrail(PlatformDbContext dbContext) : IAuditTrail
 {
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
-    {
-        dbContext.AuditEntries.Add(Row(record));
-        return Task.CompletedTask;
-    }
+    public void Queue(AuditRecord record) => dbContext.AuditEntries.Add(Row(record));
 
-    public async Task WriteNowAsync(AuditRecord record, CancellationToken cancellationToken)
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        dbContext.AuditEntries.Add(Row(record));
-        await dbContext.SaveChangesAsync(cancellationToken);
+        Queue(record);
+        return dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private static AuditEntryEntity Row(AuditRecord record) => new()

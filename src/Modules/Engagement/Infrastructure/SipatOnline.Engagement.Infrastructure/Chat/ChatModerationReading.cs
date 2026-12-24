@@ -32,7 +32,7 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
         // of the units, only the ones these messages were in
         var unitIds = reported.Select(message => message.UnitId).OfType<Guid>().Distinct().ToArray();
         var units = unitIds.Length == 0 ? [] : await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
-        return reported.Select(message => ChatReportView.Of(viewer, message, ChatGroups.NameOf(message.UnitId, units), names.GetValueOrDefault(message.AuthorId),
+        return reported.Select(message => ChatReportView.Of(viewer, message, ChatGroupNames.Of(message.UnitId, units), names.GetValueOrDefault(message.AuthorId),
             moderated.Contains(message.AuthorId))).ToArray();
     }
 

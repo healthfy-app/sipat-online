@@ -28,7 +28,7 @@ public sealed class PreviewDraw(DrawAccess access, ProgramAccess programs, DrawU
         var units = (await directory.UnitsAsync(manager.Value.Company.Value, cancellationToken))
             .Where(unit => reach.Covers(unit.Id)).Select(unit => (Id: (Guid?)unit.Id, unit.Name)).ToList();
         // who has no unit only goes into the urn of the whole company
-        if (reach.WholeCompany && candidates.Any(candidate => candidate.Person.UnitId is null)) units.Add((null, "Sem unidade"));
+        if (reach.WholeCompany && candidates.Any(candidate => candidate.Person.UnitId is null)) units.Add((null, DrawWords.NoUnit));
         var byUnit = candidates.ToLookup(candidate => candidate.Person.UnitId);
         IReadOnlyList<DrawPreviewUnit> rows = units.Select(unit =>
         {

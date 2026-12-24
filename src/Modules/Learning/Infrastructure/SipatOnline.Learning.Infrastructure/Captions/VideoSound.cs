@@ -16,7 +16,7 @@ public sealed class VideoSound(IPlatformCourseVideoStorage storage, VideoCaption
             return link.AbsoluteUri;
 
         await using var source = await storage.OpenReadAsync(videoId, VideoRendition.Hd720, cancellationToken)
-            ?? throw new WorkFailedException("O arquivo do vídeo não foi encontrado.");
+            ?? throw new WorkFailedException(CaptionEngineErrors.VideoGone);
         var path = Path.Combine(folder, "video.mp4");
         await using var copy = File.Create(path);
         await source.CopyToAsync(copy, cancellationToken);

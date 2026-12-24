@@ -11,10 +11,6 @@ namespace SipatOnline.Tenancy.Application.Mail;
 public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMailWriter> writers, ISiteMailPost post, TimeProvider clock)
     : IUseCase<DeliverSiteMailsCommand, SiteMailRound>
 {
-    private const string Stale = "esperou demais: o que dizia não é mais novidade";
-    private const string NothingToSay = "não tem mais o que dizer";
-    private const string Unwritten = "não foi possível escrever o e-mail; o erro está no registro do servidor";
-
     public async Task<Result<SiteMailRound>> HandleAsync(DeliverSiteMailsCommand command, CancellationToken cancellationToken)
     {
         var round = new SiteMailRound(0, 0);
@@ -33,7 +29,7 @@ public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMa
     {
         if (clock.GetUtcNow() - mail.CreatedAt > command.Shelf)
         {
-            await outbox.PutOffAsync(mail.Id, null, Stale, cancellationToken);
+            await outbox.PutOffAsync(mail.Id, null, SiteMailWords.Stale, cancellationToken);
             return round;
         }
 
@@ -49,13 +45,13 @@ public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMa
             // and an error of ours only makes sense whole, in the log
             var refused = error is MailPostException;
             await outbox.PutOffAsync(mail.Id, SiteMailRetry.Next(mail.Attempts, command, clock.GetUtcNow()),
-                refused ? $"o servidor de e-mail não aceitou: {error.Message}" : Unwritten, cancellationToken);
+                refused ? SiteMailWords.Refused(error.Message) : SiteMailWords.Unwritten, cancellationToken);
             return round with { Failed = round.Failed + 1, Broken = refused ? round.Broken : [.. round.Broken, new BrokenSiteMail(mail.Id, mail.Kind, error)] };
         }
 
         if (letter is null)
         {
-            await outbox.PutOffAsync(mail.Id, null, NothingToSay, cancellationToken);
+            await outbox.PutOffAsync(mail.Id, null, SiteMailWords.NothingToSay, cancellationToken);
             return round;
         }
 

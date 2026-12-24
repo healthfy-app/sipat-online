@@ -37,10 +37,7 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
                 }
                 catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
                 {
-                    if (!options.LibrasFallback)
-                    {
-                        throw new WorkFailedException("O tradutor de Libras do governo (VLibras) não respondeu. Tente de novo mais tarde.", exception);
-                    }
+                    if (!options.LibrasFallback) throw new WorkFailedException(CaptionEngineErrors.SignsUnanswered, exception);
 
                     logger.LogWarning(exception, "The VLibras translator is out: the sentences go word by word");
                     translatorOut = true;

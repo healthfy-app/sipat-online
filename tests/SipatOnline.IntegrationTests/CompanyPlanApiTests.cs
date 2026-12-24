@@ -187,11 +187,23 @@ public sealed class CompanyPlanApiTests
         Assert.Equal(companyId, (await Get(operatorClient, "/api/platform/catalog/plan-subjects")).GetProperty("courses").EnumerateArray()
             .Single(item => item.GetProperty("id").GetGuid() == internalSubject).GetProperty("companyId").GetGuid());
 
+        const string ownLogo = "/api/tenant/logo/acme-regras?v=0123456789abcdef";
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             await db.Tenants.Where(item => item.Id == companyId)
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.PrimaryColor, "#123456"));
+                .ExecuteUpdateAsync(update => update.SetProperty(item => item.PrimaryColor, "#123456").SetProperty(item => item.LogoReference, ownLogo));
+        }
+
+        // what is drawn with the company's identity (its portal, and the poster and the link of the signup) is its own only where the plan has it
+        async Task AssertIdentityAsync(HttpClient portal, bool own)
+        {
+            foreach (var path in new[] { "/api/tenant/branding", "/api/admin/signup" })
+            {
+                var drawn = await Get(portal, path);
+                Assert.Equal(own, drawn.GetProperty("primaryColor").GetString() == "#123456");
+                Assert.Equal(own ? ownLogo : null, drawn.GetProperty("logoReference").GetString());
+            }
         }
 
         using var admin = Client(factory, "acme-regras.localhost");
@@ -273,9 +285,7 @@ public sealed class CompanyPlanApiTests
         var structure = $"/api/admin/training-editor/courses/{courseId}/structure";
         object Lessons(params Guid[] videos) => new { lessons = new[] { new { id = (Guid?)null, title = "Dia 1", description = (string?)null, videos = videos.Select(id => new { videoId = id, title = (string?)null }).ToArray() } } };
         Assert.Equal("sipat.plan_required", (await Send(admin, HttpMethod.Put, structure, Lessons(first), HttpStatusCode.Forbidden)).GetProperty("code").GetString());
-        Assert.NotEqual("#123456", (await Get(admin, "/api/tenant/branding")).GetProperty("primaryColor").GetString());
-        // and what the signup desk draws with the company's identity, the poster and the link, is painted as its portal is
-        Assert.NotEqual("#123456", (await Get(admin, "/api/admin/signup")).GetProperty("primaryColor").GetString());
+        await AssertIdentityAsync(admin, own: false);
         // the personalized certificate (the company's logo on it) is Ouro's too: below it the operation cannot set one
         var certificateLogo = $"/api/platform/companies/{companyId}/learning/certificate-logo";
         using (var refused = await Raw(operatorClient, HttpMethod.Put, certificateLogo, new { }))
@@ -284,6 +294,7 @@ public sealed class CompanyPlanApiTests
 
         // Prata: the grid of videos is personalized
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Prata" });
+        await AssertIdentityAsync(admin, own: false);
         await Send(admin, HttpMethod.Put, plan, new { days = new[] { Day("Misturado", first, other) } });
         // and edits its own training in the editor: the grid, with the videos it can use; games and questions stay for Diamante
         await Send(admin, HttpMethod.Put, structure, Lessons(first, other));
@@ -297,8 +308,7 @@ public sealed class CompanyPlanApiTests
 
         // Ouro: its logo and colors show
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Ouro" });
-        Assert.Equal("#123456", (await Get(admin, "/api/tenant/branding")).GetProperty("primaryColor").GetString());
-        Assert.Equal("#123456", (await Get(admin, "/api/admin/signup")).GetProperty("primaryColor").GetString());
+        await AssertIdentityAsync(admin, own: true);
         // and the certificate logo is accepted for it (this body is not an image, so it is refused for that, not for the plan)
         using (var accepted = await Raw(operatorClient, HttpMethod.Put, certificateLogo, new { }))
             Assert.NotEqual(HttpStatusCode.Forbidden, accepted.StatusCode);

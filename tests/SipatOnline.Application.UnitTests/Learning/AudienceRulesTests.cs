@@ -1,4 +1,3 @@
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Audiences;
 
 namespace SipatOnline.Application.UnitTests.Learning;

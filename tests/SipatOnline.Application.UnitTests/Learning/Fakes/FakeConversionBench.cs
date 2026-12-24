@@ -17,8 +17,8 @@ internal sealed class FakeConversionBench(List<string> journal) : IConversionBen
     /// <summary>The version the converter refuses to make.</summary>
     public VideoRendition? Refused { get; set; }
 
-    /// <summary>What happens while a version is stored.</summary>
-    public Func<Task> Meanwhile { get; set; } = () => Task.CompletedTask;
+    /// <summary>What happens while a version is stored, told when the conversion is to stop.</summary>
+    public Func<CancellationToken, Task> Meanwhile { get; set; } = _ => Task.CompletedTask;
 
     public IConversionWork Open(ClaimedConversionJob job)
     {
@@ -42,7 +42,7 @@ internal sealed class FakeConversionBench(List<string> journal) : IConversionBen
     public Task StoreAsync(VideoRendition rendition, CancellationToken cancellationToken)
     {
         journal.Add($"store {rendition}");
-        return Meanwhile();
+        return Meanwhile(cancellationToken);
     }
 
     public void Dispose() => journal.Add("leave");

@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Learning.Application.Captions;
 
@@ -37,9 +36,9 @@ public sealed class CaptionStates(IVideoCaptionRows rows, CaptionQueueSettings s
     }
 
     private static VideoCaptionTranslation Translation(CaptionRow row, string? doing) => new(
-        row.Language, CaptionLabels.Of(row.Language), ShownStatus.Of(row.Status, doing == row.Language), row.HasVtt, row.Error, row.Revised, row.Engine);
+        row.Language, CaptionWords.NameOf(row.Language), ShownStatus.Of(row.Status, doing == row.Language), row.HasVtt, row.Error, row.Revised, row.Engine);
 
     private static VideoDubState Dub(DubRow row, string? doing) => new(
-        row.Language, CaptionLabels.Of(row.Language), ShownStatus.Of(row.Status, doing == QueuedWork.Dubbing(row.Language)),
+        row.Language, CaptionWords.NameOf(row.Language), ShownStatus.Of(row.Status, doing == QueuedWork.Dubbing(row.Language)),
         row.Speaker is not null, row.Error, row.Speaker, DubVoices.VoiceOf(row.Voice));
 }

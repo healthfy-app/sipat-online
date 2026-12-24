@@ -21,31 +21,31 @@ public static class SignupRosterMerge
         {
             if (ProfileText.RegistrationNumber(row.Registration) is not { IsSuccess: true, Value.Value: { } number })
             {
-                refused.Add(new SignupRosterRefusal(row.Row, ProfileText.IsScientificNotation(row.Registration) ? ProfileText.ScientificNotationMessage : "Falta a matrícula, ou ela não é válida."));
+                refused.Add(new SignupRosterRefusal(row.Row, ProfileText.IsScientificNotation(row.Registration) ? UserErrors.ScientificNotation : SignupRosterErrors.RegistrationMissing));
                 continue;
             }
 
             if (SignupName.Clean(row.Name) is not { } name)
             {
-                refused.Add(new SignupRosterRefusal(row.Row, "Falta o nome completo, ou ele tem caracteres que não são letras."));
+                refused.Add(new SignupRosterRefusal(row.Row, SignupRosterErrors.NameMissing));
                 continue;
             }
 
             if (!seen.Add(number))
             {
-                refused.Add(new SignupRosterRefusal(row.Row, $"Matrícula repetida na planilha: {number}."));
+                refused.Add(new SignupRosterRefusal(row.Row, SignupRosterErrors.Repeated(number)));
                 continue;
             }
 
             if (!TryPlace(book.Units, row.Unit, out var unitId))
             {
-                refused.Add(new SignupRosterRefusal(row.Row, $"A unidade “{row.Unit!.Trim()}” não está cadastrada na empresa."));
+                refused.Add(new SignupRosterRefusal(row.Row, SignupRosterErrors.UnitUnknown(row.Unit!)));
                 continue;
             }
 
             if (!TryPlace(book.Sectors, row.Sector, out var sectorId))
             {
-                refused.Add(new SignupRosterRefusal(row.Row, $"O setor “{row.Sector!.Trim()}” não está cadastrado na empresa."));
+                refused.Add(new SignupRosterRefusal(row.Row, SignupRosterErrors.SectorUnknown(row.Sector!)));
                 continue;
             }
 

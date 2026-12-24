@@ -17,7 +17,7 @@ public sealed class SaveRankingSettings(ITenantContext tenant, IRankingSettingsS
             {
                 var before = (await settings.GetAsync(company.Value, token)).Settings;
                 await settings.SaveAsync(company.Value, kept, token);
-                return Result<string>.Success(kept.Since(before));
+                return Result<string>.Success(RankingWords.Changed(before, kept));
             },
             changed => changed.Length == 0 ? [] : [lines.Here("learning.ranking.settings_changed", "tenant", company.Value, changed)],
             cancellationToken);

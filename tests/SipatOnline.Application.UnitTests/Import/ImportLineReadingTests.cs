@@ -29,7 +29,7 @@ public sealed class ImportLineReadingTests
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza", login: "1,23E+10", password: Password));
 
-        Assert.Equal(new ImportRejection(2, "1,23E+10", ProfileText.ScientificNotationMessage), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, "1,23E+10", UserErrors.ScientificNotation), Assert.Single(result.Value.Rejected));
     }
 
     [Fact]

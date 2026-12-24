@@ -13,10 +13,10 @@ public sealed class GetPlaybackQualitySummary(CompanyQualityReading reading, IPl
 
     private PlaybackQualityPdfContent Content(CompanyPlaybackQuality quality) => new(
         quality.CompanyName,
-        quality.Sipats.FirstOrDefault(item => item.Id == quality.SipatId)?.Title ?? "Nenhum treinamento",
-        quality.Day is { } day ? $"Dia {day}" : "Todos os dias",
+        quality.Sipats.FirstOrDefault(item => item.Id == quality.SipatId)?.Title ?? PlaybackQualityWords.NoTraining,
+        PlaybackQualityWords.Day(quality.Day),
         quality.Indicators,
         quality.ByHour,
-        PlaybackQualityConclusion.For(quality.Indicators, quality.ByHour),
+        PlaybackQualityWords.Conclusion(quality.Indicators, quality.ByHour),
         clock.GetUtcNow());
 }

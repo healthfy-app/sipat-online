@@ -35,12 +35,12 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCei
             return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
         }
 
-        if (command.Delivery == "email" && !SignedQuote.IsOurs(plan, command.People, command.Value, number))
+        var asked = command.Delivery == QuoteRequestRules.EmailDelivery;
+        if (asked && !SignedQuote.IsOurs(plan, command.People, command.Value, number))
             return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
 
         // asked after every refusal, so that a refused request takes nothing from the ceilings. A full one holds its e-mail
         // back and nothing else: the quote is kept, saying so, and with it whom to call back
-        var asked = command.Delivery == "email";
         var emailed = asked && ceiling.TryTake(QuoteRequestRules.Mailbox(email));
         var noticed = ceiling.TryTakeNotice();
         var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,

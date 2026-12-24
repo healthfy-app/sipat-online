@@ -34,7 +34,7 @@ public sealed class FfmpegSound(VideoConversionOptions options, FfmpegProbe prob
         cancellationToken.ThrowIfCancellationRequested();
         if (!run.TimedOut && await probe.HasSoundAsync(input, cancellationToken) == false) return [];
 
-        throw Failed("Não foi possível ler o áudio do vídeo.", run);
+        throw Failed(SoundErrors.Unreadable, run);
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ public sealed class FfmpegSound(VideoConversionOptions options, FfmpegProbe prob
         if (run.ExitCode == 0 && File.Exists(output)) return;
 
         cancellationToken.ThrowIfCancellationRequested();
-        throw Failed("Não foi possível montar a faixa de áudio.", run);
+        throw Failed(SoundErrors.NotMixed, run);
     }
 
     /// <summary>The failure in words for the panel, with what ffmpeg said as its cause, for the log.</summary>

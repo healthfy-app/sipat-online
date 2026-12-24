@@ -6,7 +6,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyGames;
 using SipatOnline.Learning.Application.Programs;
-using SipatOnline.Learning.Application.Subjects;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 

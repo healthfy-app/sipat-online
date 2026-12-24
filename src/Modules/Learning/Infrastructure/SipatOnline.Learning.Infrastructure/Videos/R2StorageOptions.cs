@@ -54,9 +54,20 @@ public sealed class R2StorageOptions
         Require(options.SecretAccessKey, nameof(SecretAccessKey));
         Require(options.Bucket, nameof(Bucket));
         options.PublicBaseUrl = options.PublicBaseUrl.Trim().TrimEnd('/');
+        options.RequireSignedAddress();
         options.LocalCopyPath = options.LocalCopyPath.Trim();
         if (section.GetValue<int?>("LocalCopyMinFreeGb") is { } gigabytes and >= 0) options.LocalCopyMinFreeBytes = gigabytes * 1024L * 1024 * 1024;
         return options;
+    }
+
+    /// <summary>The own domain of the videos, when there is one, is only an https address, and the key that signs its links is long enough.</summary>
+    private void RequireSignedAddress()
+    {
+        if (PublicBaseUrl.Length == 0) return;
+        if (!Uri.TryCreate(PublicBaseUrl, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps || address.AbsolutePath != "/")
+            throw new InvalidOperationException($"{SectionName}:{nameof(PublicBaseUrl)} deve ser só o endereço https do domínio de vídeos.");
+        if (UrlSigningKey.Length < SignedVideoUrl.MinimumKeyLength)
+            throw new InvalidOperationException($"Configure {SectionName}:{nameof(UrlSigningKey)} com pelo menos {SignedVideoUrl.MinimumKeyLength} caracteres.");
     }
 
     private static void Require(string value, string field)

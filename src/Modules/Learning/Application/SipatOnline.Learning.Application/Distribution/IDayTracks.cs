@@ -7,8 +7,9 @@ public interface IDayTracks
 {
     /// <summary>
     /// Nobody answers a game of the days the training already has, nor starts one of their videos, until the caller's
-    /// transaction ends (who was doing it finishes first): what people did in them, read after this, is all there is. The company is held first: a day created now needs it, and would wait for people being brought in
-    /// or promoted while everyone in the other days waited too.
+    /// transaction ends (who was doing it finishes first): what people did in them, read after this, is all there is.
+    /// The company is held before the days. A day created now needs it, and asking for it with the days already held would
+    /// make everyone in them wait for the people being brought in or promoted.
     /// </summary>
     Task HoldAsync(Guid tenantId, Guid sipatId, CancellationToken token);
 

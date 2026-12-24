@@ -5,29 +5,26 @@ using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
-/// <summary>
-/// Reads the picture with the PDF library, the one that will draw it, and says in words why one was refused: each reason has
-/// its own sentence, because a 119 KB cover refused with "up to 1 MB" sent the person after the wrong problem.
-/// </summary>
+/// <summary>Reads the picture with the PDF library, the one that will draw it. Why one was refused is said by <see cref="CertificatePictureWords"/>.</summary>
 public sealed class CertificatePictureReader(ILogger<CertificatePictureReader> logger) : ICertificatePictures
 {
     private const int MaximumPixels = 4000;
 
     public PictureCheck Check(byte[] data, int maximumBytes)
     {
-        if (data.Length > maximumBytes) return Refused($"deve ter até {CertificatePictureLimits.Words(maximumBytes)}.");
-        if (TypeOf(data) is not { } contentType) return Refused("deve ser uma imagem PNG ou JPEG.");
+        if (data.Length > maximumBytes) return Refused(CertificatePictureWords.TooHeavy(maximumBytes));
+        if (TypeOf(data) is not { } contentType) return Refused(CertificatePictureWords.WrongKind);
         try
         {
             using var stream = new MemoryStream(data);
             using var image = XImage.FromStream(stream);
             return image.PixelWidth is < 1 or > MaximumPixels || image.PixelHeight is < 1 or > MaximumPixels
-                ? Refused($"deve ter no máximo {MaximumPixels} px de largura e de altura; a enviada tem {image.PixelWidth} × {image.PixelHeight} px.")
+                ? Refused(CertificatePictureWords.TooLarge(MaximumPixels, image.PixelWidth, image.PixelHeight))
                 : new PictureCheck(contentType, null);
         }
         catch (Exception failure) when (failure is ArgumentException or InvalidOperationException or NotSupportedException or IOException)
         {
-            return Refused("não pôde ser lida. Salve a imagem de novo como PNG ou JPEG comum e envie outra vez.");
+            return Refused(CertificatePictureWords.Unreadable);
         }
     }
 

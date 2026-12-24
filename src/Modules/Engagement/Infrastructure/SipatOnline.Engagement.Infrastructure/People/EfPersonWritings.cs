@@ -24,7 +24,7 @@ public sealed class EfPersonWritings(PlatformDbContext db) : IPersonWritings
                            where message.AuthorId == personId
                            orderby message.Id
                            select new { message.SentAt, request.Subject, message.Body }).ToListAsync(cancellationToken))
-            .Select(item => new SaidInHelp(item.SentAt, HelpSubjects.NameOf(item.Subject), item.Body)).ToArray();
+            .Select(item => new SaidInHelp(item.SentAt, HelpSubjectNames.Of(item.Subject), item.Body)).ToArray();
         return new PersonWritings(acceptedAt, messages, comments, liked, notes, help);
     }
 }

@@ -98,10 +98,15 @@ internal sealed class ProfileWorld : ITenantContext, ICurrentActor, IAuditTrail,
 
     public bool MayChange(Guid userId) => MayChangeNow;
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record)
     {
         audit.Add(record);
         Steps.Add("audit");
+    }
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
+    {
+        Queue(record);
         return Task.CompletedTask;
     }
 

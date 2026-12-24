@@ -61,9 +61,9 @@ public sealed class PlanPricesTests
         var plans = source[source.IndexOf("export const plans:", StringComparison.Ordinal)..source.IndexOf("export const metal", StringComparison.Ordinal)]
             .Split("name: '", StringSplitOptions.None)[1..];
 
-        Assert.Equal(plans.Select(plan => plan[..plan.IndexOf('\'', StringComparison.Ordinal)]), PlanOffers.All.Select(offer => offer.Plan.ToString()));
-        Assert.Equal(plans.Select(plan => Regex.Match(plan, "pitch: '([^']*)'").Groups[1].Value), PlanOffers.All.Select(offer => offer.Pitch));
-        Assert.Equal(plans.Select(plan => Regex.Matches(plan, "text: '([^']*)'").Select(match => match.Groups[1].Value)), PlanOffers.All.Select(offer => offer.Features));
+        Assert.Equal(plans.Select(plan => plan[..plan.IndexOf('\'', StringComparison.Ordinal)]), PlanOfferWords.All.Select(offer => offer.Plan.ToString()));
+        Assert.Equal(plans.Select(plan => Regex.Match(plan, "pitch: '([^']*)'").Groups[1].Value), PlanOfferWords.All.Select(offer => offer.Pitch));
+        Assert.Equal(plans.Select(plan => Regex.Matches(plan, "text: '([^']*)'").Select(match => match.Groups[1].Value)), PlanOfferWords.All.Select(offer => offer.Features));
     }
 
     [Theory]

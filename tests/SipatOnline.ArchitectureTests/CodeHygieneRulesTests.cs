@@ -41,4 +41,12 @@ public sealed class CodeHygieneRulesTests
     [InlineData("// https://sipatonline.com", 0)]
     [InlineData("/// <summary>As https://sipatonline.com.</summary>", 0)]
     public void An_address_is_found_in_the_middle_of_a_text_too(string code, int found) => Assert.Equal(found, CodeHygieneRules.UrlsIn(code));
+
+    [Theory]
+    [InlineData("return new DomainError(\"a.b\", \"Não foi possível salvar.\");", 1)]
+    [InlineData("$\"{name} já está aqui.\"", 1)]
+    [InlineData("// \"Não foi possível\" é o que a tela diz", 0)]
+    [InlineData("[LoggerMessage(LogLevel.Warning, \"O vídeo {Id} não abriu\")]", 0)]
+    [InlineData("\"learning.video.not_found\"", 0)]
+    public void A_text_for_people_is_told_from_a_comment_and_from_the_log(string code, int found) => Assert.Equal(found, CodeHygieneRules.TextsIn(code));
 }

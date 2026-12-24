@@ -1,14 +1,18 @@
 /**
  * Portuguese text to another language, by a dictionary keyed by the Portuguese itself. Three ways, in order: the
  * whole text; the text with its numbers taken out ("3 de 10 vídeos" finds "{} de {} vídeos"); a text with names in
- * it ("Capa de Trabalho em altura" finds "Capa de {}"). A text the dictionary does not know stays as it is.
+ * it ("Capa de Trabalho em altura" finds "Capa de {}"). What the screens put side by side with a middle dot
+ * ("1 dia · 2 vídeos") is read piece by piece. A text the dictionary does not know stays as it is.
  */
 export type Dictionary = Record<string, string>;
 
 const slot = '{}';
+const between = ' · ';
 const numbers = /\d+(?:[.,]\d+)*/g;
+// "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos")
+const count = /^\{\} \p{L}+$/u;
 
-interface Pattern { test: RegExp; translation: string }
+interface Pattern { test: RegExp; translation: string; isCount: boolean }
 
 export function createTranslator(dictionary: Dictionary): (text: string) => string {
   const cache = new Map<string, string>();
@@ -19,6 +23,7 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     .map(source => ({
       test: new RegExp(`^${source.split(slot).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's'),
       translation: dictionary[source],
+      isCount: count.test(source),
     }));
 
   function fill(template: string, values: string[]): string {
@@ -26,18 +31,27 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     return template.replaceAll(slot, () => values[index++] ?? '');
   }
 
-  function lookup(text: string): string | null {
-    const whole = dictionary[text];
-    if (whole !== undefined) return whole;
+  /** What the dictionary has of the whole text, as it is or with its numbers taken out. */
+  function whole(text: string): string | undefined {
+    if (dictionary[text] !== undefined) return dictionary[text];
     const found: string[] = [];
     const bare = text.replace(numbers, value => { found.push(value); return slot; });
-    if (found.length > 0 && dictionary[bare] !== undefined) return fill(dictionary[bare], found);
+    return found.length > 0 && dictionary[bare] !== undefined ? fill(dictionary[bare], found) : undefined;
+  }
+
+  function lookup(text: string): string | null {
+    const known = whole(text);
+    if (known !== undefined) return known;
     for (const pattern of patterns) {
       const match = pattern.test.exec(text);
-      // a name inside a sentence is itself translated when the dictionary has it ("Sair de {}" with a menu name)
-      if (match) return fill(pattern.translation, match.slice(1).map(value => dictionary[value] ?? value));
+      if (!match || match.slice(1).some(value => value.includes(between))) continue;
+      // what is inside a sentence is itself translated when the dictionary has it: a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})"
+      const values = match.slice(1).map(value => ({ value, translation: whole(value) }));
+      if (pattern.isCount && values.some(({ translation }) => translation === undefined)) continue;
+      return fill(pattern.translation, values.map(({ value, translation }) => translation ?? value));
     }
-    return null;
+    const pieces = text.split(between);
+    return pieces.length > 1 ? pieces.map(piece => lookup(piece) ?? piece).join(between) : null;
   }
 
   return function translate(text: string): string {

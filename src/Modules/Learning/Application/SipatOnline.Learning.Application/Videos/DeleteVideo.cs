@@ -27,7 +27,7 @@ public sealed class DeleteVideo(
     {
         if (!await store.HoldAsync(videoId, cancellationToken)) return VideoErrors.NotFound;
         var usage = await library.UsageAsync(videoId, cancellationToken);
-        if (usage.IsInUse) return VideoErrors.InUse(usage.InWords());
+        if (usage.IsInUse) return VideoErrors.InUse(VideoWords.Places(usage));
 
         await store.DeleteAsync(videoId, cancellationToken);
         return Done.Success;

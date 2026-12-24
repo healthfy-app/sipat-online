@@ -18,6 +18,9 @@ public static class OrderWords
 
     public static string Plan(SiteOrder order) => $"{order.Plan}, até {order.People.ToString("N0", Portuguese.Culture)} pessoas";
 
+    /// <summary>The way an order asks to be paid, in the middle of a sentence.</summary>
+    public static string Way(PaymentMethod method) => method switch { PaymentMethod.Pix => "Pix", PaymentMethod.Boleto => "boleto", _ => "cartão" };
+
     /// <summary>The ways the site takes now, as a quote says them: "Pix, cartão de crédito ou boleto".</summary>
     public static string Ways(PaymentsState state)
     {
