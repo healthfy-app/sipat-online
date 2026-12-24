@@ -31,6 +31,8 @@ import TrainingCover from './TrainingCover';
 import { countOf, findTraining, groupTrainings, type Training } from './trainings';
 import { useLearningHome } from './useLearningHome';
 import WeekVideos from './WeekVideos';
+import LearnerButton from './LearnerButton';
+import { errorPanel, errorText, learningPage } from './pageStyles';
 
 /** The trophy of the first three of the ranking: gold is the yellow of the ranking badge. */
 const podiumColor = { 1: 'text-signal', 2: 'text-steel-103', 3: 'text-copper-280' } as const;
@@ -72,7 +74,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
     completed: getTrackProgress(track) === 100 ? 1 : 0, total: 1, percentage: getTrackProgress(track),
   }));
 
-  return <main className="learning-page">
+  return <main className={learningPage}>
     {/* the first visit on a device: the shape of the page while the answer comes */}
     {!training && !failure && <div aria-busy="true" className="grid gap-6" role="status">
       <span className="sr-only">Carregando o seu treinamento...</span>
@@ -95,9 +97,9 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
       </div>
     </div>}
 
-    {!training && failure && <div className="learning-state learning-error" role="alert">
-      <p>{failure}</p>
-      <button className="button button-secondary" onClick={retry} type="button">Tentar novamente</button>
+    {!training && failure && <div className={errorPanel} role="alert">
+      <p className={errorText}>{failure}</p>
+      <LearnerButton onClick={retry}>Tentar novamente</LearnerButton>
     </div>}
 
     {training && <>
@@ -106,7 +108,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
         onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
         allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
-      {milestone !== null && <p className="learning-milestone" role="status">{milestone}</p>}
+      {milestone !== null && <p className="m-0 mb-[1.25rem] rounded-[10px] border border-solid border-edge-strong bg-doing-soft px-[1rem] py-[0.9rem] font-bold text-doing" role="status">{milestone}</p>}
 
       {/* one per training: another training opens with its own days closed, the first one open */}
       {days.length > 0 && <WeekVideos allTracks={allTracks} days={days} key={training.id}
@@ -189,13 +191,12 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <p className="m-0 text-base leading-normal font-medium text-white/80">Você assistiu a todos os vídeos. <Link className="font-bold text-white underline decoration-signal decoration-2 underline-offset-4" to="/learning/certificates">Ver meu certificado</Link></p>
       </div>}
 
-      <div className={cn('grid w-full max-w-[34rem] gap-2 [&_.learning-progress-track]:h-2 [&_.learning-progress-track]:rounded-full [&_.learning-progress-track]:bg-white/18 [&_.learning-progress-track>span]:rounded-full',
-        isComplete ? 'rounded-2xl bg-mint/10 px-4 py-3.5 [&_.learning-progress-track>span]:bg-mint' : '[&_.learning-progress-track>span]:bg-signal')}>
+      <div className={cn('grid w-full max-w-[34rem] gap-2', isComplete && 'rounded-2xl bg-mint/10 px-4 py-3.5')}>
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.875rem] leading-snug font-semibold tabular-nums">
           <span>{training.partsDone} de {countOf(training.parts, word)} {training.parts === 1 ? 'concluído' : 'concluídos'}</span>
           <strong className={cn('font-extrabold', isComplete ? 'text-mint' : 'text-signal')}>{percentage}%<span className="max-[460px]:hidden"> do treinamento</span></strong>
         </div>
-        <ProgressBar label={`Progresso do treinamento: ${training.partsDone} de ${countOf(training.parts, word)} ${training.parts === 1 ? 'concluído' : 'concluídos'}`} value={percentage} />
+        <ProgressBar barClassName={cn('rounded-full', isComplete ? 'bg-mint' : 'bg-signal')} className="h-2 rounded-full bg-white/18" label={`Progresso do treinamento: ${training.partsDone} de ${countOf(training.parts, word)} ${training.parts === 1 ? 'concluído' : 'concluídos'}`} value={percentage} />
         {/* on the way, the bar says it all; the words are for who finished */}
         {isComplete && <p className="m-0 text-[0.9375rem] leading-snug font-semibold text-white/90">{getMotivation(percentage)}</p>}
       </div>

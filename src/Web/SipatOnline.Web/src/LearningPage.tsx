@@ -4,16 +4,12 @@ import './LearningCatalog.css';
 // the look of the page of a training and of a day stays with the first page, in the order it always had: only their
 // code waits until they are opened (a sheet loaded later would win over the ones before it and change the look)
 import './PlatformCourses.css';
-import './games/games.css';
 import '@sipat/video-player/style.css';
-import './learning/WeekVideos.css';
-import './learning/UpNextCard.css';
-import './learning/DayPage.css';
-import './learning/LearningMotion.css';
 import LoadingState from './LoadingState';
 import { reloadForNewVersion } from './lib/newVersion';
 import TrainingsPage from './learning/TrainingsPage';
 import type { LearningSummary } from './learning/learningHelpers';
+import { loadingPanel } from './learning/pageStyles';
 
 export type { LearningSummary } from './learning/learningHelpers';
 
@@ -38,7 +34,7 @@ export default function LearningPage({
   const setSummary = useOutletContext<((summary: LearningSummary | null) => void) | undefined>();
   useEffect(() => whenIdle(() => { void loadTrainingPage().then(loadTrackPage).catch(() => undefined); }), []);
   if (trackId) {
-    return <Suspense fallback={<LoadingState className="learning-state">Carregando o dia...</LoadingState>}>
+    return <Suspense fallback={<LoadingState className={loadingPanel}>Carregando o dia...</LoadingState>}>
       <LearningTrackPage participantId={participantId} resumeLessonId={searchParams.get('lesson')} setSummary={setSummary} trackId={trackId} />
     </Suspense>;
   }

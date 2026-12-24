@@ -25,6 +25,11 @@ function iconFor(text: string, fallback: LucideIcon) {
   return iconRules.find(([rule]) => rule.test(text))?.[1] ?? fallback;
 }
 
+/** The back of a card: a soft light and stripes over the company's colour. */
+const cardBack = 'absolute inset-0 grid place-items-center rounded-xl [-webkit-backface-visibility:hidden] [backface-visibility:hidden] '
+  + '[background:radial-gradient(circle_at_30%_20%,rgb(255_255_255/18%),transparent_45%),repeating-linear-gradient(45deg,rgb(255_255_255/6%)_0_8px,transparent_8px_16px),linear-gradient(150deg,var(--brand-primary,var(--color-sipat)),var(--game-deep))] '
+  + 'shadow-[inset_0_0_0_3px_rgb(255_255_255/14%),0_6px_14px_-6px_rgb(4_20_14/50%)]';
+
 export default function MemoryGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
@@ -97,7 +102,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
       <p className="m-0 text-sm font-medium tabular-nums">{moves} {moves === 1 ? 'jogada' : 'jogadas'}</p>
     </div>
     <p className="sr-only">{matched.length / 2} de {pairs.length} pares encontrados</p>
-    <div className={cn('memory-board grid gap-2.5 @lg:gap-3', columns)}>
+    <div className={cn('grid gap-2.5 [perspective:1100px] @lg:gap-3', columns)}>
       {cards.map((card, position) => {
         const isMatched = matched.includes(card);
         const visible = peeking || revealed.includes(card) || isMatched;
@@ -108,15 +113,18 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
         return <button
           aria-label={visible ? `${text}${isMatched ? ', par encontrado' : ''}` : `Revelar carta ${position + 1}`}
           aria-pressed={visible}
-          className={cn('memory-card group relative aspect-[3/4] min-w-0 rounded-xl border-0 bg-transparent p-0 @lg:aspect-[4/5]',
-            visible && 'is-revealed', isMatched && 'is-matched', shaking.includes(card) && 'is-shaking')}
+          className={cn('group relative aspect-[3/4] min-w-0 cursor-pointer rounded-xl border-0 bg-transparent p-0 disabled:cursor-default @lg:aspect-[4/5]',
+            'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary focus-visible:outline-solid',
+            shaking.includes(card) && 'motion-safe:animate-card-shake')}
           disabled={visible || revealed.length === 2} key={card} onClick={() => flip(card)} type="button">
-          <span className="memory-card-inner absolute inset-0">
-            <span aria-hidden="true" className="memory-card-back absolute inset-0 grid place-items-center rounded-xl">
+          <span className={cn('absolute inset-0 transition-[transform] duration-480 ease-[cubic-bezier(.2,.8,.25,1.15)] [transform-style:preserve-3d] motion-reduce:transition-none',
+            visible ? '[transform:rotateY(180deg)]' : 'group-enabled:group-hover:[transform:translateY(-3px)_rotateY(8deg)]')}>
+            <span aria-hidden="true" className={cardBack}>
               <ShieldCheck className="size-8 text-white/85" strokeWidth={1.5} />
             </span>
-            <span className={cn('memory-card-face absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card p-2.5 text-center',
-              isMatched ? 'border-success bg-success-soft' : 'border-border')}>
+            <span className={cn('absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-2.5 text-center [transform:rotateY(180deg)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]',
+              isMatched ? 'border-success bg-success-soft motion-safe:animate-card-pop' : 'border-border bg-card',
+              shaking.includes(card) && 'border-destructive bg-destructive-soft')}>
               <span aria-hidden="true" className={cn('grid size-10 place-items-center rounded-full',
                 isMatched ? 'bg-success text-white' : isFirst ? 'bg-accent text-accent-foreground' : 'bg-warning-soft text-warning')}>
                 {isMatched ? <Check className="size-5" /> : <Icon className="size-5" />}

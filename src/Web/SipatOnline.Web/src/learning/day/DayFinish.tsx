@@ -1,5 +1,5 @@
 import { useRef, type ComponentProps } from 'react';
-import { DayDone } from './DayParts';
+import { DayDone } from './DayDone';
 
 /**
  * The card of a finished day, which knows whether the day was finished now. A day that was already complete when the

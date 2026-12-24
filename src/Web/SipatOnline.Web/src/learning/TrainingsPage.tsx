@@ -16,6 +16,8 @@ import { stage } from './Stage';
 import TrainingBox from './TrainingBox';
 import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
 import { useLearningHome } from './useLearningHome';
+import LearnerButton from './LearnerButton';
+import { learningPage } from './pageStyles';
 
 /** The filter of the boxes, by where the person is in each, with the color it has on them. */
 const filters: { state: TrainingState; dot: string; text: string }[] = [
@@ -83,7 +85,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
   if (linkedTo) return <Navigate replace to={getTrainingPath(linkedTo, trainings)} />;
 
-  return <main className="learning-page">
+  return <main className={learningPage}>
     {unavailable && <p className="m-0 mb-4 rounded-xl bg-white px-4 py-3 text-[0.9375rem] font-semibold text-ink-soft" role="status">
       Este treinamento não está disponível para você. Aqui estão os seus treinamentos.
     </p>}
@@ -150,7 +152,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
       {error && <div className="grid justify-items-center gap-4 rounded-[1.5rem] bg-white px-6 py-12 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]" role="alert">
         <p className="m-0 text-base font-semibold text-forest">{error}</p>
-        <button className="button button-primary" onClick={retry} type="button">Tentar novamente</button>
+        <LearnerButton onClick={retry} variant="primary">Tentar novamente</LearnerButton>
       </div>}
 
       {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]">

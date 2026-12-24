@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { formatSeconds, prefersReducedMotion, type GameResult } from './gameKit';
 import { LevelBadge, levelOf, levelRule } from './difficulty';
 import { gameLooks } from './gameTypes';
-import './games.css';
 
 export interface HudProgress { done: number; total: number; label: string }
 
@@ -38,6 +37,13 @@ const pop: Variants = {
   shown: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 360, damping: 18 } },
 };
 
+/**
+ * Text and buttons take the stage's type unless a class says otherwise, and browsers must not gray out disabled buttons
+ * (answered options and turned cards stay readable). Zero weight, so the other classes win.
+ * --game-deep is the dark end of the back of a card.
+ */
+const frameType = '[--game-deep:color-mix(in_srgb,var(--brand-primary,var(--color-sipat))_55%,rgb(4_20_14))] [:where(&)_:where(h3,h4,p,ol,ul,dl,dd,button)]:[font-family:inherit] [:where(&_button)]:text-inherit';
+
 /** Stage shared by every game: the green ground with its light and stars, the game's name, and the way out. */
 export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
   module: GameModule; titleId: string; onSkip: () => void; showSkip: boolean; children: ReactNode;
@@ -45,7 +51,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
   const look = gameLooks[module.gameType];
   const Icon = look.icon;
   return <section aria-labelledby={titleId}
-    className={cn('game-frame @container relative isolate flex min-w-0 flex-col overflow-hidden rounded-3xl bg-forest-deep font-rank text-base leading-normal text-white shadow-overlay', stageTokens)}>
+    className={cn(frameType, '@container relative isolate flex min-w-0 flex-col overflow-hidden rounded-3xl bg-forest-deep font-rank text-base leading-normal text-white shadow-overlay', stageTokens)}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_85%_at_50%_0%,var(--color-fern-594)_0%,var(--color-forest)_52%,var(--color-forest-deep)_100%)]" />
     <Sparkle className="absolute top-5 right-[24%] -z-10 size-2.5 text-signal/60 motion-safe:animate-twinkle" />
     <Sparkle className="absolute top-[44%] left-2.5 -z-10 size-2 text-mint/50 motion-safe:animate-twinkle [animation-delay:900ms]" />

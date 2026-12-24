@@ -131,11 +131,12 @@ describe('GamePlayer', () => {
   it('turns mismatched memory cards back over and ignores clicks before the next render', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(.99);
     await start(memory);
-    const cards = [...document.querySelectorAll<HTMLButtonElement>('.memory-card')];
+    const cards = screen.getAllByRole<HTMLButtonElement>('button', { name: /^Revelar carta/ });
+    const revealed = () => cards.filter(card => card.getAttribute('aria-pressed') === 'true');
     act(() => { cards[0].click(); cards[0].click(); cards[1].click(); cards[2].click(); });
-    expect(document.querySelectorAll('.memory-card.is-revealed')).toHaveLength(2);
+    expect(revealed()).toHaveLength(2);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('não formam um par'), { timeout: 2000 });
-    expect(document.querySelectorAll('.memory-card.is-revealed')).toHaveLength(0);
+    expect(revealed()).toHaveLength(0);
     expect(screen.getByText('0 de 2 pares encontrados')).toBeInTheDocument();
   });
 
