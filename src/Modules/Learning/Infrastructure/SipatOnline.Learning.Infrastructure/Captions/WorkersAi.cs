@@ -1,8 +1,9 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using SipatOnline.Learning.Application;
+using System.Net;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Captions.Work;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -55,7 +56,7 @@ internal static class WorkersAi
     /// </summary>
     private static Exception Refused(HttpStatusCode status, string body, DateTimeOffset now, TimeSpan burstWait)
     {
-        var message = $"Workers AI respondeu {(int)status}: {body[..Math.Min(body.Length, 300)]}";
+        var message = $"Workers AI respondeu {(int)status}: {body.UpTo(300)}";
         if (status != HttpStatusCode.TooManyRequests)
         {
             // what it answered goes to the log with the cause; the panel says what it means
