@@ -6,15 +6,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/page';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { AccountHealth } from './AccountHealth';
 import { Facts } from './Facts';
-import { when } from './format';
 import { ChangeWaysDialog, ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
 import { PaymentWaysCard } from './PaymentWaysCard';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { brasiliaMoment } from '@/lib/format';
 
-const moment = (at: string | null) => (at ? when.format(new Date(at)) : null);
+const moment = (at: string | null) => (at ? brasiliaMoment(at) : null);
 
 /**
  * The Asaas account that receives what the site sells: connected with one key, and from then on a list of what is right

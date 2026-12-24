@@ -4,8 +4,9 @@ import { changeVideosCompanies, changeVideosSubjects, createSubject, deleteSubje
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export type { Choice } from '@/components/ui/choice-list';
 type Tab = 'subjects' | 'companies';

@@ -123,6 +123,22 @@ public sealed class SiteLettersTests
         Assert.Null(await new QuoteRequestedLetter(quotes, desk).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData("email", "pediu para enviar por e-mail")]
+    [InlineData("email-held", "pediu por e-mail, mas o e-mail não saiu (limite de envios): envie o orçamento a essa pessoa")]
+    [InlineData("pdf", "baixou o PDF")]
+    public async Task The_operation_reads_how_the_quote_left(string delivery, string said)
+    {
+        var quotes = new FakeQuoteRequestStore();
+        var request = new QuoteRequest(Guid.CreateVersion7(), CompanyScene.Now, "Ana Lima", "ana@boasafra.com.br", "Boa Safra", null, CompanyPlan.Ouro, 300, 1551m,
+            "ORC-4", delivery, "planos");
+        await quotes.AddAsync(request, CancellationToken.None);
+
+        var letter = await new QuoteRequestedLetter(quotes, desk).WriteAsync(request.Id, CancellationToken.None);
+
+        Assert.Contains(new MailFact("Como saiu", said), letter!.Content.Facts);
+    }
+
     [Fact]
     public async Task A_quote_asked_by_e_mail_goes_to_who_asked_with_the_checkout_filled()
     {
@@ -153,6 +169,19 @@ public sealed class SiteLettersTests
     [InlineData("veja www premio")]
     [InlineData("http://premio")]
     [InlineData("premio。vip")]
+    // disguises: a mark that goes unseen or a symbol on either side of the dot, and a dot that only looks like one
+    [InlineData("premio\u034F.vip")]
+    [InlineData("premio.\u034Fvip")]
+    [InlineData("premio\u0301.vip")]
+    [InlineData("💰.ws")]
+    [InlineData("premio-.vip")]
+    [InlineData("premio).vip")]
+    [InlineData("premio\u2024vip")]
+    // and what reads as a telephone, such as the start of the legal name of a one-person company
+    [InlineData("Ligue 11 99999-9999 agora")]
+    [InlineData("(31) 3333.4444")]
+    [InlineData("0800123456")]
+    [InlineData("12.345.678 JOAO DA SILVA")]
     public async Task A_name_that_reads_as_an_address_is_not_repeated_to_the_visitor(string text)
     {
         var letter = await QuoteByEmail(text, text);
@@ -166,6 +195,7 @@ public sealed class SiteLettersTests
     [InlineData("Padaria S.A.")]
     [InlineData("J.C. Silva Comércio")]
     [InlineData("Boa Safra")]
+    [InlineData("Posto 24 Horas 2000")]
     public async Task Any_other_company_name_is_written_in_full(string company) =>
         Assert.Contains(new MailFact("Empresa", company), (await QuoteByEmail("Ana Lima", company)).Content.Facts);
 

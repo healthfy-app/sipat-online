@@ -35,8 +35,8 @@ sudo mv "$kept" deploy
 sudo mv releases/leaving "$kept"
 
 compose=(docker compose --env-file deploy/.env.production --file deploy/compose.production.yaml)
-# </dev/null: this script itself arrives on stdin
-"${compose[@]}" up -d --no-build --remove-orphans api web < /dev/null
+# </dev/null: this script itself arrives on stdin; the time is for an API that keeps restarting (as in deploy-vm.sh)
+timeout 300 "${compose[@]}" up -d --no-build --remove-orphans api web < /dev/null
 if "${compose[@]}" config --services < /dev/null | grep -qx libras; then
   "${compose[@]}" up -d --no-build libras < /dev/null || echo "Libras did not start: the site goes on without its own avatar." >&2
 fi

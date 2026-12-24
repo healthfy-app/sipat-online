@@ -7,5 +7,5 @@ namespace SipatOnline.Learning.Application.Participation;
 public sealed class GetAssignedTrack(AssignedTracks days, TimeProvider timeProvider) : IUseCase<AssignedTrackQuery, LearningExperience>
 {
     public Task<Result<LearningExperience>> HandleAsync(AssignedTrackQuery query, CancellationToken cancellationToken) =>
-        days.FindAsync(query.TrackId, cancellationToken).MapAsync(day => DayTelling.Told(day.Experience, timeProvider));
+        days.FindAsync(query.TrackId, cancellationToken).MapAsync(day => DayTelling.Told(day, timeProvider));
 }

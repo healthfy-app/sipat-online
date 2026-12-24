@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getLearningHome, listAssignedLearningTracks, type LearningExperience, type LearningHome, type LearningTrackCard } from '@/api';
+import { getLearningHome, type LearningExperience, type LearningHome, type LearningTrackCard } from '@/api';
 import { getLearningErrorMessage, sortTracksByProgram } from './learningHelpers';
 import { useDayOpening } from './useDayOpening';
 
@@ -32,11 +32,8 @@ let kept: { who: string | undefined; at: number; answer: Promise<LearningHome>; 
 
 function askHome(who: string | undefined): Promise<LearningHome> {
   if (kept && kept.who === who && Date.now() - kept.at < FRESH_MS) return kept.answer;
-  const asked = {
-    who, at: Date.now(),
-    // a server that does not have the single answer yet: the list alone, and each day asks for its videos
-    answer: getLearningHome().catch(async () => ({ tracks: await listAssignedLearningTracks(), experiences: [] }) as LearningHome),
-  } as NonNullable<typeof kept>;
+  // one call only: a server that cannot answer it is not asked again day by day; the copy on the device, or the error, shows
+  const asked = { who, at: Date.now(), answer: getLearningHome() } as NonNullable<typeof kept>;
   kept = asked;
   asked.answer.then(home => { asked.home = home; }, () => { if (kept === asked) kept = null; });
   return asked.answer;

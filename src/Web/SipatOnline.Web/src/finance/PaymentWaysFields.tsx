@@ -1,7 +1,7 @@
 import type { PaymentWays } from '@/api';
 import { Field, Switch } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { plural } from './format';
+import { plural } from '@/lib/format';
 
 /** The most days the server lets a boleto have to fall due. */
 const mostDays = 30;

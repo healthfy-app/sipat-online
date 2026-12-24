@@ -32,10 +32,10 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             new("Número", request.Number),
             new("Validade", $"até {validUntil}"),
         ];
-        if (request.Company is { } company) facts.Insert(0, new("Empresa", QuoteRequestRules.ReadsAsAddress(company) ? "sua empresa" : company));
-        // anyone may ask a quote for any address: what reads as a link is not repeated under our signature
+        if (request.Company is { } company) facts.Insert(0, new("Empresa", QuoteRequestRules.IsRepeatable(company) ? company : "sua empresa"));
+        // anyone may ask a quote for any address: what reads as a link or a telephone is not repeated under our signature
         var greeting = OrderWords.Greeting(request.Name);
-        if (QuoteRequestRules.ReadsAsAddress(greeting)) greeting = "Olá.";
+        if (!QuoteRequestRules.IsRepeatable(greeting)) greeting = "Olá.";
 
         var content = new MailContent(
             $"Plano {request.Plan}, {people}: {value}. Válido até {validUntil}.",

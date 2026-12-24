@@ -29,7 +29,7 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
         {
             if (AsksForNoCompany(context, options.Value))
             {
-                await RejectAsync(context, StatusCodes.Status403Forbidden, "Selecione uma empresa para administrar.");
+                await ErrorResults.Problem(AccessErrors.CompanyNotChosen).ExecuteAsync(context);
                 return;
             }
 
@@ -41,7 +41,7 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
         if (partner is null && !(options.Value.IsPlatformHost(context.Request.Host.Host) && IsOfTheAdministration(context.Request.Path) &&
             IsOperation(context.User) && CompanyOf(header) is not null))
         {
-            await RejectAsync(context, StatusCodes.Status403Forbidden, "Contexto de empresa não autorizado.");
+            await ErrorResults.Problem(AccessErrors.CompanyDenied).ExecuteAsync(context);
             return;
         }
 
@@ -49,7 +49,7 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
         if (CompanyOf(header) is not { } company || (partner is { } owner && !IsManagerOf(owner, context.User)) ||
             !(await visitCompany.HandleAsync(new VisitCompanyCommand(company, partner), context.RequestAborted)).IsSuccess)
         {
-            await RejectAsync(context, StatusCodes.Status404NotFound, "Empresa ativa não encontrada.");
+            await ErrorResults.Problem(VisitErrors.CompanyNotFound).ExecuteAsync(context);
             return;
         }
 
@@ -85,10 +85,4 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
 
     private static TenantId? CompanyOf(StringValues header) =>
         header.Count == 1 && Guid.TryParse(header[0], out var company) && company != Guid.Empty ? new TenantId(company) : null;
-
-    private static Task RejectAsync(HttpContext context, int status, string message)
-    {
-        context.Response.StatusCode = status;
-        return context.Response.WriteAsJsonAsync(new { title = message }, context.RequestAborted);
-    }
 }

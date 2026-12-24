@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, deviceOf, late, searchFaq } from './helpText';
+import { ago, deviceOf, late } from './helpText';
 import { allSubjects, companySubjects, personSubjects, subjectOf, supportSubject } from './subjects';
 
 describe('what goes with a request for help', () => {
@@ -29,15 +29,6 @@ describe('how long someone waits', () => {
     expect(late('2026-11-30T11:00:00Z', now)).toBe(true);
     expect(late('2026-11-30T13:00:00Z', now)).toBe(false);
     expect(late(null, now)).toBe(false);
-  });
-});
-
-describe('the frequent questions', () => {
-  const faq = [{ question: 'O vídeo trava. E agora?', answer: 'Use o wi-fi.' }, { question: 'Onde está o meu certificado?', answer: 'Em Meus certificados.' }];
-  it('are found by any of their words, with or without accents', () => {
-    expect(searchFaq(faq, 'video WI-FI')).toEqual([faq[0]]);
-    expect(searchFaq(faq, '  ')).toEqual(faq);
-    expect(searchFaq(faq, 'senha')).toEqual([]);
   });
 });
 

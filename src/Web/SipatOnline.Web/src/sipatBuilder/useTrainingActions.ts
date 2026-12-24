@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cancelSipatEvent, listSipatPlans, openSipatWeek, setTrainingCover } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import type { PlanLock } from '@/plans/offers';
 import { duplicateTraining, myGroups } from '@/trainings/duplicateTraining';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import type { UnitScope } from '@/trainings/unitScope';
 import type { BuilderState } from './useBuilderState';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What is done with the training as a whole: its cover, link, copy, end, and opening it in the video editor. */
 export function useTrainingActions(state: BuilderState, { basePath, canEditThemes, template, templateId, held, fixed, unitScope, save, store, taste, ask }: {

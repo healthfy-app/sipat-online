@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import type { CourseOwner } from './courseCatalog/catalogFilters';
+import type { CourseOwner } from './catalogFilters';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   duplicatePlatformCourse,
@@ -13,14 +13,14 @@ import {
   type PlatformCourse,
   type PlatformLibraryVideo,
   type SipatWeek,
-} from './api';
-import LoadingState from './LoadingState';
-import CourseCatalog from './courseCatalog/CourseCatalog';
-import CourseEditor from './courseEditor/CourseEditor';
-import { getErrorMessage } from './courseEditor/courseFormat';
-import { cameUndelivered, deliverOnLeaving } from './trainings/deliverOnLeaving';
-import { onVideoUploaded } from './videoUploads/uploadQueue';
-import './PlatformCourses.css';
+} from '../api';
+import LoadingState from '../LoadingState';
+import CourseCatalog from './CourseCatalog';
+import CourseEditor from '../courseEditor/CourseEditor';
+import { cameUndelivered, deliverOnLeaving } from '../trainings/deliverOnLeaving';
+import { onVideoUploaded } from '../videoUploads/uploadQueue';
+import '../PlatformCourses.css';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Página de conteúdo da plataforma: mostra o catálogo (treinamentos, vídeos e jogos)

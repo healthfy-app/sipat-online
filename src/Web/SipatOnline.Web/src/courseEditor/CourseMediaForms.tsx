@@ -10,7 +10,8 @@ import FilePicker from '@/components/ui/file-picker';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { checkVideoFile, enqueueUploads, fileKey, titleFromFileName } from '@/videoUploads/uploadQueue';
-import { formatBytes, getErrorMessage, maxCoverBytes } from './courseFormat';
+import { formatBytes, maxCoverBytes } from './courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export function CourseCoverEditor({
   course,

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { HelpThread } from '@/api';
-import { Bubble, Composer, DayMark, ground, sameDay, sayError } from '../parts';
+import { Bubble, Composer, DayMark, ground, sameDay } from '../parts';
 import { lastOf, MAXIMUM } from './helpText';
 import type { HelpTalk } from './kinds';
+import { sayError } from '@/lib/errorMessage';
 
 const EVERY = 5_000;
 

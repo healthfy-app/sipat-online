@@ -51,8 +51,7 @@ public static class CompanyTrainingEndpoints
 
         editor.MapPut("/courses/{courseId:guid}/cover", (
             Guid courseId, HttpContext context, IUseCase<SetCompanyTrainingCoverCommand, PlatformCourse> set, CancellationToken cancellationToken) =>
-            context.TakeCoverAsync("Selecione uma foto para o treinamento.",
-                file => set.HandleAsync(new SetCompanyTrainingCoverCommand(courseId, file), cancellationToken), cancellationToken))
+            context.TakeCoverAsync(file => set.HandleAsync(new SetCompanyTrainingCoverCommand(courseId, file), cancellationToken), cancellationToken))
             .AcceptsPictureForm()
             .WithName("SetTrainingEditorCover");
 

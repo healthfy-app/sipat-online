@@ -1,5 +1,6 @@
 import type { CompanyLevel, ParticipantProfile } from '@/api';
 import type { ParticipantProgressFilter, ParticipantProgressStatus } from '@/participantProgress';
+import { leadingInitials } from '@/lib/initials';
 
 // the choices and words of the collaborators list
 
@@ -35,4 +36,4 @@ export const missingFields = [
   { rule: 'requireSector', label: 'setor', missing: (profile?: ParticipantProfile) => !profile?.sectorId, filter: 'sector' },
 ] as const;
 
-export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('') || '?';
+export const initials = (name: string) => leadingInitials(name) || '?';

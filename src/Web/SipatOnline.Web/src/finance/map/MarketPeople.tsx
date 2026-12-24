@@ -3,9 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { changeMarketEmployees, type MarketCompany } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
-import { plural } from '../format';
 import { marketSizes } from './marketNumbers';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/format';
 
 /** How many people work at a company. No public list says it, so the operation writes it here once it learns the number. */
 export function MarketPeople({ company, onSaved }: { company: MarketCompany; onSaved: (employees: number | null) => void }) {

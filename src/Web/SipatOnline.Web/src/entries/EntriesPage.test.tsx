@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import EntriesPage from './EntriesPage';
-import { entryRow as row } from './entryRow';
+import { entryRow as row } from '@/test/entryRow';
 import { entriesChanged } from './entryStatus';
 
 vi.mock('@/api', async importOriginal => ({

@@ -5,7 +5,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import PrizePhoto from './PrizePhoto';
-import { day, drawWhenLong, plural } from './drawWords';
+import { drawWhenLong } from './drawWords';
+import { plural, brasiliaShortDay } from '@/lib/format';
 
 /**
  * The draw of a training as the participant sees it: the prizes, with their photos; whether they are in, with how many
@@ -39,7 +40,7 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
         </span>
         <span className="text-sm text-muted-foreground">
           {draw.inUrn ? `Com ${plural(draw.chances, 'chance', 'chances')}.` : 'Assista aos dias do treinamento para entrar.'} Você concluiu {draw.daysDone} de {plural(draw.daysTotal, 'dia', 'dias')}.
-          {draw.stage === 'Waiting' && !when && ` O sorteio é no fim do treinamento, em ${day(draw.endsAt)}.`}
+          {draw.stage === 'Waiting' && !when && ` O sorteio é no fim do treinamento, em ${brasiliaShortDay(draw.endsAt)}.`}
           {draw.stage === 'Waiting' && when && draw.dayNumber && ` Contam os dias até o Dia ${draw.dayNumber}.`}
           {draw.stage === 'Running' && ' O sorteio está acontecendo agora.'}
         </span>

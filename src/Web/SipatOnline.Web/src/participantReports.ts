@@ -1,4 +1,6 @@
+import { brasiliaToday } from './access/dates';
 import type { LearningParticipantProgress, LearningParticipantReport, ParticipantAccount } from './api';
+import { brasiliaMoment } from './lib/format';
 
 const cell = (value: string | number | null | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 const toCsv = (rows: (string | number | null | undefined)[][]) =>
@@ -14,7 +16,7 @@ export function formatReportDate(value: string | null | undefined): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return brasiliaMoment(date);
 }
 
 /** Relatório da empresa: uma linha por pessoa e trilha (inclui quem ainda não recebeu trilha). */
@@ -52,5 +54,5 @@ export function participantReportCsv(report: LearningParticipantReport): string 
 
 export function reportFileName(prefix: string): string {
   const slug = prefix.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return `relatorio-${slug || 'participantes'}-${new Date().toISOString().slice(0, 10)}.csv`;
+  return `relatorio-${slug || 'participantes'}-${brasiliaToday()}.csv`;
 }

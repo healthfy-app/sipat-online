@@ -43,9 +43,6 @@ const PlanContext = createContext<PlanState>({ capabilities: null, settled: true
 /** The plan of the company on screen. Without a provider (the operation's own pages) nothing is locked. */
 export const usePlan = (): PlanState => useContext(PlanContext);
 
-/** When the SIPAT of the company on screen closes. */
-export const useAccess = (): Access => useContext(PlanContext).access;
-
 /**
  * The plan of the company around its pages: what it holds back, and the one window that offers the upgrade, whether a
  * screen asked for it or the server refused something no screen had locked.

@@ -71,7 +71,7 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
             <PartnerCompanyCard card={card} key={card.id} onEnter={target => enterPartnerCompany(target.id)}
               onUpgrade={target => enterPartnerCompany(target.id, '/admin/plano')} seeing={!!seeAs} />
           ))}
-          {shown.length > size && <Pagination label="empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={shown.length} />}
+          {shown.length > 0 && <Pagination label="empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={shown.length} />}
         </section>
       )}
       {panel.prices && panel.prices.length > 0 && <PartnerResaleTable prices={panel.prices} />}

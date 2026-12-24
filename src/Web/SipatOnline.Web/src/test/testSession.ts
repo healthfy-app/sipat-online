@@ -1,4 +1,4 @@
-import type { CompanyLevel, CoordinatedUnit, IdentitySession } from './api';
+import type { CompanyLevel, CoordinatedUnit, IdentitySession } from '../api';
 
 /** A session as the server gives it to each level, for the tests. */
 export function sessionOf(level: CompanyLevel, over: Partial<IdentitySession> = {}): IdentitySession {

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { configureCompanyAdministration, type CompanyLevel } from './api';
-import { sessionOf } from './testSession';
+import { sessionOf } from './test/testSession';
 
 // the chat asks the server for its own state on every page; these tests count and order the portal's own calls
 vi.mock('./chat/ChatWidget', () => ({ ChatWidget: () => null }));
@@ -439,7 +439,7 @@ describe('tenant portal', () => {
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
     // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });
@@ -533,6 +533,7 @@ describe('tenant portal', () => {
         signedIn = true;
         return new Response(null, { status: 204 });
       }
+      if (input === '/api/learning/home') return Response.json({ tracks: [track], experiences: [{ track, lessons: [lesson] }] });
       if (input === '/api/learning/tracks') return Response.json([track]);
       if (input === '/api/learning/tracks/track-1') return Response.json({ track, lessons: [lesson] });
       if (input.endsWith('/playback')) {

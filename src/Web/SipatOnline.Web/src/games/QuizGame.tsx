@@ -8,6 +8,7 @@ import { prefersReducedMotion, shuffled, starsFor, type FinishGame, type GameAns
 import { stageButton, type HudProgress } from './GameShell';
 import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty';
 
+// at most 50 points a quick answer: the server's ceiling (GameScoreCeiling) counts on it
 const fastWindowSeconds = 10;
 /** What `selected` is when the time of the question ran out: no alternative was chosen. */
 const timedOut = -1;

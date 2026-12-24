@@ -101,7 +101,8 @@ public sealed class CatalogLibraryApiTests
             "learning.platform_course.status_invalid", "O status do curso é inválido.");
         AssertRefused(await Send(operation, HttpMethod.Put, $"courses/{model}", new { title = "Modelo", status = "draft", gameType = "Xadrez" }, HttpStatusCode.BadRequest),
             "learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
-        Assert.Equal("Selecione uma foto para o curso.", (await SendFile(operation, HttpMethod.Put, $"{Catalog}/courses/{model}/cover", "foto", [], HttpStatusCode.BadRequest)).GetProperty("title").GetString());
+        AssertRefused(await SendFile(operation, HttpMethod.Put, $"{Catalog}/courses/{model}/cover", "foto", [], HttpStatusCode.BadRequest),
+            "learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
 
         // what each plan uses
         AssertRefused(await Send(operation, HttpMethod.Put, "plan-subjects/Platina", new { }, HttpStatusCode.BadRequest), "tenant.plan.invalid", "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");

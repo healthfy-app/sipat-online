@@ -1,5 +1,5 @@
 import type { CompanyRenewals } from '@/api';
-import { brasiliaToday, dayLabel, daysUntil } from '@/access/dates';
+import { brasiliaDateOf, dayLabel, daysUntil } from '@/access/dates';
 import type { LifeCompany } from './lifecycleLook';
 
 /** The colour of the term: green while open, the warning tone in its last week, red once it ended. */
@@ -25,7 +25,6 @@ export function termFigure({ company, stage }: LifeCompany): TermFigure {
 }
 
 /** The day (yyyy-MM-dd, in Brasília) of a moment the server recorded. */
-export const dayOf = (moment: string): string => brasiliaToday(new Date(moment));
 
 /**
  * The first day of the term the company is in, when the records say it: the latest renewal, if it gave the current last
@@ -36,8 +35,8 @@ export function periodStart(until: string | null | undefined, history: CompanyRe
   if (!until || !history) return null;
   const latest = history.renewals[0];
   const bought = history.changes[0];
-  const start = latest ? (latest.until === until ? dayOf(latest.at) : null)
-    : bought?.detail.endsWith(`→${until} · compra`) ? dayOf(bought.at) : null;
+  const start = latest ? (latest.until === until ? brasiliaDateOf(latest.at) : null)
+    : bought?.detail.endsWith(`→${until} · compra`) ? brasiliaDateOf(bought.at) : null;
   return start && start <= today && start <= until ? start : null;
 }
 

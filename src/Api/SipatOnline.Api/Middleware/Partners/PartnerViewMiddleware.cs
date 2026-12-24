@@ -33,13 +33,13 @@ internal sealed class PartnerViewMiddleware(RequestDelegate next)
         if (!options.Value.IsPlatformHost(context.Request.Host.Host) || !IsReadingThePanel(context.Request) || !IsOperation(context.User) ||
             tenantContext.CurrentTenantId is not null || PartnerOf(header) is not { } partner)
         {
-            await RejectAsync(context, StatusCodes.Status403Forbidden, "Visão de parceiro não autorizada.");
+            await ErrorResults.Problem(AccessErrors.PartnerViewDenied).ExecuteAsync(context);
             return;
         }
 
         if (!await partners.ExistsAsync(partner, context.RequestAborted))
         {
-            await RejectAsync(context, StatusCodes.Status404NotFound, "Parceiro não encontrado.");
+            await ErrorResults.Problem(PartnerErrors.PartnerNotFound).ExecuteAsync(context);
             return;
         }
 
@@ -56,10 +56,4 @@ internal sealed class PartnerViewMiddleware(RequestDelegate next)
 
     private static TenantId? PartnerOf(StringValues header) =>
         header.Count == 1 && Guid.TryParse(header[0], out var partner) && partner != Guid.Empty ? new TenantId(partner) : null;
-
-    private static Task RejectAsync(HttpContext context, int status, string message)
-    {
-        context.Response.StatusCode = status;
-        return context.Response.WriteAsJsonAsync(new { title = message }, context.RequestAborted);
-    }
 }

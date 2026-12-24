@@ -40,12 +40,13 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCei
         if (command.Delivery == "email" && !SignedQuote.IsOurs(plan, command.People, command.Value, number))
             return Result<RegisteredQuote>.Failure(TenancyErrors.QuoteInvalid);
 
-        var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
-            decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
         // asked after every refusal, so that a refused request takes nothing from the ceilings. A full one holds its e-mail
-        // back and nothing else: the quote is kept, and with it whom to call back
-        var emailed = request.Delivery == "email" && ceiling.TryTake(QuoteRequestRules.Mailbox(email));
+        // back and nothing else: the quote is kept, saying so, and with it whom to call back
+        var asked = command.Delivery == "email";
+        var emailed = asked && ceiling.TryTake(QuoteRequestRules.Mailbox(email));
         var noticed = ceiling.TryTakeNotice();
+        var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
+            decimal.Round(command.Value, 2), number, asked && !emailed ? QuoteRequestRules.HeldDelivery : command.Delivery, command.Origin);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(request, cancellationToken);
         if (noticed) await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);

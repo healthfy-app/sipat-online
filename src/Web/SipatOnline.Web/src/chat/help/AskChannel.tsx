@@ -5,13 +5,13 @@ import type { HelpArticle, HelpRow, HelpThread } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
-import { sayError } from '../parts';
 import { FaqList } from './FaqList';
 import { HelpConversation } from './HelpConversation';
 import { lastOf, MAXIMUM, thisDevice } from './helpText';
 import { AskedRow, Failure, mark, StatusPill, StripButton } from './HelpPieces';
 import type { AskKind } from './kinds';
 import { subjectOf } from './subjects';
+import { sayError } from '@/lib/errorMessage';
 
 const title = 'm-0 text-[0.9375rem] leading-snug font-semibold';
 

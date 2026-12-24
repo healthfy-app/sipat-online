@@ -3,9 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listVideoCaptions, requestVideoCaptions, type VideoCaptionItem } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDuration, getErrorMessage } from '@/courseEditor/courseFormat';
+import { formatDuration } from '@/courseEditor/courseFormat';
+import { brasiliaShortMoment } from '@/lib/format';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Filter = 'all' | 'Failed' | 'Ready' | 'Empty' | 'waiting' | 'Disabled';
 
@@ -48,9 +50,7 @@ export function captionErrorText(error: string): string {
   return error;
 }
 
-const when = (value: string | null) => value
-  ? new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-  : '';
+const when = (value: string | null) => (value ? brasiliaShortMoment(value) : '');
 
 /**
  * The breakdown of the subtitles queue: every video with its state, its error in words and the way to try again.

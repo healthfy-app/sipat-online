@@ -12,7 +12,7 @@ export const TenantLearningDashboardPage = lazy(() => import('../TenantLearningD
 export const PlatformCompaniesPage = lazy(() => import('../PlatformCompaniesPage').catch(reloadForNewVersion));
 export const PlatformCompanyEmployeesPage = lazy(() => import('../PlatformCompanyEmployeesPage').catch(reloadForNewVersion));
 export const PlatformHomePage = lazy(() => import('../PlatformHomePage').catch(reloadForNewVersion));
-export const PlatformCoursesPage = lazy(() => import('../PlatformCoursesPage').catch(reloadForNewVersion));
+export const PlatformCoursesPage = lazy(() => import('../courseCatalog/PlatformCoursesPage').catch(reloadForNewVersion));
 export const SipatBuilderPage = lazy(() => import('../sipatBuilder/SipatBuilderPage').catch(reloadForNewVersion));
 export const TrainingEditorPage = lazy(() => import('../trainings/TrainingEditorPage').catch(reloadForNewVersion));
 export const PlaybackQualityPage = lazy(() => import('../quality/PlaybackQualityPage').catch(reloadForNewVersion));

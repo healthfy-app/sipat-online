@@ -1,9 +1,9 @@
 namespace SipatOnline.Learning.Application.CompanyCertificates;
 
 /// <summary>
-/// One line of the company's certificates, with where its person is now; <paramref name="SipatEventId"/>: the training it is
-/// for (the overview filters by it); <paramref name="Saved"/>: its PDF is already in the archive.
+/// A certificate beside its person in the overview, which already knows who each person is and where they work: a company of
+/// thousands sends one short line per certificate.
 /// </summary>
-public sealed record CompanyCertificate(Guid Id, Guid ParticipantId, string ParticipantName, string Login,
-    string? RegistrationNumber, bool IsActive, Guid? UnitId, string? UnitName, Guid? SectorId, string? SectorName,
-    Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration, bool Saved);
+/// <param name="SipatEventId">The training it is for: the overview filters by it.</param>
+public sealed record CompanyCertificate(
+    Guid Id, Guid ParticipantId, Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration);
