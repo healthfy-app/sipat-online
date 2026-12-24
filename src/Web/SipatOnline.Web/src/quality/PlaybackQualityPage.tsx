@@ -5,11 +5,12 @@ import { getCompanyPlaybackQuality, playbackQualitySummaryUrl, type CompanyPlayb
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
 import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground';
 
@@ -47,23 +48,23 @@ export default function PlaybackQualityPage() {
     setError('');
     getCompanyPlaybackQuality(companyId, { sipatId, day })
       .then(result => { if (current) setData(result); })
-      .catch(failure => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar o monitor de desempenho.'); });
+      .catch(failure => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar o monitor de desempenho.')); });
     return () => { current = false; };
   }, [companyId, sipatId, day]);
 
-  if (!data) return <div className="page-content">{error ? <p role="alert">{error}</p> : <LoadingState>Carregando o monitor de desempenho...</LoadingState>}</div>;
+  if (!data) return <PageContent>{error ? <p role="alert">{error}</p> : <LoadingState>Carregando o monitor de desempenho...</LoadingState>}</PageContent>;
 
   const effectiveSipat = sipatId ?? data.sipatId;
   const indicators = data.indicators;
   const startup = indicators.averageStartupMilliseconds;
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           actions={<>
             <select aria-label="Treinamento" className={selectClass} onChange={event => { setSipatId(event.target.value); setDay(null); }} value={effectiveSipat ?? ''}>
-              {data.sipats.map(sipat => <option key={sipat.id} value={sipat.id}>{sipat.title}</option>)}
+              {data.sipats.map(sipat => <option data-no-translate key={sipat.id} value={sipat.id}>{sipat.title}</option>)}
             </select>
             <select aria-label="Dia" className={selectClass} onChange={event => setDay(event.target.value === '' ? null : Number(event.target.value))} value={day ?? ''}>
               <option value="">Todos os dias</option>
@@ -71,7 +72,7 @@ export default function PlaybackQualityPage() {
             </select>
             <a className={buttonVariants({ variant: 'default' })} href={playbackQualitySummaryUrl(companyId, { sipatId: effectiveSipat, day })}>Baixar resumo</a>
           </>}
-          title={`Monitor de Desempenho · ${data.companyName}`}
+          title={<>Monitor de Desempenho · <span data-no-translate>{data.companyName}</span></>}
         />
         {error && <p role="alert">{error}</p>}
         {indicators.sessions === 0
@@ -107,7 +108,7 @@ export default function PlaybackQualityPage() {
                   <TableBody>
                     {data.videos.map(video => (
                       <TableRow key={video.videoId ?? video.title}>
-                        <TableCell>{video.title}</TableCell>
+                        <TableCell data-no-translate>{video.title}</TableCell>
                         <TableCell>{video.indicators.sessions}</TableCell>
                         <TableCell>{percentOrDash(video.indicators.stalledSessionsPercent.value)}</TableCell>
                         <TableCell><Light level={video.indicators.stalledSessionsPercent.level} /></TableCell>
@@ -125,7 +126,7 @@ export default function PlaybackQualityPage() {
                   {data.people.map(person => (
                     <li className="flex flex-wrap items-center justify-between gap-3 text-sm" key={person.participantId}>
                       <div className="grid">
-                        <strong>{person.displayName}</strong>
+                        <strong data-no-translate>{person.displayName}</strong>
                         <span className="text-muted-foreground">{person.loginIdentifier}</span>
                       </div>
                       <span className="text-muted-foreground">
@@ -139,6 +140,6 @@ export default function PlaybackQualityPage() {
             </Card>
           </>}
       </Page>
-    </div>
+    </PageContent>
   );
 }

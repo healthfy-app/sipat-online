@@ -8,6 +8,10 @@ public static class GameErrors
     public static DomainError ModuleNotFound { get; } =
         new("learning.game_module.not_found", "O módulo de jogo não foi encontrado.", ErrorKind.NotFound);
 
+    /// <summary>Said to the operation, which sees every game; a company never hears of another one's.</summary>
+    public static DomainError OfACompany(string game) =>
+        new("learning.game_module.of_a_company", $"O jogo \"{game}\" é de uma empresa e só entra nos treinamentos dela.");
+
     /// <summary>The kind is one of the training's too: the same refusal answers for both.</summary>
     public static DomainError TypeInvalid { get; } =
         new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");

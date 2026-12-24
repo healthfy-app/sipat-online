@@ -40,7 +40,7 @@ export default function SipatPage() {
         <div id="topo" className="relative isolate overflow-hidden bg-forest-900 text-white">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_70%_at_80%_20%,black,transparent)]" />
-            <div className="absolute -top-56 -right-44 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)]" />
+            <div className="absolute -top-56 -right-44 size-[680px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)]" />
           </div>
           <div className={cn(container, 'flex flex-col gap-5 py-16 lg:py-24')}>
             <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Guia da SIPAT</p>
@@ -85,7 +85,7 @@ export default function SipatPage() {
 function Invitation() {
   return (
     <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] bg-forest-900 p-8 text-white sm:p-10">
-      <div aria-hidden="true" className="absolute -top-40 -right-32 -z-10 size-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)]" />
+      <div aria-hidden="true" className="absolute -top-40 -right-32 -z-10 size-[460px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)]" />
       <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.375rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance">
         A SIPAT da sua empresa, <span className="text-signal">no celular de cada pessoa.</span>
       </h2>

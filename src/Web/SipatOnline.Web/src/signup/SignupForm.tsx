@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, getSignupWays, openSignup, sendSignup, type SignupOpening, type TenantBranding } from '@/api';
+import { limits } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { Cracha } from './Cracha';
 import { emptyDraft, forget, KEEP_FOR, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
@@ -193,17 +194,17 @@ export default function SignupForm({ linkKey, tenant, onEnter }: {
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 'who' && <>
           <Field error={errors.name} title="Nome completo">
-            {props => <input {...props} autoCapitalize="words" autoComplete="name" autoCorrect="off" className={field} enterKeyHint="next" maxLength={150} onChange={event => change({ name: event.target.value })} spellCheck={false} value={draft.name} />}
+            {props => <input {...props} autoCapitalize="words" autoComplete="name" autoCorrect="off" className={field} enterKeyHint="next" maxLength={limits.personName} onChange={event => change({ name: event.target.value })} spellCheck={false} value={draft.name} />}
           </Field>
           {/* the login is the registration number of the company: the word is the one they sign in with */}
           {opening.registration !== 'none' && <Field error={errors.registration} title={opening.registration === 'optional' ? 'Login (opcional)' : 'Login'}>
-            {props => <input {...props} autoCapitalize="characters" autoComplete="username" autoCorrect="off" className={field} enterKeyHint="next" maxLength={64} onChange={event => change({ registration: event.target.value })} spellCheck={false} value={draft.registration} />}
+            {props => <input {...props} autoCapitalize="characters" autoComplete="username" autoCorrect="off" className={field} enterKeyHint="next" maxLength={limits.registration} onChange={event => change({ registration: event.target.value })} spellCheck={false} value={draft.registration} />}
           </Field>}
         </>}
         {step === 'place' && <PlaceStep errors={errors} onChange={change} opening={opening} sectorId={draft.sectorId} unitId={draft.unitId} />}
         {step === 'contact' && <>
           {opening.email !== 'none' && <Field error={errors.email} title={opening.email === 'optional' ? 'E-mail (opcional)' : 'E-mail'}>
-            {props => <input {...props} autoCapitalize="none" autoComplete="email" autoCorrect="off" className={field} enterKeyHint="next" inputMode="email" maxLength={200} onChange={event => change({ email: event.target.value })} spellCheck={false} type="email" value={draft.email} />}
+            {props => <input {...props} autoCapitalize="none" autoComplete="email" autoCorrect="off" className={field} enterKeyHint="next" inputMode="email" maxLength={limits.email} onChange={event => change({ email: event.target.value })} spellCheck={false} type="email" value={draft.email} />}
           </Field>}
           {opening.phone !== 'none' && <Field error={errors.phone} hint="Com DDD." title={opening.phone === 'optional' ? 'Celular (opcional)' : 'Celular'}>
             {props => <input {...props} autoComplete="tel-national" className={field} enterKeyHint="next" inputMode="tel" maxLength={30} onChange={event => change({ phone: event.target.value })} type="tel" value={draft.phone} />}

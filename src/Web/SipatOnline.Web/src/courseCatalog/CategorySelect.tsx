@@ -3,6 +3,7 @@ import type { CourseCategory } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 const CREATE = '__create__';
 
@@ -59,7 +60,7 @@ export default function CategorySelect({
         value={creating ? CREATE : value ?? ''}
       >
         <option value="">Sem categoria</option>
-        {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        {categories.map((category) => <option data-no-translate key={category.id} value={category.id}>{category.name}</option>)}
         <option value={CREATE}>＋ Criar categoria…</option>
       </NativeSelect>
       {creating && (
@@ -69,7 +70,7 @@ export default function CategorySelect({
               aria-label="Nome da nova categoria"
               autoFocus
               disabled={busy}
-              maxLength={80}
+              maxLength={limits.categoryName}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void create(); } }}
               placeholder="Ex.: Ergonomia"

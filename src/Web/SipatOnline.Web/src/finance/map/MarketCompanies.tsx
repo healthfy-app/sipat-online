@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { compactMoney } from '@/lib/format';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
@@ -91,7 +92,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
         <option value="name">Nome</option>
       </NativeSelect>
     </div>
-    {error && !leaving && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    {error && !leaving && <ErrorNote>{error}</ErrorNote>}
     {page && (page.items.length > 0
       ? <div className="min-h-0 overflow-y-auto pr-1 max-lg:max-h-[30rem]">
         <ul className="m-0 list-none divide-y divide-border p-0">
@@ -100,17 +101,17 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
             return <li className="grid gap-1.5 py-3" key={company.id}>
               <div className="flex min-w-0 items-start gap-2">
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <strong className="truncate text-sm font-semibold" title={company.name}>{company.name}</strong>
+                  <strong className="truncate text-sm font-semibold" data-no-translate title={company.name}>{company.name}</strong>
                   <span className="text-xs text-muted-foreground">{[place && `${place.name}, ${place.uf}`, company.capital && `capital de ${compactMoney(company.capital)}`].filter(Boolean).join(' · ')}</span>
                   <MarketPeople company={company} onSaved={employees => setPage(now => now && { ...now, items: now.items.map(item => (item.id === company.id ? { ...item, employees, size: employees === null ? 'unknown' : item.size } : item)) })} />
                 </span>
                 <Button aria-label={`Tirar a ${company.name} da lista`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar da lista" variant="ghost"><Trash2 aria-hidden="true" /></Button>
               </div>
-              {company.note && <p className="m-0 text-xs leading-relaxed">{company.note}</p>}
+              {company.note && <p className="m-0 text-xs leading-relaxed" data-no-translate>{company.note}</p>}
               <ContactLines address={company.address} contact={company.contact} last={letters.get(company.id)} name={company.name}
                 onWrite={() => onWrite({ id: company.id, name: company.name, isClient: false, contact: company.contact })} />
               <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                <span className="font-semibold text-foreground">Referência.</span>{' '}{company.source}
+                <span className="font-semibold text-foreground">Referência.</span>{' '}<span data-no-translate>{company.source}</span>
                 {company.sourceUrl && <>{' '}Disponível em:{' '}<a className="text-primary underline-offset-2 hover:underline" href={company.sourceUrl} rel="noreferrer" target="_blank">{host(company.sourceUrl)}</a>.</>}
               </p>
             </li>;
@@ -120,7 +121,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
       </div>
       : <p className="m-0 py-2 text-sm text-muted-foreground">{search ? 'Nenhuma empresa com esse nome aqui.' : Object.keys(filter).length > 0 ? 'Nenhuma empresa aqui com estes filtros.' : 'Nenhuma empresa anotada aqui ainda.'}</p>)}
     {leaving && <Dialog busy={busy} description="Ela sai do mapa e da lista para prospectar. As empresas clientes não mudam." onClose={() => setLeaving(null)} size="sm" title={`Tirar a ${leaving.name}?`}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <DialogActions>
         <Button disabled={busy} onClick={() => setLeaving(null)} type="button" variant="outline">Cancelar</Button>
         <Button disabled={busy} onClick={() => void remove(leaving)} type="button" variant="destructive">{busy ? 'Tirando...' : 'Tirar da lista'}</Button>

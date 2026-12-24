@@ -4,6 +4,7 @@ import {
   type CompanyCertificate, type CompanyRegistry, type LearningParticipantProgress, type ParticipantProfile, type listAllParticipants, type Place,
 } from '@/api';
 import { companyParticipants, companyParticipation, companyProfiles, companyRegistry, forgetCompanyPeople } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Everything the overview reads of the unit chosen at the top: the people and how far they got, where each one is and their certificates. */
 export function useCompanyOverview(place: Place) {
@@ -57,7 +58,7 @@ export function useCompanyOverview(place: Place) {
       setLoaded({ participants, participation });
     } catch (loadError) {
       if (asked !== lastLoad.current) return;
-      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar o painel.');
+      setError(getErrorMessage(loadError, 'Não foi possível carregar o painel.'));
     } finally {
       // the answer for a unit that is no longer the one chosen changes nothing on screen
       if (asked === lastLoad.current) setIsLoading(false);

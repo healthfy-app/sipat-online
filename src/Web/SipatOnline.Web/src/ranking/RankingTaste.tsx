@@ -1,6 +1,7 @@
 import type { ParticipantRanking, RankingBy, RankingGroup, RankingPeriod, RankingPerson, RankingScope } from '@/api';
 import { usePlan } from '@/plans/PlanContext';
 import RankingPage from './RankingPage';
+import { PageContent } from '@/components/ui/page';
 
 const names: [string, string, string][] = [
   ['Ana Lima', 'Expedição', 'Fábrica'], ['Beto Nascimento', 'Manutenção', 'Fábrica'], ['Carla Dias', 'Financeiro', 'Escritório'], ['Diego Rocha', 'Expedição', 'Fábrica'],
@@ -29,5 +30,5 @@ function sample(by: RankingBy, scope: RankingScope, period: RankingPeriod): Part
 /** The ranking as the company would see it, with made-up people: the tabs and the periods are there to be tried. */
 export default function RankingTaste() {
   const { companyName } = usePlan();
-  return <div className="page-content"><div className="overflow-hidden rounded-3xl"><RankingPage embedded sample={sample} tenantName={companyName || 'Sua empresa'} /></div></div>;
+  return <PageContent><div className="overflow-hidden rounded-3xl" data-sample><RankingPage embedded sample={sample} tenantName={companyName || 'Sua empresa'} /></div></PageContent>;
 }

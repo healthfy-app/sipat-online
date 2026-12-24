@@ -28,13 +28,13 @@ export default function App() {
   const { theme, characterBrand } = useTenantLook(state.status === 'ready' ? state.tenant : null);
 
   if (state.status === 'loading') {
-    return <main className="app-loading"><LoadingState>Carregando o portal...</LoadingState></main>;
+    return <main className="grid min-h-screen place-items-center p-6 text-muted-foreground"><LoadingState className="min-h-48 flex-col text-center motion-safe:animate-loading-appear">Carregando o portal...</LoadingState></main>;
   }
 
   if (state.status === 'closed') {
     const leave = () => { void signOut().catch(() => undefined).finally(() => window.location.assign('/login')); };
     return <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
-      identity={state.tenant ? <TenantIdentity tenant={state.tenant} compact={false} logoAlone /> : undefined} onSignOut={leave} />;
+      identity={state.tenant ? <TenantIdentity tenant={state.tenant} logoAlone /> : undefined} onSignOut={leave} />;
   }
 
   if (state.status === 'error') return <UnavailablePortal message={state.message} />;
@@ -71,8 +71,12 @@ export default function App() {
   return (
     <BrandThemeContext.Provider value={theme!}>
     <BuddyBrandContext.Provider value={characterBrand!}>
-    <main className="app-root" style={theme}>
-      <a className="skip-link" href="#app-content">Ir para o conteúdo</a>
+    {/* the brand's stripe: the border keeps the room, and the line drawn over it stays on top while the page scrolls */}
+    <main
+      className="relative min-h-screen [border-image:linear-gradient(90deg,var(--brand-strong)_78%,var(--color-gold-242)_78%)_1] [border-top:0.25rem_solid_transparent] before:fixed before:inset-x-0 before:top-0 before:z-20 before:h-1 before:origin-left before:[background:linear-gradient(90deg,var(--brand-strong)_0_78%,var(--color-gold-242)_78%)] before:content-[''] motion-safe:before:animate-grow-in"
+      style={theme}
+    >
+      <a className="fixed top-3 left-3 z-30 rounded-[0.375rem] bg-foreground px-3.5 py-2.5 text-white [transform:translateY(-160%)] [transition:transform_160ms_var(--ease-out)] focus:[transform:translateY(0)]" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
         <ScrollToTopOnNavigate />
         <LeaveCompanyPanel active={isPlatformPortal && tenant.tenantKey !== 'platform'} />

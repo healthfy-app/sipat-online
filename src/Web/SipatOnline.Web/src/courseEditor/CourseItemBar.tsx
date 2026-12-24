@@ -83,7 +83,7 @@ export default function CourseItemBar({ item, busy, actions, locks = noLocks }: 
         {item.checkpoints.map((checkpoint) => (
           <li className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pl-1 pr-0.5 text-[0.8125rem] motion-safe:animate-arrive" key={checkpoint.id}>
             <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-warning">{moment(checkpoint.timeMilliseconds)}</span>
-            <span className="max-w-44 truncate" title={checkpoint.module.title}>{checkpoint.module.title}</span>
+            <span className="max-w-44 truncate" data-no-translate title={checkpoint.module.title}>{checkpoint.module.title}</span>
             <button
               aria-label={`Tirar ${checkpoint.module.title} do vídeo`}
               className="m-0 grid size-6 min-h-0 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive disabled:cursor-default disabled:opacity-40"

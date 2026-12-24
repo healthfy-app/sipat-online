@@ -42,7 +42,7 @@ export default function CollaboratorFilters({
           ? <option disabled value="empty">Nenhuma unidade cadastrada</option>
           : <>
             <option value={NO_UNIT}>{unplacedName}</option>
-            {registry.units.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {registry.units.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </>}
       </NativeSelect>}
       {registry && <NativeSelect aria-label="Filtrar por setor" className={cn('w-auto min-w-44', sectorFilter !== 'all' && 'border-primary bg-accent font-semibold text-primary')} onChange={event => onSector(event.target.value)} value={sectorFilter}>
@@ -51,7 +51,7 @@ export default function CollaboratorFilters({
           ? <option disabled value="empty">Nenhum setor cadastrado</option>
           : <>
             <option value="none">Sem setor</option>
-            {registry.sectors.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {registry.sectors.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </>}
       </NativeSelect>}
       {narrowed && <Button onClick={onClear} size="sm" variant="ghost">Limpar</Button>}

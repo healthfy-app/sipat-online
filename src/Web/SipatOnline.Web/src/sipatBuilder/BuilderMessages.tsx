@@ -1,6 +1,7 @@
 import { Undo2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { EmptyState } from '@/components/ui/page';
 import { pluralize } from '@/courseEditor/courseFormat';
 import PlanStrip from '@/plans/PlanStrip';
@@ -17,11 +18,11 @@ export default function BuilderMessages({ mode, error, issues, emptyDraft, noSub
   const { company, held, tasting, watched, cancelled } = mode;
   return <>
     {cancelled && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">Este treinamento está encerrado: os participantes não o veem.{!held && !watched && ' Você pode editá-lo; para publicar de novo, reative-o na lista de treinamentos.'}</p>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {issues && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">
+    <ErrorNote>{error}</ErrorNote>
+    {issues && <ErrorNote>
       {issues.name ? 'Dê um nome ao treinamento. ' : ''}
       {Object.keys(issues.days).length > 0 && `${pluralize(Object.keys(issues.days).length, 'dia precisa', 'dias precisam')} de ajuste antes de salvar. Eles estão marcados em vermelho na grade.`}
-    </p>}
+    </ErrorNote>}
     {tasting
       ? <div className="grid gap-3">
         <TasteBanner lock="grid" text="Monte à vontade: arraste os vídeos, mude o nome, as datas e os dias. É uma demonstração e nada fica salvo; para publicar do seu jeito, é só fazer o upgrade." />
@@ -30,6 +31,6 @@ export default function BuilderMessages({ mode, error, issues, emptyDraft, noSub
       : company && <PlanStrip />}
     {emptyDraft && <EmptyState action={<Link className={buttonVariants({ variant: 'outline' })} to={basePath}>Ver os outros treinamentos</Link>}
       description="Os dias e os vídeos deste treinamento ainda estão sendo montados. Assim que ficarem prontos, eles aparecem aqui." title="Em preparação pela SIPAT Online" />}
-    {noSubjects && !held && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">O acervo ainda não tem assuntos publicados. Peça à operação para publicar os assuntos.</p>}
+    {noSubjects && !held && <WarningNote className="font-normal">O acervo ainda não tem assuntos publicados. Peça à operação para publicar os assuntos.</WarningNote>}
   </>;
 }

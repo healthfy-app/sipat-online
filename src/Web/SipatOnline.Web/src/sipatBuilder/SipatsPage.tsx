@@ -20,7 +20,7 @@ import { listAllSipatEvents } from './listAllSipatEvents';
 import ReadyShelf from './ReadyShelf';
 import { phaseGroup, phaseGroups, phaseLabel, preparing, sipatPhase, type PhaseGroup } from './sipatPhase';
 import AudienceFilter from '@/trainings/AudienceFilter';
-import { audienceLabel } from '@/trainings/audienceLabel';
+import AudienceNames from '@/trainings/AudienceNames';
 import { duplicateTraining, myGroups } from '@/trainings/duplicateTraining';
 import TrainingCard, { type Shut } from '@/trainings/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
@@ -30,6 +30,7 @@ import { inChoice } from '@/trainings/UnitTree';
 import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { LockTag } from '@/plans/PlanPieces';
 
@@ -203,8 +204,8 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   return <Page>
     <PageHeader actions={create} description={held ? 'Os treinamentos que a SIPAT Online preparou para a sua empresa. Entre e veja a grade de cada um.' : unitScope.mine ? 'Os treinamentos da sua unidade, e os da empresa que chegam a ela.' : 'Os treinamentos da empresa, cada um com os seus dias.'} title="Conteúdos" />
     {!operator && <PlanStrip />}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+    <ErrorNote>{error}</ErrorNote>
+    <DoneNote>{notice}</DoneNote>
     {!events && !error && <LoadingState>Carregando os treinamentos...</LoadingState>}
     {events && total === 0 && !held && <EmptyState action={closed ? <Button onClick={() => plan.explain('closed')} variant="outline"><Lock /> Criar o primeiro treinamento</Button> : <Link className={buttonVariants()} to={`${basePath}/nova`}>Criar o primeiro treinamento</Link>}
       description="Defina a data de início, quantos dias e o assunto de cada dia." title="Nenhum treinamento ainda." />}
@@ -245,7 +246,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
           return <li key={event.id}>
             <TrainingCard
               // always said, the whole company too: one born for everyone by mistake shows right on its card
-              audience={!theirs(event) ? 'Da empresa' : summary && registry?.units.some(unit => unit.isActive) ? audienceLabel(summary.targets ?? [], registry) : null}
+              audience={!theirs(event) ? 'Da empresa' : summary && registry?.units.some(unit => unit.isActive) ? <AudienceNames registry={registry} targets={summary.targets ?? []} /> : null}
               busy={working === event.id}
               cover={cover}
               ended={cancelled}

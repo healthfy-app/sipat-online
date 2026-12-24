@@ -1,6 +1,6 @@
 import type { WatchedRange } from './events';
 
-export interface Coverage {
+interface Coverage {
   readonly furthestS: number;
   onPlaying(currentS: number): void;
   /** A sample while playing. A jump the browser did not announce as a seek closes the range so far: it is returned, to be saved. */

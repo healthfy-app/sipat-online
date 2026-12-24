@@ -57,7 +57,7 @@
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/TrainingAudienceService.cs`
 - Create: `src/Api/SipatOnline.Api/Endpoints/TrainingAudienceEndpoints.cs`
 - Modify: `PlatformDbContext.cs` (dois `DbSet`), `Migrations/PlatformDbContextModelSnapshot.cs`, o registro de serviços e de endpoints (onde `CompanyRegistryService` e `MapCompanyRegistryEndpoints` estão registrados), `Learning/SipatPlanService.cs` (`SummariesAsync`)
-- Test: `tests/SipatOnline.IntegrationTests/TrainingAudienceApiTests.cs` (molde: `CompanyRegistryApiTests.cs`)
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Distribution/TrainingAudienceApiTests.cs` (molde: `CompanyRegistryApiTests.cs`)
 
 **Interfaces:**
 - Consumes: `TrainingAudience` (Task 1).
@@ -93,7 +93,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantProfileService.cs` (`ChangeAsync`, `ChangePlacementAsync`)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs` (depois do commit da carga, ~linha 113)
 - Modify: `src/Api/SipatOnline.Api/Endpoints/TrainingAudienceEndpoints.cs` (o `PUT` chama `AudienceChangedAsync`)
-- Test: `tests/SipatOnline.IntegrationTests/TrainingAudienceDeliveryTests.cs` (molde de publicar e ler dias: `SipatPlanApiTests.cs`; de pessoa: `ParticipantProfileApiTests.cs`)
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Distribution/TrainingAudienceDeliveryTests.cs` (molde de publicar e ler dias: `SipatPlanApiTests.cs`; de pessoa: `ParticipantProfileApiTests.cs`)
 
 **Interfaces:**
 - Consumes: `TrainingAudienceService.OfAsync`, `TrainingAudience.Includes`.
@@ -133,7 +133,7 @@
 
 **Files:**
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs`, `src/Api/SipatOnline.Api/Endpoints/CompanyRegistryEndpoints.cs`
-- Test: `tests/SipatOnline.IntegrationTests/CompanyRegistryApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Identity/CompanyRegistryApiTests.cs`
 
 **Interfaces:**
 - Produces: `Task<Result<RegistryRemoval>> RemoveAsync(RegistryKind kind, Guid id, CancellationToken token)`; `record RegistryRemoval(bool Deleted)`; `DELETE /api/admin/registry/{units|sectors}/{id:guid}` (`ManageTenantUsers`) → `{ deleted: true|false }`.

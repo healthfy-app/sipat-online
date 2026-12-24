@@ -58,7 +58,7 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
           <ul className={cn('m-0 grid list-none grid-cols-2 gap-2 p-0', cascade)}>
             {kind.subjects.map(({ id, name, hint, icon: Icon }) => (
               <li className="contents" key={id}>
-                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out-soft hover:border-sipat/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-sipat/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                   onClick={() => onNew(id)} type="button">
                   <span aria-hidden="true" className={cn(mark, 'size-9 rounded-[0.625rem]')}><Icon className="size-4.5" /></span>
                   <span className="grid gap-0.5">
@@ -173,8 +173,8 @@ export function AskedConversation({ kind, id, drafts, onThread, onChanged, onOri
             </div>
             {thread.origin && onOrigin && (
               <div className="flex flex-wrap gap-1.5">
-                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>Ver o pedido de {first}</StripButton>
-                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>Responder a {first} com este texto</StripButton>}
+                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>{`Ver o pedido de ${first}`}</StripButton>
+                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>{`Responder a ${first} com este texto`}</StripButton>}
               </div>
             )}
           </div>

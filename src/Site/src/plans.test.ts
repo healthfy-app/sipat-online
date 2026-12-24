@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { atResale, bracketOf, bracketText, brackets, peopleFrom, planNames, priceOf, priceText, prices, sellAt, type PriceValues } from './plans';
+import { limits } from './lib/limits';
 
 afterEach(() => sellAt('cliente'));
 
@@ -12,7 +13,7 @@ describe('a number of people', () => {
   it('is read from the digits typed, with or without the thousands dot', () => {
     expect(['1500', '1.500', '1 500', '1,500', ''].map(peopleFrom)).toEqual([1500, 1500, 1500, 1500, 1]);
     expect(peopleFrom('0')).toBe(1);
-    expect(peopleFrom('99999999')).toBe(1_000_000);
+    expect(peopleFrom('99999999')).toBe(limits.quotePeople);
   });
 
   it('is said with its bracket', () => {

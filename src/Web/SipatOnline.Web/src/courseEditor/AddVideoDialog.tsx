@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PlatformLibraryVideo } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { SegmentedControl } from '@/courseCatalog/SegmentedControl';
 import { VideoUploadForm } from './CourseMediaForms';
 import ExternalVideoForm from './ExternalVideoForm';
@@ -46,7 +47,7 @@ export default function AddVideoDialog({
     <Dialog busy={busy} onClose={onClose} size="lg" title="Adicionar vídeo">
       <div className="grid gap-5">
         {<SegmentedControl disabled={busy} label="Origem do vídeo" onChange={setSource} options={sources} value={source} />}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         {source === 'house' ? <>
           {availableVideos.length > 0 && (
             <div className="grid gap-3 rounded-lg bg-background p-4">

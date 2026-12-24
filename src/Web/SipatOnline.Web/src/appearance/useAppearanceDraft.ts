@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { saveTenantAppearance, type TenantBranding } from '../api';
 import { isBrandColor, shownPrimary } from '../branding';
 import { readAsBase64 } from './readAsBase64';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-const maxLogoBytes = 256 * 1024;
-const maxBannerBytes = 1_500_000;
 const bannerTypes = ['image/png', 'image/jpeg', 'image/webp'];
 
 /** The look being edited: what was chosen and not saved yet, reading the files and saving. */
@@ -42,7 +42,7 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
   async function readLogo(file?: File) {
     setError(''); setNotice('');
     if (!file) return;
-    if (file.type !== 'image/png' || file.size < 1 || file.size > maxLogoBytes) {
+    if (file.type !== 'image/png' || file.size < 1 || file.size > limits.logoBytes) {
       setError('Selecione uma logo PNG de até 256 KB. O arquivo anterior foi mantido.');
       return;
     }
@@ -51,14 +51,14 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
       setLogoBase64(await readAsBase64(file, 'Não foi possível ler a logo. Selecione o arquivo novamente.'));
       setLogoType(file.type); setRemoveLogo(false); setLogoName(file.name);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível ler a logo.');
+      setError(getErrorMessage(failure, 'Não foi possível ler a logo.'));
     } finally { setReading(false); }
   }
 
   async function readBanner(file?: File) {
     setError(''); setNotice('');
     if (!file) return;
-    if (!bannerTypes.includes(file.type) || file.size < 1 || file.size > maxBannerBytes) {
+    if (!bannerTypes.includes(file.type) || file.size < 1 || file.size > limits.bannerBytes) {
       setError('Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB. O arquivo anterior foi mantido.');
       return;
     }
@@ -67,7 +67,7 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
       setBannerBase64(await readAsBase64(file, 'Não foi possível ler a capa. Selecione o arquivo novamente.'));
       setBannerType(file.type); setRemoveBanner(false); setBannerName(file.name);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível ler a capa.');
+      setError(getErrorMessage(failure, 'Não foi possível ler a capa.'));
     } finally { setReading(false); }
   }
 
@@ -89,7 +89,7 @@ export function useAppearanceDraft(tenant: TenantBranding, onSaved: (tenant: Ten
       setFileVersion((value) => value + 1);
       setNotice('Identidade visual salva. O login e o portal da empresa já usam a nova aparência.');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Suas alterações continuam na prévia.');
+      setError(getErrorMessage(failure, 'Não foi possível salvar. Suas alterações continuam na prévia.'));
     } finally { setBusy(false); }
   }
 

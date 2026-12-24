@@ -23,7 +23,6 @@ export const untilText = (value: string, now: number) => {
   const minutes = Math.ceil(left / 60_000);
   return minutes < 60 ? `em ${minutes} min` : `em ${Math.round(minutes / 60)} h`;
 };
-export const failureText = (failure: unknown, fallback: string) => (failure instanceof Error ? failure.message : fallback);
 /** A day of the training (yyyy-MM-dd) said short: "seg., 07/12". */
 export const dayShort = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 /** The instant of a day (yyyy-MM-dd) at an hour ("HH:mm") in Brasília, which keeps the same hour all year, as the server takes it. */

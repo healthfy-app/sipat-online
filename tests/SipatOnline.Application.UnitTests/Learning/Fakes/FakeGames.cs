@@ -19,6 +19,10 @@ internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, 
     public Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken) =>
         Task.FromResult(moduleIds.All(Kept.ContainsKey));
 
+    public Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyCollection<Guid> moduleIds, Guid? companyId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(Kept.Values
+            .Where(game => moduleIds.Contains(game.Id) && game.TenantId is { } owner && owner != companyId).ToDictionary(game => game.Id, game => game.Title));
+
     public Task AddAsync(GameModule module, CancellationToken cancellationToken)
     {
         journal.Add("game:add");

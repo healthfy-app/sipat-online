@@ -18,7 +18,7 @@ export default function DayVideoMenu({ dayIndex, subject, videoIds, available, o
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 w-(--radix-dropdown-menu-trigger-width) min-w-64 overflow-y-auto">
-        <DropdownMenuLabel>{subject ? subject.title : 'Biblioteca'}</DropdownMenuLabel>
+        <DropdownMenuLabel>{subject ? <span data-no-translate>{subject.title}</span> : 'Biblioteca'}</DropdownMenuLabel>
         {subject && available.length > 1 && <>
           <DropdownMenuItem onSelect={() => onVideos([...videoIds, ...available.map(video => video.id)].slice(0, maxVideoRows))}>
             <Layers aria-hidden="true" /> <span className="font-semibold">Todos os {available.length} vídeos</span>
@@ -27,7 +27,7 @@ export default function DayVideoMenu({ dayIndex, subject, videoIds, available, o
         </>}
         {available.map(video => <DropdownMenuItem key={video.id} onSelect={() => onVideos([...videoIds, video.id])}>
           <Play aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate" title={video.title}>{video.title}</span>
+          <span className="min-w-0 flex-1 truncate" data-no-translate title={video.title}>{video.title}</span>
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{videoTime(video)}</span>
         </DropdownMenuItem>)}
       </DropdownMenuContent>

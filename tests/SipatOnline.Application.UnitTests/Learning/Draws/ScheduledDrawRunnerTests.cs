@@ -111,7 +111,7 @@ public sealed class ScheduledDrawRunnerTests
     {
         var grids = new FakeGrids([]);
         grids.Kept[trainings.CourseId] = TrainingGrid.Empty.WithDays([new ProgramDay(Today, "Quinta", new DateOnly(2026, 12, 10), null, [], [])]);
-        var schedule = new DrawSchedule(trainings, new DayBoard(grids, new ModelCheckpoints(new FakeCheckpoints([]))));
+        var schedule = new DrawSchedule(trainings, new DayBoard(grids, new ModelCheckpoints(new FakeCheckpoints([]), new FakeGames([]))));
         var reads = new FakeParticipationReads(Row(finished, done: true), Row(started, done: false));
         var urn = new DrawUrn(new FakeReachedTrainings(), reads, new FakeDrawDirectory(finished, started));
         return new ScheduledDrawRunner(store, urn, schedule, new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)), new FixedClock(AtThree));

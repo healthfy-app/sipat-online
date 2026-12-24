@@ -68,8 +68,8 @@
 | Arquivo | Tarefa | Responsabilidade |
 | --- | --- | --- |
 | `tests/SipatOnline.IntegrationTests/Baselines/Snapshot.cs` | 1 | compara linhas com o arquivo de base e grava o `.received.txt` |
-| `tests/SipatOnline.IntegrationTests/RouteContract.cs` | 1 | uma linha de texto por rota |
-| `tests/SipatOnline.IntegrationTests/RouteContractTests.cs` | 1 | teste do contrato |
+| `tests/SipatOnline.IntegrationTests/Platform/RouteContract.cs` | 1 | uma linha de texto por rota |
+| `tests/SipatOnline.IntegrationTests/Platform/RouteContractTests.cs` | 1 | teste do contrato |
 | `tests/SipatOnline.IntegrationTests/Baselines/route-contract.txt` | 1 | base aceita |
 | `.gitignore` | 1 | `*.received.txt` |
 | `tests/SipatOnline.ArchitectureTests/Scoreboard/RepositoryFiles.cs` | 2 | raiz do repositório, varredura de `src/`, leitura normalizada |
@@ -80,12 +80,12 @@
 | `tests/SipatOnline.ArchitectureTests/Scoreboard/CodeHygieneRules.cs` | 3 | regras de texto |
 | `tests/SipatOnline.ArchitectureTests/CodeHygieneTests.cs` | 3 | travas `file-lines` e `file-types`, mais os números do resto |
 | `.claude/CLAUDE.md` | 3 | um item sobre o placar |
-| `tests/SipatOnline.IntegrationTests/TenantInventory.cs` | 4 | uma linha por entidade |
-| `tests/SipatOnline.IntegrationTests/TenantInventoryTests.cs` | 4 | teste do inventário |
+| `tests/SipatOnline.IntegrationTests/Platform/TenantInventory.cs` | 4 | uma linha por entidade |
+| `tests/SipatOnline.IntegrationTests/Platform/TenantInventoryTests.cs` | 4 | teste do inventário |
 | `tests/SipatOnline.IntegrationTests/Baselines/tenant-inventory.txt` | 4 | base aceita |
-| `tests/SipatOnline.IntegrationTests/TrainingAudienceScenario.cs` | 5 | `OtherCompanyAsync`, `SendAs`, `TenantId` |
-| `tests/SipatOnline.IntegrationTests/CrossCompanyProbe.cs` | 5 | rotas GET e troca dos parâmetros pelos ids da B |
-| `tests/SipatOnline.IntegrationTests/CrossCompanyProbeTests.cs` | 5 | a sonda |
+| `tests/SipatOnline.IntegrationTests/Support/TrainingAudienceScenario.cs` | 5 | `OtherCompanyAsync`, `SendAs`, `TenantId` |
+| `tests/SipatOnline.IntegrationTests/Platform/CrossCompanyProbe.cs` | 5 | rotas GET e troca dos parâmetros pelos ids da B |
+| `tests/SipatOnline.IntegrationTests/Platform/CrossCompanyProbeTests.cs` | 5 | a sonda |
 | `tests/SipatOnline.ArchitectureTests/Scoreboard/TypeShape.cs` | 6 | métodos por interface e dependências por construtor |
 | `tests/SipatOnline.ArchitectureTests/TypeShapeTests.cs` | 6 | travas `interface-methods` e `constructor-dependencies` |
 
@@ -186,7 +186,7 @@ Esperado: PASSA.
 Acrescentar `*.received.txt` ao `.gitignore`, formatar e commitar:
 
 ```bash
-git add .gitignore tests/SipatOnline.IntegrationTests/Baselines tests/SipatOnline.IntegrationTests/RouteContract.cs tests/SipatOnline.IntegrationTests/RouteContractTests.cs
+git add .gitignore tests/SipatOnline.IntegrationTests/Baselines tests/SipatOnline.IntegrationTests/Platform/RouteContract.cs tests/SipatOnline.IntegrationTests/Platform/RouteContractTests.cs
 git commit -m "test(routes): every route keeps its method, path, access rules and inputs" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -541,8 +541,8 @@ git commit -m "test(tenancy): every entity states which company column it has" -
 ### Task 5: Sonda entre empresas
 
 **Arquivos:**
-- Alterar: `tests/SipatOnline.IntegrationTests/TrainingAudienceScenario.cs`.
-- Criar: `tests/SipatOnline.IntegrationTests/CrossCompanyProbe.cs` e `tests/SipatOnline.IntegrationTests/CrossCompanyProbeTests.cs`.
+- Alterar: `tests/SipatOnline.IntegrationTests/Support/TrainingAudienceScenario.cs`.
+- Criar: `tests/SipatOnline.IntegrationTests/Platform/CrossCompanyProbe.cs` e `tests/SipatOnline.IntegrationTests/Platform/CrossCompanyProbeTests.cs`.
 
 **Interfaces:**
 - Usa:

@@ -30,7 +30,7 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
       <TableHeader>
         <TableRow>
           <TableHead className="w-10" scope="col">
-            <input aria-label="Selecionar todos desta página" checked={allSelected} className="size-4 accent-[var(--brand-primary)]" type="checkbox"
+            <input aria-label="Selecionar todos desta página" checked={allSelected} className="size-4 accent-primary" type="checkbox"
               onChange={() => onSelected(allSelected ? new Set() : new Set(pageIds))} />
           </TableHead>
           <TableHead scope="col">Nome</TableHead>
@@ -52,17 +52,17 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             onClick={(event) => {
               const target = event.target as HTMLElement;
               if (!event.currentTarget.contains(target) || target.closest('input, button, a, label')) return;
-              event.currentTarget.querySelector<HTMLButtonElement>('.participant-outcomes-trigger')?.click();
+              event.currentTarget.querySelector<HTMLButtonElement>('[data-outcomes-trigger]')?.click();
             }}
           >
             <TableCell>
-              <input aria-label={`Selecionar ${employee.displayName}`} checked={selected.has(employee.id)} className="size-4 accent-[var(--brand-primary)]" type="checkbox"
+              <input aria-label={`Selecionar ${employee.displayName}`} checked={selected.has(employee.id)} className="size-4 accent-primary" type="checkbox"
                 onChange={() => toggleOne(employee.id)} />
             </TableCell>
-            <TableCell className="font-semibold">{employee.displayName}</TableCell>
+            <TableCell className="font-semibold" data-no-translate>{employee.displayName}</TableCell>
             <TableCell className="text-muted-foreground max-lg:hidden">{employee.loginIdentifier}</TableCell>
             {hasUnits && <TableCell className="text-sm max-sm:hidden">
-              {employee.unitName ? <span className="grid"><span>{employee.unitName}</span>{employee.sectorName && <span className="text-xs text-muted-foreground">{employee.sectorName}</span>}</span>
+              {employee.unitName ? <span className="grid"><span data-no-translate>{employee.unitName}</span>{employee.sectorName && <span className="text-xs text-muted-foreground" data-no-translate>{employee.sectorName}</span>}</span>
                 : employee.isActive ? <Badge variant="warning">{unplacedName}</Badge> : '—'}
             </TableCell>}
             <TableCell className="text-sm text-muted-foreground max-sm:hidden">

@@ -141,7 +141,7 @@ Hoje, fora do desenvolvimento, toda sessão de vídeo é recusada. Esta tarefa r
 - Modify: `src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/IPlatformCourseVideoStorage.cs` (novo método)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/FilePlatformCourseVideoStorage.cs` (implementa o novo método)
 - Delete: `src/Infrastructure/SipatOnline.Infrastructure/Learning/UnconfiguredVideoPlaybackProvider.cs`
-- Test: `tests/SipatOnline.IntegrationTests/CatalogPlaybackApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Catalog/`
 
 **Interfaces:**
 - Consumes: `PlaybackEvidencePolicy.Accept` (Task 2); `PlaybackSession(string Url, string? ContentType, DateTimeOffset ExpiresAt, Guid SessionId, bool IsDevelopmentDemo)`.
@@ -215,7 +215,7 @@ git commit -m "feat(learning): catalog videos play in production, with playback 
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/SipatOnline.Infrastructure.csproj`, `tests/SipatOnline.IntegrationTests/SipatOnline.IntegrationTests.csproj`
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs:200-210` (remover o registro **duplicado** de `IPlatformCourseVideoStorage`, `IPlatformCourseCatalogStore` e `PlatformCourseCatalogService`, que hoje aparecem duas vezes, e escolher a implementação)
 - Modify: `src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs:84-102` e `src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs:313-328` (redirecionar quando houver link assinado)
-- Test: `tests/SipatOnline.IntegrationTests/R2PlatformCourseVideoStorageTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Videos/R2PlatformCourseVideoStorageTests.cs`
 
 **Interfaces:**
 - Consumes: `IPlatformCourseVideoStorage` com `GetPlaybackUrlAsync` (Task 3).
@@ -282,7 +282,7 @@ git commit -m "feat(video): library videos can live in Cloudflare R2 and play fr
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Learning/CatalogVideoCopier.cs`
 - Modify: `src/Api/SipatOnline.Api/Program.cs:84-90` (novo comando)
 - Modify: `deploy/CLOUDFLARE-VM.md` (seção 5)
-- Test: `tests/SipatOnline.IntegrationTests/CatalogVideoCopierTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Catalog/CatalogVideoCopierTests.cs`
 
 **Interfaces:**
 - Consumes: `FilePlatformCourseVideoStorage` e `R2PlatformCourseVideoStorage` (Task 4).
@@ -442,7 +442,7 @@ git commit -m "feat(learning): playback quality report with its limits"
 - Create: `src/Infrastructure/SipatOnline.Infrastructure/Migrations/20261121110000_AddPlaybackQualitySessions.cs` (+ `.Designer.cs`, snapshot)
 - Modify: `PlatformDbContext.cs`, `InfrastructureServiceCollectionExtensions.cs` (registros)
 - Modify: `src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs` (rota no grupo `participant`)
-- Test: `tests/SipatOnline.IntegrationTests/PlaybackQualityApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Learning/Quality/`
 
 **Interfaces:**
 - Consumes: `PlaybackQualityReport.Create` (Task 7); `ILearningStore.FindAssignedLessonAsync(tenantId, participantId, trackId, lessonId, token)`.

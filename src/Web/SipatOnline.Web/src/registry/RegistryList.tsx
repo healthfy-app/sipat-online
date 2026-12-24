@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
@@ -48,7 +49,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
       <Textarea id={`add-${idPrefix}`} onChange={event => setText(event.target.value)} rows={3} value={text} />
     </Field>
     <div><Button disabled={busy || names.length === 0} onClick={() => void add()}>Adicionar</Button></div></>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
 
     {ordered.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Nenhum item cadastrado ainda.</p>
@@ -62,7 +63,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
             </form>
             : <>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'}>{item.name}</span>
+                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'} data-no-translate>{item.name}</span>
                 {!item.isActive && <Badge variant="neutral">Desativado</Badge>}
                 <span className="text-sm text-muted-foreground">{peopleText(item.peopleCount)}</span>
               </div>

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/page';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { audiences, emptyDraft, FaqDialog } from './FaqDialog';
 import { companySubjects, personSubjects, subjectOf } from './subjects';
 import { plural } from '@/lib/format';
@@ -50,11 +51,8 @@ export function FaqPanel() {
           </div>
           <Button onClick={() => setEditing({ draft: emptyDraft() })}><Plus aria-hidden="true" />Nova pergunta</Button>
         </div>
-        {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-          <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-          <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-        </div>}
-        {!desk && !error && <LoadingState className="list-state">Carregando as perguntas...</LoadingState>}
+        <ErrorNote retry={load}>{error}</ErrorNote>
+        {!desk && !error && <LoadingState>Carregando as perguntas...</LoadingState>}
         {desk?.items.length === 0 && <EmptyState description="Escreva a primeira, ou abra um pedido em Suporte e toque em “Virar pergunta frequente”." title="Nenhuma pergunta ainda" />}
         {desk && desk.items.length > 0 && (
           <ul aria-label="Perguntas frequentes" className={cn('m-0 grid list-none gap-2 p-0', cascade)}>
@@ -65,8 +63,8 @@ export function FaqPanel() {
                   <Button aria-label={`Descer: ${item.question}`} disabled={index === desk.items.length - 1} onClick={() => move(index, 1)} size="icon-sm" variant="ghost"><ArrowDown aria-hidden="true" /></Button>
                 </div>
                 <div className="grid min-w-0 gap-1.5 py-1">
-                  <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{item.question}</strong>
-                  <p className="m-0 line-clamp-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{item.answer}</p>
+                  <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{item.question}</strong>
+                  <p className="m-0 line-clamp-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground" data-no-translate>{item.answer}</p>
                   <p className="m-0 flex flex-wrap gap-1.5">
                     {!item.published && <Badge variant="warning">Rascunho</Badge>}
                     <Badge variant="neutral">{subjectOf(item.subject).name}</Badge>

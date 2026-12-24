@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { getPlatformCompanyEmployees, type Place, type PlatformCompanyEmployeePage } from '@/api';
 import { usePageSize } from '@/components/ui/pagination';
 import { usePlaceReset } from '@/trainings/unitScope';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-/** How many people are read at a time to select everyone, the most the server gives. */
-const mostAtOnce = 100;
+/** How many people are read at a time to select everyone. */
+const mostAtOnce = limits.page;
 const searchDelay = 300;
 
 /** The company's collaborators as filtered, a page at a time, and who is selected among them. */
@@ -40,7 +42,7 @@ export function useCompanyEmployees(companyId: string, place: Place | undefined,
       .catch((loadError) => {
         if (!current) return;
         setPage(null);
-        setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os colaboradores.');
+        setError(getErrorMessage(loadError, 'Não foi possível carregar os colaboradores.'));
       })
       .finally(() => { if (current) setIsLoading(false); });
     return () => { current = false; };

@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Domain.Captions;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
@@ -56,8 +56,8 @@ internal sealed class FakeDubs(List<string>? journal = null) : IDubJobs, IDubQue
         return Task.CompletedTask;
     }
 
-    public Task<string?> AskedVoiceAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
-        Task.FromResult(Kept.GetValueOrDefault((videoId, language))?.Voice);
+    public Task<AskedDub?> AskedAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
+        Task.FromResult(Kept.TryGetValue((videoId, language), out var dub) ? new AskedDub(DubVoices.Kept(dub.Voice), dub.UpdatedAt) : null);
 
     public Task<string?> SubtitlesAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
         Task.FromResult(Subtitles.GetValueOrDefault((videoId, language)));

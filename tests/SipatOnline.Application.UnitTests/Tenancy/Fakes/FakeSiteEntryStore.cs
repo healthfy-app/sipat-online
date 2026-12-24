@@ -10,7 +10,7 @@ internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntry
     /// <summary>What was asked for last. The choosing itself is of the database.</summary>
     public EntryFilter? Asked { get; private set; }
 
-    public Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, CancellationToken cancellationToken)
+    public Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, DateOnly today, CancellationToken cancellationToken)
     {
         Asked = filter;
         var found = orders.All.Where(order => order.Entry != EntryStatus.None).OrderByDescending(order => order.CreatedAt).ToList();

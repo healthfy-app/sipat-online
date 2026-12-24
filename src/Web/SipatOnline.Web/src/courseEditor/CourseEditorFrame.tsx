@@ -56,7 +56,7 @@ export default function CourseEditorFrame({
   return (
     <div
       className={cn(
-        'course-editor fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
+        'fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
         'max-[1180px]:grid-rows-[4rem_auto] max-[1180px]:overflow-y-auto max-[860px]:grid-rows-[auto_auto]',
       )}
       data-course-editor=""
@@ -84,7 +84,7 @@ export default function CourseEditorFrame({
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-primary">
               <span className="shrink-0 uppercase tracking-[0.06em]">Treinamento da empresa</span>
               <span aria-hidden="true">·</span>
-              <span className="truncate">{week.sipatTitle} · {week.companyName}</span>
+              <span className="truncate" data-no-translate>{week.sipatTitle} · {week.companyName}</span>
             </span>
             <span className="text-xs text-muted-foreground">Cada título é um dia. O que você salvar aqui vai para os dias do treinamento; o treinamento original do Conteúdo não muda.</span>
           </div>
@@ -113,7 +113,7 @@ export default function CourseEditorFrame({
                   className={cn(
                     'grid size-4 place-items-center rounded-full bg-border text-[0.625rem] font-bold text-transparent transition-[background-color,transform] duration-200',
                     (done || current) && 'bg-primary text-primary-foreground',
-                    current && 'scale-110 shadow-[0_0_0_4px_var(--green-soft)]',
+                    current && 'scale-110 shadow-[0_0_0_4px_var(--brand-soft)]',
                   )}
                 >
                   {index + 1}

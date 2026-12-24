@@ -5,7 +5,7 @@ import { orderTrainings, pickDefaultTraining, type TrainingTiming } from './defa
 export type TrainingOption = TrainingTiming & { title: string };
 
 /** What a progress row says about its training (the participation report carries it). */
-export interface TrainingRow {
+interface TrainingRow {
   sipatEventId?: string | null;
   sipatTitle?: string | null;
   sipatStartsAt?: string | null;

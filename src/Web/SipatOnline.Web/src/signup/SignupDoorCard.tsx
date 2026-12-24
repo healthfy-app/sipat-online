@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/field';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { AskedFieldset, Choice, floor } from './formPieces';
@@ -116,7 +117,7 @@ function DoorDialog({ door, onClose, onSaved }: { door: SignupDoor; onClose: () 
 
   return <Dialog busy={busy} description="Vale para quem pede o cadastro pela tela de login, sem chave. Todos esperam você liberar." onClose={onClose} title="Cadastro pela tela de login">
     <form className="grid gap-5" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
         <Choice checked={!form.rosterOnly} name="door-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem abrir a tela de login" />

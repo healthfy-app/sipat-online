@@ -5,9 +5,9 @@ import { Panel, Place } from './RankingParts';
 import { percent } from './companyRankingText';
 import { whole } from '@/lib/format';
 
-export default function Groups({ groups, kind, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; showWithin?: boolean; highlight?: string | null }) {
+export default function Groups({ groups, kind, empty, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null }) {
   const best = Math.max(1, ...groups.map(group => group.average));
-  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={`Nenhum ${kind.toLowerCase()} com pessoas`} />;
+  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={empty} />;
   return <>
     <Panel>
       <table className="m-0 w-full min-w-[38rem] border-collapse text-sm">
@@ -19,14 +19,14 @@ export default function Groups({ groups, kind, showWithin = false, highlight }: 
         <tbody>
           {groups.map(group => <tr className={cn('border-t border-border [&>td]:px-4 [&>td]:py-2.5', highlight && group.unitId === highlight && 'bg-accent')} key={`${group.unitId}-${group.sectorId}`}>
             <td><Place position={group.position} /></td>
-            <td className="font-semibold">{group.name}</td>
-            {showWithin && <td className="text-muted-foreground">{group.within ?? '—'}</td>}
+            <td className="font-semibold" data-no-translate>{group.name}</td>
+            {showWithin && <td className="text-muted-foreground" data-no-translate>{group.within ?? '—'}</td>}
             <td className="text-right tabular-nums">{whole(group.members)}</td>
             <td className="text-right tabular-nums">{whole(group.players)} <span className="text-muted-foreground">({percent(group.players, group.members)}%)</span></td>
             <td className="text-right tabular-nums">{whole(group.points)}</td>
             <td>
               <span className="flex items-center gap-2.5">
-                <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width] duration-700 ease-out-soft" style={{ width: `${Math.max(2, percent(group.average, best))}%` }} /></span>
+                <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${Math.max(2, percent(group.average, best))}%` }} /></span>
                 <strong className="w-14 text-right tabular-nums">{whole(group.average)}</strong>
               </span>
             </td>

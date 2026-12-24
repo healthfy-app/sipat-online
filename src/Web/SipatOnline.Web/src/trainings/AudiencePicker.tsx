@@ -2,6 +2,7 @@ import { CirclePlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addRegistryItems, countAudience, type AudienceTarget, type CompanyRegistry, type ParticipantProfile, type RegistryItem } from '@/api';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import UnitTree, { SectorChip, toggleSectorIn, toggleUnitIn } from './UnitTree';
@@ -108,12 +109,12 @@ export default function AudiencePicker({ value, registry, profiles = noProfiles,
 
   const option = (value: 'company' | 'choose', label: string, hint: string) => <label className={cn('m-0 flex flex-1 cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors',
     mode === value ? 'border-primary bg-accent' : 'border-border hover:bg-muted')}>
-    <input aria-label={label} checked={mode === value} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" disabled={disabled} name="audience-mode" onChange={() => setMode(value)} type="radio" />
+    <input aria-label={label} checked={mode === value} className="mt-0.5 size-4 shrink-0 accent-primary" disabled={disabled} name="audience-mode" onChange={() => setMode(value)} type="radio" />
     <span className="grid gap-0.5"><strong className="font-semibold">{label}</strong><span className="text-xs text-muted-foreground">{hint}</span></span>
   </label>;
 
   return <div className="grid gap-4">
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
     {whole && <div className="flex gap-2 max-[640px]:flex-col" role="radiogroup" aria-label="Para quem">
       {option('company', 'Empresa inteira', 'Todos os colaboradores, de qualquer unidade.')}
       {option('choose', 'Escolher unidades e setores', 'Só quem é das unidades e dos setores marcados.')}
@@ -127,7 +128,7 @@ export default function AudiencePicker({ value, registry, profiles = noProfiles,
         {offersNew && <button className="m-0 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-accent px-2 py-2 text-left text-sm font-semibold text-primary hover:bg-accent/70 disabled:cursor-default disabled:opacity-60"
           disabled={creating || disabled} onClick={() => void createUnit()} type="button">
           <CirclePlus aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">{creating ? 'Criando...' : <>Criar unidade “{needle}”</>}</span>
+          <span className="min-w-0 truncate">{creating ? 'Criando...' : <>Criar unidade “<span data-no-translate>{needle}</span>”</>}</span>
         </button>}
         {shownUnits.length === 0 && !offersNew && <p className="m-0 p-3 text-sm text-muted-foreground">
           {registry.units.length === 0 ? 'A empresa ainda não tem unidades. Digite o nome de uma para criar.' : 'Nada encontrado.'}

@@ -16,8 +16,8 @@ export interface JoinableOrder {
 
 /** "Renovação · {empresa}" for another SIPAT of a company that exists, "CNPJ de cliente: {empresa}" for an order that could be one. */
 export function OrderMarks({ order }: { order: Pick<JoinableOrder, 'company' | 'renewal' | 'knownCompany'> }) {
-  if (order.renewal) return <Badge title="Outra SIPAT de uma empresa que já existe: não abre um portal novo" variant="default">Renovação · {order.company}</Badge>;
-  if (order.knownCompany) return <Badge title="O CNPJ deste pedido já é de uma empresa da plataforma" variant="warning">CNPJ de cliente: {order.knownCompany.name}</Badge>;
+  if (order.renewal) return <Badge title="Outra SIPAT de uma empresa que já existe: não abre um portal novo" variant="default"><span>Renovação · <span data-no-translate>{order.company}</span></span></Badge>;
+  if (order.knownCompany) return <Badge title="O CNPJ deste pedido já é de uma empresa da plataforma" variant="warning"><span>CNPJ de cliente: <span data-no-translate>{order.knownCompany.name}</span></span></Badge>;
   return null;
 }
 
@@ -28,7 +28,7 @@ export function JoinToCompany({ order, onJoined }: { order: JoinableOrder; onJoi
   if (order.renewal || !known) return null;
   const own = order.companyId !== null && order.companyId !== known.id;
   return <>
-    <Button aria-label={`Juntar à empresa ${known.name}: pedido ${order.number}`} onClick={() => setAsking(true)} size="sm" variant="outline"><Link2 aria-hidden="true" />Juntar à empresa {known.name}</Button>
+    <Button aria-label={`Juntar à empresa ${known.name}: pedido ${order.number}`} onClick={() => setAsking(true)} size="sm" variant="outline"><Link2 aria-hidden="true" /><span>Juntar à empresa <span data-no-translate>{known.name}</span></span></Button>
     {asking && <EntryChangeDialog
       asking={{
         title: `Juntar à empresa ${known.name}?`,

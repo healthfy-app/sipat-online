@@ -14,4 +14,12 @@ public sealed record ProgramDay(
     string? Subject,
     IReadOnlyList<Guid> VideoIds,
     IReadOnlyList<Guid> GameIds,
-    IReadOnlyList<ProgramGamePlace>? GamePlaces = null);
+    IReadOnlyList<ProgramGamePlace>? GamePlaces = null)
+{
+    /// <summary>The same day without these games.</summary>
+    public ProgramDay Without(IReadOnlyCollection<Guid> games) => this with
+    {
+        GameIds = [.. GameIds.Where(id => !games.Contains(id))],
+        GamePlaces = GamePlaces?.Where(place => !games.Contains(place.GameId)).ToArray(),
+    };
+}

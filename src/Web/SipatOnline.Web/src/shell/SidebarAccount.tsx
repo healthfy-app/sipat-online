@@ -16,7 +16,7 @@ export function SidebarAccount({ name, role, profile, signingOut, onSignOut }: {
     <DropdownMenuTrigger className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent p-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-muted">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-[0.8125rem] font-bold text-primary-foreground">{initials(name)}</span>
       <span className="grid min-w-0 flex-1 leading-tight">
-        <span className="truncate text-[0.8125rem] font-semibold text-foreground">{name}</span>
+        <span className="truncate text-[0.8125rem] font-semibold text-foreground" data-no-translate="name">{name}</span>
         <span className="truncate text-xs text-muted-foreground">{role}</span>
       </span>
       <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

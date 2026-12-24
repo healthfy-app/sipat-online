@@ -1,6 +1,7 @@
 import { ArrowUpRight, Eye } from 'lucide-react';
 import { getCompanyAdministrationId, partnerActing, type TenantBranding } from '@/api';
 import RankingPage from './RankingPage';
+import { PageContent } from '@/components/ui/page';
 
 /**
  * The games ranking for the operation, or the partner's manager, inside a company (/admin/ranking): the page the
@@ -10,7 +11,7 @@ import RankingPage from './RankingPage';
  */
 export default function OperationRanking({ tenant }: { tenant: TenantBranding }) {
   const companyId = getCompanyAdministrationId();
-  return <div className="page-content grid gap-3">
+  return <PageContent>
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <p className="m-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Eye aria-hidden="true" className="size-4 shrink-0" />Como as pessoas da empresa veem o ranking.
@@ -24,5 +25,5 @@ export default function OperationRanking({ tenant }: { tenant: TenantBranding })
     <div className="overflow-hidden rounded-3xl">
       <RankingPage asOperation brandColor={tenant.primaryColor} embedded tenantLogo={tenant.logoReference} tenantName={tenant.tenantName} />
     </div>
-  </div>;
+  </PageContent>;
 }

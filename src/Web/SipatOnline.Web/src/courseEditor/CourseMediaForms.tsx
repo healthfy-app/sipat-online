@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { checkVideoFile, enqueueUploads, fileKey, titleFromFileName } from '@/videoUploads/uploadQueue';
 import { formatBytes, maxCoverBytes } from './courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export function CourseCoverEditor({
   course,
@@ -57,10 +58,10 @@ export function CourseCoverEditor({
       ) : (
         <div
           aria-label={`Prévia da capa de ${course.title}`}
-          className="grid aspect-video w-full content-center justify-items-center gap-1.5 overflow-hidden rounded-md border border-dashed border-input bg-[radial-gradient(ellipse_at_80%_10%,rgb(255_209_102/0.35),transparent_55%),linear-gradient(145deg,var(--green-soft),var(--canvas))] p-4 text-center"
+          className="grid aspect-video w-full content-center justify-items-center gap-1.5 overflow-hidden rounded-md border border-dashed border-input bg-[radial-gradient(ellipse_at_80%_10%,--alpha(var(--color-signal)/35%),transparent_55%),linear-gradient(145deg,var(--brand-soft),var(--canvas))] p-4 text-center"
         >
           <span className="text-[0.625rem] font-bold tracking-[0.1em] text-primary">PRÉVIA DA CAPA</span>
-          <strong className="max-w-full text-lg leading-tight [overflow-wrap:anywhere] [text-wrap:balance]">{course.title}</strong>
+          <strong className="max-w-full text-lg leading-tight [overflow-wrap:anywhere] [text-wrap:balance]" data-no-translate>{course.title}</strong>
           <small className="text-xs text-muted-foreground">Imagem opcional · formato 16:9</small>
         </div>
       )}
@@ -197,7 +198,7 @@ export function VideoUploadForm({
                     aria-label={`Título de ${item.file.name}`}
                     className="h-8"
                     disabled={!!item.problem}
-                    maxLength={200}
+                    maxLength={limits.videoTitle}
                     onChange={(event) => {
                       const title = event.target.value;
                       setPicked((current) => current.map((entry) => (entry.key === item.key ? { ...entry, title } : entry)));
@@ -205,7 +206,7 @@ export function VideoUploadForm({
                     value={item.title}
                   />
                   <span className="truncate text-xs text-muted-foreground">
-                    {item.file.name} · {formatBytes(item.file.size)}
+                    <span data-no-translate>{item.file.name}</span> · {formatBytes(item.file.size)}
                   </span>
                   {item.problem && <span className="text-xs font-medium text-destructive">{item.problem}</span>}
                 </div>

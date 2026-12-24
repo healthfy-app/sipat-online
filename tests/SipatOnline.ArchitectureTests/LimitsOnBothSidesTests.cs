@@ -1,0 +1,146 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using SipatOnline.ArchitectureTests.Scoreboard;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Engagement.Domain.Comments;
+using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Registry;
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Sipats.Domain.Sipats;
+using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Appearance;
+using SipatOnline.Tenancy.Domain.Contacts;
+using SipatOnline.Tenancy.Domain.Finance;
+using SipatOnline.Tenancy.Domain.Letters;
+using SipatOnline.Tenancy.Domain.Market;
+using SipatOnline.Tenancy.Domain.Quotes;
+using SipatOnline.Tenancy.Domain.Tenants;
+
+namespace SipatOnline.ArchitectureTests;
+
+/// <summary>
+/// The portal and the site say a limit before the trip: the field stops there, a file too big is refused on the spot. The
+/// server is who refuses. A number changed on one side alone would let the person write what the server does not take, or
+/// refuse what it does.
+/// </summary>
+public sealed partial class LimitsOnBothSidesTests
+{
+    private static readonly Dictionary<string, decimal> Portal = new()
+    {
+        ["personName"] = DisplayName.MaximumLength,
+        ["login"] = LoginIdentifier.MaximumLength,
+        ["registration"] = ProfileText.MaximumRegistrationLength,
+        ["email"] = ProfileText.MaximumEmailLength,
+        ["shortestPassword"] = SignupPassword.MinimumLength,
+        ["longestPassword"] = SignupPassword.MaximumLength,
+        ["placeName"] = RegistryName.MaximumLength,
+        ["importRows"] = ImportParticipants.MaximumRows,
+        ["signupLinkName"] = SignupLinkLimits.MaximumNameLength,
+
+        ["companyName"] = TenantName.MaximumLength,
+        ["companyKey"] = TenantKey.MaximumLength,
+        ["accessDays"] = CompanyAccess.Days,
+        ["accessReason"] = ChangeCompanyAccess.ReasonMaxLength,
+        ["contact"] = PlaceText.ContactLength,
+        ["address"] = PlaceText.AddressLength,
+        ["logoBytes"] = TenantImageLimits.LogoMaximumBytes,
+        ["bannerBytes"] = TenantImageLimits.BannerMaximumBytes,
+        ["fewestVideoGigabytes"] = CompanyVideoQuota.MinimumGigabytes,
+        ["mostVideoGigabytes"] = CompanyVideoQuota.MaximumGigabytes,
+        ["standardVideoGigabytes"] = (decimal)CompanyVideoQuota.InGigabytes(CompanyVideoQuota.StandardBytes),
+
+        ["saleValue"] = DirectSaleRules.MaximumValue,
+        ["salePeople"] = DirectSaleRules.MaximumPeople,
+        ["saleNote"] = DirectSaleLengths.Note,
+        ["boletoDays"] = PaymentWays.MostDays,
+        ["letterEmail"] = CompanyLetterLengths.To,
+        ["letterSubject"] = CompanyLetterLengths.Subject,
+        ["letterText"] = CompanyLetterLengths.Text,
+        ["marketName"] = MarketCompanyLengths.Name,
+        ["marketContact"] = MarketCompanyLengths.Contact,
+        ["marketSource"] = MarketCompanyLengths.Source,
+        ["marketSourceUrl"] = MarketCompanyLengths.SourceUrl,
+        ["marketNote"] = MarketCompanyLengths.Note,
+
+        ["trainingTitle"] = SipatEventTitle.MaximumLength,
+        ["trainingDescription"] = SipatEvent.MaximumDescriptionLength,
+        ["categoryName"] = CategoryName.MaximumLength,
+        ["videoTitle"] = VideoTitle.MaximumLength,
+        ["videoBytes"] = VideoUploadRules.MaximumSizeBytes,
+        ["coverBytes"] = CoverImageRules.MaximumSizeBytes,
+        ["days"] = ProgramLimits.MaximumDays,
+        ["dayTitle"] = ProgramLimits.MaximumDayTitleLength,
+        ["dayVideos"] = ProgramLimits.MaximumVideosPerDay,
+        ["dayGames"] = ProgramLimits.MaximumGamesPerDay,
+        ["certificateCoverBytes"] = CertificatePictureLimits.MaximumCoverBytes,
+        ["certificatePictureBytes"] = CertificatePictureLimits.MaximumSmallPictureBytes,
+
+        ["gameTitle"] = GameLimits.MaximumTitleLength,
+        ["gameQuestions"] = GameLimits.MaximumQuestions,
+        ["gameQuestion"] = GameLimits.MaximumQuestionLength,
+        ["gameText"] = GameLimits.MaximumTextLength,
+        ["gameReason"] = GameLimits.MaximumReasonLength,
+        ["gameImageAddress"] = GameLimits.MaximumImageAddressLength,
+        ["gameRisks"] = GameLimits.MaximumRisks,
+        ["fewestCards"] = GameLimits.MinimumCards,
+        ["mostCards"] = GameLimits.MaximumCards,
+        ["drawName"] = DrawRules.MaxScheduledName,
+        ["prizes"] = DrawRules.MaxPrizes,
+        ["prizeName"] = DrawRules.MaxPrizeName,
+        ["rankingPrize"] = RankingSettings.MaximumPrizeLength,
+
+        ["chatMessage"] = ChatLimits.MaximumLength,
+        ["helpMessage"] = HelpLimits.MaximumLength,
+        ["helpQuestion"] = HelpLimits.QuestionLength,
+        ["helpAnswer"] = HelpLimits.AnswerLength,
+        ["comment"] = CommentLimits.MaximumLength,
+        ["exportRequester"] = ChatLimits.RequesterMaximum,
+        ["exportReason"] = ChatLimits.ExportReasonMaximum,
+
+        ["page"] = PageRequest.MaximumLimit,
+    };
+
+    private static readonly Dictionary<string, decimal> Site = new()
+    {
+        ["name"] = ContactRules.NameLength,
+        ["email"] = ContactRules.EmailLength,
+        ["companyName"] = TenantName.MaximumLength,
+        ["quoteCompany"] = QuoteRequestRules.CompanyLength,
+        ["quotePeople"] = QuoteRequestRules.MaxPeople,
+        ["shortestPassword"] = ApplyAsPartner.PasswordLength,
+        ["longestPassword"] = SignupPassword.MaximumLength,
+    };
+
+    [Fact]
+    public void The_portal_stops_where_the_server_does() => AssertSame(Portal, "src/Web/SipatOnline.Web/src/lib/limits.ts");
+
+    [Fact]
+    public void The_site_stops_where_the_server_does() => AssertSame(Site, "src/Site/src/lib/limits.ts");
+
+    private static void AssertSame(Dictionary<string, decimal> server, string file) => Assert.Equal(
+        server.Select(limit => string.Create(CultureInfo.InvariantCulture, $"{limit.Key}: {limit.Value}")).Order(StringComparer.Ordinal),
+        Limit().Matches(RepositoryFiles.Read(file))
+            .Select(limit => string.Create(CultureInfo.InvariantCulture, $"{limit.Groups["name"].Value}: {Number(limit.Groups["number"].Value)}"))
+            .Order(StringComparer.Ordinal));
+
+    /// <summary>What a number written as "2 * 1024 * 1_024" is.</summary>
+    private static decimal Number(string written) => written.Split('*')
+        .Aggregate(1m, (product, factor) => product * decimal.Parse(factor.Replace("_", "", StringComparison.Ordinal), CultureInfo.InvariantCulture));
+
+    [GeneratedRegex(@"^  (?<name>\w+): (?<number>[\d_.* ]+),\r?$", RegexOptions.Multiline)]
+    private static partial Regex Limit();
+}

@@ -13,7 +13,7 @@ public sealed class DayBoardTests
     private readonly FakeGrids grids = new([]);
     private readonly FakeCheckpoints stops = new([]);
 
-    private DayBoard Board => new(grids, new ModelCheckpoints(stops));
+    private DayBoard Board => new(grids, new ModelCheckpoints(stops, new FakeGames([])));
 
     [Fact]
     public async Task Only_a_video_new_in_the_training_brings_the_games_of_the_models()

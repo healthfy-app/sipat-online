@@ -2,9 +2,10 @@ import { Lock, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDebounced } from '@/lib/useDebounced';
+import AudienceNames from '@/trainings/AudienceNames';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
-import { forWhom, useAudiences } from '@/trainings/useAudiences';
+import { useAudiences } from '@/trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from '@/trainings/useTrainingFilter';
 import {
   changeUserStatus, NO_UNIT,
@@ -16,6 +17,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { filterParticipantProgress, receiving, summarizeParticipants } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
@@ -147,7 +149,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     setSelected(new Set([person.id])); setAccountAction(action);
   };
   const groups = training.current ? audiences.get(training.current.id) : undefined;
-  const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
+  const audience = groups && registry && unitScope.units.length > 0 ? <AudienceNames {...groups} registry={registry} /> : null;
   // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
   // chosen they are only of who receives it
   const counts = useMemo(() => {
@@ -209,8 +211,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     />
 
     <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
-    {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote>{notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
 
     <UnplacedNotice onPlaced={refreshWith} />
 

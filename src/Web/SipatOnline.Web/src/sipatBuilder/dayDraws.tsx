@@ -3,10 +3,10 @@ import { Gift, Plus, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { listScheduledDraws, saveScheduledDraw, type Draw } from '@/api';
 import DrawEditor from '@/draws/DrawEditor';
-import { failureText } from '@/draws/drawWords';
 import { cn } from '@/lib/utils';
 import type { DaySlots } from './model';
 import { plural } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const card = 'flex h-16 w-60 items-center gap-2.5 rounded-[0.875rem] border bg-card py-2 pr-2.5 pl-3 short:h-12';
 const where = (draw: Draw, word: string) => (draw.day ? `${word} ${draw.day.number} · ${draw.time}` : `Sem dia · ${draw.time}`);
@@ -18,7 +18,7 @@ function Face({ draw, word }: { draw: Draw; word: string }) {
       {done ? <Trophy className="size-4" /> : <Gift className="size-4" />}
     </span>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="truncate text-[0.8125rem] leading-tight" title={draw.name ?? ''}>{draw.name}</strong>
+      <strong className="truncate text-[0.8125rem] leading-tight" data-no-translate title={draw.name ?? ''}>{draw.name}</strong>
       <span className="truncate text-xs tabular-nums text-muted-foreground">{done ? 'Sorteado' : where(draw, word)} · {plural(draw.prizes, 'prêmio', 'prêmios')}</span>
     </div>
   </>;
@@ -59,7 +59,7 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
     saveScheduledDraw({
       sipatEventId: sipatId, id: draw.id, name: draw.name ?? '', dayId: day.id, time: draw.time ?? '16:00', mode: draw.mode, rule: draw.rule, chances: draw.chances,
       unitIds: draw.unitIds, prizeNames: draw.prizeList.map(prize => prize.name ?? ''), prizePhotos: draw.prizeList.map(prize => (prize.photo ? `keep:${prize.prize}` : null)),
-    }).then(load, failure => setNote(failureText(failure, 'Não foi possível pôr o sorteio neste dia.')));
+    }).then(load, failure => setNote(getErrorMessage(failure, 'Não foi possível pôr o sorteio neste dia.')));
   };
   const preview = (draw: Draw): ReactNode => <div className={cn(card, 'rotate-[-2deg] scale-[1.03] cursor-grabbing border-signal shadow-overlay motion-reduce:rotate-0 motion-reduce:scale-100')}><Face draw={draw} word={word} /></div>;
   const editor = open && sipatId && <DrawEditor dayId={open.dayId} draw={open.draw} onChanged={() => { setOpen(null); load(); }} onClose={() => setOpen(null)} training={{ id: sipatId, title: '' }} />;
@@ -89,7 +89,7 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
           done ? 'cursor-default border-success/40 bg-success/10 text-success' : 'cursor-pointer border-signal/60 bg-signal/15 text-gold-587 hover:bg-signal/30 dark:text-signal')}
           disabled={done} key={draw.id} onClick={() => setOpen({ draw, dayId: day.id ?? null })} title={done ? 'Sorteio feito: os ganhadores estão na tela Sorteios' : 'Abrir o sorteio'} type="button">
           {done ? <Trophy aria-hidden="true" className="size-3.5 shrink-0" /> : <Gift aria-hidden="true" className="size-3.5 shrink-0" />}
-          <span className="min-w-0 flex-1 truncate">{draw.name}</span>
+          <span className="min-w-0 flex-1 truncate" data-no-translate>{draw.name}</span>
           <span className="shrink-0 tabular-nums opacity-80">{draw.time}</span>
         </button>;
       })}

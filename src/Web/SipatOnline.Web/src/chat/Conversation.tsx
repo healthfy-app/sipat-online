@@ -7,8 +7,8 @@ import { Bubble, Composer, DayMark, ground, sameDay } from './parts';
 import { hidesAtOnce, reportKinds } from './reportKinds';
 import { useGroupMessages } from './useGroupMessages';
 import { sayError as message } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
-const MAXIMUM = 2000;
 
 export function Conversation({ group, state }: { group: ChatGroup; state: ChatState }) {
   const [text, setText] = useState('');
@@ -98,7 +98,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">{error}</p>}
       {silenced && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">
-          <span className="min-w-0 flex-1">{silenced.name} não escreve mais no chat nem nos comentários. Depois, você libera em Moderação › Silenciados.</span>
+          <span className="min-w-0 flex-1"><span data-no-translate="name">{silenced.name}</span> não escreve mais no chat nem nos comentários. Depois, você libera em Moderação › Silenciados.</span>
           <Button onClick={() => void act(() => setChatMuted(silenced.id, false), () => setSilenced(null))} size="sm" variant="outline">Liberar</Button>
           <Button aria-label="Fechar o aviso" onClick={() => setSilenced(null)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
         </div>
@@ -106,7 +106,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       {state.muted || readsChatOnly()
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
-          <Composer id="chat-text" label="Mensagem" maximum={MAXIMUM} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />
+          <Composer id="chat-text" label="Mensagem" maximum={limits.chatMessage} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />
         )}
     </>
   );

@@ -15,6 +15,7 @@ internal static class GameServices
         services.AddScoped<IGameStore, EfGameStore>();
         services.AddScoped<IGameSubjectStore, EfGameSubjectStore>();
         services.AddScoped<IGameImages, EfGameImages>();
+        services.AddScoped<GamesOfTraining>();
         services.AddScoped<CompanyGameLibrary>();
         services.AddScoped<CompanyGameDoor>();
         return services;

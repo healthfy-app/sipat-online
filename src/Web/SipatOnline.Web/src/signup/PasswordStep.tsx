@@ -1,6 +1,7 @@
 import { Check, Circle, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { limits } from '@/lib/limits';
 import { passwordMinLength } from '@/lib/passwordRules';
 import { cn } from '@/lib/utils';
 import type { Draft } from './draft';
@@ -24,7 +25,7 @@ export default function PasswordStep({ draft, value, onChange, error }: { draft:
       {props => <div className="relative">
         {/* the browser keeps the password with the login it belongs to */}
         <input autoComplete="username" className="sr-only" readOnly tabIndex={-1} value={login} aria-hidden="true" name="username" />
-        <input {...props} autoCapitalize="none" autoComplete="new-password" autoCorrect="off" className={cn(field, 'pr-14')} enterKeyHint="done" maxLength={128} name="new-password"
+        <input {...props} autoCapitalize="none" autoComplete="new-password" autoCorrect="off" className={cn(field, 'pr-14')} enterKeyHint="done" maxLength={limits.longestPassword} name="new-password"
           onChange={event => onChange(event.target.value)} spellCheck={false} type={visible ? 'text' : 'password'} value={value} />
         <button aria-label={visible ? 'Ocultar a senha' : 'Mostrar a senha'} aria-pressed={visible} className="absolute top-1/2 right-1.5 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-ink-muted hover:bg-(--company-soft) focus-visible:outline-3 focus-visible:outline-(--company)"
           onClick={() => setVisible(current => !current)} type="button">{visible ? <EyeOff aria-hidden="true" className="size-5.5" /> : <Eye aria-hidden="true" className="size-5.5" />}</button>

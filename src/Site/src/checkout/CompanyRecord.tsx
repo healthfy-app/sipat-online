@@ -2,7 +2,7 @@ import { Check, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { cnpjKey, isCnpj } from '../lib/forms';
 
-export type Lookup = { state: 'idle' } | { state: 'loading' } | { state: 'failed' } | { state: 'found'; legal: string; status: string };
+type Lookup = { state: 'idle' } | { state: 'loading' } | { state: 'failed' } | { state: 'found'; legal: string; status: string };
 
 /** The part of the Receita's record the purchase uses, in BrasilAPI's names. */
 type Answer = { razao_social?: string; nome_fantasia?: string | null; descricao_situacao_cadastral?: string };

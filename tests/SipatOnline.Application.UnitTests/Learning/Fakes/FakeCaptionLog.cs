@@ -24,6 +24,10 @@ internal sealed class FakeCaptionLog : ICaptionLog, IDubLog
 
     public void NotDubbed(Guid videoId, string language, Exception exception) => Fail($"not dubbed {language}", exception);
 
+    public void PeopleHeard(Guid videoId, int people) => Lines.Add($"{people} people heard");
+
+    public void PeopleNotTold(Guid videoId, Exception exception) => Fail("people not told", exception);
+
     private void Fail(string line, Exception cause)
     {
         Lines.Add(line);

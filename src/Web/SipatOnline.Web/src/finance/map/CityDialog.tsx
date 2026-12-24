@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * Where the operation says in which city a company is, how to reach it and its address: it types the city's name, picks
@@ -45,7 +47,7 @@ export function CityDialog({ company, unit: asked, units, cities, onClose, onSav
 
   return <Dialog busy={busy} description="A cidade põe a empresa no mapa da operação. Nada muda para as pessoas da empresa." onClose={onClose} title={`Onde fica a ${company.name}`}>
     <form className="grid gap-4" noValidate onSubmit={submit}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {units.length > 0 && <Field hint="Com a cidade de cada unidade, a empresa aparece no mapa em todas elas." htmlFor="company-city-unit" label="Qual lugar">
         <NativeSelect id="company-city-unit" onChange={event => choose(units.find(item => item.id === event.target.value) ?? null)} value={unit?.id ?? ''}>
           <option value="">Sede da empresa{where(company.cityCode)}</option>
@@ -54,13 +56,13 @@ export function CityDialog({ company, unit: asked, units, cities, onClose, onSav
       </Field>}
       <CityPicker key={unit?.id ?? 'company'} cities={cities} id="company-city" onPick={setPicked} picked={picked} placeholder={current ? `${current.name}, ${current.uf}` : undefined} />
       {picked && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">
-        {picked.code === current?.code ? `Hoje ${unit ? 'a unidade' : 'a empresa'} está em ` : `${unit ? 'A unidade' : 'A empresa'} vai para `}<strong className="font-semibold">{picked.name}, {picked.uf}</strong>.
+        {picked.code === current?.code ? `Hoje ${unit ? 'a unidade' : 'a empresa'} está em ` : `${unit ? 'A unidade' : 'A empresa'} vai para `}<strong className="font-semibold" data-no-translate>{picked.name}, {picked.uf}</strong>.
       </p>}
       <Field hint="E-mail, telefone ou os dois, separados por vírgula." htmlFor="company-city-contact" label="Contato">
-        <Input autoComplete="off" id="company-city-contact" maxLength={200} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br, (19) 3000-0000" value={contact} />
+        <Input autoComplete="off" id="company-city-contact" maxLength={limits.contact} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br, (19) 3000-0000" value={contact} />
       </Field>
       <Field htmlFor="company-city-address" label="Endereço">
-        <Input autoComplete="off" id="company-city-address" maxLength={300} onChange={event => setAddress(event.target.value)} value={address} />
+        <Input autoComplete="off" id="company-city-address" maxLength={limits.address} onChange={event => setAddress(event.target.value)} value={address} />
       </Field>
       <DialogActions>
         {current && <Button className="mr-auto" disabled={busy} onClick={() => void save(null)} type="button" variant="ghost">Tirar do mapa</Button>}

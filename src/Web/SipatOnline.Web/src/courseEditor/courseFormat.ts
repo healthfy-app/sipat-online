@@ -1,7 +1,8 @@
+import { limits } from '@/lib/limits';
 import { isExtra, videoProvider, type PlatformCourseStatus, type VideoProvider } from '../api';
 
-export const maxVideoBytes = 2 * 1024 * 1024 * 1024;
-export const maxCoverBytes = 2 * 1024 * 1024;
+export const maxVideoBytes = limits.videoBytes;
+export const maxCoverBytes = limits.coverBytes;
 
 export const statusLabels: Record<PlatformCourseStatus, string> = {
   Draft: 'Rascunho',

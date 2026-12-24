@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { getLearningActivities, saveLearningActivityOutcome, saveLearningActivityReaction, type ActivityResult, type LearningActivity } from './api';
-import DayActivities from '@/learning/day/DayActivities';
+import DayActivities, { lessonDetails } from '@/learning/day/DayActivities';
+import LearnerButton from '@/learning/LearnerButton';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { Button } from '@/components/ui/button';
 import type { GameOutcome, GameResult } from '@/games/gameKit';
 import GameStage from '@/games/GameStage';
 import { createCheckpointWatcher, watchCheckpoints, type Checkpoint } from '@sipat/video-player';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosition, boundaryBefore, playbackKey, videoRef, onActivities, startRef, onPlayingGame }: {
   trackId: string; lessonId: string | null; playbackKey: string | undefined;
@@ -43,7 +45,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     let current = true;
     setError(''); setActivities([]); setActivitiesOpen(false); opened.current.clear();
     getLearningActivities(trackId).then(result => { if (current) setActivities(result.items); })
-      .catch((failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as atividades.'); });
+      .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar as atividades.')); });
     // the day is gone, and with it where its games lead
     return () => { current = false; goingOn.current = null; };
   }, [trackId, retry]);
@@ -173,16 +175,16 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
       if ((failure as { code?: string } | null)?.code === 'learning.activity.stale') {
         // the list changed under this page: drop the game, show what the server said and read the list again
         dismiss();
-        setNotice(failure instanceof Error ? failure.message : 'A lista de atividades mudou. Atualize a página.');
+        setNotice(getErrorMessage(failure, 'A lista de atividades mudou. Atualize a página.'));
         setRetry(value => value + 1);
         return;
       }
-      setSaveError(failure instanceof Error ? failure.message : 'Não foi possível registrar a atividade. Tente novamente.');
+      setSaveError(getErrorMessage(failure, 'Não foi possível registrar a atividade. Tente novamente.'));
     } finally { setBusy(false); }
   }
 
-  if (error) return <section className="learning-lesson-details" role="alert">
-    <p>{error}</p><button className="button button-secondary" onClick={() => setRetry(value => value + 1)} type="button">Recarregar atividades</button>
+  if (error) return <section className={lessonDetails} role="alert">
+    <p>{error}</p><LearnerButton onClick={() => setRetry(value => value + 1)}>Recarregar atividades</LearnerButton>
   </section>;
   return <DayActivities
     activities={activities.map(item => ({ id: item.id, title: item.module.title, outcome: item.outcome }))}

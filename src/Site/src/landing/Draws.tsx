@@ -51,8 +51,8 @@ function Screen() {
   const face = useCycle(urn.length, 420, onScreen && stage === 1);
   const shown = stage === 2 ? winner : stage === 1 ? urn[face] : null;
   return (
-    <div ref={ref} aria-hidden="true" className="relative isolate overflow-clip rounded-[32px] bg-forest-950 p-6 text-white shadow-[0_40px_90px_-40px_rgba(7,26,22,0.7)] sm:p-8">
-      <div className="pointer-events-none absolute -top-32 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.2),transparent)]" />
+    <div ref={ref} aria-hidden="true" className="relative isolate overflow-clip rounded-[32px] bg-forest-950 p-6 text-white shadow-[0_40px_90px_-40px_--alpha(var(--color-forest-950)/70%)] sm:p-8">
+      <div className="pointer-events-none absolute -top-32 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-signal)/20%),transparent)]" />
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-signal text-forest-900"><Ticket className="size-[22px]" /></span>

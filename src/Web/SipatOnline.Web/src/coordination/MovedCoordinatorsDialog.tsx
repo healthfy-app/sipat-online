@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { setCoordination, type MovedCoordinator } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { inWords } from './DelegateDialog';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -33,16 +34,16 @@ export default function MovedCoordinatorsDialog({ moved, onDone }: { moved: Move
 
   return <Dialog busy={busy} description="A pessoa mudou de unidade, e a coordenação não muda sozinha." onClose={() => void onDone('')} title="E a coordenação?">
     <div className="grid gap-4">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {moved.map(person => {
         const units = inWords(person.coordinates.map(unit => unit.name));
         const option = (value: Choice, label: string) => <label className="m-0 flex min-h-9 cursor-pointer items-center gap-2.5 text-sm">
-          <input checked={choiceOf(person.id) === value} className="size-4 shrink-0 accent-[var(--brand-primary)]" name={`moved-${person.id}`} onChange={() => setChoices(current => new Map(current).set(person.id, value))} type="radio" />
+          <input checked={choiceOf(person.id) === value} className="size-4 shrink-0 accent-primary" name={`moved-${person.id}`} onChange={() => setChoices(current => new Map(current).set(person.id, value))} type="radio" />
           {label}
         </label>;
         return <fieldset className="m-0 grid min-w-0 gap-1 rounded-lg border border-border p-3" key={person.id}>
           <legend className="float-left m-0 mb-1 p-0 text-sm">
-            <strong>{person.name}</strong> {person.unitName ? `agora trabalha em ${person.unitName}` : 'ficou sem unidade'} e coordena <strong>{units}</strong>.
+            <strong data-no-translate>{person.name}</strong> {person.unitName ? `agora trabalha em ${person.unitName}` : 'ficou sem unidade'} e coordena <strong data-no-translate>{units}</strong>.
           </legend>
           {option('keep', `Manter em ${units}`)}
           {person.unitId && option('move', `Passar a coordenação para ${person.unitName}`)}

@@ -5,10 +5,11 @@ import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { exportRanking } from './exportRanking';
 import Games from './RankingGames';
@@ -16,8 +17,9 @@ import Groups from './RankingGroups';
 import RankingPeopleTable from './RankingPeopleTable';
 import SettingsPanel from './RankingSettingsPanel';
 import Summary from './RankingSummary';
-import { message, percent } from './companyRankingText';
+import { percent } from './companyRankingText';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const periods: { value: RankingPeriod; label: string }[] = [
   { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },
@@ -69,7 +71,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     setLoading(true); setError('');
     getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size }).then(
       loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
-      (failure: unknown) => { if (turn === asked.current) { setError(message(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
+      (failure: unknown) => { if (turn === asked.current) { setError(getErrorMessage(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
   }, [place, sectorId, period, search, page, size]);
   useEffect(() => { load(); }, [load]);
 
@@ -79,11 +81,11 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       const people = await exportRanking({ place, sectorId: sectorId || null, period });
       setNotice(`Planilha baixada com ${plural(people, 'pessoa', 'pessoas')}.`);
     } catch (failure) {
-      setNotice(message(failure, 'Não foi possível gerar a planilha.'));
+      setNotice(getErrorMessage(failure, 'Não foi possível gerar a planilha.'));
     } finally { setExporting(false); }
   }
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader
         actions={<>
@@ -101,7 +103,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         {sectors.length > 0 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-sector" label="Setor">
           <NativeSelect id="ranking-sector" onChange={event => setSectorId(event.target.value)} value={sectorId}>
             <option value="">Todos os setores</option>
-            {sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
+            {sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
           </NativeSelect>
         </Field>}
         <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-period" label="Período">
@@ -112,11 +114,8 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       </div>
 
       {notice && <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{notice}</p>}
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
-      {!data && loading && <LoadingState className="list-state">Carregando o ranking...</LoadingState>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
+      {!data && loading && <LoadingState>Carregando o ranking...</LoadingState>}
 
       {data && <>
         <section aria-label="Números do ranking" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
@@ -149,10 +148,10 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
           </TabsContent>
 
           <TabsContent value="sectors">
-            <Groups groups={sectorId ? data.sectors.filter(group => group.sectorId === sectorId) : data.sectors} kind="Setor" showWithin={!unitId} />
+            <Groups empty="Nenhum setor com pessoas" groups={sectorId ? data.sectors.filter(group => group.sectorId === sectorId) : data.sectors} kind="Setor" showWithin={!unitId} />
           </TabsContent>
           <TabsContent value="units">
-            <Groups groups={data.units} highlight={unitId} kind="Unidade" />
+            <Groups empty="Nenhuma unidade com pessoas" groups={data.units} highlight={unitId} kind="Unidade" />
           </TabsContent>
           <TabsContent value="games">
             {view === 'games' && <Games place={place} sectorId={sectorId || null} />}
@@ -162,5 +161,5 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         <SettingsPanel readOnly={readOnly} />
       </>}
     </Page>
-  </div>;
+  </PageContent>;
 }

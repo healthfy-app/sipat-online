@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { floor } from './formPieces';
 import Code from './LinkCode';
 import { posterPage, printPage, saveQrPicture } from './poster';
@@ -37,7 +38,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
   };
   const short = origin.replace(/^https?:\/\//, '');
   const attempt = (work: () => Promise<void>) => { setError(''); work().catch((failed: unknown) => setError(say(failed))); };
-  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." onClose={onClose} size="lg" title={link.name}>
+  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." named onClose={onClose} size="lg" title={link.name}>
     <div className="grid gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
       <div className="relative isolate mx-auto grid w-full max-w-72 place-items-center self-start overflow-hidden rounded-2xl bg-forest p-5 text-white sm:max-w-none">
         {floor}
@@ -69,14 +70,14 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
               onChange={event => { setDraft(writtenKey(event.target.value)); setKeyError(''); }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setDraft(null); } }}
               placeholder="Ex.: SEGURANCA2026" spellCheck={false} value={draft} />
             {keyError ? <p className="m-0 text-xs font-medium text-destructive" role="alert">{keyError}</p>
-              : <p className="m-0 text-xs text-muted-foreground" id="signup-key-hint">De {KEY_MIN} a {KEY_MAX} letras e números, fácil de falar e de digitar. Ao salvar, o link, o QR Code e o cartaz antigos param de funcionar.</p>}
+              : <p className="m-0 text-xs text-muted-foreground" id="signup-key-hint">{`De ${KEY_MIN} a ${KEY_MAX} letras e números, fácil de falar e de digitar.`} Ao salvar, o link, o QR Code e o cartaz antigos param de funcionar.</p>}
             <div className="flex flex-wrap gap-2">
               <Button disabled={saving || draft.replace(/-/g, '') === (link.key ?? '').replace(/-/g, '')} size="sm" type="submit"><Check aria-hidden="true" />{saving ? 'Salvando…' : 'Salvar chave'}</Button>
               <Button disabled={saving} onClick={() => void saveKey()} size="sm" type="button" variant="outline"><KeyRound aria-hidden="true" />Gerar uma aleatória</Button>
               <Button disabled={saving} onClick={() => setDraft(null)} size="sm" type="button" variant="ghost">Cancelar</Button>
             </div>
           </form>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => attempt(() => printPage(posterPage({
             company, color, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',

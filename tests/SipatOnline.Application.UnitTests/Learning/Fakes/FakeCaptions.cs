@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
@@ -18,8 +19,11 @@ internal sealed class FakeCaptions(List<string>? journal = null) : ICaptionJobs,
 
     public HashSet<Guid> Ready { get; } = [];
 
+    /// <summary>The people of the videos the panels show.</summary>
+    public IVideoCasts Casts { get; init; } = new FakeVideoCasts();
+
     /// <summary>What the panels show of these rows, with nothing being made.</summary>
-    public CaptionStates States => new(this, Settings, idle);
+    public CaptionStates States => new(this, Casts, Settings, idle);
 
     /// <summary>The numbers of these rows, with nothing being made.</summary>
     public LibraryCaptionProgress Progress => new(this, this, Settings, idle, new FixedClock(DateTimeOffset.UnixEpoch));

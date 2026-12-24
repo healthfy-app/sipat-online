@@ -4,6 +4,7 @@ import { changeVideosCompanies, changeVideosSubjects, createSubject, deleteSubje
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -103,7 +104,7 @@ export default function AssociateVideosDialog({ videoIds, subjects: knownSubject
 
   return <Dialog busy={busy} description={`${pluralize(videoIds.length, 'vídeo selecionado', 'vídeos selecionados')}. Só muda o que você marcar ou desmarcar.`} onClose={onClose} title="Associar vídeos">
     <div className="grid gap-3">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">
         {tabButton('subjects', 'Assuntos', Tags)}
         {tabButton('companies', 'Empresas', Building2)}

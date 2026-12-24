@@ -13,7 +13,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = 'end', 
       <DropdownPrimitive.Content
         align={align}
         className={cn(
-          'z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay',
+          'z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-popover p-1 font-sans text-popover-foreground shadow-overlay',
           'origin-(--radix-dropdown-menu-content-transform-origin) animate-overlay-in',
           className,
         )}

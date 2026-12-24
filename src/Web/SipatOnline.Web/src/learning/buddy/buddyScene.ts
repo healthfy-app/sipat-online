@@ -20,7 +20,7 @@ import { addConfetti } from './stageConfetti';
 
 /** The stage a character of the library comes alive on (the character itself, and its light, are in character.ts). */
 
-export type BuddyCelebration = 'day' | 'all';
+type BuddyCelebration = 'day' | 'all';
 export type BuddyScene = {
   /** a wave, for an ordinary arrival */
   greet(): void;
@@ -39,7 +39,7 @@ const dropTime = 430;
  * With `calm` the character stands still: for who asked the device for less motion. It is drawn once and again only
  * when the box changes size, and it neither waves, jumps nor cheers.
  */
-export type BuddyOptions = {
+type BuddyOptions = {
   calm?: boolean;
   /** the character on its platform, with one marker for each day of the training */
   days?: { done: number; total: number };

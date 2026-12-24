@@ -103,7 +103,7 @@ function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: nu
   if (!recommended) return <div className="h-full rounded-[28px] bg-surface p-[2px] inset-ring inset-ring-line">{card}</div>;
   return (
     <div className="relative h-full">
-      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
+      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_--alpha(var(--color-signal-deep)/80%)] motion-safe:animate-pop">{highlight}</span>
       <div className="relative isolate h-full overflow-clip rounded-[28px] p-[2px]">
         <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,var(--color-signal),var(--color-signal-deep)_18%,var(--color-signal-soft)_34%,var(--color-signal)_50%,var(--color-signal-deep)_68%,var(--color-signal-soft)_84%,var(--color-signal))] motion-safe:animate-turn" />
         {card}

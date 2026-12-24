@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
-import { cascade } from '@/ui/motion';
+import { cascade, easeOut } from '@/ui/motion';
 import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
 import { plural } from '@/lib/format';
@@ -60,7 +60,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
             </span>
             <span className="grid min-w-0 gap-1">
               <span className="flex flex-wrap items-center gap-2">
-                <strong className="truncate text-[0.9375rem] font-semibold">{company.name}</strong>
+                <strong className="truncate text-[0.9375rem] font-semibold" data-no-translate>{company.name}</strong>
                 <PlanTag company={company} />
               </span>
               <span className="text-[0.8125rem] text-muted-foreground">
@@ -81,7 +81,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
           </button>
           <AnimatePresence initial={false}>
             {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
-              initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
+              initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: easeOut }}>
               <div className="border-t border-border bg-muted/40 p-5"><SaleLines actions={actions} company={company} report={report} /></div>
             </motion.div>}
           </AnimatePresence>
@@ -98,7 +98,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
         {idle.map(company => <li className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card" key={keyOf(company)}>
           <CompanyAvatar name={company.name} />
           <span className="grid min-w-0 flex-1 gap-1">
-            <strong className="truncate text-sm font-semibold">{company.name}</strong>
+            <strong className="truncate text-sm font-semibold" data-no-translate>{company.name}</strong>
             <span className="flex flex-wrap items-center gap-1.5"><PlanTag company={company} /></span>
           </span>
           <Button aria-label={`Registrar venda para a ${company.name}`} onClick={() => actions.onRegister(company)} size="sm" variant="outline">Registrar venda</Button>

@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { gameTypeOptions } from '@/gamificationGames';
@@ -93,7 +94,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
       onClose={onClose} size="lg" title="Adicionar jogo"
     >
       <div className="grid gap-4">
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
 
         {target.kind === 'during' && (
           <div className="grid gap-2 rounded-lg bg-muted/60 px-3.5 py-3">
@@ -102,7 +103,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
               <output className="rounded-md bg-card px-2 py-0.5 font-mono text-sm tabular-nums shadow-card">{clock(seconds)}</output>
             </label>
             <input
-              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-[var(--brand-primary)]" id="game-moment" max={lastSecond} min={1}
+              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-primary" id="game-moment" max={lastSecond} min={1}
               onChange={(event) => setSeconds(Number(event.target.value))} step={1} type="range" value={seconds}
             />
             <span className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>00:01</span><span>{clock(lastSecond)}</span></span>
@@ -143,7 +144,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
                     >
                       <GameTypeIcon className="size-8" type={module.gameType} />
                       <span className="grid min-w-0 gap-0.5">
-                        <strong className="truncate text-sm font-semibold">{module.title}</strong>
+                        <strong className="truncate text-sm font-semibold" data-no-translate>{module.title}</strong>
                         <span className="truncate text-xs text-muted-foreground">
                           {[term ? gameTypeLabel(module) : '', `nível ${levelLabel(levelOf(module)).toLowerCase()}`, module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '', module.countsForRanking ? 'vale para o ranking' : '']
                             .filter(Boolean).join(' · ') || gameTypeLabel(module)}

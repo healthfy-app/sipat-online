@@ -37,7 +37,7 @@
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/SipatPlanService.cs:140-168` (remover o bloco `sipat.already_published`, linhas 156-160; atualizar os comentários das linhas 41 e 140)
 - Modify: `src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningParticipantProgress.cs` (novo último parâmetro)
 - Modify: `src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs:328` (passar `track.SipatEventId`)
-- Test: `tests/SipatOnline.IntegrationTests/SipatPlanApiTests.cs`, `tests/SipatOnline.IntegrationTests/LearningApiTests.cs`
+- Test: `tests/SipatOnline.IntegrationTests/Sipats/SipatPlanApiTests.cs`, `tests/SipatOnline.IntegrationTests/Learning/Participation/`
 
 **Interfaces:**
 - Produces: `LearningParticipantProgress(..., DateTimeOffset? LastAccessedAt = null, Guid? SipatEventId = null)`; o JSON de `GET /api/admin/learning/participation` ganha `sipatEventId`.

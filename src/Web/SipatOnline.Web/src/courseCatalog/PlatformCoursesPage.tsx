@@ -19,8 +19,8 @@ import CourseCatalog from './CourseCatalog';
 import CourseEditor from '../courseEditor/CourseEditor';
 import { cameUndelivered, deliverOnLeaving } from '../trainings/deliverOnLeaving';
 import { onVideoUploaded } from '../videoUploads/uploadQueue';
-import '../PlatformCourses.css';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { DeadEnd, PageContent, SuccessMessage } from '@/components/ui/page';
 
 /**
  * Página de conteúdo da plataforma: mostra o catálogo (treinamentos, vídeos e jogos)
@@ -144,8 +144,9 @@ export default function PlatformCoursesPage() {
   }
 
   return (
-    <div className="page-content course-workspace">
-      {notice && <p className="success-message" role="status">{notice}</p>}
+    <PageContent>
+      {/* the editor of a training takes the whole screen: the notice floats over it */}
+      {notice && <SuccessMessage floating={!!selectedCourse}>{notice}</SuccessMessage>}
 
       {courseId ? (
         selectedCourse ? (
@@ -154,7 +155,8 @@ export default function PlatformCoursesPage() {
             error={error}
             key={selectedCourse.id}
             library={library}
-            modules={modules}
+            // the operation's games and, in a company's training, the ones it made for itself
+            modules={modules.filter(module => !module.tenantId || module.tenantId === week?.tenantId)}
             onBack={leaveEditor}
             onChanged={async (message, delivers = true) => { if (delivers) changed.current = true; await refresh(true); setNotice(message); }}
             onDuplicate={() => void duplicate(selectedCourse)}
@@ -164,10 +166,7 @@ export default function PlatformCoursesPage() {
         ) : isLoading ? (
           <LoadingState>Carregando treinamento...</LoadingState>
         ) : (
-          <div className="empty-state">
-            <p>{error ? 'Não foi possível carregar o treinamento.' : 'Treinamento não encontrado.'}</p>
-            <button className="button" onClick={() => openCourse(null)} type="button">Voltar aos treinamentos</button>
-          </div>
+          <DeadEnd back="Voltar aos treinamentos" message={error ? 'Não foi possível carregar o treinamento.' : 'Treinamento não encontrado.'} onBack={() => openCourse(null)} />
         )
       ) : (
         <CourseCatalog
@@ -191,6 +190,6 @@ export default function PlatformCoursesPage() {
           onRetry={() => void refresh()}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

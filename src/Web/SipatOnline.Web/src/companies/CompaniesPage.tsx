@@ -5,14 +5,15 @@ import { dayLabel, daysUntil, warningDays } from '@/access/dates';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page } from '@/components/ui/page';
+import { EmptyState, Page, PageContent } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { useSort } from '@/components/ui/sort';
-import '@/OpsIdentity.css';
+import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, HeroStats, heroTitle, HeroToolbar } from '@/components/ui/hero';
 import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { finder } from '@/lib/search';
 import { CountUp } from '@/components/ui/count-up';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAccessDialog from './CompanyAccessDialog';
 import CompanyContractDialog from './CompanyContractDialog';
@@ -22,6 +23,7 @@ import type { CompanySwitch } from './companySwitches';
 import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './CompaniesTable';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
 type SortKey = CompanySortKey;
@@ -64,7 +66,7 @@ export default function CompaniesPage() {
       setNotice(await what.turn(company));
       await load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : what.failure);
+      setError(getErrorMessage(failure, what.failure));
     }
   }
 
@@ -73,7 +75,7 @@ export default function CompaniesPage() {
     try {
       setCompanies(await getPlatformDashboard());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar as empresas.');
+      setError(getErrorMessage(loadError, 'Não foi possível carregar as empresas.'));
     } finally {
       setIsLoading(false);
     }
@@ -123,29 +125,29 @@ export default function CompaniesPage() {
   };
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
-        <header className="ops-hero" data-slot="page-header">
-          <div className="ops-hero-copy">
-            <p className="ops-hero-eyebrow">Operação da plataforma</p>
-            <h1 className="ops-hero-title">Empresas</h1>
-            <p className="ops-hero-lead">{isLoading ? 'Carregando empresas...'
+        <Hero>
+          <HeroCopy>
+            <p className={heroEyebrow}>Operação da plataforma</p>
+            <h1 className={heroTitle}>Empresas</h1>
+            <HeroLead>{isLoading ? 'Carregando empresas...'
               : hasFilters ? `${visible.length} de ${companies.length} exibidas`
-                : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</p>
-            {!isLoading && <ul aria-label="Resumo das empresas" className="ops-hero-stats">
+                : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</HeroLead>
+            {!isLoading && <HeroStats aria-label="Resumo das empresas">
               <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
               <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
               {demos > 0 && <li className="opacity-70"><strong><CountUp value={demos} /></strong> de demonstração</li>}
               {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
-            </ul>}
-          </div>
-          <div className="ops-hero-actions">
-            <Button className="ops-primary" onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
-          </div>
-        </header>
+            </HeroStats>}
+          </HeroCopy>
+          <HeroToolbar>
+            <Button className={heroActionPrimary} onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
+          </HeroToolbar>
+        </Hero>
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <DoneNote>{notice}</DoneNote>
+        <ErrorNote>{error}</ErrorNote>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-sm">
@@ -164,7 +166,7 @@ export default function CompaniesPage() {
         </div>
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando empresas...</LoadingState>
+          <LoadingState>Carregando empresas...</LoadingState>
         ) : sorted.length === 0 ? (
           <EmptyState description="Tente outro nome ou identificador, ou limpe os filtros." title="Nenhuma empresa encontrada." />
         ) : (
@@ -274,6 +276,6 @@ export default function CompaniesPage() {
           onClose={() => setStatusTarget(null)}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

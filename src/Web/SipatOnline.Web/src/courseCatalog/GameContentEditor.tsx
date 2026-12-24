@@ -7,6 +7,7 @@ import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import SafeCardsEditor from './SafeCardsEditor';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export const emptyGameContent: GameContent = {
   imageUrl: '', items: [], pairs: [], risks: [], columns: 2,
@@ -27,7 +28,7 @@ export default function GameContentEditor({ type, content, onChange }: {
   async function sendImage(image: File | undefined) {
     if (!image) return;
     setUploadError('');
-    if (image.size > 2 * 1024 * 1024) { setUploadError('Escolha uma imagem de até 2 MB.'); return; }
+    if (image.size > limits.coverBytes) { setUploadError('Escolha uma imagem de até 2 MB.'); return; }
     setUploading(true);
     try {
       patch({ imageUrl: await uploadGameImage(image) });
@@ -60,7 +61,7 @@ export default function GameContentEditor({ type, content, onChange }: {
           {uploadError && <p className="m-0 text-sm font-medium text-destructive" role="alert">{uploadError}</p>}
           <Field hint="Preenchido ao enviar a foto. Também aceita um endereço HTTPS de uma imagem autorizada."
             htmlFor="game-image-url" label="Endereço da imagem">
-            <Input id="game-image-url" maxLength={2000} required value={content.imageUrl ?? ''}
+            <Input id="game-image-url" maxLength={limits.gameImageAddress} required value={content.imageUrl ?? ''}
               onChange={(event) => patch({ imageUrl: event.target.value })} />
           </Field>
         </div>
@@ -108,7 +109,7 @@ export default function GameContentEditor({ type, content, onChange }: {
           <fieldset className="m-0 grid gap-3 rounded-md border border-border p-3" key={index}>
             <legend className="px-1 text-[0.8125rem] font-semibold">Risco {index + 1}</legend>
             <Field htmlFor={`risk-label-${index}`} label={`Descrição do risco ${index + 1}`}>
-              <Input id={`risk-label-${index}`} maxLength={200} required value={risk.label}
+              <Input id={`risk-label-${index}`} maxLength={limits.gameText} required value={risk.label}
                 onChange={(event) => updateRisk(index, { label: event.target.value })} />
             </Field>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -125,7 +126,7 @@ export default function GameContentEditor({ type, content, onChange }: {
             </Button>
           </fieldset>
         ))}
-        {(content.risks?.length ?? 0) < 12 && (
+        {(content.risks?.length ?? 0) < limits.gameRisks && (
           <Button className="justify-self-start" variant="outline"
             onClick={() => patch({ risks: [...content.risks ?? [], { label: '', x: 10, y: 10, width: 20, height: 20 }] })}>
             Adicionar risco

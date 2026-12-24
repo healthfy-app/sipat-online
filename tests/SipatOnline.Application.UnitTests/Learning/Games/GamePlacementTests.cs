@@ -62,6 +62,20 @@ public sealed class GamePlacementTests
     }
 
     [Fact]
+    public async Task A_model_has_none_of_the_games_a_company_made_for_itself()
+    {
+        var (video, company) = (scene.Video(), Guid.NewGuid());
+        var game = scene.Game("Jogo da Triwatt", company);
+        var (model, its) = (scene.Course(PlatformCourseStatus.Draft, null, video), scene.Course(PlatformCourseStatus.Draft, company, video));
+        var refused = GameErrors.OfACompany("Jogo da Triwatt");
+
+        Assert.Equal(refused, (await Place(model.Id, new CourseModulePlacement(game.Id, 1))).Error);
+        Assert.Equal(refused, (await Stop(model.Id, video.Id, new VideoCheckpoint(5, game.Id))).Error);
+        Assert.True((await Place(its.Id, new CourseModulePlacement(game.Id, 1))).IsSuccess);
+        Assert.True((await Stop(its.Id, video.Id, new VideoCheckpoint(5, game.Id))).IsSuccess);
+    }
+
+    [Fact]
     public async Task Only_a_video_of_the_training_kept_here_has_stops()
     {
         var external = scene.Video() with { Provider = VideoProvider.YouTube };
@@ -78,17 +92,17 @@ public sealed class GamePlacementTests
         var inside = new CatalogScene(Guid.NewGuid());
         var (its, another) = (inside.Course(), inside.Course());
         inside.Grant.Grant(CatalogPermission.TrainingActivities, its.Id);
-        var place = new PlaceCourseGames(inside.Access, inside.Games, inside.CourseChanges);
+        var place = new PlaceCourseGames(inside.Access, inside.GameRules, inside.CourseChanges);
 
         Assert.True((await place.HandleAsync(new PlaceCourseGamesCommand(its.Id, []), default)).IsSuccess);
         Assert.Equal(CatalogErrors.Forbidden, (await place.HandleAsync(new PlaceCourseGamesCommand(another.Id, []), default)).Error);
     }
 
     private Task<Result<PlatformCourse>> Place(Guid course, params CourseModulePlacement[] placements) =>
-        new PlaceCourseGames(scene.Access, scene.Games, scene.CourseChanges)
+        new PlaceCourseGames(scene.Access, scene.GameRules, scene.CourseChanges)
             .HandleAsync(new PlaceCourseGamesCommand(course, placements), default);
 
     private Task<Result<PlatformCourseVideo>> Stop(Guid course, Guid video, params VideoCheckpoint[] stops) =>
-        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.Games, scene.Grids, scene.Stops, scene.Changes)
+        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.GameRules, scene.Grids, scene.Stops, scene.Changes)
             .HandleAsync(new PlaceVideoCheckpointsCommand(course, video, stops), default);
 }

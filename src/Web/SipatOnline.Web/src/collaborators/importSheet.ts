@@ -1,16 +1,17 @@
 import type { ImportRow } from '@/api';
+import { limits } from '@/lib/limits';
 import { decodeCsv, detectDelimiter, parseRecords } from './csvRecords';
 import { readExcelRecords } from './excelRecords';
 import { readBuffer } from './fileBuffer';
 import { SheetError } from './sheetError';
 
-export const MAX_IMPORT_ROWS = 2000;
+export const MAX_IMPORT_ROWS = limits.importRows;
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 /** Lines per save call: each call is one transaction on the server and must fit its request timeout (100 s). */
 export const IMPORT_SAVE_CHUNK = 100;
 
 /** `columns` are the fields the header was recognized as, in the order of the sheet, so a column left out shows. */
-export type SheetReadResult = { rows: ImportRow[]; columns: (keyof ImportRow)[]; fatalError?: string };
+type SheetReadResult = { rows: ImportRow[]; columns: (keyof ImportRow)[]; fatalError?: string };
 type Field = Exclude<keyof ImportRow, 'row'>;
 
 const synonyms: Record<Field, string[]> = {
@@ -25,7 +26,7 @@ const synonyms: Record<Field, string[]> = {
 };
 
 /** The columns every sheet must have, and every line must fill. */
-export const REQUIRED_COLUMNS: readonly Field[] = ['login', 'password', 'name'];
+const REQUIRED_COLUMNS: readonly Field[] = ['login', 'password', 'name'];
 const requiredLabels: Record<string, string> = { login: 'Login', password: 'Senha', name: 'Nome completo' };
 
 /** Ignores accents, case and the "*" that marks an optional column in the model ("*e-mail"). */

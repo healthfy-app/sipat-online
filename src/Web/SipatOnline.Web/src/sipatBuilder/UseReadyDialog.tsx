@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { isValidDate, shortDate } from './model';
 import { datesFrom, nextMonday } from './readyModel';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -52,11 +53,11 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
       <ol aria-label="Como fica" className="m-0 grid max-h-64 list-none gap-px overflow-y-auto rounded-lg border border-border bg-border p-0">
         {ready.days.map((day, index) => <li className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-3 bg-card px-3 py-2 text-sm leading-snug" key={index}>
           <span className="font-semibold text-primary tabular-nums">{dates[index] ? shortDate(dates[index]) : `Dia ${index + 1}`}</span>
-          <span className="min-w-0 break-words">{day.title}</span>
+          <span className="min-w-0 break-words" data-no-translate="name">{day.title}</span>
         </li>)}
       </ol>
       <p className="m-0 text-sm leading-snug text-muted-foreground">Confira: depois de publicado, as datas e a liberação dos conteúdos não mudam no seu plano.</p>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Voltar</Button>
         <Button disabled={busy || dates.length === 0 || early || first < brasiliaToday()} onClick={() => void take()}><Rocket /> {busy ? 'Publicando...' : 'Publicar treinamento'}</Button>

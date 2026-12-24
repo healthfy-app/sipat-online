@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { wholeName } from '@/test/whole';
 import { ChoiceList, type Mark } from './choice-list';
 
 const units = [
@@ -34,7 +35,7 @@ describe('choice list', () => {
     expect(screen.queryByRole('button', { name: /Criar unidade/ })).not.toBeInTheDocument();
     await user.clear(search);
     await user.type(search, 'Minas');
-    await user.click(screen.getByRole('button', { name: 'Criar unidade “Minas”' }));
+    await user.click(screen.getByRole('button', { name: wholeName('Criar unidade “Minas”') }));
     expect(onCreate).toHaveBeenCalledWith('Minas');
 
     rerender(<ChoiceList choices={units} marks={marks()} noun="unidade" onToggle={vi.fn()} />);

@@ -47,7 +47,7 @@ export default function PartnerTrainingsPage() {
           <div className="flex flex-wrap items-end gap-3">
             <CompanyFilter companies={companies} id="trainings-company" onChange={value => { setCompanyId(value); setPage(0); }} value={companyId} />
           </div>
-          <div className="ops-table"><Table aria-label="Treinamentos das suas empresas">
+          <div><Table panel aria-label="Treinamentos das suas empresas">
             <TableHeader><TableRow>
               <TableHead scope="col">Treinamento</TableHead>
               <TableHead className="max-md:hidden" scope="col">Empresa</TableHead>
@@ -56,10 +56,10 @@ export default function PartnerTrainingsPage() {
               <TableHead scope="col"><span className="sr-only">Abrir</span></TableHead>
             </TableRow></TableHeader>
             <TableBody>{shown.slice(page * size, (page + 1) * size).map(line => <TableRow key={line.trainingId}>
-              <TableCell><strong className="font-medium wrap-anywhere">{line.title}</strong>
-                <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{line.companyName}</span></TableCell>
+              <TableCell><strong className="font-medium wrap-anywhere" data-no-translate>{line.title}</strong>
+                <span className="mt-0.5 block text-xs text-muted-foreground md:hidden" data-no-translate>{line.companyName}</span></TableCell>
               <TableCell className="max-md:hidden"><CompanyName logo={line.logoReference} name={line.companyName} /></TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{calendarDay(line.startsAt)} a {lastCalendarDay(line.endsAt)}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{`${calendarDay(line.startsAt)} a ${lastCalendarDay(line.endsAt)}`}</TableCell>
               <TableCell><Progress line={line} /></TableCell>
               <TableCell className="text-right"><OpenCompany companyId={line.companyId} label={`Abrir ${line.title} na ${line.companyName}`} page={`treinamentos/${line.trainingId}`} /></TableCell>
             </TableRow>)}</TableBody>

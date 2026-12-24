@@ -1,4 +1,5 @@
 import { CloudUpload, Film, Gamepad2, Gift, Layers, Pencil, Search } from 'lucide-react';
+import { opsCard } from '@/components/ui/card';
 import { useMemo, useState, type ReactNode } from 'react';
 import { isExternal, type GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
   const hint = current === 'draws' ? 'Arraste um sorteio para um dia; um toque abre o sorteio.' : current === 'subjects' ? 'Arraste para um dia e ele traz todos os vídeos e jogos.'
     : current === 'games' ? 'Arraste um jogo para um dia; lá as setas mudam onde ele entra.' : 'Arraste um vídeo para um dia.';
 
-  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className="builder-tray ops-card grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1">
+  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className={cn(opsCard, 'grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1')}>
     <div className="flex flex-wrap items-center gap-2">
       {canCustomizeGrid || draws
         ? <>
@@ -81,7 +82,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
           </button>}
           {current === 'videos' && <NativeSelect aria-label="Filtrar por assunto" className="h-9 w-auto max-w-64" onChange={event => setFilter(event.target.value)} value={filter}>
             <option value="">Filtrar por assunto</option>
-            {subjects.map(item => <option key={item.id} value={item.id}>{item.title} ({item.videoIds.length})</option>)}
+            {subjects.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title} ({item.videoIds.length})</option>)}
           </NativeSelect>}
         </>
         : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Layers aria-hidden="true" className="size-4" /> Assuntos do acervo</h2>}
@@ -116,7 +117,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
       : shownSubjects.length === 0
         ? <p className="m-0 py-3 text-sm text-muted-foreground">{subjects.length === 0 ? 'Ainda não há assuntos no acervo. Crie em Conteúdo.' : 'Nenhum assunto encontrado.'}</p>
         : <ul className={shelf}>{shownSubjects.map(subject => <li className="shrink-0" key={subject.id}><TrayCard subject={subject} /></li>)}</ul>}
-    {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} onClose={() => setPlaying(null)} size="lg" title={playing.title}>
+    {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} named onClose={() => setPlaying(null)} size="lg" title={playing.title}>
       <div className="aspect-video overflow-hidden rounded-xl bg-moss-780 [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
         {isExternal(playing.source)
           ? <ExternalVideoFrame title={playing.title} video={playing.source} />

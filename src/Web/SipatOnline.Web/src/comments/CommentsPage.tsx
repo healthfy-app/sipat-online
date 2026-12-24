@@ -7,10 +7,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
 import { useUnitScope } from '@/trainings/unitScope';
 import CommentRow from './CommentRow';
@@ -125,8 +126,8 @@ export default function CommentsPage() {
       }} />
   );
 
-  return <div className="page-content">
-    <Page>
+  return <PageContent>
+    <Page data-sample={tasting || undefined}>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
         description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : unplaced ? ', só de quem está sem unidade' : ''}.`}
@@ -134,15 +135,15 @@ export default function CommentsPage() {
         title="Comentários"
       />
 
-      {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">{`O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o ${planOf('comments')}.`}</p>}
-      {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
+      {desk?.inPlan === false && <WarningNote>{`O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o ${planOf('comments')}.`}</WarningNote>}
+      {desk && desk.inPlan !== false && mine && !desk.enabled && <WarningNote>Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</WarningNote>}
       {desk && desk.inPlan !== false && !mine && !partnerActing() && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
           <NativeSelect id="comments-training" onChange={event => setTrainingId(event.target.value)} value={trainingId}>
             <option value="">Todos os treinamentos</option>
-            {desk.trainings.map(training => <option key={training.id} value={training.id}>{training.title}</option>)}
+            {desk.trainings.map(training => <option data-no-translate="name" key={training.id} value={training.id}>{training.title}</option>)}
           </NativeSelect>
         </Field>}
         <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground sm:max-w-md">
@@ -152,11 +153,8 @@ export default function CommentsPage() {
       </div>}
 
       <p aria-live="polite" className={cn('m-0 text-sm text-muted-foreground', !notice && 'sr-only')} role="status">{notice}</p>
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
-      {!desk && loading && <LoadingState className="list-state">Carregando os comentários...</LoadingState>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
+      {!desk && loading && <LoadingState>Carregando os comentários...</LoadingState>}
 
       {/* the rows of one tab never show under another, with that one's buttons */}
       {desk && <Tabs onValueChange={value => { setView(value as CommentView | 'muted'); setItems([]); setLoading(true); setNotice(''); }} value={view}>
@@ -177,12 +175,12 @@ export default function CommentsPage() {
         </TabsContent>)}
         <TabsContent className="data-[state=inactive]:hidden" value="muted">
           <p className="m-0 text-sm text-muted-foreground">Quem está silenciado lê, mas não escreve nos comentários nem no chat.</p>
-          {muted === null ? <LoadingState className="list-state">Carregando...</LoadingState>
+          {muted === null ? <LoadingState>Carregando...</LoadingState>
             : muted.length === 0 ? <EmptyState title="Ninguém está silenciado" />
               : <ul className="m-0 grid list-none divide-y divide-border overflow-hidden rounded-lg bg-card p-0 shadow-card">
                 {muted.map(person => <li className="flex items-center gap-3 px-4 py-3" key={person.userId}>
                   <span className="grid min-w-0 flex-1">
-                    <strong className="truncate text-sm">{person.name}</strong>
+                    <strong className="truncate text-sm" data-no-translate="name">{person.name}</strong>
                     <span className="text-xs text-muted-foreground">Silenciado {commentTime(person.mutedAt)}</span>
                   </span>
                   <Button onClick={() => void act(() => setCommentMuted(person.userId, false).then(() => setMuted(list => list && list.filter(other => other.userId !== person.userId))), `${person.name} voltou a poder escrever.`, list => list)} size="sm" variant="outline">Liberar</Button>
@@ -191,5 +189,5 @@ export default function CommentsPage() {
         </TabsContent>
       </Tabs>}
     </Page>
-  </div>;
+  </PageContent>;
 }

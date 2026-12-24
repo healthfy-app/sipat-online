@@ -1,7 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Sipats.Application.Window;
 
@@ -19,14 +18,14 @@ internal sealed class ProgramScene(CatalogScene catalog, JournaledTrainings trai
 
     public ProgramAccess Access => new(catalog.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(Term), catalog.Actor, catalog.Clock));
 
-    public DayBoard Board => new(catalog.Grids, new ModelCheckpoints(catalog.Stops));
+    public DayBoard Board => new(catalog.Grids, catalog.ModelStops);
 
     public ProgramRules Rules
     {
         get
         {
             var plan = new FakeProgramPlan { HasGames = HasGames };
-            return new ProgramRules(plan, catalog.DayRules, catalog.Library, new BlockedVideos(plan, new FakeProgramQueries(), catalog.Tenant));
+            return new ProgramRules(plan, catalog.DayRules, catalog.Library, new BlockedVideos(plan, new FakeProgramQueries(), catalog.Tenant), catalog.Games);
         }
     }
 

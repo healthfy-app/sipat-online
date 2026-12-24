@@ -41,7 +41,7 @@
   - `internal Guid? CurrentCompanyId`;
   - chama `CompanyFilter.Apply` no fim do `OnModelCreating`.
 - Em `AddDbContext`, ignorar o aviso `PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning`: as filhas sem coluna são alcançadas pelo pai.
-- Teste: `tests/SipatOnline.IntegrationTests/CompanyFilterTests.cs`.
+- Teste: `tests/SipatOnline.IntegrationTests/Platform/CompanyFilterTests.cs`.
   - Sem Docker: tabela a tabela, o filtro existe; cada tabela sem coluna diz por quê; cada filtro vira SQL com e sem empresa.
   - Com Docker: a empresa vê o que é dela e o da plataforma, a operação vê todas e `FindAsync` de um id alheio devolve null.
 

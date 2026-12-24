@@ -71,15 +71,15 @@ export default function CoursePreviewCanvas({
       <div
         className={cn(
           // centred in what the bar leaves; when it does not fit, it starts under the bar and the canvas scrolls
-          'my-auto flex shrink-0 flex-col overflow-hidden bg-forest text-white shadow-[0_24px_48px_-24px_rgb(14_42_34/0.45)]',
-          'transition-[width,border-radius,min-height] duration-300 ease-out-soft',
+          'my-auto flex shrink-0 flex-col overflow-hidden bg-forest text-white shadow-[0_24px_48px_-24px_--alpha(var(--color-ink)/45%)]',
+          'transition-[width,border-radius,min-height] duration-300 ease-out',
           desktop
             ? 'min-h-[min(34rem,calc(100dvh-10rem))] w-[min(100%,72rem)] rounded-lg'
             : 'min-h-[min(40rem,calc(100dvh-12rem))] w-[min(100%,24rem)] rounded-[1.5rem] max-[860px]:min-h-[30rem]',
         )}
       >
         <div aria-hidden="true" className="h-[5px] bg-white/15">
-          <span className="block h-full rounded-r-full bg-signal transition-[width] duration-300 ease-out-soft" style={{ width: `${progress}%` }} />
+          <span className="block h-full rounded-r-full bg-signal transition-[width] duration-300 ease-out" style={{ width: `${progress}%` }} />
         </div>
         <header className="flex items-center justify-between gap-4 border-b border-white/12 px-4.5 py-3.5">
           <span className="flex items-center gap-2 text-sm font-bold tracking-tight"><img alt="" className="size-6 shrink-0" height={24} src="/favicon.svg" width={24} />SIPAT Online</span>
@@ -88,9 +88,9 @@ export default function CoursePreviewCanvas({
         <div className={cn('flex flex-1 flex-col justify-center gap-4 p-5 text-center', item?.kind === 'activity' && 'justify-start p-3 text-left')}>
           {!item && <p className="m-0 text-white/75">Adicione um vídeo para visualizar o conteúdo.</p>}
           {item?.kind === 'video' && <>
-            <h2 className="m-0 text-[1.375rem] font-medium leading-snug text-white [text-wrap:balance]">{item.video.title}</h2>
+            <h2 className="m-0 text-[1.375rem] font-medium leading-snug text-white [text-wrap:balance]" data-no-translate>{item.video.title}</h2>
             {/* the video is as tall as the screen leaves, so the bar, the name and the player show without scrolling */}
-            <div className="[&_video]:max-h-[max(14rem,min(40rem,calc(100dvh-20.5rem)))] [&_video]:w-full [&_video]:rounded-md [&_video]:bg-black [&_.video-preview-error]:text-white">
+            <div className="[&_video]:max-h-[max(14rem,min(40rem,calc(100dvh-20.5rem)))] [&_video]:w-full [&_video]:rounded-md [&_video]:bg-black">
               {isExternal(item.video)
                 ? <ExternalVideoPreview key={item.video.id} title={`Prévia de ${item.video.title}`} video={item.video} />
                 : <VideoPreview checkpoints={item.checkpoints} key={item.video.id} src={item.video.fileUrl} title={`Prévia de ${item.video.title}`} versions={item.video} />}

@@ -31,6 +31,8 @@ import TrainingCover from './TrainingCover';
 import { countOf, findTraining, groupTrainings, type Training } from './trainings';
 import { useLearningHome } from './useLearningHome';
 import WeekVideos from './WeekVideos';
+import LearnerButton from './LearnerButton';
+import { errorPanel, errorText, learningPage } from './pageStyles';
 
 /** The trophy of the first three of the ranking: gold is the yellow of the ranking badge. */
 const podiumColor = { 1: 'text-signal', 2: 'text-steel-103', 3: 'text-copper-280' } as const;
@@ -72,7 +74,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
     completed: getTrackProgress(track) === 100 ? 1 : 0, total: 1, percentage: getTrackProgress(track),
   }));
 
-  return <main className="learning-page">
+  return <main className={learningPage}>
     {/* the first visit on a device: the shape of the page while the answer comes */}
     {!training && !failure && <div aria-busy="true" className="grid gap-6" role="status">
       <span className="sr-only">Carregando o seu treinamento...</span>
@@ -95,18 +97,18 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
       </div>
     </div>}
 
-    {!training && failure && <div className="learning-state learning-error" role="alert">
-      <p>{failure}</p>
-      <button className="button button-secondary" onClick={retry} type="button">Tentar novamente</button>
+    {!training && failure && <div className={errorPanel} role="alert">
+      <p className={errorText}>{failure}</p>
+      <LearnerButton onClick={retry}>Tentar novamente</LearnerButton>
     </div>}
 
     {training && <>
       <Hero back={<Link className={cn('inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-white/10 pr-4.5 pl-3.5 text-[0.9375rem] font-bold text-white no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)]',
-        'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
+        'transition-[background-color,scale] duration-200 ease-out hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
         onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
         allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
-      {milestone !== null && <p className="learning-milestone" role="status">{milestone}</p>}
+      {milestone !== null && <p className="m-0 mb-[1.25rem] rounded-[10px] border border-solid border-edge-strong bg-doing-soft px-[1rem] py-[0.9rem] font-bold text-doing" role="status">{milestone}</p>}
 
       {/* one per training: another training opens with its own days closed, the first one open */}
       {days.length > 0 && <WeekVideos allTracks={allTracks} days={days} key={training.id}
@@ -174,7 +176,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <div className="grid min-w-0 gap-2 max-[560px]:contents">
           <StatePill state={state} />
           <h1 className={cn('m-0 font-extrabold tracking-[-0.035em] text-balance text-white wrap-anywhere max-[560px]:col-span-2',
-            training.title.length > 60 ? 'text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2]' : 'text-[clamp(1.5rem,2.5vw,2.125rem)] leading-[1.1]')} id="training-title">{training.title}</h1>
+            training.title.length > 60 ? 'text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2]' : 'text-[clamp(1.5rem,2.5vw,2.125rem)] leading-[1.1]')} data-no-translate id="training-title">{training.title}</h1>
           <Facts className="max-[560px]:col-span-2 max-[560px]:-mt-1" training={training} />
         </div>
       </div>
@@ -189,26 +191,25 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <p className="m-0 text-base leading-normal font-medium text-white/80">Você assistiu a todos os vídeos. <Link className="font-bold text-white underline decoration-signal decoration-2 underline-offset-4" to="/learning/certificates">Ver meu certificado</Link></p>
       </div>}
 
-      <div className={cn('grid w-full max-w-[34rem] gap-2 [&_.learning-progress-track]:h-2 [&_.learning-progress-track]:rounded-full [&_.learning-progress-track]:bg-white/18 [&_.learning-progress-track>span]:rounded-full',
-        isComplete ? 'rounded-2xl bg-mint/10 px-4 py-3.5 [&_.learning-progress-track>span]:bg-mint' : '[&_.learning-progress-track>span]:bg-signal')}>
+      <div className={cn('grid w-full max-w-[34rem] gap-2', isComplete && 'rounded-2xl bg-mint/10 px-4 py-3.5')}>
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.875rem] leading-snug font-semibold tabular-nums">
           <span>{training.partsDone} de {countOf(training.parts, word)} {training.parts === 1 ? 'concluído' : 'concluídos'}</span>
           <strong className={cn('font-extrabold', isComplete ? 'text-mint' : 'text-signal')}>{percentage}%<span className="max-[460px]:hidden"> do treinamento</span></strong>
         </div>
-        <ProgressBar label={`Progresso do treinamento: ${training.partsDone} de ${countOf(training.parts, word)} ${training.parts === 1 ? 'concluído' : 'concluídos'}`} value={percentage} />
+        <ProgressBar barClassName={cn('rounded-full', isComplete ? 'bg-mint' : 'bg-signal')} className="h-2 rounded-full bg-white/18" label={`Progresso do treinamento: ${training.partsDone} de ${countOf(training.parts, word)} ${training.parts === 1 ? 'concluído' : 'concluídos'}`} value={percentage} />
         {/* on the way, the bar says it all; the words are for who finished */}
         {isComplete && <p className="m-0 text-[0.9375rem] leading-snug font-semibold text-white/90">{getMotivation(percentage)}</p>}
       </div>
 
       {/* the way in, and beside it what it opens */}
       {nextTrack && <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 min-[561px]:flex-nowrap">
-        <Link className={cn('group inline-flex shrink-0 min-h-12 items-center gap-2.5 rounded-full bg-signal px-6 text-base font-extrabold text-forest-deep no-underline shadow-[0_14px_28px_-14px_rgb(255_209_102/60%)]',
-          'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-gold-148 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
+        <Link className={cn('group inline-flex shrink-0 min-h-12 items-center gap-2.5 rounded-full bg-signal px-6 text-base font-extrabold text-forest-deep no-underline shadow-[0_14px_28px_-14px_--alpha(var(--color-signal)/60%)]',
+          'transition-[background-color,scale] duration-200 ease-out hover:bg-gold-148 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
           {resuming ? 'Continuar vídeo' : started ? `Começar o ${word.toLocaleLowerCase('pt-BR')}` : 'Começar agora'}
-          <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out-soft motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
+          <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </Link>
         <div className="grid min-w-0 gap-0.5 max-[560px]:order-first">
-          <p className="m-0 line-clamp-2 text-base leading-snug font-bold text-white">{lesson?.title ?? subject}</p>
+          <p className="m-0 line-clamp-2 text-base leading-snug font-bold text-white" data-no-translate="name">{lesson?.title ?? subject}</p>
           {(resuming || problem) && <p className="m-0 text-[0.875rem] leading-snug font-medium text-white/80" role={problem ? 'status' : undefined}>
             {resuming
               ? `Parou em ${formatDuration(lesson.lastPlaybackPositionMilliseconds)}${minutesLeft === null ? '' : ` · faltam ${minutesLeft} min`}`
@@ -222,7 +223,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-signal text-forest-deep"><Lock className="size-5" strokeWidth={2.5} /></span>
         <div className="grid min-w-0 gap-0.5">
           <p className="m-0 text-base leading-snug font-bold text-white">{opensLine(waiting, word)}</p>
-          <p className="m-0 line-clamp-2 text-[0.875rem] leading-snug font-medium text-white/80">{started ? 'Você está em dia.' : getTrackDisplayTitle(waiting.dayTitle ?? waiting.title)}</p>
+          <p className="m-0 line-clamp-2 text-[0.875rem] leading-snug font-medium text-white/80">{started ? 'Você está em dia.' : <span data-no-translate="name">{getTrackDisplayTitle(waiting.dayTitle ?? waiting.title)}</span>}</p>
         </div>
       </div>}
     </div>
@@ -235,10 +236,10 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         : 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'}>
       <RankingBadge className="justify-self-end max-[800px]:hidden" gold={isComplete} standing={standing} />
       {/* on a phone the way forward is the button, not a picture */}
-      {nextTrack && <Link aria-hidden="true" className="group relative block aspect-video w-full self-center overflow-hidden rounded-[1.25rem] bg-forest-deep shadow-[0_26px_50px_-22px_rgb(0_0_0/75%),0_0_0_1px_rgb(255_255_255/14%)] transition-[translate] duration-300 ease-out-soft motion-safe:hover:-translate-y-1 max-[800px]:hidden" tabIndex={-1} to={path}>
+      {nextTrack && <Link aria-hidden="true" className="group relative block aspect-video w-full self-center overflow-hidden rounded-[1.25rem] bg-forest-deep shadow-[0_26px_50px_-22px_rgb(0_0_0/75%),0_0_0_1px_rgb(255_255_255/14%)] transition-[translate] duration-300 ease-out motion-safe:hover:-translate-y-1 max-[800px]:hidden" tabIndex={-1} to={path}>
         <LessonPicture className="block size-full object-cover" cover={nextTrack.coverUrl ?? getCourseCover(nextTrack.title)} eager lesson={lesson} />
         <span className="absolute inset-0 bg-linear-to-t from-forest-deep/75 to-transparent to-55%" />
-        <span className="absolute top-1/2 left-1/2 grid size-13 -translate-1/2 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_10px_26px_rgb(0_0_0/45%)] transition-[scale] duration-200 ease-out-soft motion-safe:group-hover:scale-110">
+        <span className="absolute top-1/2 left-1/2 grid size-13 -translate-1/2 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_10px_26px_rgb(0_0_0/45%)] transition-[scale] duration-200 ease-out motion-safe:group-hover:scale-110">
           <Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} />
         </span>
         {started && <span className="absolute inset-x-4 bottom-3.5 h-1.5 overflow-hidden rounded-full bg-white/30"><span className="block h-full rounded-full bg-signal" style={{ width: `${getTrackProgress(nextTrack)}%` }} /></span>}

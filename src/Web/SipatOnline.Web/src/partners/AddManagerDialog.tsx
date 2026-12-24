@@ -3,9 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { addPartnerManager, type PartnerOverview } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** One more manager of a partner: they sign in on the partner's address. */
 export default function AddManagerDialog({ partner, onClose, onAdded }: { partner: PartnerOverview; onClose: () => void; onAdded: (name: string) => Promise<void> }) {
@@ -31,12 +33,12 @@ export default function AddManagerDialog({ partner, onClose, onAdded }: { partne
   return (
     <Dialog busy={busy} description={`Quem entra no painel da ${partner.name} e nas empresas dela.`} onClose={onClose} title="Adicionar gestor">
       <form className="grid gap-4" onSubmit={submit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="manager-name" label="Nome">
-          <Input autoComplete="name" data-autofocus id="manager-name" maxLength={150} onChange={event => setName(event.target.value)} required value={name} />
+          <Input autoComplete="name" data-autofocus id="manager-name" maxLength={limits.personName} onChange={event => setName(event.target.value)} required value={name} />
         </Field>
         <Field htmlFor="manager-login" label="Login">
-          <Input autoComplete="username" id="manager-login" maxLength={128} onChange={event => setLogin(event.target.value)} required value={login} />
+          <Input autoComplete="username" id="manager-login" maxLength={limits.login} onChange={event => setLogin(event.target.value)} required value={login} />
         </Field>
         <Field hint={`${passwordRulesHint} Entregue por um canal seguro.`} htmlFor="manager-password" label="Senha inicial">
           <Input autoComplete="new-password" id="manager-password" minLength={passwordMinLength} onChange={event => setPassword(event.target.value)} required type="password" value={password} />

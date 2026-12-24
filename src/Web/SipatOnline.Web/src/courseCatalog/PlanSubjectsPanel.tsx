@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getPlanSubjects, listPlatformCompanies, setPlanSubjects, setSubjectCompany, type CompanyPlan, type PlanSubjects, type PlatformCompany } from '@/api';
 import { planOptions } from '@/plans/planCatalog';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { useCourseCategories } from './useCourseCategories';
 import { plain } from '@/lib/search';
@@ -79,7 +80,7 @@ export default function PlanSubjectsPanel() {
   }
 
   if (!data) return error
-    ? <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>
+    ? <ErrorNote>{error}</ErrorNote>
     : <p className="m-0 text-sm text-muted-foreground" role="status">Carregando os planos...</p>;
 
   const excludedOf = (target: CompanyPlan) => new Set(data.excluded[target] ?? []);
@@ -120,7 +121,7 @@ export default function PlanSubjectsPanel() {
       </div>
     </div>
 
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <ErrorNote>{error}</ErrorNote>
 
     <div className="rounded-2xl border border-border bg-card shadow-card">
       {/* the plans: column heads on a wide screen, a strip of counts on a phone */}
@@ -141,16 +142,16 @@ export default function PlanSubjectsPanel() {
 
       {groups.length === 0
         ? <p className="m-0 px-4 py-10 text-center text-sm text-muted-foreground">{query.trim()
-          ? <>Nenhum treinamento com “{query.trim()}”.</>
+          ? <>Nenhum treinamento com “<span data-no-translate>{query.trim()}</span>”.</>
           : 'Ainda não há template publicado com vídeos. Publique um template em Treinamentos e ele aparece aqui, para você escolher quais planos podem usá-lo.'}</p>
-        : groups.map(group => <div key={group.name || 'todos'} role="group" aria-label={group.name || 'Treinamentos'}>
+        : groups.map(group => <div aria-label={group.name || 'Treinamentos'} data-no-translate={group.name ? 'hints' : undefined} key={group.name || 'todos'} role="group">
           {group.name && <h3 className="m-0">
             <button aria-expanded={isOpen(group.name)} className={cn('flex w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-bold text-foreground hover:bg-muted/25',
               'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               isOpen(group.name) ? 'pt-5 pb-1.5' : 'border-b border-border py-3.5')}
               disabled={searching} onClick={() => toggleGroup(group.name)} type="button">
               <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150', !isOpen(group.name) && '-rotate-90')} />
-              {group.name}
+              <span data-no-translate>{group.name}</span>
               <span className="text-xs font-normal text-muted-foreground">{pluralize(group.items.length, 'treinamento', 'treinamentos')}</span>
             </button>
           </h3>}
@@ -159,7 +160,7 @@ export default function PlanSubjectsPanel() {
               const owner = course.companyId ? companies.find(item => item.id === course.companyId) : undefined;
               return <li className={cn('grid gap-2.5 border-b border-border px-4 py-3.5 hover:bg-muted/25 md:gap-0 md:py-3', rowGrid)} key={course.id}>
                 <div className="grid min-w-0 gap-0.5 md:pr-4">
-                  <strong className="text-sm leading-snug font-semibold">{course.title}</strong>
+                  <strong className="text-sm leading-snug font-semibold" data-no-translate>{course.title}</strong>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                     <span>{pluralize(course.videoCount, 'vídeo', 'vídeos')}</span>
                     {companies.length > 0 && <>
@@ -177,7 +178,7 @@ export default function PlanSubjectsPanel() {
 
                 {course.companyId
                   ? <p className="m-0 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground md:col-span-4 md:text-center">
-                    Só {owner ? owner.name : 'a empresa escolhida'}, no plano <strong className="text-foreground">{planOf('videos')}</strong>
+                    Só {owner ? <span data-no-translate>{owner.name}</span> : 'a empresa escolhida'}, no plano <strong className="text-foreground">{planOf('videos')}</strong>
                   </p>
                   : <div className="grid grid-cols-4 gap-1.5 md:contents">
                     {planOptions.map(option => {
@@ -194,7 +195,7 @@ export default function PlanSubjectsPanel() {
                         )}>
                           {on ? <Check aria-hidden="true" className="size-4" strokeWidth={2.75} /> : <Minus aria-hidden="true" className="size-3.5" />}
                           <span className="sr-only">{option.label}</span>
-                          <span className="sr-only">{` — ${course.title}`}</span>
+                          <span className="sr-only" data-no-translate>{` — ${course.title}`}</span>
                         </span>
                       </label>;
                     })}

@@ -5,6 +5,7 @@ import {
   type ChatBlockedWord, type ChatCompanySwitch,
 } from '@/api';
 import { Button } from '@/components/ui/button';
+import { ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader } from '@/components/ui/page';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -23,7 +24,7 @@ function Switch({ checked, disabled, label, onChange }: { checked: boolean; disa
       <span className={cn('w-16 text-right text-xs font-semibold', checked ? 'text-sipat' : 'text-muted-foreground')}>{checked ? 'Ligado' : 'Desligado'}</span>
       {/* the track is a plain block with its own measures: the old screens' rules for buttons do not reach it */}
       <span className={cn('relative block h-5 w-9 rounded-full transition-colors duration-200', checked ? 'bg-sipat' : 'bg-input')}>
-        <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out-soft', checked && 'translate-x-4')} />
+        <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out', checked && 'translate-x-4')} />
       </span>
     </button>
   );
@@ -75,7 +76,7 @@ export default function ChatOperationPage() {
   return (
     <Page>
       <PageHeader description="Atenda ao suporte das empresas, escreva as perguntas frequentes, acompanhe os grupos e decida onde o chat fica ligado." eyebrow="Operação" title="Chat" />
-      {error && <p className="m-0 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
 
       <div className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card" role="tablist">
         {([['support', 'Suporte'], ['faq', 'Perguntas frequentes'], ['read', 'Conversas'], ['switches', 'Empresas e unidades'], ['words', 'Palavras bloqueadas'], ['export', 'Exportar'], ['law', 'LGPD e conduta']] as const).map(([id, label]) => (
@@ -107,7 +108,7 @@ export default function ChatOperationPage() {
               <li className="grid gap-2 rounded-lg border border-border p-3.5" key={company.id}>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                   <span className="grid min-w-0 flex-1 basis-56">
-                    <strong className="truncate text-[0.9375rem]">{company.name}</strong>
+                    <strong className="truncate text-[0.9375rem]" data-no-translate>{company.name}</strong>
                     <span className="text-xs text-muted-foreground">Plano {company.plan}{company.inPlan ? '' : ' · os grupos do chat não fazem parte deste plano'}</span>
                   </span>
                   <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Pedidos de ajuda
@@ -122,7 +123,7 @@ export default function ChatOperationPage() {
                   <ul className="m-0 grid list-none gap-1.5 border-t border-border p-0 pt-2.5 sm:grid-cols-2">
                     {company.units.map(unit => (
                       <li className="flex items-center gap-3 rounded-md bg-secondary px-3 py-2" key={unit.id}>
-                        <span className="min-w-0 flex-1 truncate text-sm">{unit.name}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm" data-no-translate>{unit.name}</span>
                         <Switch checked={unit.enabled} disabled={sending.has(`unit:${unit.id}`)} label={`Grupo da unidade ${unit.name}`} onChange={next => void act(`unit:${unit.id}`, () => setChatUnit(company.id, unit.id, next))} />
                       </li>
                     ))}
@@ -153,7 +154,7 @@ export default function ChatOperationPage() {
             <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {words.map(word => (
                 <li className="flex items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm" key={word.id}>
-                  {word.word}
+                  <span data-no-translate>{word.word}</span>
                   <button aria-label={`Liberar a palavra ${word.word}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     disabled={sending.has(`word:${word.id}`)} onClick={() => void act(`word:${word.id}`, () => removeChatWord(word.id))} type="button"><X aria-hidden="true" className="size-3.5" /></button>
                 </li>

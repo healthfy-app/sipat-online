@@ -27,7 +27,7 @@ const order: Record<UploadStatus, number> = {
   uploading: 0, finishing: 0, preparing: 0, retrying: 1, offline: 1, paused: 2, waiting: 3, failed: 4, canceled: 5, done: 6,
 };
 
-export function formatRemaining(seconds: number): string {
+function formatRemaining(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '';
   if (seconds < 60) return 'menos de 1 min';
   const minutes = Math.round(seconds / 60);
@@ -169,7 +169,7 @@ export default function VideoUploadTray() {
               </p>
               <ul className="m-0 grid max-h-24 list-none gap-0.5 overflow-y-auto p-0 text-xs text-muted-foreground">
                 {interrupted.map((entry) => (
-                  <li className="truncate" key={entry.key} title={entry.fileName}>{entry.fileName} · {formatBytes(entry.sizeBytes)}</li>
+                  <li className="truncate" data-no-translate="hints" key={entry.key} title={entry.fileName}><span data-no-translate>{entry.fileName}</span> · {formatBytes(entry.sizeBytes)}</li>
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ export default function VideoUploadTray() {
               {sorted.map((item) => (
                 <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-border/70 py-2.5 pr-2 pl-4 last:border-b-0" key={item.id}>
                   <div className="grid min-w-0 gap-0.5">
-                    <span className="truncate text-[0.8125rem] font-medium" title={item.file.name}>{item.title}</span>
+                    <span className="truncate text-[0.8125rem] font-medium" data-no-translate title={item.file.name}>{item.title}</span>
                     <span className={cn(
                       'truncate text-xs tabular-nums',
                       item.status === 'failed' ? 'font-medium text-destructive'

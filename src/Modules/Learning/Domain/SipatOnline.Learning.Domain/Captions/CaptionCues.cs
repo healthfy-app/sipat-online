@@ -1,9 +1,7 @@
-using System.Text.RegularExpressions;
-
 namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>Turns the phrases heard into subtitles people can read: two short lines at most, a few seconds each.</summary>
-public static partial class CaptionCues
+public static class CaptionCues
 {
     public const int LineLength = 42;
 
@@ -30,13 +28,12 @@ public static partial class CaptionCues
 
     /// <summary>
     /// False for what is not speech: a phrase the listener itself thinks is silence, a loop of the same words, or what it
-    /// writes over music: a label of the background ("Música", "Aplausos") or the credit of a subtitle it learned from
-    /// ("Legendas pela comunidade Amara.org"). A sentence about a subtitle is speech.
+    /// writes over music (<see cref="CaptionNoise"/>).
     /// </summary>
     public static bool IsSpeech(SpeechSegment segment)
     {
         var text = segment.Text?.Trim() ?? string.Empty;
-        if (text.Length == 0 || NoiseLabel().IsMatch(text)) return false;
+        if (text.Length == 0 || CaptionNoise.Is(text)) return false;
         if (segment.NoSpeechProbability > 0.6 && segment.AverageLogProbability < -1.0) return false;
 
         return segment.CompressionRatio <= 2.4;
@@ -97,16 +94,4 @@ public static partial class CaptionCues
 
     private static string Join(IEnumerable<SpeechWord> words) =>
         string.Join(' ', words.Select(word => word.Word.Trim())).Trim();
-
-    // a credit is the word and whom it thanks: by whom, and names (a capital letter or an address), with no sentence after it
-    [GeneratedRegex(
-        """
-        ^[\s\[\(\*♪.,!-]*
-        (?:m[úu]sica|aplausos|risos|sil[êe]ncio
-          |(?:legendas?|transcri[çc][ãa]o)(?:\s+e\s+(?:legendas?|transcri[çc][ãa]o))?(?:\s+autom[áa]ticas?)?\s*:?
-           (?:\s*(?:por|pel[ao])(?:\s+comunidade)?)?
-           (?:\s*\b(?:d[aeo]s?\s+)?(?:(?-i:\p{Lu})[\p{L}\d.]*|[\w-]+\.(?:org|com)(?:\.br)?))*)
-        [\s\]\)\*♪.,!-]*$
-        """, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace)]
-    private static partial Regex NoiseLabel();
 }

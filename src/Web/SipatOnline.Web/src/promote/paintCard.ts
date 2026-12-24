@@ -1,6 +1,6 @@
 import { cardColors, ringColor, steelStops } from '@/signup/cardColors';
 import { qrMatrix } from '@/signup/qr';
-import { colors } from '@/ui/colors';
+import { colors, faded } from '@/ui/colors';
 import { angled, balanced, fitted, font, rounded, written } from './cardCanvas';
 import { CARD_HEIGHT, CARD_WIDTH, cardSteps, cardTitle, footer, shownAddress, type PromotedCompany } from './cardContent';
 import { guilloche, plate } from './cardPatterns';
@@ -16,8 +16,8 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   context.fillStyle = colors.forest;
   context.fillRect(0, 0, width, height);
   const glow = context.createRadialGradient(width * 0.12, -height * 0.08, 0, width * 0.12, -height * 0.08, width * 1.05);
-  glow.addColorStop(0, 'rgba(127,224,166,0.22)');
-  glow.addColorStop(0.7, 'rgba(127,224,166,0)');
+  glow.addColorStop(0, faded(colors.mint, 22));
+  glow.addColorStop(0.7, faded(colors.mint, 0));
   context.fillStyle = glow;
   context.fillRect(0, 0, width, height);
   const floor = plate(context, scale);
@@ -85,7 +85,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
 
   // the slot of the badge, where the ring goes through
   let y = card.top + 30;
-  context.fillStyle = 'rgba(11,21,18,0.85)';
+  context.fillStyle = faded(colors.moss815, 85);
   rounded(context, centre - 78, y, 156, 22, 11);
   context.fill();
   y += 22 + 20;
@@ -105,10 +105,10 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   const strap = { width: 46, height: 96 };
   context.fillStyle = signal;
   context.fillRect(centre - strap.width / 2, 0, strap.width, strap.height);
-  context.fillStyle = angled(context, centre - strap.width / 2, 0, strap.width, strap.height, 90, [[0, 'rgba(255,255,255,0.32)'], [0.4, 'rgba(255,255,255,0)'], [1, 'rgba(120,72,0,0.2)']]);
+  context.fillStyle = angled(context, centre - strap.width / 2, 0, strap.width, strap.height, 90, [[0, faded(colors.white, 32)], [0.4, faded(colors.white, 0)], [1, faded(colors.copper552, 20)]]);
   context.fillRect(centre - strap.width / 2, 0, strap.width, strap.height);
   context.save();
-  context.strokeStyle = 'rgba(120,72,0,0.45)';
+  context.strokeStyle = faded(colors.copper552, 45);
   context.lineWidth = 1.5;
   context.setLineDash([5, 4]);
   for (const x of [centre - strap.width / 2 + 6, centre + strap.width / 2 - 6]) {

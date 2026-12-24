@@ -1,11 +1,12 @@
 import { isExtra, videoProvider, type GameModule, type PlatformCourse, type PlatformLibraryVideo, type ProgramDay, type ProgramGamePlace, type VideoProvider } from '@/api';
+import { limits } from '@/lib/limits';
 
 /** Rows shown for videos and games in the planner, as in the sheet (VÍDEO 1 to 5, and the games slots). */
 export const defaultVideoRows = 5;
-export const maxVideoRows = 10;
+export const maxVideoRows = limits.dayVideos;
 export const defaultGameRows = 3;
-export const maxGameRows = 5;
-export const maxDays = 14;
+export const maxGameRows = limits.dayGames;
+export const maxDays = limits.days;
 
 /** `durationMs` of an extra is only what the operator typed: it never enters a sum. */
 export interface CatalogVideo {
@@ -72,8 +73,6 @@ export function buildCatalog(courses: PlatformCourse[], library: PlatformLibrary
 
 /** A Título of a training of Conteúdo, as the planner offers it: it becomes one day. */
 export interface TrainingTitle { id: string; title: string; videoIds: string[] }
-/** A training of Conteúdo shown in the planner, with its Títulos in order (only the videos ready in the library). */
-export interface TrayTraining { id: string; title: string; coverUrl: string | null; titles: TrainingTitle[] }
 
 /** A name the operator never typed ("Dia 3", "Módulo 3"): it follows the word and the position of the day. */
 export const isGenericDayTitle = (title: string) => !title.trim() || /^(Dia|Módulo) [0-9]+$/.test(title.trim());

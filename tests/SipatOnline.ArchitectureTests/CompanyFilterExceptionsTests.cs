@@ -21,9 +21,8 @@ public sealed class CompanyFilterExceptionsTests
         // what is private to the other companies (their assuntos and videos), so that it stays hidden from this one
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/PlanSubjects/EfPlanSubjectStore.cs"] = 1,
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/CompanyVideos/EfPrivateVideos.cs"] = 2,
-        // the trainings that belong to some company, kept out of the models; a game of another company is refused
-        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramQueries.cs"] = 1,
-        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramTrainings.cs"] = 1,
+        // a game of another company is refused
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Games/EfGameReads.cs"] = 1,
         // a signup key is unique on the whole platform
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfSignupLinkStore.cs"] = 1,
         // a quality report sent with another company's session id is refused, not taken as a new session

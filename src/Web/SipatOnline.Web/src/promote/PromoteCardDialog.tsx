@@ -4,19 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { saveFile } from '@/lib/saveFile';
 import { floor } from '@/signup/formPieces';
 import { cardFileName, type PromotedCompany } from './cardContent';
 import { drawPromoteCard, printCard } from './promoteCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
-const say = (failed: unknown) => (failed instanceof Error && failed.message ? failed.message : 'Não foi possível concluir. Tente de novo.');
+const say = (failed: unknown) => getErrorMessage(failed, '') || 'Não foi possível concluir. Tente de novo.';
 
 /** The poster as it is sent, and the ways to send it. */
 export default function PromoteCardDialog({ load, onClose }: { load: () => Promise<PromotedCompany>; onClose: () => void }) {
   // the company as it was when the window opened: the menu around it draws again often, with a new `load` each time
   const [loader] = useState(() => load);
   const [company, setCompany] = useState<PromotedCompany | null>(null);
-  const [card, setCard] = useState<{ picture: Blob; shown: string; file: File; shares: boolean } | null>(null);
+  const [card, setCard] = useState<{ of: string; picture: Blob; shown: string; file: File; shares: boolean } | null>(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -33,7 +35,7 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
       const file = new File([picture], cardFileName(found.name), { type: 'image/png' });
       // the phone's own "share" (WhatsApp, e-mail...) takes the picture itself; where there is none, it is downloaded
       const shares = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
-      setCard({ picture, shown, file, shares });
+      setCard({ of: found.name, picture, shown, file, shares });
     })().catch((failed: unknown) => { if (current) setError(say(failed)); });
     return () => { current = false; if (shown) URL.revokeObjectURL(shown); };
   }, [loader]);
@@ -60,7 +62,7 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
     <div className="grid gap-5 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-60 sm:max-w-none">
         {card
-          ? <img alt={`Cartaz com o QR Code de ${company?.name ?? 'a empresa'}`} className="block aspect-[1080/1527] w-full rounded-xl bg-forest shadow-card motion-safe:animate-arrive" src={card.shown} />
+          ? <img alt={`Cartaz com o QR Code de ${card.of}`} className="block aspect-[1080/1527] w-full rounded-xl bg-forest shadow-card motion-safe:animate-arrive" src={card.shown} />
           : <div aria-live="polite" className="relative isolate grid aspect-[1080/1527] w-full place-items-center overflow-hidden rounded-xl bg-forest px-4 text-center text-sm font-medium text-white/80">
             {floor}{error ? 'O cartaz não foi gerado.' : 'Gerando o cartaz…'}
           </div>}
@@ -84,7 +86,7 @@ export default function PromoteCardDialog({ load, onClose }: { load: () => Promi
           </Button>
         </div>
         <p className="m-0 text-[0.8125rem] leading-snug text-muted-foreground">A imagem tem a medida de uma folha A4: fica nítida no celular e no papel.</p>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
       </div>
     </div>
     <DialogActions className="mt-5"><Button onClick={onClose} variant="outline">Fechar</Button></DialogActions>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { animate } from 'motion/react';
 import { prefersReducedMotion } from '@/games/gameKit';
 import { whole } from '@/lib/format';
+import { easeOut } from '@/ui/motion';
 
 /**
  * A number that runs up to its value (and from the old value to the new one when it changes). With reduced motion, and
@@ -21,7 +22,7 @@ export function CountUp({ value, duration = 0.9, delay = 0, format = whole, clas
     if (still || !node.current) { shown.current = value; return; }
     const element = node.current;
     const controls = animate(shown.current, value, {
-      duration, delay, ease: [0.16, 1, 0.3, 1],
+      duration, delay, ease: easeOut,
       onUpdate: latest => { shown.current = latest; element.textContent = formatting.current(Math.round(latest)); },
     });
     return () => controls.stop();

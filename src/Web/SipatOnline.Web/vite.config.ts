@@ -49,8 +49,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    // games and the player load on demand; under a full parallel run the first import can pass 5 s
-    testTimeout: 15000,
+    // more than one wait for the screen (test/setup.ts) fits in a test, and in what prepares it: the pages load there on demand
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     setupFiles: './src/test/setup.ts',
     css: true,
   },

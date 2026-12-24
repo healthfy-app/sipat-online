@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** The title and its field are one box with the same letters: one opens in the place of the other and nothing moves. */
 const sameBox = 'm-0 -mx-2 block min-h-0 max-w-[calc(100%+1rem)] rounded-md border border-dashed px-2 py-1 text-left text-inherit [font:inherit]! [letter-spacing:inherit]';
@@ -145,19 +146,20 @@ export default function TrainingTitle({ value, fallback, editable, invalid = fal
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); giveUp(); }
   }
 
+  const heading = shown ? <span data-no-translate>{shown}</span> : fallback;
   const button = compact ? 'size-7 min-h-7 [&_svg]:size-3.5!' : 'max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11';
   return <>
     <h1 className={cn('min-w-0 max-w-full', className, open && (openClassName ?? 'min-w-80 max-[760px]:min-w-0 max-[760px]:basis-full'))} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
       {open
         ? <textarea aria-invalid={invalid || problem !== ''} aria-label="Nome do treinamento"
           className={cn(sameBox, 'w-auto min-w-[calc(100%+1rem)] resize-none overflow-hidden border-border bg-card field-sizing-content focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/15 focus-visible:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive/15')}
-          cols={Math.min(60, Math.max(20, typed.length))} data-name-issue={invalid ? true : undefined} enterKeyHint="done" maxLength={200} onBlur={leave}
+          cols={Math.min(60, Math.max(20, typed.length))} data-name-issue={invalid ? true : undefined} enterKeyHint="done" maxLength={limits.trainingTitle} onBlur={leave}
           onChange={event => setText(event.target.value.replace(/\s*[\r\n]+\s*/g, ' '))} onKeyDown={press}
           placeholder="Ex.: SIPAT 2026" ref={field} rows={1} value={typed} />
         : editable
           ? <button className={cn(sameBox, 'cursor-text border-transparent bg-transparent whitespace-normal hover:border-input hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
-            onClick={start} ref={title} title="Clique para trocar o nome" type="button">{shown || fallback}</button>
-          : shown || fallback}
+            onClick={start} ref={title} title="Clique para trocar o nome" type="button">{heading}</button>
+          : heading}
     </h1>
     {editable && !open && <Button aria-label="Renomear o treinamento" className={button} onClick={start} size="icon-sm" title="Trocar o nome" variant="ghost"><Pencil /></Button>}
     {open && <span className="flex shrink-0 items-center gap-1">

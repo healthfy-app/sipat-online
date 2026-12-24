@@ -9,6 +9,8 @@ internal static class CaptionEngineErrors
 
     public const string NoSound = "A voz não devolveu áudio.";
 
+    public const string PeopleNotTold = "O Workers AI não disse quem fala em cada parte do vídeo.";
+
     public const string SignsUnanswered = "O tradutor de Libras do governo (VLibras) não respondeu. Tente de novo mais tarde.";
 
     public const string TooSlow = "O Workers AI demorou demais para responder.";

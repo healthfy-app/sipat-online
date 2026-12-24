@@ -132,7 +132,7 @@ describe('the preview of a training, from the board', () => {
     const { container } = render(<TrainingPreview catalog={catalog} days={days} games name="SIPAT" onClose={() => undefined} word="Dia" />);
     expect(screen.queryByRole('dialog', { name: 'Quiz do EPI' })).not.toBeInTheDocument();
 
-    const player = container.ownerDocument.querySelector<HTMLVideoElement>('.day-player video');
+    const player = container.ownerDocument.querySelector<HTMLVideoElement>('[data-day-player] video');
     expect(player).not.toBeNull();
     fireEvent.playing(player!);
     expect(await screen.findByRole('dialog', { name: 'Quiz do EPI' })).toBeInTheDocument();

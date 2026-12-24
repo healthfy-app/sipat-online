@@ -26,7 +26,7 @@ export default function OutlineHeader({ course, status, title, headingRef, busy,
           </div>
           : <h1 className="m-0 text-sm font-semibold leading-snug focus:outline-none" ref={headingRef} tabIndex={-1}>
             {/* where the plan holds it, the training's own name is only read */}
-            {week ? title : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
+            {week ? <span data-no-translate>{title}</span> : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
           </h1>}
         <div className="flex flex-wrap items-center gap-2 px-1.5 text-xs text-muted-foreground">
           {week

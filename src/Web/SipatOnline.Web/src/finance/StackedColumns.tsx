@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { niceMax } from '@/dashboard/charts';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { money, roundMoney } from './format';
 
 /**
@@ -15,7 +16,7 @@ export const series = {
   renewal: { name: 'Renovação prevista', fill: 'bg-ocean-408' },
 } as const;
 
-export type SeriesKey = keyof typeof series;
+type SeriesKey = keyof typeof series;
 
 export interface Column {
   key: string;
@@ -72,7 +73,7 @@ export function StackedColumns({ columns, ariaLabel, height = 'h-44', className 
               {parts.map((part, position) => <motion.span animate={{ height: `${part.value / top * 100}%` }}
                 className={cn('block min-h-[3px] w-full shrink', series[part.series].fill, position === parts.length - 1 && 'rounded-t-[4px]')}
                 initial={reduced ? false : { height: 0 }} key={part.series}
-                transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.03, 0.4), ease: [0.16, 1, 0.3, 1] }} />)}
+                transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.03, 0.4), ease: easeOut }} />)}
             </span>
           </div>;
         })}

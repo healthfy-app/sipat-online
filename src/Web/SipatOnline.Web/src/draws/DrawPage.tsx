@@ -14,7 +14,7 @@ import DrawRow from './DrawRow';
 import DrawRun from './DrawRun';
 import DrawEditor from './DrawEditor';
 import DrawTelao from './DrawTelao';
-import { failureText } from './drawWords';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type View = { kind: 'list' } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
 
@@ -41,7 +41,7 @@ export default function DrawPage() {
   const load = useCallback(() => {
     listDrawTrainings().then(setTrainings, failure => setProblem({
       off: failure instanceof ApiError && failure.code === 'draw.off',
-      text: failureText(failure, 'Não foi possível abrir o sorteio.'),
+      text: getErrorMessage(failure, 'Não foi possível abrir o sorteio.'),
     }));
   }, []);
   useEffect(load, [load]);
@@ -58,7 +58,7 @@ export default function DrawPage() {
   const edit = (training: DrawTraining, id: string) => {
     setOpening({ id, failure: '' });
     getDraw(id).then(draw => { setOpening(null); setEditor({ training, draw, ended: false }); },
-      failure => setOpening({ id: '', failure: failureText(failure, 'Não foi possível abrir o sorteio.') }));
+      failure => setOpening({ id: '', failure: getErrorMessage(failure, 'Não foi possível abrir o sorteio.') }));
   };
 
   if (problem) return <Page>
@@ -84,7 +84,7 @@ export default function DrawPage() {
           return <li className="grid gap-4 rounded-xl bg-card p-5 shadow-card max-sm:p-4" key={training.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="grid min-w-0 gap-1">
-                <strong className="text-base leading-snug">{training.title}</strong>
+                <strong className="text-base leading-snug" data-no-translate>{training.title}</strong>
                 <span className="inline-flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
                   <CalendarDays aria-hidden="true" className="size-4" />{periodLabel(training.startsAt, training.endsAt)}
                   {ended && <Badge variant="neutral">Encerrado</Badge>}

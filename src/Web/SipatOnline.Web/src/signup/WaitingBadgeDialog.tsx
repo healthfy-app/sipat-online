@@ -34,9 +34,9 @@ export default function BadgeDialog({ person, company, logo, color, onApprove, o
   };
   return <Dialog busy={busy} className={cn('grid-rows-[minmax(0,1fr)] bg-forest text-white [&>div]:p-0', '[&>header]:absolute [&>header]:top-0 [&>header]:right-0 [&>header]:z-30 [&>header]:border-0 [&>header>div]:sr-only',
     '[&>header>button]:text-white/75 [&>header>button]:hover:bg-white/10 [&>header>button]:hover:text-white', typeface)}
-    description={asked} onClose={onClose} size="sm" title={person.name}>
+    description={asked} named onClose={onClose} size="sm" title={person.name}>
     <div className="relative isolate grid justify-items-center gap-5 overflow-clip px-5 pb-6" style={cardTheme(color)}>
-      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/20%),transparent_70%)]" />
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_50%_-8%,--alpha(var(--color-mint)/20%),transparent_70%)]" />
       <span aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07]" style={plate} />
       <Cracha className="origin-top motion-safe:animate-hang" company={company} login={person.login} logo={logo} name={person.name} picture={person.picture}
         place={[person.sector, person.unit].filter(Boolean).join(' · ')} state={state} />

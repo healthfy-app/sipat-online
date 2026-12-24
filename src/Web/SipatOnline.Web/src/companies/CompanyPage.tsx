@@ -1,16 +1,17 @@
 import { Search, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { changePlatformCompanyEmployeesStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
+import { changePlatformCompanyEmployeesStatus, type PlatformCompanyOverview } from '@/api';
 import CompanyCertificateLogoPanel from '@/CompanyCertificateLogoPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { EmptyState, Page } from '@/components/ui/page';
+import { EmptyState, Page, PageContent } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import LoadingState from '@/LoadingState';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import UnplacedNotice from '@/collaborators/UnplacedNotice';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AdministrationPanel from '@/coordination/AdministrationPanel';
 import DelegateDialog, { type DelegatePerson } from '@/coordination/DelegateDialog';
 import { unplacedName, useUnitScope } from '@/trainings/unitScope';
@@ -20,7 +21,9 @@ import CompanyEmployeesTable from './CompanyEmployeesTable';
 import CompanyHeader from './CompanyHeader';
 import CompanySelectionBar from './CompanySelectionBar';
 import PeopleLimitButton from './PeopleLimitButton';
+import { readCompany } from './oneCompany';
 import { useCompanyEmployees } from './useCompanyEmployees';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * One company, seen by the operator. The sidebar (CompanyNav) is the navigation of every company page and already
@@ -49,12 +52,12 @@ export default function CompanyPage() {
   useEffect(() => {
     let current = true;
     setSummaryError('');
-    getPlatformDashboard()
-      .then((companies) => { if (current) setOverview(companies.find((company) => company.id === companyId) ?? null); })
+    readCompany(companyId)
+      .then((company) => { if (current) setOverview(company); })
       .catch((loadError) => {
         if (!current) return;
         setOverview(null);
-        setSummaryError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os dados da empresa.');
+        setSummaryError(getErrorMessage(loadError, 'Não foi possível carregar os dados da empresa.'));
       });
     return () => { current = false; };
   }, [companyId, refreshKey]);
@@ -66,7 +69,7 @@ export default function CompanyPage() {
     try {
       setSelected(await list.everyone());
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível selecionar todos.');
+      setError(getErrorMessage(failure, 'Não foi possível selecionar todos.'));
     } finally {
       setIsChangingStatus(false);
     }
@@ -75,9 +78,8 @@ export default function CompanyPage() {
   async function changeStatus(isActive: boolean) {
     const ids = [...selected];
     if (ids.length === 0) return;
-    const verb = isActive ? 'reativar' : 'inativar';
     const target = ids.length === 1 ? 'o colaborador escolhido' : `os ${ids.length} colaboradores escolhidos`;
-    if (!window.confirm(`Deseja ${verb} ${target}? ${isActive ? 'Eles voltam a acessar a plataforma.' : 'Eles deixam de acessar a plataforma, mas o histórico é mantido.'}`)) return;
+    if (!window.confirm(isActive ? `Deseja reativar ${target}? Eles voltam a acessar a plataforma.` : `Deseja inativar ${target}? Eles deixam de acessar a plataforma, mas o histórico é mantido.`)) return;
     setIsChangingStatus(true);
     setError('');
     try {
@@ -89,7 +91,7 @@ export default function CompanyPage() {
       list.reload();
       setRefreshKey((value) => value + 1);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar os colaboradores.');
+      setError(getErrorMessage(failure, 'Não foi possível alterar os colaboradores.'));
     } finally {
       setIsChangingStatus(false);
     }
@@ -120,7 +122,7 @@ export default function CompanyPage() {
   const placeName = unplaced ? unplacedName : unit?.name;
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <CompanyHeader
           companyKey={page?.companyKey}
@@ -131,8 +133,8 @@ export default function CompanyPage() {
         />
         {canSetCertificateLogo && <CompanyCertificateLogoPanel companyId={companyId} openRequest={certificateLogoRequest} />}
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-        {summaryError && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{summaryError}</p>}
+        <DoneNote>{notice}</DoneNote>
+        <ErrorNote>{summaryError}</ErrorNote>
 
         {/* without an administrator nobody in the company can run its SIPAT: the most urgent thing on the page */}
         {missingAdministrator && !showingAdministration && (
@@ -148,14 +150,14 @@ export default function CompanyPage() {
             <UnplacedNotice onPlaced={(message) => accountsChanged(message)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-lg font-semibold tracking-tight" id="company-participants-title">
-                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {placeName ? `${placeName} · ` : ''}{participantCount.toLocaleString('pt-BR')}</span>
+                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {placeName && <><span data-no-translate={unplaced ? undefined : true}>{placeName}</span> · </>}{participantCount.toLocaleString('pt-BR')}</span>
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
                 <Button onClick={() => setImporting(true)} size="sm" variant="outline"><UserPlus /> Adicionar colaboradores</Button>
               </div>
             </div>
-            {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+            <ErrorNote>{error}</ErrorNote>
             <div aria-label="Filtros de colaboradores" className="flex flex-wrap items-center justify-between gap-3" role="group">
               <label className="relative flex min-w-0 flex-[1_1_20rem] items-center text-muted-foreground sm:max-w-sm">
                 <Search className="pointer-events-none absolute left-3 size-4" />
@@ -163,7 +165,7 @@ export default function CompanyPage() {
                   value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
               </label>
               <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-                <input checked={includeInactive} className="size-4 accent-[var(--brand-primary)]" type="checkbox"
+                <input checked={includeInactive} className="size-4 accent-primary" type="checkbox"
                   onChange={(event) => { setOffset(0); setIncludeInactive(event.target.checked); }} />
                 Incluir inativos
               </label>
@@ -181,7 +183,7 @@ export default function CompanyPage() {
             />}
 
             {isLoading ? (
-              <LoadingState className="list-state">Carregando colaboradores...</LoadingState>
+              <LoadingState>Carregando colaboradores...</LoadingState>
             ) : page && page.items.length > 0 ? (
               <>
                 <CompanyEmployeesTable
@@ -234,6 +236,6 @@ export default function CompanyPage() {
           }}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

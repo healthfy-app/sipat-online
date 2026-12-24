@@ -4,7 +4,8 @@ namespace SipatOnline.ArchitectureTests.Scoreboard;
 
 /// <summary>
 /// The text rules of the scoreboard. Production code is C# outside Migrations and TypeScript outside tests, type
-/// declarations, translations and release notes. What a comment says is not counted.
+/// declarations, translations and release notes. A test is held to the size of its file and to one type in it, and to
+/// nothing else. What a comment says is not counted.
 /// </summary>
 internal static class CodeHygieneRules
 {
@@ -26,23 +27,35 @@ internal static class CodeHygieneRules
     // In a text or on the page. A property (metal.Ouro) or a key ({ Ouro: … }) is not a text: the compiler knows them.
     private static readonly Regex PlanName = new(
         @"[""'`](?i:Bronze|Prata|Ouro|Diamante)[""'`]|(?<![.\w])(?:Bronze|Prata|Ouro|Diamante)\b(?!:\s*[\[{'""`])");
-    // The # of a link to a part of the page is not of a colour.
-    private static readonly Regex Color = new(@"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b");
-    private static readonly Regex ColorFile = new(@"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$");
+    // The # of a link to a part of the page is not of a colour. One written by its numbers is a colour too, but for the pure
+    // black and the pure white of a shadow or a gleam, and for one the code works out (rgb(${red} …).
+    private static readonly Regex Color = new(
+        @"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b"
+        + @"|(?<![a-zA-Z-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\s_]*(?!(?:0[\s,_]+0[\s,_]+0|255[\s,_]+255[\s,_]+255)\b)[\d.]");
+    private static readonly Regex ColorFile = new(
+        @"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$|^src/Web/SipatOnline\.Web/src/ui/palette\.css$|^src/Site/src/site\.css$");
+    // The player is a package of its own, that brings its look to whoever uses it.
+    private static readonly Regex OwnStyles = new(@"^src/Web/SipatVideoPlayer/");
+    private static readonly Regex StyleText = new(@"""[^""\n]*""|'[^'\n]*'");
+    private static readonly Regex Selector = new(@"(?<=^|[{};])[^{};@]*(?=\{)");
+    private static readonly Regex ClassName = new(@"\.[a-zA-Z_]");
     private static readonly Regex Literal = new(@"""[^""\n]*""");
     private static readonly Regex AccentedText = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
     // A line of the log and an expression that reads what people wrote are not texts said to anybody.
     private static readonly Regex NotSaid = new(@"\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]");
     private static readonly Regex TextFile = new(@"(?:Errors|Words|Names|Letter|Pdf|PdfRenderer|Sheets?|Options|/Portuguese)\.cs$");
+    private static readonly Regex Export = new(
+        @"^export (?:async )?(?:const|let|function|class|type|interface|enum) (?<name>[A-Za-z_$][\w$]*)", RegexOptions.Multiline);
+    private static readonly Regex Word = new(@"[A-Za-z_$][\w$]*");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
-    /// <summary>Production files above 300 lines.</summary>
+    /// <summary>Files above 300 lines, the tests too.</summary>
     public static IReadOnlyDictionary<string, int> FileLines() =>
-        Count(CSharp().Concat(TypeScript()), text => RepositoryFiles.CountLines(text), above: MaxLines);
+        Count(CSharp().Concat(TypeScript()).Concat(Tests()), text => RepositoryFiles.CountLines(text), above: MaxLines);
 
-    /// <summary>C# files with more than one top-level type.</summary>
+    /// <summary>C# files with more than one top-level type, the tests too.</summary>
     public static IReadOnlyDictionary<string, int> FileTypes() =>
-        Count(CSharp(), text => TopLevelType.Count(text), above: 1);
+        Count(CSharp().Concat(Tests().Where(path => path.EndsWith(".cs", StringComparison.Ordinal))), text => TopLevelType.Count(text), above: 1);
 
     /// <summary>Fixed durations outside the Options classes.</summary>
     public static IReadOnlyDictionary<string, int> Timespans() =>
@@ -85,11 +98,40 @@ internal static class CodeHygieneRules
     /// canvas, a printed document, a chart in a spreadsheet) has them in a file of colours.
     /// </summary>
     public static IReadOnlyDictionary<string, int> Colors() =>
-        Count(TypeScript().Where(path => !ColorFile.IsMatch(path)), ColorsIn, above: 0);
+        Count(TypeScript().Concat(Styles()).Where(path => !ColorFile.IsMatch(path)), ColorsIn, above: 0);
+
+    /// <summary>Classes with their look written in a stylesheet. A screen is made of the classes of the theme (Tailwind).</summary>
+    public static IReadOnlyDictionary<string, int> StyledClasses() => Count(Styles(), StyledClassesIn, above: 0);
+
+    /// <summary>
+    /// What a TypeScript file exports and no other file names. The compiler tells what a file no longer uses, but takes an
+    /// export as used: one that nobody asks for hides dead code from it.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> UnaskedExports()
+    {
+        var files = RepositoryFiles.Source(".ts", ".tsx", ".js", ".mjs", ".html").Where(path => !path.Contains("/public/", StringComparison.Ordinal))
+            .ToDictionary(path => path, path => Code(RepositoryFiles.Read(path)));
+        return UnaskedIn(files, TypeScript().Where(path => !DevelopmentOnly.IsMatch(path)));
+    }
+
+    /// <summary>The same, of <paramref name="offering"/>, among these files: path and code.</summary>
+    public static IReadOnlyDictionary<string, int> UnaskedIn(IReadOnlyDictionary<string, string> files, IEnumerable<string> offering)
+    {
+        var readers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var name in files.Values.SelectMany(code => Word.Matches(code).Select(word => word.Value).Distinct()))
+            readers[name] = readers.GetValueOrDefault(name) + 1;
+
+        return offering.Select(path => (Path: path, Value: Export.Matches(files[path]).Count(export => readers[export.Groups["name"].Value] == 1)))
+            .Where(item => item.Value > 0)
+            .ToDictionary(item => item.Path, item => item.Value);
+    }
 
     public static int UrlsIn(string text) => Url.Count(Code(text));
 
     public static int ColorsIn(string text) => Color.Count(Code(text));
+
+    public static int StyledClassesIn(string text) =>
+        Selector.Matches(StyleText.Replace(Code(text), "")).Count(selector => ClassName.IsMatch(selector.Value));
 
     public static int PlanNamesIn(string text) => PlanName.Count(Code(text));
 
@@ -108,11 +150,19 @@ internal static class CodeHygieneRules
 
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>
-            !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
-            && !path.Contains("/src/test/", StringComparison.Ordinal)
+            !IsTest(path)
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));
+
+    /// <summary>The tests of the server and of the load, and the ones that live among the screens with what they share.</summary>
+    private static IEnumerable<string> Tests() =>
+        RepositoryFiles.Tests(".cs", ".js", ".mjs", ".ts").Concat(RepositoryFiles.Source(".ts", ".tsx").Where(IsTest));
+
+    private static bool IsTest(string path) =>
+        Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal) || path.Contains("/test/", StringComparison.Ordinal);
+
+    private static IEnumerable<string> Styles() => RepositoryFiles.Source(".css").Where(path => !OwnStyles.IsMatch(path));
 
     private static Dictionary<string, int> Count(IEnumerable<string> paths, Func<string, int> measure, int above) =>
         paths.Select(path => (Path: path, Value: measure(RepositoryFiles.Read(path))))

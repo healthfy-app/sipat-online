@@ -35,12 +35,12 @@ public sealed class ProgramSaving(
         // an ended training of a company with no term can still be put in order; with a term, it stays as it was (ProgramAccess)
         var sipat = found.Value;
 
+        // a day takes the operation's games and the company's own, never another company's: from another training such a game
+        // does not come along, and one asked for by whoever builds the days is refused
+        if (copied.Count > 0) days = copied = await rules.WithoutForeignGamesAsync(copied, sipat.TenantId, cancellationToken);
         var cleaned = await rules.ApplyAsync(days, cancellationToken, allowEmptyDays: true);
         if (!cleaned.IsSuccess) return cleaned;
-
-        // a day takes the operation's games and the company's own, never another company's
-        var gameIds = cleaned.Value.SelectMany(day => day.GameIds).Distinct().ToArray();
-        if (gameIds.Length > 0 && await trainings.HasForeignGamesAsync(gameIds, sipat.TenantId, cancellationToken))
+        if (await rules.HasForeignGamesAsync(cleaned.Value, sipat.TenantId, cancellationToken))
             return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.GameNotFound);
 
         if (await rules.RepeatedAsync(cleaned.Value, cancellationToken) is { } repeated)

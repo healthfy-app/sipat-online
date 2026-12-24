@@ -11,8 +11,10 @@ import { cn } from '@/lib/utils';
 import { blankPrize, chosenUnitIds, Options, PrizesEditor, prizesOf, unitKey, UnitsChooser, type Prize } from './drawForm';
 import DrawSteps from './DrawSteps';
 import { DrawWhen, type When } from './DrawWhen';
-import { chancesOptions, failureText, modes, rules } from './drawWords';
+import { chancesOptions, modes, rules } from './drawWords';
 import { brasiliaInstant } from '@/draws/drawWords';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 const STEPS = ['Prêmios', 'Quem participa', 'Quando'];
 const heading = 'm-0 text-base font-semibold';
@@ -61,7 +63,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
       setMarked(previous => previous ?? new Set(draw && draw.unitIds.length > 0 ? draw.unitIds : next.units.map(unit => unitKey(unit.unitId))));
       // a day taken out of the training since: the draw goes back to having none
       setWhen(previous => (previous.dayId && !next.days.some(day => day.id === previous.dayId) ? { ...previous, dayId: null } : previous));
-    }, failure => current && setState({ busy: false, failure: failureText(failure, 'Não foi possível contar a urna.') }));
+    }, failure => current && setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível contar a urna.') }));
     return () => { current = false; };
   }, [training.id, rule, chances, countedDay, draw]);
 
@@ -108,7 +110,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
         await saveScheduledDraw({ ...rest, id: draw?.id ?? null, name: name.trim(), dayId: when.dayId, time: when.time });
         onChanged();
       }
-    } catch (failure) { setState({ busy: false, failure: failureText(failure, 'Não foi possível salvar o sorteio.') }); }
+    } catch (failure) { setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível salvar o sorteio.') }); }
   };
   const next = () => {
     if (!ready[step]) { setTried(true); return; }
@@ -118,20 +120,20 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
     if (!draw) return;
     setState({ busy: true, failure: '' });
     try { await deleteScheduledDraw(draw.id); onChanged(); }
-    catch (failure) { setRemoving(false); setState({ busy: false, failure: failureText(failure, 'Não foi possível tirar o sorteio.') }); }
+    catch (failure) { setRemoving(false); setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível tirar o sorteio.') }); }
   };
 
   const last = step === STEPS.length - 1;
   const action = !last ? 'Continuar' : when.now ? (state.busy ? 'Começando...' : 'Começar o sorteio') : state.busy ? 'Salvando...' : draw ? 'Salvar sorteio' : 'Criar sorteio';
 
-  return <Dialog busy={state.busy} description={training.title} onClose={onClose} size="lg" title={draw ? 'Editar sorteio' : 'Novo sorteio'}>
+  return <Dialog busy={state.busy} description={<span data-no-translate>{training.title}</span>} onClose={onClose} size="lg" title={draw ? 'Editar sorteio' : 'Novo sorteio'}>
     <div className="grid gap-6">
       <DrawSteps current={step} labels={STEPS} onGo={go} />
       <div className={cn('grid gap-5', at.back ? 'motion-safe:*:animate-step-back' : 'motion-safe:*:animate-step-next',
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 0 && <>
           <Field error={tried && missing.name ? 'Dê um nome ao sorteio.' : undefined} hint="É como ele aparece para todos, na tela do sorteio e nos dias do treinamento." htmlFor="draw-name" label="Nome do sorteio">
-            <Input aria-invalid={(tried && missing.name) || undefined} data-autofocus id="draw-name" maxLength={80} onChange={event => setName(event.target.value)} placeholder="Ex.: Sorteio do Kit EPI" value={name} />
+            <Input aria-invalid={(tried && missing.name) || undefined} data-autofocus id="draw-name" maxLength={limits.drawName} onChange={event => setName(event.target.value)} placeholder="Ex.: Sorteio do Kit EPI" value={name} />
           </Field>
           <PrizesEditor compact list={list} onChange={setList} unit={mode === 'Unit'} />
           {tried && missing.prizes && <p className={alert} role="alert">Dê um nome a cada prêmio, ou tire os que sobram.</p>}

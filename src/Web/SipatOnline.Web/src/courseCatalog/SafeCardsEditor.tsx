@@ -3,10 +3,8 @@ import { Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import type { GameCard } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { limits } from '@/lib/limits';
 import { cn } from '@/lib/utils';
-
-export const minCards = 3;
-export const maxCards = 20;
 
 /** Cards of "Seguro ou arriscado?": a situation, the right answer and an optional "why". */
 export default function SafeCardsEditor({ cards, onChange }: { cards: GameCard[]; onChange: (cards: GameCard[]) => void }) {
@@ -24,7 +22,7 @@ export default function SafeCardsEditor({ cards, onChange }: { cards: GameCard[]
 
   return <div className="grid gap-3">
     <p className="m-0 text-xs text-muted-foreground">
-      De {minCards} a {maxCards} cartas. Escreva uma situação do dia a dia, marque a resposta certa e explique em uma frase o porquê.
+      {`De ${limits.fewestCards} a ${limits.mostCards} cartas.`} Escreva uma situação do dia a dia, marque a resposta certa e explique em uma frase o porquê.
       Misture situações seguras e arriscadas.
     </p>
     <ol className="m-0 grid list-none gap-2.5 p-0">
@@ -35,7 +33,7 @@ export default function SafeCardsEditor({ cards, onChange }: { cards: GameCard[]
             onClick={() => onChange(cards.filter((_, current) => current !== index))} size="icon-sm" variant="ghost"><Trash2 /></Button>
         </div>
         <label className="sr-only" htmlFor={`safe-card-text-${index}`}>Situação da carta {index + 1}</label>
-        <Input id={`safe-card-text-${index}`} maxLength={200} placeholder="Ex.: Subir na escada com um degrau quebrado" required
+        <Input id={`safe-card-text-${index}`} maxLength={limits.gameText} placeholder="Ex.: Subir na escada com um degrau quebrado" required
           ref={element => { texts.current[index] = element; }} value={card.text}
           onChange={event => update(index, { text: event.target.value })} />
         <div aria-label={`Resposta certa da carta ${index + 1}`} className="grid grid-cols-2 gap-2" role="radiogroup">
@@ -52,12 +50,12 @@ export default function SafeCardsEditor({ cards, onChange }: { cards: GameCard[]
           })}
         </div>
         <label className="sr-only" htmlFor={`safe-card-why-${index}`}>Por que, na carta {index + 1}</label>
-        <Input id={`safe-card-why-${index}`} maxLength={300} placeholder="Por quê? (aparece depois da resposta)"
+        <Input id={`safe-card-why-${index}`} maxLength={limits.gameReason} placeholder="Por quê? (aparece depois da resposta)"
           value={card.explanation ?? ''} onChange={event => update(index, { explanation: event.target.value })} />
       </li>)}
     </ol>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      {cards.length < maxCards && <Button onClick={() => { onChange([...cards, { text: '', safe: false, explanation: '' }]); setFocus(cards.length); }} variant="outline">
+      {cards.length < limits.mostCards && <Button onClick={() => { onChange([...cards, { text: '', safe: false, explanation: '' }]); setFocus(cards.length); }} variant="outline">
         <Plus /> Adicionar carta
       </Button>}
       <span className="text-xs text-muted-foreground tabular-nums">{safeCount} {safeCount === 1 ? 'segura' : 'seguras'} · {cards.length - safeCount} {cards.length - safeCount === 1 ? 'arriscada' : 'arriscadas'}</span>

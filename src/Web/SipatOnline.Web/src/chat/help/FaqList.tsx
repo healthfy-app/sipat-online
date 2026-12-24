@@ -16,12 +16,12 @@ export function FaqList({ items }: { items: HelpArticle[] }) {
             <button aria-controls={`${base}${item.id}`} aria-expanded={shown}
               className="m-0 flex min-h-11 w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-3.5 py-2.5 text-left text-sm leading-snug font-semibold text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               onClick={() => setOpen(shown ? null : item.id)} type="button">
-              <span className="min-w-0 flex-1 wrap-anywhere">{item.question}</span>
-              <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out-soft', shown && 'rotate-180')} />
+              <span className="min-w-0 flex-1 wrap-anywhere" data-no-translate>{item.question}</span>
+              <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out', shown && 'rotate-180')} />
             </button>
-            <div className={cn('grid transition-[grid-template-rows] duration-200 ease-out-soft motion-reduce:transition-none', shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')} id={`${base}${item.id}`}>
+            <div className={cn('grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none', shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')} id={`${base}${item.id}`}>
               <div className="min-h-0 overflow-hidden" inert={!shown}>
-                <p className="m-0 px-3.5 pb-3.5 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground/85">{item.answer}</p>
+                <p className="m-0 px-3.5 pb-3.5 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground/85" data-no-translate>{item.answer}</p>
               </div>
             </div>
           </li>

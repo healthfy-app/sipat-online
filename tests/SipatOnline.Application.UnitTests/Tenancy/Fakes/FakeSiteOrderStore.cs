@@ -21,6 +21,9 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
     /// <summary>What happens between an order being read and its try being kept, once: the other click, the other tab.</summary>
     public Func<Task>? Meanwhile { get; set; }
 
+    /// <summary>An order that was there before the test began.</summary>
+    public void Seed(SiteOrder order) => rows.Add(order.Id, order);
+
     public Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         return Task.FromResult(rows.TryAdd(order.Id, order));

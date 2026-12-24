@@ -33,7 +33,7 @@ export class OfflineError extends TypeError {
 export const asOffline = (error: unknown): unknown => (error instanceof TypeError && !(error instanceof OfflineError) ? new OfflineError(error) : error);
 
 export const companyClosedCode = 'sipat.company_closed';
-export const trainingEndedCode = 'sipat.training_ended';
+const trainingEndedCode = 'sipat.training_ended';
 const inAdministration = (): boolean => typeof window !== 'undefined' && /^\/(admin|platform)(\/|$)/.test(window.location.pathname);
 
 export async function readError(response: Response): Promise<ApiError> {

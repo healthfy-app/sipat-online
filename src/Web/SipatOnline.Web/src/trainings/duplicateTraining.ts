@@ -1,5 +1,6 @@
 import { addDays, brasiliaToday } from '@/access/dates';
 import { copySipatPlan, createSipatEvent, type AudienceTarget, type SipatEvent } from '@/api';
+import { limits } from '@/lib/limits';
 
 /**
  * A new draft with the same days, videos, games and cover; the dates are set on the copy. It is for the same people, or,
@@ -9,7 +10,7 @@ export async function duplicateTraining(event: Pick<SipatEvent, 'id' | 'title' |
   const today = brasiliaToday();
   const tomorrow = addDays(today, 1);
   const copy = await createSipatEvent({
-    title: `${event.title} (cópia)`.slice(0, 200), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`,
+    title: `${event.title} (cópia)`.slice(0, limits.trainingTitle), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`,
     ...(options.targets ? { targets: options.targets } : { audienceFrom: event.id }),
   });
   if (options.hasDays) await copySipatPlan(copy.id, event.id);

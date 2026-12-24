@@ -110,7 +110,7 @@ describe('GamePlayer', () => {
       await user.click(screen.getByRole('button', { name: `Peça ${piece + 1}, posição ${piece}` }));
     }
     expect(screen.getByText(/A imagem está completa/)).toBeVisible();
-    expect(await screen.findByRole('img', { name: '3 de 3 estrelas' }, { timeout: 2000 })).toBeVisible();
+    expect(await screen.findByRole('img', { name: '3 de 3 estrelas' })).toBeVisible();
     await finishWithContinue(user, close);
   });
 
@@ -124,18 +124,19 @@ describe('GamePlayer', () => {
     expect(screen.getByRole('button', { name: 'Capacete, par encontrado' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Revelar carta 2' }));
     await user.click(screen.getByRole('button', { name: 'Revelar carta 3' }));
-    expect(await screen.findByRole('img', { name: '3 de 3 estrelas' }, { timeout: 2000 })).toBeVisible();
+    expect(await screen.findByRole('img', { name: '3 de 3 estrelas' })).toBeVisible();
     await finishWithContinue(user, close);
   });
 
   it('turns mismatched memory cards back over and ignores clicks before the next render', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(.99);
     await start(memory);
-    const cards = [...document.querySelectorAll<HTMLButtonElement>('.memory-card')];
+    const cards = screen.getAllByRole<HTMLButtonElement>('button', { name: /^Revelar carta/ });
+    const revealed = () => cards.filter(card => card.getAttribute('aria-pressed') === 'true');
     act(() => { cards[0].click(); cards[0].click(); cards[1].click(); cards[2].click(); });
-    expect(document.querySelectorAll('.memory-card.is-revealed')).toHaveLength(2);
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('não formam um par'), { timeout: 2000 });
-    expect(document.querySelectorAll('.memory-card.is-revealed')).toHaveLength(0);
+    expect(revealed()).toHaveLength(2);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('não formam um par'));
+    expect(revealed()).toHaveLength(0);
     expect(screen.getByText('0 de 2 pares encontrados')).toBeInTheDocument();
   });
 

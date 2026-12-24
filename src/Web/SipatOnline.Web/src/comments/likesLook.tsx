@@ -2,15 +2,16 @@ import { Play } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 
 /**
  * The scroll of the lists inside the squares: a thin rounded bar in the green of the platform, stronger under the
  * pointer, never the browser's grey one (the standard properties where they exist, the webkit ones elsewhere).
  */
 export const scroll = [
-  'overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgb(18_51_44/22%)_transparent] hover:[scrollbar-color:rgb(18_51_44/42%)_transparent]',
-  '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/22%)]',
-  'hover:[&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/42%)]',
+  'overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:--alpha(var(--color-forest)/22%)_transparent] hover:[scrollbar-color:--alpha(var(--color-forest)/42%)_transparent]',
+  '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-forest/22',
+  'hover:[&::-webkit-scrollbar-thumb]:bg-forest/42',
 ].join(' ');
 
 /** Gold, silver and bronze for the first three, as in the ranking. */
@@ -21,7 +22,7 @@ export const ManyCompanies = createContext(false);
 
 /** " · Aurora", where the words of many companies are together. */
 export function From({ company }: { company: string }) {
-  return useContext(ManyCompanies) && company ? <> · {company}</> : null;
+  return useContext(ManyCompanies) && company ? <> · <span data-no-translate="name">{company}</span></> : null;
 }
 
 /** The picture of a video; without one, a frame of the video itself (asked for only near the screen); else the mark of a video. */
@@ -51,6 +52,6 @@ export function RateBar({ rate }: { rate: number }) {
   const reduced = useReducedMotion();
   return <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted">
     <motion.span animate={{ width: `${Math.max(rate, rate > 0 ? 3 : 0)}%` }} className="block h-full rounded-full bg-[linear-gradient(90deg,var(--color-coral-225),var(--color-heart))]"
-      initial={reduced ? false : { width: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }} />
+      initial={reduced ? false : { width: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: easeOut }} />
   </span>;
 }

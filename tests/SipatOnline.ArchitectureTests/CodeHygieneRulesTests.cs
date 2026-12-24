@@ -13,7 +13,23 @@ public sealed class CodeHygieneRulesTests
     [InlineData("/* a cor #abc saiu\n daqui */", 0)]
     [InlineData("<a href=\"#cada\">", 0)]
     [InlineData("<Link to={'#cada'}>", 0)]
+    [InlineData("shadow-[0_1px_2px_rgb(17_49_42/0.06)]", 1)]
+    [InlineData("background: rgba(8, 26, 21, .45);", 1)]
+    [InlineData("shadow-[0_1px_2px_rgb(0_0_0/0.06)] bg-[rgb(255_255_255/20%)]", 0)]
+    [InlineData("`rgb(${red} ${green} ${blue})`", 0)]
+    [InlineData("color-mix(in oklab, var(--color-ink) 12%, transparent)", 0)]
     public void A_colour_is_told_from_what_only_looks_like_one(string code, int found) => Assert.Equal(found, CodeHygieneRules.ColorsIn(code));
+
+    [Theory]
+    [InlineData(".card { color: red; }", 1)]
+    [InlineData("a { color: red; }\n:root[data-portal='learner'] .card:hover, .row > li { color: red; }", 1)]
+    [InlineData("@media (max-width: 760px) { .card { gap: 0.5rem; } }", 1)]
+    [InlineData("[data-portal='learner'] :is(a, button) { transition: color .2s; }", 0)]
+    [InlineData("@keyframes rise { 12.5% { opacity: 0; } }", 0)]
+    [InlineData("@custom-variant dark (&:is(.dark *));\n:root { --ink: var(--color-ink); }", 0)]
+    [InlineData("/* .card { } */ a[href$='.pdf'] { color: red; }", 0)]
+    public void A_class_with_its_look_in_a_stylesheet_is_told_from_an_element(string css, int found) =>
+        Assert.Equal(found, CodeHygieneRules.StyledClassesIn(css));
 
     [Theory]
     [InlineData("plan === 'Ouro'", 1)]
@@ -49,4 +65,16 @@ public sealed class CodeHygieneRulesTests
     [InlineData("[LoggerMessage(LogLevel.Warning, \"O vídeo {Id} não abriu\")]", 0)]
     [InlineData("\"learning.video.not_found\"", 0)]
     public void A_text_for_people_is_told_from_a_comment_and_from_the_log(string code, int found) => Assert.Equal(found, CodeHygieneRules.TextsIn(code));
+
+    [Fact]
+    public void An_export_is_asked_for_when_another_file_names_it()
+    {
+        var files = new Dictionary<string, string>
+        {
+            ["dates.ts"] = "export const today = () => day();\nexport function day() {}\nexport type Day = string;\nconst own = 1;",
+            ["App.tsx"] = "import { today, type Day } from './dates';",
+        };
+
+        Assert.Equal(new Dictionary<string, int> { ["dates.ts"] = 1 }, CodeHygieneRules.UnaskedIn(files, ["dates.ts"]));
+    }
 }

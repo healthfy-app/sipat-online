@@ -40,7 +40,7 @@ const everything: UnitScope = { place: null, unitId: null, unit: null, unplaced:
 const Context = createContext<UnitScope>(everything);
 
 /** What "no unit chosen" is called: the whole company, or the units of who is looking. */
-export const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
+const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
 export const unplacedName = 'Sem unidade';
 
 export { registryChangedEvent };
@@ -156,7 +156,7 @@ export function UnitMenu({ manageHref, className }: {
       : <MapPin aria-hidden="true" className={cn('size-4 shrink-0', unit ? 'text-primary' : 'text-muted-foreground')} />}
     <span className="grid min-w-0 flex-1">
       <span className="text-[0.625rem] font-semibold uppercase leading-tight tracking-[0.08em] text-muted-foreground">{eyebrow}</span>
-      <span className="truncate text-[0.8125rem] font-semibold leading-snug text-forest">{current}</span>
+      <span className="truncate text-[0.8125rem] font-semibold leading-snug text-forest" data-no-translate={unit ? true : undefined}>{current}</span>
     </span>
   </>;
   const card = cn('m-0 mb-2 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] border border-edge bg-white px-2.5 py-1.5 text-left', className);
@@ -171,7 +171,7 @@ export function UnitMenu({ manageHref, className }: {
   const shown = units.filter(item => lower(item.name).includes(lower(query.trim())));
   const option = (id: Place, name: string, count: number | null, warn = false) => <DropdownMenuItem className="items-start" key={id ?? 'all'} onSelect={() => setPlace(id)}>
     {warn && <TriangleAlert aria-hidden="true" className="mt-0.5 text-warning!" />}
-    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" title={name}>{name}</span>
+    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" data-no-translate={id !== null && id !== NO_UNIT ? true : undefined} title={name}>{name}</span>
     {/* how many people it has: said by the label of the list's numbers, not by the option's name */}
     {count !== null && <span aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{whole(count)}</span>}
     <Check aria-hidden="true" className={cn('mt-0.5', id !== place && 'invisible')} />

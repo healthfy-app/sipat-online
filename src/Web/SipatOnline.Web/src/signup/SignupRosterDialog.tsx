@@ -12,10 +12,12 @@ import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
 import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { ErrorNote } from '@/components/ui/note';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
-export const MOST_LINES = 50;
+const MOST_LINES = 50;
 
 interface Line { key: number; registration: string; name: string; unit: string; sector: string; error: string }
 let drawn = 0;
@@ -37,7 +39,6 @@ export const counts = (result: SignupRosterResult) => ([
   [result.alreadyIn, 'já tem acesso', 'já têm acesso'], [result.refused.length, 'recusada', 'recusadas'],
 ] as [number, string, string][]).filter(([count]) => count > 0).map(([count, one, many]): [number, string] => [count, count === 1 ? one : many]);
 const columnText = { name: 'Nome', registration: 'Login (matrícula)', unit: 'Unidade', sector: 'Setor' };
-const alarm = 'm-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive';
 
 /**
  * People for the HR list: each in their own fields, one line per person, so a name of many words is never taken apart.
@@ -129,7 +130,7 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
 
   return <Dialog busy={busyNow} className="sm:w-[min(56rem,calc(100vw-2rem))]" description="Uma linha por pessoa. Copiou do Excel? Cole em qualquer campo e as linhas se preenchem sozinhas." onClose={onClose} size="lg" title="Adicionar à lista do RH">
     <div className="grid gap-4">
-      {error && <p className={alarm} role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!preview && <>
         <div className="grid gap-1.5" onPaste={paste}>
           <div aria-hidden="true" className={cn('hidden gap-2 px-1 text-xs font-semibold text-muted-foreground sm:grid', columns)}>
@@ -143,19 +144,19 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
               return <li className="grid gap-1 motion-safe:animate-arrive" key={line.key}>
                 <div className={cn('grid items-center gap-2 max-sm:grid-cols-2 max-sm:rounded-lg max-sm:bg-muted/60 max-sm:p-3', columns)}>
                   <Input aria-invalid={line.error ? true : undefined} aria-label={`Login (matrícula) da ${place}`} autoComplete="off" className="tabular-nums max-sm:col-span-2" data-autofocus={index === 0 ? true : undefined} data-first
-                    maxLength={64} onChange={event => change(line.key, { registration: event.target.value })} placeholder="Login (matrícula)" spellCheck={false} value={line.registration} />
-                  <Input aria-invalid={line.error ? true : undefined} aria-label={`Nome completo da ${place}`} autoComplete="off" className="max-sm:col-span-2" maxLength={150} onChange={event => change(line.key, { name: event.target.value })}
+                    maxLength={limits.registration} onChange={event => change(line.key, { registration: event.target.value })} placeholder="Login (matrícula)" spellCheck={false} value={line.registration} />
+                  <Input aria-invalid={line.error ? true : undefined} aria-label={`Nome completo da ${place}`} autoComplete="off" className="max-sm:col-span-2" maxLength={limits.personName} onChange={event => change(line.key, { name: event.target.value })}
                     onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter') { event.preventDefault(); reach(index + 1); } }} placeholder="Nome completo" spellCheck={false} value={line.name} />
                   {units.length > 0 && <>
                     <NativeSelect aria-label={`Unidade da ${place}`} onChange={event => change(line.key, { unit: event.target.value, sector: '' })} value={line.unit}>
                       <option value="">Unidade</option>
                       {line.unit && !unit && <option value={line.unit}>{line.unit} (não cadastrada)</option>}
-                      {units.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
+                      {units.map(item => <option data-no-translate key={item.id} value={item.name}>{item.name}</option>)}
                     </NativeSelect>
                     <NativeSelect aria-label={`Setor da ${place}`} disabled={sectors.length === 0 && !line.sector} onChange={event => change(line.key, { sector: event.target.value })} value={line.sector}>
                       <option value="">Setor</option>
-                      {line.sector && !sectors.some(item => item.name === line.sector) && <option value={line.sector}>{line.sector}</option>}
-                      {sectors.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
+                      {line.sector && !sectors.some(item => item.name === line.sector) && <option data-no-translate value={line.sector}>{line.sector}</option>}
+                      {sectors.map(item => <option data-no-translate key={item.id} value={item.name}>{item.name}</option>)}
                     </NativeSelect>
                   </>}
                   <Button aria-label={`Tirar a ${place}`} className={cn('rounded-full max-sm:col-span-2 max-sm:justify-self-end', isBlank(line) && 'invisible max-sm:hidden')} disabled={busyNow} onClick={() => remove(line.key)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
@@ -179,13 +180,13 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
         <p className="m-0 text-xs text-muted-foreground">Colunas reconhecidas: {sheet.columns.map(column => columnText[column]).join(', ')}</p>
         <div className="max-h-56 overflow-auto rounded-md border border-border">
           <table className="w-full border-collapse text-[0.8125rem]"><tbody>{sheet.rows.slice(0, 30).map(row => <tr className="border-b border-border last:border-0" key={row.row}>
-            <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{row.registration || '—'}</td><td className="px-3 py-1.5 font-medium">{row.name || '—'}</td><td className="px-3 py-1.5 text-muted-foreground">{[row.sector, row.unit].filter(Boolean).join(' · ')}</td>
+            <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{row.registration || '—'}</td><td className="px-3 py-1.5 font-medium" data-no-translate>{row.name || '—'}</td><td className="px-3 py-1.5 text-muted-foreground" data-no-translate>{[row.sector, row.unit].filter(Boolean).join(' · ')}</td>
           </tr>)}</tbody></table>
-          {sheet.rows.length > 30 && <p className="m-0 px-3 py-2 text-xs text-muted-foreground">e mais {whole(sheet.rows.length - 30)}</p>}
+          {sheet.rows.length > 30 && <p className="m-0 px-3 py-2 text-xs text-muted-foreground">{`e mais ${whole(sheet.rows.length - 30)}`}</p>}
         </div>
         {preview.refused.length > 0 && <ul aria-label="Linhas recusadas" className="m-0 grid max-h-36 list-none gap-0.5 overflow-auto rounded-md bg-warning-soft p-3 text-[0.8125rem] text-warning">
           {preview.refused.slice(0, 50).map(item => <li key={`${item.row}-${item.message}`}>Linha {item.row}: {item.message}</li>)}
-          {preview.refused.length > 50 && <li>e mais {whole(preview.refused.length - 50)}</li>}
+          {preview.refused.length > 50 && <li>{`e mais ${whole(preview.refused.length - 50)}`}</li>}
         </ul>}
       </div>}
 

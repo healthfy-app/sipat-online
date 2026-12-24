@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { WarningNote } from '@/components/ui/note';
 import { imageEdgeColor } from '../imageEdgeColor';
 import { Dropzone } from './Dropzone';
 import type { useAppearanceDraft } from './useAppearanceDraft';
@@ -48,9 +49,9 @@ export default function BannerCard({ draft, previewBanner, bannerBackdrop, banne
           </div>
         </div>
         {bannerRatio !== null && Math.abs(bannerRatio - 1) > 0.05 && (
-          <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">
+          <WarningNote className="font-normal">
             Esta imagem não é quadrada. Ela aparece inteira na entrada, com faixas ao redor na cor da própria borda. Para ocupar o painel todo, envie uma peça 1:1.
-          </p>
+          </WarningNote>
         )}
       </CardContent>
     </Card>

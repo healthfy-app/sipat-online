@@ -7,6 +7,7 @@ import { copyTrainingLink } from '@/trainings/trainingLink';
 import type { CourseOwner } from './catalogFilters';
 import type { CourseActions } from './CoursesPanel';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /** What the list of trainings does with each one; a company's training is changed in that company, from here. */
 export function useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDuplicate, onError, onProgramsChanged }: {
@@ -36,7 +37,7 @@ export function useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDup
       void change(async () => {
         const today = brasiliaToday();
         const tomorrow = addDays(today, 1);
-        const copy = await inCompany(owner.tenantId, () => createSipatEvent({ title: `${course.title} (cópia)`.slice(0, 200), description: course.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z` }));
+        const copy = await inCompany(owner.tenantId, () => createSipatEvent({ title: `${course.title} (cópia)`.slice(0, limits.trainingTitle), description: course.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z` }));
         if ((owner.days ?? 0) > 0) await inCompany(owner.tenantId, () => copySipatPlan(copy.id, owner.sipatEventId));
         return `"${copy.title}" foi criado como rascunho em ${owner.companyName}. Abra para acertar as datas.`;
       });

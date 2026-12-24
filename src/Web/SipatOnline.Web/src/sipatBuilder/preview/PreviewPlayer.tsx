@@ -1,6 +1,8 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useState, type Ref } from 'react';
 import type { LearningLessonProgress } from '@/api';
 import { ExternalVideoPlayer, SipatVideoPlayer, type PlayerEvent, type SipatVideoPlayerHandle } from '@sipat/video-player';
+import LearnerButton from '@/learning/LearnerButton';
+import { PlayerState } from '@/learning/day/PlayerStage';
 import type { PreviewSource } from './previewModel';
 
 /**
@@ -23,7 +25,7 @@ export default function PreviewPlayer({ lesson, source, onEvent, ref }: {
   }
   if (failed) {
     return <PlayerState icon="!" text="Não foi possível carregar o vídeo. Verifique sua conexão e tente novamente." title="Vídeo indisponível">
-      <button className="button button-secondary" onClick={() => { setFailed(false); setAttempt(value => value + 1); }} type="button">Tentar novamente</button>
+      <LearnerButton onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Tentar novamente</LearnerButton>
     </PlayerState>;
   }
   if (source.kind === 'external') {
@@ -44,14 +46,4 @@ export default function PreviewPlayer({ lesson, source, onEvent, ref }: {
     sources={source.sources}
     title={lesson.title}
   />;
-}
-
-/** The participant's message in place of the video. */
-export function PlayerState({ icon, title, text, children }: { icon: string; title: string; text: string; children?: ReactNode }) {
-  return <div aria-live="polite" className="learning-player-state" role={icon === '!' ? 'alert' : 'status'}>
-    <span aria-hidden="true" className="learning-player-icon">{icon}</span>
-    <h2>{title}</h2>
-    <p>{text}</p>
-    {children}
-  </div>;
 }

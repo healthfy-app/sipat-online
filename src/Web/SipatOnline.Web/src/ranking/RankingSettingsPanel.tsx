@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { message } from './companyRankingText';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState<RankingSettings | null>(null);
@@ -19,7 +20,7 @@ export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
     try {
       const next = await saveRankingSettings({ ...draft, prize: draft.prize?.trim() || null });
       setSaved(next); setDraft(next); setState({ busy: false, note: 'Salvo. Os participantes já veem assim.', failed: false });
-    } catch (failure) { setState({ busy: false, note: message(failure, 'Não foi possível salvar.'), failed: true }); }
+    } catch (failure) { setState({ busy: false, note: getErrorMessage(failure, 'Não foi possível salvar.'), failed: true }); }
   };
   return <section aria-labelledby="ranking-settings-title" className="grid gap-4 rounded-lg bg-card p-5 shadow-card">
     <div className="grid gap-1">
@@ -32,7 +33,7 @@ export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
       <Switch checked={draft.firstNameOnly} description="Cada um vê o próprio nome completo." disabled={readOnly || !draft.visible} id="ranking-first-name" label="Mostrar só o primeiro nome dos colegas" onChange={event => change({ firstNameOnly: event.target.checked })} />
     </div>
     <Field hint="Opcional. Aparece na tela do ranking, até 200 letras." htmlFor="ranking-prize" label="Recado sobre o prêmio">
-      <Input disabled={readOnly} id="ranking-prize" maxLength={200} onChange={event => change({ prize: event.target.value })} placeholder="Ex.: Os 3 primeiros ganham um kit na sexta-feira." value={draft.prize ?? ''} />
+      <Input disabled={readOnly} id="ranking-prize" maxLength={limits.rankingPrize} onChange={event => change({ prize: event.target.value })} placeholder="Ex.: Os 3 primeiros ganham um kit na sexta-feira." value={draft.prize ?? ''} />
     </Field>
     {!readOnly && <div className="flex flex-wrap items-center gap-3">
       <Button disabled={!dirty || state.busy} onClick={() => void save()}>{state.busy ? 'Salvando...' : 'Salvar'}</Button>

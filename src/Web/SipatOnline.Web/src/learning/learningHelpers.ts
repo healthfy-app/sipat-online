@@ -1,5 +1,6 @@
 import { ApiError, type LearningLessonProgress, type LearningTrackCard } from '@/api';
 import { opensWhen } from '@/trainings/dayOpening';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What the side bar says: how far the person is, and how many of what they finished. */
 export interface LearningSummary {
@@ -150,7 +151,7 @@ export function getLearningErrorMessage(error: unknown): string {
       : 'Não conseguimos falar com o servidor agora. Tente de novo em instantes.';
   }
 
-  return error instanceof Error ? error.message : 'Não foi possível concluir a solicitação. Tente novamente.';
+  return getErrorMessage(error, 'Não foi possível concluir a solicitação. Tente novamente.');
 }
 
 export interface DayGroup {

@@ -7,11 +7,13 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { addDays, brasiliaEndOfDay, brasiliaToday } from '@/access/dates';
+import { ErrorNote } from '@/components/ui/note';
 import { useUnitScope } from '@/trainings/unitScope';
 import { AskedFieldset, Choice } from './formPieces';
 import { changeOf } from './linkText';
 import { say } from './signupText';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -41,11 +43,11 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
 
   return <Dialog busy={busy} description="Um link serve para muita gente, até o prazo ou as vagas acabarem." onClose={onClose} size="lg" title={link ? 'Editar link' : 'Novo link de cadastro'}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2">
       <div className="grid gap-4">
       <Field hint="Só a empresa vê, e sai no cartaz." htmlFor="link-name" label="Nome do link">
-        <Input data-autofocus id="link-name" maxLength={80} onChange={event => change({ name: event.target.value })} placeholder="Ex.: Fábrica, turno da manhã" required value={form.name} />
+        <Input data-autofocus id="link-name" maxLength={limits.signupLinkName} onChange={event => change({ name: event.target.value })} placeholder="Ex.: Fábrica, turno da manhã" required value={form.name} />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field hint={room === null ? 'Quantas pessoas podem usar.' : `Restam ${whole(room)} acessos contratados.`} htmlFor="link-places" label="Vagas">
@@ -58,12 +60,12 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
       {units.length > 0 && <div className="grid grid-cols-2 gap-4">
         <Field hint="Fixa para todos deste link." htmlFor="link-unit" label="Unidade">
           <NativeSelect id="link-unit" onChange={event => change({ unitId: event.target.value || null, sectorId: null })} required={mine} value={form.unitId ?? ''}>
-            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option data-no-translate key={unit.id} value={unit.id}>{unit.name}</option>)}
           </NativeSelect>
         </Field>
         <Field htmlFor="link-sector" label="Setor">
           <NativeSelect disabled={sectors.length === 0} id="link-sector" onChange={event => change({ sectorId: event.target.value || null })} value={form.sectorId ?? ''}>
-            <option value="">A pessoa escolhe</option>{sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
+            <option value="">A pessoa escolhe</option>{sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
           </NativeSelect>
         </Field>
       </div>}

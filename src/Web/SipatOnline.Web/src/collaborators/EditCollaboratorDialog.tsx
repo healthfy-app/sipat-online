@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { generateInitialPassword } from '@/participantCsv';
 import { useUnitScope } from '@/trainings/unitScope';
 import { may } from './levels';
 import { sectorsOfUnit } from './unitSectors';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { limits } from '@/lib/limits';
 
 /**
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the
@@ -96,36 +98,36 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
 
   return <Dialog busy={busy} description={account ? undefined : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title={`Editar ${who}`}>
     <form className="grid gap-3" onSubmit={save}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="edit-name" label="Nome">
-        <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
+        <Input autoComplete="off" data-autofocus id="edit-name" maxLength={limits.personName} onChange={event => setName(event.target.value)} value={name} />
       </Field>
       {account && <Field hint={`É o que o ${who} digita para entrar.`} htmlFor="edit-login" label="Login">
-        <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={128} onChange={event => setLogin(event.target.value)} value={login} />
+        <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={limits.login} onChange={event => setLogin(event.target.value)} value={login} />
       </Field>}
       {profile && <>
         <div className="grid grid-cols-[2fr_3fr] items-end gap-3 max-[480px]:grid-cols-1">
           <Field htmlFor="edit-registration" label="Matrícula">
-            <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={64} onChange={event => setRegistration(event.target.value)} value={registration} />
+            <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={limits.registration} onChange={event => setRegistration(event.target.value)} value={registration} />
           </Field>
           <Field htmlFor="edit-phone" label="Telefone">
             <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => setPhone(event.target.value)} type="tel" value={phone} />
           </Field>
         </div>
         <Field htmlFor="edit-email" label="E-mail">
-          <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={200} onChange={event => setEmail(event.target.value)} type="email" value={email} />
+          <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={limits.email} onChange={event => setEmail(event.target.value)} type="email" value={email} />
         </Field>
         <Field htmlFor="edit-unit" label="Unidade">
           <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={unit}>
             {!mine && <option value="">Sem unidade</option>}
-            {unitOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {unitOptions.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>
         </Field>
         <Field htmlFor="edit-sector" label="Setor"
           hint={!unit ? 'Escolha a unidade para ver os setores dela.' : sectorOptions.length === 0 ? `Esta unidade ainda não tem setores. Crie em ${mine ? '“Setores”, no nome da unidade.' : 'Cadastro.'}` : undefined}>
           <NativeSelect disabled={sectorOptions.length === 0} id="edit-sector" onChange={event => setSector(event.target.value)} value={sector}>
             <option value="">Sem setor</option>
-            {sectorOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {sectorOptions.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>
         </Field>
       </>}
@@ -137,7 +139,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
         </div>
       </Field>}
       {account && !administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-        <input checked={active} className="size-4 shrink-0 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
+        <input checked={active} className="size-4 shrink-0 accent-primary" onChange={event => setActive(event.target.checked)} type="checkbox" />
         <span>Acesso ativo <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span></span>
       </label>}
       <DialogActions>

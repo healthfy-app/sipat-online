@@ -17,7 +17,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
         </span>
       </div>
 
-      <div className="appearance-preview grid min-w-0 gap-3" style={theme}>
+      <div className="grid min-w-0 gap-3" style={theme}>
         <PreviewFrame label="Entrada (login)">
           <div className={cn('grid h-44', previewBanner ? 'grid-cols-[11rem_1fr]' : 'grid-cols-[1.1fr_1fr]')}>
             {previewBanner ? (
@@ -32,7 +32,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
               >
                 <span className="flex items-center gap-2 text-xs font-semibold">
                   <img alt="" className="size-6 object-contain" src={previewLogo ?? '/favicon.svg'} />
-                  {tenantName}
+                  <span data-no-translate>{tenantName}</span>
                 </span>
                 <span className="text-base font-bold leading-tight">Aprender também faz parte de cuidar.</span>
               </div>
@@ -41,7 +41,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
               {previewBanner && (
                 <span className="flex items-center gap-2 text-xs font-semibold">
                   <img alt="" className="h-5 max-w-16 object-contain" src={previewLogo ?? '/favicon.svg'} />
-                  {tenantName}
+                  <span data-no-translate>{tenantName}</span>
                 </span>
               )}
               <span className="text-[0.625rem] font-bold tracking-wider text-primary">ACESSO SEGURO</span>
@@ -56,7 +56,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
         <PreviewFrame label="Portal do participante">
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
             <img alt="" className="size-6 object-contain" src={previewLogo ?? '/favicon.svg'} />
-            <strong className="text-sm">{tenantName}</strong>
+            <strong className="text-sm" data-no-translate>{tenantName}</strong>
           </div>
           <div className="grid gap-2 p-4">
             <span className="text-xs font-semibold text-primary">Meus treinamentos</span>

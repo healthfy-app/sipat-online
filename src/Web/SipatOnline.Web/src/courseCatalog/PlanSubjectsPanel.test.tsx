@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { leftInPortuguese } from '@/test/spanish';
+import { whole } from '@/test/whole';
 import PlanSubjectsPanel from './PlanSubjectsPanel';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getPlanSubjects: vi.fn(), setPlanSubjects: vi.fn(), setSubjectCompany: vi.fn(), listPlatformCompanies: vi.fn(), listCourseCategories: vi.fn() }));
@@ -23,16 +24,16 @@ describe('treinamentos of each plan', () => {
     vi.mocked(api.listCourseCategories).mockResolvedValue([{ id: 'cat-post', name: 'Postura', courseCount: 1 }]);
     render(<PlanSubjectsPanel />);
 
-    const bronze = await screen.findByRole('checkbox', { name: 'Bronze — Meio Ambiente' });
+    const bronze = await screen.findByRole('checkbox', { name: /^Bronze\s*— Meio Ambiente$/ });
     expect(bronze).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Ouro — Meio Ambiente' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Ouro\s*— Meio Ambiente$/ })).toBeChecked();
     expect(await screen.findByText('Postura')).toBeVisible();
     expect(leftInPortuguese(screen.getByText(/^Um treinamento com os vídeos internos de uma empresa/))).toEqual([]);
 
     await user.click(bronze);
     expect(api.setPlanSubjects).toHaveBeenCalledWith('Bronze', ['c-2']);
     expect(bronze).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Prata — Meio Ambiente' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Prata\s*— Meio Ambiente$/ })).toBeChecked();
 
     await user.click(bronze);
     expect(api.setPlanSubjects).toHaveBeenLastCalledWith('Bronze', []);
@@ -85,8 +86,8 @@ describe('treinamentos of each plan', () => {
 
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Quem vê o treinamento Vídeos da Acme' }), 'acme');
     expect(api.setSubjectCompany).toHaveBeenCalledWith('c-2', 'acme');
-    expect(screen.getByText(/Só Acme, no plano/)).toBeVisible();
-    expect(screen.queryByRole('checkbox', { name: 'Bronze — Vídeos da Acme' })).not.toBeInTheDocument();
+    expect(screen.getByText(whole(/Só Acme, no plano/))).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: /^Bronze\s*— Vídeos da Acme$/ })).not.toBeInTheDocument();
     expect(screen.getAllByText('Todos').length).toBe(4);
   });
 });

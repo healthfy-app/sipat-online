@@ -30,6 +30,4 @@ internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
     public Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

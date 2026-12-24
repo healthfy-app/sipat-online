@@ -12,12 +12,12 @@ import type { PreviewDay } from './previewModel';
  */
 
 /** How far one video went in this preview. */
-export interface Watched { positionMs: number; furthestMs: number; completed: boolean }
+interface Watched { positionMs: number; furthestMs: number; completed: boolean }
 
 /** A game of the day as the participant's list shows it, with when it opens (see `PreviewGame`). */
-export type PreviewActivity = DayActivity & { module: GameModule; afterHouse: number };
+type PreviewActivity = DayActivity & { module: GameModule; afterHouse: number };
 
-export interface PreviewState {
+interface PreviewState {
   dayKey: string | null;
   /** The video on stage in each day already opened, by day key. */
   stage: Record<string, string>;
@@ -44,7 +44,7 @@ export interface PreviewState {
   list: { resume: boolean } | null;
 }
 
-export type PreviewAction =
+type PreviewAction =
   | { type: 'openDay'; dayKey: string }
   | { type: 'select'; dayKey: string; lessonId: string }
   | { type: 'backToVideo' }
@@ -136,7 +136,7 @@ export function withWatched(lessons: LearningLessonProgress[], watched: Record<s
 }
 
 /** The day's games as the participant's list shows them. The index keeps a game put twice on a day apart. */
-export function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutcome>): PreviewActivity[] {
+function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutcome>): PreviewActivity[] {
   return day.games.map(({ module, afterHouse }, index) => {
     const id = `${day.key}/${index}/${module.id}`;
     return { id, title: module.title, outcome: outcomes[id] ?? null, module, afterHouse };
@@ -144,7 +144,7 @@ export function dayActivities(day: PreviewDay, outcomes: Record<string, GameOutc
 }
 
 /** The first game still to play that opens at `at` (after that many videos that count), other than `except`. */
-export function gameDue(activities: PreviewActivity[], state: Pick<PreviewState, 'opened'>, at: number, except?: string): string | null {
+function gameDue(activities: PreviewActivity[], state: Pick<PreviewState, 'opened'>, at: number, except?: string): string | null {
   return activities.find(item => item.afterHouse === at && item.outcome === null && !state.opened[item.id] && item.id !== except)?.id ?? null;
 }
 

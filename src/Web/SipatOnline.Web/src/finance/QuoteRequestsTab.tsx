@@ -1,53 +1,59 @@
 import { FileDown, Mail } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { listQuoteRequests, type QuoteRequestRow } from '@/api';
+import { useCallback, useState } from 'react';
+import { listQuoteRequests, type QuoteRequestPage } from '@/api';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
+import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { money } from './format';
 import { brasiliaMoment } from '@/lib/format';
+import { useDebounced } from '@/lib/useDebounced';
+import { useServerPage } from '@/lib/useServerPage';
 
-const day = 24 * 60 * 60 * 1000;
+const failed = () => 'Não foi possível carregar os pedidos de orçamento.';
 
 /**
  * Who asked for a quote on the site (RAFA-0004): each PDF downloaded or e-mailed, with the name, the e-mail, the
  * company, the plan, the people and the value. The same comes by e-mail to SIPAT Online when the server has one.
  */
 export function QuoteRequestsTab() {
-  const [rows, setRows] = useState<QuoteRequestRow[] | null>(null);
-  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const search = useDebounced(query.trim(), 300);
+  const read = useCallback((part: { offset: number; limit: number }) =>
+    listQuoteRequests({ ...part, search }).then((found): QuoteRequestPage & { search: string } => ({ ...found, search })), [search]);
+  const { answer, behind, down, busy, page, setPage, size, setSize } = useServerPage(read, failed);
 
-  useEffect(() => {
-    let current = true;
-    listQuoteRequests().then(
-      loaded => { if (current) setRows(loaded); },
-      () => { if (current) setError('Não foi possível carregar os pedidos de orçamento.'); },
-    );
-    return () => { current = false; };
-  }, []);
+  if (!answer) return down ? <EmptyState title={down} /> : <LoadingState>Carregando os pedidos de orçamento...</LoadingState>;
 
-  if (error) return <EmptyState title={error} />;
-  if (!rows) return <LoadingState>Carregando os pedidos de orçamento...</LoadingState>;
-
-  const now = Date.now();
-  const lastWeek = rows.filter(row => now - new Date(row.requestedAt).getTime() <= 7 * day).length;
-  const people = rows.reduce((sum, row) => sum + row.people, 0);
+  const rows = answer.items;
+  // nobody asked for a quote yet: there is nothing to look for
+  const nobody = !answer.search && !query && answer.totalCount === 0;
 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
-        {[['Pedidos', rows.length], ['Nos últimos 7 dias', lastWeek], ['Pessoas orçadas', people]].map(([label, value]) => (
+        {[['Pedidos', answer.totalCount], ['Nos últimos 7 dias', answer.lastWeek], ['Pessoas orçadas', answer.people]].map(([label, value]) => (
           <Card className="grid gap-1 p-4" key={label}>
             <span className="text-sm text-muted-foreground">{label}</span>
             <strong className="text-2xl font-semibold tabular-nums">{Number(value).toLocaleString('pt-BR')}</strong>
           </Card>
         ))}
       </div>
+      {!nobody && <Field className="sm:max-w-md" htmlFor="quotes-search" label="Buscar">
+        <Input id="quotes-search" onChange={event => setQuery(event.target.value)} placeholder="Nome, e-mail, empresa ou CNPJ" type="search" value={query} />
+      </Field>}
+      {down && behind && <ErrorNote>{down}</ErrorNote>}
       {rows.length === 0
-        ? <EmptyState title="Nenhum pedido ainda" description="Cada orçamento gerado no site aparece aqui, do mais novo para o mais antigo." />
+        ? answer.search
+          ? <EmptyState action={<Button onClick={() => setQuery('')} variant="outline">Limpar a busca</Button>} title="Nenhum pedido com essa busca" />
+          : <EmptyState title="Nenhum pedido ainda" description="Cada orçamento gerado no site aparece aqui, do mais novo para o mais antigo." />
         : (
-          <div className="ops-table"><Table aria-label="Pedidos de orçamento">
+          <div><Table panel aria-label="Pedidos de orçamento">
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Quando</TableHead>
@@ -63,13 +69,13 @@ export function QuoteRequestsTab() {
                 <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap tabular-nums">{brasiliaMoment(row.requestedAt)}</TableCell>
                   <TableCell>
-                    <span className="block font-medium">{row.name}</span>
+                    <span className="block font-medium" data-no-translate>{row.name}</span>
                     <a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu orçamento ${row.number}`)}`}>{row.email}</a>
                     {/* the column that says how it left is hidden on narrow screens */}
                     {row.delivery === 'email-held' && <span className="block text-sm font-medium text-destructive lg:hidden">O e-mail não saiu</span>}
                   </TableCell>
                   <TableCell className="max-md:hidden">
-                    <span className="block">{row.company ?? '—'}</span>
+                    <span className="block" data-no-translate>{row.company ?? '—'}</span>
                     {row.cnpj && <span className="text-sm text-muted-foreground tabular-nums">{row.cnpj}</span>}
                   </TableCell>
                   <TableCell>
@@ -90,6 +96,7 @@ export function QuoteRequestsTab() {
             </TableBody>
           </Table></div>
         )}
+      {answer.totalCount > 0 && <Pagination busy={busy} label="Páginas dos pedidos de orçamento" onPage={setPage} onSize={setSize} page={page} size={size} total={answer.totalCount} />}
     </>
   );
 }

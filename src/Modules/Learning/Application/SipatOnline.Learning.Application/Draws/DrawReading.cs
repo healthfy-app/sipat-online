@@ -42,10 +42,6 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
         return view with { Day = days.GetValueOrDefault(dayId), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = DrawSchedule.At(draw, days) };
     }
 
-    /// <summary>The winners of a draw, in the order they were drawn; of one unit's rounds only, when given.</summary>
-    public async Task<IReadOnlyList<DrawWinner>> WinnersAsync(Guid tenantId, PrizeDraw draw, Guid? unitId, CancellationToken cancellationToken) =>
-        WinnersOf(await WinnersByRoundAsync(tenantId, draw, cancellationToken), unitId);
-
     /// <summary>The winners of one unit's rounds (and of the one urn); all of them when no unit is given.</summary>
     public static IReadOnlyList<DrawWinner> WinnersOf(IReadOnlyList<(Guid? UnitId, DrawWinner Winner)> winners, Guid? unitId) =>
         winners.Where(item => unitId is null || item.UnitId is null || item.UnitId == unitId).Select(item => item.Winner).ToArray();

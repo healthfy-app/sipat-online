@@ -78,6 +78,14 @@ public sealed class CaptionCuesTests
     [InlineData("legendas por amara.org")]
     [InlineData("Transcrição automática")]
     [InlineData("Legenda")]
+    [InlineData("Legendado por Adriana Zanotto")]
+    [InlineData("Legendagem: Adriana Zanotto")]
+    [InlineData("Legendas em português - Brasil")]
+    [InlineData("Legendas criadas pela comunidade Amara.org")]
+    [InlineData("Legenda e tradução: Pedro Negri")]
+    [InlineData("Transcrição feita por Pedro Negri")]
+    [InlineData("Legendas por Pedro Negri, Ana Souza")]
+    [InlineData("LEGENDAS PELA COMUNIDADE WWW.AMARA.ORG")]
     [InlineData("  ")]
     [InlineData(null)]
     public void A_label_of_the_background_is_not_speech(string? text) => Assert.False(CaptionCues.IsSpeech(new SpeechSegment(0, 1, text, 0, 0, 1, null)));
@@ -87,6 +95,8 @@ public sealed class CaptionCuesTests
     [InlineData("Legendas de segurança ficam ao lado da máquina.")]
     [InlineData("Transcrição de tudo o que foi dito fica no mural.")]
     [InlineData("Legenda por cores ajuda quem chega.")]
+    [InlineData("Legenda das cores.")]
+    [InlineData("Transcrição da NR-35.")]
     [InlineData("Música alta atrapalha o aviso.")]
     public void A_sentence_that_starts_like_a_label_is_speech(string text) => Assert.True(CaptionCues.IsSpeech(new SpeechSegment(0, 1, text, 0, 0, 1, null)));
 

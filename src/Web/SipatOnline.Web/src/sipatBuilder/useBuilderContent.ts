@@ -18,8 +18,12 @@ export function useBuilderContent({ template, canEditThemes, courseId, preparing
     if (!template) return getSipatCatalog();
     const [courses, videos, games, categories, subjects, videoSubjects] = await Promise.all([
       listPlatformCourses(), listPlatformLibraryVideos(), listGameModules(), listCourseCategories().catch(() => []), listSubjects().catch(() => []), listVideoSubjects().catch(() => [])]);
-    // the ready trainings to drag from are the other templates: never a company's own, nor this one
-    return { courses: courses.filter(course => !course.tenantId && course.id !== courseId), videos, games, categories, subjects, videoSubjects };
+    // a template reaches every company: the ready trainings to drag from are the other templates, never a company's own nor
+    // this one, and so are the games
+    return {
+      courses: courses.filter(course => !course.tenantId && course.id !== courseId), videos, games: games.filter(game => !game.tenantId),
+      categories, subjects, videoSubjects,
+    };
   }, [template, courseId]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   // the trainings of Conteúdo; starting from one makes a day of each of its Títulos

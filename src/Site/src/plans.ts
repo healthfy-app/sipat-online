@@ -1,5 +1,6 @@
 import { Award, BookOpenCheck, CalendarClock, ChartColumn, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { digitsOf } from './lib/forms';
+import { limits } from './lib/limits';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
@@ -125,10 +126,10 @@ export const prices: Record<PlanName, Record<Bracket, number>> = {
   },
 };
 
-export type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
+type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
 
 /** Which table a price is read from: the page's, or the partner's, which only the server has. */
-export type PriceTable = 'cliente' | 'revenda';
+type PriceTable = 'cliente' | 'revenda';
 export type PriceValues = Record<PlanName, Record<Bracket, number>>;
 
 /**
@@ -167,4 +168,4 @@ export function bracketText(people: number): string {
  * How many people a field says: at least one, and an empty field counts as one while it is typed. Only the digits count,
  * so "1.500" is fifteen hundred.
  */
-export const peopleFrom = (value: string) => Math.max(1, Math.min(1_000_000, Number(digitsOf(value)) || 1));
+export const peopleFrom = (value: string) => Math.max(1, Math.min(limits.quotePeople, Number(digitsOf(value)) || 1));

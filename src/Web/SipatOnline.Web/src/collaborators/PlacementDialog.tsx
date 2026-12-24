@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -19,14 +20,15 @@ const none = 'none';
 const same = (a: string, b: string) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR');
 
 const words = {
-  unit: { kind: 'units' as RegistryKind, tab: 'Unidades', noun: 'unidade', without: 'Sem unidade', stay: 'continuam nela; ela só deixa de ser oferecida.', stayOne: 'continua nela; ela só deixa de ser oferecida.', empty: 'Ninguém está nela.', hint: 'A unidade em que as pessoas trabalham. Cada pessoa tem uma.' },
-  sector: { kind: 'sectors' as RegistryKind, tab: 'Setores', noun: 'setor', without: 'Sem setor', stay: 'continuam nele; ele só deixa de ser oferecido.', stayOne: 'continua nele; ele só deixa de ser oferecido.', empty: 'Ninguém está nele.', hint: 'O setor das pessoas dentro da unidade. Cada pessoa tem um.' },
+  unit: { kind: 'units' as RegistryKind, tab: 'Unidades', noun: 'unidade', without: 'Sem unidade', stay: (people: number) => `${pluralize(people, 'pessoa continua', 'pessoas continuam')} nela; ela só deixa de ser oferecida.`, empty: 'Ninguém está nela.', hint: 'A unidade em que as pessoas trabalham. Cada pessoa tem uma.' },
+  sector: { kind: 'sectors' as RegistryKind, tab: 'Setores', noun: 'setor', without: 'Sem setor', stay: (people: number) => `${pluralize(people, 'pessoa continua', 'pessoas continuam')} nele; ele só deixa de ser oferecido.`, empty: 'Ninguém está nele.', hint: 'O setor das pessoas dentro da unidade. Cada pessoa tem um.' },
 };
 
 /** What the move did, in one sentence: who moved where, the trainings they received, the untouched days that left. */
 function sentence(result: PlacementResult, tab: Tab, name: string | null): string {
   const one = result.changed === 1;
-  let text = `${pluralize(result.changed, 'colaborador', 'colaboradores')} ${name === null ? `${one ? 'ficou' : 'ficaram'} ${words[tab].without.toLowerCase()}` : `${one ? 'passou' : 'passaram'} para ${name}`}`;
+  let text = name === null ? `${pluralize(result.changed, 'colaborador ficou', 'colaboradores ficaram')} ${words[tab].without.toLowerCase()}`
+    : `${pluralize(result.changed, 'colaborador passou', 'colaboradores passaram')} para ${name}`;
   if (result.receivedTrainings.length > 0) text += ` e ${one ? 'recebeu' : 'receberam'} ${result.receivedTrainings.join(', ')}`;
   if (result.removed > 0) text += ` · ${pluralize(result.removed, 'dia', 'dias')} de treinamentos não iniciados ${result.removed === 1 ? 'saiu' : 'saíram'}`;
   return `${text}.`;
@@ -66,7 +68,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
     .map(item => inUnit ? { ...item, peopleCount: links.find(link => link.sectorId === item.id)?.peopleCount ?? 0 } : item);
   const placeOf = (id: string) => (tab === 'unit' ? profiles.get(id)?.unitId : profiles.get(id)?.sectorId) ?? none;
   const choices: Choice[] = [
-    ...(mine && tab === 'unit' ? [] : [{ id: none, title: text.without }]),
+    ...(mine && tab === 'unit' ? [] : [{ id: none, title: text.without, ours: true }]),
     ...items.filter(item => item.isActive).map(item => ({ id: item.id, title: item.name, hint: pluralize(item.peopleCount, 'pessoa', 'pessoas') })),
   ];
   const marks = new Map(choices.map(choice => {
@@ -121,7 +123,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
 
   return <Dialog busy={busy} description={`Vale para ${pluralize(people.length, 'colaborador escolhido', 'colaboradores escolhidos')}. Só muda o que você marcar.`} onClose={onClose} title="Unidade e setor">
     <div className="grid gap-3">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">
         {tabButton('unit', Building2)}
         {tabButton('sector', Network)}
@@ -132,7 +134,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
         removeNote={choice => {
           const count = items.find(item => item.id === choice.id)?.peopleCount ?? 0;
           if (inUnit && sectorUnit) return count === 0 ? `Sai de ${sectorUnit.name}; continua na lista da empresa.` : `${pluralize(count, 'pessoa', 'pessoas')} de ${sectorUnit.name} ${count === 1 ? 'está' : 'estão'} nele: mude o setor antes.`;
-          return count === 0 ? text.empty : `${pluralize(count, 'pessoa', 'pessoas')} ${count === 1 ? text.stayOne : text.stay}`;
+          return count === 0 ? text.empty : text.stay(count);
         }}
         removeVerb="Tirar" someLabel="(em parte das pessoas)" />
       <DialogActions>

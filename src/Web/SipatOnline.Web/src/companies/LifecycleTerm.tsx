@@ -26,7 +26,7 @@ export default function LifecycleTerm({ life, start }: { life: LifeCompany; star
       {figure.detail && <p className="m-0 text-sm text-muted-foreground">{figure.detail}</p>}
       {progress && tone && <div className="mt-1 grid max-w-xl gap-1.5">
         <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-muted">
-          <span className={cn('block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out-soft', tone.bar)} style={{ width: `${Math.max(2, progress.percent)}%` }} />
+          <span className={cn('block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out', tone.bar)} style={{ width: `${Math.max(2, progress.percent)}%` }} />
         </span>
         <span className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
           <span>Dia {progress.day} de {progress.days}</span><span>desde {dayLabel(progress.start)}</span>

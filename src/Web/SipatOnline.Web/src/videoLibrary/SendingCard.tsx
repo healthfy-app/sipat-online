@@ -16,7 +16,7 @@ export default function SendingCard({ item }: { item: UploadItem }) {
       {!failed && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><div className="h-full bg-white transition-[width] duration-300" style={{ width: `${percent}%` }} /></div>}
     </div>
     <div className="flex items-center gap-2 px-1">
-      <strong className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{item.title}</strong>
+      <strong className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold" data-no-translate>{item.title}</strong>
       {failed
         ? <Button data-write onClick={() => retryUpload(item.id)} size="sm" variant="outline"><RotateCcw /> Tentar de novo</Button>
         : <Button aria-label={`Cancelar o envio de ${item.title}`} data-write onClick={() => cancelUpload(item.id)} size="sm" variant="ghost">Cancelar</Button>}

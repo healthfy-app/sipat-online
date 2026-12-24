@@ -1,8 +1,9 @@
 import type { HelpRow, HelpStatus } from '@/api';
 import { plural } from '@/lib/format';
+import { limits } from '@/lib/limits';
 
 /** The longest message the server keeps (HelpRules.MaximumLength). */
-export const MAXIMUM = 2000;
+export const MAXIMUM = limits.helpMessage;
 
 /** Whose turn it is, as who asked reads it and as who answers does. */
 export const askedStatus: Record<HelpStatus, string> = { waiting: 'Esperando resposta', answered: 'Respondido', closed: 'Encerrado' };

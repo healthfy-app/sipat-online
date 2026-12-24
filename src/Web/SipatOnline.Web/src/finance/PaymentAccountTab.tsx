@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { DoneNote } from '@/components/ui/note';
 import { AccountHealth } from './AccountHealth';
 import { Facts } from './Facts';
 import { ChangeWaysDialog, ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
@@ -61,7 +62,7 @@ export function PaymentAccountTab({ account, error, onChange }: { account: Payme
 
   return (
     <div className="grid max-w-3xl gap-4">
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+      <DoneNote>{notice}</DoneNote>
       {!account.canKeep && (
         <p className="m-0 flex items-start gap-2.5 rounded-md bg-warning-soft px-3 py-2.5 text-sm text-warning">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

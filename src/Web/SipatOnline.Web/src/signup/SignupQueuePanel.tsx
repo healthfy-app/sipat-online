@@ -14,6 +14,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import { brasiliaExact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { Avatar } from '@/profile/Avatar';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
@@ -156,8 +157,8 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       Sem a lista do RH não há com o que conferir: olhe cada pessoa antes de liberar.
     </p>}
 
-    <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && !working && 'sr-only')} role="status">{working || notice}</p>
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote standing>{working || notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
 
     {chosen.length > 0 && <div aria-label="Ações para os selecionados" className="flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2" role="group">
       <strong className="text-sm">{pluralize(chosen.length, 'selecionada', 'selecionadas')}</strong>
@@ -167,7 +168,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
-    {!queue && !error && <LoadingState className="list-state">Carregando quem está esperando...</LoadingState>}
+    {!queue && !error && <LoadingState>Carregando quem está esperando...</LoadingState>}
     {queue && queue.total === 0 && (search
       ? <EmptyState description="Tente outro nome ou matrícula." title="Ninguém encontrado" />
       : <div className="overflow-clip rounded-lg border border-dashed border-border">
@@ -185,11 +186,11 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
               <Avatar className="size-16 text-lg" name={item.name} picture={item.picture} />
             </button>
             <div className="grid min-w-0 flex-1 gap-0.5">
-              <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{item.name}</strong>
+              <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{item.name}</strong>
               <span className="text-[0.8125rem] leading-snug text-foreground wrap-anywhere">{item.registration ? `Matrícula ${item.registration}` : `Sem matrícula · login ${item.login}`}</span>
-              {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
+              {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere" data-no-translate>{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
               {(item.email || item.phone) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.email, item.phone].filter(Boolean).join(' · ')}</span>}
-              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · {item.link}</span>
+              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · <span data-no-translate={item.atLogin ? undefined : true}>{item.link}</span></span>
             </div>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button aria-label={`Opções de ${item.name}`} className="-mt-1 -mr-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
@@ -212,7 +213,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     </ul>}
 
     {queue && queue.total > items.length && <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span>{whole(offset + 1)} a {whole(offset + items.length)} de {whole(queue.total)}</span>
+      <span>{`${whole(offset + 1)} a ${whole(offset + items.length)} de ${whole(queue.total)}`}</span>
       <div className="flex gap-2">
         <Button disabled={offset === 0 || busy} onClick={() => setOffset(Math.max(0, offset - 60))} size="sm" variant="outline">Anteriores</Button>
         <Button disabled={offset + items.length >= queue.total || busy} onClick={() => setOffset(offset + items.length)} size="sm" variant="outline">Próximas</Button>

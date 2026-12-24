@@ -10,7 +10,7 @@ export default function SelectionBar({ company, busy, selected, shownIds, onSele
   onRemove: () => void; onCaption: () => void; onAssociate: () => void;
 }) {
   return (
-    <div className={cn('sticky top-0 z-20 flex flex-wrap items-center gap-2.5 rounded-2xl border bg-card px-3.5 py-2 shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-colors', selected.size > 0 ? 'border-primary' : 'border-edge')} role="toolbar">
+    <div className={cn('sticky top-0 z-20 flex flex-wrap items-center gap-2.5 rounded-2xl border bg-card px-3.5 py-2 shadow-[0_1px_2px_--alpha(var(--color-forest)/5%)] transition-colors', selected.size > 0 ? 'border-primary' : 'border-edge')} role="toolbar">
       <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
         <SelectCheck checked={shownIds.every(id => selected.has(id))} label="Selecionar todos os vídeos" mixed={selected.size > 0}
           onChange={checked => onSelect(checked ? new Set(shownIds) : new Set())} />

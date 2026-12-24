@@ -17,9 +17,9 @@ public static class GameRules
         {
             var text = question.Text?.Trim();
             var options = (question.Options ?? []).Select(option => option?.Trim() ?? string.Empty).ToArray();
-            if (string.IsNullOrWhiteSpace(text) || text.Length > 500 ||
-                options.Length is < 2 or > GameLimits.MaximumOptions ||
-                options.Any(option => option.Length is 0 or > 200) ||
+            if (string.IsNullOrWhiteSpace(text) || text.Length > GameLimits.MaximumQuestionLength ||
+                options.Length is < GameLimits.MinimumOptions or > GameLimits.MaximumOptions ||
+                options.Any(option => option.Length is 0 or > GameLimits.MaximumTextLength) ||
                 question.CorrectIndex < 0 || question.CorrectIndex >= options.Length)
                 return GameErrors.QuestionInvalid;
 
@@ -42,24 +42,24 @@ public static class GameRules
     private static bool IsContentValid(GamificationGameType type, GameContent? content)
     {
         if (content is null) return false;
-        static bool Text(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 200;
+        static bool Text(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= GameLimits.MaximumTextLength;
         var image = content.ImageUrl;
-        var validImage = image is { Length: > 0 and <= 2000 } &&
+        var validImage = image is { Length: > 0 and <= GameLimits.MaximumImageAddressLength } &&
             ((image.StartsWith('/') && !image.StartsWith("//") && !image.Contains('\\')) ||
              (Uri.TryCreate(image, UriKind.Absolute, out var uri) && uri.Scheme == "https"));
         return type switch
         {
-            GamificationGameType.Puzzle => validImage && content.Columns is >= 2 and <= 3,
-            GamificationGameType.Memory => content.Pairs is { Count: >= 2 and <= 12 } pairs &&
+            GamificationGameType.Puzzle => validImage && content.Columns is >= GameLimits.MinimumColumns and <= GameLimits.MaximumColumns,
+            GamificationGameType.Memory => content.Pairs is { Count: >= GameLimits.MinimumPieces and <= GameLimits.MaximumPieces } pairs &&
                 pairs.All(pair => pair is not null && Text(pair.First) && Text(pair.Second)),
-            GamificationGameType.Ordering => content.Items is { Count: >= 2 and <= 12 } items &&
+            GamificationGameType.Ordering => content.Items is { Count: >= GameLimits.MinimumPieces and <= GameLimits.MaximumPieces } items &&
                 items.All(Text) && items.Distinct(StringComparer.Ordinal).Count() == items.Count,
-            GamificationGameType.RiskSpotting => validImage && content.Risks is { Count: >= 1 and <= 12 } risks &&
+            GamificationGameType.RiskSpotting => validImage && content.Risks is { Count: >= 1 and <= GameLimits.MaximumRisks } risks &&
                 risks.All(risk => risk is not null && Text(risk.Label) &&
                     risk.X >= 0 && risk.Y >= 0 && risk.Width > 0 && risk.Height > 0 &&
                     risk.X + risk.Width <= 100 && risk.Y + risk.Height <= 100),
-            GamificationGameType.SafeOrRisky => content.Cards is { Count: >= 3 and <= 20 } cards &&
-                cards.All(card => card is not null && Text(card.Text) && (card.Explanation is null || card.Explanation.Length <= 300)),
+            GamificationGameType.SafeOrRisky => content.Cards is { Count: >= GameLimits.MinimumCards and <= GameLimits.MaximumCards } cards &&
+                cards.All(card => card is not null && Text(card.Text) && (card.Explanation is null || card.Explanation.Length <= GameLimits.MaximumReasonLength)),
             _ => false
         };
     }

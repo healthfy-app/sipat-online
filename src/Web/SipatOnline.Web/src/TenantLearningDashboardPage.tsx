@@ -14,7 +14,8 @@ import {
   type ParticipantRow,
 } from './dashboard/companyDashboardData';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import UnplacedNotice from './collaborators/UnplacedNotice';
 import FirstCoordinationCard from './coordination/FirstCoordinationCard';
@@ -38,6 +39,7 @@ import DrawBanner from './draws/DrawBanner';
 import { useDrawMoment } from './draws/useDrawMoment';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
+import AudienceNames from './trainings/AudienceNames';
 import { TrainingSelect } from './trainings/TrainingSelect';
 import { inPlace, unplacedName, useUnitScope } from './trainings/unitScope';
 import { forWhom, useAudiences } from './trainings/useAudiences';
@@ -84,7 +86,7 @@ export default function TenantLearningDashboardPage({
   }, [loaded, training.selectedId, profiles, place]);
   // who the training on screen is for, in a company that has units to tell apart
   const groups = training.current ? audiences.get(training.current.id) : undefined;
-  const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
+  const audience = groups && registry && unitScope.units.length > 0 ? <AudienceNames {...groups} registry={registry} /> : null;
   const certificatesByPerson = useMemo(() => {
     if (!certificates) return undefined;
     const byPerson = new Map<string, CompanyCertificate[]>();
@@ -117,7 +119,7 @@ export default function TenantLearningDashboardPage({
     setExportState({ busy: true, message: '' });
     try {
       const { downloadCompanyExcelReport } = await import('./dashboard/companyExcelReport');
-      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, audience: audience ?? undefined,
+      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, audience: audience && groups && registry ? forWhom(groups, registry) : undefined,
         trainingTitle: [training.selected?.title, unitScope.unplaced ? unplacedName : unitScope.unit?.name].filter(Boolean).join(' · ') || undefined });
       setExportState({ busy: false, message: `Relatório ${fileName} baixado.` });
     } catch (exportError) {
@@ -148,7 +150,7 @@ export default function TenantLearningDashboardPage({
   const toggleFilter = (key: string) => chooseFilter(filter?.key === key ? null : key);
   const audienceOf = (id: string) => {
     const whom = audiences.get(id);
-    return whom && registry && unitScope.units.length > 0 ? forWhom(whom, registry) : null;
+    return whom && registry && unitScope.units.length > 0 ? <AudienceNames {...whom} registry={registry} /> : null;
   };
   const countOf = (status: string) => overview?.participantDistribution.find(item => item.status === status)?.count ?? 0;
   const people = overview?.participantCount ?? 0;
@@ -168,7 +170,7 @@ export default function TenantLearningDashboardPage({
   const unitLabels = standing ? groupLabels(standing) : { ok: 'Concluíram', behind: 'Em andamento', 'not-started': 'Não começaram' };
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           actions={(
@@ -191,21 +193,18 @@ export default function TenantLearningDashboardPage({
           {!isLoading && strip.length > 0 && <p className="m-0 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {strip.map((part, index) => <span className="inline-flex items-center gap-2" key={part}>
               {index > 0 && <span aria-hidden="true">·</span>}
-              <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
+              {index === 0 && unitScope.unit ? <span className="font-semibold text-foreground" data-no-translate>{part}</span> : <span>{part}</span>}
             </span>)}
             {(draw?.kind === 'soon' || draw?.kind === 'published') && <><span aria-hidden="true">·</span><DrawBanner moment={draw} part="note" /></>}
           </p>}
         </TrainingSelect>
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+        <DoneNote>{notice}</DoneNote>
         {exportState.message && (
           <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{exportState.message}</p>
         )}
         {error && (
-          <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-            <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-            <Button onClick={() => void refresh()} size="sm" variant="outline">Tentar novamente</Button>
-          </div>
+          <ErrorNote retry={refresh}>{error}</ErrorNote>
         )}
 
         {personId && <FirstCoordinationCard personId={personId} />}
@@ -213,7 +212,7 @@ export default function TenantLearningDashboardPage({
         <PlanStrip />
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando o progresso...</LoadingState>
+          <LoadingState>Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
             <IndicatorCards countOf={countOf} oneTraining={!!training.current} onPending={() => toggleFilter('group:behind')}
@@ -286,6 +285,6 @@ export default function TenantLearningDashboardPage({
           </>
         )}
       </Page>
-    </div>
+    </PageContent>
   );
 }

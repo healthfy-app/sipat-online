@@ -8,7 +8,7 @@ import { guillocheOnColor, plate } from './textures';
 /** The checker plate of the floor, barely there on the green, with the light falling on it from above. */
 export function Floor() {
   return <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-    <span className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/17%),transparent_70%)] lg:bg-[radial-gradient(70%_90%_at_24%_-10%,rgb(127_224_166/20%),transparent_70%)]" />
+    <span className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_-8%,--alpha(var(--color-mint)/17%),transparent_70%)] lg:bg-[radial-gradient(70%_90%_at_24%_-10%,--alpha(var(--color-mint)/20%),transparent_70%)]" />
     <span className="absolute inset-0 opacity-[0.07]" style={plate} />
   </span>;
 }
@@ -39,7 +39,7 @@ export function Stage({ top, title, progress, aside, children }: { top: ReactNod
             <div className="flex min-h-11 items-center">{top}</div>
             {progress && <div className="flex gap-2" role="presentation">
               {Array.from({ length: progress.of }, (_, index) => <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20" key={index}>
-                <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out-soft motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
+                <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
               </span>)}
             </div>}
             <h1 className={cn(heading, 'text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-white outline-none!')} ref={head} tabIndex={-1}>
@@ -65,6 +65,6 @@ export function Company({ tenant }: { tenant: TenantBranding }) {
     <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-white px-1.5">
       <img alt="" className="block h-8 w-auto max-w-32 object-contain" src={tenant.logoReference ?? '/favicon.svg'} />
     </span>
-    <span className="line-clamp-2 min-w-0 text-[1.0625rem] leading-snug font-semibold wrap-anywhere">{tenant.tenantName}</span>
+    <span className="line-clamp-2 min-w-0 text-[1.0625rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{tenant.tenantName}</span>
   </span>;
 }

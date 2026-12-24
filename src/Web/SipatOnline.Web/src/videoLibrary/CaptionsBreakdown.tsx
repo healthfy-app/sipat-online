@@ -41,7 +41,7 @@ const filters: { key: Filter; label: string; matches: (item: VideoCaptionItem) =
 ];
 
 /** What went wrong, in words for the operation; the raw message stays in the tooltip. */
-export function captionErrorText(error: string): string {
+function captionErrorText(error: string): string {
   if (/4006|daily free allocation/i.test(error)) return 'Acabou a cota grátis do dia do Workers AI (Cloudflare). Volta a funcionar às 21h, horário de Brasília.';
   const status = /Workers AI respondeu (\d{3})/.exec(error)?.[1];
   if (status === '401' || status === '403') return 'A chave do Workers AI foi recusada (token sem permissão ou expirado).';
@@ -117,7 +117,7 @@ export default function CaptionsBreakdown({ refresh, onAsked }: { refresh: numbe
       : <ul className="m-0 grid max-h-[26rem] list-none gap-0 overflow-y-auto rounded-xl border border-border p-0">
         {shown.map(item => <li className="flex items-start gap-3 border-b border-border px-3.5 py-2.5 last:border-b-0 max-sm:flex-wrap" key={item.videoId}>
           <div className="grid min-w-0 flex-1 gap-0.5">
-            <span className="truncate text-sm font-semibold text-forest" title={item.title}>{item.title}</span>
+            <span className="truncate text-sm font-semibold text-forest" data-no-translate title={item.title}>{item.title}</span>
             <span className="text-xs tabular-nums text-muted-foreground">
               {formatDuration(item.durationMilliseconds)}
               {item.updatedAt && ` · ${when(item.updatedAt)}`}

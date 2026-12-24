@@ -5,10 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/page';
 import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import RankingQuestion from './RankingQuestion';
-import { message, percent } from './companyRankingText';
+import { percent } from './companyRankingText';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export default function Games({ place, sectorId }: { place: Place; sectorId: string | null }) {
   const [games, setGames] = useState<GameMetric[] | null>(null);
@@ -19,12 +21,12 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
     setGames(null); setError('');
     getCompanyGameMetrics(place, sectorId).then(
       loaded => { if (current) setGames(loaded); },
-      (failure: unknown) => { if (current) setError(message(failure, 'Não foi possível carregar os jogos.')); });
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar os jogos.')); });
     return () => { current = false; };
   }, [place, sectorId]);
 
-  if (error) return <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>;
-  if (!games) return <LoadingState className="list-state">Carregando os jogos...</LoadingState>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!games) return <LoadingState>Carregando os jogos...</LoadingState>;
   if (games.length === 0) return <EmptyState description="Quando os participantes concluírem jogos, aparece aqui como cada jogo e cada pergunta foi." title="Nenhum jogo concluído ainda" />;
   return <ul className="m-0 grid list-none gap-3 p-0">
     {games.map(game => {
@@ -37,7 +39,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
           disabled={game.questions.length === 0} onClick={() => setOpen(expanded ? null : game.id)} type="button">
           <span className="grid min-w-0 flex-[1_1_16rem] gap-1">
             <strong className="flex min-w-0 flex-wrap items-center gap-2 text-[0.9375rem] font-semibold text-foreground">
-              <span className="[overflow-wrap:anywhere]">{game.title}</span>
+              <span className="[overflow-wrap:anywhere]" data-no-translate>{game.title}</span>
               {game.countsForRanking && <Badge variant="warning"><Trophy aria-hidden="true" />Vale para o ranking</Badge>}
             </strong>
             <span className="text-[0.8125rem] text-muted-foreground">

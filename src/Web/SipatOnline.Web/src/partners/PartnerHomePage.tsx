@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { ErrorNote } from '@/components/ui/note';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
@@ -12,6 +13,7 @@ import PartnerDemoCard from './PartnerDemoCard';
 import PartnerHero from './PartnerHero';
 import { enterPartnerCompany } from './partnerMode';
 import PartnerResaleTable from './PartnerResaleTable';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What comes first on the panel: what runs now, then what is coming, then the rest; the inactive ones last. */
 const weight = (card: Card) => (!card.isActive ? 9 : { live: 0, soon: 1, past: 2, none: 3 }[trainingMoment(card).tone]);
@@ -35,7 +37,7 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
     let alive = true;
     if (!opened) setPanel(null);
     getPartnerPanel(seeAs).then(value => { if (alive) setPanel(value); },
-      failure => { if (alive) setError(failure instanceof Error ? failure.message : 'Não foi possível abrir o painel.'); });
+      failure => { if (alive) setError(getErrorMessage(failure, 'Não foi possível abrir o painel.')); });
     return () => { alive = false; };
   }, [seeAs, opened]);
 
@@ -44,7 +46,7 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
     return panelOrder(panel?.cards ?? []).filter(card => !term || plain(card.name).includes(term));
   }, [panel, search]);
 
-  if (error) return <Page><p className="form-error" role="alert">{error}</p></Page>;
+  if (error) return <Page><ErrorNote framed>{error}</ErrorNote></Page>;
   if (!panel) return <LoadingState>Carregando o painel...</LoadingState>;
 
   return (

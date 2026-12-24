@@ -110,10 +110,10 @@ public sealed class CompanyTrainingTests
     public async Task Another_companys_game_is_as_if_it_did_not_exist()
     {
         var (its, foreign) = (scene.Catalog.Game(company: scene.Company), scene.Catalog.Game(company: Guid.NewGuid()));
-        var trainings = new ForeignGames(foreign.Id);
-        var (games, at) = (scene.Catalog.Games, scene.Catalog);
-        var between = new PlaceCompanyTrainingGames(scene.Door, trainings, new PlaceCourseGames(at.Access, games, at.CourseChanges));
-        var middle = new PlaceCompanyTrainingCheckpoints(scene.Door, trainings, new PlaceVideoCheckpoints(at.Access, at.Courses, games, at.Grids, at.Stops, at.Changes));
+        var at = scene.Catalog;
+        var between = new PlaceCompanyTrainingGames(scene.Door, at.Games, new PlaceCourseGames(at.Access, at.GameRules, at.CourseChanges));
+        var middle = new PlaceCompanyTrainingCheckpoints(
+            scene.Door, at.Games, new PlaceVideoCheckpoints(at.Access, at.Courses, at.GameRules, at.Grids, at.Stops, at.Changes));
         PlaceCompanyTrainingGamesCommand Between(Guid game) => new(scene.Course.Id, [new CourseModulePlacement(game, 1)]);
         PlaceCompanyTrainingCheckpointsCommand Middle(Guid game) => new(scene.Course.Id, scene.Video.Id, [new VideoCheckpoint(5, game)]);
 
@@ -122,7 +122,6 @@ public sealed class CompanyTrainingTests
         Assert.Empty(at.Journal);
         Assert.True((await between.HandleAsync(Between(its.Id), default)).IsSuccess);
         Assert.True((await middle.HandleAsync(Middle(its.Id), default)).IsSuccess);
-        Assert.Equal(scene.Company, trainings.Asked);
     }
 
     [Fact]
@@ -161,34 +160,8 @@ public sealed class CompanyTrainingTests
         var at = scene.Catalog;
         return new SetCompanyTrainingStructure(
                 scene.Door, scene.Blocked, new SetCourseStructure(at.Access, at.VideoRules, at.CourseChanges),
-                at.Grids, new ModelCheckpoints(at.Stops), at.UnitOfWork)
+                at.Grids, at.ModelStops, at.UnitOfWork)
             .HandleAsync(new SetCompanyTrainingStructureCommand(scene.Course.Id,
                 [new CourseLessonDraft(null, "Dia 1", null, [.. videos.Select(id => new CourseLessonVideoDraft(id, null))])]), default);
-    }
-
-    /// <summary>Knows only which game is another company's.</summary>
-    private sealed class ForeignGames(Guid foreign) : IProgramTrainings
-    {
-        public Guid Asked { get; private set; }
-
-        public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken)
-        {
-            Asked = tenantId;
-            return Task.FromResult(gameIds.Contains(foreign));
-        }
-
-        public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

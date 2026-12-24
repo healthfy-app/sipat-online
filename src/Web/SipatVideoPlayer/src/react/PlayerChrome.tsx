@@ -131,7 +131,7 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
   return <div className={`sipat-player${filling ? ' is-filling' : ''}`} onPointerUp={onTap} ref={frame}>
     <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt" nomutedpref="">
       {children}
-      {title && <div className="sipat-player-top" slot="top-chrome">{title}</div>}
+      {title && <div className="sipat-player-top" data-no-translate slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />
       <media-play-button class="sipat-player-bigplay" slot="centered-chrome" />
       <div className="sipat-player-stage">{stage}</div>

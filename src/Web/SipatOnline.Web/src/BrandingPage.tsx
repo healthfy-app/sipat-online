@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getCompanyCapabilities, type CompanyCapabilities, type TenantBranding } from '@/api';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePlan } from './plans/PlanContext';
 import CertificateTemplatePage from './CertificateTemplatePage';
@@ -34,7 +34,7 @@ export default function BrandingPage({ tenant, onSaved }: {
   const choose = (value: string) => setParams(value === 'certificado' ? { aba: 'certificado' } : {}, { replace: true });
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           description="O portal que os colaboradores da sua empresa veem e o certificado que eles recebem."
@@ -50,6 +50,6 @@ export default function BrandingPage({ tenant, onSaved }: {
           {certificate && <TabsContent value="certificado"><CertificateTemplatePage embedded tenant={tenant} /></TabsContent>}
         </Tabs>
       </Page>
-    </div>
+    </PageContent>
   );
 }

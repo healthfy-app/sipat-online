@@ -7,6 +7,7 @@ import { CompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { RenewalCompany } from './RenewalCheckout';
 import { describedBy, type CheckoutDetails } from './useCheckoutDetails';
+import { limits } from '../lib/limits';
 
 const knownNotice = "Essa empresa já é cliente da SIPAT Online. Para fazer outra SIPAT no mesmo endereço, use 'Fazer outra SIPAT' no painel da empresa.";
 
@@ -39,7 +40,7 @@ export function CompanyStep({ details, partner, onSubmit, heading, className }: 
       ) : <>
         <Field id="campo-company" label="Nome da empresa, como as pessoas vão ver" error={errors.company}>
           <input id="campo-company" value={company} onChange={event => details.changeCompany(event.target.value)}
-            autoComplete="organization" maxLength={150} aria-invalid={!!errors.company} aria-describedby={describedBy(errors, 'company')} className={field} />
+            autoComplete="organization" maxLength={limits.companyName} aria-invalid={!!errors.company} aria-describedby={describedBy(errors, 'company')} className={field} />
         </Field>
         <Field id="campo-key" label="Endereço do portal da empresa" error={errors.key} hint="É o link que as pessoas da empresa vão usar para entrar.">
           <div className={cn('flex h-13 items-center overflow-hidden rounded-[14px] border-[1.5px] bg-surface transition-[border-color,box-shadow] duration-150 focus-within:ring-4',

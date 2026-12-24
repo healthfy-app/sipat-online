@@ -30,7 +30,7 @@ export function GameTypeIcon({ type, className }: { type: GamificationGameType; 
 }
 
 /** How many games there are of each kind. */
-export function countByType(modules: GameModule[]): Map<GamificationGameType, number> {
+function countByType(modules: GameModule[]): Map<GamificationGameType, number> {
   const counts = new Map<GamificationGameType, number>();
   for (const module of modules) counts.set(module.gameType, (counts.get(module.gameType) ?? 0) + 1);
   return counts;
@@ -72,7 +72,7 @@ export default function GameTypeGrid({ modules, onPick, compact = false, disable
               type="button"
             >
               <span className="flex w-full items-start justify-between gap-2">
-                <GameTypeIcon className={cn('transition-transform duration-200 ease-out-soft motion-safe:group-hover:scale-110', compact ? 'size-9' : 'size-12 rounded-lg [&_svg]:size-6')} type={option.value} />
+                <GameTypeIcon className={cn('transition-transform duration-200 ease-out motion-safe:group-hover:scale-110', compact ? 'size-9' : 'size-12 rounded-lg [&_svg]:size-6')} type={option.value} />
                 {showCount && <span className={cn('rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums text-muted-foreground', compact ? 'text-[0.6875rem]' : 'text-xs')}>{count}</span>}
               </span>
               <strong className={cn('font-semibold leading-snug', compact ? 'text-sm' : 'text-base')}>{option.label}</strong>

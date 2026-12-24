@@ -74,13 +74,13 @@ export default function CatalogToolbar({
           </NativeSelect>
           <NativeSelect aria-label="Filtrar por categoria" className="w-auto max-sm:flex-1" onChange={(event) => onChange({ category: event.target.value })} value={filters.category}>
             <option value="all">Todas as categorias</option>
-            {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {categories.map((item) => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
             {hasUncategorized && categories.length > 0 && <option value="none">Sem categoria</option>}
           </NativeSelect>
           {companies.length > 0 && <NativeSelect aria-label="Filtrar por empresa" className="w-auto max-w-56 max-sm:flex-1" onChange={(event) => onChange({ owner: event.target.value })} value={filters.owner}>
             <option value="all">Templates e empresas</option>
             <option value="models">Só templates</option>
-            {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {companies.map((item) => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>}
           <Button className="text-muted-foreground max-sm:order-3" onClick={onManageCategories} size="sm" variant="ghost"><Settings2 /> Gerenciar categorias</Button>
         </>
@@ -90,7 +90,7 @@ export default function CatalogToolbar({
         <NativeSelect aria-label="Filtrar por assunto" className="w-auto max-w-xs max-sm:flex-1" onChange={(event) => onSubject(event.target.value)} value={subject}>
           <option value="">Todos os assuntos</option>
           <option value="none">Sem assunto</option>
-          {subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          {subjects.map((item) => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
         </NativeSelect>
       )}
 

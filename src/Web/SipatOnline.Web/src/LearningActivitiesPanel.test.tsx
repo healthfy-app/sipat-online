@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LearningActivitiesPanel from './LearningActivitiesPanel';
 import type { LearningActivity } from './api';
@@ -47,7 +47,7 @@ describe('course activities during playback', () => {
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('Pratique segurança');
     expect(video.paused).toBe(true);
     // The game chunk loads on demand; the first import is slow when the whole suite runs.
-    await user.click(await screen.findByRole('button', { name: 'Começar' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Começar' }));
     await user.click(screen.getByRole('button', { name: 'Usar EPI' }));
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -82,7 +82,7 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Ver atividades' }));
     const dialog = screen.getByRole('dialog', { name: 'Atividades para praticar' });
     expect(dialog).toBeVisible();
-    expect(dialog).toHaveClass('learning-dialog', 'learning-activities-dialog');
+    expect(within(dialog).getByText(/Escolha uma atividade para revisar o conteúdo/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Todas são opcionais e não bloqueiam seu progresso.');
     expect(video.paused).toBe(true);
     expect(screen.getByRole('button', { name: 'Pratique segurança · Iniciar atividade' })).toBeVisible();
