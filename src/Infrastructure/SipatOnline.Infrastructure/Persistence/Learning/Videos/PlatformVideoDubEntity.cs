@@ -3,7 +3,7 @@ using SipatOnline.Learning.Domain.Dubs;
 namespace SipatOnline.Infrastructure.Persistence.Learning.Videos;
 
 /// <summary>
-/// The dubbed sound of a video in one language: one audio file (the voice over the original, turned down), stored
+/// The dubbed sound of a video in one language: one audio file (the voices over the original, turned down), stored
 /// beside the video. The picture is never touched; the player plays this file in step with it.
 /// </summary>
 public sealed class PlatformVideoDubEntity
@@ -19,13 +19,13 @@ public sealed class PlatformVideoDubEntity
 
     public int Attempts { get; set; }
 
-    /// <summary>The voice that spoke it.</summary>
+    /// <summary>The voices that spoke it, by comma; null while there is no sound.</summary>
     public string? Speaker { get; set; }
 
-    /// <summary>The voice asked for, one of <see cref="DubVoices"/> (null: the one of every dub so far, a woman's).</summary>
+    /// <summary>What it was asked in, one of <see cref="DubVoices"/> (null: from before there was a choice).</summary>
     public string? Voice { get; set; }
 
-    /// <summary>How many characters were spoken: what the voice is billed by.</summary>
+    /// <summary>How many characters it speaks: what the voices are billed by.</summary>
     public int Characters { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

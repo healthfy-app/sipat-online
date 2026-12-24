@@ -11,9 +11,12 @@ public static class ConversionWorkspace
     public static string JobFolder(VideoConversionOptions options, Guid jobId) =>
         Path.Combine(Path.GetFullPath(options.WorkPath), "jobs", jobId.ToString("N"));
 
-    /// <summary>The scratch folder of one dub, <c>WorkPath/dubs/{videoId:N}/</c> (the system's temporary folder without a work path).</summary>
-    public static string DubFolder(VideoConversionOptions options, Guid videoId) =>
-        Path.Combine(string.IsNullOrWhiteSpace(options.WorkPath) ? Path.GetTempPath() : options.WorkPath, "dubs", videoId.ToString("N"));
+    /// <summary>Where the dubs are made, <c>WorkPath/dubs/</c> (the system's temporary folder without a work path).</summary>
+    public static string DubsFolder(VideoConversionOptions options) =>
+        Path.Combine(string.IsNullOrWhiteSpace(options.WorkPath) ? Path.GetTempPath() : options.WorkPath, "dubs");
+
+    /// <summary>The folder of the dub of one video, <c>WorkPath/dubs/{videoId:N}/</c>.</summary>
+    public static string DubFolder(VideoConversionOptions options, Guid videoId) => Path.Combine(DubsFolder(options), videoId.ToString("N"));
 
     /// <summary>The scratch folder of the subtitles of one video, <c>WorkPath/captions/{videoId:N}/</c> (the system's temporary folder without a work path).</summary>
     public static string CaptionFolder(VideoConversionOptions options, Guid videoId) =>
@@ -32,6 +35,23 @@ public static class ConversionWorkspace
         if (Directory.Exists(folder))
         {
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Deletes a folder nothing depends on. What it answers is why it stayed: a file still held by a process that is ending,
+    /// never a reason to undo the work.
+    /// </summary>
+    public static Exception? TryDeleteFolder(string folder)
+    {
+        try
+        {
+            DeleteFolder(folder);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return exception;
         }
     }
 }

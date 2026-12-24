@@ -31,11 +31,11 @@ public sealed class DubUseCaseTests
         var line = Assert.Single(scene.Audit.Records);
         Assert.Equal(("platform_course_video", video.ToString("D"), "es"), (line.SubjectType, line.SubjectId, line.Detail));
         var dub = Assert.Single(dubs.Kept).Value;
-        dub.Record(DubStatus.Failed, "out", null, null, Now);
+        dub.Record(DubOutcome.Failed("out"), new AskedDub(DubVoices.Male, Now), Now);
         Assert.True((await request.HandleAsync(new RequestDubCommand(video, "es", null), default)).IsSuccess);
 
         Assert.Same(dub, Assert.Single(dubs.Kept).Value);
-        Assert.Equal((DubStatus.Queued, 0, DubVoices.VoiceOf(null)), (dub.Status, dub.Attempts, dub.Voice));
+        Assert.Equal((DubStatus.Queued, 0, DubVoices.Each), (dub.Status, dub.Attempts, dub.Voice));
     }
 
     [Fact]
