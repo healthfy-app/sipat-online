@@ -3,7 +3,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Platform;
-using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Application.UnitTests.Platform;
 
