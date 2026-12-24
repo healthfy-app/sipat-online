@@ -1,6 +1,7 @@
-using SipatOnline.Tenancy.Domain.Market;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application;
 
@@ -36,7 +37,7 @@ public static class TenancyErrors
         new("tenant.access.forbidden", "Somente a operação pode alterar o prazo de uso de uma empresa.", ErrorKind.Forbidden);
 
     public static DomainError AccessReasonTooLong { get; } =
-        new("tenant.access.reason_too_long", "O motivo deve ter no máximo 200 caracteres.");
+        new("tenant.access.reason_too_long", $"O motivo deve ter no máximo {ChangeCompanyAccess.ReasonMaxLength} caracteres.");
 
     public static DomainError AccessNotFound { get; } = new("tenant.access.not_found", CompanyNotFound, ErrorKind.NotFound);
 

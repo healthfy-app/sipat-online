@@ -33,6 +33,9 @@ public interface ISiteEntryStore
     /// </summary>
     Task<SiteOrder?> MoveAsync(Guid id, EntryStatus from, EntryStatus to, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Keeps when the company of an order was let in for the first time. A moment already kept stays as it is.</summary>
+    Task KeepLetInAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
+
     /// <summary>
     /// Says by hand where the money of an order is. One said to be paid that nobody had confirmed is marked as paid by hand.
     /// False when the order is no longer as it was seen.

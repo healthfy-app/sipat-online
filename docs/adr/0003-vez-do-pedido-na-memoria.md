@@ -22,4 +22,4 @@ A produção tem uma API só. Com duas, dois cliques do mesmo pedido poderiam ca
 
 - A cobrança é procurada no Asaas pelo número do pedido antes de criar outra, então uma resposta perdida não vira uma segunda cobrança.
 - O pedido guarda a cobrança com uma atualização condicional: a que chegou depois é desfeita no Asaas.
-- Uma compra paga duas vezes soa o alarme (`IPaidTwiceAlarm`).
+- Uma compra paga duas vezes soa o alarme (`IPaymentAlarm`).

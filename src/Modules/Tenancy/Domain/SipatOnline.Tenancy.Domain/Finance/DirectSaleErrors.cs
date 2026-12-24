@@ -15,5 +15,5 @@ public static class DirectSaleErrors
     public static DomainError ReceivedAhead { get; } =
         new("finance.sale.received.ahead", "Uma venda já recebida não pode ter data no futuro. Deixe como a receber.");
 
-    public static DomainError NoteTooLong { get; } = new("finance.sale.note.too_long", "A observação pode ter até 300 caracteres.");
+    public static DomainError NoteTooLong { get; } = new("finance.sale.note.too_long", $"A observação pode ter até {DirectSaleLengths.Note} caracteres.");
 }

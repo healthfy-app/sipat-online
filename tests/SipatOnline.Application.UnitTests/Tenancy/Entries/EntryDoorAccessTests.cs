@@ -22,10 +22,40 @@ public sealed class EntryDoorAccessTests
     }
 
     [Fact]
-    public async Task Letting_back_in_a_company_without_date_gives_it_none()
+    public async Task Kept_out_before_it_ever_came_in_a_company_starts_its_thirty_days_the_day_it_is_let_in()
     {
         var scene = await BoletoScene.WaitingAsync();
+        await scene.MoveAsync("Blocked");
+        scene.Clock.Now = LetInOn;
+
         await scene.MoveAsync("Allowed");
+
+        Assert.Equal((new DateOnly(2027, 2, 14), (DateTimeOffset?)LetInOn), (scene.Companies.Saved!.AccessUntil, scene.Order.LetInAt));
+    }
+
+    [Fact]
+    public async Task Let_in_before_the_password_and_then_made_to_wait_a_company_did_not_come_in_yet()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        await scene.MoveAsync("Allowed");
+        await scene.MoveAsync("Waiting");
+        await scene.ActivateAsync();
+        Assert.Null(scene.Companies.Saved!.AccessUntil);
+        scene.Clock.Now = LetInOn;
+
+        await scene.MoveAsync("Allowed");
+
+        Assert.Equal(new DateOnly(2027, 2, 14), scene.Companies.Saved!.AccessUntil);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Letting_back_in_a_company_without_date_gives_it_none(bool bornOpen)
+    {
+        var scene = bornOpen ? await BoletoScene.IssuedAsync() : await BoletoScene.WaitingAsync();
+        await scene.MoveAsync("Allowed");
+        if (bornOpen) await scene.ActivateAsync();
         // an existing company of the site, with no term
         await scene.Companies.SaveAsync(scene.Companies.Saved! with { AccessUntil = null }, CancellationToken.None);
         await scene.MoveAsync("Blocked");

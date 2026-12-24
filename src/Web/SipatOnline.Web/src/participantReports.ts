@@ -23,10 +23,16 @@ export function companyReportCsv(
   participation: readonly LearningParticipantProgress[],
 ): string {
   const header = ['Login', 'Nome', 'Conta', 'Dia', 'Vídeos', 'Vídeos concluídos', 'Tempo assistido', 'Progresso', 'Data de conclusão', 'Último acesso'];
+  // the days of each person are put together once: reading every row again for each person froze the page of a large company
+  const daysOf = new Map<string, LearningParticipantProgress[]>();
+  for (const row of participation) {
+    const days = daysOf.get(row.participantId);
+    if (days) days.push(row); else daysOf.set(row.participantId, [row]);
+  }
   const rows = participants.flatMap((participant) => {
-    const tracks = participation.filter((row) => row.participantId === participant.id);
+    const tracks = daysOf.get(participant.id);
     const account = participant.isActive ? 'Ativo' : 'Inativo';
-    if (tracks.length === 0) {
+    if (!tracks) {
       return [[participant.loginIdentifier, participant.displayName, account, '', 0, 0, formatWatchTime(0), '0%', '', '']];
     }
     return tracks.map((track) => [

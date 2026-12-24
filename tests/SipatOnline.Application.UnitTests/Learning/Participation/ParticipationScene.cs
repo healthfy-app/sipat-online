@@ -64,7 +64,7 @@ internal sealed class ParticipationScene
     }
 
     public static DeliveredDay Day(params DeliveredLesson[] lessons) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Dia 1", null, Guid.NewGuid(), 1, false, new DayPlace(null, null, null, null, null), null, lessons);
+        new(Guid.NewGuid(), Guid.NewGuid(), "Dia 1", null, Guid.NewGuid(), 1, new DayPlace(null, null, null, null, null), null, lessons);
 
     public static DeliveredLesson Lesson(string reference = "catalog:x", long duration = 100_000, bool isBonus = false, LearningProgress? progress = null) =>
         new(Guid.NewGuid(), "Vídeo", null, 1, duration, null, isBonus, reference, null, progress);

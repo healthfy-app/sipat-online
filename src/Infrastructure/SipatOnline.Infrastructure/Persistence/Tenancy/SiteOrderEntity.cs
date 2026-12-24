@@ -63,6 +63,9 @@ public sealed class SiteOrderEntity
     /// <summary>Since when the entry stands as it is; null until the company exists or the operation decides.</summary>
     public DateTimeOffset? EntryAt { get; set; }
 
+    /// <summary>When the company it opened was let in for the first time, and its thirty days started; null while it never came in. It never changes.</summary>
+    public DateTimeOffset? LetInAt { get; set; }
+
     /// <summary>The company it opened, or the one it renews. No foreign key: the sale outlives the company.</summary>
     public Guid? OpenedCompanyId { get; set; }
 

@@ -41,14 +41,14 @@ public sealed class LibraryVideoTests
     }
 
     [Fact]
-    public async Task A_deleted_video_leaves_its_line_and_only_then_its_files_go()
+    public async Task A_video_is_only_gone_once_its_files_are_and_then_it_leaves_its_line()
     {
         var scene = new VideoScene();
         var video = scene.Keep(VideoScene.Video());
 
         Assert.True((await DeleteAsync(scene, video.Id)).IsSuccess);
 
-        Assert.Equal(["begin", "library:hold", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
+        Assert.Equal(["begin", "library:hold", "library:delete", "storage:delete", "audit:learning.platform_course.video_deleted", "commit"], scene.Journal);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { IdentitySession, TenantBranding } from '@/api';
+import { primeAntiforgeryToken, type IdentitySession, type TenantBranding } from '@/api';
 import { sessionExpiredMessage } from '@/api/apiError';
 import { forgetSessionEnd, sessionHadEnded } from './sessionNotice';
 import { ErrorNote } from '@/components/ui/note';
@@ -38,13 +38,15 @@ export function LoginForm({ tenant, platform, art, onSignIn, landing }: {
     }, 'Ocorreu um erro inesperado. Tente novamente.');
   }
 
-  return <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start" onSubmit={handleSubmit}>
+  // the token the sign-in needs comes while the person writes, instead of after the tap on "Entrar"
+  return <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start"
+    onFocus={() => void primeAntiforgeryToken()} onSubmit={handleSubmit}>
       {art && (
         <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5">
           <TenantIdentity tenant={tenant} place="form" logoAlone />
         </h1>
       )}
-      <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-[Schibsted_Grotesk,system-ui,sans-serif] text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-foreground max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
+      <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-title text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-foreground max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
         {platform ? 'Acesse a plataforma' : 'Entre no seu treinamento'}
       </h2>
       <label className={cn(label, 'mb-1.5')} htmlFor="login-identifier">Login</label>

@@ -61,6 +61,9 @@
   /* the games ranking: its own display and text faces, on the participant's forest green */
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
   --font-rank: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* the participant's text and the titles, each with what stands in for it while it comes (fonts.css) */
+  --font-learner: 'Plus Jakarta Sans', 'Jakarta Roboto', 'Jakarta Arial', Inter, Arial, sans-serif;
+  --font-title: 'Schibsted Grotesk', 'Schibsted Roboto', 'Schibsted Arial', system-ui, sans-serif;
 
   --color-background: var(--canvas);
   --color-foreground: var(--ink);

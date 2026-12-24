@@ -1,10 +1,11 @@
+import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { getSession, getTenantBranding, signIn, signOut, type IdentitySession, type TenantBranding } from './api';
-import ClosedCompanyScreen from './access/ClosedCompanyScreen';
 import { clearCompanyAdministration, getLandingPage, managesCompany } from './app/companyAccess';
 import { LeaveCompanyPanel } from './app/LeaveCompanyPanel';
-import { portalPages } from './app/portalPages';
-import { ProtectedPortal } from './app/ProtectedPortal';
+import { PortalLoading } from './app/PortalLoading';
+import { bringPortal, PortalDoor, portalOf } from './app/portals';
+import { ClosedCompanyScreen } from './app/publicLazyPages';
 import { publicPages } from './app/publicPages';
 import { UnavailablePortal } from './app/UnavailablePortal';
 import { usePortalBoot } from './app/usePortalBoot';
@@ -14,7 +15,6 @@ import { useStorageWatch } from './app/useStorageWatch';
 import { useStrandedCompany } from './app/useStrandedCompany';
 import { useTenantLook } from './app/useTenantLook';
 import { BrandThemeContext, BuddyBrandContext } from './branding';
-import LoadingState from './LoadingState';
 import { partnerPages } from './partners/partnerPages';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
 import TenantIdentity from './shell/TenantIdentity';
@@ -30,13 +30,15 @@ export default function App() {
   const { theme, characterBrand } = useTenantLook(state.status === 'ready' ? state.tenant : null);
 
   if (state.status === 'loading') {
-    return <main className="grid min-h-screen place-items-center p-6 text-muted-foreground"><LoadingState className="min-h-48 flex-col text-center motion-safe:animate-loading-appear">Carregando o portal...</LoadingState></main>;
+    return <main><PortalLoading /></main>;
   }
 
   if (state.status === 'closed') {
     const leave = () => { void signOut().catch(() => undefined).finally(() => window.location.assign('/login')); };
-    return <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
-      identity={state.tenant ? <TenantIdentity tenant={state.tenant} logoAlone /> : undefined} onSignOut={leave} />;
+    return <Suspense fallback={<main><PortalLoading /></main>}>
+      <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
+        identity={state.tenant ? <TenantIdentity tenant={state.tenant} logoAlone /> : undefined} onSignOut={leave} />
+    </Suspense>;
   }
 
   if (state.status === 'error') return <UnavailablePortal message={state.message} />;
@@ -50,6 +52,7 @@ export default function App() {
     await signIn(loginIdentifier, password, isPlatformPortal);
     const session = await getSession(isPlatformPortal);
     if (!session) throw new Error('A sessão não foi iniciada. Confira suas credenciais.');
+    await bringPortal(session);
 
     justRead();
     setState((current) =>
@@ -79,7 +82,8 @@ export default function App() {
       className="relative min-h-screen [border-image:linear-gradient(90deg,var(--brand-strong)_78%,var(--color-gold-242)_78%)_1] [border-top:0.25rem_solid_transparent] before:fixed before:inset-x-0 before:top-0 before:z-20 before:h-1 before:origin-left before:[background:linear-gradient(90deg,var(--brand-strong)_0_78%,var(--color-gold-242)_78%)] before:content-[''] motion-safe:before:animate-grow-in"
       style={theme}
     >
-      <a className="fixed top-3 left-3 z-30 rounded-[0.375rem] bg-foreground px-3.5 py-2.5 text-white [transform:translateY(-160%)] [transition:transform_160ms_var(--ease-out)] focus:[transform:translateY(0)]" href="#app-content">Ir para o conteúdo</a>
+      {/* only the keyboard shows it: in the device's own letters, so that nobody downloads a font for it */}
+      <a className="fixed top-3 left-3 z-30 rounded-[0.375rem] bg-foreground px-3.5 py-2.5 font-[system-ui,sans-serif] text-white [transform:translateY(-160%)] [transition:transform_160ms_var(--ease-out)] focus:[transform:translateY(0)]" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
         <ScrollToTopOnNavigate />
         <LeaveCompanyPanel active={isPlatformPortal && tenant.tenantKey !== 'platform'} />
@@ -91,19 +95,14 @@ export default function App() {
           {publicPages({ tenant, session, isPlatformPortal, onSignIn: handleSignIn, onSignOut: handleSignOut })}
           {stagePages({ tenant, session, manages: !!session && managesCompany(session) })}
           {partnerPages({ tenant, session, onSignOut: handleSignOut, onSaved: showTenant })}
+          {/* every other page is of the portal of who is signed in, which knows its own and sends the rest to the start */}
           <Route
-            element={
-              <ProtectedPortal
-                tenant={tenant}
-                session={session}
-                onRefreshSession={isPlatformPortal ? nothing : refreshSession}
-                onSignOut={handleSignOut}
-              />
-            }
-          >
-            {portalPages({ tenant, session, onTenant: showTenant })}
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+            path="*"
+            element={session
+              ? <PortalDoor key={portalOf(session)} kind={portalOf(session)} tenant={tenant} session={session}
+                  onRefreshSession={isPlatformPortal ? nothing : refreshSession} onSignOut={handleSignOut} onTenant={showTenant} />
+              : <Navigate to="/login" replace />}
+          />
         </Routes>
         <UploadTrayDoor session={session} />
       </BrowserRouter>

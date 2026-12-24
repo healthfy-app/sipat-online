@@ -21,17 +21,30 @@ public sealed class BlockedVideos(IProgramPlan plan, IProgramQueries queries, IT
         return blocked;
     }
 
+    /// <summary>Whether this video is one of <see cref="ListAsync"/>: for whoever asks of one alone, without reading the whole library.</summary>
+    public async Task<bool> IsBlockedAsync(Guid videoId, CancellationToken cancellationToken)
+    {
+        if (read is { } kept && kept.Company == tenant.CurrentTenantId?.Value) return kept.Blocked.Contains(videoId);
+        return await plan.HidesVideoAsync(videoId, cancellationToken)
+            || LeftOut(await queries.OperationSubjectsWithAsync(videoId, cancellationToken), await plan.HiddenSubjectsAsync(cancellationToken)).Contains(videoId);
+    }
+
     private async Task<IReadOnlySet<Guid>> ReadAsync(CancellationToken cancellationToken)
     {
-        var hidden = await plan.HiddenSubjectsAsync(cancellationToken);
-        // the assuntos of the operation: a company's own are kept out of every list of models
-        var models = await queries.OperationSubjectsAsync(cancellationToken);
+        var blocked = LeftOut(await queries.OperationSubjectsAsync(cancellationToken), await plan.HiddenSubjectsAsync(cancellationToken));
+        blocked.UnionWith(await plan.HiddenVideosAsync(cancellationToken));
+        return blocked;
+    }
+
+    /// <summary>The videos that live only in assuntos the plan leaves out.</summary>
+    /// <param name="models">The assuntos of the operation: a company's own are kept out of every list of models.</param>
+    /// <param name="hidden">The ones the plan leaves out.</param>
+    private static HashSet<Guid> LeftOut(IReadOnlyList<SubjectVideos> models, IReadOnlySet<Guid> hidden)
+    {
         var allowed = models
             .Where(course => course.Status == PlatformCourseStatus.Published && course.VideoIds.Count > 0 && !hidden.Contains(course.CourseId))
             .SelectMany(course => course.VideoIds).ToHashSet();
-        var blocked = models.Where(course => hidden.Contains(course.CourseId))
+        return models.Where(course => hidden.Contains(course.CourseId))
             .SelectMany(course => course.VideoIds).Where(id => !allowed.Contains(id)).ToHashSet();
-        blocked.UnionWith(await plan.HiddenVideosAsync(cancellationToken));
-        return blocked;
     }
 }

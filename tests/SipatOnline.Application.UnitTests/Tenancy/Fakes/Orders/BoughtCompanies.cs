@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 
@@ -20,5 +21,15 @@ internal sealed class BoughtCompanies(List<string> journal) : ICompanySettingsSt
         Saved = settings;
         journal.Add("settings");
         return Task.CompletedTask;
+    }
+
+    /// <summary>What the database says to a company it does not take, as a second demonstration of the same partner.</summary>
+    public DomainError? Refusal { get; init; }
+
+    public async Task<Result<Done>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken)
+    {
+        if (Refusal is { } refusal) return refusal;
+        await SaveAsync(settings, cancellationToken);
+        return Done.Success;
     }
 }

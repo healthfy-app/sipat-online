@@ -31,8 +31,7 @@ public sealed class EfCompanyRenewalHistory(PlatformDbContext db) : ICompanyRene
 
     public async Task<IReadOnlyList<CompanyRenewal>> SiteRenewalsAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        var renewals = await db.SiteOrders.AsNoTracking()
-            .Where(item => item.RenewsCompanyId == companyId && item.PreviousPlan != null)
+        var renewals = await db.SiteOrders.AsNoTracking().Renewing().Where(item => item.RenewsCompanyId == companyId)
             .Select(item => new { At = item.PaidAt ?? item.EntryAt ?? item.CreatedAt, item.RenewedAccessUntil })
             .ToListAsync(cancellationToken);
         return renewals.Select(item => new CompanyRenewal(item.At, CompanyRenewal.Site, item.RenewedAccessUntil)).ToArray();
@@ -41,7 +40,7 @@ public sealed class EfCompanyRenewalHistory(PlatformDbContext db) : ICompanyRene
     public async Task<IReadOnlyList<AccessChange>> ChangesAsync(Guid companyId, bool reopeningsOnly, int take, CancellationToken cancellationToken)
     {
         var changes = db.CompanyAccessChanges.AsNoTracking().OfCompany(companyId);
-        if (reopeningsOnly) changes = changes.Where(item => item.IsReopening);
+        if (reopeningsOnly) changes = changes.Reopening();
         return await changes.OrderByDescending(item => item.ChangedAt).ThenByDescending(item => item.Id).Take(take)
             .Select(item => new AccessChange(item.TenantId, item.PreviousUntil, item.NewUntil, item.ChangedAt, item.ActorId, (AccessOrigin)item.Origin,
                 item.Reason, item.IsReopening))

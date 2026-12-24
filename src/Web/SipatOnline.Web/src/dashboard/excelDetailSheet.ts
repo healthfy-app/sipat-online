@@ -6,6 +6,9 @@ import { dataBar, emptyRow, headerRow, printSetup, statusPill, writeRow } from '
 import { dateOrNull, hasSeveralTrainings, MS_PER_DAY } from './excelValues';
 import { hasStarted } from '@/participantProgress';
 
+// one for the whole sheet: asked for at each comparison, it is half of the time a large company's rows take to sort
+const inPortuguese = new Intl.Collator('pt-BR');
+
 export function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string) {
   const sheet = workbook.addWorksheet('Detalhe por dia', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
@@ -30,7 +33,7 @@ export function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInpu
   headerRow(sheet, 1, columns.map(({ header }) => header), brand, 1);
 
   const records = [...input.participation].sort((a, b) =>
-    a.displayName.localeCompare(b.displayName, 'pt-BR') || a.trackTitle.localeCompare(b.trackTitle, 'pt-BR'));
+    inPortuguese.compare(a.displayName, b.displayName) || inPortuguese.compare(a.trackTitle, b.trackTitle));
   records.forEach((track, index) => {
     const rowNumber = index + 2;
     const status: ParticipantProgressStatus = track.isCompleted ? 'completed'

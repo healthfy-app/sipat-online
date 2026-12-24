@@ -32,9 +32,11 @@ public sealed class EfTrainingAudiences(PlatformDbContext db) : ITrainingAudienc
     {
         var rows = await db.SipatEventTargets.Where(row => row.SipatEventId == sipatId).ToListAsync(token);
         var before = rows.Select(row => new AudienceTarget(row.UnitId, row.SectorId)).ToArray();
-        db.SipatEventTargets.RemoveRange(rows.Where(row => !wanted.Contains(new AudienceTarget(row.UnitId, row.SectorId))));
-        db.SipatEventTargets.AddRange(Rows(tenantId, sipatId, wanted.Where(target => !before.Contains(target))));
-        return db.ChangeTracker.HasChanges();
+        var left = rows.Where(row => !wanted.Contains(new AudienceTarget(row.UnitId, row.SectorId))).ToArray();
+        var come = Rows(tenantId, sipatId, wanted.Where(target => !before.Contains(target))).ToArray();
+        db.SipatEventTargets.RemoveRange(left);
+        db.SipatEventTargets.AddRange(come);
+        return left.Length + come.Length > 0;
     }
 
     public async Task<IReadOnlyList<PlacedPerson>> PeopleAsync(Guid tenantId, PeopleScope scope, CancellationToken token) =>

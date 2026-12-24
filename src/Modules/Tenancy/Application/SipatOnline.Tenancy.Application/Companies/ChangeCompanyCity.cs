@@ -20,7 +20,7 @@ public sealed class ChangeCompanyCity(CompanyDesk desk) : IUseCase<ChangeCompany
         {
             Invalid = command.CityCode is < MarketCompanyRules.FirstCityCode or > MarketCompanyRules.LastCityCode ? PlaceErrors.CityInvalid
                 : PlaceText.Fits(contact, address) ? null
-                : MarketCompanyErrors.TextTooLong,
+                : PlaceErrors.TextTooLong,
         }, cancellationToken).MapAsync(_ => new CompanyCity(command.CityCode, contact, address));
     }
 }

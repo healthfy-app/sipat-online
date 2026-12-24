@@ -22,17 +22,22 @@ public sealed record GameModuleResponse(
     /// <summary>A game just written: where it is used is not counted.</summary>
     public static GameModuleResponse From(GameModule game) => From(new LibraryGameModule(game));
 
-    public static GameModuleResponse From(LibraryGameModule item) => new(
-        item.Module.Id,
-        item.Module.Title,
-        item.Module.GameType.ToString(),
-        item.Module.Questions.Select(GameQuestionDto.From).ToArray(),
-        item.Module.CreatedAt,
-        item.UsageCount,
-        item.Module.Content,
-        item.Module.TenantId,
-        item.CompanyName,
-        item.Module.CountsForRanking,
-        item.Module.Difficulty.ToString(),
-        item.CanChange);
+    public static GameModuleResponse From(LibraryGameModule item)
+    {
+        // whoever changes it sends the numbers back, and the answers stay with their questions
+        var game = item.Module.Numbered();
+        return new(
+            game.Id,
+            game.Title,
+            game.GameType.ToString(),
+            game.Questions.Select(GameQuestionDto.From).ToArray(),
+            game.CreatedAt,
+            item.UsageCount,
+            game.Content,
+            game.TenantId,
+            item.CompanyName,
+            game.CountsForRanking,
+            game.Difficulty.ToString(),
+            item.CanChange);
+    }
 }

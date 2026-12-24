@@ -45,7 +45,7 @@ public sealed class CompanyVideoFormTests
         Assert.True((await Delete(scene).HandleAsync(new DeleteCompanyVideoCommand(own.Id), default)).IsSuccess);
 
         Assert.Equal([kept.Id], scene.Library.Videos.Keys);
-        Assert.Equal(["begin", "library:hold", "library:delete", "audit:learning.platform_course.video_deleted", "commit", "storage:delete"], scene.Journal);
+        Assert.Equal(["begin", "library:hold", "library:delete", "storage:delete", "audit:learning.platform_course.video_deleted", "commit"], scene.Journal);
         Assert.True(scene.Grant.Covers(CatalogPermission.DeleteVideo, own.Id));
         Assert.False(scene.Grant.Covers(CatalogPermission.DeleteVideo, kept.Id));
     }

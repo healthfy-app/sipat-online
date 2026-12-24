@@ -7,6 +7,8 @@ export interface QuestionDraft {
   text: string;
   optionsText: string;
   correctIndex: number;
+  /** Which question of the game it is: it goes back as it came, so its answers stay with it when the questions change places. */
+  number?: number | null;
 }
 
 export const emptyQuestion: QuestionDraft = { text: '', optionsText: '', correctIndex: 0 };
@@ -14,11 +16,11 @@ export const usesQuestions = (type: GamificationGameType) => type === 'Quiz' || 
 export const optionLines = (text: string) => text.split('\n').map((option) => option.trim()).filter(Boolean);
 
 function toDraft(question: GameQuestion): QuestionDraft {
-  return { text: question.text, optionsText: question.options.join('\n'), correctIndex: question.correctIndex };
+  return { text: question.text, optionsText: question.options.join('\n'), correctIndex: question.correctIndex, number: question.number };
 }
 
 function toQuestion(draft: QuestionDraft): GameQuestion {
-  return { text: draft.text.trim(), options: optionLines(draft.optionsText), correctIndex: draft.correctIndex };
+  return { text: draft.text.trim(), options: optionLines(draft.optionsText), correctIndex: draft.correctIndex, number: draft.number };
 }
 
 /**
