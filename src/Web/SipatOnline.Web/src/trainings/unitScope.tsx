@@ -73,7 +73,8 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
     let timer = 0;
     const load = () => companyRegistry(companyId).then(
       loaded => { if (current) setRegistry(Array.isArray(loaded?.units) ? loaded : null); },
-      () => { if (current) setRegistry(null); });
+      // a reading that fails keeps what is on the screen: the unit chosen does not turn into the whole company
+      () => undefined);
     const reload = () => { window.clearTimeout(timer); timer = window.setTimeout(() => void load(), settleDelay); };
     void load();
     window.addEventListener(registryChangedEvent, reload);

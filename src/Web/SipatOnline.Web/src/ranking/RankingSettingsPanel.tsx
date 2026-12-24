@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getRankingSettings, saveRankingSettings, type RankingSettings } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
@@ -11,8 +12,12 @@ export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState<RankingSettings | null>(null);
   const [draft, setDraft] = useState<RankingSettings | null>(null);
   const [state, setState] = useState<{ busy: boolean; note: string; failed: boolean }>({ busy: false, note: '', failed: false });
-  useEffect(() => { getRankingSettings().then(loaded => { setSaved(loaded); setDraft(loaded); }, () => undefined); }, []);
-  if (!draft || !saved) return null;
+  const [down, setDown] = useState('');
+  const load = useCallback(() => getRankingSettings().then(
+    loaded => { setSaved(loaded); setDraft(loaded); setDown(''); },
+    failure => setDown(getErrorMessage(failure, 'Não foi possível ler o que o participante vê.'))), []);
+  useEffect(() => { void load(); }, [load]);
+  if (!draft || !saved) return <ErrorNote retry={load}>{down}</ErrorNote>;
   const change = (patch: Partial<RankingSettings>) => { setDraft({ ...draft, ...patch }); setState({ busy: false, note: '', failed: false }); };
   const dirty = JSON.stringify({ ...draft, prize: draft.prize?.trim() || null }) !== JSON.stringify({ ...saved, prize: saved.prize?.trim() || null });
   const save = async () => {

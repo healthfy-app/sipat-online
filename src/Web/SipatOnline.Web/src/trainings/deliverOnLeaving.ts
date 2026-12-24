@@ -9,6 +9,9 @@ export const cameUndelivered = (state: unknown): boolean => (state as { undelive
 
 export const overNote = 'Este treinamento já terminou, e os dias que alguém começou não mudam mais. Para atualizá-los, aumente a data limite.';
 
+/** Said when the page was left with the browser's own back, where there is nothing left to ask. */
+export const notDelivered = (problem: string): string => `As alterações estão salvas, mas não chegaram aos participantes: ${problem}`;
+
 /** A published training is delivered when its editor closes. Answers whether it can close: on a failure the person decides. */
 export async function deliverOnLeaving(deliver: () => Promise<ProgramApplication>): Promise<boolean> {
   let problem: string;
