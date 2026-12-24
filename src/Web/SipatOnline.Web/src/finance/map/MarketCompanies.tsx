@@ -7,6 +7,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { compactMoney } from '@/lib/format';
+import { useDebounced } from '@/lib/useDebounced';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
 import type { LetterTarget } from './LetterDialog';
@@ -15,7 +16,6 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
-const typing = 300;
 
 /**
  * The companies of the market of the place that is open, one card each: who it is, where, how to reach it, and the
@@ -27,7 +27,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   onAdd: () => void; onRemoved: (company: MarketCompany) => void; onWrite: (target: LetterTarget) => void;
 }) {
   const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebounced(typed.trim(), 300);
   const [order, setOrder] = useState<'capital' | 'name'>('capital');
   const [page, setPage] = useState<{ total: number; items: MarketCompany[] } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,10 +35,6 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(typed.trim()), typing);
-    return () => window.clearTimeout(timer);
-  }, [typed]);
 
   useEffect(() => {
     let current = true;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getRanking, type ParticipantRanking, type RankingBy, type RankingPeriod, type RankingScope } from '@/api';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 
 /** How often the ranking is read again while the page is open and on screen. */
 const refreshEvery = 60_000;
@@ -25,11 +26,6 @@ export function useRanking(by: RankingBy, scope: RankingScope, period: RankingPe
       });
   }, [by, scope, period, top, sample, asOperation]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') load(true); };
-    const timer = window.setInterval(refresh, refreshEvery);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [load]);
+  useWhileSeen(() => load(true), refreshEvery);
   return { ...state, reload: () => load() };
 }

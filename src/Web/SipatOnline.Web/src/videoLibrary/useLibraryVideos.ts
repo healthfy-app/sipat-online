@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listCompanyVideos, listPlatformCompanies, listPlatformLibraryVideos, listSubjects, listVideoCompanies, listVideoSubjects } from '@/api';
-import { onVideoUploaded } from '@/videoUploads/uploadQueue';
+import { useWhenUploaded } from '@/videoUploads/useWhenUploaded';
 import type { Choice } from './AssociateVideosDialog';
 import { keepUnchanged, type LibraryItem } from './libraryItem';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 
 /** A company's own videos: the room it has, whether it accepted the terms for sending, and whether its plan sends at all. */
 interface LibraryRoom { usedBytes: number; quotaBytes: number; termsAccepted: boolean; canSend: boolean }
@@ -47,24 +48,12 @@ export function useLibraryVideos(company: boolean, setError: (error: string) => 
   }, [company, loadVideos, setError]);
   useEffect(() => { void load(); }, [load]);
 
-  // each video the upload finishes shows up here; many close together cause one reload
-  useEffect(() => {
-    let timer: number | undefined;
-    const stop = onVideoUploaded(() => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => { loadVideos().then(setItems, () => undefined); }, 1500);
-    });
-    return () => { stop(); window.clearTimeout(timer); };
-  }, [loadVideos]);
+  // each video the upload finishes shows up here
+  useWhenUploaded(() => loadVideos().then(setItems, () => undefined));
 
-  // while a video is being prepared, look again quietly until it is ready (or failed); a hidden tab waits to be seen
+  // while a video is being prepared, look again quietly until it is ready (or failed); a round with nothing new redraws nothing
   const preparing = items?.some(item => item.video.status === 'Processing' || item.video.status === 'Uploading') ?? false;
-  useEffect(() => {
-    if (!preparing) return;
-    // only what changed is replaced: a round with nothing new redraws nothing
-    const timer = window.setInterval(() => { if (!document.hidden) loadVideos().then(next => setItems(current => keepUnchanged(current, next)), () => undefined); }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [preparing, loadVideos]);
+  useWhileSeen(() => loadVideos().then(next => setItems(current => keepUnchanged(current, next)), () => undefined), preparing ? 15_000 : null);
 
   return { items, room, subjects, setSubjects, videoSubjects, setVideoSubjectMap, companies, videoCompanies, load };
 }

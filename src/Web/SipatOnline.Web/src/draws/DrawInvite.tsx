@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useBriefly } from '@/lib/useBriefly';
 import { qrMatrix, qrPath } from '@/signup/qr';
 
 /**
@@ -8,12 +9,7 @@ import { qrMatrix, qrPath } from '@/signup/qr';
  */
 export function DrawInvite({ address }: { address: string }) {
   const matrix = useMemo(() => { try { return qrMatrix(address); } catch { return null; } }, [address]);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return undefined;
-    const back = window.setTimeout(() => setCopied(false), 2200);
-    return () => window.clearTimeout(back);
-  }, [copied]);
+  const [copied, setCopied] = useBriefly(false, 2200);
   const copy = async () => {
     try { await navigator.clipboard.writeText(address); setCopied(true); } catch { /* no clipboard: the code is still there */ }
   };

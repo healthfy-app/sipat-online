@@ -1,7 +1,7 @@
 import { Link2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { acceptCompanyVideoTerms, removeVideoThumbnail, renameVideo, setVideoThumbnail, type DubVoice } from '@/api';
+import { acceptCompanyVideoTerms, removeVideoThumbnail, renameVideo, setVideoThumbnail, type DubCasting, type DubVoice } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
@@ -133,7 +133,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     } catch (failure) { setError(getErrorMessage(failure)); }
   }
 
-  const { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, putInFront, uploadCaptions, downloadCaptions } = useCaptionActions({ all, setError, setNotice, setBusy });
+  const { captionsAsked, caption, captionsOff, translateCaptions, dubVideo, recastPerson, putInFront, uploadCaptions, downloadCaptions } = useCaptionActions({ all, setError, setNotice, setBusy });
   const { selected, setSelected, toggle, remove, removeSelected } = useVideoSelection({ all, shownIds: onPageIds, listKeys: [query, subjectFilter, currentPage, size], company, load, setError, setNotice, setBusy });
 
   if ((!items && !error) || (company && !plan.settled)) return <LoadingState>Carregando os vídeos...</LoadingState>;
@@ -184,7 +184,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
           onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
           onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : (language?: string) => void downloadCaptions(item, language)}
-          onTranslateCaptions={company ? undefined : (language?: 'es' | 'libras') => translateCaptions(item, language)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : (voice: DubVoice) => dubVideo(item, voice)} onFront={company ? undefined : (language: string, dub: boolean) => putInFront(item, language, dub)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
+          onTranslateCaptions={company ? undefined : (language?: 'es' | 'libras') => translateCaptions(item, language)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : (voice: DubCasting) => dubVideo(item, voice)} onRecast={company ? undefined : (person: number, voice: DubVoice) => recastPerson(item, person, voice)} onFront={company ? undefined : (language: string, dub: boolean) => putInFront(item, language, dub)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
           onRename={title => void rename(item, title)} onThumbnail={image => void changeThumbnail(item, image)} playing={playing === item.video.id}
           privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => names.companies.get(id) ?? 'empresa removida')}
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />

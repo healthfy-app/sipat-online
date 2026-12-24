@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDebounced } from '@/lib/useDebounced';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
@@ -42,7 +43,7 @@ export default function CommentsPage() {
   const [view, setView] = useState<CommentView | 'muted'>('all');
   const [trainingId, setTrainingId] = useState('');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebounced(query.trim(), 300);
   const [desk, setDesk] = useState<CommentDesk | null>(null);
   const [items, setItems] = useState<ModeratedComment[]>([]);
   const [muted, setMuted] = useState<CommentMuted[] | null>(null);
@@ -50,11 +51,6 @@ export default function CommentsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // typing searches a moment after it stops, on the server
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
 
   const asked = useRef(0);
   const ask = useCallback((before?: number) =>
