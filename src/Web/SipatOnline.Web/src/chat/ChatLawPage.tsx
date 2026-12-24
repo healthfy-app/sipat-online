@@ -76,7 +76,7 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
       {note && <p className="m-0 wrap-anywhere rounded-lg bg-secondary px-4 py-3 text-sm" role="status">{note}</p>}
       {history.length > 0 && <ul className="m-0 grid list-none gap-2 p-0">{history.map(line => (
         <li className="grid gap-0.5 rounded-lg border border-border p-3 text-sm" key={line.sha256}>
-          <strong>{dayLabel(line.from)} a {dayLabel(line.to)} · {line.messages} mensagens</strong>
+          <strong>{`${dayLabel(line.from)} a ${dayLabel(line.to)} · ${line.messages} mensagens`}</strong>
           <span className="text-muted-foreground">{brasiliaExact(line.exportedAt)} por {line.exportedBy}. Pedido por {line.requestedBy}: {line.reason}</span>
           <code className="wrap-anywhere text-xs text-muted-foreground">SHA-256 {line.sha256}</code>
         </li>))}</ul>}

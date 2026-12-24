@@ -49,7 +49,7 @@ export default function SheetPreview({ preview, rejected, sheet: { destination, 
     </p>}
     {rejected.length > 0 && <ul className="m-0 grid max-h-32 list-none gap-0.5 overflow-auto p-0 text-xs text-warning">
       {rejected.slice(0, 8).map(item => <li key={item.row}>Linha {item.row}{item.login ? ` · ${item.login}` : ''}: {item.message}</li>)}
-      {rejected.length > 8 && <li>e mais {rejected.length - 8}</li>}
+      {rejected.length > 8 && <li>{`e mais ${rejected.length - 8}`}</li>}
     </ul>}
   </div>;
 }

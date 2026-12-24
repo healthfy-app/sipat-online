@@ -80,6 +80,7 @@ export default function WeekVideos({ days, allTracks, known }: {
         const bodyId = `week-day-body-${dayIndex}`;
         if (!reached.includes(day)) return <ClosedDay day={day} headingId={headingId} key={day.key} total={total} word={word} />;
         const open = (day.key === startsOpen) !== toggled.has(day.key);
+        const name = day.position ? `${word} ${day.position}` : day.title;
         return <section aria-labelledby={headingId} className="grid gap-4 rounded-[18px] border border-solid border-edge bg-white p-5 motion-safe:animate-week-day-rise max-[641px]:p-4" key={day.key}>
           <header className="grid grid-cols-[auto_minmax(0,1fr)_minmax(8rem,14rem)_auto_auto] items-center gap-x-4 gap-y-2 max-[641px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
             <span aria-hidden="true" className={cn('grid size-11 place-items-center rounded-full text-[1.25rem] leading-none font-extrabold',
@@ -95,14 +96,14 @@ export default function WeekVideos({ days, allTracks, known }: {
               <ProgressBar barClassName="rounded-[inherit]" className="h-[8px] rounded-full bg-edge-mid" label={`Progresso de ${day.title}`} value={total === 0 ? 0 : Math.round((done / total) * 100)} />
             </div>
             {day.tracks[0] && <Link
-              aria-label={`Ir para o ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`Ir para o ${name}`}
               className={cn('group/open inline-flex items-center gap-[0.4rem] rounded-full bg-forest px-[0.95rem] py-2 text-[0.875rem] font-bold whitespace-nowrap text-white no-underline hover:bg-action max-[641px]:gap-0 max-[641px]:p-[0.55rem] max-[641px]:text-[0px]', ring)}
               to={getTrackPath(day.tracks[0], allTracks)}
             >Abrir dia <ArrowRight aria-hidden="true" className="size-4 transition-[transform] duration-200 ease-[ease] group-hover/open:[transform:translateX(3px)] max-[641px]:size-[1.1rem]" /></Link>}
             <button
               aria-controls={bodyId}
               aria-expanded={open}
-              aria-label={`${open ? 'Recolher' : 'Abrir'} ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`${open ? 'Recolher' : 'Abrir'} ${name}`}
               className={cn('grid size-9 cursor-pointer place-items-center rounded-full border border-solid border-edge bg-white p-0 text-forest hover:border-forest', ring)}
               onClick={() => toggle(day.key)}
               type="button"

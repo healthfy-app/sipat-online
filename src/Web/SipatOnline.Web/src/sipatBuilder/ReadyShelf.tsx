@@ -38,7 +38,7 @@ export default function ReadyShelf({ items, basePath }: { items: ReadyTraining[]
               {days.slice(0, 5).map((day, index) => <span className="flex min-w-0 items-baseline gap-2 text-[0.8125rem] leading-snug" key={index}>
                 <span className="w-11 shrink-0 font-semibold text-primary">Dia {index + 1}</span><span className="min-w-0 truncate" title={day.title}>{day.title}</span>
               </span>)}
-              {days.length > 5 && <span className="text-[0.8125rem] text-muted-foreground">e mais {pluralize(days.length - 5, 'dia', 'dias')}</span>}
+              {days.length > 5 && <span className="text-[0.8125rem] text-muted-foreground">{`e mais ${pluralize(days.length - 5, 'dia', 'dias')}`}</span>}
             </span>
           </span>
           <span className="flex items-center border-t border-border px-4 py-3"><span className="rounded-full bg-primary px-3.5 py-1.5 text-[0.8125rem] font-bold text-primary-foreground">Ver a grade →</span></span>

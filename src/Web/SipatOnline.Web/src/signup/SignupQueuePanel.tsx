@@ -213,7 +213,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     </ul>}
 
     {queue && queue.total > items.length && <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span>{whole(offset + 1)} a {whole(offset + items.length)} de {whole(queue.total)}</span>
+      <span>{`${whole(offset + 1)} a ${whole(offset + items.length)} de ${whole(queue.total)}`}</span>
       <div className="flex gap-2">
         <Button disabled={offset === 0 || busy} onClick={() => setOffset(Math.max(0, offset - 60))} size="sm" variant="outline">Anteriores</Button>
         <Button disabled={offset + items.length >= queue.total || busy} onClick={() => setOffset(offset + items.length)} size="sm" variant="outline">Próximas</Button>

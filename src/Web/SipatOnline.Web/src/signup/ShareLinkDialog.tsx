@@ -70,7 +70,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
               onChange={event => { setDraft(writtenKey(event.target.value)); setKeyError(''); }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setDraft(null); } }}
               placeholder="Ex.: SEGURANCA2026" spellCheck={false} value={draft} />
             {keyError ? <p className="m-0 text-xs font-medium text-destructive" role="alert">{keyError}</p>
-              : <p className="m-0 text-xs text-muted-foreground" id="signup-key-hint">De {KEY_MIN} a {KEY_MAX} letras e números, fácil de falar e de digitar. Ao salvar, o link, o QR Code e o cartaz antigos param de funcionar.</p>}
+              : <p className="m-0 text-xs text-muted-foreground" id="signup-key-hint">{`De ${KEY_MIN} a ${KEY_MAX} letras e números, fácil de falar e de digitar.`} Ao salvar, o link, o QR Code e o cartaz antigos param de funcionar.</p>}
             <div className="flex flex-wrap gap-2">
               <Button disabled={saving || draft.replace(/-/g, '') === (link.key ?? '').replace(/-/g, '')} size="sm" type="submit"><Check aria-hidden="true" />{saving ? 'Salvando…' : 'Salvar chave'}</Button>
               <Button disabled={saving} onClick={() => void saveKey()} size="sm" type="button" variant="outline"><KeyRound aria-hidden="true" />Gerar uma aleatória</Button>

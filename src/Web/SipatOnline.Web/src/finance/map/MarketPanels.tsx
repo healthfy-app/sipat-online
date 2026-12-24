@@ -13,7 +13,7 @@ export function MarketSummary({ state, clients }: { state: { uf: string; name: s
   const parts = [['Pequenas', size.obligedSmall, '20 a 99 pessoas'], ['Médias', size.obligedMedium, '100 a 499 pessoas'], ['Já são clientes', clients, 'no mapa']] as const;
   return <section aria-labelledby="map-market" className={cn('grid gap-3', box)}>
     <div>
-      <h2 className={heading} id="map-market">Mercado {state ? `em ${state.name}` : 'no Brasil'}</h2>
+      <h2 className={heading} id="map-market">{state ? `Mercado em ${state.name}` : 'Mercado no Brasil'}</h2>
       <p className="m-0 mt-1 flex flex-wrap items-baseline gap-x-2 text-sm"><strong className="text-3xl font-semibold tabular-nums">{whole(size.obliged)}</strong>empresas precisam fazer SIPAT</p>
     </div>
     <dl className="m-0 grid grid-cols-3 gap-x-4">
