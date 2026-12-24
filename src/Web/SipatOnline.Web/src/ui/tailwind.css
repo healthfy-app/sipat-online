@@ -187,9 +187,6 @@ select[data-slot="select"] {
 
 html:has([data-course-editor]) { overflow: hidden; }
 
-/* o que fica atrás do editor não deve ser alcançado pelo teclado */
-.portal-layout.portal-layout-course-editor .sidebar { display: none; }
-
 /* o aviso de sucesso vira um toast enquanto o editor está aberto */
 .course-workspace:has([data-course-editor]) > .success-message {
   position: fixed;

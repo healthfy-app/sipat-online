@@ -37,70 +37,6 @@
   --admin-shadow-card: 0 1px 2px rgb(14 42 34 / 6%), 0 4px 14px -6px rgb(14 42 34 / 12%);
 }
 
-.portal-layout:not(.portal-layout-learner) {
-  color: var(--admin-ink);
-  font-family: var(--font-sans, Geist), system-ui, sans-serif;
-  font-size: 14px;
-}
-
-.portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
-  min-height: calc(100vh - 64px);
-  grid-template-columns: 264px minmax(0, 1fr);
-}
-
-.portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar {
-  top: 64px;
-  width: 264px;
-  height: calc(100vh - 64px);
-  gap: 2px;
-  padding: var(--admin-space-4) var(--admin-space-3);
-  border-color: var(--admin-border);
-  background: var(--admin-surface);
-}
-
-.portal-layout:not(.portal-layout-learner) .sidebar-label {
-  margin: var(--admin-space-2) var(--admin-space-2) var(--admin-space-1);
-  color: var(--admin-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.portal-layout:not(.portal-layout-learner) .sidebar-link {
-  min-height: 36px;
-  border-radius: var(--admin-radius-control);
-  color: var(--admin-muted);
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.portal-layout:not(.portal-layout-learner) .sidebar-link:hover {
-  color: var(--admin-ink);
-  background: var(--admin-bg);
-}
-
-.portal-layout:not(.portal-layout-learner) .sidebar-link.active,
-.portal-layout:not(.portal-layout-learner) .sidebar-link[aria-current="page"] {
-  color: var(--brand-primary);
-  background: var(--green-soft);
-  font-weight: 600;
-  box-shadow: none;
-}
-
-@media (hover: none) {
-  .portal-layout:not(.portal-layout-learner) .sidebar-link:not(.active):hover:not([aria-current="page"]) {
-    color: var(--admin-muted);
-    background: transparent;
-  }
-}
-
-.portal-layout:not(.portal-layout-learner) .portal-content {
-  min-width: 0;
-  padding: 32px 32px 48px;
-  background: var(--admin-bg);
-}
-
 .portal-layout:not(.portal-layout-learner) .page-content {
   display: grid;
   align-content: start;
@@ -241,59 +177,6 @@
   color: var(--admin-danger);
 }
 
-.company-context-banner {
-  position: sticky;
-  z-index: 19;
-  top: 64px;
-  display: flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--admin-space-4);
-  padding: 6px var(--admin-space-4);
-  color: #fff;
-  background: var(--learner-forest, #12332c);
-  font-size: 13px;
-}
-
-.company-context-banner strong {
-  font-weight: 600;
-}
-
-.company-context-banner strong::before {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: #ffd166;
-  content: "";
-}
-
-.company-context-banner > span > span {
-  color: rgb(255 255 255 / 70%);
-}
-
-.company-context-return {
-  flex: 0 0 auto;
-  min-height: 28px !important;
-  padding: 2px 12px !important;
-  border-color: rgb(255 255 255 / 30%) !important;
-  color: #fff !important;
-  background: transparent !important;
-  font-size: 13px !important;
-  font-weight: 600;
-}
-
-.company-context-return:hover {
-  background: rgb(255 255 255 / 12%) !important;
-}
-
-.portal-layout-company-context .sidebar {
-  top: 104px;
-  height: calc(100vh - 104px);
-}
-
 .portal-layout:not(.portal-layout-learner) .settings-section {
   border-color: var(--admin-border);
   border-radius: var(--admin-radius-card);
@@ -354,72 +237,10 @@
   font-size: 15px;
 }
 
-@media (max-width: 1200px) {
-  .portal-layout:not(.portal-layout-learner) .portal-content {
-    padding-inline: 24px;
-  }
-}
-
-@media (max-width: 860px) {
-  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar,
-  .portal-layout-company-context .sidebar {
-    position: sticky;
-    z-index: 10;
-    top: 64px;
-    display: flex;
-    width: 100%;
-    height: auto;
-    min-height: 52px;
-    flex-direction: row;
-    align-items: center;
-    overflow-x: auto;
-    padding: var(--admin-space-2) var(--admin-space-4);
-    border-right: 0;
-    border-bottom: 1px solid var(--admin-border);
-  }
-
-  .portal-layout-company-context .sidebar {
-    top: 100px;
-  }
-
-  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar-label,
-  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar-footer {
-    display: none;
-  }
-
-  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar-link {
-    flex: 0 0 auto;
-    padding-inline: var(--admin-space-3);
-    white-space: nowrap;
-  }
-
-  .portal-layout:not(.portal-layout-learner) .portal-content {
-    padding: 24px;
-  }
-}
-
 @media (max-width: 600px) {
-
-  .portal-layout:not(.portal-layout-learner) .portal-content {
-    padding: var(--admin-space-4);
-  }
 
   .portal-layout:not(.portal-layout-learner) .page-heading h1 {
     font-size: 23px;
-  }
-
-  .company-context-banner {
-    align-items: flex-start;
-    padding-inline: var(--admin-space-4);
-  }
-
-  .company-context-return {
-    white-space: nowrap;
   }
 }
 

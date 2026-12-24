@@ -6,7 +6,6 @@ import './styles.css';
 import './Motion.css';
 import './AdminDesign.css';
 import './ui/tailwind.css';
-import './Shell.css';
 import { installErrorReporting } from './telemetry';
 import { rememberLinkedTraining } from './trainings/trainingLink';
 import { startSiteLanguage } from './i18n/start';
