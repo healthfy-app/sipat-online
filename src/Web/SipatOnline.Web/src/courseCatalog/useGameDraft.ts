@@ -21,6 +21,20 @@ function toQuestion(draft: QuestionDraft): GameQuestion {
   return { text: draft.text.trim(), options: optionLines(draft.optionsText), correctIndex: draft.correctIndex };
 }
 
+/**
+ * The right answer is kept by its line: when lines come or go, it follows its text, and when that text is gone it is
+ * asked again (-1) instead of passing to whatever took its place.
+ */
+function followCorrect(before: QuestionDraft, optionsText: string): number {
+  const old = optionLines(before.optionsText);
+  const now = optionLines(optionsText);
+  const right = old[before.correctIndex];
+  if (right === undefined || now[before.correctIndex] === right) return before.correctIndex;
+  if (now.includes(right)) return now.indexOf(right);
+  // the same lines, one of them being written
+  return now.length === old.length ? before.correctIndex : -1;
+}
+
 /** What the form holds of a game, kept while it is tried or its kind is changed. */
 export function useGameDraft({ module, initialType, subjectIds }: { module: GameModule | null; initialType: GamificationGameType | undefined; subjectIds: string[] }) {
   const [title, setTitle] = useState(module?.title ?? '');
@@ -43,7 +57,8 @@ export function useGameDraft({ module, initialType, subjectIds }: { module: Game
   });
 
   function updateQuestion(index: number, patch: Partial<QuestionDraft>) {
-    setQuestions((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
+    setQuestions((current) => current.map((item, itemIndex) => (itemIndex !== index ? item
+      : { ...item, ...patch, ...(patch.optionsText === undefined ? {} : { correctIndex: followCorrect(item, patch.optionsText) }) })));
   }
 
   function draftData() {
