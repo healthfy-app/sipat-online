@@ -12,7 +12,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -38,8 +37,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Uploads_as_processing_then_converts_a_full_hd_original_to_1080p_720p_and_480p()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var source = await GenerateVideo("source.mp4", seconds: 2, size: "1920x1080");
 
@@ -88,21 +87,17 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Refuses_a_processing_video_in_a_day()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var uploaded = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("day.mp4", seconds: 2)), "Abertura");
         var videoId = uploaded.GetProperty("id").GetGuid();
-        var program = new
-        {
-            title = "SIPAT 2026",
-            days = new[]
-            {
-                new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = new[] { videoId }, gameIds = Array.Empty<Guid>() }
-            }
-        };
+        using var created = await Send(client, HttpMethod.Post, "/api/platform/catalog/courses", new { title = "SIPAT 2026", description = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var daysPath = $"/api/platform/catalog/courses/{(await Read(created)).GetProperty("id").GetGuid()}/days";
+        var program = new { days = new[] { LaunchedTraining.Day("Dia 1", [videoId]) } };
 
-        using (var refused = await Send(client, HttpMethod.Post, "/api/platform/catalog/programs", program))
+        using (var refused = await Send(client, HttpMethod.Put, daysPath, program))
         {
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
             var problem = await Read(refused);
@@ -112,15 +107,15 @@ public sealed class VideoConversionApiTests : IDisposable
 
         Assert.True(await ConvertNext(factory));
 
-        using var accepted = await Send(client, HttpMethod.Post, "/api/platform/catalog/programs", program);
-        Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        using var accepted = await Send(client, HttpMethod.Put, daysPath, program);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
     }
 
     [DockerFfmpegFact]
     public async Task Resumes_a_job_left_running_by_a_restart()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var videoId = (await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("restart.mp4", seconds: 2)), "Reinício"))
             .GetProperty("id").GetGuid();
@@ -155,8 +150,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Requeues_a_conversion_cancelled_by_a_graceful_shutdown()
     {
-        await using var postgres = await StartPostgres();
-        var connectionString = postgres.GetConnectionString();
+        await using var postgres = await TestDatabase.CreateAsync();
+        var connectionString = postgres.ConnectionString;
         var source = await GenerateVideo("long.mp4", seconds: 40);
         Guid videoId;
         var first = await StartFactory(connectionString, runInBackground: true);
@@ -208,8 +203,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Marks_a_corrupt_upload_as_failed_and_moves_on()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var corrupt = new byte[64 * 1024];
         System.Security.Cryptography.RandomNumberGenerator.Fill(corrupt);
@@ -241,8 +236,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Converts_older_videos_without_taking_them_offline()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var bytes = await File.ReadAllBytesAsync(await GenerateVideo("old.mp4", seconds: 2));
         var videoId = Guid.NewGuid();
@@ -321,8 +316,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFact]
     public async Task Keeps_uploading_as_before_when_conversion_is_off()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), enabled: false);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString, enabled: false);
         using var client = await OperatorClient(factory);
 
         var uploaded = await Upload(client, TinyMp4, "Sem conversão");
@@ -337,8 +332,8 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFact]
     public async Task Previews_a_processing_video_as_conflict()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var videoId = (await Upload(client, TinyMp4, "Processando")).GetProperty("id").GetGuid();
 
@@ -351,35 +346,30 @@ public sealed class VideoConversionApiTests : IDisposable
     [DockerFact]
     public async Task Refuses_adding_a_processing_video_to_a_course_but_keeps_one_uploaded_into_it()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var other = (await Upload(client, TinyMp4, "Convertendo")).GetProperty("id").GetGuid();
         using var created = await Send(client, HttpMethod.Post, "/api/platform/catalog/courses", new { title = "Curso", description = (string?)null });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var courseId = (await Read(created)).GetProperty("id").GetGuid();
 
-        using (var byVideos = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos", new { videoIds = new[] { other } }))
+        using (var refused = await PlaceAsync(other))
         {
-            Assert.Equal(HttpStatusCode.BadRequest, byVideos.StatusCode);
-            var problem = await Read(byVideos);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            var problem = await Read(refused);
             Assert.Equal("learning.platform_course.video_not_ready", problem.GetProperty("code").GetString());
             Assert.Contains("\"Convertendo\" ainda não está pronto", problem.GetProperty("detail").GetString());
         }
 
-        var structure = new
-        {
-            lessons = new[] { new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = new[] { new { videoId = other, titleOverride = (string?)null } } } }
-        };
-        using (var byStructure = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", structure))
-        {
-            Assert.Equal(HttpStatusCode.BadRequest, byStructure.StatusCode);
-            Assert.Equal("learning.platform_course.video_not_ready", (await Read(byStructure)).GetProperty("code").GetString());
-        }
-
         var inside = (await UploadInto(client, courseId, TinyMp4, "Dentro do curso")).GetProperty("id").GetGuid();
-        using var kept = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos", new { videoIds = new[] { inside } });
+        using var kept = await PlaceAsync(inside);
         Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
+
+        Task<HttpResponseMessage> PlaceAsync(Guid videoId) => Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", new
+        {
+            lessons = new[] { new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = new[] { new { videoId, title = (string?)null } } } }
+        });
     }
 
     private string SourceFolder(Guid videoId) => Path.Combine(WorkPath, videoId.ToString("N"));
@@ -478,13 +468,6 @@ public sealed class VideoConversionApiTests : IDisposable
 
     private static async Task<JsonElement> Read(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
 
     private async Task<string> GenerateVideo(string name, int seconds, string size = "1280x720")
     {

@@ -5,8 +5,6 @@ import { ColumnChart } from './charts';
 import { columnPoints, dateLabel } from './columnPoints';
 import { activityColor } from './statusColors';
 
-// people coming in: the blue of the reference palette, validated against the status green (it is not a status)
-
 export default function RecentActivity({ participation }: { participation: readonly LearningParticipantProgress[] }) {
   const series = useMemo(() => activeParticipantsByDay(participation, 14), [participation]);
   const today = series.at(-1)?.count ?? 0;

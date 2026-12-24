@@ -36,7 +36,7 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
         }).ToArray();
         var view = new DrawView(draw.Id, draw.SipatEventId, title, draw.Mode, draw.Rule, draw.Chances, draw.Prizes, draw.Status, draw.CreatedAt,
             draw.PublishedAt, draw.UnitIds.Select(unit => NameOf(unit, units) ?? string.Empty).ToArray(), draw.Entries.Count,
-            draw.Entries.Sum(entry => entry.Chances), DrawRules.Current(draw)?.Index, rounds, DrawRules.Prizes(draw, DrawRules.AdminPhotos),
+            draw.Entries.Sum(entry => entry.Chances), DrawRules.Current(draw)?.Index, rounds, DrawRules.Prizes(draw, DrawAddresses.Administration),
             draw.UrnCode, DrawRules.UrnCode(draw.Entries) == draw.UrnCode, draw.UnitIds, draw.Name);
         if (!draw.IsScheduled) return view;
         // a draw set ahead that is on no day yet has its hour, and no moment

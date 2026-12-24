@@ -5,21 +5,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>A company with units, sectors, people and trainings, driven through the API as its administrator does.</summary>
 internal sealed class TrainingAudienceScenario : IAsyncDisposable
 {
-    private readonly PostgreSqlContainer postgres;
+    private readonly TestDatabase postgres;
     private readonly bool ownsHost;
     private readonly Dictionary<string, Guid> people = [];
 
-    private TrainingAudienceScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory, HttpClient admin, Guid tenantId, bool ownsHost)
+    private TrainingAudienceScenario(TestDatabase postgres, SipatOnlineApiFactory factory, HttpClient admin, Guid tenantId, bool ownsHost)
     {
         this.postgres = postgres;
         this.ownsHost = ownsHost;
@@ -37,9 +37,8 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
     /// <param name="clock">The server's clock, for a test that counts per minute; none is the real one.</param>
     public static async Task<TrainingAudienceScenario> StartAsync(TimeProvider? clock = null)
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
+        var postgres = await TestDatabase.CreateAsync();
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, clock: clock);
         await using (var scope = factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var admin = Client(factory);
@@ -185,17 +184,21 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return (track.Id, lesson.Id);
     }
 
-    /// <summary>Hands the first day of the training to one person, as the administrator can do by hand.</summary>
+    /// <summary>The first day of the training was handed to one person, as older versions let the administrator do.</summary>
     public async Task HandFirstDayAsync(string login, Guid sipatId)
     {
-        Guid trackId;
-        await using (var scope = Factory.Services.CreateAsyncScope())
+        var (trackId, _) = await FirstLessonAsync(sipatId);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        db.LearningAssignments.Add(new LearningAssignmentEntity
         {
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            trackId = await db.LearningTracks.Where(item => item.SipatEventId == sipatId).OrderBy(item => item.DayPosition).Select(item => item.Id).FirstAsync();
-        }
-
-        await Send(HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/assignments", new { participantId = people[login] }, HttpStatusCode.Created);
+            Id = Guid.NewGuid(),
+            TenantId = TenantId,
+            TrackId = trackId,
+            ParticipantId = people[login],
+            AssignedAt = DateTimeOffset.UtcNow
+        });
+        await db.SaveChangesAsync();
     }
 
     public async Task<JsonElement> Get(string path)

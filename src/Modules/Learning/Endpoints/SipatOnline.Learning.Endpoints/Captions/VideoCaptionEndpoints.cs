@@ -49,12 +49,6 @@ public static class VideoCaptionEndpoints
             (await disable.HandleAsync(new DisableCaptionsCommand(videoId, request.Disabled), cancellationToken)).ToHttp(Results.Ok))
             .WithName("DisablePlatformVideoCaptions");
 
-        video.MapPut("/captions/{language}/disabled", async (
-            Guid videoId, string language, DisableCaptionsRequest request,
-            IUseCase<DisableCaptionsCommand, VideoCaptionState> disable, CancellationToken cancellationToken) =>
-            (await disable.HandleAsync(new DisableCaptionsCommand(videoId, request.Disabled, language), cancellationToken)).ToHttp(Results.Ok))
-            .WithName("DisablePlatformVideoCaptionsIn");
-
         // the dubbed sound, for the operation to listen to
         video.MapGet("/dubs/{language}", async (
             Guid videoId, string language, IUseCase<GetDubQuery, VideoDelivery> get, CancellationToken cancellationToken) =>

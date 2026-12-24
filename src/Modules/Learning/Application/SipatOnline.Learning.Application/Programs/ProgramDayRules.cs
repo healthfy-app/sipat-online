@@ -34,22 +34,17 @@ public sealed class ProgramDayRules(IVideoLibraryReads library, IGameReads games
             : ProgramDayErrors.Repeated;
     }
 
-    private static HashSet<Guid> IdsOf(IReadOnlyList<ProgramDay> days, Func<ProgramDay, IReadOnlyList<Guid>?> idsOf, int most) =>
-        days.Select(day => idsOf(day) ?? []).Where(ids => ids.Count <= most).SelectMany(ids => ids).ToHashSet();
+    private static HashSet<Guid> IdsOf(IReadOnlyList<ProgramDay> days, Func<ProgramDay, IReadOnlyList<Guid>> idsOf, int most) =>
+        days.Select(idsOf).Where(ids => ids.Count <= most).SelectMany(ids => ids).ToHashSet();
 
     /// <summary>A day keeps its id across edits; a new day gets one here. The board's places go along, for its games only.</summary>
-    private static ProgramDay Trimmed(ProgramDay day)
+    private static ProgramDay Trimmed(ProgramDay day) => day with
     {
-        Guid[] gameIds = [.. day.GameIds ?? []];
-        return new ProgramDay(
-            day.Id == Guid.Empty ? Guid.NewGuid() : day.Id,
-            day.Title?.Trim() ?? string.Empty,
-            day.Date,
-            string.IsNullOrWhiteSpace(day.Subject) ? null : day.Subject.Trim(),
-            [.. day.VideoIds ?? []],
-            gameIds,
-            day.GamePlaces?.Where(place => gameIds.Contains(place.GameId)).ToArray());
-    }
+        Id = day.Id == Guid.Empty ? Guid.NewGuid() : day.Id,
+        Title = day.Title.Trim(),
+        Subject = string.IsNullOrWhiteSpace(day.Subject) ? null : day.Subject.Trim(),
+        GamePlaces = day.GamePlaces?.Where(place => day.GameIds.Contains(place.GameId)).ToArray(),
+    };
 
     private static DomainError? Refuse(ProgramDay day, IReadOnlyDictionary<Guid, PlatformCourseVideo> videos, bool allowEmptyDays)
     {

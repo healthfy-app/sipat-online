@@ -65,9 +65,6 @@ public sealed class CourseContentTests
 
         Assert.Equal(CatalogErrors.VideosRepeated, (await Videos(course.Id, video.Id, video.Id)).Error);
         Assert.Equal(CatalogErrors.VideosRepeated, (await Structure(course.Id, Holding("Aula 1", video), Holding("Aula 2", video))).Error);
-        Assert.Equal(CatalogErrors.VideosRepeated,
-            (await new SetCourseVideos(scene.Access, scene.VideoRules, scene.CourseChanges)
-                .HandleAsync(new SetCourseVideosCommand(course.Id, null), default)).Error);
     }
 
     [Fact]
@@ -85,14 +82,9 @@ public sealed class CourseContentTests
     public async Task One_published_by_somebody_else_a_moment_ago_keeps_its_last_video()
     {
         var course = scene.Course(PlatformCourseStatus.Draft, null, scene.Video());
-        void Publish() => scene.Courses.Kept[course.Id] = scene.Courses.Kept[course.Id] with { Status = PlatformCourseStatus.Published };
+        scene.Grids.WhileWaiting = () => scene.Courses.Kept[course.Id] = scene.Courses.Kept[course.Id] with { Status = PlatformCourseStatus.Published };
 
-        scene.Grids.WhileWaiting = Publish;
         Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure(course.Id)).Error);
-
-        scene.Courses.Kept[course.Id] = course;
-        scene.Grids.WhileWaiting = Publish;
-        Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Videos(course.Id)).Error);
         Assert.Single(scene.Grids.Kept[course.Id].Videos);
     }
 
@@ -116,7 +108,7 @@ public sealed class CourseContentTests
     }
 
     [Fact]
-    public async Task A_company_changes_the_lessons_only_of_the_training_it_was_let_in_to_and_never_the_plain_list()
+    public async Task A_company_changes_the_lessons_only_of_the_training_it_was_let_in_to()
     {
         var company = new CatalogScene(Guid.NewGuid());
         var (its, another) = (company.Course(), company.Course());
@@ -125,9 +117,6 @@ public sealed class CourseContentTests
 
         Assert.True((await set.HandleAsync(new SetCourseStructureCommand(its.Id, []), default)).IsSuccess);
         Assert.Equal(CatalogErrors.Forbidden, (await set.HandleAsync(new SetCourseStructureCommand(another.Id, []), default)).Error);
-        Assert.Equal(CatalogErrors.Forbidden,
-            (await new SetCourseVideos(company.Access, company.VideoRules, company.CourseChanges)
-                .HandleAsync(new SetCourseVideosCommand(its.Id, []), default)).Error);
     }
 
     private static CourseLessonDraft Holding(string title, PlatformCourseVideo video) =>
@@ -137,7 +126,7 @@ public sealed class CourseContentTests
         new SetCourseStructure(scene.Access, scene.VideoRules, scene.CourseChanges)
             .HandleAsync(new SetCourseStructureCommand(course, lessons), default);
 
+    /// <summary>The training with these videos, all in one lesson.</summary>
     private Task<Result<PlatformCourse>> Videos(Guid course, params Guid[] videoIds) =>
-        new SetCourseVideos(scene.Access, scene.VideoRules, scene.CourseChanges)
-            .HandleAsync(new SetCourseVideosCommand(course, videoIds), default);
+        Structure(course, new CourseLessonDraft(null, "Aula 1", null, [.. videoIds.Select(id => new CourseLessonVideoDraft(id, null))]));
 }

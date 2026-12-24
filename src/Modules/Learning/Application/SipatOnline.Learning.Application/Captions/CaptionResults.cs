@@ -10,8 +10,8 @@ public sealed class CaptionResults(ICaptionJobs jobs, CaptionQueueSettings setti
             ? caption.Vtt
             : null;
 
-    /// <summary>What a try gave (see <see cref="VideoCaption.Record"/>); nothing when the video was deleted meanwhile.</summary>
-    public async Task RecordAsync(
+    /// <summary>What a try gave (see <see cref="VideoCaption.Record"/>); false, with nothing kept, when the video was deleted meanwhile.</summary>
+    public async Task<bool> RecordAsync(
         Guid videoId, string status, string? vtt, string? error, CancellationToken cancellationToken,
         string language = CaptionLanguages.Portuguese, string? engine = null)
     {
@@ -20,7 +20,7 @@ public sealed class CaptionResults(ICaptionJobs jobs, CaptionQueueSettings setti
         {
             if (!await jobs.VideoExistsAsync(videoId, cancellationToken))
             {
-                return; // deleted meanwhile
+                return false;
             }
 
             caption = new VideoCaption(videoId, language);
@@ -29,6 +29,7 @@ public sealed class CaptionResults(ICaptionJobs jobs, CaptionQueueSettings setti
 
         caption.Record(status, vtt, error, engine, clock.GetUtcNow());
         await jobs.SaveAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>New Portuguese subtitles: their translations are made again, by themselves (a corrected one stays).</summary>

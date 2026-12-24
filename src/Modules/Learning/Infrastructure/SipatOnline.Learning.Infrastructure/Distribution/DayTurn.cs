@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 

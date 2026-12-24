@@ -1,6 +1,6 @@
 namespace SipatOnline.Learning.Application.Playback;
 
-/// <summary>Where the API gives what a video of a day plays.</summary>
+/// <summary>Where the API gives a video of a day: its file, what plays along with it, and its picture.</summary>
 public static class LessonAddresses
 {
     /// <param name="quality">One of its other versions; null is the one every video has.</param>
@@ -22,4 +22,8 @@ public static class LessonAddresses
 
     public static string Audio(Guid lessonId, string language) =>
         $"/api/learning/lessons/{lessonId:D}/audio/{Uri.EscapeDataString(language)}";
+
+    /// <summary>The address changes with the picture, so the browser can keep it.</summary>
+    public static string Picture(Guid lessonId, DateTimeOffset changedAt) =>
+        $"/api/learning/lessons/{lessonId:D}/thumbnail?v={changedAt.ToUnixTimeMilliseconds()}";
 }

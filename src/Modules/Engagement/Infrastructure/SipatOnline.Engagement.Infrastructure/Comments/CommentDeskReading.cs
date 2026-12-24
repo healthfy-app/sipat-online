@@ -30,9 +30,9 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         }).Select(item => item.Comment);
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var pattern = $"%{filter.Search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-            chosen = chosen.Where(item => EF.Functions.ILike(item.Body, pattern, "\\") || EF.Functions.ILike(item.VideoTitle, pattern, "\\") ||
-                db.Users.Any(user => user.Id == item.AuthorId && EF.Functions.ILike(user.DisplayName, pattern, "\\")));
+            var pattern = SearchPattern.Containing(filter.Search);
+            chosen = chosen.Where(item => EF.Functions.ILike(item.Body, pattern, SearchPattern.Escape) || EF.Functions.ILike(item.VideoTitle, pattern, SearchPattern.Escape) ||
+                db.Users.Any(user => user.Id == item.AuthorId && EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape)));
         }
 
         var rows = await chosen.Where(item => filter.Before == null || item.Id < filter.Before).OrderByDescending(item => item.Id).Take(CommentLimits.ModerationPageSize + 1).ToListAsync(cancellationToken);

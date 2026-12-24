@@ -16,7 +16,7 @@ public sealed class SetCourseCover(CatalogAccess access, ICourseCoverStore cover
         if (!cover.IsSuccess) return cover.Error;
 
         return await changes.RunAsync(command.CourseId, "learning.platform_course.cover_set",
-            async (course, token) => await covers.SetAsync(course.Id, cover.Value, access.Now, token) ? Done.Success : CatalogErrors.CourseNotFound,
+            async (course, token) => await covers.SetAsync(course.Id, cover.Value, access.Now, token) ? Result<bool>.Success(true) : CatalogErrors.CourseNotFound,
             cancellationToken);
     }
 

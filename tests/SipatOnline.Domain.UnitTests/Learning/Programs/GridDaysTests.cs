@@ -50,6 +50,17 @@ public sealed class GridDaysTests
     }
 
     [Fact]
+    public void The_same_games_in_the_same_places_are_no_change_however_they_were_numbered()
+    {
+        // the list of the content numbers the games of the whole training, one after the other; the days, those of each day
+        var grid = Week(new(Quiz, 1, 0), new(Puzzle, 1, 1), new(Quiz, 3, 2));
+
+        Assert.False(GridChange.Between(grid, grid.WithDays(grid.Days())).Changed);
+        Assert.True(GridChange.Between(grid, Week(new(Quiz, 1, 1), new(Puzzle, 1, 0), new(Quiz, 3, 2))).Changed);
+        Assert.True(GridChange.Between(grid, Week(new(Quiz, 1, 0), new(Puzzle, 1, 1), new(Quiz, 2, 2))).Changed);
+    }
+
+    [Fact]
     public void Days_written_keep_the_titulo_they_had_and_the_name_of_each_video()
     {
         var added = new ProgramDay(Guid.NewGuid(), "Quarta", null, "Altura", [Second.VideoId], []);
@@ -160,7 +171,6 @@ public sealed class GridDaysTests
         // after a video of another day, or in no training at all
         Assert.Equal([new CourseModulePlacement(Quiz, 1)], grid.PlacesOf(day with { VideoIds = [Third.VideoId], GameIds = [Quiz] }, first: true));
         Assert.Equal([new CourseModulePlacement(Quiz, 2)], TrainingGrid.Empty.PlacesOf(day with { GameIds = [Quiz] }, first: true));
-        Assert.Empty(grid.PlacesOf(day with { GameIds = null! }, first: true));
     }
 
     [Fact]

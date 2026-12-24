@@ -12,7 +12,7 @@ public static class DayPlan
         if (day.HasVideosOf(next)) return new DayChange(null, []);
         var had = EachOnce(day.References) && EachOnce(next.References) ? day.Lessons.ToDictionary(lesson => lesson.Reference, lesson => lesson.Id) : [];
         LessonPlace[] places =
-            [.. next.Lessons.Select(draft => new LessonPlace(had.TryGetValue(draft.Lesson.ProviderAssetReference, out var id) ? id : null, draft))];
+            [.. next.Lessons.Select(lesson => new LessonPlace(had.TryGetValue(lesson.ProviderAssetReference, out var id) ? id : null, lesson))];
         return new DayChange(new LessonsChange([.. day.Lessons.Select(lesson => lesson.Id).Except(places.Select(place => place.StaysId).OfType<Guid>())], [], places), []);
     }
 
@@ -49,9 +49,9 @@ public static class DayPlan
         // a video that comes back finds the lesson it left with, progress and all
         var stays = day.Lessons.Concat(work.Aside).GroupBy(lesson => lesson.Reference).ToDictionary(group => group.Key, group => group.First());
         return new LessonsChange([.. leaving[false]], [.. leaving[true]],
-            [.. next.Lessons.Select(draft => stays.TryGetValue(draft.Lesson.ProviderAssetReference, out var lesson)
-                ? new LessonPlace(lesson.Id, lesson.IsBonus ? draft : null)
-                : new LessonPlace(null, draft))]);
+            [.. next.Lessons.Select(lesson => stays.TryGetValue(lesson.ProviderAssetReference, out var kept)
+                ? new LessonPlace(kept.Id, kept.IsBonus ? lesson : null)
+                : new LessonPlace(null, lesson))]);
     }
 
     private static bool EachOnce(IReadOnlyList<string> references) => references.Distinct().Count() == references.Count;

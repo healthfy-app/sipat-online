@@ -86,6 +86,7 @@ public static class TenancyModule
     private static void AddAppearance(this IServiceCollection services)
     {
         services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
+        services.AddScoped<ICompanyLooks, CompanyLooks>();
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();
         services.AddScoped<ILogoValidator, PngLogo>();

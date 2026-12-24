@@ -3,7 +3,8 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import type { CompanyPlan } from '@/api';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { planFeatures, planIncludes, planInfo, topPlan } from '@/plans/planCatalog';
+import { planInfo, topPlan } from '@/plans/planCatalog';
+import { planFeatures, planIncludes } from '@/plans/planFeatures';
 
 const narrowShell = '(max-width: 860px)';
 

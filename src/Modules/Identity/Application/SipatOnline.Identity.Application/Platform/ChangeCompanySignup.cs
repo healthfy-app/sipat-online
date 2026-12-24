@@ -20,9 +20,9 @@ public sealed class ChangeCompanySignup(
     public async Task<Result<Done>> HandleAsync(ChangeCompanySignupCommand command, CancellationToken cancellationToken)
     {
         if (!operation.Allowed) return PlatformDirectoryErrors.CannotChangeSignup;
-        if (!await companies.ExistsAsync(command.CompanyId, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
-
         var company = new TenantId(command.CompanyId);
+        if (!await companies.ExistsAsync(company, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
+
         var door = await links.KeptDoorAsync(company, clock.GetUtcNow(), cancellationToken);
         if (door.IsOpen == command.Enabled) return Done.Success;
         return await audited.RunAsync(

@@ -20,7 +20,7 @@ public sealed class ProgramDeleting(
     {
         var found = await FindAsync(sipatId, justCreated, cancellationToken);
         if (!found.IsSuccess) return found.Error;
-        var deleted = await change.OnTrainingAsync("sipat.deleted", found.Value,
+        var deleted = await change.OnTrainingAsync(found.Value,
             async token =>
             {
                 // found again now that nobody else changes it: whoever was changing it may have deleted it, or put it out
@@ -31,7 +31,8 @@ public sealed class ProgramDeleting(
                 foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, token);
                 await trainings.DeleteAsync(sipat, token);
                 return Done.Success;
-            }, cancellationToken);
+            },
+            _ => new ProgramAct("sipat.deleted"), cancellationToken);
         return deleted.AsDone();
     }
 

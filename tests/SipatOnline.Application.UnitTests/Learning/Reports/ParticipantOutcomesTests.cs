@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Reach;
 using SipatOnline.Learning.Application.Reports;
 
 namespace SipatOnline.Application.UnitTests.Learning.Reports;
@@ -37,12 +38,12 @@ public sealed class ParticipantOutcomesTests
     [Fact]
     public async Task The_operation_reads_every_training_of_a_company_that_exists()
     {
-        var access = new CompanyLearningAccess(new FakeCompanyLearningReads(Company), FakeCurrentActor.Operator, new FakeTenantContext(null));
+        var access = new CompanyLearningAccess(new FakeCompanyDirectory((Company, "Empresa Cedro")), FakeCurrentActor.Operator, new FakeTenantContext(null));
         var outcomes = new GetCompanyParticipantOutcomes(access, new FakeReach(People), reads);
 
         Assert.True((await outcomes.HandleAsync(new(Company, Person), CancellationToken.None)).IsSuccess);
         Assert.Null(reads.Trainings);
-        Assert.Equal(DistributionErrors.CompanyNotFound, (await outcomes.HandleAsync(new(Guid.NewGuid(), Person), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.CompanyNotFound, (await outcomes.HandleAsync(new(Guid.NewGuid(), Person), CancellationToken.None)).Error);
         Assert.Equal(LearningErrors.ReportedPersonNotFound, (await outcomes.HandleAsync(new(Company, Guid.NewGuid()), CancellationToken.None)).Error);
     }
 }

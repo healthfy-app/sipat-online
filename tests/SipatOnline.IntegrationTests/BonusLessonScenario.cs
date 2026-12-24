@@ -5,28 +5,25 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Learning.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>
-/// A course built through the API with house videos and a YouTube extra, delivered to the sample company,
-/// with the operator, the company admin and the sample participant signed in.
+/// A training of the sample company with house videos and a YouTube extra, built and launched by its administrator, with
+/// the operator, the administrator and the sample participant signed in.
 /// </summary>
 internal sealed class BonusLessonScenario : IAsyncDisposable
 {
     public const long HouseDuration = 1000;
     public const string YouTubeId = "dQw4w9WgXcQ";
 
-    private readonly PostgreSqlContainer postgres;
-    private Guid programId;
-    private Guid dayId;
-    // a model of Conteúdo holding the videos with games in the middle: a program (no training of its own) takes them from there
-    private Guid stopsModelId;
+    private readonly TestDatabase postgres;
+    private Guid? dayId;
+    // a training of the operation holding the videos with games in the middle: the company's takes them from there with the video
+    private (Guid Course, Guid Lesson)? stopsModel;
     private readonly List<Guid> stopsModelVideos = [];
 
-    private BonusLessonScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory)
+    private BonusLessonScenario(TestDatabase postgres, SipatOnlineApiFactory factory)
     {
         this.postgres = postgres;
         Factory = factory;
@@ -47,64 +44,33 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
 
     public Guid TrackId { get; private set; }
 
-    public static string CompanyPath => $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/learning";
-
-    /// <summary>Course [house A, YouTube X, house B]; Aula 1 holds A and X, Aula 2 holds B.</summary>
+    /// <summary>One day: [house A, YouTube X, house B].</summary>
     public static async Task<BonusLessonScenario> StartAsync()
     {
         var scenario = await CreateAsync();
         var a = await scenario.SeedHouseVideoAsync("Vídeo A");
         var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
         var b = await scenario.SeedHouseVideoAsync("Vídeo B");
-        var courseId = await scenario.CreateCourseAsync();
-        await scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/structure", HttpMethod.Put, new
-        {
-            lessons = new[]
-            {
-                new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = new[] { new { videoId = a, title = (string?)null }, new { videoId = x, title = (string?)null } } },
-                new { id = (Guid?)null, title = "Aula 2", description = (string?)null, videos = new[] { new { videoId = b, title = (string?)null } } }
-            }
-        });
-        await scenario.DeliverAsync(courseId);
+        await scenario.ApplyDayAsync(a, x, b);
         return scenario;
     }
 
-    /// <summary>Course [house A, YouTube X with no duration] with a game placed after the second video.</summary>
+    /// <summary>One day: [house A, YouTube X with no duration], with a game after the second video.</summary>
     public static async Task<BonusLessonScenario> StartWithTrailingExtraAsync()
     {
         var scenario = await CreateAsync();
         var a = await scenario.SeedHouseVideoAsync("Vídeo A");
         var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        var courseId = await scenario.CreateCourseAsync();
-        await scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put,
-            new { videoIds = new[] { a, x } });
-        var module = await scenario.CreateQuizAsync("Jogo final");
-        await scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/modules", HttpMethod.Put,
-            new { items = new[] { new { moduleId = module, afterVideoCount = 2 } } });
-        await scenario.DeliverAsync(courseId);
+        var game = await scenario.CreateQuizAsync("Jogo final");
+        await scenario.ApplyAsync([LaunchedTraining.Day("Dia 1", [a, x], gameIds: [game], afterVideo: 2)], HttpStatusCode.OK);
         return scenario;
     }
 
-    /// <summary>Only the operator signed in, nothing delivered yet.</summary>
+    /// <summary>Everyone signed in and the training made, with no day yet.</summary>
     public static Task<BonusLessonScenario> StartEmptyAsync() => CreateAsync();
 
-    public async Task<Guid> SeedHouseVideoAsync(string title, long durationMilliseconds = HouseDuration)
-    {
-        await using var scope = Factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var video = new PlatformCourseVideoEntity
-        {
-            Id = Guid.NewGuid(),
-            Title = title,
-            ContentType = "video/mp4",
-            SizeBytes = 1024,
-            DurationMilliseconds = durationMilliseconds,
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        db.PlatformCourseVideos.Add(video);
-        await db.SaveChangesAsync();
-        return video.Id;
-    }
+    public Task<Guid> SeedHouseVideoAsync(string title, long durationMilliseconds = HouseDuration) =>
+        LaunchedTraining.AddVideoAsync(Factory.Services, title, durationMilliseconds);
 
     public async Task<Guid> CreateExternalAsync(string title, long durationMilliseconds)
     {
@@ -136,79 +102,67 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
         return module.GetProperty("id").GetGuid();
     }
 
-    /// <summary>Puts a quiz in the middle of a house video (a checkpoint game).</summary>
+    /// <summary>
+    /// Puts a quiz in the middle of a house video: in the training of the operation given, which holds it, or in the one the
+    /// company's training takes its games from (then before the video goes to a day).
+    /// </summary>
     public async Task PlaceCheckpointAsync(Guid videoId, Guid? inCourse = null)
     {
-        var module = await CreateQuizAsync("Jogo no meio do vídeo");
-        if (inCourse is { } courseId)
-        {
-            // the games in the middle belong to the training: put it there
-            await Call(Platform, $"/api/platform/catalog/courses/{courseId}/videos/{videoId}/checkpoints", HttpMethod.Put,
-                new { items = new[] { new { moduleId = module, timeMilliseconds = HouseDuration / 2 } } });
-            return;
-        }
-        if (stopsModelId == Guid.Empty) stopsModelId = await CreateCourseAsync();
-        if (!stopsModelVideos.Contains(videoId)) stopsModelVideos.Add(videoId);
-        await Call(Platform, $"/api/platform/catalog/courses/{stopsModelId}/videos", HttpMethod.Put, new { videoIds = stopsModelVideos });
-        await Call(Platform, $"/api/platform/catalog/courses/{stopsModelId}/videos/{videoId}/checkpoints", HttpMethod.Put,
-            new { items = new[] { new { moduleId = module, timeMilliseconds = HouseDuration / 2 } } });
+        var courseId = inCourse ?? await ModelWithAsync(videoId);
+        await Call(Platform, $"/api/platform/catalog/courses/{courseId}/videos/{videoId}/checkpoints", HttpMethod.Put,
+            new { items = new[] { new { moduleId = await CreateQuizAsync("Jogo no meio do vídeo"), timeMilliseconds = HouseDuration / 2 } } });
     }
 
-    /// <summary>
-    /// Saves the one Day of the scenario's program with these videos (creating the program the first time) and applies
-    /// it to the sample SIPAT; the scenario's track becomes that Day's track.
-    /// </summary>
+    private async Task<Guid> ModelWithAsync(Guid videoId)
+    {
+        var courseId = stopsModel?.Course ?? await CreateCourseAsync();
+        if (!stopsModelVideos.Contains(videoId))
+        {
+            stopsModelVideos.Add(videoId);
+            stopsModel = (courseId, await HoldVideosAsync(courseId, stopsModel?.Lesson, [.. stopsModelVideos]));
+        }
+
+        return courseId;
+    }
+
+    /// <summary>Leaves these videos, and no other, in the only day of a training of the operation; answers the day's id.</summary>
+    public async Task<Guid> HoldVideosAsync(Guid courseId, Guid? lessonId, params Guid[] videoIds)
+    {
+        var course = await Call(Platform, $"/api/platform/catalog/courses/{courseId}/structure", HttpMethod.Put, new
+        {
+            lessons = new[]
+            {
+                new
+                {
+                    id = lessonId,
+                    title = "Dia 1",
+                    description = (string?)null,
+                    videos = videoIds.Select(videoId => new { videoId, title = (string?)null })
+                }
+            }
+        });
+        return course.GetProperty("lessons")[0].GetProperty("id").GetGuid();
+    }
+
+    /// <summary>Saves the one day of the training with these videos and launches it.</summary>
     public Task<JsonElement> ApplyDayAsync(params Guid[] videoIds) => ApplyDaysAsync("Dia 1", videoIds, null, HttpStatusCode.OK);
 
     /// <summary>
-    /// Like <see cref="ApplyDayAsync"/>, with the first Day's title and, optionally, a second (new) Day after it;
-    /// the response is checked against <paramref name="expected"/>.
+    /// Like <see cref="ApplyDayAsync"/>, with the first day's title and, optionally, a second (new) day after it; what the
+    /// launch answers is checked against <paramref name="expected"/>.
     /// </summary>
-    public async Task<JsonElement> ApplyDaysAsync(string title, Guid[] videoIds, Guid[]? secondDay, HttpStatusCode expected)
+    public Task<JsonElement> ApplyDaysAsync(string title, Guid[] videoIds, Guid[]? secondDay, HttpStatusCode expected)
     {
-        var days = new List<object>
-        {
-            new
-            {
-                id = dayId == Guid.Empty ? (Guid?)null : dayId,
-                title,
-                date = (string?)null,
-                subject = (string?)null,
-                videoIds,
-                gameIds = Array.Empty<Guid>()
-            }
-        };
-        if (secondDay is not null)
-        {
-            days.Add(new
-            {
-                id = (Guid?)null,
-                title = "Dia 2",
-                date = (string?)null,
-                subject = (string?)null,
-                videoIds = secondDay,
-                gameIds = Array.Empty<Guid>()
-            });
-        }
-        if (programId == Guid.Empty)
-        {
-            var program = await Call(Platform, "/api/platform/catalog/programs", HttpMethod.Post,
-                new { title = "SIPAT com extra", days }, HttpStatusCode.Created);
-            programId = program.GetProperty("id").GetGuid();
-            dayId = program.GetProperty("days")[0].GetProperty("id").GetGuid();
-        }
-        else
-        {
-            await Call(Platform, $"/api/platform/catalog/programs/{programId}", HttpMethod.Put,
-                new { title = "SIPAT com extra", days });
-        }
+        var first = LaunchedTraining.Day(title, videoIds, dayId);
+        return ApplyAsync(secondDay is null ? [first] : [first, LaunchedTraining.Day("Dia 2", secondDay)], expected);
+    }
 
-        var applied = await Call(Platform, $"{CompanyPath}/sipats/{SipatId}/programs/{programId}", HttpMethod.Post, new { }, expected);
-        if (expected != HttpStatusCode.OK) return applied;
-        await using var scope = Factory.Services.CreateAsyncScope();
-        TrackId = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().LearningTracks
-            .Where(item => item.SourceCourseId == dayId).Select(item => item.Id).SingleAsync();
-        return applied;
+    private async Task<JsonElement> ApplyAsync(object[] days, HttpStatusCode expected)
+    {
+        dayId = (await LaunchedTraining.SaveAsync(Admin, SipatId, days))[0].GetProperty("id").GetGuid();
+        var launched = await LaunchedTraining.LaunchAsync(Admin, SipatId, expected);
+        if (expected == HttpStatusCode.OK) TrackId = (await LaunchedTraining.TracksAsync(Factory.Services, SipatId))[0];
+        return launched;
     }
 
     public Task<JsonElement> Activities() =>
@@ -222,10 +176,6 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
     public Task<JsonElement> AnswerAsync(string activityId, Guid lessonId, HttpStatusCode expected = HttpStatusCode.OK) =>
         Call(Participant, $"/api/learning/tracks/{TrackId}/activities/{activityId}/outcome", HttpMethod.Put,
             new { outcome = "completed", lessonId }, expected);
-
-    public Task PublishCourseAsync(Guid courseId) =>
-        Call(Platform, $"/api/platform/catalog/courses/{courseId}", HttpMethod.Put,
-            new { title = "Curso com extra", description = "Curso do teste", status = "Published", gamificationEnabled = true });
 
     public Task<JsonElement> Experience() => Participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{TrackId}");
 
@@ -271,17 +221,15 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
 
     private static async Task<BonusLessonScenario> CreateAsync()
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled: true);
+        var postgres = await TestDatabase.CreateAsync();
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled: true);
         var scenario = new BonusLessonScenario(postgres, factory);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            // only the course of the scenario counts for the participant
+            // only the training of the scenario counts for the participant
             await db.LearningAssignments.ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, DateTimeOffset.UtcNow));
-            scenario.SipatId = await db.SipatEvents.Select(item => item.Id).SingleAsync();
         }
 
         await scenario.Call(scenario.Platform, "/api/platform/identity/login", HttpMethod.Post,
@@ -290,14 +238,8 @@ internal sealed class BonusLessonScenario : IAsyncDisposable
             new LoginRequest("participant-demo", "ParticipantPassword123"), HttpStatusCode.NoContent);
         await scenario.Call(scenario.Admin, "/api/identity/login", HttpMethod.Post,
             new LoginRequest("admin-root", "AdminPassword123"), HttpStatusCode.NoContent);
+        scenario.SipatId = await LaunchedTraining.CreateAsync(scenario.Admin, "SIPAT com extra");
         return scenario;
-    }
-
-    public async Task DeliverAsync(Guid courseId)
-    {
-        await PublishCourseAsync(courseId);
-        var association = await Call(Platform, $"{CompanyPath}/sipats/{SipatId}/courses/{courseId}", HttpMethod.Post, new { });
-        TrackId = association.GetProperty("trackId").GetGuid();
     }
 
     private HttpClient Client(string host = "integration-test.localhost") =>

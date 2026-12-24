@@ -9,14 +9,11 @@ namespace SipatOnline.Learning.Application.Catalog;
 /// </summary>
 public sealed class ModelCheckpoints(ITrainingCheckpoints checkpoints)
 {
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<VideoCheckpoint>>> OfAsync(IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken) =>
-        videoIds.Count == 0 ? new Dictionary<Guid, IReadOnlyList<VideoCheckpoint>>()
-            : (await checkpoints.InModelsAsync(videoIds, cancellationToken)).GroupBy(stop => stop.VideoId).ToDictionary(stops => stops.Key, OfOldest);
-
     /// <summary>Gives the videos just added to a training the ones they have in the models (not saved yet).</summary>
     public async Task BringAsync(Guid courseId, IReadOnlyCollection<Guid> addedVideoIds, CancellationToken cancellationToken)
     {
-        var brought = await OfAsync(addedVideoIds, cancellationToken);
+        if (addedVideoIds.Count == 0) return;
+        var brought = (await checkpoints.InModelsAsync(addedVideoIds, cancellationToken)).GroupBy(stop => stop.VideoId).ToDictionary(stops => stops.Key, OfOldest);
         if (brought.Count > 0) await checkpoints.SetAsync(courseId, brought, cancellationToken);
     }
 

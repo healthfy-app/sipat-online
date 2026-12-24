@@ -21,8 +21,8 @@ public sealed class DubMaking(IDubStudio studio, DubResults results, DubSettings
             {
                 var speaker = studio.SpeakerOf(await results.VoiceAsync(videoId, language, cancellationToken));
                 var characters = await SpeakAsync(videoId, language, speaker, cancellationToken);
-                await results.RecordAsync(videoId, language, DubStatus.Ready, null, characters, speaker, cancellationToken);
-                log.Dubbed(videoId, language, characters);
+                if (await results.RecordAsync(videoId, language, DubStatus.Ready, null, characters, speaker, cancellationToken))
+                    log.Dubbed(videoId, language, characters);
             },
             async exception =>
             {

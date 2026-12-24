@@ -8,10 +8,7 @@ using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
-using SipatOnline.Learning.Endpoints.Tracks;
-using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -20,10 +17,9 @@ public sealed class PlatformApiTests
     [DockerFact]
     public async Task PlatformOperator_CreatesCompanyAndListsCompanyEmployeesWithScopedCompletionAcrossTracks()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = new SipatOnlineApiFactory(
-            postgres.GetConnectionString(),
+            postgres.ConnectionString,
             developmentSampleEnabled: true);
         await InitializeDatabaseAsync(factory);
         using var client = CreateClient(factory);
@@ -150,7 +146,7 @@ public sealed class PlatformApiTests
             new CreatePlatformUserRequest(
                 company.Id,
                 "acme-unassigned",
-                "Sem trilhas",
+                "Sem treinamento",
                 "UnassignedParticipantPass123",
                 "Participant"),
             antiforgeryToken);
@@ -208,139 +204,24 @@ public sealed class PlatformApiTests
             await client.GetAsync("https://acme-health.localhost/api/tenant/branding");
         Assert.Equal(HttpStatusCode.OK, tenantBrandingResponse.StatusCode);
 
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var clientAdminLoginResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            "/api/identity/login",
-            new LoginRequest("acme-admin", "ClientAdminPass123"),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.NoContent, clientAdminLoginResponse.StatusCode);
-
-        using var adminSessionResponse =
-            await client.GetAsync("https://acme-health.localhost/api/identity/session");
+        // the company's administrator gives a training of two days to the unit of one person only
+        using var administrator = CreateClient(factory, "acme-health.localhost");
+        await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Post, "/api/identity/login",
+            new LoginRequest("acme-admin", "ClientAdminPass123"), HttpStatusCode.NoContent);
+        using var adminSessionResponse = await administrator.GetAsync("/api/identity/session");
         Assert.Equal(HttpStatusCode.OK, adminSessionResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        var now = DateTimeOffset.UtcNow;
-        using var sipatCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            "/api/admin/sipats",
-            new SipatEventDataRequest(
-                "SIPAT de demonstração",
-                "Programação de demonstração do portal.",
-                now,
-                now.AddDays(7)),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, sipatCreateResponse.StatusCode);
-        using var sipatJson = System.Text.Json.JsonDocument.Parse(
-            await sipatCreateResponse.Content.ReadAsStringAsync());
-        var sipatId = sipatJson.RootElement.GetProperty("id").GetGuid();
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var trackCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/sipats/{sipatId:D}/tracks",
-            new { title = "Trilha de demonstração", description = "Conteúdo para a demo." },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, trackCreateResponse.StatusCode);
-        using var trackJson = System.Text.Json.JsonDocument.Parse(
-            await trackCreateResponse.Content.ReadAsStringAsync());
-        var trackId = trackJson.RootElement.GetProperty("id").GetGuid();
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var lessonCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{trackId:D}/lessons",
-            new
-            {
-                title = "Vídeo técnico de demonstração",
-                description = "Amostra CC0 da MDN, não pertencente ao catálogo comercial.",
-                providerAssetReference = "development:mdn-flower-demo",
-                durationMilliseconds = 5055
-            },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, lessonCreateResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var secondTrackCreateResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/sipats/{sipatId:D}/tracks",
-            new
-            {
-                title = "Trilha complementar",
-                description = "Segunda trilha para validar o progresso consolidado."
-            },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, secondTrackCreateResponse.StatusCode);
-        using var secondTrackJson = System.Text.Json.JsonDocument.Parse(
-            await secondTrackCreateResponse.Content.ReadAsStringAsync());
-        var secondTrackId = secondTrackJson.RootElement.GetProperty("id").GetGuid();
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var secondTrackLessonResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{secondTrackId:D}/lessons",
-            new
-            {
-                title = "Vídeo complementar",
-                description = "Aula da segunda trilha.",
-                providerAssetReference = "development:mdn-flower-demo",
-                durationMilliseconds = 7000
-            },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, secondTrackLessonResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var trackPublishResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{trackId:D}/publish",
-            new { },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.OK, trackPublishResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var secondTrackPublishResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{secondTrackId:D}/publish",
-            new { },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.OK, secondTrackPublishResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var assignmentResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{trackId:D}/assignments",
-            new AssignLearningTrackRequest(participant.Id),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, assignmentResponse.StatusCode);
-
-        antiforgeryToken = await GetAntiforgeryTokenAsync(client, "acme-health.localhost");
-        using var secondTrackAssignmentResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{secondTrackId:D}/assignments",
-            new AssignLearningTrackRequest(participant.Id),
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.Created, secondTrackAssignmentResponse.StatusCode);
+        var registry = await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Post, "/api/admin/registry/units",
+            new { names = new[] { "Matriz" } });
+        var unitId = registry.GetProperty("units")[0].GetProperty("id").GetGuid();
+        await TrainingAudienceScenario.SendAs(administrator, HttpMethod.Put, "/api/admin/users/placement",
+            new { userIds = new[] { participant.Id }, field = "unit", valueId = unitId });
+        var sipatId = await LaunchedTraining.CreateAsync(
+            administrator, "SIPAT de demonstração", TrainingAudienceScenario.Targets([(unitId, null)]));
+        await LaunchedTraining.SaveAsync(administrator, sipatId,
+            LaunchedTraining.Day("Dia 1", [await LaunchedTraining.AddVideoAsync(factory.Services, "Vídeo de demonstração", 5055)]),
+            LaunchedTraining.Day("Dia 2", [await LaunchedTraining.AddVideoAsync(factory.Services, "Vídeo complementar", 7000)]));
+        await LaunchedTraining.LaunchAsync(administrator, sipatId);
+        var trackId = (await LaunchedTraining.TracksAsync(factory.Services, sipatId))[0];
 
         using var employeesResponse = await client.GetAsync(
             // the administrator comes first, by name: a collaborator of the company like any other
@@ -367,7 +248,7 @@ public sealed class PlatformApiTests
         Assert.Equal(0, unassignedEmployee.ProgressPercentage);
         Assert.Equal(0, unassignedEmployee.LessonCount);
         using var employeeNameSearchResponse = await client.GetAsync(
-            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=Sem%20trilhas");
+            $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=Sem%20treinamento");
         Assert.Equal(HttpStatusCode.OK, employeeNameSearchResponse.StatusCode);
         var employeeNameSearchPage =
             await employeeNameSearchResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
@@ -441,10 +322,7 @@ public sealed class PlatformApiTests
             await assignedTracksResponse.Content.ReadAsStringAsync());
         var assignedTracks = assignedTracksJson.RootElement.EnumerateArray().ToArray();
         Assert.Equal(2, assignedTracks.Length);
-        var assignedTrack = Assert.Single(
-            assignedTracks,
-            item => item.GetProperty("title").GetString() == "Trilha de demonstração");
-        Assert.Equal("Trilha de demonstração", assignedTrack.GetProperty("title").GetString());
+        var assignedTrack = Assert.Single(assignedTracks, item => item.GetProperty("title").GetString() == "Dia 1");
         Assert.Equal(0, assignedTrack.GetProperty("progressPercentage").GetInt32());
 
         using var experienceResponse = await participantClient.GetAsync(
@@ -456,25 +334,10 @@ public sealed class PlatformApiTests
         Assert.Single(experienceLessons);
         var lesson = experienceLessons[0];
 
-        antiforgeryToken = await GetAntiforgeryTokenAsync(participantClient, "acme-health.localhost");
-        using var playbackResponse = await SendJsonWithAntiforgeryAsync(
-            participantClient,
-            "acme-health.localhost",
-            HttpMethod.Post,
-            $"/api/learning/tracks/{trackId:D}/lessons/{lesson.GetProperty("id").GetGuid():D}/playback",
-            new { },
-            antiforgeryToken);
-        Assert.Equal(HttpStatusCode.OK, playbackResponse.StatusCode);
-        using var playbackJson = System.Text.Json.JsonDocument.Parse(
-            await playbackResponse.Content.ReadAsStringAsync());
-        Assert.True(playbackJson.RootElement.GetProperty("isDevelopmentDemo").GetBoolean());
-        Assert.Equal(
-            "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-            playbackJson.RootElement.GetProperty("url").GetString());
-
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var trackEntity = await dbContext.LearningTracks.SingleAsync(track => track.Id == trackId);
+        var now = DateTimeOffset.UtcNow;
         var progress = new LearningProgressEntity
         {
             Id = Guid.NewGuid(),
@@ -533,9 +396,8 @@ public sealed class PlatformApiTests
     [DockerFact]
     public async Task TenantAdministrator_CannotAccessPlatformCompanyOrEmployeeDirectory()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var client = CreateClient(factory);
 
@@ -595,10 +457,10 @@ public sealed class PlatformApiTests
         Assert.Equal(HttpStatusCode.Forbidden, provisionResponse.StatusCode);
     }
 
-    private static HttpClient CreateClient(SipatOnlineApiFactory factory) =>
+    private static HttpClient CreateClient(SipatOnlineApiFactory factory, string host = "integration-test.localhost") =>
         factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            BaseAddress = new Uri("https://integration-test.localhost"),
+            BaseAddress = new Uri($"https://{host}"),
             AllowAutoRedirect = false
         });
 

@@ -4,11 +4,13 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>One picture of one of the company's templates.</summary>
-public sealed class GetCertificatePicture(ICertificateTemplateStore store) : IUseCase<CertificatePictureQuery, CertificateLogo>
+public sealed class GetCertificatePicture(CertificateTemplateDoor door, ICertificateTemplateStore store) : IUseCase<CertificatePictureQuery, CertificateLogo>
 {
     public async Task<Result<CertificateLogo>> HandleAsync(CertificatePictureQuery query, CancellationToken cancellationToken)
     {
-        var pictures = (await store.FindAsync(query.CompanyId, query.TemplateId, cancellationToken))?.Pictures;
+        var company = door.Company();
+        if (!company.IsSuccess) return company.Error;
+        var pictures = (await store.FindAsync(company.Value, query.TemplateId, cancellationToken))?.Pictures;
         var picture = query.Slot switch
         {
             "cover" => pictures?.Cover,

@@ -13,7 +13,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -24,8 +23,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Records_a_report_once_and_keeps_the_last_values()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -49,8 +48,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Ignores_tenant_and_participant_sent_in_the_body()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -76,8 +75,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_a_lesson_that_is_not_assigned()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -99,8 +98,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_an_id_already_used_by_someone_else()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory, "second-participant");
         try
         {
@@ -123,8 +122,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_without_antiforgery()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -149,8 +148,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Keeps_the_way_the_file_came_and_why_the_server_was_needed()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -196,8 +195,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_invalid_values()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -274,13 +273,6 @@ public sealed class PlaybackQualityApiTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
-
     private static WebApplicationFactory<Program> Factory(string connectionString) =>
         new SipatOnlineApiFactory(connectionString, developmentSampleEnabled: true)
             .WithWebHostBuilder(builder => builder.UseSetting("SipatOnline:Learning:Playback:Provider", "Catalog"));
@@ -290,7 +282,6 @@ public sealed class PlaybackQualityApiTests
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var sipatId = await db.SipatEvents.Select(item => item.Id).SingleAsync();
         await db.LearningAssignments.ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, DateTimeOffset.UtcNow));
         if (secondParticipant is not null)
         {
@@ -325,19 +316,9 @@ public sealed class PlaybackQualityApiTests
         });
         await db.SaveChangesAsync();
 
-        using var platform = Client(factory, "ops.localhost");
-        await Call(platform, "/api/platform/identity/login", HttpMethod.Post,
-            new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
-        var course = await Call(platform, "/api/platform/catalog/courses", HttpMethod.Post,
-            new { title = "Curso de produção", description = "Curso do teste", gamificationEnabled = false }, HttpStatusCode.Created);
-        var courseId = course.GetProperty("id").GetGuid();
-        await Call(platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put, new { videoIds = new[] { videoId } });
-        await Call(platform, $"/api/platform/catalog/courses/{courseId}", HttpMethod.Put,
-            new { title = "Curso de produção", description = "Curso do teste", status = "Published", gamificationEnabled = false });
-        var association = await Call(platform,
-            $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/learning/sipats/{sipatId}/courses/{courseId}",
-            HttpMethod.Post, new { });
-        var trackId = association.GetProperty("trackId").GetGuid();
+        using var admin = Client(factory);
+        await Call(admin, "/api/identity/login", HttpMethod.Post, new LoginRequest("admin-root", "AdminPassword123"), HttpStatusCode.NoContent);
+        var trackId = await LaunchedTraining.OfOneDayAsync(factory.Services, admin, videoId);
         using var participant = Client(factory);
         await Login(participant, "participant-demo");
         var experience = await participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{trackId}");

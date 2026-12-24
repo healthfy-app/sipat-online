@@ -5,7 +5,6 @@ public static class SipatAuditActions
 {
     public const string Created = "sipat.created";
     public const string Updated = "sipat.updated";
-    public const string Published = "sipat.published";
     public const string Cancelled = "sipat.cancelled";
     public const string Reactivated = "sipat.reactivated";
 }

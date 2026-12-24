@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Appearance;
 
@@ -11,7 +12,7 @@ public static class TenantImageAddress
     /// <summary>How much of the hash tells one picture from another. The database works out the banner's in the same way.</summary>
     public const int VersionLength = 16;
 
-    public static string Logo(string companyKey, string version) => $"/api/tenant/logo/{companyKey}?v={version}";
+    public static string Logo(string companyKey, string version) => LogoAddress.Of(companyKey, version);
 
     public static string Banner(string companyKey, string version) => $"/api/tenant/banner/{companyKey}?v={version}";
 

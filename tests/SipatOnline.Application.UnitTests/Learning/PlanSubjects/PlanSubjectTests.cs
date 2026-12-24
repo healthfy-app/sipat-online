@@ -47,7 +47,7 @@ public sealed class PlanSubjectTests
 
         Assert.True((await set.HandleAsync(new SetPlanSubjectsCommand("Prata", null), default)).IsSuccess);
         Assert.Empty(subjects.Excluded[CompanyPlan.Prata]);
-        Assert.Equal(PlanSubjectErrors.PlanInvalid, (await set.HandleAsync(new SetPlanSubjectsCommand("Platina", []), default)).Error);
+        Assert.Equal(PlanErrors.Invalid, (await set.HandleAsync(new SetPlanSubjectsCommand("Platina", []), default)).Error);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class PlanSubjectTests
         Assert.Equal([("plan.subject.company.changed", company), ("plan.subject.company.changed", (Guid?)null)],
             scene.Audit.Records.Select(line => (line.Action, line.TenantId?.Value)));
         Assert.Equal(PlanSubjectErrors.SubjectNotFound, (await set.HandleAsync(new SetSubjectCompanyCommand(Guid.NewGuid(), Guid.NewGuid()), default)).Error);
-        Assert.Equal(PlanSubjectErrors.CompanyNotFound, (await set.HandleAsync(new SetSubjectCompanyCommand(course.Id, Guid.NewGuid()), default)).Error);
+        Assert.Equal(PlanErrors.CompanyNotFound, (await set.HandleAsync(new SetSubjectCompanyCommand(course.Id, Guid.NewGuid()), default)).Error);
     }
 
     [Fact]

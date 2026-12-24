@@ -98,8 +98,8 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var pattern = $"%{query.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
-            chosen = chosen.Where(item => EF.Functions.ILike(item.Name, pattern, "\\"));
+            var pattern = SearchPattern.Containing(query.Search);
+            chosen = chosen.Where(item => EF.Functions.ILike(item.Name, pattern, SearchPattern.Escape));
         }
 
         var total = await chosen.CountAsync(cancellationToken);

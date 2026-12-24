@@ -177,7 +177,7 @@ export default function PlanSubjectsPanel() {
 
                 {course.companyId
                   ? <p className="m-0 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground md:col-span-4 md:text-center">
-                    Só {owner ? owner.name : 'a empresa escolhida'}, no plano <strong className="text-foreground">Diamante</strong>
+                    Só {owner ? owner.name : 'a empresa escolhida'}, no plano <strong className="text-foreground">{planOf('videos')}</strong>
                   </p>
                   : <div className="grid grid-cols-4 gap-1.5 md:contents">
                     {planOptions.map(option => {
@@ -206,7 +206,7 @@ export default function PlanSubjectsPanel() {
     </div>
 
     <p className="m-0 text-xs text-muted-foreground">
-      Um treinamento com os vídeos internos de uma empresa fica só para ela, e só no plano {planOf('videos')}: escolha a empresa no lugar de “Para todas as empresas”.
+      {`Um treinamento com os vídeos internos de uma empresa fica só para ela, e só no plano ${planOf('videos')}: escolha a empresa no lugar de “Para todas as empresas”.`}
     </p>
   </section>;
 }

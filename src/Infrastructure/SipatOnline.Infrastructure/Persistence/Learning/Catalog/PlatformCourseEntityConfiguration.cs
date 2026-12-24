@@ -20,5 +20,7 @@ public sealed class PlatformCourseEntityConfiguration : IEntityTypeConfiguration
         builder.Property(course => course.OpensByDay).HasDefaultValue(false).IsRequired();
         builder.HasIndex(course => course.CreatedAt);
         builder.HasIndex(course => course.TenantId);
+        // the trainings of a category that is deleted stay, in none
+        builder.HasOne<CourseCategoryEntity>().WithMany().HasForeignKey(course => course.CategoryId).OnDelete(DeleteBehavior.SetNull);
     }
 }

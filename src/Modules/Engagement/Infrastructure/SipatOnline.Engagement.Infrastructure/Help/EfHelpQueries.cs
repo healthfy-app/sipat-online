@@ -53,9 +53,9 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
     {
         if (!string.IsNullOrWhiteSpace(subject)) requests = requests.Where(item => item.Subject == subject);
         if (string.IsNullOrWhiteSpace(search)) return requests;
-        var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, "\\")) ||
-            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, "\\")));
+        var pattern = SearchPattern.Containing(search);
+        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape)) ||
+            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, SearchPattern.Escape)));
     }
 
     /// <summary>Who waits comes first by who waits the longest; what does not wait, by what moved last.</summary>

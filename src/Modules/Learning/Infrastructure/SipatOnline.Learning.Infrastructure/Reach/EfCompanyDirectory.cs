@@ -14,6 +14,9 @@ public sealed class EfCompanyDirectory(PlatformDbContext db) : ICompanyDirectory
             await TenantKinds.Companies(db.Tenants).CountAsync(tenant => wanted.Contains(tenant.Id), cancellationToken) == wanted.Length;
     }
 
+    public Task<bool> IsActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
+        db.Tenants.AnyAsync(tenant => tenant.Id == companyId && tenant.IsActive, cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken) =>
         companyIds.Count == 0
             ? new Dictionary<Guid, string>()

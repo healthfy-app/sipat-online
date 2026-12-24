@@ -3,8 +3,15 @@ using SipatOnline.Learning.Application.Certificates;
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>The templates of one company: the one it uses now, and the ones it used before.</summary>
-internal sealed class FakeCertificateTemplates : ICertificateTemplateStore
+/// <param name="journal">Where each step goes, for the tests that tell their order.</param>
+internal sealed class FakeCertificateTemplates(List<string>? journal = null) : ICertificateTemplateStore
 {
+    /// <summary>Whether the company is there, and active.</summary>
+    public bool Active { get; set; } = true;
+
+    /// <summary>What another person ends up doing to the template while this one waits for their turn.</summary>
+    public Action? WhileWaiting { get; set; }
+
     public StoredCertificateTemplate? Current { get; set; }
 
     public List<StoredCertificateTemplate> Before { get; } = [];
@@ -23,11 +30,17 @@ internal sealed class FakeCertificateTemplates : ICertificateTemplateStore
     public Task<CertificateCompany> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult(new CertificateCompany("Cedro", null));
 
-    public Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(true);
-
-    public Task ReplaceAsync(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt, CancellationToken cancellationToken)
+    public Task<bool> HoldAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        Current = next;
-        return Task.CompletedTask;
+        journal?.Add("template:held");
+        WhileWaiting?.Invoke();
+        return Task.FromResult(Active);
+    }
+
+    public Task<StoredCertificateTemplate?> ReplaceAsync(Guid companyId, CertificateTemplate next, CancellationToken cancellationToken)
+    {
+        journal?.Add("template");
+        Current = next == CertificateTemplate.Empty ? null : new StoredCertificateTemplate(Guid.NewGuid(), next);
+        return Task.FromResult(Current);
     }
 }

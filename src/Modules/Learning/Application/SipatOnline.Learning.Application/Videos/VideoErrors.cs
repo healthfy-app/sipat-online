@@ -10,7 +10,7 @@ public static class VideoErrors
 
     /// <summary>A change to many videos with more of them, or of what comes in or leaves, than a library has.</summary>
     public static DomainError TooManyAtOnce { get; } =
-        new("learning.platform_course.too_many_videos", $"Escolha até {BulkVideoChange.MaximumIds} vídeos de cada vez.");
+        new("learning.platform_course.too_many_videos", $"Escolha no máximo {BulkVideoChange.MaximumIds} itens de cada vez.");
 
     /// <summary>The form came without the video.</summary>
     public static DomainError FileRequired { get; } =

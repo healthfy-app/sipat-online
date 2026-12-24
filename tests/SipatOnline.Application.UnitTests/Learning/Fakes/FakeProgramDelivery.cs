@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Programs;
 
@@ -11,8 +10,7 @@ internal sealed class FakeProgramDelivery(List<string> journal, DomainError? ref
     /// <summary>The days delivered last; null while none was.</summary>
     public IReadOnlyList<ProgramDay>? Days { get; private set; }
 
-    public Task<Result<ProgramApplication>> ApplyDaysAsync(
-        Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken)
+    public Task<Result<ProgramApplication>> DeliverAsync(ProgramTraining training, IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken)
     {
         journal.Add("deliver");
         Days = days;

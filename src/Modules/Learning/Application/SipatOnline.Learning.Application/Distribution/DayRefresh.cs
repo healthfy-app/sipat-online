@@ -4,7 +4,7 @@ using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
-/// <summary>Brings a day the company already has to what its training, or its course, has now.</summary>
+/// <summary>Brings a day the company already has, held by the caller, to what its training has now.</summary>
 public sealed class DayRefresh(IPublishedDays days, CourseSnapshots snapshots, TimeProvider clock)
 {
     /// <summary>
@@ -27,20 +27,11 @@ public sealed class DayRefresh(IPublishedDays days, CourseSnapshots snapshots, T
             ExtrasPlan.Of(day, next, work) ?? (over ? null : DayPlan.Around(day, next, work)), cancellationToken);
     }
 
-    /// <summary>Only the extras added or taken out since the course was given reach the day, and only when that is safe.</summary>
-    public async Task<bool> BringExtrasAsync(Guid companyId, Guid trackId, PlatformCourse course, CancellationToken cancellationToken)
-    {
-        if (await ReadAsync(companyId, trackId, course, cancellationToken) is not var (day, next) || day.HasVideosOf(next)) return false;
-        var work = await WorkAsync(companyId, day, next, cancellationToken);
-        return await ChangeAsync(companyId, day, next, ExtrasPlan.Of(day, next, work), cancellationToken);
-    }
-
     private async Task<(PublishedDay Day, DayContent Next)?> ReadAsync(
         Guid companyId, Guid trackId, PlatformCourse course, CancellationToken cancellationToken)
     {
         var content = await snapshots.CreateSnapshotAsync(course, cancellationToken);
         if (!content.IsSuccess) return null;
-        await days.HoldAsync(trackId, cancellationToken);
         if (await days.FindAsync(companyId, trackId, content.Value, cancellationToken) is not { } day) return null;
         // the lessons are made in a revision of nobody's: the day takes the ones it needs of them
         var draft = LearningTrackRevision.CreateDraft(trackId, new TenantId(companyId), 1, clock.GetUtcNow()).Value;

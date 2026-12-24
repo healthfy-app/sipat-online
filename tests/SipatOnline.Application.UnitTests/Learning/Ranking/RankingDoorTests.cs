@@ -76,7 +76,7 @@ public sealed class RankingDoorTests
         var saved = await scene.Saving(scene.Tenant).HandleAsync(new(Closed with { Prize = "  Vale-presente " }), default);
 
         Assert.Equal(Closed with { Prize = "Vale-presente" }, saved.Value);
-        Assert.Equal(["begin", "audit:learning.ranking.settings_changed", "commit"], scene.Journal);
+        Assert.Equal(["begin", "ranking:save", "audit:learning.ranking.settings_changed", "commit"], scene.Journal);
         Assert.Equal(saved.Value, (await new GetRankingSettings(scene.Tenant, scene.Settings).HandleAsync(new(), default)).Value);
         Assert.Equal(saved.Value.Since(new RankingSettings(Visible: true, ShowGroups: true, FirstNameOnly: false, Prize: null)), Assert.Single(scene.Audit.Records).Detail);
         Assert.Contains("prêmio: Vale-presente", scene.Audit.Records[0].Detail, StringComparison.Ordinal);

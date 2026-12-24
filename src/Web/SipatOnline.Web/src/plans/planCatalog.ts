@@ -27,28 +27,11 @@ export const topPlan: CompanyPlan = planOptions[planOptions.length - 1].id;
 
 export const planInfo = (plan: string | null | undefined): PlanInfo => planOptions.find(item => item.id === plan) ?? planOptions[0];
 
-export interface PlanFeature {
-  label: string;
-  /** The first plan that includes it; every plan above includes it too. */
-  from: CompanyPlan;
-}
-
-/** Everything the plans offer, in the order of the site and then what the platform adds, each from the plan that first includes it. */
-export const planFeatures: PlanFeature[] = [
-  { label: 'Escolher dentre os módulos prontos', from: 'Bronze' },
-  { label: 'Relatórios diários de acompanhamento dos treinamentos', from: 'Bronze' },
-  { label: 'Certificado padrão', from: 'Bronze' },
-  { label: 'Personalização da grade de vídeos', from: 'Prata' },
-  { label: 'Inclusão de logos e cores personalizadas', from: 'Ouro' },
-  { label: 'Certificado personalizado', from: 'Ouro' },
-  { label: 'Inclusão de vídeo interno da empresa na plataforma', from: 'Diamante' },
-  { label: 'Quiz ao final de cada módulo', from: 'Diamante' },
-  { label: 'Ranking dos jogos', from: 'Diamante' },
-  { label: 'Comentários nos vídeos', from: 'Diamante' },
-  { label: 'Chat entre os colaboradores', from: 'Diamante' },
-];
+/** What each plan says of the one above it. */
+export const nextPlan: Partial<Record<CompanyPlan, { title: string; text: string }>> = {
+  Bronze: { title: 'Deixe a SIPAT com a cara da sua empresa', text: 'No Bronze você escolhe um treinamento pronto e acompanha. No Prata você monta vídeo a vídeo, muda os dias, o nome e a capa.' },
+  Prata: { title: 'Coloque a sua marca em tudo', text: 'No Ouro o portal e o certificado saem com a logo, as cores e as imagens da sua empresa.' },
+  Ouro: { title: 'Faça o time participar de verdade', text: 'No Diamante entram os jogos e o ranking, os vídeos da sua empresa, os comentários e o chat.' },
+};
 
 export const planRank = (plan: CompanyPlan) => planOptions.findIndex(item => item.id === plan);
-
-/** Whether the plan includes the feature (the plans are cumulative). */
-export const planIncludes = (plan: CompanyPlan, feature: PlanFeature) => planRank(plan) >= planRank(feature.from);

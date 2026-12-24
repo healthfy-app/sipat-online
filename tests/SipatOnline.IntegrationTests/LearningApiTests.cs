@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -16,11 +15,10 @@ public sealed class LearningApiTests
     [DockerFact]
     public async Task DevelopmentSample_PlaysAndPersistsVerifiedProgress()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         var clock = new TestClock(DateTimeOffset.UtcNow);
         await using var baseFactory = new SipatOnlineApiFactory(
-            postgres.GetConnectionString(),
+            postgres.ConnectionString,
             developmentSampleEnabled: true);
         await using var factory = baseFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
@@ -38,13 +36,6 @@ public sealed class LearningApiTests
         // the company admin also takes the trainings
         Assert.Equal(HttpStatusCode.OK, adminTracksResponse.StatusCode);
 
-        using var tenantTracksResponse = await client.GetAsync("/api/admin/learning/tracks");
-        Assert.Equal(HttpStatusCode.OK, tenantTracksResponse.StatusCode);
-        using var tenantTracksJson = JsonDocument.Parse(await tenantTracksResponse.Content.ReadAsStringAsync());
-        var tenantTracks = tenantTracksJson.RootElement.EnumerateArray().ToArray();
-        Assert.Equal(4, tenantTracks.Length);
-        Assert.All(tenantTracks, track => Assert.True(track.GetProperty("isPublished").GetBoolean()));
-
         using var participationResponse = await client.GetAsync("/api/admin/learning/participation");
         Assert.Equal(HttpStatusCode.OK, participationResponse.StatusCode);
         using var participationJson = JsonDocument.Parse(
@@ -53,7 +44,11 @@ public sealed class LearningApiTests
             participationJson.RootElement.EnumerateArray(),
             row => row.GetProperty("loginIdentifier").GetString() == "participant-demo");
         // every progress row says which training it belongs to
-        var trainingOfTrack = tenantTracks.ToDictionary(track => track.GetProperty("id").GetGuid(), track => track.GetProperty("sipatEventId").GetGuid());
+        Dictionary<Guid, Guid> trainingOfTrack;
+        await using (var scope = factory.Services.CreateAsyncScope())
+            trainingOfTrack = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().LearningTracks.AsNoTracking()
+                .ToDictionaryAsync(track => track.Id, track => track.SipatEventId);
+        Assert.Equal(4, trainingOfTrack.Count);
         Assert.All(participationJson.RootElement.EnumerateArray(), row =>
             Assert.Equal(trainingOfTrack[row.GetProperty("trackId").GetGuid()], row.GetProperty("sipatEventId").GetGuid()));
         // and enough of the training to pick it, without the list of trainings
@@ -63,52 +58,6 @@ public sealed class LearningApiTests
             Assert.Equal("Published", row.GetProperty("sipatStatus").GetString());
             Assert.True(row.GetProperty("sipatEndsAt").GetDateTimeOffset() > row.GetProperty("sipatStartsAt").GetDateTimeOffset());
         });
-
-        var sipatEventId = tenantTracks[0].GetProperty("sipatEventId").GetGuid();
-        var token = await GetAntiforgeryTokenAsync(client);
-        using var createTrackResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            HttpMethod.Post,
-            $"/api/admin/sipats/{sipatEventId:D}/tracks",
-            new { title = "Trilha criada pela administração", description = "Rascunho retomável" },
-            token);
-        Assert.Equal(HttpStatusCode.Created, createTrackResponse.StatusCode);
-        using var createdTrackJson = JsonDocument.Parse(
-            await createTrackResponse.Content.ReadAsStringAsync());
-        var createdTrackId = createdTrackJson.RootElement.GetProperty("id").GetGuid();
-
-        using var emptyDraftResponse = await client.GetAsync(
-            $"/api/admin/learning/tracks/{createdTrackId:D}/draft");
-        Assert.Equal(HttpStatusCode.OK, emptyDraftResponse.StatusCode);
-        using var emptyDraftJson = JsonDocument.Parse(await emptyDraftResponse.Content.ReadAsStringAsync());
-        Assert.Empty(emptyDraftJson.RootElement.GetProperty("lessons").EnumerateArray());
-
-        token = await GetAntiforgeryTokenAsync(client);
-        using var addLessonResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            HttpMethod.Post,
-            $"/api/admin/learning/tracks/{createdTrackId:D}/lessons",
-            new
-            {
-                title = "Vídeo autorizado",
-                description = (string?)null,
-                providerAssetReference = "development:mdn-flower-demo",
-                durationMilliseconds = 5055
-            },
-            token);
-        Assert.Equal(HttpStatusCode.Created, addLessonResponse.StatusCode);
-
-        using var resumedDraftResponse = await client.GetAsync(
-            $"/api/admin/learning/tracks/{createdTrackId:D}/draft");
-        Assert.Equal(HttpStatusCode.OK, resumedDraftResponse.StatusCode);
-        using var resumedDraftJson = JsonDocument.Parse(
-            await resumedDraftResponse.Content.ReadAsStringAsync());
-        var resumedLesson = Assert.Single(
-            resumedDraftJson.RootElement.GetProperty("lessons").EnumerateArray());
-        Assert.Equal("Vídeo autorizado", resumedLesson.GetProperty("title").GetString());
-        Assert.Equal(
-            "development:mdn-flower-demo",
-            resumedLesson.GetProperty("providerAssetReference").GetString());
 
         using var participantsResponse = await client.GetAsync("/api/admin/users/participants");
         Assert.Equal(HttpStatusCode.OK, participantsResponse.StatusCode);
@@ -156,7 +105,7 @@ public sealed class LearningApiTests
         Assert.Equal("Vídeo público de demonstração — flores (MDN)", lesson.GetProperty("title").GetString());
         var lessonId = lesson.GetProperty("id").GetGuid();
 
-        token = await GetAntiforgeryTokenAsync(participantClient);
+        var token = await GetAntiforgeryTokenAsync(participantClient);
         using var playbackResponse = await SendJsonWithAntiforgeryAsync(
             participantClient,
             HttpMethod.Post,
@@ -358,11 +307,6 @@ public sealed class LearningApiTests
         Assert.Equal(50, row.GetProperty("progressPercentage").GetInt32());
         Assert.False(row.GetProperty("isCompleted").GetBoolean());
 
-        var summary = Assert.Single(
-            (await scenario.Admin.GetFromJsonAsync<JsonElement>("/api/admin/learning/tracks")).EnumerateArray(),
-            item => item.GetProperty("id").GetGuid() == scenario.TrackId);
-        Assert.Equal(2, summary.GetProperty("lessonCount").GetInt32());
-
         var employees = await scenario.Platform.GetFromJsonAsync<JsonElement>(
             $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/employees?search=participant-demo");
         var employee = Assert.Single(employees.GetProperty("items").EnumerateArray(),
@@ -373,13 +317,17 @@ public sealed class LearningApiTests
     }
 
     [DockerFact]
-    public async Task Section_title_survives_an_extra()
+    public async Task Section_title_of_a_day_delivered_by_an_older_version_is_still_shown()
     {
         await using var scenario = await BonusLessonScenario.StartAsync();
+        // nothing writes it any more
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().LearningLessons.Where(item => item.TrackId == scenario.TrackId)
+                .ExecuteUpdateAsync(update => update.SetProperty(item => item.SectionTitle, "Aula 1"));
 
         var lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray();
 
-        Assert.Equal(["Aula 1", "Aula 1", "Aula 2"], lessons.Select(item => item.GetProperty("sectionTitle").GetString()));
+        Assert.Equal(["Aula 1", "Aula 1", "Aula 1"], lessons.Select(item => item.GetProperty("sectionTitle").GetString()));
     }
 
     [DockerFact]
@@ -553,57 +501,6 @@ public sealed class LearningApiTests
             .Select(item => (Game: item.GetProperty("moduleId").GetGuid(), After: item.GetProperty("afterVideoCount").GetInt32(),
                 Opens: item.GetProperty("opensLessonId") is { ValueKind: JsonValueKind.String } opens ? opens.GetGuid() : (Guid?)null))
             .OrderBy(game => game.After)];
-    }
-
-    [DockerFact]
-    public async Task Distribute_again_adds_the_extra_to_a_live_assunto()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
-        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
-        var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        var courseId = await scenario.CreateCourseAsync();
-        await SetStructureAsync([a], [b]);
-        await scenario.PlaceCheckpointAsync(b, courseId);
-        await scenario.DeliverAsync(courseId);
-        var trackId = scenario.TrackId;
-        var before = await scenario.LessonIdsAsync();
-        await scenario.CompleteAsync(before[0]);
-        await scenario.AnswerAsync("checkpoint-1-0");
-
-        await SetStructureAsync([a, x], [b]);
-        var again = await scenario.Call(scenario.Platform,
-            $"{BonusLessonScenario.CompanyPath}/sipats/{scenario.SipatId}/courses/{courseId}", HttpMethod.Post, new { });
-
-        Assert.Equal(trackId, again.GetProperty("trackId").GetGuid());
-        var lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Equal(["Vídeo A", "Extra do YouTube", "Vídeo B"], lessons.Select(item => item.GetProperty("title").GetString()));
-        Assert.Equal(["Aula 1", "Aula 1", "Aula 2"], lessons.Select(item => item.GetProperty("sectionTitle").GetString()));
-        Assert.Equal(before[0], lessons[0].GetProperty("id").GetGuid());
-        Assert.Equal(before[1], lessons[2].GetProperty("id").GetGuid());
-        Assert.True(lessons[0].GetProperty("isCompleted").GetBoolean());
-        var game = Assert.Single((await scenario.Activities()).GetProperty("items").EnumerateArray());
-        Assert.Equal(before[1], game.GetProperty("lessonId").GetGuid());
-        Assert.Equal("checkpoint-2-0", game.GetProperty("id").GetString());
-        Assert.Equal("completed", game.GetProperty("outcome").GetString());
-        await scenario.Call(scenario.Platform,
-            $"{BonusLessonScenario.CompanyPath}/sipats/{scenario.SipatId}/courses/{courseId}", HttpMethod.Post, new { });
-        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
-        {
-            // recorded once: delivering the same course again changes nothing
-            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().AuditEntries
-                .CountAsync(item => item.Action == "learning.course.extras_updated" && item.SubjectId == trackId.ToString("D")));
-        }
-
-        Task SetStructureAsync(Guid[] first, Guid[] second) =>
-            scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/structure", HttpMethod.Put, new
-            {
-                lessons = new[]
-                {
-                    new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = first.Select(id => new { videoId = id, title = (string?)null }).ToArray() },
-                    new { id = (Guid?)null, title = "Aula 2", description = (string?)null, videos = second.Select(id => new { videoId = id, title = (string?)null }).ToArray() }
-                }
-            });
     }
 
     private sealed class TestClock(DateTimeOffset now) : TimeProvider

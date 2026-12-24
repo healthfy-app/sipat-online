@@ -8,7 +8,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Infrastructure.Orders;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -25,10 +24,9 @@ public sealed class JoinOrderApiTests
     [DockerFact]
     public async Task A_customer_who_buys_again_is_warned_and_the_operation_joins_the_order_to_its_company()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = source.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));

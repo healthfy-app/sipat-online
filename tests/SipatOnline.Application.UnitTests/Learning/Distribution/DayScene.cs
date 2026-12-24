@@ -40,8 +40,7 @@ internal static class DayScene
     /// <summary>The day the company has, delivered with this content.</summary>
     public static PublishedDay Delivered(DayContent content) => new(
         Guid.NewGuid(), Guid.NewGuid(),
-        [.. content.Lessons.Select(draft => new PublishedLesson(
-            draft.Lesson.Id, draft.Lesson.ProviderAssetReference, draft.Lesson.IsBonus, draft.Lesson.Position))],
+        [.. content.Lessons.Select(lesson => new PublishedLesson(lesson.Id, lesson.ProviderAssetReference, lesson.IsBonus, lesson.Position))],
         content.Content, HoldsContent: false);
 
     public static PublishedDay Delivered(PlatformCourseVideo[] videos, params CourseModulePlacement[] games) => Delivered(Content(videos, games));

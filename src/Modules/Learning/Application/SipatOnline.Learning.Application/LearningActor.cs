@@ -3,15 +3,9 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application;
 
-/// <summary>Who is acting on the days: an administrator of the whole company, or a participant, always within the company of the address.</summary>
+/// <summary>Who is acting on the days: a participant, or whoever is signed in, always within the company of the address.</summary>
 public sealed class LearningActor(ITenantContext tenantContext, ICurrentActor currentActor)
 {
-    /// <summary>The old way of making a day by day, which no screen uses any more: of who reaches the whole company.</summary>
-    public Result<TenantId> Administrator() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) || currentActor.IsInRole(PlatformRoles.ClientAdmin)
-            ? Company()
-            : Result<TenantId>.Failure(LearningErrors.NotAdministrator);
-
     public Result<LearningParticipant> Participant() =>
         currentActor.IsInRole(PlatformRoles.Participant) ? Person() : LearningErrors.NotParticipant;
 

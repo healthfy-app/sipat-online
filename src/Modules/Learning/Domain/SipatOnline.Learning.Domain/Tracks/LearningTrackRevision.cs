@@ -13,23 +13,14 @@ public sealed class LearningTrackRevision
         Guid trackId,
         TenantId tenantId,
         int revisionNumber,
-        DateTimeOffset createdAt,
-        DateTimeOffset? publishedAt,
-        IEnumerable<LearningLesson>? lessons = null)
+        DateTimeOffset createdAt)
     {
         Id = id;
         TrackId = trackId;
         TenantId = tenantId;
         RevisionNumber = revisionNumber;
         CreatedAt = createdAt.ToUniversalTime();
-        PublishedAt = publishedAt?.ToUniversalTime();
-        Status = publishedAt is null
-            ? LearningTrackRevisionStatus.Draft
-            : LearningTrackRevisionStatus.Published;
-        if (lessons is not null)
-        {
-            this.lessons.AddRange(lessons);
-        }
+        Status = LearningTrackRevisionStatus.Draft;
     }
 
     public Guid Id { get; }
@@ -75,47 +66,7 @@ public sealed class LearningTrackRevision
                 trackId,
                 tenantId,
                 revisionNumber,
-                createdAt,
-                null));
-    }
-
-    public static Result<LearningTrackRevision> Reconstitute(
-        Guid id,
-        Guid trackId,
-        TenantId tenantId,
-        int revisionNumber,
-        DateTimeOffset createdAt,
-        DateTimeOffset? publishedAt,
-        IEnumerable<LearningLesson> lessons)
-    {
-        if (id == Guid.Empty)
-        {
-            return LearningTrackRevisionErrors.IdRequired;
-        }
-
-        var result = CreateDraft(trackId, tenantId, revisionNumber, createdAt);
-        if (!result.IsSuccess)
-        {
-            return result;
-        }
-
-        var materializedLessons = lessons.ToArray();
-        if (materializedLessons.Length > MaximumLessonCount ||
-            materializedLessons.Select(lesson => lesson.Id).Distinct().Count() != materializedLessons.Length ||
-            (publishedAt is not null && materializedLessons.Length == 0))
-        {
-            return LearningTrackRevisionErrors.LessonsInvalid;
-        }
-
-        return Result<LearningTrackRevision>.Success(
-            new LearningTrackRevision(
-                id,
-                trackId,
-                tenantId,
-                revisionNumber,
-                createdAt,
-                publishedAt,
-                materializedLessons));
+                createdAt));
     }
 
     public Result<LearningLesson> AddLesson(
@@ -171,27 +122,5 @@ public sealed class LearningTrackRevision
         PublishedAt = publishedAt.ToUniversalTime();
         Status = LearningTrackRevisionStatus.Published;
         return Result<LearningTrackRevision>.Success(this);
-    }
-
-    public Result<LearningTrackRevision> CreateNextDraft(DateTimeOffset createdAt)
-    {
-        if (Status != LearningTrackRevisionStatus.Published)
-        {
-            return LearningTrackRevisionErrors.NotPublished;
-        }
-
-        var next = CreateDraft(TrackId, TenantId, RevisionNumber + 1, createdAt);
-        if (!next.IsSuccess)
-        {
-            return next;
-        }
-
-        foreach (var lesson in lessons)
-        {
-            var copy = lesson.CopyForNewRevision(next.Value.lessons.Count + 1);
-            next.Value.lessons.Add(copy);
-        }
-
-        return next;
     }
 }

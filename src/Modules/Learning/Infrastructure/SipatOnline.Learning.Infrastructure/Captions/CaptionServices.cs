@@ -55,12 +55,10 @@ internal static class CaptionServices
         services.AddHttpClient<WorkersAiSpeechClient>((provider, client) => client.Timeout = Options(provider).SpeechTimeout);
         services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>((provider, client) => client.Timeout = Options(provider).TranslationTimeout);
         services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>((provider, client) => client.Timeout = Options(provider).VoiceTimeout);
-        // It answers 403 to a request with no User-Agent, which is how HttpClient asks by default: every video fell back to
-        // word by word
         services.AddHttpClient<VLibrasGlossTranslator>((provider, client) =>
         {
             client.Timeout = Options(provider).LibrasTimeout;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline/1.0 (+https://sipatonline.com)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(Options(provider).LibrasUserAgent);
         });
         services.AddScoped<VideoSound>();
         services.AddScoped<ICaptionTranslators, CaptionTranslators>();

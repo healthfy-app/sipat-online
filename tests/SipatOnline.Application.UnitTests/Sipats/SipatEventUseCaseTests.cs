@@ -139,22 +139,6 @@ public sealed class SipatEventUseCaseTests
     }
 
     [Fact]
-    public async Task Publishing_a_draft_is_audited()
-    {
-        var tenantId = new TenantId(Guid.NewGuid());
-        var world = new World(tenantId, PlatformRoles.ClientAdmin);
-        var training = CreateEvent(tenantId);
-        world.Store.Events.Add(training);
-
-        var result = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal(SipatEventStatus.Published, result.Value.Status);
-        Assert.Equal("sipat.published", Assert.Single(world.Audit.Records).Action);
-        Assert.Same(training, Assert.Single(world.Store.Saved));
-    }
-
-    [Fact]
     public async Task Cancelling_twice_is_a_conflict_and_records_nothing()
     {
         var tenantId = new TenantId(Guid.NewGuid());
@@ -186,13 +170,13 @@ public sealed class SipatEventUseCaseTests
 
         var renamed = await world.Update().HandleAsync(
             new UpdateSipatEventCommand(training.Id, CreateRequest() with { Title = "Outro nome" }), CancellationToken.None);
-        var published = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
+        var cancelled = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
 
         Assert.Equal(theirs, renamed.IsSuccess);
-        Assert.Equal(theirs, published.IsSuccess);
+        Assert.Equal(theirs, cancelled.IsSuccess);
         if (theirs) return;
         Assert.Equal("sipat.forbidden", renamed.Error.Code);
-        Assert.Equal("sipat.forbidden", published.Error.Code);
+        Assert.Equal("sipat.forbidden", cancelled.Error.Code);
         Assert.Equal(SipatEventStatus.Draft, training.Status);
         Assert.Empty(world.Audit.Records);
     }
@@ -255,7 +239,7 @@ public sealed class SipatEventUseCaseTests
     }
 
     [Fact]
-    public async Task One_still_running_past_a_shortened_term_is_cancelled_and_brought_back_but_not_published()
+    public async Task One_still_running_past_a_shortened_term_is_cancelled_and_brought_back()
     {
         var tenantId = new TenantId(Guid.NewGuid());
         // open through today; the training runs until after tomorrow
@@ -265,12 +249,9 @@ public sealed class SipatEventUseCaseTests
 
         var cancelled = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
         var back = await world.Reactivate().HandleAsync(new ReactivateSipatEventCommand(training.Id), CancellationToken.None);
-        var published = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
 
         Assert.True(cancelled.IsSuccess);
         Assert.True(back.IsSuccess);
-        Assert.Equal("sipat.training_after_access", published.Error.Code);
-        Assert.Equal(ErrorKind.Conflict, published.Error.Kind);
         Assert.Equal(new[] { "sipat.cancelled", "sipat.reactivated" }, world.Audit.Records.Select(record => record.Action));
     }
 
@@ -306,8 +287,6 @@ public sealed class SipatEventUseCaseTests
         public GetSipatEvent Get() => new(Trainings());
 
         public UpdateSipatEvent Update() => new(Trainings());
-
-        public PublishSipatEvent Publish() => new(Trainings());
 
         public CancelSipatEvent Cancel() => new(Trainings());
 

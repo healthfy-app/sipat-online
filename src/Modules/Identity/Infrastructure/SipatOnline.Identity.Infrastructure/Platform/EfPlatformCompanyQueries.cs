@@ -11,22 +11,30 @@ namespace SipatOnline.Identity.Infrastructure.Platform;
 
 public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPlatformCompanyQueries
 {
-    public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) =>
-        dbContext.Tenants.Companies().AnyAsync(tenant => tenant.Id == companyId, cancellationToken);
+    public Task<bool> ExistsAsync(TenantId companyId, CancellationToken cancellationToken) =>
+        One(companyId).AnyAsync(cancellationToken);
 
-    public Task<PlatformCompanyReference?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
-        dbContext.Tenants.Companies().AsNoTracking()
-            .Where(tenant => tenant.Id == companyId)
-            .Select(tenant => new PlatformCompanyReference(tenant.Id, tenant.Key, tenant.Name, tenant.IsActive))
+    public Task<PlatformCompanyReference?> FindAsync(TenantId companyId, CancellationToken cancellationToken) =>
+        One(companyId).AsNoTracking()
+            .Select(tenant => new PlatformCompanyReference(new TenantId(tenant.Id), tenant.Key, tenant.Name, tenant.IsActive))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<PlatformCompanyOverview?> OverviewAsync(TenantId companyId, CancellationToken cancellationToken) =>
+        (await OverviewsAsync(One(companyId), companyId, cancellationToken)).SingleOrDefault();
+
+    public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
+        // the order by name is kept among the ones with the same number of people
+        [.. (await OverviewsAsync(dbContext.Tenants.Companies(), only: null, cancellationToken)).OrderByDescending(company => company.EmployeeCount)];
+
+    private IQueryable<TenantEntity> One(TenantId companyId) => dbContext.Tenants.Companies().Where(tenant => tenant.Id == companyId.Value);
 
     /// <summary>
     /// Three questions, whatever the number of companies: the companies, their people and their renewals. The people and the
-    /// renewals are counted for all of them at once, and a company that is in neither has none.
+    /// renewals are counted for all of them at once, or for the only one asked, and a company that is in neither has none.
     /// </summary>
-    public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken)
+    private async Task<IEnumerable<PlatformCompanyOverview>> OverviewsAsync(IQueryable<TenantEntity> asked, TenantId? only, CancellationToken cancellationToken)
     {
-        var companies = await dbContext.Tenants.Companies().AsNoTracking()
+        var companies = await asked.AsNoTracking()
             .OrderBy(tenant => tenant.Name).ThenBy(tenant => tenant.Id)
             .Select(tenant => new
             {
@@ -50,8 +58,8 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 PartnerName = dbContext.Tenants.Where(partner => partner.Id == tenant.PartnerId).Select(partner => partner.Name).FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
-        var people = await PeopleAsync(cancellationToken);
-        var renewals = await RenewalsAsync(cancellationToken);
+        var people = await PeopleAsync(only, cancellationToken);
+        var renewals = await RenewalsAsync(only, cancellationToken);
 
         return companies
             .Select(company =>
@@ -79,18 +87,17 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                     company.PartnerName,
                     company.AccessUntil,
                     renewals.GetValueOrDefault(company.Id));
-            })
-            // the order by name is kept among the ones with the same number of people
-            .OrderByDescending(company => company.EmployeeCount)
-            .ToArray();
+            });
     }
 
     /// <summary>The active participants, the active administrators and everybody, of each company that has anybody.</summary>
-    private async Task<Dictionary<Guid, (int Employees, int Administrators, int All)>> PeopleAsync(CancellationToken cancellationToken)
+    private async Task<Dictionary<Guid, (int Employees, int Administrators, int All)>> PeopleAsync(TenantId? only, CancellationToken cancellationToken)
     {
         var (participant, administrator) = (PlatformRoles.Participant.ToUpperInvariant(), PlatformRoles.ClientAdmin.ToUpperInvariant());
         var roles = dbContext.UserRoles.Join(dbContext.Roles, of => of.RoleId, role => role.Id, (of, role) => new { of.UserId, role.NormalizedName });
-        var counted = await dbContext.Users.AsNoTracking()
+        var people = dbContext.Users.AsNoTracking();
+        if (only is { } company) people = people.OfCompany(company.Value);
+        var counted = await people
             .Select(user => new
             {
                 user.TenantId,
@@ -114,11 +121,13 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
     /// How many times each company was opened again: the renewals bought on the site that keep what the company had, so were
     /// not undone, and the times the operation opened a closed one.
     /// </summary>
-    private async Task<Dictionary<Guid, int>> RenewalsAsync(CancellationToken cancellationToken)
+    private async Task<Dictionary<Guid, int>> RenewalsAsync(TenantId? only, CancellationToken cancellationToken)
     {
         var bought = dbContext.SiteOrders.Where(order => order.PreviousPlan != null).Select(order => order.RenewsCompanyId);
         var reopened = dbContext.CompanyAccessChanges.Where(change => change.IsReopening).Select(change => (Guid?)change.TenantId);
-        var counted = await bought.Concat(reopened).GroupBy(company => company)
+        var times = bought.Concat(reopened);
+        if (only?.Value is { } one) times = times.Where(company => company == one);
+        var counted = await times.GroupBy(company => company)
             .Select(group => new { Company = group.Key, Times = group.Count() })
             .ToListAsync(cancellationToken);
         return counted.Where(row => row.Company is not null).ToDictionary(row => row.Company!.Value, row => row.Times);

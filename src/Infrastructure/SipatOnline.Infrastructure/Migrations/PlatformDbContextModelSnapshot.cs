@@ -1149,6 +1149,8 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("TenantId");
@@ -3669,6 +3671,14 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasForeignKey("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseCoverEntity", "CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.CourseCategoryEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", b =>

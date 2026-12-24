@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { leftInPortuguese } from '@/test/spanish';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import CommentsPage from './CommentsPage';
 
@@ -56,6 +57,12 @@ describe('the comments of the company', () => {
     open(true);
     expect(await screen.findByText(/Os comentários estão desligados na sua empresa/)).toHaveTextContent('Quem liga é o administrador.');
     expect(screen.queryByLabelText(/Comentários desligados/)).not.toBeInTheDocument();
+  });
+
+  it('says which plan has them, in Spanish too', async () => {
+    vi.mocked(api.listComments).mockResolvedValue(desk([], { inPlan: false }));
+    open(false);
+    expect(leftInPortuguese(await screen.findByText(/^O plano desta empresa não tem comentários/))).toEqual([]);
   });
 
   it('is turned on and off by who answers for the company', async () => {

@@ -53,11 +53,10 @@ public sealed class VideoRulesTests
     [Fact]
     public void Where_a_video_is_used_is_said_in_words()
     {
-        Assert.False(new VideoUsage(0, 0, 0).IsInUse);
-        Assert.Equal("1 tema", new VideoUsage(1, 0, 0).InWords());
-        Assert.Equal("1 treinamento pronto, treinamentos já entregues a empresas", new VideoUsage(0, 1, 7).InWords());
-        Assert.Equal("3 temas, 2 treinamentos prontos", new VideoUsage(3, 2, 0).InWords());
-        Assert.True(new VideoUsage(0, 0, 1).IsInUse);
+        Assert.False(new VideoUsage(0, 0).IsInUse);
+        Assert.Equal("1 treinamento", new VideoUsage(1, 0).InWords());
+        Assert.Equal("3 treinamentos, treinamentos já entregues a empresas", new VideoUsage(3, 7).InWords());
+        Assert.True(new VideoUsage(0, 1).IsInUse);
     }
 
     [Fact]

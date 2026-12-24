@@ -16,6 +16,9 @@ public static class PlatformDirectoryEndpoints
     {
         var platform = endpoints.MapGroup("/api/platform").WithTags("Platform operations");
         var companies = platform.MapGroup("/companies").WithTags("Company provisioning").RequireAuthorization("ManagePlatform");
+        companies.MapGet("/{tenantId:guid}", async (Guid tenantId, IUseCase<GetPlatformCompanyQuery, PlatformCompanyOverview> get, CancellationToken cancellationToken) =>
+                (await get.HandleAsync(new GetPlatformCompanyQuery(tenantId), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .WithName("GetPlatformCompany");
         companies.MapGet("/{tenantId:guid}/employees", async (Guid tenantId, Guid? unitId, bool? unplaced, string? search, bool? includeInactive, int? offset, int? limit,
                 IUseCase<ListPlatformEmployeesQuery, PlatformCompanyEmployeePage> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListPlatformEmployeesQuery(tenantId, PeopleScope.Asked(unitId, unplaced), search, includeInactive ?? false, offset ?? 0, limit ?? 50),
