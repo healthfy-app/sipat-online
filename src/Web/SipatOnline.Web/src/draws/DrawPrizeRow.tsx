@@ -14,7 +14,7 @@ export function DrawPrizeRow({ prizes }: { prizes: DrawPrize[] }) {
           <PrizePhoto alt={prize.name ?? `${prize.prize}º prêmio`} className="w-full rounded-2xl bg-none bg-white/[0.08] shadow-[0_22px_44px_-24px_rgb(0_0_0/85%)] ring-1 ring-white/15" url={prize.photo} />
           <span className="absolute -top-2 -left-2 grid size-8 place-items-center rounded-full bg-signal font-display text-sm font-bold text-forest-deep shadow-[0_6px_14px_-6px_rgb(0_0_0/70%)]">{prize.prize}º</span>
         </span>
-        <span className="line-clamp-2 text-sm leading-snug font-semibold text-white/90">{prize.name ?? `${prize.prize}º prêmio`}</span>
+        <span className="line-clamp-2 text-sm leading-snug font-semibold text-white/90" data-no-translate="name">{prize.name ?? `${prize.prize}º prêmio`}</span>
       </li>)}
     </ol>
   </section>;

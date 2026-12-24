@@ -15,9 +15,9 @@ const skipped = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT
 const mark = 'data-no-translate';
 const onlyHints = `[${mark}="hints"]`;
 const notOurs = `[${mark}]:not(${onlyHints}),[contenteditable="true"]`;
-// the words the server writes where a name should be: a day nobody named, an account that is gone, who writes as a team
-const noName = new RegExp(`^(${[
-  '(Dia|Módulo) \\d+', 'Equipe SIPAT Online', 'Operação SIPAT Online', 'Operação', 'Administração', 'Colaborador', 'Uma pessoa do grupo',
+// the words that stand where a name should be: a day or a prize nobody named, an account that is gone, who writes as a team
+export const noName = new RegExp(`^(${[
+  '(Dia|Módulo) \\d+', '\\d+º prêmio', 'Equipe SIPAT Online', 'Operação SIPAT Online', 'Operação', 'Administração', 'Colaborador', 'Uma pessoa do grupo',
   'Pessoa removida', 'Pessoa desativada', 'Conta excluída', 'alguém da moderação', 'Sorteio automático, na hora marcada',
   'Empresa removida', 'Vídeo removido', 'Treinamento excluído', 'Outro treinamento', 'Unidade excluída', 'Sem unidade',
 ].join('|')})$`);
