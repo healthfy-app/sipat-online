@@ -3,7 +3,7 @@ import { fromProgramDay, type DaySlots } from './model';
 import type { BuilderState } from './useBuilderState';
 
 /** What one save took with it. */
-export type SentBoard = { name: string; days: DaySlots[]; limit: string; opensByDay: boolean };
+type SentBoard = { name: string; days: DaySlots[]; limit: string; opensByDay: boolean };
 
 /**
  * Puts the server's answer on the board, and answers whether nothing was edited while it went. What was edited stays,

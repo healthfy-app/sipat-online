@@ -20,7 +20,7 @@ import { FormDialogActions } from '@/components/ui/form-dialog-actions';
  */
 
 export default function EditCollaboratorDialog({ person, profile, registry, onClose, onSaved }: {
-  person: ParticipantAccount; profile?: ParticipantProfile; profiles?: ParticipantProfile[]; registry?: CompanyRegistry | null;
+  person: ParticipantAccount; profile?: ParticipantProfile; registry?: CompanyRegistry | null;
   onClose: () => void;
   /** `moved`: they changed unit and coordinate another, which is asked about next. */
   onSaved: (message: string, moved?: MovedCoordinator) => Promise<void>;

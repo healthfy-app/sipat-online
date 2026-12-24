@@ -35,7 +35,7 @@ export function CollaboratorDialogs({ dialogs, chosen, profiles, registry, onReg
   const closeAccounts = () => setAccountAction(null);
 
   return <>
-    {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profiles={profiles ? [...profiles.values()] : []} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
+    {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={onRegistryChanged} people={placeable.map(person => person.id)} profiles={profiles} registry={registry}
       onSaved={async (message, people) => { setPlacing(false); await onPlaced(message); if (people.length > 0 && canDelegate) setMoved({ people, message }); }} />}
     {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async message => { setMoved(null); if (message) await onMoved(`${moved.message} ${message}`); }} />}

@@ -8,6 +8,7 @@ import { createPartner } from './api';
 import { limits } from '@/lib/limits';
 import { useSending } from '@/lib/useSending';
 import { portalKey } from '@/companies/portalKey';
+import { companyHost } from '@/addresses';
 import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** A new partner, with the address of its portal and its first manager. */
@@ -38,7 +39,7 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
           <Input data-autofocus id="partner-name" maxLength={limits.companyName} onChange={event => setName(event.target.value)} required value={name} />
         </Field>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <Field hint={shownKey ? `${shownKey}.sipatonline.com` : 'O começo do endereço.'} htmlFor="partner-key" label="Endereço">
+          <Field hint={shownKey ? companyHost(shownKey) : 'O começo do endereço.'} htmlFor="partner-key" label="Endereço">
             <Input id="partner-key" maxLength={limits.companyKey} onChange={event => { setKeyTouched(true); setKey(portalKey(event.target.value)); }} required value={shownKey} />
           </Field>
           <Field htmlFor="partner-cnpj" label="CNPJ">

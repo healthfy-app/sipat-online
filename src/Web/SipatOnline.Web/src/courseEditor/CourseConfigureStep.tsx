@@ -100,7 +100,6 @@ export default function CourseConfigureStep({
                       <span className="grid gap-0.5">
                         <strong className="text-sm">{option.label}</strong>
                         <small className="text-xs leading-snug text-muted-foreground">{option.description}</small>
-                        {!option.playable && <em className="text-[0.6875rem] font-semibold not-italic text-warning">Configurável agora · jogável em breve</em>}
                       </span>
                     </label>
                   ))}

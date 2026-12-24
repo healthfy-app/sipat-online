@@ -51,7 +51,6 @@ export default function GameTypeGrid({ modules, onPick, compact = false, disable
 }) {
   const counts = useMemo(() => countByType(modules), [modules]);
   const types = gameTypeOptions.filter((option) => !option.retired || (counts.get(option.value) ?? 0) > 0);
-  // choosing a kind for a new game: every kind that can still be made
 
   return (
     <ul aria-label="Tipos de jogo" className={cn('m-0 grid list-none p-0', cascade,

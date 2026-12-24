@@ -14,8 +14,7 @@ export const scroll = [
   'hover:[&::-webkit-scrollbar-thumb]:bg-forest/42',
 ].join(' ');
 
-/** Gold, silver and bronze for the first three, as in the ranking. */
-export const medals = ['bg-signal text-forest', 'bg-edge text-foreground', 'bg-copper-101 text-copper-594'];
+export { medals } from '@/lib/medals';
 
 /** True where the words of many companies are together: each one then says which company it is from. */
 export const ManyCompanies = createContext(false);

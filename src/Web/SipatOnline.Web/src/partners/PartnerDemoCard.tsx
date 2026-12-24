@@ -9,10 +9,9 @@ import { openPartnerDemo } from './api';
 import { limits } from '@/lib/limits';
 import { topPlan } from '@/plans/planCatalog';
 import { useSending } from '@/lib/useSending';
+import { portalKey } from '@/companies/portalKey';
+import { companyHost } from '@/addresses';
 import { FormDialogActions } from '@/components/ui/form-dialog-actions';
-
-const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
 /**
  * The invitation to open the partner's demonstration company, while it has none: a company of its own, free, in the
@@ -24,7 +23,7 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
   const [key, setKey] = useState('');
   const [touched, setTouched] = useState(false);
   const { busy, error, send } = useSending();
-  const shownKey = touched ? key : keyOf(name);
+  const shownKey = touched ? key : portalKey(name);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,8 +49,8 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
             <Field htmlFor="demo-name" label="Nome da empresa">
               <Input data-autofocus id="demo-name" maxLength={limits.companyName} onChange={event => setName(event.target.value)} required value={name} />
             </Field>
-            <Field hint={shownKey ? `${shownKey}.sipatonline.com` : 'O começo do endereço.'} htmlFor="demo-key" label="Endereço">
-              <Input id="demo-key" maxLength={limits.companyKey} onChange={event => { setTouched(true); setKey(keyOf(event.target.value)); }} required value={shownKey} />
+            <Field hint={shownKey ? companyHost(shownKey) : 'O começo do endereço.'} htmlFor="demo-key" label="Endereço">
+              <Input id="demo-key" maxLength={limits.companyKey} onChange={event => { setTouched(true); setKey(portalKey(event.target.value)); }} required value={shownKey} />
             </Field>
             <FormDialogActions action="Abrir empresa" busy={busy} busyAction="Abrindo..." onCancel={() => setOpen(false)} />
           </form>

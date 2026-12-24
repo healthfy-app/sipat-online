@@ -1,4 +1,4 @@
-/** What the studio (buddy-studio.html, only for who makes the characters) tries its pictures with. */
+/** What the studio (studio.html, only for who makes the characters) tries its pictures with. */
 export const trialCompanies = [
   { primary: '#1565C0', secondary: '#E53935' },
   { primary: '#111827', secondary: '#FBBF24' },

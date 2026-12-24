@@ -1,3 +1,4 @@
+import { slug } from '@/lib/fileName';
 /** Whose card it is, and where it leads. */
 export interface PromotedCompany {
   name: string;
@@ -24,4 +25,4 @@ export const shownAddress = (address: string): string => address.replace(/^https
 
 /** A name for the file, from the company's: letters and numbers only. */
 export const cardFileName = (company: string): string =>
-  `divulgacao-${company.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'empresa'}.png`;
+  `divulgacao-${slug(company) || 'empresa'}.png`;

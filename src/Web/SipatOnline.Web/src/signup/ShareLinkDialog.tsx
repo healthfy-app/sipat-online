@@ -12,6 +12,7 @@ import Code from './LinkCode';
 import { posterPage, printPage, saveQrPicture } from './poster';
 import { isWholeKey, KEY_MAX, KEY_MIN, writtenKey } from './signupKey';
 import { say } from './signupText';
+import { slug } from '@/lib/fileName';
 
 /** The link to hand out: the address, the QR code to show on a screen or send, and the poster for the wall. */
 export default function ShareDialog({ link, address, origin, company, logo, color, atLogin, onClose, onKey }: {
@@ -83,7 +84,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
           <Button onClick={() => attempt(() => printPage(posterPage({
             company, color, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',
           })))} variant="outline"><Printer aria-hidden="true" />Imprimir cartaz</Button>
-          <Button onClick={() => attempt(() => saveQrPicture(address, `cadastro-${link.name.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.png`))} variant="outline"><Download aria-hidden="true" />Baixar QR Code</Button>
+          <Button onClick={() => attempt(() => saveQrPicture(address, `cadastro-${slug(link.name)}.png`))} variant="outline"><Download aria-hidden="true" />Baixar QR Code</Button>
         </div>
       </div>
     </div>
