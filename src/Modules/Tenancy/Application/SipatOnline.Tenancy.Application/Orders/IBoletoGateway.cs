@@ -1,5 +1,3 @@
-using SipatOnline.Tenancy.Application.Payments;
-
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>

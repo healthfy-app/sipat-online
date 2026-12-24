@@ -14,6 +14,12 @@ public static class SpeakerNames
     /// <summary>Someone whose account is gone.</summary>
     public const string Unknown = "Colaborador";
 
+    /// <summary>Who of the operation made an export, when the account is gone: only the operation exports.</summary>
+    public const string GoneOperator = "Operação";
+
+    /// <summary>Who reported a message: never named (Lei 14.457/2022, art. 23, II).</summary>
+    public const string Reporter = "Uma pessoa do grupo";
+
     /// <param name="name">The person's name; null when their account is gone.</param>
     /// <param name="operation">They wrote as the operation, which never tells who of it wrote.</param>
     public static string Of(string? name, bool operation = false) => operation ? Operation : name ?? Unknown;

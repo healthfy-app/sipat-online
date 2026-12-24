@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>Needs a running Docker engine (PostgreSQL).</summary>

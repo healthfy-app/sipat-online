@@ -12,9 +12,5 @@ public sealed record PlanRefusal(PlanFeature Feature, string Message, string Cod
     public const string PlanRequired = "sipat.plan_required";
 
     /// <summary>The refusal in the usual words, with the first plan that has the feature.</summary>
-    public static PlanRefusal Of(PlanFeature feature)
-    {
-        var plan = PlanFeatures.From(feature);
-        return new PlanRefusal(feature, plan == CompanyPlan.Diamante ? $"Disponível no plano {plan}." : $"Disponível a partir do plano {plan}.");
-    }
+    public static PlanRefusal Of(PlanFeature feature) => new(feature, PlanErrors.OnlyFrom(PlanFeatures.From(feature)));
 }

@@ -21,7 +21,7 @@ public sealed class TranslateMissingCaptions(
             async token => Result<int>.Success(await missing.QueueAsync(language, token)),
             videos => videos == 0
                 ? []
-                : [access.Line("learning.video_captions.missing_requested", "caption_queue", "library", $"{language} · {videos} {(videos == 1 ? "vídeo" : "vídeos")}")],
+                : [access.Line("learning.video_captions.missing_requested", "caption_queue", "library", CaptionWords.Asked(language, videos))],
             cancellationToken);
         return queued.Value;
     }

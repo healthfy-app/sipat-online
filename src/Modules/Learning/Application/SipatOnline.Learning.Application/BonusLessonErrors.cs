@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Learning.Application;
 
 /// <summary>An extra (YouTube or Vimeo) is only listed: playing it through the platform or recording progress is refused.</summary>
-public static class BonusLesson
+public static class BonusLessonErrors
 {
     public const string RefusedCode = "learning.lesson.bonus";
 

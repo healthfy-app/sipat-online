@@ -29,7 +29,7 @@ public sealed class VideoLikeReportView
     public VideoLikeReport Of(VideoLikePeriod period, IReadOnlyDictionary<string, VideoCard> cards)
     {
         var names = figures.Names;
-        string Title(string video) => cards.GetValueOrDefault(video)?.Title ?? "Vídeo removido";
+        string Title(string video) => cards.GetValueOrDefault(video)?.Title ?? CommentDeskWords.VideoGone;
         return new VideoLikeReport(
             Likes: figures.Likes.Sum(count => count.Likes),
             PreviousLikes: period.Days is null ? null : figures.LikesBefore,

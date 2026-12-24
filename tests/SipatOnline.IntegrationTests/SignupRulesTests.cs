@@ -79,14 +79,14 @@ public sealed class SignupRulesTests
     [InlineData("884123", "884123")]
     [InlineData(" 884123 ", "884123")]
     [InlineData("MARIA.SOUZA", "maria.souza")]
-    public void Password_IsNotTheLogin(string password, string login) => Assert.Contains("igual ao login", SignupPassword.Refusal(password, login));
+    public void Password_IsNotTheLogin(string password, string login) => Assert.Equal(SignupErrors.PasswordIsTheLogin, SignupPassword.Refusal(password, login));
 
     [Fact]
     public void Password_HasASize()
     {
-        Assert.Contains("6 caracteres", SignupPassword.Refusal("ab1c2", "x"));
-        Assert.Contains("6 caracteres", SignupPassword.Refusal(null, "x"));
-        Assert.Contains("128", SignupPassword.Refusal(new string('x', 120) + "galo7verde", "x"));
+        Assert.Contains("6 caracteres", SignupPassword.Refusal("ab1c2", "x")?.Message);
+        Assert.Contains("6 caracteres", SignupPassword.Refusal(null, "x")?.Message);
+        Assert.Contains("128", SignupPassword.Refusal(new string('x', 120) + "galo7verde", "x")?.Message);
     }
 
     [Theory]

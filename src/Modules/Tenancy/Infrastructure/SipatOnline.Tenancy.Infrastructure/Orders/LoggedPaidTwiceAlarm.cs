@@ -19,7 +19,7 @@ public sealed partial class LoggedPaidTwiceAlarm(ILogger<LoggedPaidTwiceAlarm> l
 
         // the charge the order keeps was not paid a second time: the operation itself said it was paid, and given back
         if (second.Id == order.Charge?.Id) LogPaidAfterRefund(logger, order.Number);
-        else LogPaidTwice(logger, order.Number, second.Method switch { PaymentMethod.Pix => "Pix", PaymentMethod.Boleto => "boleto", _ => "cartão" });
+        else LogPaidTwice(logger, order.Number, OrderWords.Way(second.Method));
     }
 
     [LoggerMessage(Level = LogLevel.Error,

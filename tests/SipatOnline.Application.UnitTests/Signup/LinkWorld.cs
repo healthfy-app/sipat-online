@@ -94,9 +94,11 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
         DateTimeOffset? expires = null, string? registration = "required", string? email = "none", bool instant = false, bool direct = false) =>
         new(name, unit, sector, rosterOnly, places, expires ?? Now.AddDays(30), true, registration, email, "none", "optional", instant, direct);
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record) => written.Add(record);
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        written.Add(record);
+        Queue(record);
         return Task.CompletedTask;
     }
 

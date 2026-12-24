@@ -92,7 +92,7 @@ public static class VideoErrors
     public static DomainError FileMissing { get; } =
         new("learning.platform_course.video_file_missing", "O arquivo do vídeo não está disponível no armazenamento.", ErrorKind.Unavailable);
 
-    /// <param name="where">The places that still have it, in words.</param>
+    /// <param name="where">The places that still have it, in words (<see cref="VideoWords.Places"/>).</param>
     public static DomainError InUse(string where) =>
         new("learning.platform_course.video_in_use",
             $"Este vídeo ainda está em uso ({where}). Tire-o de lá antes de excluir.", ErrorKind.Conflict);

@@ -1,13 +1,12 @@
 using SipatOnline.ArchitectureTests.Scoreboard;
-using Xunit.Abstractions;
 
 namespace SipatOnline.ArchitectureTests;
 
 /// <summary>
 /// No new giant files: a new file stays within 300 lines and holds one type, and the big files of today may only
-/// shrink. The hardcoded values are counted and printed; each count becomes a ratchet when its replacement exists.
+/// shrink. What has a place of its own (a duration, an address, a plan, a colour, a text) is written only there.
 /// </summary>
-public sealed class CodeHygieneTests(ITestOutputHelper output)
+public sealed class CodeHygieneTests
 {
     [Fact]
     public void New_files_stay_within_300_lines_and_big_files_do_not_grow() =>
@@ -38,16 +37,10 @@ public sealed class CodeHygieneTests(ITestOutputHelper output)
         ScoreboardFile.Load().Enforce("tenant-filters", CodeHygieneRules.TenantFilters(), limit: 0);
 
     [Fact]
-    public void Colours_have_a_name_in_the_theme_or_a_file_of_colours() =>
-        ScoreboardFile.Load().Enforce("colors", CodeHygieneRules.Colors(), limit: 0);
+    public void Texts_for_people_stay_in_the_files_made_for_them() =>
+        ScoreboardFile.Load().Enforce("texts", CodeHygieneRules.Texts(), limit: 0);
 
     [Fact]
-    public void Prints_what_is_still_hardcoded()
-    {
-        var report = CodeHygieneRules.ReportOnly();
-
-        Assert.Equal(new[] { "messages" }, report.Keys.Order(StringComparer.Ordinal));
-        foreach (var (rule, files) in report.OrderBy(item => item.Key, StringComparer.Ordinal))
-            output.WriteLine($"{rule}: {files.Values.Sum()} em {files.Count} arquivos");
-    }
+    public void Colours_have_a_name_in_the_theme_or_a_file_of_colours() =>
+        ScoreboardFile.Load().Enforce("colors", CodeHygieneRules.Colors(), limit: 0);
 }

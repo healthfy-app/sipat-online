@@ -41,8 +41,8 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
                         item.Id > (reads.Where(read => read.GroupId == unit.Id).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
                 }).ToList()
         }).SingleOrDefaultAsync(cancellationToken);
-        if (found is null) return [new ChatGroup(ChatGroups.Key(null), ChatGroups.GeneralName, 0, 0)];
-        return [new ChatGroup(ChatGroups.Key(null), ChatGroups.GeneralName, found.Unread, found.Last),
+        if (found is null) return [new ChatGroup(ChatGroups.Key(null), ChatGroupNames.General, 0, 0)];
+        return [new ChatGroup(ChatGroups.Key(null), ChatGroupNames.General, found.Unread, found.Last),
             .. found.Units.Select(unit => new ChatGroup(ChatGroups.Key(unit.Id), unit.Name, unit.Unread, unit.Last))];
     }
 

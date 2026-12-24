@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Identity.Application.Signup;
 
 /// <summary>
@@ -10,10 +12,10 @@ public static class SignupPassword
     public const int MaximumLength = 128;
 
     /// <summary>Why the password cannot be used, or null when it can.</summary>
-    public static string? Refusal(string? password, string login)
+    public static DomainError? Refusal(string? password, string login)
     {
-        if (password is null || password.Length < MinimumLength) return $"A senha precisa de pelo menos {MinimumLength} caracteres.";
-        if (password.Length > MaximumLength) return $"A senha pode ter até {MaximumLength} caracteres.";
-        return string.Equals(password.Trim(), login, StringComparison.OrdinalIgnoreCase) ? "A senha não pode ser igual ao login." : null;
+        if (password is null || password.Length < MinimumLength) return SignupErrors.PasswordTooShort;
+        if (password.Length > MaximumLength) return SignupErrors.PasswordTooLong;
+        return string.Equals(password.Trim(), login, StringComparison.OrdinalIgnoreCase) ? SignupErrors.PasswordIsTheLogin : null;
     }
 }

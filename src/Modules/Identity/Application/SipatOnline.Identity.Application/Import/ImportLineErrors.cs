@@ -10,7 +10,7 @@ public static class ImportLineErrors
     public static DomainError Unreadable { get; } =
         Line("unreadable", "A linha tem caracteres ilegíveis. Salve a planilha como .xlsx ou CSV UTF-8 e envie de novo.");
 
-    public static DomainError LoginInScientificNotation { get; } = Line("login", ProfileText.ScientificNotationMessage);
+    public static DomainError LoginInScientificNotation { get; } = Line("login", UserErrors.ScientificNotation);
 
     public static DomainError NameTooLong { get; } = Line("name", $"O nome deve ter no máximo {DisplayName.MaximumLength} caracteres.");
 

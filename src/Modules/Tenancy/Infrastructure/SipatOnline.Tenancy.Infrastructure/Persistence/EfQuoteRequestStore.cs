@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
+using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -43,8 +45,15 @@ public sealed class EfQuoteRequestStore(PlatformDbContext db) : IQuoteRequestSto
         var total = await found.CountAsync(cancellationToken);
         var requests = await found.OrderByDescending(item => item.RequestedAt).ThenByDescending(item => item.Id)
             .Skip(page.Offset).Take(page.Limit).Select(ToRequest).ToListAsync(cancellationToken);
-        return page.Of(requests, total);
+        var given = await GivenUpAsync([.. requests.Where(item => item.Delivery == QuoteRequestRules.EmailDelivery).Select(item => item.Id)], cancellationToken);
+        return page.Of([.. requests.Select(item => given.Contains(item.Id) ? item with { Delivery = QuoteRequestRules.HeldDelivery } : item)], total);
     }
+
+    /// <summary>The ones whose e-mail the mail server refused to the last try: nothing else tells the operation to call them.</summary>
+    private async Task<IReadOnlySet<Guid>> GivenUpAsync(Guid[] asked, CancellationToken cancellationToken) =>
+        asked.Length == 0 ? new HashSet<Guid>() : await db.SiteMails.AsNoTracking()
+            .Where(mail => mail.Kind == (int)SiteMailKind.QuoteSent && asked.Contains(mail.Reference) && mail.SentAt == null && mail.DueAt == null)
+            .Select(mail => mail.Reference).ToHashSetAsync(cancellationToken);
 
     public async Task<QuoteTotals> TotalsAsync(string? search, DateTimeOffset since, CancellationToken cancellationToken) =>
         await Found(search).GroupBy(_ => 1)

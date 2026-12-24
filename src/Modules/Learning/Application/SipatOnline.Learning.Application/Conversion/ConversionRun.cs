@@ -6,7 +6,6 @@ namespace SipatOnline.Learning.Application.Conversion;
 /// </summary>
 public sealed class ConversionRun(IConversionBench bench, ConversionResults results)
 {
-
     public async Task<ConversionOutcome> ConvertAsync(ClaimedConversionJob job, ConversionLease lease, CancellationToken cancellationToken)
     {
         // open from the start: what an earlier try left of this job is taken out however this one ends

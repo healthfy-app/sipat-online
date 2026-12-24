@@ -2,7 +2,6 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Learning.Participation;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;

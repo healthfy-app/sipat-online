@@ -25,7 +25,6 @@ public sealed class CreateSipatEvent(
         var company = access.Company();
         if (!company.IsSuccess) return company.Error;
 
-
         var created = SipatEvent.Create(company.Value, request.Title, request.Description, request.StartsAt, request.EndsAt, clock.GetUtcNow());
         if (!created.IsSuccess) return created;
 

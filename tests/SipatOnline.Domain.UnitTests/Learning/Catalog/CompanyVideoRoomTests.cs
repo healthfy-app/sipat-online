@@ -34,8 +34,4 @@ public sealed class CompanyVideoRoomTests
         Assert.True(room.Fits(100));
         Assert.False(room.Fits(101));
     }
-
-    [Fact]
-    public void What_is_missing_is_said_in_GB_the_brazilian_way() =>
-        Assert.Contains("usa 1,5 GB de 20 GB", CompanyVideoQuota.Exceeded(Gigabyte * 3 / 2, 20 * Gigabyte), StringComparison.Ordinal);
 }

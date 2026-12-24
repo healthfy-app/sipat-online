@@ -6,8 +6,6 @@ namespace SipatOnline.Engagement.Domain.Chat;
 /// </summary>
 public sealed class ChatPost
 {
-    public const string SeriousReportReason = "Denúncia grave em análise";
-
     public ChatPost(long id, Guid tenantId, Guid? unitId, Guid authorId, bool fromOperation, string body, DateTimeOffset sentAt)
     {
         (Id, TenantId, UnitId, AuthorId, FromOperation, Body, SentAt) = (id, tenantId, unitId, authorId, fromOperation, body, sentAt);
@@ -63,7 +61,7 @@ public sealed class ChatPost
         if (!serious) return;
         if (!reviewed) HiddenAt ??= now;
         PreservedAt ??= now;
-        PreservedReason ??= SeriousReportReason;
+        PreservedReason ??= ChatWords.SeriousReport;
     }
 
     /// <summary>The moderation left it where it is: back in sight, unless another report still waits.</summary>

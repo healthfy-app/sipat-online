@@ -91,7 +91,7 @@ public sealed partial class AsaasClient(HttpClient http, IOptions<AsaasOptions> 
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
         {
-            return "sem motivo legível";
+            return AsaasWords.NoReason;
         }
     }
 

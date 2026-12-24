@@ -18,5 +18,9 @@ public static class UserErrors
     public static DomainError PhoneInvalid { get; } = new("profile.phone.invalid", "O telefone precisa ter DDD e 8 ou 9 dígitos.");
     public static DomainError EmailInvalid { get; } = new("profile.email.invalid", "O e-mail informado não é válido.");
 
-    public static DomainError RegistrationInvalidBecause(string message) => new("profile.registration.invalid", message);
+    /// <summary>The digits Excel wrote as 1,23E+10 are already lost: only a new export brings them back.</summary>
+    public const string ScientificNotation =
+        "A matrícula veio em notação científica (ex.: 1,23E+10). No Excel, formate a coluna como Texto e exporte de novo.";
+
+    public static DomainError RegistrationInScientificNotation { get; } = new("profile.registration.invalid", ScientificNotation);
 }

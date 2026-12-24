@@ -1,13 +1,3 @@
-using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.Extensions.Logging;
-using SipatOnline.Learning.Application.Catalog;
-
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>Who speaks a sentence. One voice engine today (Aura-2 on Workers AI); another plugs in here.</summary>

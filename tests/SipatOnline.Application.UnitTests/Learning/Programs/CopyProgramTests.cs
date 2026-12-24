@@ -52,6 +52,16 @@ public sealed class CopyProgramTests
     }
 
     [Fact]
+    public async Task The_games_a_plan_leaves_out_come_along_and_nobody_sees_them()
+    {
+        var copy = (await CopyAsync(hasGames: false)).Value;
+
+        Assert.All(copy, day => Assert.Empty(day.GameIds));
+        Assert.Equal([1, 0], DaysOf(thisYear).Select(day => day.GameIds.Count));
+        Assert.Equal([new ProgramGamePlace(quiz, 0)], DaysOf(thisYear)[0].GamePlaces!);
+    }
+
+    [Fact]
     public async Task The_games_in_the_middle_of_its_videos_are_the_ones_the_other_has_even_where_it_has_none()
     {
         var (kept, model) = (new VideoCheckpoint(10_000, quiz), new VideoCheckpoint(20_000, quiz));
@@ -118,9 +128,11 @@ public sealed class CopyProgramTests
 
     private IReadOnlyList<ProgramDay> DaysOf(ProgramTraining training) => scene.Grids.Kept[training.CourseId].Days();
 
-    private Task<Result<IReadOnlyList<ProgramDay>>> CopyAsync()
+    private Task<Result<IReadOnlyList<ProgramDay>>> CopyAsync() => CopyAsync(hasGames: true);
+
+    private Task<Result<IReadOnlyList<ProgramDay>>> CopyAsync(bool hasGames)
     {
-        var days = new ProgramScene(scene, trainings, contents);
+        var days = new ProgramScene(scene, trainings, contents) { HasGames = hasGames };
         return new CopyProgram(days.Reading, days.Saving, trainings, contents, scene.Stops, scene.UnitOfWork)
             .HandleAsync(new CopyProgramCommand(thisYear.Id, lastYear.Id), default);
     }

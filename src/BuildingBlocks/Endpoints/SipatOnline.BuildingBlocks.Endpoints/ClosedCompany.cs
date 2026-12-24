@@ -41,7 +41,7 @@ public static class ClosedCompany
     public static IResult Refused(DateOnly until, string company) => Results.Problem(
         statusCode: StatusCodes.Status403Forbidden,
         title: Code,
-        detail: CompanyAccess.ClosedMessage(until, company),
+        detail: CompanyAccessWords.Closed(until, company),
         extensions: new Dictionary<string, object?>
         {
             ["code"] = Code,

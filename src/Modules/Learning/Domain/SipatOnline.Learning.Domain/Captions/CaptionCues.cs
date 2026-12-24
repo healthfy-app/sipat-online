@@ -22,21 +22,16 @@ public static partial class CaptionCues
         for (var index = 0; index < speech.Pieces.Count; index++)
         {
             var offset = index * speech.PieceSeconds;
-            foreach (var segment in speech.Pieces[index].Where(IsSpeech))
-            {
-                var words = segment.Words is { Count: > 0 }
-                    ? segment.Words.Where(word => !string.IsNullOrWhiteSpace(word.Word)).ToList()
-                    : [new SpeechWord(segment.Text ?? string.Empty, segment.Start, segment.End)];
-                AddCues(cues, words, offset);
-            }
+            foreach (var segment in speech.Pieces[index].Where(IsSpeech)) AddCues(cues, WordsOf(segment), offset);
         }
 
         return cues;
     }
 
     /// <summary>
-    /// False for what is not speech: a phrase the listener itself thinks is silence, a loop of the same words, or a label of
-    /// the background ("Música", "Aplausos") it writes over music.
+    /// False for what is not speech: a phrase the listener itself thinks is silence, a loop of the same words, or what it
+    /// writes over music: a label of the background ("Música", "Aplausos") or the credit of a subtitle it learned from
+    /// ("Legendas pela comunidade Amara.org"). A sentence about a subtitle is speech.
     /// </summary>
     public static bool IsSpeech(SpeechSegment segment)
     {
@@ -45,6 +40,26 @@ public static partial class CaptionCues
         if (segment.NoSpeechProbability > 0.6 && segment.AverageLogProbability < -1.0) return false;
 
         return segment.CompressionRatio <= 2.4;
+    }
+
+    /// <summary>
+    /// The words of a phrase with their times. When only the phrase has one, its words share it by their length, so that a
+    /// long phrase is cut into subtitles like any other.
+    /// </summary>
+    private static List<SpeechWord> WordsOf(SpeechSegment segment)
+    {
+        if (segment.Words is { Count: > 0 }) return [.. segment.Words.Where(word => !string.IsNullOrWhiteSpace(word.Word))];
+
+        var words = (segment.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var perLetter = (segment.End - segment.Start) / Math.Max(1, words.Sum(word => word.Length));
+        var (timed, said) = (new List<SpeechWord>(words.Length), 0);
+        foreach (var word in words)
+        {
+            timed.Add(new SpeechWord(word, segment.Start + said * perLetter, segment.Start + (said + word.Length) * perLetter));
+            said += word.Length;
+        }
+
+        return timed;
     }
 
     private static void AddCues(List<CaptionCue> cues, List<SpeechWord> words, double offset)
@@ -83,6 +98,15 @@ public static partial class CaptionCues
     private static string Join(IEnumerable<SpeechWord> words) =>
         string.Join(' ', words.Select(word => word.Word.Trim())).Trim();
 
-    [GeneratedRegex(@"^[\s\[\(\*♪.,!-]*(m[úu]sica|aplausos|risos|sil[êe]ncio|legendas?.*|transcri[çc][ãa]o.*)[\s\]\)\*♪.,!-]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // a credit is the word and whom it thanks: by whom, and names (a capital letter or an address), with no sentence after it
+    [GeneratedRegex(
+        """
+        ^[\s\[\(\*♪.,!-]*
+        (?:m[úu]sica|aplausos|risos|sil[êe]ncio
+          |(?:legendas?|transcri[çc][ãa]o)(?:\s+e\s+(?:legendas?|transcri[çc][ãa]o))?(?:\s+autom[áa]ticas?)?\s*:?
+           (?:\s*(?:por|pel[ao])(?:\s+comunidade)?)?
+           (?:\s*\b(?:d[aeo]s?\s+)?(?:(?-i:\p{Lu})[\p{L}\d.]*|[\w-]+\.(?:org|com)(?:\.br)?))*)
+        [\s\]\)\*♪.,!-]*$
+        """, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex NoiseLabel();
 }

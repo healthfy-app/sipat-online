@@ -29,7 +29,7 @@ public sealed class SignupRosterTests
 
         Assert.Equal([
             (2, "Falta a matrícula, ou ela não é válida."),
-            (3, ProfileText.ScientificNotationMessage),
+            (3, UserErrors.ScientificNotation),
             (4, "Falta o nome completo, ou ele tem caracteres que não são letras."),
             (6, "Matrícula repetida na planilha: 11."),
             (7, "A unidade “Obra Sul” não está cadastrada na empresa."),

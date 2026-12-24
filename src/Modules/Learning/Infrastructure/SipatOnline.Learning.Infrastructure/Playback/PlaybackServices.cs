@@ -13,10 +13,10 @@ internal static class PlaybackServices
     public static IServiceCollection AddVideoPlayback(this IServiceCollection services)
     {
         services.AddOptions<PlaybackOptions>().BindConfiguration(PlaybackOptions.SectionName)
-            .Validate(options => options.IsKnown, $"Configure {PlaybackOptions.SectionName}:Provider como Development ou Catalog.")
+            .Validate(options => options.IsKnown, PlaybackOptions.UnknownProvider)
             .Validate<IHostEnvironment>((options, environment) => environment.IsDevelopment() || !options.Is(PlaybackOptions.Development),
-                $"{PlaybackOptions.SectionName}:Provider=Development só pode ser usado em desenvolvimento.")
-            .Validate(options => options.HasTimes, $"{PlaybackOptions.SectionName}: os tempos precisam ser positivos, e o link dura no máximo 7 dias.")
+                PlaybackOptions.DevelopmentOnly)
+            .Validate(options => options.HasTimes, PlaybackOptions.WrongTimes)
             .PostConfigure(options =>
             {
                 if (string.IsNullOrEmpty(options.Provider)) options.Provider = PlaybackOptions.Catalog;

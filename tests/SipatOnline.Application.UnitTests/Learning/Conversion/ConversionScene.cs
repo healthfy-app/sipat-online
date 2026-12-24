@@ -21,9 +21,8 @@ internal sealed class ConversionScene
         var failure = new ConversionFailure(work, Library, Library, sources, Log, Clock);
         var queue = new ConversionQueue(Library, failure, Library, Settings, Log, Clock);
         Run = new ConversionRun(Bench, new ConversionResults(work, Library, Library, new FakeVideoStorage(journal: Journal), sources, Clock));
-        Turn = new ConversionTurn(
-            new VideoConversionProcessor(queue, failure, Run, new ConversionLeases(Renewal, Settings, Renewal, Clock), new VideoConversionActivity(), Log),
-            queue, new TriedTonight(Clock));
+        Processor = new VideoConversionProcessor(queue, failure, Run, new ConversionLeases(Renewal, Settings, Renewal, Clock), Activity, Log);
+        Turn = new ConversionTurn(Processor, queue, new TriedTonight(Clock));
     }
 
     public List<string> Journal { get; } = [];
@@ -38,7 +37,11 @@ internal sealed class ConversionScene
 
     public FakeLeaseRenewal Renewal { get; } = new();
 
+    public VideoConversionActivity Activity { get; } = new();
+
     public ConversionRun Run { get; }
+
+    public VideoConversionProcessor Processor { get; }
 
     public ConversionTurn Turn { get; }
 

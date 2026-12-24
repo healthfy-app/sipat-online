@@ -9,12 +9,12 @@ namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 /// marked. Rafael Palma sends his quotes like this (11/12/2026): the buyer asks for one plan, but the manager who approves
 /// may choose a fuller one, and the prices are close. The same page the site draws (src/Site/src/quote/compare.ts).
 /// </summary>
-internal sealed class QuoteComparison(QuotePaper paper, QuoteSheet sheet)
+internal sealed class QuoteComparisonPdf(QuotePaper paper, QuoteSheet sheet)
 {
     /// <summary>Each plan's column and the heights of the head, of the line over each plan's features and of a feature.</summary>
     private const double Column = 24, Head = 24, GroupHeight = 7, RowHeight = 5.8;
 
-    private static readonly double First = QuotePaper.Right - PlanOffers.All.Count * Column;
+    private static readonly double First = QuotePaper.Right - PlanOfferWords.All.Count * Column;
 
     public void Draw()
     {
@@ -43,7 +43,7 @@ internal sealed class QuoteComparison(QuotePaper paper, QuoteSheet sheet)
 
     private double Table(double y)
     {
-        var offers = PlanOffers.All;
+        var offers = PlanOfferWords.All;
         var rows = offers.Sum(offer => offer.Features.Count);
         var chosen = (int)sheet.Request.Plan;
         paper.Block(First + chosen * Column + 0.6, y, Column - 1.2, Head + offers.Count * GroupHeight + rows * RowHeight + 2, 2, QuoteInk.Mint);

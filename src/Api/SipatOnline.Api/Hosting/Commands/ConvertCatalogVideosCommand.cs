@@ -12,12 +12,12 @@ internal static class ConvertCatalogVideosCommand
     {
         if (!services.GetRequiredService<VideoConversionOptions>().Enabled)
         {
-            Console.WriteLine("Ligue SipatOnline:VideoConversion:Enabled antes de converter.");
+            Console.WriteLine(CommandWords.ConversionOff);
             return 1;
         }
 
         var queued = await services.GetRequiredService<ConversionQueue>().EnqueueMissingSd480Async(cancellationToken);
-        Console.WriteLine($"{queued} vídeos na fila de conversão.");
+        Console.WriteLine(CommandWords.Queued(queued));
         return 0;
     }
 }

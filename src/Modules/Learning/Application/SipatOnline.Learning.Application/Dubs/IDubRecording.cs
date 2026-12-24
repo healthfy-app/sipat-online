@@ -1,4 +1,3 @@
-using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Dubs;

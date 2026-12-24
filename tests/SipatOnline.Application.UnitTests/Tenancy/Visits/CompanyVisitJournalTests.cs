@@ -54,10 +54,15 @@ public sealed class CompanyVisitJournalTests
 
         public List<AuditRecord> Records { get; } = [];
 
-        public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+        public void Queue(AuditRecord record)
         {
             if (IsBroken) throw new InvalidOperationException("The database did not answer.");
             Records.Add(record);
+        }
+
+        public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
+        {
+            Queue(record);
             return Task.CompletedTask;
         }
     }

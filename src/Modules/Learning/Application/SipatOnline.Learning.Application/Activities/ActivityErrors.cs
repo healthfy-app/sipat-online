@@ -5,9 +5,8 @@ namespace SipatOnline.Learning.Application.Activities;
 /// <summary>The refusals of the games of a participant's day.</summary>
 public static class ActivityErrors
 {
-
     public static DomainError DayNotFound { get; } =
-        new("learning.track_not_found", "Curso não encontrado para este participante.", ErrorKind.NotFound);
+        new("learning.track_not_found", "Treinamento não encontrado para este participante.", ErrorKind.NotFound);
 
     public static DomainError OutcomeInvalid { get; } =
         new("learning.activity_invalid", "A atividade ou o resultado informado não é válido.");

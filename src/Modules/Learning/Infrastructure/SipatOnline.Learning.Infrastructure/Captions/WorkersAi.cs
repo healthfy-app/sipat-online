@@ -35,11 +35,11 @@ internal static class WorkersAi
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new WorkFailedException("O Workers AI demorou demais para responder.", exception);
+            throw new WorkFailedException(CaptionEngineErrors.TooSlow, exception);
         }
         catch (HttpRequestException exception)
         {
-            throw new WorkFailedException("Não foi possível falar com o Workers AI.", exception);
+            throw new WorkFailedException(CaptionEngineErrors.Unreachable, exception);
         }
     }
 
@@ -54,8 +54,8 @@ internal static class WorkersAi
         {
             // what it answered goes to the log with the cause; the panel says what it means
             var meaning = status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                ? "A chave do Workers AI foi recusada (token sem permissão ou expirado)."
-                : $"O Workers AI recusou o pedido (código {(int)status}).";
+                ? CaptionEngineErrors.KeyRefused
+                : CaptionEngineErrors.Refused((int)status);
             return new WorkFailedException(meaning, new HttpRequestException(message, null, status));
         }
 

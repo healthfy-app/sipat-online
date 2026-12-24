@@ -16,12 +16,15 @@ public static partial class QuoteRequestRules
     /// <summary>How long a quote holds its price, in days: the same the site writes on the PDF (quote.ts).</summary>
     public const int ValidDays = 30;
 
-    /// <summary>The file in the visitor's downloads, or the quote in their e-mail with the file attached.</summary>
-    public static readonly IReadOnlySet<string> Deliveries = new HashSet<string>(StringComparer.Ordinal) { "pdf", "email" };
+    /// <summary>The quote in the visitor's e-mail, with the file attached.</summary>
+    public const string EmailDelivery = "email";
+
+    /// <summary>The file in the visitor's downloads, or the quote in their e-mail.</summary>
+    public static readonly IReadOnlySet<string> Deliveries = new HashSet<string>(StringComparer.Ordinal) { "pdf", EmailDelivery };
 
     /// <summary>
-    /// How a quote asked by e-mail is kept when a ceiling held the e-mail back: the operation reads that it did not leave.
-    /// No visitor sends it.
+    /// A quote asked by e-mail whose e-mail did not leave: a ceiling held it back, and the quote is kept so, or the mail
+    /// server refused it to the last try, and the operation's list says so. No visitor sends it.
     /// </summary>
     public const string HeldDelivery = "email-held";
 

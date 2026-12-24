@@ -19,7 +19,7 @@ public sealed class SetVideoQuota(CompanyLearningAccess companies, ICompanyVideo
             async token => Result<bool>.Success(await accounts.SetQuotaAsync(command.CompanyId, bytes, token)),
             changed => changed
                 ? [lines.In(new TenantId(command.CompanyId), "learning.company_videos.quota_changed", "tenant", command.CompanyId,
-                    command.Gigabytes is { } room ? $"{room} GB" : "padrão")]
+                    CompanyVideoWords.Room(command.Gigabytes))]
                 : [],
             cancellationToken);
         return set.Map(_ => CompanyVideoQuota.For(bytes));

@@ -29,6 +29,10 @@ public sealed class CompanyVideoFormTests
     }
 
     [Fact]
+    public void What_does_not_fit_is_said_in_GB_the_brazilian_way() =>
+        Assert.Contains("usa 1,5 GB de 20 GB", CompanyVideoErrors.QuotaExceeded(3L << 29, CompanyVideoQuota.StandardBytes).Message, StringComparison.Ordinal);
+
+    [Fact]
     public async Task One_of_its_own_leaves_with_its_files_and_no_other_goes_with_it()
     {
         var scene = new VideoScene(Guid.NewGuid());

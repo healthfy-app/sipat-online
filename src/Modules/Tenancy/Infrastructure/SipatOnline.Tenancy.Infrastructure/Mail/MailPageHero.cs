@@ -59,7 +59,7 @@ internal static class MailPageHero
             </td></tr></table>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:20px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="{{tone.Box}}" style="background-color:{{tone.Box}};border:1px solid {{tone.BoxLine}};border-radius:10px;padding:14px 18px;">
-            <p style="{{MailPalette.Type}}margin:0;font-size:12px;line-height:18px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{tone.Muted}};">Se o botão não abrir, copie o endereço</p>
+            <p style="{{MailPalette.Type}}margin:0;font-size:12px;line-height:18px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{tone.Muted}};">{{SiteMailWords.CopyAddress}}</p>
             <p style="{{MailPalette.Type}}margin:4px 0 0;font-size:16px;line-height:24px;font-weight:700;word-break:break-all;"><a href="{{address}}" target="_blank" style="color:{{tone.Link}};text-decoration:none;">{{address}}</a></p>
             </td></tr></table>
             </td></tr></table>

@@ -61,7 +61,7 @@ internal static class SiteMailServices
         services.AddScoped<ISiteMailWriter, EntryRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
-        services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
+        services.AddScoped<ISiteMailWriter, OperatorLetter>();
         services.AddScoped<ISiteMailWriter, PartnerAppliedLetter>();
         services.AddScoped<ISiteMailWriter, PartnerApprovedLetter>();
         services.AddScoped<ISiteMailWriter, PasswordResetLetter>();

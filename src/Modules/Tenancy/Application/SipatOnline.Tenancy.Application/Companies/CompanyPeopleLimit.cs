@@ -3,8 +3,8 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Tenancy.Application.Companies;
 
 /// <summary>
-/// What the people limit is without the database: how far it goes, its code and how its refusal reads. One person, one
-/// access; a company without a limit has as many as it wants.
+/// What the people limit is without the database: how far it goes and who fits in it. One person, one access; a company
+/// without a limit has as many as it wants.
 /// </summary>
 public static class CompanyPeopleLimit
 {
@@ -14,11 +14,6 @@ public static class CompanyPeopleLimit
 
     /// <summary>No limit, or one from 1 to <see cref="Maximum"/>.</summary>
     public static bool IsValid(int? maxPeople) => maxPeople is null or (>= 1 and <= Maximum);
-
-    /// <param name="told">Whether who is adding may know the numbers: they are the company's, not a unit's.</param>
-    public static string Message(int limit, int room, bool told = true) => !told ? "A empresa chegou ao limite de acessos. Fale com o administrador." : room == 0
-        ? $"A empresa chegou ao limite de {Text(limit)} acessos contratados. Inative alguém ou fale com a SIPAT Online para aumentar."
-        : $"Só {(room == 1 ? "resta 1 acesso" : $"restam {Text(room)} acessos")} dos {Text(limit)} contratados. Inative alguém ou fale com a SIPAT Online para aumentar.";
 
     /// <summary>
     /// How many more people fit under <paramref name="limit"/> with <paramref name="active"/> already in: an inactive person
@@ -30,6 +25,4 @@ public static class CompanyPeopleLimit
     /// <param name="told">Whether who is adding may know the numbers: they are the company's, not a unit's.</param>
     public static DomainError? Refusal(int limit, int active, int adding, bool told = true) =>
         adding > 0 && adding > Room(limit, active) ? TenancyErrors.PeopleLimitReached(limit, Room(limit, active), told) : null;
-
-    private static string Text(int value) => value.ToString("N0", Portuguese.Culture);
 }

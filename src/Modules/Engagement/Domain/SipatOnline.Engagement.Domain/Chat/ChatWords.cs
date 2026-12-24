@@ -6,6 +6,9 @@ namespace SipatOnline.Engagement.Domain.Chat;
 /// <summary>What a message may say, and the short texts (reasons) that go with what is done in the chat.</summary>
 public static class ChatWords
 {
+    /// <summary>Why a message is kept as evidence while a serious report waits.</summary>
+    public const string SeriousReport = "Denúncia grave em análise";
+
     /// <summary>The message cleaned, when its size is right. What it carries is checked apart: see <see cref="Refusal"/>.</summary>
     public static Result<string> Of(string? text)
     {

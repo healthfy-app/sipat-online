@@ -1,6 +1,5 @@
 using SipatOnline.Tenancy.Domain.Contacts;
 
-
 namespace SipatOnline.Tenancy.Domain.Letters;
 
 /// <summary>How long each text of a letter to a company may be: whoever checks it and the table that keeps it go by the same.</summary>

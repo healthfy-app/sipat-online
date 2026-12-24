@@ -20,25 +20,4 @@ public static class SignedVideoUrl
         var sig = Convert.ToBase64String(mac).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         return new Uri($"{publicBaseUrl}{path}?exp={exp}&sig={sig}");
     }
-
-    public static void Validate(string publicBaseUrl, string signingKey)
-    {
-        if (string.IsNullOrEmpty(publicBaseUrl))
-        {
-            return;
-        }
-
-        if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
-            uri.AbsolutePath != "/")
-        {
-            throw new InvalidOperationException(
-                $"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.PublicBaseUrl)} deve ser só o endereço https do domínio de vídeos.");
-        }
-
-        if (signingKey.Length < MinimumKeyLength)
-        {
-            throw new InvalidOperationException(
-                $"Configure {R2StorageOptions.SectionName}:{nameof(R2StorageOptions.UrlSigningKey)} com pelo menos {MinimumKeyLength} caracteres.");
-        }
-    }
 }

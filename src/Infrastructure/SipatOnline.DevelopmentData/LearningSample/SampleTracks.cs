@@ -30,7 +30,7 @@ public static class SampleTracks
             "niosh-workplace-contaminants"),
         new(Guid.Parse("a1000000-0000-4000-8000-000000000009"),
             "Demonstração técnica — vídeo e progresso",
-            "Formação separada para testar a reprodução e o salvamento de progresso.",
+            "Dia separado para testar a reprodução e o salvamento de progresso.",
             "Vídeo público de demonstração — flores (MDN)",
             "Amostra CC0 da MDN usada somente para validar o player e o progresso; não faz parte do catálogo da SIPAT Online.",
             "mdn-flower-demo")

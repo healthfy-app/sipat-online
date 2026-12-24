@@ -7,6 +7,8 @@ const translate = createTranslator({
   '{} de {} vídeos': '{} de {} videos',
   'Capa de {}': 'Portada de {}',
   'Abrir {}': 'Abrir {}',
+  'Em uso ({})': 'En uso ({})',
+  '{} treinamentos': '{} capacitaciones',
 });
 
 describe('the dictionary of the site', () => {
@@ -26,8 +28,15 @@ describe('the dictionary of the site', () => {
     expect(translate('1.250 de 3.000 vídeos')).toBe('1.250 de 3.000 videos');
   });
 
+  it('reads piece by piece what a middle dot puts side by side', () => {
+    expect(translate('Ana Souza · 3 de 10 vídeos · 2 treinamentos')).toBe('Ana Souza · 3 de 10 videos · 2 capacitaciones');
+    expect(translate('Capa de Altura · Sair')).toBe('Portada de Altura · Salir');
+  });
+
   it('finds a text with a name in it, and translates the name when it knows it', () => {
     expect(translate('Capa de Trabalho em altura')).toBe('Portada de Trabalho em altura');
     expect(translate('Abrir Meus treinamentos')).toBe('Abrir Mis capacitaciones');
+    expect(translate('Em uso (3 treinamentos)')).toBe('En uso (3 capacitaciones)');
+    expect(translate('Gostei dos treinamentos')).toBe('Gostei dos treinamentos');
   });
 });

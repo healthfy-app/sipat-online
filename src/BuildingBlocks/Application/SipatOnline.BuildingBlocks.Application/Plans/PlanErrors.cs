@@ -10,4 +10,8 @@ public static class PlanErrors
 
     /// <summary>The company whose plan, or whose part of a plan, was to change is not there.</summary>
     public static DomainError CompanyNotFound { get; } = new("tenant.plan.not_found", "A empresa não foi encontrada.", ErrorKind.NotFound);
+
+    /// <summary>The usual words for a part of a plan the company does not have, by the first plan with it.</summary>
+    public static string OnlyFrom(CompanyPlan plan) =>
+        plan == CompanyPlan.Diamante ? $"Disponível no plano {plan}." : $"Disponível a partir do plano {plan}.";
 }

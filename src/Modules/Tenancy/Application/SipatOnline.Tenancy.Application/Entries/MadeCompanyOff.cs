@@ -19,10 +19,10 @@ public sealed class MadeCompanyOff(ChangeCompanyStatus status, AuditedChange aud
                 var off = await status.HandleAsync(new ChangeCompanyStatusCommand(made, IsActive: false), token);
                 if (off.IsSuccess) return Result<string>.Success(string.Empty);
                 alarm.CompanyStayedOn(joined, made, off.Error);
-                return Result<string>.Success($" · não foi desligada ({off.Error.Code})");
+                return Result<string>.Success(EntryWords.StayedOn(off.Error.Code));
             },
             // the line is of the company that was made, and about the one that took its place
             stayed => new AuditRecord(actor, new TenantId(made), CompanyAuditActions.Joined, CompanyAuditActions.Subject, company.Id.ToString("D"),
-                clock.GetUtcNow(), $"{madeKey}→{company.Key} · pedido {joined.Number}{stayed}"),
+                clock.GetUtcNow(), EntryWords.Joined(madeKey, company.Key, joined.Number, stayed)),
             cancellationToken);
 }

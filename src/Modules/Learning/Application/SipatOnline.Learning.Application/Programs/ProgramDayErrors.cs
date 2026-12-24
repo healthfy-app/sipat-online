@@ -14,7 +14,7 @@ public static class ProgramDayErrors
             $"Cada dia precisa de um título de até {ProgramLimits.MaximumDayTitleLength} caracteres.");
 
     public static DomainError Repeated { get; } =
-        new("learning.program.day_repeated", "Dois dias do programa têm o mesmo identificador.");
+        new("learning.program.day_repeated", "Dois dias do treinamento têm o mesmo identificador.");
 
     public static DomainError SubjectInvalid(string day) =>
         new("learning.program.subject_invalid", $"O assunto do dia \"{day}\" pode ter até {ProgramLimits.MaximumSubjectLength} caracteres.");

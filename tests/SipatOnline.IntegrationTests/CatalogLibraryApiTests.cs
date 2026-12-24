@@ -97,7 +97,7 @@ public sealed class CatalogLibraryApiTests
             companys, "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.");
         await Send(operation, HttpMethod.Put, $"courses/{Guid.NewGuid()}/ready-sipat", new { ready = true }, HttpStatusCode.NotFound);
         AssertRefused(await Send(operation, HttpMethod.Put, $"courses/{model}", new { title = "Modelo", status = "Publicado", gameType = "Xadrez" }, HttpStatusCode.BadRequest),
-            "learning.platform_course.status_invalid", "O status do curso é inválido.");
+            "learning.platform_course.status_invalid", "O status do treinamento é inválido.");
         AssertRefused(await Send(operation, HttpMethod.Put, $"courses/{model}", new { title = "Modelo", status = "draft", gameType = "Xadrez" }, HttpStatusCode.BadRequest),
             "learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
         AssertRefused(await SendFile(operation, HttpMethod.Put, $"{Catalog}/courses/{model}/cover", "foto", [], HttpStatusCode.BadRequest),

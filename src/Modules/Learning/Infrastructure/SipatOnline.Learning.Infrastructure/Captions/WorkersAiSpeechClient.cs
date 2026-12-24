@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
-using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 

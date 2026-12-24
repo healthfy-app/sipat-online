@@ -72,9 +72,11 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
         return ValueTask.CompletedTask;
     }
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record) => writing.Add(record);
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        writing.Add(record);
+        Queue(record);
         return Task.CompletedTask;
     }
 

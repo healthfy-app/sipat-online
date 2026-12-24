@@ -86,9 +86,11 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(new Transaction(this));
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record) => Audit.Add(record);
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        Audit.Add(record);
+        Queue(record);
         return Task.CompletedTask;
     }
 

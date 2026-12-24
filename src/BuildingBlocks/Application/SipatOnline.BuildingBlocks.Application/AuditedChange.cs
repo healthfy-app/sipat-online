@@ -4,7 +4,7 @@ namespace SipatOnline.BuildingBlocks.Application;
 
 /// <summary>
 /// The write of a use case in one place: the change, its lines in the history and the commit, always in this order and in one
-/// transaction. <see cref="IAuditTrail.WriteAsync"/> only queues the line; here the commit that keeps it is explicit, so the
+/// transaction. <see cref="IAuditTrail.Queue"/> only puts the line in the change; here the commit that keeps it is explicit, so the
 /// use case no longer depends on a store saving after the audit was written. A refused change is not committed: whatever it
 /// had saved is undone, and no line is written.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class AuditedChange(IApplicationUnitOfWork unitOfWork, IAuditTrail
         var result = await change(cancellationToken);
         if (!result.IsSuccess) return result;
 
-        foreach (var record in records(result.Value)) await audit.WriteAsync(record, cancellationToken);
+        foreach (var record in records(result.Value)) audit.Queue(record);
         await transaction.CommitAsync(cancellationToken);
         return result;
     }

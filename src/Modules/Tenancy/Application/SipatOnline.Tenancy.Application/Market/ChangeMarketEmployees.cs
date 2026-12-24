@@ -1,4 +1,3 @@
-using System.Globalization;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -18,9 +17,7 @@ public sealed class ChangeMarketEmployees(OperationDesk operation, IMarketCompan
                 ? Done.Success
                 : TenancyErrors.MarketNotFound,
             (lines, _) => lines.In(null, MarketAuditActions.EmployeesChanged, MarketAuditActions.Subject, company.Id,
-                $"{company.Name} · {People(company.Figures?.Employees)}→{People(command.Employees)}"),
+                MarketWords.EmployeesChanged(company.Name, company.Figures?.Employees, command.Employees)),
             cancellationToken);
     }
-
-    private static string People(int? employees) => employees?.ToString(CultureInfo.InvariantCulture) ?? "sem número";
 }

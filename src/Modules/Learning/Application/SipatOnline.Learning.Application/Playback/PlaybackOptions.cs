@@ -7,6 +7,13 @@ public sealed class PlaybackOptions
     public const string Catalog = "Catalog";
     public const string Development = "Development";
 
+    /// <summary>What the server says when it refuses to start with what is configured.</summary>
+    public const string UnknownProvider = $"Configure {SectionName}:Provider como Development ou Catalog.";
+
+    public const string DevelopmentOnly = $"{SectionName}:Provider=Development só pode ser usado em desenvolvimento.";
+
+    public const string WrongTimes = $"{SectionName}: os tempos precisam ser positivos, e o link dura no máximo 7 dias.";
+
     /// <summary>The storage signs no link for longer.</summary>
     private static readonly TimeSpan LongestLink = TimeSpan.FromDays(7);
 

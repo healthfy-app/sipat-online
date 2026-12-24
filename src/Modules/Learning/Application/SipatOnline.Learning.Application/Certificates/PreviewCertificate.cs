@@ -7,9 +7,6 @@ namespace SipatOnline.Learning.Application.Certificates;
 public sealed class PreviewCertificate(CertificateTemplateDoor door, ICertificateTemplateStore store, ICertificatePdfRenderer renderer, TimeProvider clock)
     : IUseCase<CertificatePreviewQuery, byte[]>
 {
-    private static readonly string[] SampleSubjects =
-        ["Segurança em primeiro lugar", "Ergonomia no dia a dia", "Saúde e bem-estar", "Prevenção de acidentes", "Primeiros socorros"];
-
     public async Task<Result<byte[]>> HandleAsync(CertificatePreviewQuery query, CancellationToken cancellationToken)
     {
         var asked = door.Company();
@@ -19,9 +16,9 @@ public sealed class PreviewCertificate(CertificateTemplateDoor door, ICertificat
         var template = personalized ? await store.CurrentAsync(asked.Value, cancellationToken) : null;
         var logo = personalized ? company.Logo : null;
         var now = clock.GetUtcNow();
-        var sample = new ParticipationCertificate(Guid.Empty, asked.Value, Guid.Empty, Guid.Empty, "Maria Aparecida da Silva",
-            company.Name, "SIPAT " + now.Year, now.AddDays(-4), now, 50 * 60 * 1000, now, false, "",
-            logo, template?.Id, template?.Pictures, SampleSubjects);
+        var sample = new ParticipationCertificate(Guid.Empty, asked.Value, Guid.Empty, Guid.Empty, CertificateWords.SampleHolder,
+            company.Name, CertificateWords.SampleTraining(now.Year), now.AddDays(-4), now, 50 * 60 * 1000, now, false, "",
+            logo, template?.Id, template?.Pictures, CertificateWords.SampleSubjects);
         return Result<byte[]>.Success(renderer.Render(sample));
     }
 }

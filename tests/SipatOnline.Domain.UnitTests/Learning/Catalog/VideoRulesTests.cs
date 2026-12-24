@@ -51,11 +51,10 @@ public sealed class VideoRulesTests
     public void A_video_lasts_up_to_24_hours(long milliseconds, bool valid) => Assert.Equal(valid, VideoUploadRules.IsDurationValid(milliseconds));
 
     [Fact]
-    public void Where_a_video_is_used_is_said_in_words()
+    public void A_video_in_a_training_or_in_a_delivered_lesson_is_in_use()
     {
         Assert.False(new VideoUsage(0, 0).IsInUse);
-        Assert.Equal("1 treinamento", new VideoUsage(1, 0).InWords());
-        Assert.Equal("3 treinamentos, treinamentos já entregues a empresas", new VideoUsage(3, 7).InWords());
+        Assert.True(new VideoUsage(1, 0).IsInUse);
         Assert.True(new VideoUsage(0, 1).IsInUse);
     }
 
