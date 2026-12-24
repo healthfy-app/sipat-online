@@ -32,15 +32,15 @@ x-api-environment: &api-environment
   SipatOnline__Captions__ApiToken: ${CAPTIONS_CLOUDFLARE_API_TOKEN:-}
   SipatOnline__Captions__AutoCaption: ${CAPTIONS_AUTO:-false}
   # the e-mail SIPAT Online gets for each quote of the site (RAFA-0004); without the host, the quotes are only kept and listed
-  SipatOnline__QuoteMail__Host: ${QUOTE_MAIL_HOST:-}
-  SipatOnline__QuoteMail__Port: ${QUOTE_MAIL_PORT:-587}
-  SipatOnline__QuoteMail__User: ${QUOTE_MAIL_USER:-}
-  SipatOnline__QuoteMail__Password: ${QUOTE_MAIL_PASSWORD:-}
-  SipatOnline__QuoteMail__From: ${QUOTE_MAIL_FROM:-}
-  SipatOnline__QuoteMail__To: ${QUOTE_MAIL_TO:-}
+  SipatOnline__Mail__Host: ${QUOTE_MAIL_HOST:-}
+  SipatOnline__Mail__Port: ${QUOTE_MAIL_PORT:-587}
+  SipatOnline__Mail__User: ${QUOTE_MAIL_USER:-}
+  SipatOnline__Mail__Password: ${QUOTE_MAIL_PASSWORD:-}
+  SipatOnline__Mail__From: ${QUOTE_MAIL_FROM:-}
+  SipatOnline__Mail__To: ${QUOTE_MAIL_TO:-}
   # seals the Asaas account the operation connects on its own screen; without it the site sells by quote and WhatsApp
   SipatOnline__PaymentVault__Key: ${PAYMENT_VAULT_KEY:-}
-  SipatOnline__SiteOrders__SiteUrl: ${SITE_HOST:+https://${SITE_HOST}}
+  SipatOnline__Site__SiteUrl: ${SITE_HOST:+https://${SITE_HOST}}
   SipatOnline__VideoConversion__Enabled: "true"
   SipatOnline__VideoConversion__WorkPath: /var/sipat/video-work
   # the owner of the platform, created on the first start (the password is only read then)

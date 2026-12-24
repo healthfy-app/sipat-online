@@ -8,9 +8,6 @@ public sealed class SiteMailOptions
 {
     public const string SectionName = "SipatOnline:Site";
 
-    /// <summary>What the environments still call it, from when only the orders sent e-mail: read first, so that the right name wins.</summary>
-    public const string FormerSectionName = "SipatOnline:SiteOrders";
-
     /// <summary>The site, as https://sipatonline.com. Empty, it is the base domain itself, where the site answers outside production.</summary>
     public string SiteUrl { get; set; } = string.Empty;
 
