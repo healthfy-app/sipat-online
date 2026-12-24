@@ -33,7 +33,7 @@ internal static class ApiDocs
     {
         var docs = endpoints.MapGroup(Address).RequireAuthorization("ManagePlatform").ExcludeFromDescription();
         docs.MapOpenApi(Document);
-        docs.MapGet(Session, () => Results.Stream(typeof(ApiDocs).Assembly.GetManifestResourceStream(typeof(ApiDocs), "session.js")!, "text/javascript"));
+        docs.MapGet(Session, () => TypedResults.Stream(typeof(ApiDocs).Assembly.GetManifestResourceStream(typeof(ApiDocs), "session.js")!, "text/javascript"));
         docs.MapScalarApiReference(string.Empty, Show);
         ((IEndpointConventionBuilder)docs).Finally(CloseToOthers);
         return endpoints;

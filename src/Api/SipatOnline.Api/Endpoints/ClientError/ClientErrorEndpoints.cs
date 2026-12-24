@@ -21,7 +21,7 @@ internal static class ClientErrorEndpoints
                 ClientErrorReport report,
                 IUseCase<ClientErrorReport, Done> reportError,
                 CancellationToken cancellationToken) =>
-            (await reportError.HandleAsync(report, cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await reportError.HandleAsync(report, cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone)
             .RequireRateLimiting(OpenDoorRate.Policy)

@@ -16,7 +16,7 @@ public static class CompanyCapabilitiesEndpoints
                 IUseCase<CompanyCapabilitiesQuery, CompanyCapabilitiesView> getCapabilities,
                 CancellationToken cancellationToken) =>
             (await getCapabilities.HandleAsync(new CompanyCapabilitiesQuery(), cancellationToken))
-                .ToHttp(capabilities => Results.Ok(capabilities)))
+                .ToHttp(capabilities => TypedResults.Ok(capabilities)))
             .WithTags("SIPAT plan")
             .RequireAuthorization("ManageUnits")
             .WithName("GetCompanyCapabilities");

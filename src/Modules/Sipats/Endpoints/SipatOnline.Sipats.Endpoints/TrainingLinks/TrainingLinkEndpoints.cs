@@ -17,7 +17,7 @@ public static class TrainingLinkEndpoints
                 IUseCase<GetTrainingAddressQuery, TrainingAddress> getAddress,
                 CancellationToken cancellationToken) =>
             // one answer for a training that is not there, is not out yet or has no address to give: nothing says which
-            (await getAddress.HandleAsync(new GetTrainingAddressQuery(sipatId), cancellationToken)).ToHttp(address => Results.Ok(address)))
+            (await getAddress.HandleAsync(new GetTrainingAddressQuery(sipatId), cancellationToken)).ToHttp(address => TypedResults.Ok(address)))
             .AllowAnonymous()
             .RequireRateLimiting(OpenDoorRate.Policy)
             .WithTags("Learning");
