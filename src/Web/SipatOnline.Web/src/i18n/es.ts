@@ -2367,7 +2367,7 @@ const es: Dictionary = {
   "Envie um banner em PNG, JPEG ou WebP de até {}.": "Envía un banner en PNG, JPEG o WebP de hasta {}.",
   "Envie um PNG válido de até {} KB e {} × {} pixels.": "Envía un PNG válido de hasta {} KB y {} × {} píxeles.",
   "Envie um vídeo MP4 ou WebM.": "Envía un video MP4 o WebM.",
-  "Envie uma foto em JPEG de até 400 KB.": "Envía una foto en JPEG de hasta 400 KB.",
+  "Envie uma foto em JPEG de até {}.": "Envía una foto en JPEG de hasta {}.",
   "Envie uma imagem PNG válida, de até {} e {} × {} pixels.": "Envía una imagen PNG válida, de hasta {} y {} × {} píxeles.",
   "Envie uma imagem PNG, JPEG ou WebP.": "Envía una imagen PNG, JPEG o WebP.",
   "Envie uma logo PNG de até {} KB.": "Envía un logo PNG de hasta {} KB.",
