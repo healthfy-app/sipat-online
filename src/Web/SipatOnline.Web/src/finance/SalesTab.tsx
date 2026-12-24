@@ -1,6 +1,6 @@
 import { Download, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listSiteOrders, type FinanceReport, type SiteOrderRow } from '@/api';
+import { listSiteOrders, type FinanceReport, type EntryRow } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -21,7 +21,7 @@ const everything: HistoryFilter = { text: '', origin: '', status: '' };
 
 /** The history: every sale of the year in one list, the ones paid on the site and the ones written by hand, to find, change and export. */
 export function SalesTab({ report, actions }: { report: FinanceReport; actions: Pick<SaleActions, 'onEdit' | 'onRemove'> }) {
-  const [orders, setOrders] = useState<SiteOrderRow[] | null>(null);
+  const [orders, setOrders] = useState<EntryRow[] | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState(everything);
 

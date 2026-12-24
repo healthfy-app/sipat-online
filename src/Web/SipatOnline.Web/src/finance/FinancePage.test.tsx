@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import FinancePage from './FinancePage';
+import { entryRow } from '@/test/entryRow';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
@@ -39,10 +40,11 @@ const account: api.PaymentAccount = {
   noticeAt: null, answeredAt: '2026-12-01T12:00:00Z', chargedAt: null, failedAt: '2026-12-12T12:00:00Z', failure: 'Refused', failing: true, standing: null,
 };
 const standing: api.PaymentStanding = { approval: 'Approved', hasPixKey: true, isNotified: true };
-const order: api.SiteOrderRow = {
+const order: api.EntryRow = entryRow({
   id: 'o1', number: '20261120-00000007', createdAt: '2026-11-20T12:00:00Z', status: 'Paid', plan: 'Prata', people: 50, value: 900, company: 'Aurora',
-  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null, letIn: false, keptOut: false, dueOn: null, renewal: false, knownCompany: null,
-};
+  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null,
+  keptOut: false, dueOn: null, entry: 'Waiting', payment: 'Paid', boleto: null,
+});
 const show = (address = '/') => render(<MemoryRouter initialEntries={[address]}><FinancePage /></MemoryRouter>);
 
 beforeEach(() => {

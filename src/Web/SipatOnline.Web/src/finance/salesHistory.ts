@@ -1,4 +1,4 @@
-import type { FinanceCompanyRow, FinanceReport, FinanceSale, SiteOrderRow } from '@/api';
+import type { FinanceCompanyRow, FinanceReport, FinanceSale, EntryRow } from '@/api';
 import type { JoinableOrder } from '@/entries/JoinToCompany';
 import { finder } from '@/lib/search';
 import { cnpjText, phoneText, saleStatus, statusNames, type SaleStatus } from './format';
@@ -21,10 +21,10 @@ export interface HistorySale {
   order: JoinableOrder | null;
 }
 
-const orderStatus: Record<SiteOrderRow['status'], HistoryStatus> = { Pending: 'waiting', Paid: 'received', Active: 'received', Refunded: 'refunded' };
+const orderStatus: Record<EntryRow['status'], HistoryStatus> = { Pending: 'waiting', Paid: 'received', Active: 'received', Refunded: 'refunded' };
 
 /** The day of an order, and where it stands. One whose company came in before paying is owed, as in the report, by the day its boleto falls due. */
-function standing(order: SiteOrderRow, today: string): { day: string; status: HistoryStatus } {
+function standing(order: EntryRow, today: string): { day: string; status: HistoryStatus } {
   if (order.status !== 'Pending' || !order.letIn) return { day: brasiliaDateOf(order.paidAt ?? order.createdAt), status: orderStatus[order.status] };
   const day = order.dueOn ?? brasiliaDateOf(order.createdAt);
   return { day, status: saleStatus({ received: false, day }, today) };
@@ -34,7 +34,7 @@ function standing(order: SiteOrderRow, today: string): { day: string; status: Hi
  * Every sale of the report's year, the newest first. Those of the site come from its orders, which also tell who bought; the
  * orders are only the latest, so a paid one that is not among them comes from the report, without the buyer.
  */
-export function salesHistory(report: FinanceReport, orders: SiteOrderRow[]): HistorySale[] {
+export function salesHistory(report: FinanceReport, orders: EntryRow[]): HistorySale[] {
   const known = new Set(orders.map(order => order.id));
   const written = report.companies.flatMap(company => company.sales.filter(sale => !known.has(sale.id)).map((sale): HistorySale => ({
     key: sale.id, day: sale.day, origin: sale.origin, company: company.name, value: sale.value, people: sale.people, plan: company.plan,

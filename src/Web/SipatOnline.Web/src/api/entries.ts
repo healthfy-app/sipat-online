@@ -11,11 +11,18 @@ export type EntryPayment = 'Pending' | 'Paid' | 'Refunded';
 /** The company that already has the CNPJ of an order. */
 export interface KnownCompany { id: string; name: string }
 
-/** A company that bought by boleto on the site and did not wait for the payment to come in. */
+/** An order of the site as the operation reads it, the same in its list of sales and in Pendentes. */
 export interface EntryRow {
   id: string; number: string; createdAt: string;
   company: string; cnpj: string; key: string; name: string; email: string; phone: string;
   plan: string; people: number; value: number; method: 'Pix' | 'Card' | 'Boleto';
+  status: 'Pending' | 'Paid' | 'Active' | 'Refunded';
+  /** The operation let the company in, paid or not. */
+  letIn: boolean;
+  /** The operation has not let it in: with it paid, the buyer did not get the link to create the password. */
+  keptOut: boolean;
+  /** When its boleto falls due (yyyy-MM-dd); null without one. */
+  dueOn: string | null;
   entry: EntryState;
   /** When the door was last moved, or the password created; null before that. */
   entryAt: string | null;

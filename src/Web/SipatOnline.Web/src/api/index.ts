@@ -26,7 +26,7 @@ export { type VideoCheckpoint, deletePlatformVideo, type PlatformCourseVideo, ty
 export { type QuoteRequestRow, listQuoteRequests } from './quotes';
 export { checkPaymentAccount, connectPaymentAccount, disconnectPaymentAccount, getPaymentAccount, type PaymentAccount, type PaymentStanding, type PaymentWays, setPaymentWays } from './paymentAccount';
 export { type EntryPayment, type EntryRow, type EntryState, type KnownCompany, changeEntry, joinOrderToCompany, getEntriesWaiting, listEntries, sayEntryPayment } from './entries';
-export { type SiteOrderRow, listSiteOrders } from './siteOrders';
+export { listSiteOrders } from './siteOrders';
 export { type RenewalAmount, type FinanceTotals, type FinanceMonth, type ForecastMonth, type ExpectedRenewal, type FinanceSale, type FinanceCompanyRow, type PriceBracket, type FinanceReport, type DirectSaleData, getFinanceReport, registerDirectSale, changeDirectSale, removeDirectSale } from './finance';
 export { type CompanyLetterDraft, type LastLetter, type LetterChannel, type MailLook, listLastLetters, previewCompanyLetter, sendCompanyLetter } from './letters';
 export { type MarketCompany, type MarketCompanyDraft, type MarketCompanySize, type MarketFilter, type MarketSector, changeMarketEmployees, countMarketCompanies, listMarketCompanies, registerMarketCompany, removeMarketCompany } from './market';
