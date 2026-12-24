@@ -37,7 +37,7 @@ export function useBuilderContent({ template, canEditThemes, courseId, preparing
     const courses = canEditThemes
       ? content.courses.map(course => ({ ...course, coverUrl: course.coverUrl?.replace('/api/admin/sipat-catalog/courses/', '/api/platform/catalog/courses/') ?? null }))
       : content.courses;
-    setCatalog(buildCatalog(courses, content.videos, content.games, content.categories ?? [], content.subjects ?? [], content.videoSubjects ?? []));
+    setCatalog(buildCatalog(courses, content.videos, content.games, content));
     setTrainings(courses);
   }, [canEditThemes, template]);
 
