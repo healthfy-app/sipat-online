@@ -17,12 +17,14 @@ public static class TenantImageEndpoints
         endpoints.MapGet("/api/tenant/logo/{key}", async (
                 string key, string? v, IUseCase<GetCompanyLogoQuery, CompanyImage> getLogo, HttpContext context, CancellationToken token) =>
                 Picture(await getLogo.HandleAsync(new GetCompanyLogoQuery(key), token), v, TenantImageLimits.LogoWidth, context))
+            .WithTags("Tenant")
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone);
 
         endpoints.MapGet("/api/tenant/banner/{key}", async (
                 string key, string? v, IUseCase<GetCompanyBannerQuery, CompanyImage> getBanner, HttpContext context, CancellationToken token) =>
                 Picture(await getBanner.HandleAsync(new GetCompanyBannerQuery(key), token), v, TenantImageLimits.BannerWidth, context))
+            .WithTags("Tenant")
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone);
 

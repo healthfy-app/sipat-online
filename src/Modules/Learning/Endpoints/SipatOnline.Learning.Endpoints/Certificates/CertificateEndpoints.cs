@@ -37,6 +37,7 @@ public static class CertificateEndpoints
                 IUseCase<CertificatePdfQuery, CertificatePdf> openCertificate,
                 CancellationToken cancellationToken) =>
             (await openCertificate.HandleAsync(new CertificatePdfQuery(certificateId), cancellationToken)).Answer(context, inline))
+            .WithTags("Certificates")
             .RequireAuthorization()
             .WhenCompanyCloses(StillAnswers.Everyone);
 

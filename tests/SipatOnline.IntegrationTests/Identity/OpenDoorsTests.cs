@@ -15,12 +15,11 @@ public sealed class OpenDoorsTests
 {
     private static readonly string[] Open =
     [
-        // the machine's own pulse, and the description of the API, which only a development machine has
+        // the machine's own pulse
         "ANY /health",
         "GET /health/conversion",
         // the same pulse with the database checked: healthy or not, nothing about the data comes out
         "ANY /health/ready",
-        "GET /openapi/{documentName}.json",
         // an error of the page goes in, nothing comes out; a link to a training answers only the name in the company's address
         "POST /api/client-errors",
         // the page's speed on the device goes in as numbers, nothing comes out

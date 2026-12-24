@@ -12,7 +12,7 @@ public static class CompanyCertificateEndpoints
 {
     public static IEndpointRouteBuilder MapCompanyCertificateEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var company = endpoints.MapGroup("/api/admin/learning").RequireAuthorization("ManageUnits");
+        var company = endpoints.MapGroup("/api/admin/learning").WithTags("Certificates").RequireAuthorization("ManageUnits");
 
         company.MapGet("/certificates", async (
                 Guid? unitId,

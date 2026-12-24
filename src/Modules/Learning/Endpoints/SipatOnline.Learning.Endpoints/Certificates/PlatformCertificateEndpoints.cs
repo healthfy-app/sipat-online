@@ -13,7 +13,7 @@ public static class PlatformCertificateEndpoints
 {
     public static IEndpointRouteBuilder MapPlatformCertificateEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var company = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").RequireAuthorization("ManagePlatform");
+        var company = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").WithTags("Certificates").RequireAuthorization("ManagePlatform");
 
         company.MapGet("/certificate-logo", async (
                 Guid companyId, IUseCase<CertificateLogoStatusQuery, CertificateLogoStatus> getStatus, CancellationToken cancellationToken) =>

@@ -24,6 +24,7 @@ public static class SessionEndpoints
                 Results.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone)
+            .WithDescription("The token every write of this session carries.")
             .WithName("GetAntiforgeryToken");
 
         group.MapGet("/session", async (
