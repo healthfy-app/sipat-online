@@ -19,7 +19,7 @@ public sealed class RegisterSignup(
 {
     public async Task<Result<SignupReceipt>> HandleAsync(RegisterSignupCommand command, CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } current) return Result<SignupReceipt>.Failure(SignupErrors.UnknownLink);
+        if (tenantContext.CurrentTenantId is not { } current) return Result<SignupReceipt>.Failure(SignupErrors.UnknownLink);
         var tenant = current;
         if (SignupKey.ReceiptHash(command.Receipt) is not { } receipt) return Result<SignupReceipt>.Failure(SignupErrors.ReceiptInvalid);
         // the answer of the first time did not arrive and the device sends again: it is the same person, whatever happened to the link since

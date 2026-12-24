@@ -19,15 +19,6 @@ public sealed class ModuleDependencyTests
     ];
 
     /// <summary>
-    /// What still does not fit the ADR 0001, and why. The line goes away with the reference: the test asks for both at once.
-    /// </summary>
-    private static readonly string[] Misfits =
-    [
-        // the row of a person's picture (UserPictureEntity) makes its address, which Identity publishes as a contract
-        "Infrastructure → Identity.Contracts",
-    ];
-
-    /// <summary>
     /// The layers every module stands on, and what each may know of the platform (ADR 0001): the list is of what is allowed, so a
     /// project that is born tomorrow is refused until someone decides.
     /// </summary>
@@ -49,7 +40,7 @@ public sealed class ModuleDependencyTests
             allowed[$"{module}.Application"] = [.. blocks, .. contracts, $"{module}.Domain"];
         }
 
-        Assert.Equal(Misfits, allowed.SelectMany(layer => References($"SipatOnline.{layer.Key}")
+        Assert.Empty(allowed.SelectMany(layer => References($"SipatOnline.{layer.Key}")
             .Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)).Select(name => name["SipatOnline.".Length..])
             .Except(layer.Value).Select(to => $"{layer.Key} → {to}")).Order(StringComparer.Ordinal));
     }

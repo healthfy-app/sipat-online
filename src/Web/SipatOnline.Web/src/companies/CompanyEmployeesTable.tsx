@@ -70,7 +70,7 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             </TableCell>
             <TableCell>
               <div
-                aria-label={`${employee.progressPercentage}% concluído; ${employee.completedLessonCount} de ${employee.lessonCount} aulas`}
+                aria-label={`${employee.progressPercentage}% concluído; ${employee.completedLessonCount} de ${employee.lessonCount} vídeos`}
                 aria-valuemax={100}
                 aria-valuemin={0}
                 aria-valuenow={employee.progressPercentage}
