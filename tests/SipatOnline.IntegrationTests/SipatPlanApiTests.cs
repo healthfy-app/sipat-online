@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -15,9 +14,8 @@ public sealed class SipatPlanApiTests
     [DockerFact]
     public async Task Administrator_BuildsADraftWeek_LaunchesItBesideAnotherPublished_AndReusesAnotherSipat()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled: true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled: true);
         Guid firstVideo, secondVideo, thirdVideo;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -127,9 +125,8 @@ public sealed class SipatPlanApiTests
     [DockerFact]
     public async Task ParticipantWhoArrivesAfterThePublication_GetsTheLiveDays()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled: true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled: true);
         Guid video;
         await using (var scope = factory.Services.CreateAsyncScope())
         {

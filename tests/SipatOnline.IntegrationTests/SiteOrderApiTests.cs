@@ -9,7 +9,6 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Infrastructure.Orders;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -23,10 +22,9 @@ public sealed class SiteOrderApiTests
     [DockerFact]
     public async Task A_paid_order_opens_the_company_and_the_buyer_signs_in()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = WithAsaas(source, asaas);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -116,10 +114,9 @@ public sealed class SiteOrderApiTests
     [DockerFact]
     public async Task A_card_is_paid_on_the_gateways_page_and_holds_the_order_while_it_is_looked_at()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = WithAsaas(source, asaas);
         await using (var scope = factory.Services.CreateAsyncScope())
         {

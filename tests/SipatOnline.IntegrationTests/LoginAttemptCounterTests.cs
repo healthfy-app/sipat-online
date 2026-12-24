@@ -6,7 +6,6 @@ using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -17,8 +16,8 @@ public sealed class LoginAttemptCounterTests
     [DockerFact]
     public async Task Parallel_increments_return_every_count_once()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         var counts = await Task.WhenAll(Enumerable.Range(0, 30).Select(async _ =>
@@ -34,8 +33,8 @@ public sealed class LoginAttemptCounterTests
     [DockerFact]
     public async Task Different_windows_count_apart()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -49,8 +48,8 @@ public sealed class LoginAttemptCounterTests
     [DockerFact]
     public async Task Purge_removes_only_old_windows()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -71,13 +70,13 @@ public sealed class LoginAttemptCounterTests
     [DockerFact]
     public async Task Login_limit_per_account_is_shared_between_instances()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         // the count is per clock minute, and the eleven attempts took 9 s on CI: with the clock stopped the minute does
         // not turn in the middle, which let the last one through as the first of a new minute
         var clock = new StoppableClock();
-        await using var instanceA = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
+        await using var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString, clock: clock);
         await InitializeDatabaseAsync(instanceA);
-        await using var instanceB = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
+        await using var instanceB = new SipatOnlineApiFactory(postgres.ConnectionString, clock: clock);
 
         using var clientA = CreateClient(instanceA);
         using var clientB = CreateClient(instanceB);
@@ -109,13 +108,6 @@ public sealed class LoginAttemptCounterTests
         };
         request.Headers.Add("X-CSRF-TOKEN", token);
         return await client.SendAsync(request);
-    }
-
-    private static async Task<PostgreSqlContainer> StartPostgresAsync()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
     }
 
     private static HttpClient CreateClient(SipatOnlineApiFactory factory) =>

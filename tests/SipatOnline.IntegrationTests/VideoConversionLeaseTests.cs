@@ -16,7 +16,6 @@ using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Conversion;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -41,8 +40,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task Parallel_claims_never_take_the_same_job()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         await InsertJobs(factory, Enumerable.Range(0, 20).Select(index => PendingJob(DateTimeOffset.UtcNow.AddSeconds(index))));
 
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -78,8 +77,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task A_running_job_with_a_live_lease_is_not_requeued()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         var job = RunningJob(attempts: 1, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(5));
         await InsertJobs(factory, [job]);
 
@@ -93,8 +92,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task A_job_whose_lease_expired_is_requeued()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         await InsertJobs(factory, [RunningJob(attempts: 1, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1))]);
 
         Assert.Equal(1, await Requeue(factory));
@@ -110,8 +109,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task An_expired_job_out_of_attempts_fails_its_video()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         var job = RunningJob(attempts: ConversionQueue.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -144,9 +143,9 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task Lease_is_renewed_and_reports_a_takeover()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await StartFactory(
-            postgres.GetConnectionString(), leaseDuration: "00:00:02", leaseRenewInterval: "00:00:00.200");
+            postgres.ConnectionString, leaseDuration: "00:00:02", leaseRenewInterval: "00:00:00.200");
         await InsertJobs(factory, [PendingJob(DateTimeOffset.UtcNow)]);
         ClaimedConversionJob claimed;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -176,17 +175,17 @@ public sealed class VideoConversionLeaseTests : IDisposable
     public async Task A_processor_that_lost_its_lease_leaves_the_job_alone()
     {
         // The default renewal (30 s) never ticks during a 2 s conversion: the fenced Done write is what refuses.
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         await AssertTakenOverJobIsLeftAlone(factory, seconds: 2);
     }
 
     [DockerFfmpegFact]
     public async Task A_processor_stops_converting_as_soon_as_its_lease_is_taken()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await StartFactory(
-            postgres.GetConnectionString(), leaseDuration: "00:00:05", leaseRenewInterval: "00:00:00.200");
+            postgres.ConnectionString, leaseDuration: "00:00:05", leaseRenewInterval: "00:00:00.200");
         var watch = Stopwatch.StartNew();
         await AssertTakenOverJobIsLeftAlone(factory, seconds: 90, watch);
         // A 90 s source takes far longer than this to become 720p and 480p: ffmpeg was cancelled.
@@ -196,8 +195,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFfmpegFact]
     public async Task Converts_in_a_folder_per_job_and_removes_it()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         using var client = await OperatorClient(factory);
         var videoId = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("job.mp4", seconds: 2)));
 
@@ -225,8 +224,8 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFact]
     public async Task An_exhausted_job_that_could_not_be_failed_is_not_requeued_for_another_attempt()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString);
         var job = RunningJob(attempts: ConversionQueue.MaximumAttempts, leaseUntil: DateTimeOffset.UtcNow.AddMinutes(-1));
         await InsertJobs(factory, [job]);
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -255,9 +254,9 @@ public sealed class VideoConversionLeaseTests : IDisposable
     [DockerFfmpegFact]
     public async Task A_processor_that_lost_its_lease_uploads_no_more_renditions()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await StartFactory(
-            postgres.GetConnectionString(), leaseDuration: "00:00:05", leaseRenewInterval: "00:00:00.200");
+            postgres.ConnectionString, leaseDuration: "00:00:05", leaseRenewInterval: "00:00:00.200");
         using var client = await OperatorClient(factory);
         var videoId = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("lost-upload.mp4", seconds: 2)));
         var uploads = new List<VideoRendition>();
@@ -465,13 +464,6 @@ public sealed class VideoConversionLeaseTests : IDisposable
         using var response = await client.SendAsync(request);
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetGuid();
-    }
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
     }
 
     private async Task<string> GenerateVideo(string name, int seconds)

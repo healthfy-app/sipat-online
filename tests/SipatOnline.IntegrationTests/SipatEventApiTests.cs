@@ -15,7 +15,6 @@ using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -24,9 +23,8 @@ public sealed class SipatEventApiTests
     [DockerFact]
     public async Task SipatAdministration_IsAuthorizedAuditedAndTenantScoped()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         await AddOtherTenantEventAsync(factory);
 

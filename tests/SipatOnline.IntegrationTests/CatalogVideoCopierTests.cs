@@ -1,6 +1,3 @@
-using Amazon.Runtime;
-using Amazon.S3;
-using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
@@ -8,43 +5,17 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Videos;
-using Testcontainers.Minio;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
 public sealed class CatalogVideoCopierTests
 {
-    private const string Bucket = "videos";
-
     [DockerFact]
     public async Task Copies_every_library_video_and_flags_heavy_ones()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var minio = new MinioBuilder(TestImages.Minio).Build();
-        await minio.StartAsync();
-        using var s3 = new AmazonS3Client(
-            new BasicAWSCredentials(minio.GetAccessKey(), minio.GetSecretKey()),
-            new AmazonS3Config
-            {
-                ServiceURL = minio.GetConnectionString(),
-                ForcePathStyle = true,
-                AuthenticationRegion = "auto",
-                RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-                ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
-            });
-        await s3.PutBucketAsync(new PutBucketRequest { BucketName = Bucket });
-        var target = new R2PlatformCourseVideoStorage(
-            s3,
-            new R2StorageOptions
-            {
-                ServiceUrl = minio.GetConnectionString(),
-                AccessKeyId = minio.GetAccessKey(),
-                SecretAccessKey = minio.GetSecretKey(),
-                Bucket = Bucket
-            },
-            TimeProvider.System);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var minio = await MinioFixture.StartAsync();
+        var target = new R2PlatformCourseVideoStorage(minio.Client, minio.Options, TimeProvider.System);
 
         var directory = Path.Combine(Path.GetTempPath(), $"sipat-copier-{Guid.NewGuid():N}");
         try
@@ -62,11 +33,10 @@ public sealed class CatalogVideoCopierTests
 
             var options = new DbContextOptionsBuilder<PlatformDbContext>()
                 .UseNpgsql(
-                    postgres.GetConnectionString(),
+                    postgres.ConnectionString,
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.AddRange(
                 Video(heavyId, "Pesado", 1_000_000, 1_000),
                 Video(lightId, "Leve", 100_000, 10_000),
@@ -116,8 +86,7 @@ public sealed class CatalogVideoCopierTests
     [DockerFact]
     public async Task Tells_a_failed_upload_from_a_missing_file_and_survives_errors()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         var sourceDir = Path.Combine(Path.GetTempPath(), $"sipat-copier-{Guid.NewGuid():N}");
         var targetDir = Path.Combine(Path.GetTempPath(), $"sipat-copier-{Guid.NewGuid():N}");
         try
@@ -133,11 +102,10 @@ public sealed class CatalogVideoCopierTests
 
             var options = new DbContextOptionsBuilder<PlatformDbContext>()
                 .UseNpgsql(
-                    postgres.GetConnectionString(),
+                    postgres.ConnectionString,
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.AddRange(
                 Video(okId, "Ok", 1_000, 10_000),
                 Video(mismatchId, "Tamanho errado", 2_000, 10_000),
@@ -173,8 +141,7 @@ public sealed class CatalogVideoCopierTests
     [DockerFact]
     public async Task Sends_the_real_file_length_and_corrects_the_stored_size()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         var sourceDir = Path.Combine(Path.GetTempPath(), $"sipat-copier-{Guid.NewGuid():N}");
         var targetDir = Path.Combine(Path.GetTempPath(), $"sipat-copier-{Guid.NewGuid():N}");
         try
@@ -186,11 +153,10 @@ public sealed class CatalogVideoCopierTests
 
             var options = new DbContextOptionsBuilder<PlatformDbContext>()
                 .UseNpgsql(
-                    postgres.GetConnectionString(),
+                    postgres.ConnectionString,
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.Add(Video(convertedId, "Convertido no lugar", 2_000_000, 10_000));
             await db.SaveChangesAsync();
 
