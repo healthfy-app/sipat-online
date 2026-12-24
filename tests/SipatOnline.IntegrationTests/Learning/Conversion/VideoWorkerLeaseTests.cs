@@ -15,6 +15,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Conversion;
 
@@ -85,7 +86,7 @@ public sealed class VideoWorkerLeaseTests : VideoJobScene
     {
         await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await StartFactory(
-            postgres.ConnectionString, leaseDuration: "00:00:05", leaseRenewInterval: "00:00:00.200");
+            postgres.ConnectionString, leaseDuration: "00:01:00", leaseRenewInterval: "00:00:00.200");
         using var client = await OperatorClient(factory);
         var videoId = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("lost-upload.mp4", seconds: 2)));
         var uploads = new List<VideoRendition>();
@@ -96,11 +97,11 @@ public sealed class VideoWorkerLeaseTests : VideoJobScene
             services.AddSingleton<IPlatformCourseVideoStorage>(provider => new TakeOverAfterFirstUpload(
                 (IPlatformCourseVideoStorage)original.ImplementationFactory!(provider),
                 uploads,
-                async () =>
+                async conversion =>
                 {
                     await TakeOver(factory);
-                    // Several renewals: the processor has noticed by now.
-                    await Task.Delay(TimeSpan.FromSeconds(1.5));
+                    // it noticed: what it gave the storage to stop by was cancelled
+                    await Eventually.CancelledAsync(conversion);
                 }));
         }));
 
@@ -117,7 +118,7 @@ public sealed class VideoWorkerLeaseTests : VideoJobScene
     }
 
     private sealed class TakeOverAfterFirstUpload(
-        IPlatformCourseVideoStorage inner, List<VideoRendition> uploads, Func<Task> afterFirstUpload) : IPlatformCourseVideoStorage
+        IPlatformCourseVideoStorage inner, List<VideoRendition> uploads, Func<CancellationToken, Task> afterFirstUpload) : IPlatformCourseVideoStorage
     {
         public Task<Result<StoredPlatformVideo>> SaveAsync(
             Guid videoId, Stream content, string contentType, long declaredSize, CancellationToken cancellationToken) =>
@@ -126,12 +127,12 @@ public sealed class VideoWorkerLeaseTests : VideoJobScene
         public async Task SaveRenditionAsync(
             Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken)
         {
-            // The token is ignored on purpose: only the processor's own check can stop a later upload.
+            // The upload ignores the token on purpose: only the processor's own check can stop a later upload.
             await inner.SaveRenditionAsync(videoId, rendition, filePath, CancellationToken.None);
             uploads.Add(rendition);
             if (uploads.Count == 1)
             {
-                await afterFirstUpload();
+                await afterFirstUpload(cancellationToken);
             }
         }
 

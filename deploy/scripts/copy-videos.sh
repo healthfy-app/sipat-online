@@ -40,27 +40,25 @@ if [ "${1:-}" = "--check" ]; then
   check_only=true
 fi
 
-setting() {
-  [ -f deploy/.env.production ] || return 0
-  sed -n "s/^$1=//p" deploy/.env.production | tail -n 1 | tr -d '"'"'"'\r'
-}
+# shellcheck source=deploy/scripts/read-setting.sh
+. deploy/scripts/read-setting.sh
 
-destination="${VIDEO_COPY_PATH:-$(setting VIDEO_COPY_PATH)}"
+destination="${VIDEO_COPY_PATH:-$(read_setting VIDEO_COPY_PATH)}"
 destination="${destination:-/var/lib/sipat-online/video-copy}"
-min_free_gb="${VIDEO_COPY_MIN_FREE_GB:-$(setting VIDEO_COPY_MIN_FREE_GB)}"
+min_free_gb="${VIDEO_COPY_MIN_FREE_GB:-$(read_setting VIDEO_COPY_MIN_FREE_GB)}"
 min_free_gb="${min_free_gb:-10}"
 RCLONE="${RCLONE:-rclone}"
 # shellcheck disable=SC2206 # intentional word splitting of the command setting
 rclone_cmd=($RCLONE)
 
-if [ "$(setting VIDEO_STORAGE_PROVIDER)" != "R2" ]; then
+if [ "$(read_setting VIDEO_STORAGE_PROVIDER)" != "R2" ]; then
   echo "The videos of this VM are not in R2 (VIDEO_STORAGE_PROVIDER): there is nothing to copy." >&2
   exit 1
 fi
-bucket="$(setting R2_VIDEO_BUCKET)"
-endpoint="$(setting R2_SERVICE_URL)"
-key_id="$(setting R2_ACCESS_KEY_ID)"
-secret="$(setting R2_SECRET_ACCESS_KEY)"
+bucket="$(read_setting R2_VIDEO_BUCKET)"
+endpoint="$(read_setting R2_SERVICE_URL)"
+key_id="$(read_setting R2_ACCESS_KEY_ID)"
+secret="$(read_setting R2_SECRET_ACCESS_KEY)"
 if [ -z "$bucket" ] || [ -z "$endpoint" ] || [ -z "$key_id" ] || [ -z "$secret" ]; then
   echo "deploy/.env.production needs R2_SERVICE_URL, R2_VIDEO_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY." >&2
   exit 1

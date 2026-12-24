@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Sessions;
-using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Queries;
@@ -40,8 +40,8 @@ internal static class SignInServices
         services.AddIdentity<PlatformIdentityUser, IdentityRole<Guid>>(options =>
             {
                 options.User.RequireUniqueEmail = false;
-                // whoever operates a machine gets the password from someone else: its length is the only rule
-                options.Password.RequiredLength = SignupPassword.MinimumLength;
+                // the length is the only rule: PasswordLengthValidator has all of it
+                options.Password.RequiredLength = PasswordLength.Minimum;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
@@ -50,6 +50,8 @@ internal static class SignInServices
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<PlatformDbContext>()
+            .AddPasswordValidator<PasswordLengthValidator>()
+            .AddUserManager<AccountManager>()
             .AddDefaultTokenProviders();
         services.AddOptions<IdentityOptions>().Configure<IOptions<AccountSecurityOptions>>((identity, security) =>
         {

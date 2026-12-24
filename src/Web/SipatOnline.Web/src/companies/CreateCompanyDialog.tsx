@@ -4,19 +4,20 @@ import { addDays, brasiliaToday } from '@/access/dates';
 import { generatePassword, passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { createPlatformCompany, type PlatformCompany, type PlatformCompanyData } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { companyAddress } from '@/addresses';
 import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { portalKey } from './portalKey';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
 import { firstPlan } from '@/plans/planCatalog';
+import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
-const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), 30) });
+const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), limits.accessDays) });
 
 
 export default function CreateCompanyDialog({
@@ -28,8 +29,7 @@ export default function CreateCompanyDialog({
 }) {
   const [form, setForm] = useState(newForm);
   const [keyEdited, setKeyEdited] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { busy: isSaving, error, send } = useSending();
   // the operator has to hand this password over, so it can be seen, generated and copied
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -47,9 +47,7 @@ export default function CreateCompanyDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError('');
-    setIsSaving(true);
-    try {
+    await send(async () => {
       const company = await createPlatformCompany({
         ...form,
         key: form.key.trim().toLowerCase(),
@@ -58,11 +56,7 @@ export default function CreateCompanyDialog({
         adminDisplayName: form.adminDisplayName.trim(),
       });
       await onCreated(company);
-    } catch (saveError) {
-      setError(getErrorMessage(saveError));
-    } finally {
-      setIsSaving(false);
-    }
+    });
   }
 
   return (
@@ -91,7 +85,7 @@ export default function CreateCompanyDialog({
           <PlanSelect disabled={isSaving} id="company-plan" onChange={(plan) => setForm((current) => ({ ...current, plan }))} value={form.plan ?? firstPlan} />
           <p className="m-0 text-xs text-muted-foreground">O plano define o que a empresa pode personalizar. Ela não vê o nome do plano; só as opções que ele libera.</p>
           <Field hint="Quantas pessoas podem ter acesso, com o administrador, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de pessoas">
-            <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={1000000} min={1} step={1} type="number"
+            <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={limits.companyPeople} min={1} step={1} type="number"
               value={form.maxPeople ?? ''} onChange={(event) => setForm((current) => ({ ...current, maxPeople: event.target.value ? Number(event.target.value) : null }))} />
           </Field>
         </fieldset>
@@ -100,7 +94,7 @@ export default function CreateCompanyDialog({
           <Field hint="O último dia em que a empresa fica aberta. Começa em hoje mais 30 dias." htmlFor="company-access-until" label="Aberta até">
             <div className="flex flex-wrap items-center gap-3">
               <Input className="w-auto" disabled={form.accessUntil === null} id="company-access-until" onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.value || null }))} type="date" value={form.accessUntil ?? ''} />
-              <label className="flex items-center gap-2 text-sm"><input checked={form.accessUntil === null} onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.checked ? null : addDays(brasiliaToday(), 30) }))} type="checkbox" />Sem prazo</label>
+              <label className="flex items-center gap-2 text-sm"><input checked={form.accessUntil === null} onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.checked ? null : addDays(brasiliaToday(), limits.accessDays) }))} type="checkbox" />Sem prazo</label>
             </div>
           </Field>
         </fieldset>
@@ -135,10 +129,7 @@ export default function CreateCompanyDialog({
             </div>
           </Field>
         </fieldset>
-        <DialogActions>
-          <Button disabled={isSaving} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={isSaving} type="submit">{isSaving ? 'Cadastrando...' : 'Cadastrar empresa'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Cadastrar empresa" busy={isSaving} busyAction="Cadastrando..." onCancel={onClose} />
       </form>
     </Dialog>
   );

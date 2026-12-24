@@ -75,6 +75,7 @@ public static class TenancyModule
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         // the last open day, for everybody who moves it: by hand, with a purchase or with a renewal
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
+        services.AddScoped<IRenewalCounts, EfRenewalCounts>();
         services.AddScoped<IDatabaseSeed, AccessChangesFromAuditSeed>();
         services.AddScoped<AccessDates>();
         services.AddScoped<ICompanyAudience, CompanyAudience>();
@@ -122,6 +123,7 @@ public static class TenancyModule
         services.AddScoped<PartnerReach>();
         services.AddScoped<ActingPartner>();
         services.AddScoped<NewAddress>();
+        services.AddScoped<PartnerApplicationDoor>();
         services.AddOptions<PartnerApplicationOptions>().BindConfiguration(PartnerApplicationOptions.SectionName)
             .Validate(options => options.Ceiling > 0 && options.CeilingEvery > TimeSpan.Zero,
                 $"{PartnerApplicationOptions.SectionName}: {nameof(PartnerApplicationOptions.Ceiling)} and " +

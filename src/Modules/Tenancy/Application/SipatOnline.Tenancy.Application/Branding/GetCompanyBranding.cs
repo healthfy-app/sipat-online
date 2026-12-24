@@ -22,7 +22,7 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
     public async Task<Result<TenantBrandingResponse>> HandleAsync(GetCompanyBrandingQuery query, CancellationToken cancellationToken)
     {
         if (query.OnPlatformHost && tenantContext.CurrentTenantId is null) return Result<TenantBrandingResponse>.Success(PlatformLook);
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } companyId)
+        if (tenantContext.CurrentTenantId is not { } companyId)
             return Result<TenantBrandingResponse>.Failure(TenancyErrors.CompanyContextRequired);
         var company = await companies.FindAsync(companyId, cancellationToken);
         if (company is null) return Result<TenantBrandingResponse>.Failure(TenancyErrors.BrandingNotFound);

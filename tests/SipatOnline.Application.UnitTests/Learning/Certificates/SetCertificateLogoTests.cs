@@ -1,9 +1,9 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Certificates;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
 using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Application.UnitTests.Learning.Certificates;

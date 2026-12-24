@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { blankAccount, NewAccountFields } from '@/components/NewAccountFields';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
 import { addPartnerManager, type PartnerOverview } from './api';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** One more manager of a partner: they sign in on the partner's address. */
 export default function AddManagerDialog({ partner, onClose, onAdded }: { partner: PartnerOverview; onClose: () => void; onAdded: (name: string) => Promise<void> }) {
@@ -25,10 +25,7 @@ export default function AddManagerDialog({ partner, onClose, onAdded }: { partne
       <form className="grid gap-4" onSubmit={save}>
         <ErrorNote>{error}</ErrorNote>
         <NewAccountFields account={account} id="manager" onChange={setAccount} />
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy} type="submit">{busy ? 'Adicionando...' : 'Adicionar gestor'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Adicionar gestor" busy={busy} busyAction="Adicionando..." onCancel={onClose} />
       </form>
     </Dialog>
   );

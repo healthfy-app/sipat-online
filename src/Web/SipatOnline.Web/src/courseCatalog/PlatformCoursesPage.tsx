@@ -17,7 +17,7 @@ import {
 import LoadingState from '../LoadingState';
 import CourseCatalog from './CourseCatalog';
 import CourseEditor from '../courseEditor/CourseEditor';
-import { cameUndelivered, deliverOnLeaving } from '../trainings/deliverOnLeaving';
+import { cameUndelivered, deliverOnLeaving, notDelivered } from '../trainings/deliverOnLeaving';
 import { useWhenUploaded } from '../videoUploads/useWhenUploaded';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { useWhileSeen } from '@/lib/useWhileSeen';
@@ -54,9 +54,11 @@ export default function PlatformCoursesPage() {
         listPlatformCourses(),
         listPlatformLibraryVideos(),
         listGameModules(),
-        listSipatWeeks().catch(() => [] as SipatWeek[]),
+        listSipatWeeks().catch(() => null),
       ]);
-      setWeeks(weekList);
+      // without them a company's training would pass for a template, and its changes would not be handed to anyone
+      if (weekList) setWeeks(weekList);
+      else setError('Não foi possível ler os treinamentos das empresas: eles podem aparecer como template. Recarregue a página antes de editar um deles.');
       setCourses(courseList);
       setLibrary(libraryList);
       setModules(moduleList);
@@ -115,7 +117,7 @@ export default function PlatformCoursesPage() {
     return () => {
       // left by another way (the browser's own back): what was saved goes to the participants all the same
       const left = weeksNow.current.find((item) => item.courseId === courseId);
-      if (changed.current && left?.sipatStatus === 'Published') inCompany(left.tenantId, () => launchSipat(left.sipatEventId)).catch(() => undefined);
+      if (changed.current && left?.sipatStatus === 'Published') inCompany(left.tenantId, () => launchSipat(left.sipatEventId)).catch(failure => window.alert(notDelivered(getErrorMessage(failure))));
       changed.current = false;
     };
   }, [courseId]);

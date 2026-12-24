@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import TenantLearningDashboardPage from './TenantLearningDashboardPage';
+import { participationTable } from './test/participationTable';
 
 afterEach(() => {
   cleanup();
@@ -26,8 +27,8 @@ describe('tenant learning dashboard', () => {
           ],
         });
       }
-      if (url === '/api/admin/learning/participation') {
-        return Response.json([
+      if (url === '/api/admin/learning/participation?table=true') {
+        return Response.json(participationTable([
           {
             participantId: 'p1', displayName: 'Ana Costa', loginIdentifier: 'MAT-001',
             trackId: 't1', trackTitle: 'Ergonomia', assignedAt: '2026-01-01T00:00:00Z',
@@ -49,7 +50,7 @@ describe('tenant learning dashboard', () => {
             trackId: 't1', trackTitle: 'Ergonomia', assignedAt: '2026-01-02T00:00:00Z',
             lessonCount: 2, completedLessonCount: 2, progressPercentage: 100, isCompleted: true,
           },
-        ]);
+        ]));
       }
       throw new Error(`Unexpected request: ${url}`);
     }));
@@ -82,14 +83,14 @@ describe('tenant learning dashboard', () => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({ offset: 0, limit: 100, totalCount: 3, items: ['Ana', 'Bruno', 'Carla'].map((name, index) => ({ id: `p${index}`, displayName: name, loginIdentifier: `MAT-${index}`, isActive: true })) });
       }
-      if (url === '/api/admin/learning/participation') {
+      if (url === '/api/admin/learning/participation?table=true') {
         const day = (person: number, position: number, opensOn: string, completed: number) => ({
           participantId: `p${person}`, displayName: ['Ana', 'Bruno', 'Carla'][person], loginIdentifier: `MAT-${person}`, trackId: `d${position}`, trackTitle: `Dia ${position}`,
           assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, completedLessonCount: completed, progressPercentage: completed * 50, isCompleted: completed === 2,
           dayPosition: position, opensOn,
         });
         // the first day is open, the second opens far ahead
-        return Response.json([0, 1, 2].flatMap(person => [day(person, 1, '2026-01-01', [2, 1, 0][person]), day(person, 2, '2099-01-10', 0)]));
+        return Response.json(participationTable([0, 1, 2].flatMap(person => [day(person, 1, '2026-01-01', [2, 1, 0][person]), day(person, 2, '2099-01-10', 0)])));
       }
       throw new Error(`Unexpected request: ${url}`);
     }));
@@ -120,7 +121,7 @@ describe('tenant learning dashboard', () => {
           ],
         });
       }
-      if (url === '/api/admin/learning/participation') return Response.json([]);
+      if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable());
       throw new Error(`Unexpected request: ${url}`);
     }));
 
@@ -138,7 +139,7 @@ describe('tenant learning dashboard', () => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] });
       }
-      if (url === '/api/admin/learning/participation') return Response.json([]);
+      if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable());
       throw new Error(`Unexpected request: ${url}`);
     }));
 
@@ -158,12 +159,12 @@ describe('tenant learning dashboard', () => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({ offset: 0, limit: 100, totalCount: people.length, items: people });
       }
-      if (url === '/api/admin/learning/participation') return Response.json(people.map(person => ({
+      if (url === '/api/admin/learning/participation?table=true') return Response.json(participationTable(people.map(person => ({
         participantId: person.id, displayName: person.displayName, loginIdentifier: person.loginIdentifier, trackId: 't1', trackTitle: 'Ergonomia',
         assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, isCompleted: person.id === 'p20',
         // the 21st finished and the 12th is halfway
         completedLessonCount: person.id === 'p20' ? 2 : person.id === 'p11' ? 1 : 0, progressPercentage: person.id === 'p20' ? 100 : person.id === 'p11' ? 50 : 0,
-      })));
+      }))));
       throw new Error(`Unexpected request: ${url}`);
     }));
     const user = userEvent.setup();

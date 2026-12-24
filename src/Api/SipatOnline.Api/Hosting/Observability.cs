@@ -4,6 +4,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using SipatOnline.Api.Endpoints.WebVitals;
+using SipatOnline.Api.Hosting.Health;
 using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Api.Hosting;
@@ -31,7 +32,7 @@ internal static class Observability
                 .AddAspNetCoreInstrumentation(options =>
                 {
                     // the health probe runs every 30 s and would bury the real requests
-                    options.Filter = context => !context.Request.Path.StartsWithSegments("/health");
+                    options.Filter = context => !HealthEndpoints.IsHealth(context.Request.Path);
                 })
                 // every outgoing HTTP call, including the R2 (S3) calls of the AWS SDK;
                 // query-string values are redacted by the instrumentation itself

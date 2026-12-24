@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
@@ -20,7 +21,7 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode, item.ChargeUntil,
                 item.BoletoLine == null || item.BoletoDueOn == null ? null : new BoletoSlip(item.BoletoLine, item.BoletoDueOn.Value)),
         item.PaidAt, item.OpenedCompanyId, (EntryStatus)item.Entry, item.EntryAt, item.PaidByHand, item.RenewsCompanyId, item.PreviousAccessUntil,
-        (CompanyPlan?)item.PreviousPlan, item.PreviousPeople, item.RenewedAccessUntil, item.PartnerId);
+        (CompanyPlan?)item.PreviousPlan, item.PreviousPeople, item.RenewedAccessUntil, item.PartnerId, item.LetInAt);
 
     public async Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
@@ -101,7 +102,9 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
         return One(id).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.OpenedCompanyId, companyId)
             .SetProperty(item => item.Key, key)
-            .SetProperty(item => item.EntryAt, item => item.Entry == (int)EntryStatus.Waiting ? since : item.EntryAt), cancellationToken);
+            .SetProperty(item => item.EntryAt, item => item.Entry == (int)EntryStatus.Waiting ? since : item.EntryAt)
+            // let in before there was a company, it is born open: this is the first time it comes in
+            .SetProperty(item => item.LetInAt, item => item.Entry == (int)EntryStatus.Allowed ? since : item.LetInAt), cancellationToken);
     }
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) =>

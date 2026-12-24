@@ -129,7 +129,7 @@ describe('Platform company employees', () => {
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Ana Silva' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'MAT-001' })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: /50% concluído; 1 de 2 aulas/ }))
+    expect(screen.getByRole('progressbar', { name: /50% concluído; 1 de 2 vídeos/ }))
       .toHaveAttribute('aria-valuenow', '50');
     expect(screen.getByText('Ativo')).toBeInTheDocument();
     // the company's sign-in address, as a link the operator hands to the client

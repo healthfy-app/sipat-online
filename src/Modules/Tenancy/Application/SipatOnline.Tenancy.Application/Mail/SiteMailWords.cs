@@ -9,7 +9,7 @@ public static class SiteMailWords
 
     public const string Unwritten = "não foi possível escrever o e-mail; o erro está no registro do servidor";
 
-    /// <summary>The foot of an e-mail the site sent by itself.</summary>
+    /// <summary>The foot of an e-mail the site sent by itself, about something that was asked there.</summary>
     public const string Automatic = "E-mail automático da SIPAT Online, sobre um pedido ou um orçamento feito no site.";
 
     /// <summary>Over the address of the button, written out for a mail program that does not open it.</summary>

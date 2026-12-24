@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
 
 namespace SipatOnline.Learning.Application.CompanyVideos;
 
@@ -9,7 +10,7 @@ namespace SipatOnline.Learning.Application.CompanyVideos;
 public sealed class GetUsableVideoPicture(BlockedVideos blocked, IVideoPictureStore pictures) : IUseCase<GetUsableVideoPictureQuery, VideoPicture>
 {
     public async Task<Result<VideoPicture>> HandleAsync(GetUsableVideoPictureQuery query, CancellationToken cancellationToken) =>
-        !(await blocked.ListAsync(cancellationToken)).Contains(query.VideoId)
+        !await blocked.IsBlockedAsync(query.VideoId, cancellationToken)
             && await pictures.FindAsync(query.VideoId, cancellationToken) is { } picture
                 ? Result<VideoPicture>.Success(picture)
                 : VideoErrors.PictureNotFound;

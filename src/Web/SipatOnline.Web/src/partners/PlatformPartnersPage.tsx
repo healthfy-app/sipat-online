@@ -15,10 +15,11 @@ import PartnerRequests from './PartnerRequests';
 import CreatePartnerDialog from './CreatePartnerDialog';
 import LinkCompanyDialog from './LinkCompanyDialog';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/format';
 
 type Action = { kind: 'create' } | { kind: 'manager' | 'link'; partner: PartnerOverview };
 
-const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+const count = plural;
 
 /**
  * The operation's partners (resellers): one wide card each, with its companies under it, the way to see its panel as it

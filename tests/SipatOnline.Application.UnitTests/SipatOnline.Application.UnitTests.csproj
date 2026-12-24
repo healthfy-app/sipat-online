@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="SipatOnline.Application.UnitTests.Support" />
     <Using Include="Xunit" />
   </ItemGroup>
 
@@ -30,6 +31,7 @@
 
   <ItemGroup>
     <None Include="..\shared\*.json" LinkBase="shared" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\shared\**\*.cs" LinkBase="shared" />
   </ItemGroup>
 
 </Project>

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure.Persistence;
 
@@ -19,6 +19,7 @@ public sealed class BlockedWords(PlatformDbContext db, IMemoryCache cache, IOpti
         (await cache.GetOrCreateAsync(CacheKey, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = options.Value.Kept;
-            return await db.ChatBlockedWords.AsNoTracking().Select(item => item.WordKey).ToArrayAsync(cancellationToken);
+            // by the word as it was typed: the phrases blocked before kept their key without the spaces
+            return (await db.ChatBlockedWords.AsNoTracking().Select(item => item.Word).ToArrayAsync(cancellationToken)).Select(WordFilter.Key).ToArray();
         }))!;
 }

@@ -13,7 +13,7 @@ public sealed class UpdateCourseDetails(CatalogAccess access, CourseDetailsChang
         var permission = access.Allowed(CatalogPermission.TrainingDetails, command.CourseId);
         if (!permission.IsSuccess) return permission.Error;
         if (command.Status is not { } status) return CatalogErrors.StatusInvalid;
-        var gameType = GameTypes.Of(command.GameType);
+        var gameType = Choice.Of<GamificationGameType>(command.GameType);
         if (gameType is null && !string.IsNullOrWhiteSpace(command.GameType)) return GameErrors.TypeInvalid;
         var text = CourseText.Clean(command.Title, command.Description);
         if (!text.IsSuccess) return text.Error;

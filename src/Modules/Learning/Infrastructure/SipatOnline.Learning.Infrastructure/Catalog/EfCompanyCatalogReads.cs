@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Offered;
 using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Catalog;
@@ -30,11 +30,7 @@ public sealed class EfCompanyCatalogReads(PlatformDbContext db) : ICompanyCatalo
             .OrderByDescending(video => video.CreatedAt)
             .ThenBy(video => video.Id)
             .ToListAsync(cancellationToken);
-        var courseCounts = await db.PlatformCourseVideoLinks.AsNoTracking()
-            .Where(link => !left.Contains(link.VideoId))
-            .GroupBy(link => link.VideoId)
-            .Select(group => new { VideoId = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(item => item.VideoId, item => item.Count, cancellationToken);
-        return videos.Select(video => new PlatformLibraryVideo(video.ToDomain(), courseCounts.GetValueOrDefault(video.Id))).ToArray();
+        // how many trainings each is in is the operation's to know: they are of every company
+        return videos.Select(video => new PlatformLibraryVideo(video.ToDomain(), CourseCount: 0)).ToArray();
     }
 }

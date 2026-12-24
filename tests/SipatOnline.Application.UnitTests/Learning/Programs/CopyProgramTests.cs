@@ -1,8 +1,8 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Ready;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 

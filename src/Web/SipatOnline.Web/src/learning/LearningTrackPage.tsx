@@ -1,123 +1,30 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import LearningActivitiesPanel from '@/LearningActivitiesPanel';
-import {
-  formatDayDate,
-  getTrackDisplayTitle,
-  getTrackPath,
-  isClosed,
-  opensLine,
-  type LearningSummary,
-} from './learningHelpers';
+import { getTrackPath, isClosed, type LearningSummary } from './learningHelpers';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
-import { ExternalVideoLink, type PlayerEvent, type SipatVideoPlayerHandle } from '@sipat/video-player';
 import VideoComments from '@/comments/VideoComments';
-import VideoLikeButton from '@/comments/VideoLikeButton';
 import { opensWhen } from '@/trainings/dayOpening';
-import { partWord } from '@/trainings/partWord';
-import UpNextCard from './UpNextCard';
-import { askedLesson } from './day/loadDay';
 import { DayError } from './day/DayError';
 import { DayFinish } from './day/DayFinish';
-import { DaySaveNotice, UnsavedExitDialog } from './day/DayNotices';
 import { DayAction } from './day/DayDone';
-import { DayAbout, DayControls, DayStageHead } from './day/DayParts';
-import { DayPlaylist } from './day/DayPlaylist';
-import { dayLayout, dayOutside, dayPage, dayRail, dayStage } from './day/dayStyles';
+import { DayRail } from './day/DayRail';
+import { DayStageColumn } from './day/DayStageColumn';
+import { dayLayout, dayPage } from './day/dayStyles';
 import { DayBack, DayClosed, DayTop } from './day/DayTop';
-import { DayPlayer } from './day/DayPlayer';
-import { dayPlace, dayStanding, daySteps, playlistGamesOf } from './day/dayLessons';
-import { useCountdown } from './day/useCountdown';
-import { useDayAdvance } from './day/useDayAdvance';
-import { useDayLoad } from './day/useDayLoad';
-import { useDayTraining } from './day/useDayTraining';
-import { useLeaveGuard } from './day/useLeaveGuard';
-import { usePlaybackSaves } from './day/usePlaybackSaves';
+import { dayView } from './day/dayView';
+import { playerEventHandler } from './day/playerEvents';
+import { useLearnerDay } from './day/useLearnerDay';
 import { loadingPanel } from './pageStyles';
 
-export default function LearningTrackPage({
-  participantId,
-  resumeLessonId,
-  setSummary,
-  trackId,
-}: {
+export default function LearningTrackPage(props: {
   /** Who is signed in: the list of days the trainings' pages read a moment ago is theirs. */
   participantId?: string;
   resumeLessonId: string | null;
   setSummary?: (summary: LearningSummary | null) => void;
   trackId: string;
 }) {
-  const [query] = useSearchParams();
-  const askedVideoId = query.get('video');
-  // what the address asks for (?video=, or ?lesson= to resume): read when the day arrives, and followed while on it
-  const asked = useRef({ video: askedVideoId, lesson: resumeLessonId });
-  asked.current = { video: askedVideoId, lesson: resumeLessonId };
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const playerRef = useRef<SipatVideoPlayerHandle>(null);
-
-  const {
-    assignedTracks, experience, setExperience, experienceRef, apiTrackId,
-    selectedLessonId, setSelectedLessonId, selectedLesson, selectedLessonRef,
-    activities, setActivities, isLoading, error, reload, readAgain,
-  } = useDayLoad(trackId, participantId, asked);
-  const {
-    isPlaying, setIsPlaying, playingGame, handlePlayingGame, openedGames, setOpenedGames,
-    goingOn, setGoingOn, goOnAfter, commentDrafts, handleWriting, handleLikeBoxWriting,
-  } = useCountdown(selectedLessonId, selectedLessonRef);
-  const {
-    activeSession, isStartingPlayback, playbackError, isSaving, saveFailed, saveMessage, saveInFlightRef,
-    savePlayback, handleVideoEnded, sendQuality, dropSession, retryPlayback, dayChangedMessage, dismissDayChanged,
-  } = usePlaybackSaves({ apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter, reload: readAgain });
-  const {
-    switchingLesson, startingDay, leaveTo, selectLesson, unsavedExit, retryUnsavedExit, stay, leaveUnsaved,
-  } = useLeaveGuard({ playerRef, videoRef, saveInFlightRef, saveFailed, selectedLessonId, setSelectedLessonId, setOpenedGames });
-  const { startActivity, goForward } = useDayAdvance({
-    experience, selectedLesson, activities, sessionId: activeSession?.sessionId, startingDay, playerRef, videoRef, setGoingOn,
-    dayChanged: dayChangedMessage,
-  });
-  const trainingPath = useDayTraining(assignedTracks, experience, setSummary);
-
-  // another video of the same day asked by the address: it comes to the stage as a tap on the list brings it (what was
-  // watched is saved first), and the day is not loaded again
-  const followAddress = useEffectEvent(() => {
-    const lesson = experienceRef.current && askedLesson(experienceRef.current.lessons, asked.current);
-    if (lesson) void selectLesson(lesson);
-  });
-  useEffect(() => { followAddress(); }, [askedVideoId, resumeLessonId]);
-
-  function handlePlayerEvent(event: PlayerEvent): void | Promise<boolean> {
-    switch (event.type) {
-      case 'save':
-        return savePlayback(event.reason, event.positionMs, event.range);
-      case 'playing':
-        setIsPlaying(true);
-        dismissDayChanged();
-        // watching the finished video again cancels the countdown
-        setGoingOn(false);
-        if (activeSession?.expiresAt && Date.parse(activeSession.expiresAt) <= Date.now()) {
-          playerRef.current?.pause();
-          dropSession('Sua sessão de vídeo expirou. Inicie uma nova sessão para continuar.');
-        }
-        return;
-      case 'paused':
-        setIsPlaying(false);
-        return;
-      case 'ended':
-        setIsPlaying(false);
-        handleVideoEnded();
-        return;
-      case 'seekBlocked':
-        // the player itself says so over the video (seen in full screen too)
-        return;
-      case 'error':
-        dropSession('Não foi possível carregar o vídeo. Verifique sua conexão e tente novamente.');
-        return;
-      case 'quality':
-        sendQuality(event.summary);
-        return;
-    }
-  }
+  const day = useLearnerDay(props);
+  const { assignedTracks, experience, apiTrackId, selectedLesson, activities, isLoading, error, reload } = day.load;
+  const { trainingPath, countdown } = day;
 
   if (isLoading) {
     return <LoadingState className={loadingPanel}>Carregando o dia...</LoadingState>;
@@ -127,28 +34,8 @@ export default function LearningTrackPage({
     return <DayError message={error} onRetry={reload} />;
   }
 
-  const currentIndex = experience.lessons.findIndex((lesson) => lesson.id === selectedLesson?.id);
-  const previousLesson = currentIndex > 0 ? experience.lessons[currentIndex - 1] : null;
-  const standing = dayStanding(experience.lessons);
-  // the house video before the one on stage: a game placed there opens when this one starts
-  const boundaryBefore = standing.hasExtras && selectedLesson && !selectedLesson.isBonus
-    ? standing.counted.filter(item => item.position < selectedLesson.position).at(-1)?.position ?? 0
-    : undefined;
-  const trackTitle = getTrackDisplayTitle(experience.track.title);
-  const dayTitle = experience.track.dayTitle ?? null;
-  const dayPosition = experience.track.dayPosition ?? null;
-  // "Dia" when the training has dates, "Módulo" when none of its parts has one
-  const word = partWord(assignedTracks.filter(track => track.sipatEventId === experience.track.sipatEventId).map(track => track.dayDate).concat(experience.track.dayDate));
-  const dayDate = formatDayDate(experience.track.dayDate);
-  const playlistGames = playlistGamesOf(experience.lessons, activities);
-  // where the person is in the list of the day, and what "Próximo" leads to: the next in it, a video or a game
-  const steps = daySteps(experience.lessons, playlistGames);
-  const place = dayPlace(steps, selectedLesson?.id, openedGames);
-  // where to go when the day is over: the next day of the same SIPAT, or back to the week; a day still to come only says when
-  const following = dayPosition === null ? undefined : assignedTracks.find(track =>
-    track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
-  const nextDay = following && !isClosed(following) ? following : undefined;
-  const opening = following && isClosed(following) ? opensLine(following, word) : null;
+  const view = dayView({ experience, selectedLesson, assignedTracks, activities, openedGames: countdown.openedGames });
+  const { standing, trackTitle, dayTitle, dayPosition, word, dayDate, nextDay, opening } = view;
   const back = <DayBack to={trainingPath} />;
 
   if (isClosed(experience.track)) {
@@ -164,10 +51,6 @@ export default function LearningTrackPage({
       />
     </main>;
   }
-
-  const forward = (play = false) => goForward(steps, selectLesson, openedGames, play);
-  // what the countdown over the finished video leads to: the same step "Próximo" would take
-  const upNext = goingOn && !playingGame ? place.next : null;
 
   return (
     <main className={dayPage}>
@@ -185,109 +68,27 @@ export default function LearningTrackPage({
         action={nextDay
           ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
           : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
-        closeKey={trackId}
+        closeKey={apiTrackId ? `${apiTrackId}:${props.participantId ?? ''}` : undefined}
         complete={standing.isComplete}
-        key={trackId}
+        key={props.trackId}
         note={opening}
         position={dayPosition}
         word={word}
       />
 
       <div className={cn(dayLayout, 'min-[1101px]:grid-rows-[auto_1fr]')}>
-        <section aria-label="Vídeo" className={dayStage} data-day-stage>
-          {selectedLesson && (apiTrackId
-            // the like sits beside the name of the video, as people expect it
-            ? <div className="flex items-end justify-between gap-3">
-                <DayStageHead className="min-w-0 flex-1" key={selectedLesson.id} lesson={selectedLesson} standing={standing} />
-                <VideoLikeButton key={`like-${selectedLesson.id}`} lessonId={selectedLesson.id}
-                  onWriting={handleLikeBoxWriting} trackId={apiTrackId} />
-              </div>
-            : <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />)}
+        <DayStageColumn assignedTracks={assignedTracks} day={day} onEvent={playerEventHandler(day)} view={view} />
 
-          <DayPlayer
-            activities={activities}
-            error={playbackError}
-            lesson={selectedLesson}
-            onEvent={handlePlayerEvent}
-            onRetry={retryPlayback}
-            playerRef={playerRef}
-            session={activeSession}
-            starting={isStartingPlayback}
-            videoRef={videoRef}
-          >
-            {upNext && (
-              <UpNextCard
-                key={upNext.kind === 'video' ? upNext.lesson.id : upNext.id}
-                kind={upNext.kind}
-                onCancel={() => setGoingOn(false)}
-                onPlay={() => { setGoingOn(false); forward(true); }}
-                title={upNext.kind === 'video' ? upNext.lesson.title : playlistGames.find(game => game.id === upNext.id)?.title ?? 'Jogo'}
-              />
-            )}
-          </DayPlayer>
-
-          {selectedLesson && (
-            <DayControls
-              busy={switchingLesson}
-              canGoBack={!!previousLesson}
-              canGoForward={!!place.next || !!nextDay}
-              closed={opening}
-              lesson={selectedLesson}
-              onBack={() => { if (previousLesson) void selectLesson(previousLesson); }}
-              onForward={() => { if (place.next) forward(); else if (nextDay) leaveTo(getTrackPath(nextDay, assignedTracks), nextDay.id); }}
-            />
-          )}
-
-          {selectedLesson?.isBonus && selectedLesson.provider && selectedLesson.externalId && (
-            <div className={dayOutside}>
-              <ExternalVideoLink externalId={selectedLesson.externalId} provider={selectedLesson.provider} />
-            </div>
-          )}
-
-          <DaySaveNotice changed={dayChangedMessage} failed={saveFailed} message={saveMessage}
-            onRetry={() => void playerRef.current?.requestSave('pause')} saving={isSaving} waiting={switchingLesson} />
-
-          {unsavedExit && (
-            <UnsavedExitDialog onLeave={leaveUnsaved} onRetry={() => void retryUnsavedExit()} onStay={stay} saving={isSaving} />
-          )}
-
-          {selectedLesson?.description && <DayAbout description={selectedLesson.description} key={`about-${selectedLesson.id}`} />}
-        </section>
-
-        <aside aria-label="Conteúdo do dia" className={cn(dayRail, 'min-[1101px]:row-span-2')} data-day-rail>
-          <DayPlaylist
-            busy={switchingLesson}
-            // the video playing again is where the person is, whatever game came before that
-            currentGameId={isPlaying ? null : place.gameId}
-            currentId={selectedLesson?.id ?? null}
-            games={playlistGames}
-            lessons={experience.lessons}
-            onStartGame={id => startActivity.current?.(id)}
-            onSelect={lesson => void selectLesson(lesson)}
-            playing={isPlaying}
-            standing={standing}
-          />
-          <LearningActivitiesPanel
-            trackId={apiTrackId ?? experience.track.id}
-            lessonId={selectedLesson?.id ?? null}
-            lessonPosition={selectedLesson?.position ?? 1}
-            boundaryBefore={boundaryBefore}
-            onActivities={setActivities}
-            onPlayingGame={handlePlayingGame}
-            startRef={startActivity}
-            playbackKey={activeSession?.sessionId}
-            videoRef={videoRef}
-          />
-        </aside>
+        <DayRail day={day} experience={experience} view={view} />
 
         {/* under the video; on a phone, after the videos of the day */}
         {selectedLesson && apiTrackId && (
           <VideoComments
             className="min-w-0 max-[860px]:mb-14 min-[1101px]:col-start-1"
-            drafts={commentDrafts.current}
+            drafts={countdown.commentDrafts.current}
             key={`comments-${selectedLesson.id}`}
             lessonId={selectedLesson.id}
-            onWriting={handleWriting}
+            onWriting={countdown.handleWriting}
             trackId={apiTrackId}
           />
         )}

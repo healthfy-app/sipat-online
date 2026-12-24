@@ -102,7 +102,7 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, IL
     /// <summary>Where the lessons taken out of a day wait with their progress: a revision of the day that nobody is shown.</summary>
     private Task<LearningTrackRevisionEntity?> FindAsideAsync(Guid companyId, Guid trackId, CancellationToken cancellationToken) =>
         db.LearningTrackRevisions.OfCompany(companyId)
-            .SingleOrDefaultAsync(item => item.TrackId == trackId && item.RevisionNumber == ActivityIds.AsideRevisionNumber, cancellationToken);
+            .SingleOrDefaultAsync(item => item.TrackId == trackId && item.RevisionNumber == LearningTrackRevision.AsideNumber, cancellationToken);
 
     private LearningTrackRevisionEntity AddAside(Guid companyId, Guid trackId)
     {
@@ -112,7 +112,7 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, IL
             Id = Guid.NewGuid(),
             TrackId = trackId,
             TenantId = companyId,
-            RevisionNumber = ActivityIds.AsideRevisionNumber,
+            RevisionNumber = LearningTrackRevision.AsideNumber,
             Status = nameof(LearningTrackRevisionStatus.Published),
             CreatedAt = now,
             PublishedAt = now,

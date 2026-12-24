@@ -1,9 +1,11 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
+using SipatOnline.Learning.Application.Catalog.Offered;
 using SipatOnline.Learning.Application.Categories;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Subjects;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Catalog;
@@ -30,7 +32,7 @@ public sealed class LibraryAuditTests
             .HandleAsync(new SetCourseCategoryCommand(course.Id, food.Id), default);
         Assert.Equal(
             [
-                .. Turn("category:add", "learning.course_category.created"), .. Turn("category:rename", "learning.course_category.renamed"),
+                .. Turn("category:add", "learning.course_category.created"), "begin", "commit", .. Turn("category:rename", "learning.course_category.renamed"),
                 .. Turn("course:category", "learning.platform_course.category_changed")
             ],
             scene.Journal);

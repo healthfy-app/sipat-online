@@ -25,7 +25,7 @@ public static class ActivityList
         var hasExtras = lessons.Any(lesson => lesson.IsBonus);
         foreach (var (placement, index) in content.Placements.Select((item, index) => (item, index)))
         {
-            var id = $"placement-{index}";
+            var id = ActivityIds.Between(index);
             // an extra is never watched for progress, so a game placed after it is due after the last house video before it
             var afterVideoCount = !hasExtras ? placement.AfterVideoCount : lessons
                 .Where(lesson => !lesson.IsBonus && lesson.Position <= placement.AfterVideoCount)
@@ -43,7 +43,7 @@ public static class ActivityList
         {
             foreach (var (checkpoint, index) in content.Videos[video].Checkpoints.Select((item, index) => (item, index)))
             {
-                var id = $"{ActivityIds.CheckpointPrefix}{video}-{index}";
+                var id = ActivityIds.InVideo(video, index);
                 yield return new LearningActivity(id, games[checkpoint.ModuleId], video, lessons[video].Id, checkpoint.TimeMilliseconds,
                     outcomes.GetValueOrDefault(id));
             }

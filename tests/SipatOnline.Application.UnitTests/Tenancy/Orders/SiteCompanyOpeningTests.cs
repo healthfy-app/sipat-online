@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;

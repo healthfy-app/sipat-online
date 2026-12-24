@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain.Plans;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Application.Certificates.Templates;
 using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Application.UnitTests.Learning.Certificates;

@@ -2,6 +2,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
+using SipatOnline.Tenancy.Application.Orders.Buyers;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
@@ -64,7 +68,7 @@ internal static class SiteOrderServices
         services.AddScoped<PaidOrder>();
         services.AddScoped<SiteKeys>();
         services.AddScoped<SiteCompanyOpener>();
-        services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();
+        services.AddSingleton<IPaymentAlarm, LoggedPaymentAlarm>();
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
     }

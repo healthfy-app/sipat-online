@@ -7,14 +7,6 @@ public sealed class GameRulesTests
 {
     private static readonly GameQuestion Question = new("Qual capacete?", ["Azul", "Amarelo"], 1);
 
-    [Theory]
-    [InlineData("quiz", GamificationGameType.Quiz)]
-    [InlineData("Memory", GamificationGameType.Memory)]
-    [InlineData("Xadrez", null)]
-    [InlineData("99", null)]
-    [InlineData(null, null)]
-    public void A_kind_is_known_by_its_name(string? name, GamificationGameType? type) => Assert.Equal(type, GameTypes.Of(name));
-
     [Fact]
     public void A_game_is_kept_with_its_kind_and_its_texts_trimmed()
     {
@@ -36,10 +28,12 @@ public sealed class GameRulesTests
     }
 
     [Fact]
-    public void A_copy_is_named_after_the_game_up_to_the_limit()
+    public void A_copy_is_named_after_the_game_and_says_so_however_long_the_name_is()
     {
         Assert.Equal("Capacetes (cópia)", GameRules.CopyTitle("Capacetes"));
-        Assert.Equal(GameLimits.MaximumTitleLength, GameRules.CopyTitle(new string('a', GameLimits.MaximumTitleLength)).Length);
+        var longest = GameRules.CopyTitle(new string('a', GameLimits.MaximumTitleLength));
+        Assert.Equal(GameLimits.MaximumTitleLength, longest.Length);
+        Assert.EndsWith("a (cópia)", longest, StringComparison.Ordinal);
     }
 
     [Fact]

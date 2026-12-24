@@ -2,8 +2,10 @@
 
 export const font = (weight: number, size: number) => `${weight} ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
 
+interface Box { x: number; y: number; width: number; height: number }
+
 /** A rectangle with round corners, drawn with arcs: every browser that draws a canvas draws it. */
-export function rounded(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number | [number, number, number, number]) {
+export function rounded(context: CanvasRenderingContext2D, { x, y, width, height }: Box, radius: number | [number, number, number, number]) {
   const [topLeft, topRight, bottomRight, bottomLeft] = typeof radius === 'number' ? [radius, radius, radius, radius] : radius;
   context.beginPath();
   context.moveTo(x + topLeft, y);
@@ -43,7 +45,7 @@ export function balanced(context: CanvasRenderingContext2D, text: string, width:
 }
 
 /** The largest size, from `size` down to `least`, at which the text fits in `most` lines of `width`. */
-export function fitted(context: CanvasRenderingContext2D, text: string, weight: number, size: number, least: number, width: number, most: number) {
+export function fitted(context: CanvasRenderingContext2D, text: string, { weight, size, least, width, most }: { weight: number; size: number; least: number; width: number; most: number }) {
   for (let tried = size; ; tried -= 2) {
     context.font = font(weight, tried);
     const lines = balanced(context, text, width, Infinity);
@@ -61,7 +63,7 @@ export function written(context: CanvasRenderingContext2D, lines: readonly strin
 }
 
 /** A linear gradient over a rectangle at a CSS angle, as `linear-gradient(<angle>deg, …)` lays it. */
-export function angled(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, degrees: number, stops: readonly (readonly [number, string])[]) {
+export function angled(context: CanvasRenderingContext2D, { x, y, width, height }: Box, degrees: number, stops: readonly (readonly [number, string])[]) {
   const angle = (degrees * Math.PI) / 180;
   const [dx, dy] = [Math.sin(angle), -Math.cos(angle)];
   const half = (Math.abs(width * dx) + Math.abs(height * dy)) / 2;

@@ -1,6 +1,10 @@
 import { defaultGameRows, defaultVideoRows, type Catalog, type DaySlots } from './model';
+import { asText } from '@/lib/csv';
 
-const quote = (value: string) => (/[;"\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+const quote = (value: string) => {
+  const text = asText(value);
+  return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
 
 /** The plan as a CSV the sheet users can open in Excel: one row per day, `;` separated (Brazilian Excel). */
 export function planToCsv(days: DaySlots[], catalog: Catalog): string {

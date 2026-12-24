@@ -8,7 +8,13 @@ public interface IGameReads
     /// <summary>Every game, by name, with how many places use each.</summary>
     Task<IReadOnlyList<LibraryGameModule>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>The operation's games and the ones of this company, by name, with how many places of its trainings use each.</summary>
+    Task<IReadOnlyList<LibraryGameModule>> ListForAsync(Guid companyId, CancellationToken cancellationToken);
+
     Task<GameModule?> FindAsync(Guid moduleId, CancellationToken cancellationToken);
+
+    /// <summary>Those of these games that exist, in any order.</summary>
+    Task<IReadOnlyList<GameModule>> FindManyAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken);
 
     Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken);
 

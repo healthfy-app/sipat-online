@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Auditing;
-using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Application.Paces;
 using SipatOnline.Engagement.Domain.Chat;
 
@@ -13,6 +13,8 @@ public sealed class ChatWriting(IChatPresence presence, IWritingPace pace, IBloc
     /// <summary>The text cleaned, when it may be written.</summary>
     public async Task<Result<string>> CheckAsync(ChatViewer viewer, string? text, CancellationToken cancellationToken)
     {
+        // the partner's manager only reads: the company speaks for itself
+        if (viewer.Partner) return ChatErrors.NotMember;
         var body = ChatWords.Of(text);
         if (!body.IsSuccess) return body;
         if (!viewer.Operation)

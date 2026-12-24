@@ -1,7 +1,8 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Entries;
@@ -173,6 +174,24 @@ public sealed class EntryTests
 
         Assert.Equal([boleto], scene.Alarm.Raised);
         Assert.Equal(OrderPaymentStatus.Refunded, scene.Order.Payment);
+    }
+
+    [Fact]
+    public async Task A_charge_the_bank_gave_back_does_not_undo_what_the_operation_marked_as_paid_and_it_is_told()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.SayAsync("Paid");
+        var charge = scene.Order.Charge!.Id;
+        scene.Gateway.Set(charge, PaymentState.Returned);
+
+        await scene.SettleAsync();
+        Assert.Equal((SiteOrderStatus.Active, true), (scene.Order.Status, scene.Order.PaidByHand));
+        Assert.Equal([charge], scene.Alarm.Raised);
+
+        // once the operation says the money went back there is nothing left to tell
+        await scene.SayAsync("Refunded");
+        await scene.SettleAsync();
+        Assert.Equal((SiteOrderStatus.Refunded, 1), (scene.Order.Status, scene.Alarm.Raised.Count));
     }
 
     [Fact]

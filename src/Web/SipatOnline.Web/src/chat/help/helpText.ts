@@ -2,15 +2,15 @@ import type { HelpRow, HelpStatus } from '@/api';
 import { plural } from '@/lib/format';
 import { limits } from '@/lib/limits';
 
-/** The longest message the server keeps (HelpRules.MaximumLength). */
+/** The longest message the server keeps (HelpLimits.MaximumLength). */
 export const MAXIMUM = limits.helpMessage;
 
 /** Whose turn it is, as who asked reads it and as who answers does. */
 export const askedStatus: Record<HelpStatus, string> = { waiting: 'Esperando resposta', answered: 'Respondido', closed: 'Encerrado' };
 export const answeringStatus: Record<HelpStatus, string> = { waiting: 'Esperando você', answered: 'Respondido', closed: 'Encerrado' };
 
-/** How many requests come at a time (HelpRules.PageSize). */
-const PAGE = 30;
+/** How many requests come at a time (HelpLimits.PageSize). */
+const PAGE = limits.helpPage;
 
 /** The first page again, as it is now, keeping what was brought after it: a list one is reading further down does not jump back. */
 export const refreshed = (current: HelpRow[], first: HelpRow[]): HelpRow[] =>

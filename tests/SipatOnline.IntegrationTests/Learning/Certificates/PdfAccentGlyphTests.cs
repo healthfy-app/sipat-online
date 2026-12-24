@@ -20,15 +20,6 @@ public sealed class PdfAccentGlyphTests
     [Fact]
     public void Certificate_keeps_the_parts_of_accented_letters() => AssertComplete(RenderCertificate());
 
-    [Fact]
-    public void Writes_samples_when_asked()
-    {
-        var folder = Environment.GetEnvironmentVariable("PDF_SAMPLE_DIR");
-        if (string.IsNullOrEmpty(folder)) return;
-        File.WriteAllBytes(Path.Combine(folder, "quality-summary-sample.pdf"), RenderQuality());
-        File.WriteAllBytes(Path.Combine(folder, "certificate-sample.pdf"), RenderCertificate());
-    }
-
     private static byte[] RenderQuality()
     {
         var indicators = new QualityIndicators(

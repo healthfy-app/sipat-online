@@ -1,6 +1,6 @@
 import { json, manyCompanies, operationCatalogLinks, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
-import { rankingQuery } from './ranking';
+import { queryString } from './ranking';
 
 // ---------- Comentários nos vídeos ----------
 
@@ -103,7 +103,7 @@ export interface CommentMuted { userId: string; name: string; mutedAt: string }
 export interface CommentQuery { view: CommentView; trainingId?: string | null; place?: Place; q?: string; before?: number }
 const commentDesk = '/api/admin/comments';
 export const listComments = ({ place, ...query }: CommentQuery): Promise<CommentDesk> =>
-  requestJson<CommentDesk>(`${commentDesk}${rankingQuery({ ...query, ...placeParams(place) })}`);
+  requestJson<CommentDesk>(`${commentDesk}${queryString({ ...query, ...placeParams(place) })}`);
 /** What waits for someone of the company: comments reported, and questions nobody of it answered. */
 export const getCommentAttention = (): Promise<{ reported: number; questions: number }> => requestJson(`${commentDesk}/attention`);
 export const saveCommentSettings = (enabled: boolean): Promise<{ enabled: boolean }> => requestJson(`${commentDesk}/settings`, json('PUT', { enabled }));

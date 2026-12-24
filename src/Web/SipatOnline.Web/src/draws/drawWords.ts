@@ -1,5 +1,5 @@
 import { daysUntil, lastDayOf } from '@/access/dates';
-import type { DrawChances, DrawMode, DrawRule, DrawTraining } from '@/api';
+import type { DrawChances, DrawMode, DrawPrize, DrawRound, DrawRule, DrawTraining } from '@/api';
 import { brasiliaTime, brasiliaZone } from '@/lib/format';
 
 // draws are set and drawn in Brasília time, so every screen says their dates and hours there, wherever it is opened
@@ -30,6 +30,10 @@ export const brasiliaInstant = (date: string, time: string) => Date.parse(`${dat
 
 /** Said by the Funcionalidades page when the operation turns the draw on or off, for the menu to ask again. */
 export const DRAW_CHANGED = 'sipat:draw-changed';
+/** The urn a round is drawn from, as it is said. */
+export const whereDrawn = (round: DrawRound) => round.unitName ?? 'Empresa inteira';
+export const prizePhotoOf = (list: DrawPrize[], prize: number) => list.find(item => item.prize === prize)?.photo ?? null;
+
 /** What a prize is called on the screens: its name when given, else its place ("1º prêmio"). */
 export const prizeLabel = (prize: number, name?: string | null) => (name ? `${prize}º prêmio: ${name}` : `${prize}º prêmio`);
 

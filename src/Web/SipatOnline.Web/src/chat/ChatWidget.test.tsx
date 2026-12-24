@@ -182,7 +182,7 @@ describe('the chat, for who coordinates a unit', () => {
     vi.mocked(api.getChatState).mockResolvedValue(coordinator({ available: true, accepted: true, reports: 1, groups: [{ id: 'geral', name: 'Geral', unread: 0, lastId: 0 }] }));
     vi.mocked(api.getChatMessages).mockResolvedValue({ messages: [said(1, 'Da unidade', { mayModerate: true, mayMute: true }), said(2, 'De outra', {}), said(3, 'Outra coordenadora', { mayModerate: true })], removed: [], more: false });
     vi.mocked(api.markChatRead).mockResolvedValue(undefined as never);
-    vi.mocked(api.listChatReports).mockResolvedValue([{ id: 'r', messageId: 1, group: 'Geral', author: 'Outra coordenadora', authorId: 'x', body: 'Texto', category: 'outro', reason: null, createdAt: '2026-11-30T20:00:00Z', removed: false, hidden: false, mine: false, mayMute: false }]);
+    vi.mocked(api.listChatReports).mockResolvedValue([{ id: 'r', messageId: 1, group: 'Geral', author: 'Outra coordenadora', authorId: 'x', body: 'Texto', category: 'outro', createdAt: '2026-11-30T20:00:00Z', removed: false, hidden: false, mine: false, mayMute: false }]);
     show('/admin/dashboard');
     const user = await open();
     await user.click(screen.getByRole('button', { name: /Geral/ }));

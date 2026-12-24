@@ -1,4 +1,5 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Partners;
 
@@ -29,6 +30,14 @@ public sealed class PartnerLettersTests
         Assert.NotNull(letter);
         Assert.Equal(("ana@revenda.test", "https://revenda-sul.sipat.test"), (letter.To, letter.Content.Action?.Address));
         Assert.Null(await AppliedAsync(approved));
+    }
+
+    [Fact]
+    public async Task A_manager_with_a_title_is_greeted_by_the_whole_name()
+    {
+        var letter = await ApprovedAsync(Waiting with { IsActive = true, AwaitingApproval = false, ManagerName = "Dr. João Prado" });
+
+        Assert.Equal("Olá, Dr. João Prado.", letter!.Content.Opening[0]);
     }
 
     [Fact]

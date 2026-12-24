@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { registerMarketCompany, type MarketCompany } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /**
  * The operation writes down a company of the market: its name, its city, how many work there, how to reach it and where all of it
@@ -23,22 +23,17 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
   const [source, setSource] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const ready = name.trim() !== '' && city !== null && source.trim() !== '';
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready || !city) return;
-    setBusy(true); setError('');
     const draft = { name: name.trim(), cityCode: city.code, size: 'unknown' as const, employees: Number(people) || null, contact: contact.trim() || null, source: source.trim(), sourceUrl: sourceUrl.trim() || null, note: note.trim() || null, address: address.trim() || null };
-    try {
+    await send(async () => {
       const { id } = await registerMarketCompany(draft);
       onSaved({ ...draft, id, registeredAt: new Date().toISOString() }, city);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-      setBusy(false);
-    }
+    });
   }
 
   return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela aparece no mapa como uma bola amarela." onClose={onClose} title="Empresa para prospectar">
@@ -67,10 +62,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
       <Field htmlFor="market-note" label="Observação">
         <Textarea id="market-note" maxLength={limits.marketNote} onChange={event => setNote(event.target.value)} rows={2} value={note} />
       </Field>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || !ready} type="submit">{busy ? 'Salvando...' : 'Salvar empresa'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar empresa" busy={busy} busyAction="Salvando..." disabled={!ready} onCancel={onClose} />
     </form>
   </Dialog>;
 }

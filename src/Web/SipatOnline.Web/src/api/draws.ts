@@ -1,4 +1,4 @@
-import { request, requestJson } from './http';
+import { json, okJson, request, requestJson, takeBoot } from './http';
 
 // ---------- the prize draw at the end of each training
 
@@ -52,8 +52,6 @@ export interface DrawSchedule {
   unitIds: string[]; prizeNames: string[]; prizePhotos: (string | null)[];
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
-
 export const listDrawTrainings = (): Promise<DrawTraining[]> => requestJson<DrawTraining[]>('/api/admin/draws');
 export const previewDraw = (sipatEventId: string, rule: DrawRule, chances: DrawChances, dayId?: string): Promise<DrawPreview> =>
   requestJson<DrawPreview>(`/api/admin/draws/preview?sipatEventId=${sipatEventId}&rule=${rule}&chances=${chances}${dayId ? `&dayId=${dayId}` : ''}`);
@@ -63,9 +61,9 @@ export const saveScheduledDraw = (draw: DrawSchedule): Promise<Draw> => requestJ
 export const deleteScheduledDraw = (id: string): Promise<unknown> => request(`/api/admin/draws/schedule/${id}`, json('DELETE'));
 export const startDraw = (start: DrawStart): Promise<Draw> => requestJson<Draw>('/api/admin/draws', json('POST', start));
 export const getDraw = (id: string): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}`);
-/** Draws the winner of a round on the server; `absent`: the one just drawn is not there, and someone else is drawn. */
-export const pickDrawWinner = (id: string, round: number, absent = false): Promise<Draw> =>
-  requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/pick${absent ? '?absent=true' : ''}`, json('POST'));
+/** Draws the winner of a round on the server; `absent`: the person just drawn who is not there, so someone else is drawn. */
+export const pickDrawWinner = (id: string, round: number, absent?: string): Promise<Draw> =>
+  requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/pick${absent ? `?absent=true&personId=${absent}` : ''}`, json('POST'));
 export const skipDrawRound = (id: string, round: number): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}/rounds/${round}/skip`, json('POST'));
 export const publishDraw = (id: string): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}/publish`, json('POST'));
 export const cancelDraw = (id: string): Promise<unknown> => request(`/api/admin/draws/${id}/cancel`, json('POST'));
@@ -91,7 +89,7 @@ export interface MyDraw {
   /** The draw (none: the training has no draw yet), and of a draw set ahead its name, day and the moment it is drawn. */
   drawId?: string | null; name?: string | null; dayNumber?: number | null; scheduledAt?: string | null;
 }
-export const listMyDraws = (): Promise<MyDraw[]> => requestJson<MyDraw[]>('/api/learning/draws');
+export const listMyDraws = async (): Promise<MyDraw[]> => (await takeBoot('draws', okJson<MyDraw[]>)) ?? await requestJson<MyDraw[]>('/api/learning/draws');
 
 /** What the draw is for the one looking at its screen: their days, whether they are in the urn, and what they won. */
 export interface DrawLiveMine { daysDone: number; daysTotal: number; inUrn: boolean; chances: number; prize: number | null; prizeName: string | null; unitName: string | null }

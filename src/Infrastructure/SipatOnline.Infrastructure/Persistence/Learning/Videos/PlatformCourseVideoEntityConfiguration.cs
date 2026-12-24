@@ -11,7 +11,7 @@ public sealed class PlatformCourseVideoEntityConfiguration :
     {
         builder.ToTable("PlatformCourseVideos", "learning");
         builder.HasKey(video => video.Id);
-        builder.Property(video => video.Title).HasMaxLength(200).IsRequired();
+        builder.Property(video => video.Title).HasMaxLength(VideoTitle.MaximumLength).IsRequired();
         builder.Property(video => video.ContentType).HasMaxLength(100).IsRequired();
         builder.Property(video => video.SizeBytes).IsRequired();
         builder.Property(video => video.DurationMilliseconds).IsRequired();

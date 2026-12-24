@@ -2,13 +2,14 @@ using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
 
 public sealed class ActivityListTests
 {
-    private static readonly GameModule Quiz = Games.Quiz(1);
-    private static readonly GameModule Memory = Games.Memory() with { CountsForRanking = true };
+    private static readonly GameModule Quiz = MadeUpGames.Quiz(1);
+    private static readonly GameModule Memory = MadeUpGames.Memory() with { CountsForRanking = true };
     private static readonly Dictionary<string, string> NothingYet = [];
 
     [Fact]

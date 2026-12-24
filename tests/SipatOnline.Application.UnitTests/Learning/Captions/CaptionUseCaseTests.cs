@@ -1,9 +1,10 @@
 using System.Text;
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
 using SipatOnline.Application.UnitTests.Learning.Videos;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Captions;
 
@@ -110,13 +111,14 @@ public sealed class CaptionUseCaseTests
     }
 
     [Fact]
-    public async Task A_file_without_a_line_or_in_an_unknown_language_is_refused()
+    public async Task A_file_without_a_line_in_an_unknown_language_or_of_a_video_out_of_the_library_is_refused()
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
 
         Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", "nada")).Error);
         Assert.Equal(CaptionErrors.LanguageUnknown, (await UploadAsync("fr", Cue)).Error);
-        Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", Cue, Guid.NewGuid())).Error);
+        // the file is fine: it is the video that is not ours
+        Assert.Equal(CaptionErrors.VideoNotReady, (await UploadAsync("es", Cue, Guid.NewGuid())).Error);
         Assert.Empty(scene.Journal);
     }
 

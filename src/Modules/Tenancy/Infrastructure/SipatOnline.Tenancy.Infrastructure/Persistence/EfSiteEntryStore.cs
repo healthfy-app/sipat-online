@@ -65,6 +65,9 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
         return isMoved ? await One(id).AsNoTracking().Select(EfSiteOrderStore.ToOrder).SingleAsync(cancellationToken) : null;
     }
 
+    public Task KeepLetInAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
+        One(id).Where(item => item.LetInAt == null).ExecuteUpdateAsync(set => set.SetProperty(item => item.LetInAt, at), cancellationToken);
+
     public async Task<bool> SayPaymentAsync(Guid id, SiteOrderStatus seen, OrderPaymentStatus payment, DateTimeOffset at, CancellationToken cancellationToken)
     {
         var order = One(id).Where(item => item.Status == (int)seen);

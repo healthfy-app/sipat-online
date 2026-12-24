@@ -16,9 +16,6 @@ namespace SipatOnline.Identity.Endpoints.Profile;
 /// </summary>
 public static class ProfileEndpoints
 {
-    /// <summary>A JPEG of up to 400 KB in base64, with room for the rest of the request.</summary>
-    private const long PictureRequestBytes = 700_000;
-
     public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder endpoints)
     {
         MapOwnProfile(endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile"));
@@ -56,7 +53,7 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             (await savePicture.HandleAsync(new SaveProfilePictureCommand(request.PictureBase64), cancellationToken))
                 .ToHttp(saved => TypedResults.Ok(new ProfilePictureResponse(ProfilePictureAddress.Of(saved.UserId, saved.Version)))))
-            .WithMetadata(new RequestSizeLimitAttribute(PictureRequestBytes));
+            .WithMetadata(new RequestSizeLimitAttribute(PictureRequestLimit.Bytes));
         profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
             (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => TypedResults.NoContent()));
         // the character of the library the person chose, which stands for them in the games ranking

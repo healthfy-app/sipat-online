@@ -1,10 +1,12 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Sipats.Application.Window;
 
@@ -58,10 +60,21 @@ public sealed class LessonFilesTests
     {
         var storage = new FakeVideoStorage();
 
-        var found = await Audio(storage, dubbed: true).HandleAsync(new LessonAudioQuery(Lesson, "es"), default);
+        var found = await Audio(storage, dubbed: true).HandleAsync(new LessonAudioQuery(Lesson, "es", ThroughServer: false), default);
 
         Assert.Equal((VideoRendition.DubEs, "audio/mp4"), (found.Value.Rendition, found.Value.ContentType));
         Assert.Equal((Media.VideoId, VideoRendition.DubEs, TimeSpan.FromMinutes(30)), Assert.Single(storage.Links));
+    }
+
+    [Fact]
+    public async Task The_dub_also_comes_through_the_server()
+    {
+        var storage = new FakeVideoStorage();
+
+        var found = await Audio(storage, dubbed: true).HandleAsync(new LessonAudioQuery(Lesson, "es", ThroughServer: true), default);
+
+        Assert.Equal((null, true), (found.Value.Link, found.Value.ThroughServer));
+        Assert.Empty(storage.Links);
     }
 
     [Theory]
@@ -69,7 +82,7 @@ public sealed class LessonFilesTests
     [InlineData("fr", true)]
     public async Task A_language_without_a_dub_is_not_made(string language, bool dubbed)
     {
-        var found = await Audio(new FakeVideoStorage(), dubbed).HandleAsync(new LessonAudioQuery(Lesson, language), default);
+        var found = await Audio(new FakeVideoStorage(), dubbed).HandleAsync(new LessonAudioQuery(Lesson, language, ThroughServer: false), default);
 
         Assert.Equal(VideoErrors.FileNotMade, found.Error);
     }

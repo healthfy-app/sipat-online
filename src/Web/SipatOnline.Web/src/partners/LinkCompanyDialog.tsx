@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import type { PlatformCompanyOverview } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { linkCompanyToPartner, type PartnerOverview } from './api';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /**
  * Puts a company that has no partner under this one. Until the site sells through partners, the operation does it here;
@@ -20,22 +20,16 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
 }) {
   const free = companies.filter(company => !company.partnerId && !company.isDemo).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const [companyId, setCompanyId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const company = free.find(item => item.id === companyId);
     if (!company) return;
-    setBusy(true); setError('');
-    try {
+    await send(async () => {
       await linkCompanyToPartner(company.id, partner.id);
       await onLinked(company.name);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
@@ -48,10 +42,7 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
             {free.map(company => <option data-no-translate key={company.id} value={company.id}>{company.name}</option>)}
           </NativeSelect>
         </Field>
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy || !companyId} type="submit">{busy ? 'Vinculando...' : 'Vincular empresa'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Vincular empresa" busy={busy} busyAction="Vinculando..." disabled={!companyId} onCancel={onClose} />
       </form>
     </Dialog>
   );

@@ -5,8 +5,9 @@ import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { levelOf } from './difficulty';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
+import { useLastMoment } from './useLastMoment';
 
 const hintAfterSeconds = 15;
 
@@ -27,6 +28,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(timer => window.clearTimeout(timer)), []);
   const reduced = prefersReducedMotion();
+  const finishLater = useLastMoment();
 
   useEffect(() => { onProgress({ done: found.length, total: risks.length, label: 'riscos' }); }, [found.length, risks.length, onProgress]);
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
     setMessage({ text: `Risco identificado: ${risks[index].label}`, tone: 'good' });
     if (next.length === risks.length) {
       const { score: points, hits, misses: wrong } = score.current();
-      timers.current.push(window.setTimeout(() => onFinish({ score: points, hits, misses: wrong, stars: starsFor(hits, wrong, levelOf(module)) }), reduced ? 0 : 900));
+      finishLater(() => onFinish({ score: points, hits, misses: wrong, stars: starsFor(hits, wrong, levelOf(module)) }), reduced ? 0 : 900);
     }
   }
 

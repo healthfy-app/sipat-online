@@ -5,7 +5,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Lessons;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Shared;
 
@@ -40,16 +41,17 @@ public static class LessonMediaEndpoints
             .HandsOverCaptions()
             .WithName("GetLessonCaptions");
 
+        // ?via=server: the player did not reach the storage (see VideoRelay)
         lesson.MapGet("/audio/{language}", async (
                 Guid lessonId,
                 string language,
+                string? via,
                 IUseCase<LessonAudioQuery, VideoDelivery> getAudio,
                 CancellationToken cancellationToken) =>
-            (await getAudio.HandleAsync(new LessonAudioQuery(lessonId, language), cancellationToken)).Answer())
+            (await getAudio.HandleAsync(new LessonAudioQuery(lessonId, language, VideoRelay.Asked(via)), cancellationToken)).Answer())
             .HandsOverVideo(VideoRendition.DubEs)
             .WithName("GetLessonAudio");
 
-        // ?via=server: the player did not reach the storage (see VideoRelay)
         lesson.MapGet("/media", async (
                 Guid lessonId,
                 string? quality,

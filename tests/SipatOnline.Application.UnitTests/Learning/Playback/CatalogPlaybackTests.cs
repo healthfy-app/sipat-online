@@ -1,4 +1,5 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Playback;
@@ -51,10 +52,13 @@ public sealed class CatalogPlaybackTests
     [Fact]
     public async Task A_storage_that_gives_no_links_plays_through_the_api()
     {
-        var session = (await Open(new FakePlayableVideos(Whole), new FakeVideoStorage(givesLinks: false), Whole.Id)).Value;
+        var videos = new FakePlayableVideos(Whole) { Languages = new([], ["es"]) };
+
+        var session = (await Open(videos, new FakeVideoStorage(givesLinks: false), Whole.Id)).Value;
 
         Assert.Equal([Media("?quality=1080p"), Media(), Media("?quality=480p")], session.Sources!.Select(source => source.Url));
         Assert.All(session.Sources!, source => Assert.Null(source.FallbackUrl));
+        Assert.Null(Assert.Single(session.AudioTracks!).FallbackUrl);
         Assert.Equal(Media(), session.Url);
     }
 
@@ -72,7 +76,7 @@ public sealed class CatalogPlaybackTests
         Assert.Equal([("pt-BR", "Português"), ("en", "English"), ("es", "Español")], session.Captions!.Select(caption => (caption.Language, caption.Label)));
         Assert.Equal($"/api/learning/lessons/{Lesson:D}/captions/pt-BR", session.Captions![0].Url);
         Assert.Equal($"/api/learning/lessons/{Lesson:D}/captions/libras", session.SignLanguageUrl);
-        Assert.Equal(new PlaybackAudioTrack($"/api/learning/lessons/{Lesson:D}/audio/es", "es", "Español"), Assert.Single(session.AudioTracks!));
+        Assert.Equal(new PlaybackAudioTrack($"/api/learning/lessons/{Lesson:D}/audio/es", "es", "Español", $"/api/learning/lessons/{Lesson:D}/audio/es?via=server"), Assert.Single(session.AudioTracks!));
     }
 
     [Fact]

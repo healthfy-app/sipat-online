@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Likes;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -32,6 +34,7 @@ internal static class CommentServices
         services.AddScoped<ICommentReports, EfCommentReports>();
         services.AddScoped<ICommentLikes, EfCommentLikes>();
         services.AddScoped<IBlockedWords, BlockedWords>();
+        services.AddScoped<CommentWindow>();
         services.AddScoped<CommentAccess>();
         services.AddScoped<CommentWriting>();
         services.AddScoped<CommentPosting>();

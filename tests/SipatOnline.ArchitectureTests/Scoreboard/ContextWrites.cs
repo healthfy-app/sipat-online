@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SipatOnline.ArchitectureTests.Scoreboard;
@@ -9,7 +10,8 @@ internal static partial class ContextWrites
     public static IEnumerable<string> Tables(string text)
     {
         var code = Inlined(Named(Uncommented(text)));
-        var tracked = Loaded().Matches(code).Concat(Walked().Matches(code)).Where(load => !ReadOnly().IsMatch(load.Value));
+        var tracked = Loaded().Matches(code).Where(load => !ReadOnly(load.Value, Brought(code[load.Index..])))
+            .Concat(Walked().Matches(code).Where(load => !ReadOnly(load.Value, Outside(load.Value[load.Value.IndexOf(" in ", StringComparison.Ordinal)..]))));
         return Change().Matches(code).Concat(Statement().Matches(code)).Concat(Bulk().Matches(code)).Select(match => match.Groups["set"].Value)
             .Concat(tracked.SelectMany(load => Source().Matches(load.Value).Select(match => match.Groups["set"].Value).Prepend(load.Groups["set"].Value)));
     }
@@ -43,6 +45,35 @@ internal static partial class ContextWrites
 
     private static string WrittenOut(string code, Match query) =>
         Regex.Replace(code, $@"(?<![\w.]){query.Groups["name"].Value}(\([^()]*\))?(?=\s*\.)", $"db.{query.Groups["set"].Value}");
+
+    /// <summary>
+    /// What was asked is not the row, but something made of it; or the context was told not to keep it. What a subquery inside
+    /// the parentheses of a filter chooses says nothing of the rows the query itself brings.
+    /// </summary>
+    private static bool ReadOnly(string query, string outside) => NotKept().IsMatch(query) || Chosen().IsMatch(outside);
+
+    /// <summary>The query itself, until it brings its rows; one that never does chooses nothing to keep.</summary>
+    private static string Brought(string code)
+    {
+        var outside = Outside(code);
+        var load = Load().Match(outside);
+        return load.Success ? outside[..(load.Index + load.Length)] : ".Select(";
+    }
+
+    /// <summary>The statement without what is inside its parentheses. One that began inside a pair goes on after the pair closes.</summary>
+    private static string Outside(string code)
+    {
+        var (outside, open) = (new StringBuilder(), 0);
+        foreach (var letter in code)
+        {
+            if (letter == ';' && open == 0) break;
+            if (letter == ')' && open > 0) open--;
+            if (open == 0) outside.Append(letter);
+            if (letter == '(') open++;
+        }
+
+        return outside.ToString();
+    }
 
     private static int EndOfBlock(string code, int start)
     {
@@ -90,9 +121,14 @@ internal static partial class ContextWrites
     [GeneratedRegex(@"(?:\bin\s+|\.(?:Join|Concat|Union)\()db\s*\.(?<set>\w+)")]
     private static partial Regex Source();
 
-    /// <summary>What was asked is not the row, but something made of it; or the context was told not to keep it.</summary>
-    [GeneratedRegex(@"AsNoTracking\(|\.Select(?:Many)?\(|\bselect\b(?!\s+\w+\s*\))")]
-    private static partial Regex ReadOnly();
+    [GeneratedRegex(@"\.(?:Single|SingleOrDefault|First|FirstOrDefault|Last|LastOrDefault|Find|ToList|ToArray|ToHashSet|ToDictionary|ToLookup|Load|AsEnumerable|AsAsyncEnumerable)(?:Async)?\(")]
+    private static partial Regex Load();
+
+    [GeneratedRegex(@"AsNoTracking\(")]
+    private static partial Regex NotKept();
+
+    [GeneratedRegex(@"\.Select(?:Many)?\(|\bselect\b(?!\s+\w+\s*\))")]
+    private static partial Regex Chosen();
 
     [GeneratedRegex(@"\bdb\s*\.(?:(?:Add|AddAsync|AddRange|AddRangeAsync|Attach|AttachRange|Update|UpdateRange|Remove|RemoveRange)\(|Set<|Entry\([^()]*\)\s*\.(?:State\s*=\s*EntityState\.(?:Added|Modified|Deleted)|CurrentValues|Property\([^()]*\)\s*\.CurrentValue\s*=))")]
     private static partial Regex Handed();

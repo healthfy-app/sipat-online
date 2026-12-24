@@ -1,29 +1,27 @@
-import { FileSpreadsheet, Gamepad2, Search, Star, Trophy, Users } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getCompanyRanking, type CompanyRanking, type CompanyRegistry, type RankingPeriod } from '@/api';
+import { FileSpreadsheet, Gamepad2, Star, Trophy, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { type CompanyRegistry, type RankingPeriod } from '@/api';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
-import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
+import { usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
+import { CompanyRankingFilters } from './CompanyRankingFilters';
+import { CompanyRankingPeople } from './CompanyRankingPeople';
 import { exportRanking } from './exportRanking';
 import Games from './RankingGames';
 import Groups from './RankingGroups';
-import RankingPeopleTable from './RankingPeopleTable';
 import SettingsPanel from './RankingSettingsPanel';
 import Summary from './RankingSummary';
 import { percent } from './companyRankingText';
+import { useCompanyRanking } from './useCompanyRanking';
 import { plural, whole } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
-
-const periods: { value: RankingPeriod; label: string }[] = [
-  { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },
-];
+import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 
 type View = 'people' | 'sectors' | 'units' | 'games';
 
@@ -37,13 +35,10 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   const [sectorId, setSectorId] = useState('');
   const [period, setPeriod] = useState<RankingPeriod>('all');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const search = useDebounced(query.trim(), 300);
+    const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
   const [view, setView] = useState<View>('people');
-  const [data, setData] = useState<CompanyRanking | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [notice, setNotice] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -59,21 +54,10 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   useEffect(() => { if (sectorId && registry && !sectors.some(sector => sector.id === sectorId)) setSectorId(''); }, [sectors, sectorId, registry]);
 
   // typing searches a moment after it stops, on the server
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  useResetOn([search], () => setPage(0));
   usePlaceReset(() => setPage(0), [sectorId, period]);
 
-  const asked = useRef(0);
-  const load = useCallback(() => {
-    const turn = ++asked.current;
-    setLoading(true); setError('');
-    getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size }).then(
-      loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
-      (failure: unknown) => { if (turn === asked.current) { setError(getErrorMessage(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
-  }, [place, sectorId, period, search, page, size]);
-  useEffect(() => { load(); }, [load]);
+  const { data, loading, error, load } = useCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size });
 
   async function exportSheet() {
     setExporting(true); setNotice('');
@@ -90,7 +74,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       <PageHeader
         actions={<>
           <Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>
-          <Button disabled={!data || data.players === 0 || exporting} onClick={() => void exportSheet()} variant="outline">
+          <Button disabled={!data || data.ranked === 0 || exporting} onClick={() => void exportSheet()} variant="outline">
             <FileSpreadsheet />{exporting ? 'Gerando...' : 'Baixar planilha'}
           </Button>
         </>}
@@ -99,19 +83,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         title="Ranking dos jogos"
       />
 
-      <div className="flex flex-wrap items-end gap-3">
-        {sectors.length > 0 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-sector" label="Setor">
-          <NativeSelect id="ranking-sector" onChange={event => setSectorId(event.target.value)} value={sectorId}>
-            <option value="">Todos os setores</option>
-            {sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
-          </NativeSelect>
-        </Field>}
-        <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-period" label="Período">
-          <NativeSelect id="ranking-period" onChange={event => setPeriod(event.target.value as RankingPeriod)} value={period}>
-            {periods.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </NativeSelect>
-        </Field>
-      </div>
+      <CompanyRankingFilters onPeriod={setPeriod} onSector={setSectorId} period={period} sectorId={sectorId} sectors={sectors} />
 
       {notice && <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{notice}</p>}
       <ErrorNote retry={load}>{error}</ErrorNote>
@@ -127,24 +99,14 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
 
         <Tabs onValueChange={value => setView(value as View)} value={view}>
           <TabsList aria-label="O que ver do ranking">
-            <TabsTrigger value="people">Pessoas <TabCount>{whole(data.players)}</TabCount></TabsTrigger>
+            <TabsTrigger value="people">Pessoas <TabCount>{whole(data.ranked)}</TabCount></TabsTrigger>
             {data.sectors.length > 0 && <TabsTrigger value="sectors">Setores <TabCount>{data.sectors.length}</TabCount></TabsTrigger>}
             {data.units.length > 0 && <TabsTrigger value="units">Unidades <TabCount>{data.units.length}</TabCount></TabsTrigger>}
             <TabsTrigger value="games">Jogos e perguntas</TabsTrigger>
           </TabsList>
 
           <TabsContent value="people">
-            <label className="relative flex min-w-0 items-center text-muted-foreground sm:max-w-md">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
-              <Input aria-label="Buscar colaborador" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar colaborador por nome" type="search" value={query} />
-            </label>
-            {data.players === 0
-              ? <EmptyState description='Assim que alguém concluir um jogo marcado com "Vale para o ranking", a classificação aparece aqui.' title="Ninguém pontuou ainda" />
-              : data.people.length === 0
-                ? <EmptyState title="Ninguém com esse nome no ranking." />
-                : <RankingPeopleTable loading={loading} people={data.people} />}
-            {data.found > 0 && <Pagination busy={loading} label="Paginação do ranking" onPage={setPage} onSize={setSize} page={page} size={size} total={data.found}
-              note={plural(Math.max(0, data.participants - data.players), 'colaborador ainda não jogou', 'colaboradores ainda não jogaram')} />}
+            <CompanyRankingPeople data={data} loading={loading} onPage={setPage} onQuery={setQuery} onSize={setSize} page={page} query={query} size={size} />
           </TabsContent>
 
           <TabsContent value="sectors">

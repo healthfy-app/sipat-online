@@ -1,5 +1,5 @@
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Distribution;
@@ -8,6 +8,7 @@ using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
@@ -98,13 +99,13 @@ public sealed class DayDeliveryTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    public async Task From_the_moment_its_training_ends_a_day_somebody_started_stays_as_it_was(int ticksLeft, bool over)
+    public async Task From_the_midnight_in_Brasilia_after_its_last_day_a_day_somebody_started_stays_as_it_was(int ticksLeft, bool over)
     {
         var day = Day(0, "Segunda", opening, heights);
         Had(day, opening);
         published.Started = true;
 
-        var delivered = await DeliverAsync(training with { EndsAt = DayScene.Now.AddTicks(ticksLeft) }, day);
+        var delivered = await DeliverAsync(training with { EndsAt = CompanyAccess.EndedBy(DayScene.Now).AddTicks(ticksLeft) }, day);
 
         Assert.Equal(new ProgramApplication(1, Created: 0, Updated: over ? 0 : 1, Kept: over ? 1 : 0, over), delivered.Value);
     }
@@ -122,11 +123,11 @@ public sealed class DayDeliveryTests
 
     private Task<Result<ProgramApplication>> DeliverAsync(ProgramTraining delivered, params ProgramDay[] days)
     {
-        var (snapshots, clock) = (new CourseSnapshots(DayScene.Games()), new FixedClock(DayScene.Now));
-        var creation = new TrackCreation(snapshots, made, new FakeDistributionPeople(), new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
+        var clock = new FixedClock(DayScene.Now);
+        var creation = new TrackCreation(made, new FakeDistributionPeople(), new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
             new AuditLines(FakeCurrentActor.Administrator, new FakeTenantContext(training.TenantId), clock), clock);
-        var preparation = new DayPreparation(new FakeGrids([]), stops, new FakeVideoLibrary([], opening, heights, stretching), snapshots, clock);
-        return new DayDelivery(preparation, new DayPublishing(tracks, creation, new DayRefresh(published, snapshots, clock)), tracks, tracks, clock)
+        var preparation = new DayPreparation(new FakeGrids([]), stops, new FakeVideoLibrary([], opening, heights, stretching), new CourseSnapshots(SceneLibrary.Games()), clock);
+        return new DayDelivery(preparation, new DayPublishing(tracks, creation, new DayRefresh(published, clock)), tracks, tracks, clock)
             .DeliverAsync(delivered, days, default);
     }
 }

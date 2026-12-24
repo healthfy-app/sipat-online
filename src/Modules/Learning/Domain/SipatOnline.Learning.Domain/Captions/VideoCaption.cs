@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>
@@ -98,19 +100,22 @@ public sealed class VideoCaption(Guid videoId, string language)
         UpdatedAt = now;
     }
 
-    /// <summary>What a try gave. A failed one keeps the subtitles it had and spends one attempt.</summary>
-    public void Record(string status, string? vtt, string? error, string? engine, DateTimeOffset now)
+    /// <summary>
+    /// What a try gave. A failed one keeps the subtitles it had and spends one attempt. Corrected, turned off or asked for
+    /// again during the try, the subtitles stay as that left them: it is newer than what the try worked from.
+    /// </summary>
+    /// <param name="since">Their <see cref="UpdatedAt"/> when the try began.</param>
+    /// <returns>False when they stayed.</returns>
+    public bool Record(CaptionOutcome outcome, DateTimeOffset since, DateTimeOffset now)
     {
-        Status = status;
-        if (status != CaptionStatus.Failed)
-        {
-            Vtt = vtt;
-            Engine = engine;
-            Revised = false;
-        }
+        if (UpdatedAt != since) return false;
 
-        Error = error is null ? null : error[..Math.Min(error.Length, MaximumErrorLength)];
-        Attempts = status == CaptionStatus.Failed ? Attempts + 1 : Attempts;
+        var failed = outcome.Status == CaptionStatus.Failed;
+        if (!failed) (Vtt, Engine, Revised) = (outcome.Vtt, outcome.Engine, false);
+        Status = outcome.Status;
+        Error = outcome.Error?.UpTo(MaximumErrorLength);
+        Attempts = failed ? Attempts + 1 : Attempts;
         UpdatedAt = now;
+        return true;
     }
 }

@@ -1,13 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.Learning.Application.Captions.Work;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>The subtitles queue read from PostgreSQL; which one goes first is <see cref="CaptionQueue"/>'s.</summary>
 public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueStore
 {
-    private const string SipatProvider = nameof(VideoProvider.Sipat);
-    private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
-
     public Task<bool> IsPausedAsync(CancellationToken cancellationToken) =>
         db.CaptionQueueStates.AsNoTracking().AnyAsync(state => state.Id == CaptionQueueStateEntity.SingleId && state.Paused, cancellationToken);
 
@@ -29,13 +27,12 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
     {
         var language = CaptionLanguages.Portuguese;
         var queued = CaptionStatus.Queued;
-        var failed = CaptionStatus.Failed;
-        var ready = CaptionStatus.Ready;
+        var portuguese = db.PlatformVideoCaptions.ReadyPortuguese();
+        var again = db.PlatformVideoCaptions.ToTryAgain(retryBefore, maximumAttempts);
         var translation = await db.PlatformVideoCaptions.AsNoTracking()
             .Where(caption => caption.Language != language
-                && (caption.Status == queued || (caption.Status == failed && caption.Attempts < maximumAttempts && caption.UpdatedAt < retryBefore)))
-            .Where(caption => db.PlatformVideoCaptions.Any(source =>
-                source.VideoId == caption.VideoId && source.Language == language && source.Status == ready && source.Vtt != null))
+                && (caption.Status == queued || again.Any(failed => failed.VideoId == caption.VideoId && failed.Language == caption.Language)))
+            .Where(caption => portuguese.Any(source => source.VideoId == caption.VideoId))
             .OrderBy(caption => caption.UpdatedAt)
             .Select(caption => new { caption.VideoId, caption.Language })
             .FirstOrDefaultAsync(cancellationToken);
@@ -56,11 +53,10 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
     public Task<Guid?> NextUncaptionedAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken)
     {
         var language = CaptionLanguages.Portuguese;
-        var failed = CaptionStatus.Failed;
-        return db.PlatformCourseVideos.AsNoTracking()
-            .Where(video => video.Provider == SipatProvider && video.Status == ReadyVideo)
-            .Where(video => !db.PlatformVideoCaptions.Any(caption => caption.VideoId == video.Id && caption.Language == language &&
-                !(caption.Status == failed && caption.Attempts < maximumAttempts && caption.UpdatedAt < retryBefore)))
+        var captions = db.PlatformVideoCaptions.Where(caption => caption.Language == language);
+        var again = captions.ToTryAgain(retryBefore, maximumAttempts);
+        return db.PlatformCourseVideos.AsNoTracking().OursAndReady()
+            .Where(video => !captions.Any(caption => caption.VideoId == video.Id) || again.Any(caption => caption.VideoId == video.Id))
             .OrderByDescending(video => video.CreatedAt)
             .Select(video => (Guid?)video.Id)
             .FirstOrDefaultAsync(cancellationToken);
@@ -70,11 +66,10 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
     {
         var language = CaptionLanguages.Portuguese;
         var queued = CaptionStatus.Queued;
-        var ready = CaptionStatus.Ready;
+        var portuguese = db.PlatformVideoCaptions.ReadyPortuguese();
         var next = await db.PlatformVideoCaptions.AsNoTracking()
             .Where(caption => caption.Status == queued && caption.PrioritizedAt != null && caption.PrioritizedAt >= caption.UpdatedAt)
-            .Where(caption => caption.Language == language || db.PlatformVideoCaptions.Any(source =>
-                source.VideoId == caption.VideoId && source.Language == language && source.Status == ready && source.Vtt != null))
+            .Where(caption => caption.Language == language || portuguese.Any(source => source.VideoId == caption.VideoId))
             .OrderBy(caption => caption.PrioritizedAt)
             .Select(caption => new { caption.VideoId, caption.Language, caption.PrioritizedAt })
             .FirstOrDefaultAsync(cancellationToken);
@@ -83,11 +78,8 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
 
     public async Task<IReadOnlyList<Guid>> WithoutTranslationAsync(string language, CancellationToken cancellationToken)
     {
-        var portuguese = CaptionLanguages.Portuguese;
-        var ready = CaptionStatus.Ready;
         var failed = CaptionStatus.Failed;
-        return await db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.Language == portuguese && caption.Status == ready && caption.Vtt != null)
+        return await db.PlatformVideoCaptions.AsNoTracking().ReadyPortuguese()
             .Where(caption => !db.PlatformVideoCaptions.Any(other =>
                 other.VideoId == caption.VideoId && other.Language == language && other.Status != failed))
             .Select(caption => caption.VideoId)
@@ -97,13 +89,12 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
     public async Task<IReadOnlyList<Guid>> SignedWordByWordAsync(CancellationToken cancellationToken)
     {
         var signs = CaptionLanguages.SignLanguage;
-        var portuguese = CaptionLanguages.Portuguese;
         var ready = CaptionStatus.Ready;
+        var portuguese = db.PlatformVideoCaptions.ReadyPortuguese();
         var wordByWord = VLibrasGlossTranslator.WordByWord;
         return await db.PlatformVideoCaptions.AsNoTracking()
             .Where(caption => caption.Language == signs && caption.Status == ready && caption.Engine == wordByWord && !caption.Revised)
-            .Where(caption => db.PlatformVideoCaptions.Any(source =>
-                source.VideoId == caption.VideoId && source.Language == portuguese && source.Status == ready && source.Vtt != null))
+            .Where(caption => portuguese.Any(source => source.VideoId == caption.VideoId))
             .Select(caption => caption.VideoId)
             .ToListAsync(cancellationToken);
     }

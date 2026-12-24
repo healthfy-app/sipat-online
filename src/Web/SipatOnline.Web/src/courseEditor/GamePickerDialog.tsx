@@ -16,6 +16,7 @@ import GameTypeGrid, { GameTypeIcon } from '../courseCatalog/GameTypeGrid';
 import { plain } from '@/lib/search';
 import { pluralize } from './courseFormat';
 import { gameTypeLabel } from './courseTrack';
+import { clock } from './clock';
 
 /**
  * Where the chosen game goes: after a number of videos, or at a moment of one video. `taken` are the games that place
@@ -24,8 +25,6 @@ import { gameTypeLabel } from './courseTrack';
 export type GameTarget =
   | { kind: 'after'; position: number; label: string; taken: string[]; takenNote: string }
   | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number; taken: string[] };
-
-const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /**
  * Choosing a game for a place of the training, in the order one thinks of it: the kind of game, then the game.

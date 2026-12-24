@@ -1,27 +1,22 @@
-import { TooltipArrow } from '@radix-ui/react-tooltip';
-import { ArrowRight, Check, ChevronDown, Heart, Lock, MessageCircle, Play } from 'lucide-react';
-import { useEffect, useEffectEvent, useState, type ReactElement } from 'react';
+import { ArrowRight, Check, ChevronDown, Lock } from 'lucide-react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
-import { commentTime } from '@/comments/commentText';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { getCourseCover } from '@/courseCover';
-import LessonPicture from './LessonPicture';
-import { formatDayDate, formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
+import { formatDayDate, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
 import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import ProgressBar from './ProgressBar';
+import { weekRing } from './weekStyles';
+import { WeekVideoCard } from './WeekVideoCard';
 
 type LessonsByTrack = Record<string, LearningLessonProgress[] | 'error'>;
 
 const note = 'm-0 text-[0.9375rem] text-ink-soft';
-// the "!" beats the participant's green ring on every link and button: on a day the ring is yellow
-const ring = 'focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal! focus-visible:outline-solid';
 // a day never wraps: five videos to a row on a wide screen, a row that scrolls sideways on a narrow one
 const videoRow = 'm-0 grid list-none grid-cols-5 gap-3.5 p-0 max-[1101px]:auto-cols-[minmax(13.5rem,40%)] max-[1101px]:grid-flow-col max-[1101px]:grid-cols-none max-[1101px]:overflow-x-auto max-[1101px]:overscroll-x-contain max-[1101px]:pb-2 max-[1101px]:[scroll-snap-type:x_proximity] max-[1101px]:[scrollbar-width:thin] max-[641px]:auto-cols-[minmax(14rem,78%)]';
-const videoCard = 'group relative grid h-full grid-rows-[auto_1fr] overflow-hidden rounded-[14px] border border-solid bg-paper text-forest no-underline transition-[border-color,box-shadow,transform] [transition-duration:160ms,200ms,200ms] [transition-timing-function:ease,ease,var(--ease-out)] hover:border-forest motion-safe:hover:[transform:translateY(-2px)]';
-const playMark = 'absolute top-1/2 left-1/2 grid size-12 place-items-center rounded-full [transform:translate(-50%,-50%)] transition-[transform,background-color] [transition-duration:200ms,160ms] [transition-timing-function:var(--ease-out),ease] motion-safe:group-hover:[transform:translate(-50%,-50%)_scale(1.08)]';
 
 /** The videos of the SIPAT week, grouped by day. Each video opens the day at that video. */
 export default function WeekVideos({ days, allTracks, known }: {
@@ -97,14 +92,14 @@ export default function WeekVideos({ days, allTracks, known }: {
             </div>
             {day.tracks[0] && <Link
               aria-label={`Ir para o ${name}`}
-              className={cn('group/open inline-flex items-center gap-[0.4rem] rounded-full bg-forest px-[0.95rem] py-2 text-[0.875rem] font-bold whitespace-nowrap text-white no-underline hover:bg-action max-[641px]:gap-0 max-[641px]:p-[0.55rem] max-[641px]:text-[0px]', ring)}
+              className={cn('group/open inline-flex items-center gap-[0.4rem] rounded-full bg-forest px-[0.95rem] py-2 text-[0.875rem] font-bold whitespace-nowrap text-white no-underline hover:bg-action max-[641px]:gap-0 max-[641px]:p-[0.55rem] max-[641px]:text-[0px]', weekRing)}
               to={getTrackPath(day.tracks[0], allTracks)}
             >Abrir dia <ArrowRight aria-hidden="true" className="size-4 transition-[transform] duration-200 ease-[ease] group-hover/open:[transform:translateX(3px)] max-[641px]:size-[1.1rem]" /></Link>}
             <button
               aria-controls={bodyId}
               aria-expanded={open}
               aria-label={`${open ? 'Recolher' : 'Abrir'} ${name}`}
-              className={cn('grid size-9 cursor-pointer place-items-center rounded-full border border-solid border-edge bg-white p-0 text-forest hover:border-forest', ring)}
+              className={cn('grid size-9 cursor-pointer place-items-center rounded-full border border-solid border-edge bg-white p-0 text-forest hover:border-forest', weekRing)}
               onClick={() => toggle(day.key)}
               type="button"
             ><ChevronDown aria-hidden="true" className={cn('size-5 motion-safe:transition-[transform] motion-safe:duration-260 motion-safe:ease-out', !open && '[transform:rotate(-90deg)]')} /></button>
@@ -116,7 +111,7 @@ export default function WeekVideos({ days, allTracks, known }: {
           {day.tracks.map(track => {
             const items = lessons[track.id];
             const path = getTrackPath(track, allTracks);
-            const cover = track.coverUrl ?? getCourseCover(track.title);
+            const cover = track.sipatCoverUrl ?? getCourseCover(track.title);
             const subject = getTrackDisplayTitle(track.title);
             const nextId = Array.isArray(items) ? items.find(lesson => !lesson.isBonus && !lesson.isCompleted)?.id : undefined;
             return <div className="grid gap-[0.6rem]" key={track.id}>
@@ -129,34 +124,8 @@ export default function WeekVideos({ days, allTracks, known }: {
                 {items.map((lesson, index) => {
                   // an extra is an appendix: no progress, no number
                   const houseNumber = items.slice(0, index + 1).filter(item => !item.isBonus).length;
-                  const state = lesson.isBonus ? 'todo' : lesson.isCompleted ? 'done' : lesson.watchedPercentage > 0 ? 'progress' : lesson.id === nextId ? 'next' : 'todo';
-                  const reaction = reactions.get(lesson.id);
-                  return <li className="max-[1101px]:snap-start" key={lesson.id}>
-                    <WithMyComment reaction={reaction}>
-                    <Link className={cn(videoCard, ring, state === 'next'
-                      // the next video to watch: a firmer edge and a filled play, never an outline of another colour
-                      ? 'border-forest shadow-[0_10px_24px_-16px_--alpha(var(--color-forest-deep)/55%)]'
-                      : 'border-edge hover:shadow-[0_10px_24px_-14px_--alpha(var(--color-forest)/45%)]')} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
-                      <span className="relative block aspect-video overflow-hidden bg-forest">
-                        <LessonPicture className={cn('size-full object-cover', state === 'done' && '[filter:saturate(0.55)_brightness(0.8)]')} cover={cover} lesson={lesson} />
-                        {reaction && <ReactionMarks reaction={reaction} />}
-                        <span aria-hidden="true" className={cn(playMark, state === 'next' ? 'bg-forest text-white' : state === 'done' ? 'bg-action text-white' : 'bg-white/92 text-forest')}>
-                          {lesson.isCompleted ? <Check className="size-5" /> : <Play className="size-5" />}
-                        </span>
-                        {!lesson.isBonus && <span className="absolute right-2 bottom-2 rounded-[6px] bg-black/68 px-[0.4rem] py-[0.1rem] text-[0.75rem] font-bold text-white tabular-nums">{formatDuration(lesson.durationMilliseconds)}</span>}
-                        {state === 'progress' && <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-[4px] bg-white/30"><span className="block h-full bg-signal" style={{ width: `${lesson.watchedPercentage}%` }} /></span>}
-                      </span>
-                      <span className="grid [align-content:start] gap-[0.2rem] px-3 pt-[0.65rem] pb-[0.8rem]">
-                        <span className="text-[0.75rem] font-bold tracking-[0.04em] text-ink-soft uppercase">{lesson.isBonus ? 'Extra' : `Vídeo ${houseNumber}`}</span>
-                        <strong className="text-[0.9375rem] leading-[1.3] font-bold wrap-anywhere" data-no-translate>{lesson.title}</strong>
-                        <span className={cn('mt-[0.15rem] text-[0.875rem]', state === 'done' ? 'font-semibold text-action-deep' : state === 'next' ? 'font-bold text-forest' : 'font-semibold text-ink-soft')}>
-                          {lesson.isBonus ? `Extra · ${lesson.provider ?? 'externo'}` : state === 'done' ? 'Assistido' : state === 'progress' ? `Continuar · ${Math.round(lesson.watchedPercentage)}%` : state === 'next' ? 'Próximo' : 'Para assistir'}
-                          {reaction && <span className="sr-only"> · {reactionLabel(reaction)}</span>}
-                        </span>
-                      </span>
-                    </Link>
-                    </WithMyComment>
-                  </li>;
+                  return <WeekVideoCard cover={cover} houseNumber={houseNumber} key={lesson.id} lesson={lesson} nextId={nextId} path={path}
+                    reaction={reactions.get(lesson.id)} />;
                 })}
               </ol>}
             </div>;
@@ -180,43 +149,4 @@ function ClosedDay({ day, word, total, headingId }: { day: DayGroup; word: strin
     </div>
     <p className="m-0 w-fit rounded-full bg-mist-62 px-4 py-2 text-[0.9375rem] leading-none font-bold whitespace-nowrap text-forest max-[640px]:col-start-2">Abre {opensWhen(opensOn)}</p>
   </section>;
-}
-
-/** The marks on the picture of a video: a heart when the person liked it, a balloon when the like has a feedback. */
-function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
-  return <span aria-hidden="true" className="absolute top-2 left-2 flex gap-1.5">
-    {reaction.liked && <span className="grid size-8 place-items-center rounded-full bg-white/95 shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in">
-      <Heart className="size-4" fill="var(--color-heart)" stroke="var(--color-heart)" strokeWidth={2.25} />
-    </span>}
-    {reaction.comment && <span className="grid size-8 place-items-center rounded-full bg-white/95 text-action shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in motion-safe:[animation-delay:60ms]">
-      <MessageCircle className="size-4" fill="currentColor" fillOpacity={0.15} strokeWidth={2.25} />
-    </span>}
-  </span>;
-}
-
-/** What is said about the person's reaction, for who does not see the marks. */
-function reactionLabel(reaction: MyVideoReaction | undefined): string {
-  if (!reaction) return '';
-  return [reaction.liked && 'Você curtiu', reaction.comment && 'Você deixou um feedback'].filter(Boolean).join(' · ');
-}
-
-/** Under the pointer (or the keyboard focus), the card shows the feedback of the person's like (never the comments under the video). */
-function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | undefined; children: ReactElement }) {
-  if (!reaction?.comment) return children;
-  return <Tooltip>
-    <TooltipTrigger asChild>{children}</TooltipTrigger>
-    <TooltipContent
-      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-forest-deep px-4 py-3 text-white shadow-[0_24px_48px_-16px_--alpha(var(--color-forest-deep)/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
-      side="top"
-      sideOffset={10}
-    >
-      <span className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-signal uppercase">
-        <MessageCircle aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-        Seu feedback
-        {reaction.commentedAt && <span className="font-semibold tracking-normal text-white/55 normal-case">· {commentTime(reaction.commentedAt)}</span>}
-      </span>
-      <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere" data-no-translate>“{reaction.comment}”</span>
-      <TooltipArrow className="fill-forest-deep" height={7} width={14} />
-    </TooltipContent>
-  </Tooltip>;
 }

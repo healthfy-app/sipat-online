@@ -8,6 +8,7 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import type { GameContent, GamificationGameType } from '@/api';
 import { Field } from '@/components/ui/field';
 import { NativeSelect, Textarea } from '@/components/ui/input';
@@ -14,9 +15,10 @@ export const emptyGameContent: GameContent = {
 export default function GameContentEditor({ type, content, onChange }: {
   type: GamificationGameType;
   content: GameContent;
-  onChange: (content: GameContent) => void;
+  onChange: Dispatch<SetStateAction<GameContent>>;
 }) {
-  const patch = (change: Partial<GameContent>) => onChange({ ...content, ...change });
+  // on the content as it is by then: what is typed while a picture goes up stays
+  const patch = (change: Partial<GameContent>) => onChange(current => ({ ...current, ...change }));
 
   return (
     <fieldset className="m-0 grid gap-4 rounded-lg border border-border p-4">

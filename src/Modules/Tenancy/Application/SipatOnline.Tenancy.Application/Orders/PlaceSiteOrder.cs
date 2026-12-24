@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Tenants;

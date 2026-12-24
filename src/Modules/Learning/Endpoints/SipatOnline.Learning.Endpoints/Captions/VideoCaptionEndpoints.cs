@@ -5,8 +5,10 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Shared;
 
@@ -51,10 +53,10 @@ public static class VideoCaptionEndpoints
             (await disable.HandleAsync(new DisableCaptionsCommand(videoId, request.Disabled), cancellationToken)).ToHttp(TypedResults.Ok))
             .WithName("DisablePlatformVideoCaptions");
 
-        // the dubbed sound, for the operation to listen to
+        // the dubbed sound, for the operation to listen to; ?via=server: the player did not reach the storage (see VideoRelay)
         video.MapGet("/dubs/{language}", async (
-            Guid videoId, string language, IUseCase<GetDubQuery, VideoDelivery> get, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new GetDubQuery(videoId, language), cancellationToken)).Answer())
+            Guid videoId, string language, string? via, IUseCase<GetDubQuery, VideoDelivery> get, CancellationToken cancellationToken) =>
+            (await get.HandleAsync(new GetDubQuery(videoId, language, VideoRelay.Asked(via)), cancellationToken)).Answer())
             .HandsOverVideo(VideoRendition.DubEs)
             .WithName("GetPlatformVideoDub");
     }

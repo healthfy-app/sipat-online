@@ -1,5 +1,6 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Videos;
@@ -81,6 +82,46 @@ public sealed class DirectVideoUploadTests
     }
 
     [Fact]
+    public async Task What_is_refused_leaves_its_place_in_the_library_too()
+    {
+        var scene = new VideoScene();
+        scene.Bucket.Arrived = Good with { Header = "%PDF-1.7 "u8.ToArray() };
+        var opened = scene.Keep(VideoScene.Video(PlatformVideoStatus.Uploading));
+
+        Assert.Equal(VideoErrors.ContentInvalid, (await CompleteAsync(scene, opened.Id)).Error);
+        Assert.Equal(["bucket:delete", "library:delete-uploading"], scene.Journal);
+        Assert.Empty(scene.Library.Videos);
+    }
+
+    [Fact]
+    public async Task When_something_fails_on_the_way_the_file_waits_for_another_try()
+    {
+        var scene = new VideoScene(converts: true);
+        scene.Bucket.Arrived = Good;
+        scene.Library = new FakeVideoLibrary(scene.Journal) { FailsToAdd = true };
+        var opened = scene.Keep(VideoScene.Video(PlatformVideoStatus.Uploading));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CompleteAsync(scene, opened.Id));
+
+        Assert.DoesNotContain("bucket:delete", scene.Journal);
+        scene.Library = new FakeVideoLibrary(scene.Journal, opened);
+        Assert.Equal(PlatformVideoStatus.Processing, (await CompleteAsync(scene, opened.Id)).Value.Status);
+    }
+
+    [Fact]
+    public async Task Moved_out_of_the_bucket_no_other_try_would_find_it_so_nothing_of_it_stays()
+    {
+        var scene = new VideoScene();
+        scene.Bucket.Arrived = Good;
+        scene.Library = new FakeVideoLibrary(scene.Journal) { FailsToAdd = true };
+        var opened = scene.Keep(VideoScene.Video(PlatformVideoStatus.Uploading));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CompleteAsync(scene, opened.Id));
+
+        Assert.Equal(["bucket:delete", "storage:delete", "library:delete-uploading"], scene.Journal[^3..]);
+    }
+
+    [Fact]
     public async Task Asked_again_it_says_it_was_already_completed_and_with_nothing_there_that_it_was_not_found()
     {
         var scene = new VideoScene();
@@ -119,6 +160,6 @@ public sealed class DirectVideoUploadTests
         new StartVideoUpload(scene.Access, scene.Bucket, scene.Links).HandleAsync(new StartVideoUploadCommand(type, size), default);
 
     private static Task<BuildingBlocks.Domain.Result<PlatformCourseVideo>> CompleteAsync(VideoScene scene, Guid videoId) =>
-        new CompleteVideoUpload(scene.Acceptance, scene.NewVideos, scene.Library, scene.Bucket, scene.Storage)
+        new CompleteVideoUpload(scene.Acceptance, scene.NewVideos, scene.Library, scene.Library, scene.Bucket, scene.Storage)
             .HandleAsync(new CompleteVideoUploadCommand(videoId, new NewVideoDetails("Ergonomia", 60_000)), default);
 }

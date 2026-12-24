@@ -8,7 +8,7 @@ public sealed class ListCommentDesk(CommentAccess access, ICommentQueries querie
 {
     public async Task<Result<CommentDesk>> HandleAsync(CommentDeskQuery query, CancellationToken cancellationToken)
     {
-        var found = await access.ModeratorAsync(cancellationToken);
+        var found = await access.DeskReaderAsync(cancellationToken);
         return found.IsSuccess
             ? Result<CommentDesk>.Success(await queries.DeskAsync(found.Value, query.Filter, cancellationToken))
             : Result<CommentDesk>.Failure(found.Error);

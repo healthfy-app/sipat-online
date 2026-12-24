@@ -1,5 +1,5 @@
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Entries;
@@ -32,7 +32,8 @@ public sealed class EntryDoor(ISiteEntryStore entries, CompanySwitch companies, 
             return moved;
         }
 
-        await companies.TurnAsync(company, to == EntryStatus.Allowed, from == EntryStatus.Waiting, actor, cancellationToken);
+        await companies.TurnAsync(company, to == EntryStatus.Allowed, actor, cancellationToken);
+        await StartDaysAsync(moved, company, actor, cancellationToken);
         // each time the door opens the buyer is told, once the address has its certificate
         if (to == EntryStatus.Allowed) await mails.AgainAsync(SiteMailKind.PortalOpened, order, desk.WelcomeAfter, cancellationToken);
         return moved;
@@ -47,14 +48,24 @@ public sealed class EntryDoor(ISiteEntryStore entries, CompanySwitch companies, 
     {
         var to = isActive ? EntryStatus.Allowed : EntryStatus.Blocked;
         if (await entries.OfCompanyAsync(companyId, cancellationToken) is not { IsRenewal: false } order || order.Entry == to ||
-            await entries.MoveAsync(order.Id, order.Entry, to, clock.GetUtcNow(), cancellationToken) is null)
+            await entries.MoveAsync(order.Id, order.Entry, to, clock.GetUtcNow(), cancellationToken) is not { } moved)
         {
             return;
         }
 
-        // only a company let in for the first time, from the door, starts its thirty days; one let back in keeps what it has
-        if (isActive && order.Entry == EntryStatus.Waiting) await companies.FirstDaysAsync(companyId, actor, cancellationToken);
+        await StartDaysAsync(moved, companyId, actor, cancellationToken);
         if (isActive) await mails.AddAsync(SiteMailKind.PortalOpened, order.Id, desk.WelcomeAfter, cancellationToken);
+    }
+
+    /// <summary>
+    /// The first time a company comes in, from the door or from its own screen, the order keeps the moment and the company starts
+    /// its thirty days. One let back in keeps the date it has, or goes on without one.
+    /// </summary>
+    private async Task StartDaysAsync(SiteOrder order, Guid company, string actor, CancellationToken cancellationToken)
+    {
+        if (!order.IsFirstLetIn) return;
+        await entries.KeepLetInAsync(order.Id, clock.GetUtcNow(), cancellationToken);
+        await companies.FirstDaysAsync(company, actor, cancellationToken);
     }
 
     /// <summary>

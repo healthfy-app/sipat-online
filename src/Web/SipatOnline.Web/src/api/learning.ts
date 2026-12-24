@@ -1,5 +1,6 @@
 import type { GameModule } from './games';
 import { okJson, requestJson, takeBoot } from './http';
+import { participationRows, type ParticipationTable } from './participationTable';
 import { type LearningParticipantProgress, type Place, placeQuery } from './people';
 import type { LearningPlaybackSession } from './session';
 
@@ -23,7 +24,8 @@ export interface ActivityResult { score: number; stars: number; answers?: { inde
  * A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed.
  * `gameId` is the game that was on screen: the company may change the day meanwhile, and the answer goes to that game.
  */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult, gameId?: string): Promise<{ saved: boolean }> {
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string,
+  { lessonId, result, gameId }: { lessonId?: string; result?: ActivityResult; gameId?: string } = {}): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
     method: 'PUT', body: JSON.stringify({
       outcome, ...(lessonId ? { lessonId } : {}), ...(gameId ? { gameId } : {}),
@@ -46,7 +48,6 @@ export interface LearningTrackCard {
   lessonCount: number;
   completedLessonCount: number;
   progressPercentage: number;
-  coverUrl?: string | null;
   /** Day of the SIPAT program this course belongs to; absent when it was distributed on its own. */
   dayTitle?: string | null;
   dayPosition?: number | null;
@@ -105,8 +106,8 @@ export interface LearningProgress {
   completedAt: string | null;
 }
 
-export function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
-  return requestJson<LearningParticipantProgress[]>(`/api/admin/learning/participation${placeQuery(place, true)}`);
+export async function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
+  return participationRows(await requestJson<ParticipationTable>(`/api/admin/learning/participation?table=true${placeQuery(place, false)}`));
 }
 
 export function listAssignedLearningTracks(): Promise<LearningTrackCard[]> {
@@ -155,13 +156,13 @@ export function saveLearningPosition(
   );
 }
 
+/** A stretch of a video that was watched, and where the player is. */
+interface PlaybackRange { sessionId: string; startMilliseconds: number; endMilliseconds: number; positionMilliseconds: number }
+
 export function recordLearningPlaybackRange(
   trackId: string,
   lessonId: string,
-  sessionId: string,
-  startMilliseconds: number,
-  endMilliseconds: number,
-  positionMilliseconds: number,
+  { sessionId, startMilliseconds, endMilliseconds, positionMilliseconds }: PlaybackRange,
 ): Promise<LearningProgress> {
   return requestJson<LearningProgress>(
     `/api/learning/tracks/${trackId}/lessons/${lessonId}/ranges`,

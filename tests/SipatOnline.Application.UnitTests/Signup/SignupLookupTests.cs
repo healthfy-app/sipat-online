@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
 using static SipatOnline.Application.UnitTests.Signup.SignupWorld;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -39,6 +40,22 @@ public sealed class SignupLookupTests
 
         Assert.Equal((new SignupPlace(unit.Id, "Obra Norte"), sector), (opening.Unit, opening.Sector));
         Assert.Empty(Assert.Single(opening.Units).Sectors);
+    }
+
+    [Fact]
+    public async Task By_a_link_whose_unit_was_put_away_the_person_says_theirs()
+    {
+        var world = new SignupWorld();
+        var unit = new SignupUnit(Guid.NewGuid(), "Obra Sul", [new SignupPlace(Guid.NewGuid(), "Elétrica")]);
+        world.Units.Add(unit);
+        world.Link = world.Link with { AskPlace = true, UnitId = Guid.NewGuid(), SectorId = Guid.NewGuid() };
+
+        var opening = (await world.Open.HandleAsync(new OpenSignupQuery(Key, false), None)).Value;
+        await world.RegisterAsync(Form(unitId: unit.Id, sectorId: unit.Sectors[0].Id));
+
+        Assert.Equal(((SignupPlace?)null, (SignupPlace?)null, unit), (opening.Unit, opening.Sector, Assert.Single(opening.Units)));
+        var waiting = Assert.Single(world.Saved).Waiting!;
+        Assert.Equal((unit.Id, unit.Sectors[0].Id), (waiting.UnitId, waiting.SectorId));
     }
 
     [Fact]
@@ -146,7 +163,7 @@ public sealed class SignupLookupTests
         Assert.True(await world.Pending.IsWaitingAsync("4521", Password, None));
         Assert.False(await world.Pending.IsWaitingAsync("4521", "Errada123", None));
         Assert.False(await world.Pending.IsWaitingAsync("9999", Password, None));
-        Assert.False(await world.Pending.IsWaitingAsync("4521", new string('x', SignupPassword.MaximumLength + 1), None));
+        Assert.False(await world.Pending.IsWaitingAsync("4521", new string('x', PasswordLength.Maximum + 1), None));
         Assert.False(await world.Pending.IsWaitingAsync("4521", "", None));
     }
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Application.Covers;
 
 namespace SipatOnline.Learning.Endpoints.Covers;
@@ -20,19 +20,6 @@ public static class CoverEndpoints
             .RequireAuthorization("ParticipateInLearning")
             .WithTags("Learning activities")
             .WhenCompanyCloses(StillAnswers.NoOne);
-
-        day.MapGet("/cover", async (
-                Guid trackId,
-                string? v,
-                HttpContext context,
-                IUseCase<DayCoverQuery, PlatformCourseCover> getCover,
-                CancellationToken cancellationToken) =>
-            (await getCover.HandleAsync(new DayCoverQuery(trackId), cancellationToken)).ToHttp(cover =>
-            {
-                // asked without the version, it is kept for an hour
-                context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "private, max-age=3600" : VersionedFile.KeptForGood;
-                return new LightPicture(cover.Data, cover.ContentType, LightPicture.CoverWidth);
-            }));
 
         day.MapGet("/training-cover", async (
                 Guid trackId,

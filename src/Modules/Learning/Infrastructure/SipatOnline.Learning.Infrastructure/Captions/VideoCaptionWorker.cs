@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SipatOnline.Learning.Application.Captions.Work;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -20,15 +21,14 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, QueuePace pa
             var wait = pace.Idle;
             try
             {
-                await using var scope = scopes.CreateAsyncScope();
                 if (!caughtUp)
                 {
                     // once, whatever comes of it: a trouble here never holds the subtitles
                     caughtUp = true;
-                    var signed = await scope.ServiceProvider.GetRequiredService<SignLanguageCatchUp>().QueueAsync(stoppingToken);
-                    if (signed > 0) logger.LogInformation("{Count} captioned videos went to the Libras queue", signed);
+                    await CatchUpAsync(stoppingToken);
                 }
 
+                await using var scope = scopes.CreateAsyncScope();
                 wait = await scope.ServiceProvider.GetRequiredService<CaptionTurn>().RunAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -49,5 +49,13 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, QueuePace pa
                 return;
             }
         }
+    }
+
+    /// <summary>In a scope of its own: a turn that found the subtitles in memory would not see what a person changes in them during it.</summary>
+    private async Task CatchUpAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var signed = await scope.ServiceProvider.GetRequiredService<SignLanguageCatchUp>().QueueAsync(cancellationToken);
+        if (signed > 0) logger.LogInformation("{Count} captioned videos went to the Libras queue", signed);
     }
 }

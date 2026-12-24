@@ -1,7 +1,9 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.CompanyVideos;
+using SipatOnline.Learning.Application.CompanyVideos.Uploads;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyVideos;
@@ -89,7 +91,7 @@ public sealed class CompanyUploadTests
     private static Task<Result<PlatformCourseVideo>> CompleteAsync(CompanyVideoScene scene, Guid videoId)
     {
         var library = scene.Library;
-        var complete = new CompleteVideoUpload(library.Acceptance, library.NewVideos, library.Library, library.Bucket, library.Storage);
+        var complete = new CompleteVideoUpload(library.Acceptance, library.NewVideos, library.Library, library.Library, library.Bucket, library.Storage);
         return new CompleteCompanyVideoUpload(scene.Sending, complete)
             .HandleAsync(new CompleteCompanyVideoUploadCommand(videoId, "Ergonomia", 60_000), default);
     }

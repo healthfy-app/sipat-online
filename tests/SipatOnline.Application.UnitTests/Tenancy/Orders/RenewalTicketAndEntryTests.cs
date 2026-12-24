@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Orders;
 
@@ -96,6 +98,6 @@ public sealed class RenewalTicketAndEntryTests : RenewalCases
     }
 
     private static Task<Result<RenewalCheckout>> Checkout(RenewalScene scene, string ticket) =>
-        new GetRenewal(new SiteKeys(scene.Tenants, new FakePortalAddresses(), scene.RenewalTickets), scene.Orders)
+        new GetRenewal(new SiteKeys(scene.Tenants, new FakePortalAddresses(), scene.RenewalTickets, new FakePartnerTickets()), scene.Orders)
             .HandleAsync(new GetRenewalQuery(ticket), CancellationToken.None);
 }

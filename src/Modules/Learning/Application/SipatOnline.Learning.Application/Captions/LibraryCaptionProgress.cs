@@ -1,3 +1,6 @@
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
+
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>How far the subtitles of the whole library are, and what the queue is doing.</summary>

@@ -17,10 +17,7 @@ public sealed class LearningActor(ITenantContext tenantContext, ICurrentActor cu
         return company.IsSuccess ? Result<LearningParticipant>.Success(new LearningParticipant(id, company.Value)) : company.Error;
     }
 
-    public Result<TenantId> Company() =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenantId
-            ? Result<TenantId>.Success(tenantId)
-            : Result<TenantId>.Failure(LearningErrors.TenantRequired);
+    public Result<TenantId> Company() => tenantContext.Company();
 
     /// <summary>The administrator who is acting, for the audit.</summary>
     public string AdministratorId => string.IsNullOrWhiteSpace(currentActor.UserId)

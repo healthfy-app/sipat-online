@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -39,10 +40,14 @@ public static class DrawErrors
         new("draw.schedule_past", "Este dia e esta hora já passaram: escolha um momento que ainda vai chegar.");
 
     public static DomainError ScheduleFull { get; } =
-        new("draw.schedule_full", "Um treinamento tem no máximo 20 sorteios.", ErrorKind.Conflict);
+        new("draw.schedule_full", $"Um treinamento tem no máximo {PrizeDraw.MaximumAhead} sorteios programados.", ErrorKind.Conflict);
 
     public static DomainError ScheduleDrawn { get; } =
         new("draw.schedule_drawn", "Este sorteio já foi feito: ele fica, com a sua ata.", ErrorKind.Conflict);
+
+    /// <summary>A page opened before the absence said whose it is: nobody knows who was on its screen.</summary>
+    public static DomainError AbsentUnknown { get; } =
+        new("draw.absent_unknown", "Ninguém foi marcado como ausente: esta página está desatualizada. Atualize a página e tente de novo.");
 
     public static DomainError Busy { get; } =
         new("draw.busy", "Outra pessoa acabou de sortear esta rodada. Atualize a tela.", ErrorKind.Conflict);

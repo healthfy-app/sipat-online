@@ -1,5 +1,5 @@
 import type { GamificationGameType } from './games';
-import { platformCatalog, requestJson } from './http';
+import { okJson, platformCatalog, requestJson, takeBoot } from './http';
 import { type Place, placeParams } from './people';
 
 // ---------- the games ranking
@@ -39,16 +39,23 @@ export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all'
   return requestJson<ParticipantRanking>(`${path}?by=${by}&scope=${scope}&period=${period}&top=${top}`);
 }
 
+/** Only the person's own place, for the badge over their trainings: none of the first ones is asked for. */
+export const getMyStanding = async (): Promise<ParticipantRanking> =>
+  (await takeBoot('standing', okJson<ParticipantRanking>)) ?? await getRanking('people', 'all', 'all', 0);
+
 export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
 export interface CompanyRankingGroup { position: number; unitId: string | null; sectorId: string | null; name: string; within: string | null; members: number; players: number; points: number; average: number }
-/** The company's ranking: its numbers, one page of the people in order, and every sector and unit. */
+/**
+ * The company's ranking: its numbers, one page of the people in order, and every sector and unit. `players` finished a
+ * game, with a point or without, and are the ones the groups count too; `ranked` made a point, and so have a place.
+ */
 export interface CompanyRanking {
-  participants: number; players: number; games: number; stars: number; points: number; found: number;
+  participants: number; players: number; ranked: number; games: number; stars: number; points: number; found: number;
   people: CompanyRankingPerson[]; sectors: CompanyRankingGroup[]; units: CompanyRankingGroup[];
 }
 export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }
 
-export const rankingQuery = (query: Record<string, string | number | null | undefined>) => {
+export const queryString = (query: Record<string, string | number | null | undefined>) => {
   const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
   return text ? `?${text}` : '';
@@ -56,7 +63,7 @@ export const rankingQuery = (query: Record<string, string | number | null | unde
 
 export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
   const { place, ...rest } = query;
-  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${rankingQuery({ ...placeParams(place), ...rest })}`);
+  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${queryString({ ...placeParams(place), ...rest })}`);
 }
 
 export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }
@@ -66,7 +73,7 @@ export interface GameMetric {
   averagePoints: number; likes: number; dislikes: number; questions: QuestionMetric[];
 }
 export function getCompanyGameMetrics(place?: Place, sectorId?: string | null): Promise<GameMetric[]> {
-  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${rankingQuery({ ...placeParams(place), sectorId })}`);
+  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${queryString({ ...placeParams(place), sectorId })}`);
 }
 
 /** How a game of the library goes in every company together (the operation's list). */

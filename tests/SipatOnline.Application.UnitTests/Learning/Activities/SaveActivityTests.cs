@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
@@ -8,6 +7,7 @@ using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Sipats.Application.Window;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
 
@@ -17,12 +17,12 @@ public sealed class SaveActivityTests
     private static readonly Guid Company = Guid.NewGuid();
     private static readonly Guid Participant = Guid.NewGuid();
     private static readonly Guid Lesson = Guid.NewGuid();
-    private static readonly GameModule Quiz = Games.Quiz(2);
+    private static readonly GameModule Quiz = MadeUpGames.Quiz(2);
 
     [Fact]
     public async Task Keeps_the_attempt_of_the_game_the_page_showed()
     {
-        var store = Day(Games.Between("placement-0", Games.Memory()), Games.Between("placement-1", Quiz));
+        var store = Day(MadeUpGames.Between("placement-0", MadeUpGames.Memory()), MadeUpGames.Between("placement-1", Quiz));
 
         var saved = await Outcome(store, new(Guid.NewGuid(), "placement-0", ActivityOutcomes.Completed, Score: 80, Answers: [new(0, true, 0)], GameId: Quiz.Id));
 
@@ -36,7 +36,7 @@ public sealed class SaveActivityTests
     [Fact]
     public async Task The_day_does_not_change_under_an_answer()
     {
-        var (answered, liked) = (Day(Games.Between("placement-0", Quiz)), Day(Games.Between("placement-0", Quiz)));
+        var (answered, liked) = (Day(MadeUpGames.Between("placement-0", Quiz)), Day(MadeUpGames.Between("placement-0", Quiz)));
 
         await Outcome(answered, new(Guid.NewGuid(), "placement-0", ActivityOutcomes.Completed));
         await Reaction(liked, new(Guid.NewGuid(), "placement-0", true));
@@ -48,7 +48,7 @@ public sealed class SaveActivityTests
     [Fact]
     public async Task A_skipped_game_keeps_no_points()
     {
-        var store = Day(Games.Between("placement-0", Quiz));
+        var store = Day(MadeUpGames.Between("placement-0", Quiz));
 
         await Outcome(store, new(Guid.NewGuid(), "placement-0", ActivityOutcomes.Skipped, Score: 80, Stars: 3, Answers: [new(0, true, 0)]));
 
@@ -60,7 +60,7 @@ public sealed class SaveActivityTests
     [InlineData("placement-7", ActivityOutcomes.Completed)]
     public async Task Refuses_an_outcome_or_a_place_that_does_not_exist(string place, string outcome)
     {
-        var store = Day(Games.Between("placement-0", Quiz));
+        var store = Day(MadeUpGames.Between("placement-0", Quiz));
 
         Assert.Equal(ActivityErrors.OutcomeInvalid, (await Outcome(store, new(Guid.NewGuid(), place, outcome))).Error);
         Assert.Empty(store.Attempts);
@@ -69,7 +69,7 @@ public sealed class SaveActivityTests
     [Fact]
     public async Task The_page_is_told_when_the_day_changed_under_it()
     {
-        var store = Day(Games.InVideo("checkpoint-0-0", Quiz, Lesson));
+        var store = Day(MadeUpGames.InVideo("checkpoint-0-0", Quiz, Lesson));
 
         // the game left the day
         Assert.Equal(ActivityErrors.Stale, (await Outcome(store,
@@ -83,7 +83,7 @@ public sealed class SaveActivityTests
     [Fact]
     public async Task Keeps_what_was_said_of_the_game_even_when_it_is_taken_back()
     {
-        var store = Day(Games.Between("placement-0", Quiz));
+        var store = Day(MadeUpGames.Between("placement-0", Quiz));
 
         await Reaction(store, new(Guid.NewGuid(), "placement-0", true));
         await Reaction(store, new(Guid.NewGuid(), "placement-0", null));
@@ -126,6 +126,6 @@ public sealed class SaveActivityTests
     {
         actor ??= new FakeCurrentActor(PlatformRoles.Participant, Participant.ToString());
         var clock = new FixedClock(Now);
-        return new(new LearningActor(new FakeTenantContext(Company), actor), store, new TrainingWindow(new FakeCompanyAccess(access), actor, clock), clock);
+        return new(new LearningActor(new FakeTenantContext(Company), actor), store, new TrainingWindow(new FakeCompanyAccess(access), actor, clock), new FakeProgramPlan(), clock);
     }
 }

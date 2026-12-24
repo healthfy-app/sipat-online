@@ -16,7 +16,7 @@ public static class ExtrasPlan
         if (day.Lessons.Count == 0 || day.Content is not { } content || content.Videos.Count != day.Lessons.Count) return null;
         if (!DayPlan.CanFollow(day, next) || day.HasVideosOf(next)) return null;
         var extras = day.Lessons.Where(lesson => lesson.IsBonus).Select(lesson => lesson.Reference).ToHashSet();
-        if (!extras.All(LessonReference.IsBonus)) return null;
+        if (!extras.All(LessonReference.IsExternal)) return null;
 
         // the videos that counted and still do, by their place before and now; an extra that starts to count is none of them
         var (had, has) = (day.References, next.References);

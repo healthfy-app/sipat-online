@@ -3,6 +3,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Certificates.Archive;
+using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Application.Certificates.Templates;
 using SipatOnline.Learning.Application.CompanyCertificates;
 using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 using SipatOnline.Learning.Infrastructure.CompanyCertificates;

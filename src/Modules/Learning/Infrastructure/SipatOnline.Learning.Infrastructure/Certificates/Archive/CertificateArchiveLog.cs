@@ -14,6 +14,9 @@ internal sealed class CertificateArchiveLog(ILoggerFactory loggers) : ICertifica
 
     public void Issued(int count) => rounds.LogInformation("{Count} certificates issued to people who concluded their training", count);
 
+    public void NotIssued(Guid participantId, Exception failure) =>
+        rounds.LogError("The certificate of the participant {ParticipantId} could not be issued: {Failure}", participantId, failure.GetType().Name);
+
     public void Placed(int count) => rounds.LogInformation("{Count} certificates saved or moved in the archive", count);
 
     public void NotPlaced(Guid certificateId, Exception failure) =>

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Programs.Launching;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Programs;
 
@@ -18,11 +19,11 @@ public sealed class DayDelivery(DayPreparation preparation, DayPublishing publis
         if (!prepared.IsSuccess) return prepared.Error;
 
         await tracks.HoldAsync(training.TenantId, training.Id, cancellationToken);
-        var over = training.EndsAt <= clock.GetUtcNow();
+        var over = training.EndsAt <= CompanyAccess.EndedBy(clock.GetUtcNow());
         var outcomes = new List<DayOutcome>(days.Count);
-        foreach (var (index, course) in prepared.Value.Index())
+        foreach (var (index, day) in prepared.Value.Index())
         {
-            var published = await publishing.PublishAsync(training.TenantId, training.Id, course, over, cancellationToken);
+            var published = await publishing.PublishAsync(training.TenantId, training.Id, day, over, cancellationToken);
             if (!published.IsSuccess) return published.Error;
             outcomes.Add(published.Value.Outcome);
             await tracks.PlaceAsync(training.TenantId, published.Value.TrackId, days[index], index + 1, cancellationToken);

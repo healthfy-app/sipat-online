@@ -25,9 +25,9 @@ export interface ChatMessage {
 export interface ChatPage { messages: ChatMessage[]; removed: number[]; more: boolean }
 export interface ChatReport {
   id: string; messageId: number; group: string; author: string; authorId: string; body: string; category: string;
-  reason: string | null; createdAt: string; removed: boolean; hidden: boolean; mine: boolean; mayMute?: boolean;
+  createdAt: string; removed: boolean; hidden: boolean; mine: boolean; mayMute?: boolean;
 }
-export interface ChatMuted { userId: string; name: string; reason: string | null; mutedAt: string }
+export interface ChatMuted { userId: string; name: string; mutedAt: string }
 export interface ChatAuditLine { at: string; action: string; actor: string; subject: string }
 /** `help`: the people of the company may ask its administration for help, whatever the plan. */
 export interface ChatCompanySwitch {

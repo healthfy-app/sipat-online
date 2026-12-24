@@ -20,7 +20,6 @@ public sealed class GetOperatorSession(ICurrentActor actor, ISessionQueries quer
             CompanyReach.Operation,
             [],
             Learns: false,
-            videoStorage.Origin,
-            [PlatformRoles.PlatformOperator]));
+            videoStorage.Origin));
     }
 }

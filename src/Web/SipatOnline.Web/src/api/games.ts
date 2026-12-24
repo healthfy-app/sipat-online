@@ -10,6 +10,8 @@ export interface GameQuestion {
   text: string;
   options: string[];
   correctIndex: number;
+  /** Which question of the game it is, for its answers to stay with it when the questions change places; absent on a new one. */
+  number?: number | null;
 }
 
 export interface GameModule {
@@ -41,7 +43,7 @@ export interface GameContent {
   cards?: GameCard[] | null;
 }
 
-export interface GameCard { text: string; safe: boolean; explanation: string | null }
+export interface GameCard { text: string; safe: boolean; explanation: string | null; number?: number | null }
 
 export interface GameModuleData {
   title: string;

@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>The times the chat keeps to (section <c>Chat</c>).</summary>
@@ -11,8 +13,8 @@ public sealed class ChatOptions
     /// <summary>The operation inside a company's group is a visit: written down once in this time, per group.</summary>
     public TimeSpan VisitKept { get; set; } = TimeSpan.FromHours(1);
 
-    /// <summary>How long what is said in the chat, and under the videos, is kept.</summary>
-    public TimeSpan Kept { get; set; } = TimeSpan.FromDays(180);
+    /// <summary>How long what is said in the chat, and under the videos, is kept: a promise of the texts, not a setting (<see cref="ChatLimits.KeptDays"/>).</summary>
+    public TimeSpan Kept { get; } = TimeSpan.FromDays(ChatLimits.KeptDays);
 
-    public bool IsValid => RemovedShownFor > TimeSpan.Zero && VisitKept > TimeSpan.Zero && Kept > TimeSpan.Zero;
+    public bool IsValid => RemovedShownFor > TimeSpan.Zero && VisitKept > TimeSpan.Zero;
 }

@@ -13,7 +13,7 @@ public sealed class UserAccess(ITenantContext tenantContext, ICurrentActor actor
 
     /// <summary>The company of the request. Without one the company filter is off, so nothing is read before this answers.</summary>
     public Result<TenantId> Company() =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenant
+        tenantContext.CurrentTenantId is { } tenant
             ? Result<TenantId>.Success(tenant)
             : Result<TenantId>.Failure(IdentityErrors.CompanyRequired);
 }

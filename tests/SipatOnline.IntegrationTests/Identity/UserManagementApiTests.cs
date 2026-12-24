@@ -11,6 +11,7 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Tenancy.Domain.Tenants;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 

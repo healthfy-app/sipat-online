@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Tests;
 
 namespace SipatOnline.Application.UnitTests.Learning.Participation;
 

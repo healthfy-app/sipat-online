@@ -7,7 +7,8 @@ namespace SipatOnline.Identity.Application.Import;
 /// <summary>
 /// What a line does to someone who exists: only what it informs changes; the login and the active flag stay as they are.
 /// The password of the sheet is a collaborator's new password; an administrator's, a coordinator's and one's own are
-/// changed one by one only.
+/// changed one by one only. The e-mail a new password is sent to stays too, when it is of an administrator whose account is
+/// not of whoever imports.
 /// </summary>
 public sealed class ImportLineUpdate(IPasswordRules passwords)
 {
@@ -25,13 +26,13 @@ public sealed class ImportLineUpdate(IPasswordRules passwords)
             password = row.Password;
         }
 
-        return new LineUpdated(Change(person, facts, sheet), person, password) { SheetKey = facts.SheetKey };
+        return new LineUpdated(Change(person, facts, company, sheet), person, password) { SheetKey = facts.SheetKey };
     }
 
     /// <summary>Puts in the person what the line informs; whether anything was different.</summary>
-    private static bool Change(ImportPerson person, LineFacts facts, ImportSheet sheet)
+    private static bool Change(ImportPerson person, LineFacts facts, ImportCompany company, ImportSheet sheet)
     {
         if (facts.Line.Registration is { } registration && person.RegistrationNumber != registration) sheet.Renumber(person, registration, facts.Row.Row);
-        return person.Take(facts.Line, facts.Place);
+        return person.Take(facts.Line, facts.Place, company);
     }
 }

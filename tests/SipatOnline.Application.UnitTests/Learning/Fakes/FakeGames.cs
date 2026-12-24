@@ -14,7 +14,13 @@ internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, 
         Task.FromResult<IReadOnlyList<LibraryGameModule>>(
             [.. Kept.Values.OrderBy(game => game.Title, StringComparer.Ordinal).Select(game => new LibraryGameModule(game, 3))]);
 
+    public async Task<IReadOnlyList<LibraryGameModule>> ListForAsync(Guid companyId, CancellationToken cancellationToken) =>
+        [.. (await ListAsync(cancellationToken)).Where(item => item.Module.IsFor(companyId))];
+
     Task<GameModule?> IGameReads.FindAsync(Guid moduleId, CancellationToken cancellationToken) => Task.FromResult(Kept.GetValueOrDefault(moduleId));
+
+    public Task<IReadOnlyList<GameModule>> FindManyAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<GameModule>>([.. Kept.Values.Where(game => moduleIds.Contains(game.Id))]);
 
     public Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken) =>
         Task.FromResult(moduleIds.All(Kept.ContainsKey));

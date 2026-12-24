@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Auditing;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Text;
 
@@ -17,7 +18,7 @@ public sealed class ReportComment(CommentAccess access, CommentChanges changes, 
 
     private async Task<Result<ChangeTrace>> ReportAsync(ReportCommentCommand command, CancellationToken cancellationToken)
     {
-        var found = await access.ReachedAsync(command.CommentId, cancellationToken);
+        var found = await access.ReachedOpenAsync(command.CommentId, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var (viewer, comment) = found.Value;
         if (comment.AuthorId == viewer.User) return CommentErrors.OwnReport;

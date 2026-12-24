@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Domain.Entries;
@@ -41,6 +42,9 @@ internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntry
         await orders.Change(id, row => row with { Entry = to, EntryAt = at });
         return await orders.FindAsync(id, cancellationToken);
     }
+
+    public Task KeepLetInAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
+        orders.Change(id, row => row with { LetInAt = row.LetInAt ?? at });
 
     public async Task<bool> SayPaymentAsync(Guid id, SiteOrderStatus seen, OrderPaymentStatus payment, DateTimeOffset at, CancellationToken cancellationToken)
     {

@@ -13,6 +13,8 @@ export function configureCompanyAdministration(companyId: string | null): void {
 /** The address is a partner's own: there, a company set is one of the partner's, with its manager in it. */
 let partnerAddress = false;
 export function setPartnerAddress(): void { partnerAddress = true; }
+/** Whether the page is at a partner's own address. */
+export const onPartnerAddress = (): boolean => partnerAddress;
 
 /**
  * The partner's manager is inside one of the partner's companies: the server lets through only what a manager may do
@@ -55,12 +57,16 @@ export function adminCompany(): string | null {
  * The first calls of the portal are started by `public/boot.js` while the app is still downloading. Each answer is
  * taken once; a missing or failed one gives null, and the caller asks the usual way.
  */
-export async function takeBoot<T>(name: 'branding' | 'session' | 'home', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
+export async function takeBoot<T>(name: 'branding' | 'session' | 'home' | 'standing' | 'draws', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
   const boot = (globalThis as { __sipatBoot?: Record<string, Promise<Response> | undefined> }).__sipatBoot;
   const pending = boot?.[name];
   if (!boot || !pending) return undefined;
   boot[name] = undefined;
   try { return await read(await pending); } catch { return undefined; }
+}
+/** What was asked early and nobody took is of who was signed in: it leaves with them. */
+export function forgetBoot(): void {
+  delete (globalThis as { __sipatBoot?: unknown }).__sipatBoot;
 }
 export const okJson = async <T,>(response: Response): Promise<T | undefined> => (response.ok ? await response.json() as T : undefined);
 
@@ -86,32 +92,57 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
 
+/** Said on the window when the server answers that nobody is signed in: who was in goes back to the login page. */
+export const sessionEnded = 'sipat:session-ended';
+
+/** The company a call is for, when the screen is in one and the route is one of a company. */
+function companyOfCall(path: string): string | null {
+  if (path.startsWith('/api/admin/chat/') && chatCompanyId) return chatCompanyId;
+  if (path.startsWith('/api/admin/')) return adminCompany();
+  return path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
+}
+
+/** The headers of a call, saying who it is for: a company, or the partner the operation sees as. */
+function headersOfCall(path: string, method: string, given: HeadersInit | undefined): Headers {
+  const headers = new Headers(given);
+  headers.set('Accept', 'application/json');
+  const company = companyOfCall(path);
+  // a call that says its company (forCompany) keeps it, whatever the screen is in by now
+  if (company && !headers.has('X-Sipat-Company')) headers.set('X-Sipat-Company', company);
+  // the operation names the partner it sees as on the partner's reads only: the server refuses it on anything else
+  if (seeingPartner && method === 'GET' && path.startsWith('/api/partner/')) headers.set('X-Sipat-Partner', seeingPartner);
+  return headers;
+}
+
+/** A body without a type of its own is JSON; a form says its type by itself. */
+const isUntypedJson = (body: RequestInit['body'], headers: Headers): boolean =>
+  !!body && !headers.has('Content-Type') && !(typeof FormData !== 'undefined' && body instanceof FormData);
+
+/** Reads why the server refused, says on the window what the whole portal has to hear, and throws. */
+async function refuse(response: Response, writes: boolean): Promise<never> {
+  const error = await readError(response);
+  // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
+  if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
+  // the portal knows whether anyone was in: a wrong password at the login says 401 too
+  if (response.status === 401) window.dispatchEvent(new Event(sessionEnded));
+  // a session that was open when the SIPAT ended: the portal shows the closed screen, or reads the term again
+  if (error.code === companyClosedCode) window.dispatchEvent(new CustomEvent<ClosedRefusal>(companyClosed, { detail: { accessUntil: error.accessUntil, company: error.company } }));
+  throw error;
+}
+
 export async function request(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
   const method = (init.method ?? 'GET').toUpperCase();
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
-  const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
-    : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
-  // a call that says its company (forCompany) keeps it, whatever the screen is in by now
-  if (company && !headers.has('X-Sipat-Company')) headers.set('X-Sipat-Company', company);
-  // the operation names the partner it sees as on the partner's reads only: the server refuses it on anything else
-  if (seeingPartner && method === 'GET' && path.startsWith('/api/partner/')) headers.set('X-Sipat-Partner', seeingPartner);
+  const headers = headersOfCall(path, method, init.headers);
 
   const writes = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
   if (writes) {
     headers.set('X-CSRF-TOKEN', await currentAntiforgeryToken());
   }
 
-  if (
-    init.body &&
-    !headers.has('Content-Type') &&
-    !(typeof FormData !== 'undefined' && init.body instanceof FormData)
-  ) {
-    headers.set('Content-Type', 'application/json');
-  }
+  if (isUntypedJson(init.body, headers)) headers.set('Content-Type', 'application/json');
 
   const send = async (): Promise<Response> => {
     try {
@@ -138,14 +169,7 @@ export async function request(
   }
 
   if (response.status >= 500) reportFailedRequest(method, path, response.status);
-  if (!response.ok) {
-    const error = await readError(response);
-    // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
-    if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
-    // a session that was open when the SIPAT ended: the portal shows the closed screen, or reads the term again
-    if (error.code === companyClosedCode) window.dispatchEvent(new CustomEvent<ClosedRefusal>(companyClosed, { detail: { accessUntil: error.accessUntil, company: error.company } }));
-    throw error;
-  }
+  if (!response.ok) await refuse(response, writes);
 
   return response;
 }
@@ -189,6 +213,9 @@ export let chatCompanyId: string | null = null;
 /** The company whose chat the operation is reading on its own chat page (null: none). Only the chat's calls follow it. */
 export function readChatOfCompany(companyId: string | null): void { chatCompanyId = companyId; }
 export const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
+
+/** A cover as the operation's <img> loads it inside a company: from the catalog, which asks for no company header. */
+export const catalogCover = (url: string | null): string | null => url?.replace('/api/admin/sipat-catalog/courses/', `${platformCatalog}/courses/`) ?? null;
 
 /** True while the operation is working inside a company (its chat is that company's). */
 export function isInsideCompany(): boolean { return adminCompany() !== null; }

@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
 
 namespace SipatOnline.Learning.Application.CompanyVideos;
 
@@ -8,8 +8,6 @@ namespace SipatOnline.Learning.Application.CompanyVideos;
 public sealed class SetCompanyVideoPicture(ITenantContext tenant, IUseCase<SetVideoPictureCommand, DateTimeOffset> set)
     : IUseCase<SetCompanyVideoPictureCommand, DateTimeOffset>
 {
-    public async Task<Result<DateTimeOffset>> HandleAsync(SetCompanyVideoPictureCommand command, CancellationToken cancellationToken) =>
-        tenant.CurrentTenantId is { IsEmpty: false } company
-            ? await set.HandleAsync(new SetVideoPictureCommand(command.VideoId, command.Data, company.Value), cancellationToken)
-            : LearningErrors.TenantRequired;
+    public Task<Result<DateTimeOffset>> HandleAsync(SetCompanyVideoPictureCommand command, CancellationToken cancellationToken) =>
+        tenant.Company().BindAsync(company => set.HandleAsync(new SetVideoPictureCommand(command.VideoId, command.Data, company.Value), cancellationToken));
 }

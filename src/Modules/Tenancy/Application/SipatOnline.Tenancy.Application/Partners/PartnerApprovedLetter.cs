@@ -19,7 +19,7 @@ public sealed class PartnerApprovedLetter(IPartnerQueries partners, ISiteMailDes
             $"A {partner.Name} agora é",
             "parceira da SIPAT Online.",
             [
-                $"Olá, {partner.ManagerName.Split(' ')[0]}.",
+                OrderWords.Greeting(partner.ManagerName),
                 "O seu pedido foi aprovado. O portal de parceiro tem endereço próprio: é nele que você acompanha as empresas que atende e entra em cada uma para montar os treinamentos.",
             ])
         {

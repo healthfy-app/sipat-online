@@ -10,7 +10,7 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.IntegrationTests.Tenancy.Payments;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
 using SipatOnline.Tenancy.Infrastructure.Orders;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Orders;
@@ -124,6 +124,9 @@ public sealed class SiteBoletoApiTests
         // what was done on the screen of the companies is in the history of the company
         Assert.Equal(["order.entry.allowed", "order.entry.blocked", "order.payment.paid", "order.payment.pending"],
             await db.AuditEntries.Where(entry => entry.SubjectType == "site_order").OrderBy(entry => entry.OccurredAt).Select(entry => entry.Action).ToArrayAsync());
+        // the first time it came in is kept: closed and open again since, the order still has that moment
+        var bought = await db.SiteOrders.SingleAsync();
+        Assert.True(bought.LetInAt < bought.EntryAt, $"{bought.LetInAt:O} {bought.EntryAt:O}");
         // one e-mail of each kind, however many times the door opened and the order was said to be paid
         Assert.Equal(new[] { SiteMailKind.OrderPaid, SiteMailKind.OrderSold, SiteMailKind.PortalOpened, SiteMailKind.BoletoIssued, SiteMailKind.EntryRequested }.Select(kind => (int)kind),
             await db.SiteMails.OrderBy(mail => mail.Kind).Select(mail => mail.Kind).ToArrayAsync());

@@ -32,7 +32,7 @@ describe('forgot password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('heading', { name: 'Pedido recebido' })).toBeVisible();
     expect(screen.getByText(/Ele vale por 30 minutos/)).toBeVisible();
-    expect(screen.getByText(whole(/O administrador da Aurora foi avisado/))).toBeVisible();
+    expect(screen.getByText(whole(/Peça a senha nova ao administrador da Aurora/))).toBeVisible();
     expect(sent).toEqual([{ url: '/api/identity/password/forgot', body: { loginIdentifier: 'Mat-001' } }]);
     expect(screen.getByRole('link', { name: 'Voltar para o login' })).toHaveAttribute('href', '/login');
   });

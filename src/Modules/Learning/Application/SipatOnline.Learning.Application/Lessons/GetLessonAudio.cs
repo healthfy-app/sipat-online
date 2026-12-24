@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 
 namespace SipatOnline.Learning.Application.Lessons;
 
@@ -14,7 +15,7 @@ public sealed class GetLessonAudio(LessonAccess access, DubDelivery dubs, VideoL
         if (DubLanguages.RenditionOf(query.Language) is null) return VideoErrors.FileNotMade;
         var media = await access.MediaAsync(query.LessonId, cancellationToken);
         return media.IsSuccess
-            ? await dubs.OfAsync(media.Value.VideoId, query.Language, options.LessonAudio, cancellationToken)
+            ? await dubs.OfAsync(media.Value.VideoId, query.Language, options.LessonAudio, query.ThroughServer, cancellationToken)
             : media.Error;
     }
 }

@@ -1,6 +1,8 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Domain.Tenants;
@@ -44,13 +46,33 @@ public sealed class PartnerApplicationTests
     {
         var apply = new ApplyAsPartner(new NewAddress(new FakeTenantStore(scene.Journal), scene.Store, new FakePortalAddresses()),
             new FakePartnerManagers(scene.Journal) { Accepts = acceptedByThePlatform }, new FakeSiteMailOutbox(scene.Journal, scene.Clock), scene.Audited,
-            new NoCeiling(), scene.Clock);
+            new PartnerApplicationDoor(new FakeTenantStore(scene.Journal), new FakePartnerQueries(null), new NoCeiling()), scene.Clock);
 
         var asked = await apply.HandleAsync(
             new ApplyAsPartnerCommand("revenda-norte", "Revenda Norte", "11.222.333/0001-81", "Ana Prado", "ana@revenda.test", "(11) 98888-7777", password), CancellationToken.None);
 
         Assert.Equal(PartnerErrors.ApplicationInvalid, asked.Error);
         Assert.Empty(scene.Journal);
+    }
+
+    [Theory]
+    [InlineData("ANA@revenda.test", true)]
+    [InlineData("outra@revenda.test", false)]
+    public async Task Sent_twice_it_is_one_application_and_another_person_hears_the_address_is_taken(string email, bool same)
+    {
+        var tenants = new FakeTenantStore(scene.Journal, Partner) { Refusal = TenancyErrors.KeyDuplicate };
+        var waiting = new PartnerApplicant("revenda-sul", "Revenda Sul", "11444777000161", null, IsActive: false, AwaitingApproval: true, "Ana Prado", "ana@revenda.test");
+        var apply = new ApplyAsPartner(new NewAddress(tenants, scene.Store, new FakePortalAddresses()), new FakePartnerManagers(scene.Journal) { Accepts = true },
+            new FakeSiteMailOutbox(scene.Journal, scene.Clock), scene.Audited, new PartnerApplicationDoor(tenants, new FakePartnerQueries(waiting), new NoCeiling()), scene.Clock);
+
+        var asked = await apply.HandleAsync(
+            new ApplyAsPartnerCommand("revenda-sul", "Revenda Sul", "11.444.777/0001-61", "Ana Prado", email, "(11) 98888-7777", "longa-o-bastante"), CancellationToken.None);
+
+        Assert.Equal(same, asked.IsSuccess);
+        if (same) Assert.Equal(Partner.Id.Value, asked.Value);
+        else Assert.Equal(TenancyErrors.KeyDuplicate, asked.Error);
+        Assert.DoesNotContain("mail:PartnerApplied", scene.Journal);
+        Assert.Equal(!same, scene.Journal.Contains("add"));
     }
 
     private Task<Result<Done>> DecideAsync(bool approve) =>

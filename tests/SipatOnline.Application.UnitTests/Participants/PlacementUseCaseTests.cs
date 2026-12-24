@@ -53,7 +53,7 @@ public sealed class PlacementUseCaseTests
     public async Task A_coordinator_puts_people_only_in_their_own_units()
     {
         var world = new ParticipantWorld(CompanyReach.Coordinator([UnitA]));
-        world.Units.Add(UnitB);
+        world.Places.Units.Add(UnitB);
         var person = world.Add(CompanyLevel.Collaborator, unit: UnitA);
 
         var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([person], "unit", UnitB), CancellationToken.None);
@@ -89,21 +89,21 @@ public sealed class PlacementUseCaseTests
     public async Task A_coordinator_gives_only_the_sectors_of_their_units()
     {
         var world = new ParticipantWorld(CompanyReach.Coordinator([UnitA]));
-        world.Sectors.Add(Sector);
-        world.SectorsOfUnits.Add((UnitB, Sector));
+        world.Places.Sectors.Add(Sector);
+        world.Places.SectorsOfUnits.Add((UnitB, Sector));
         var person = world.Add(CompanyLevel.Collaborator, unit: UnitA);
 
         var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([person], "sector", Sector), CancellationToken.None);
 
         Assert.Equal(("profile.sector.invalid", "O setor não está na lista da empresa."), (result.Error.Code, result.Error.Message));
-        Assert.Equal([UnitA], Assert.Single(world.Records.SectorAsks));
+        Assert.Equal([UnitA], Assert.Single(world.Places.SectorAsks));
     }
 
     [Fact]
     public async Task Who_is_not_theirs_to_change_or_is_already_there_stays()
     {
         var world = new ParticipantWorld(CompanyReach.Coordinator([UnitA, UnitB]));
-        world.Units.UnionWith([UnitA, UnitB]);
+        world.Places.Units.UnionWith([UnitA, UnitB]);
         var moves = world.Add(CompanyLevel.Collaborator, unit: UnitA, sector: Sector);
         var there = world.Add(CompanyLevel.Collaborator, unit: UnitB);
         var coordinator = world.Add(CompanyLevel.Coordinator, unit: UnitA);
@@ -131,7 +131,7 @@ public sealed class PlacementUseCaseTests
     public async Task Who_was_moved_by_somebody_else_in_the_meantime_leaves_the_place_they_are_in_now()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Units.UnionWith([UnitA, UnitB]);
+        world.Places.Units.UnionWith([UnitA, UnitB]);
         var elsewhere = Guid.NewGuid();
         var (moves, arrived) = (world.Add(CompanyLevel.Collaborator, unit: UnitA), world.Add(CompanyLevel.Collaborator, unit: UnitA));
         world.Records.WhileWaiting = () =>
@@ -150,7 +150,7 @@ public sealed class PlacementUseCaseTests
     public async Task Nobody_moving_writes_nothing()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Units.Add(UnitA);
+        world.Places.Units.Add(UnitA);
         var there = world.Add(CompanyLevel.Collaborator, unit: UnitA);
 
         var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([there], "unit", UnitA), CancellationToken.None);
@@ -165,14 +165,14 @@ public sealed class PlacementUseCaseTests
     public async Task An_administrator_moves_another_administrator_to_a_sector_without_asking_about_coordination()
     {
         var world = new ParticipantWorld(CompanyReach.Administrator);
-        world.Sectors.Add(Sector);
+        world.Places.Sectors.Add(Sector);
         var administrator = world.Add(CompanyLevel.Administrator, unit: UnitA);
 
         var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([administrator], "sector", Sector), CancellationToken.None);
 
         Assert.Equal(1, result.Value.Changed);
         Assert.Empty(result.Value.Coordinators!);
-        Assert.Null(Assert.Single(world.Records.SectorAsks));
+        Assert.Null(Assert.Single(world.Places.SectorAsks));
         Assert.Equal("sector:1", Assert.Single(world.Audit).SubjectId);
         Assert.Equal(["hold", "place", "sync", "audit", "commit"], world.Steps);
     }

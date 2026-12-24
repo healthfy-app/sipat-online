@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>
@@ -72,7 +74,7 @@ public sealed class VideoDub(Guid videoId, string language)
         if (UpdatedAt != answered.At) return;
 
         Status = made ? DubStatus.Ready : DubStatus.Failed;
-        Error = outcome.Error is { } error ? error[..Math.Min(error.Length, MaximumErrorLength)] : null;
+        Error = outcome.Error?.UpTo(MaximumErrorLength);
         Attempts = made ? Attempts : Attempts + 1;
         UpdatedAt = now;
     }

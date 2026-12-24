@@ -1,6 +1,9 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Domain.Captions;
 
@@ -42,7 +45,7 @@ internal sealed class CaptionScene
 
     public QueueTry Tries => new(Activity, Clock);
 
-    public CaptionMaking Captioning => new(Engines, Engines, new CaptionResults(Captions, Settings, Clock), Tries, Log);
+    public CaptionMaking Captioning => new(Engines, Engines, new CaptionResults(Captions, Captions, Settings, Clock), Tries, Log);
 
     public DubMaking Dubbing => new(
         Studio, new DubCasting(Casts, People, Log), new DubResults(Dubs, new FakeVideoStorage(journal: Files), Clock),

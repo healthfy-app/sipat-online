@@ -1,10 +1,11 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
@@ -87,10 +88,22 @@ public sealed class ChangeCompanyStatusTests
     }
 
     [Fact]
-    public async Task Turned_on_again_a_company_without_date_stays_without_one()
+    public async Task Turned_on_after_it_was_kept_out_a_company_that_never_came_in_starts_its_thirty_days()
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = null });
         await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked }, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Equal(new DateOnly(2027, 1, 8), scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(CompanyScene.Now, orders.Only.LetInAt);
+    }
+
+    [Fact]
+    public async Task Turned_on_again_a_company_without_date_stays_without_one()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = null });
+        await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked, LetInAt = CompanyScene.Now.AddMonths(-3) }, CancellationToken.None);
 
         await Handle(scene, isActive: true);
 

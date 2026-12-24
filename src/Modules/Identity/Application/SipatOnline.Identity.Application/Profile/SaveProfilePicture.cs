@@ -6,8 +6,8 @@ using SipatOnline.Identity.Domain.Profile;
 namespace SipatOnline.Identity.Application.Profile;
 
 /// <summary>
-/// Keeps the picture of whoever is signed in (a JPEG up to 400 KB and 1024 px, cleaned of its metadata) and says which
-/// version it is. Every change is written down.
+/// Keeps the picture of whoever is signed in (a <see cref="JpegPicture"/>, cleaned of its metadata) and says which version
+/// it is. Every change is written down.
 /// </summary>
 public sealed class SaveProfilePicture(
     ICurrentActor actor,

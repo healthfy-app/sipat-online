@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application.Captions.Translations;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
@@ -69,7 +71,7 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"VLibras respondeu {(int)response.StatusCode}: {body[..Math.Min(body.Length, 200)]}", null, response.StatusCode);
+            throw new HttpRequestException($"VLibras respondeu {(int)response.StatusCode}: {body.UpTo(200)}", null, response.StatusCode);
         }
 
         // the answer is the gloss as plain text, or wrapped as {"traducao": "..."}

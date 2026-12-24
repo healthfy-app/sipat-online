@@ -83,7 +83,7 @@ server {
 
     # what the site sends to the platform (the quotes and the orders, RAFA-0004) and the notices of Asaas: the API answers it as the base domain, the operation's
     location /api/site/ {
-        proxy_pass http://api:8080;
+        proxy_pass http://sipat_online_api;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header Connection "";
@@ -100,6 +100,22 @@ server {
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
     }
+}
+
+# www is the site too: without this it falls on the companies' portal, where nobody has that address. The wildcard
+# certificate covers it; one issued by HTTP-01 has only the hosts in use
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.$site_host;
+
+    ssl_certificate $certificate;
+    ssl_certificate_key $private_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    return 301 https://$site_host\$request_uri;
 }
 EOF
     fi

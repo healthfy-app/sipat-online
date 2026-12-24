@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application.Draws.Scheduling;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Draws;
 
@@ -79,7 +80,7 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
     private static DrawWinner? Winner(PrizeDraw draw, DrawPick? outcome, int prize, IReadOnlyDictionary<Guid, DrawPerson> people)
     {
         if (outcome is not { Kind: DrawPickKind.Winner, PersonId: { } personId }) return null;
-        var days = draw.Entries.FirstOrDefault(entry => entry.PersonId == personId)?.DaysDone ?? 0;
+        var days = draw.EntryOf(personId)?.DaysDone ?? 0;
         return people.TryGetValue(personId, out var person)
             ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, draw.PrizeName(prize), person.Picture)
             : new DrawWinner(personId, DrawWords.Gone, null, null, days, prize, draw.PrizeName(prize));

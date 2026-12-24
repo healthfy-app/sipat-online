@@ -19,18 +19,14 @@ public static class GameRules
             questions.Add(clean);
         }
 
-        var asks = type is GamificationGameType.Quiz or GamificationGameType.Scenario;
+        var asks = type.HasQuestions();
         if (questions.Count > GameLimits.MaximumQuestions || (asks && questions.Count == 0)) return GameErrors.QuestionsInvalid;
         if (!asks && !GameContentRules.AreMet(type, game.Content)) return GameErrors.ContentInvalid;
         return Result<CleanGame>.Success(new CleanGame(title, type, questions));
     }
 
-    /// <summary>The name of a copy: it says so, up to where a name fits.</summary>
-    public static string CopyTitle(string title)
-    {
-        var copy = title + CopyWords.Suffix;
-        return copy.Length > GameLimits.MaximumTitleLength ? copy[..GameLimits.MaximumTitleLength] : copy;
-    }
+    /// <summary>The name of a copy, which says it is one however long the game's is.</summary>
+    public static string CopyTitle(string title) => CopyWords.NameOf(title, GameLimits.MaximumTitleLength);
 
     /// <summary>The question with its texts trimmed; none when it has no text, no options to choose from or no right one among them.</summary>
     private static GameQuestion? Clean(GameQuestion question)
@@ -41,7 +37,7 @@ public static class GameRules
         if (options.Length is < GameLimits.MinimumOptions or > GameLimits.MaximumOptions ||
             options.Any(option => option.Length is 0 or > GameLimits.MaximumTextLength)) return null;
         return question.CorrectIndex >= 0 && question.CorrectIndex < options.Length
-            ? new GameQuestion(text, options, question.CorrectIndex)
+            ? new GameQuestion(text, options, question.CorrectIndex, question.Number)
             : null;
     }
 }

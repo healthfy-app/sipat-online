@@ -7,7 +7,6 @@ public static class PlaybackQualityThresholds
     {
         ArgumentNullException.ThrowIfNull(totals);
         var started = totals.Sessions - totals.NeverStarted;
-        var playedMilliseconds = totals.WatchedMilliseconds + totals.StallMilliseconds;
 
         return new QualityIndicators(
             totals.Sessions,
@@ -15,7 +14,7 @@ public static class PlaybackQualityThresholds
             Indicator(totals.Sessions > 0 ? totals.NeverStarted * 100d / totals.Sessions : null, NeverStarted),
             Indicator(started > 0 ? totals.StalledSessions * 100d / started : null, StalledSessions),
             Indicator(totals.AverageStartupMilliseconds, Startup),
-            Indicator(playedMilliseconds > 0 ? totals.StallMilliseconds * 100d / playedMilliseconds : null, StalledTime));
+            Indicator(totals.PlayedMilliseconds > 0 ? totals.StallMilliseconds * 100d / totals.PlayedMilliseconds : null, StalledTime));
     }
 
     public static QualityLevel StalledTime(double percent) => Classify(percent, 1, 3);

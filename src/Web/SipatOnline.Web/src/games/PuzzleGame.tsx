@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { Eye, Lock } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { shuffled, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { shuffled, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 import { levelOf } from './difficulty';
+import { useLastMoment } from './useLastMoment';
 
 /** Fewest swaps that solve a permutation: pieces minus the cycles they form. */
 function fewestSwaps(order: number[]) {
@@ -38,8 +39,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
   const [peek, setPeek] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'neutral' | 'good' | 'bad' }>({ text: '', tone: 'neutral' });
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const finishTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(finishTimer.current), []);
+  const finishLater = useLastMoment();
   const placed = order.filter((piece, index) => piece === index).length;
   const solved = placed === size;
 
@@ -59,7 +59,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
       const spare = level === 'Easy' ? 1 : 0;
       const stars = used <= best + spare ? 3 : used <= Math.ceil(best * 1.5) + 1 + spare ? 2 : 1;
       setMessage({ text: 'Muito bem! A imagem está completa.', tone: 'good' });
-      finishTimer.current = window.setTimeout(() => onFinish({ score: points, hits, misses, stars }), 700);
+      finishLater(() => onFinish({ score: points, hits, misses, stars }), 700);
     }
   }
 

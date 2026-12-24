@@ -1,15 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { createPartner } from './api';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 import { portalKey } from '@/companies/portalKey';
-
+import { companyHost } from '@/addresses';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** A new partner, with the address of its portal and its first manager. */
 export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (name: string) => Promise<void> }) {
@@ -20,21 +20,15 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
   const [managerName, setManagerName] = useState('');
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const shownKey = keyTouched ? key : portalKey(name);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError('');
-    try {
+    void send(async () => {
       await createPartner({ key: shownKey, name: name.trim(), cnpj: cnpj.replace(/\D/g, ''), manager: { name: managerName.trim(), login: login.trim(), password } });
       await onCreated(name.trim());
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
@@ -45,7 +39,7 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
           <Input data-autofocus id="partner-name" maxLength={limits.companyName} onChange={event => setName(event.target.value)} required value={name} />
         </Field>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <Field hint={shownKey ? `${shownKey}.sipatonline.com` : 'O começo do endereço.'} htmlFor="partner-key" label="Endereço">
+          <Field hint={shownKey ? companyHost(shownKey) : 'O começo do endereço.'} htmlFor="partner-key" label="Endereço">
             <Input id="partner-key" maxLength={limits.companyKey} onChange={event => { setKeyTouched(true); setKey(portalKey(event.target.value)); }} required value={shownKey} />
           </Field>
           <Field htmlFor="partner-cnpj" label="CNPJ">
@@ -64,10 +58,7 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
             <Input autoComplete="new-password" id="partner-manager-password" minLength={passwordMinLength} onChange={event => setPassword(event.target.value)} required type="password" value={password} />
           </Field>
         </div>
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy} type="submit">{busy ? 'Criando...' : 'Criar parceiro'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Criar parceiro" busy={busy} busyAction="Criando..." onCancel={onClose} />
       </form>
     </Dialog>
   );

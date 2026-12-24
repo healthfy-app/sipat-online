@@ -23,7 +23,7 @@ export default function InlinePlayer({ video, withCaptions = false }: { video: P
         const portuguese = state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : [];
         // Libras is kept like a language of the subtitles, but it is the avatar that shows it, never the text
         setSigns((state.translations ?? []).some(item => item.language === 'libras' && item.hasCaptions && item.status !== 'Disabled') ? videoCaptionsUrl(video.id, 'libras') : null);
-        setTracks((state.dubs ?? []).filter(item => item.hasAudio).map(item => ({ src: videoDubUrl(video.id, item.language), language: item.language, label: item.language === 'es' ? 'Español' : item.language })));
+        setTracks((state.dubs ?? []).filter(item => item.hasAudio).map(item => ({ src: videoDubUrl(video.id, item.language), fallback: `${videoDubUrl(video.id, item.language)}?via=server`, language: item.language, label: item.language === 'es' ? 'Español' : item.language })));
         const others = (state.translations ?? []).filter(item => item.language !== 'libras' && item.hasCaptions && item.status !== 'Disabled')
           .map(item => ({ src: videoCaptionsUrl(video.id, item.language), language: item.language, label: item.label }));
         setCaptions([...portuguese, ...others]);

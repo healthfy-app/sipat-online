@@ -4,6 +4,7 @@ namespace SipatOnline.BuildingBlocks.Application;
 
 public interface ITenantContext
 {
+    /// <summary>The company the request runs in; null at the operation's address. Never an empty one: it is refused where it is set.</summary>
     TenantId? CurrentTenantId { get; }
 
     /// <summary>

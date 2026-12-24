@@ -1,87 +1,31 @@
-import { FlaskConical, Plus, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { dayLabel, daysUntil, warningDays } from '@/access/dates';
-import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageContent } from '@/components/ui/page';
-import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { useSort } from '@/components/ui/sort';
-import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, HeroStats, heroTitle, HeroToolbar } from '@/components/ui/hero';
-import { pluralize } from '@/courseEditor/courseFormat';
-import LoadingState from '@/LoadingState';
-import { finder } from '@/lib/search';
-import { CountUp } from '@/components/ui/count-up';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
-import AddAdministratorDialog from './AddAdministratorDialog';
-import CompanyAccessDialog from './CompanyAccessDialog';
-import CompanyContractDialog from './CompanyContractDialog';
-import CompanyPlanDialog from './CompanyPlanDialog';
-import CompanyStatusDialog from './CompanyStatusDialog';
-import type { CompanySwitch } from './companySwitches';
-import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './CompaniesTable';
+import { Page, PageContent } from '@/components/ui/page';
+import { usePageSize } from '@/components/ui/pagination';
+import { useSort } from '@/components/ui/sort';
+import { finder } from '@/lib/search';
+import CompaniesHero from './CompaniesHero';
+import type { CompanyRowActions, CompanySortKey } from './CompaniesTable';
+import { matchesStatus, sortCompanies, type StatusFilter } from './companiesView';
+import CompanyFilters from './CompanyFilters';
+import CompanyLists from './CompanyLists';
+import CompanyRowDialog, { type CompanyWindow } from './CompanyRowDialog';
 import CreateCompanyDialog from './CreateCompanyDialog';
-import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
-import { getErrorMessage } from '@/lib/errorMessage';
-
-type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
-type SortKey = CompanySortKey;
-
-/** A company that has a term: whether its last day is past, or comes within the week the panel already warns about. */
-function matchesStatus(company: PlatformCompanyOverview, filter: StatusFilter): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'active') return company.isActive;
-  if (filter === 'inactive') return !company.isActive;
-  if (!company.accessUntil) return false;
-  const left = daysUntil(company.accessUntil);
-  return filter === 'closed' ? left < 0 : left >= 0 && left <= warningDays;
-}
+import { useCompanyList } from './useCompanyList';
 
 export default function CompaniesPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [companies, setCompanies] = useState<PlatformCompanyOverview[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
-  const order = useSort<SortKey>('name');
+  const order = useSort<CompanySortKey>('name');
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
-  const sort = { ...order, by: (key: SortKey) => { order.by(key); setPage(0); } };
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [adminTarget, setAdminTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [contractTarget, setContractTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [planTarget, setPlanTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [limitTarget, setLimitTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [accessTarget, setAccessTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
+  const sort = { ...order, by: (key: CompanySortKey) => { order.by(key); setPage(0); } };
+  const { companies, isLoading, error, notice, setNotice, change, load } = useCompanyList();
+  const [open, setOpen] = useState<CompanyWindow | null>(null);
   const isCreating = searchParams.get('nova-empresa') === '1';
-
-  /** Turns something of the company off or back on, then reads the list again. */
-  async function change(company: PlatformCompanyOverview, what: CompanySwitch) {
-    setError(''); setNotice('');
-    try {
-      setNotice(await what.turn(company));
-      await load();
-    } catch (failure) {
-      setError(getErrorMessage(failure, what.failure));
-    }
-  }
-
-  async function load() {
-    setError('');
-    try {
-      setCompanies(await getPlatformDashboard());
-    } catch (loadError) {
-      setError(getErrorMessage(loadError, 'Não foi possível carregar as empresas.'));
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  useEffect(() => { void load(); }, []);
 
   function setParam(name: string, enabled: boolean) {
     setSearchParams((current) => {
@@ -96,96 +40,29 @@ export default function CompaniesPage() {
   const visible = useMemo(() => companies.filter((company) =>
     found([company.name, company.key])
     && matchesStatus(company, statusFilter)), [companies, statusFilter, found]);
-
-  // the numbers of the top speak of what is running: an inactive company and its people are out of them
-  // a demonstration is no client: it has a count of its own
-  const running = useMemo(() => companies.filter((company) => company.isActive && !company.isDemo), [companies]);
-  const demos = companies.filter((company) => company.isActive && company.isDemo).length;
-  const stopped = companies.filter((company) => !company.isActive).length;
-  const participants = running.reduce((sum, company) => sum + company.employeeCount, 0);
-
-  const sorted = useMemo(() => [...visible].sort((a, b) => {
-    // whatever the order asked for, the inactive ones come after the ones that are running
-    if (order.key !== 'status' && a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-    const comparison = order.key === 'participants' ? a.employeeCount - b.employeeCount
-        : order.key === 'status' ? Number(a.isActive) - Number(b.isActive)
-          : a.name.localeCompare(b.name, 'pt-BR');
-    return order.direction === 'ascending' ? comparison : -comparison;
-  }), [order.direction, order.key, visible]);
-
-  const clients = sorted.filter((company) => !company.isDemo);
-  const demoList = sorted.filter((company) => company.isDemo);
-  const pageItems = clients.slice(page * size, (page + 1) * size);
+  const sorted = useMemo(() => sortCompanies(visible, { key: order.key, direction: order.direction }), [order.direction, order.key, visible]);
   // the list opens on the companies that are running; the inactive ones are one choice away
   const hasFilters = search.trim() !== '' || statusFilter !== 'active';
 
+  const show = (what: CompanyWindow['what']): CompanyRowActions[CompanyWindow['what']] => (company) => setOpen({ what, company });
   const rowActions: CompanyRowActions = {
     open: (company) => navigate(`/platform/companies/${company.id}`),
-    contract: setContractTarget, admin: setAdminTarget, plan: setPlanTarget, limit: setLimitTarget, access: setAccessTarget, status: setStatusTarget, change,
+    contract: show('contract'), admin: show('admin'), plan: show('plan'), limit: show('limit'), access: show('access'), status: show('status'), change,
   };
 
   return (
     <PageContent>
       <Page>
-        <Hero>
-          <HeroCopy>
-            <p className={heroEyebrow}>Operação da plataforma</p>
-            <h1 className={heroTitle}>Empresas</h1>
-            <HeroLead>{isLoading ? 'Carregando empresas...'
-              : hasFilters ? `${visible.length} de ${companies.length} exibidas`
-                : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</HeroLead>
-            {!isLoading && <HeroStats aria-label="Resumo das empresas">
-              <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
-              <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
-              {demos > 0 && <li className="opacity-70"><strong><CountUp value={demos} /></strong> de demonstração</li>}
-              {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
-            </HeroStats>}
-          </HeroCopy>
-          <HeroToolbar>
-            <Button className={heroActionPrimary} onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
-          </HeroToolbar>
-        </Hero>
+        <CompaniesHero companies={companies} isLoading={isLoading} onCreate={() => setParam('nova-empresa', true)} shown={hasFilters ? visible.length : null} />
 
         <DoneNote>{notice}</DoneNote>
         <ErrorNote>{error}</ErrorNote>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 size-4" />
-            <Input aria-label="Buscar empresa" className="pl-9" placeholder="Buscar por nome ou identificador" type="search" value={search}
-              onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
-          </label>
-          <NativeSelect aria-label="Status" className="w-auto max-sm:w-full max-sm:basis-full" value={statusFilter}
-            onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setPage(0); }}>
-            <option value="all">Todos os status</option>
-            <option value="active">Ativas</option>
-            <option value="inactive">Inativas</option>
-            <option value="closed">Encerradas</option>
-            <option value="soon">Vencem em 7 dias</option>
-          </NativeSelect>
-        </div>
+        <CompanyFilters search={search} status={statusFilter}
+          onSearch={(value) => { setSearch(value); setPage(0); }}
+          onStatus={(value) => { setStatusFilter(value); setPage(0); }} />
 
-        {isLoading ? (
-          <LoadingState>Carregando empresas...</LoadingState>
-        ) : sorted.length === 0 ? (
-          <EmptyState description="Tente outro nome ou identificador, ou limpe os filtros." title="Nenhuma empresa encontrada." />
-        ) : (
-          <>
-            {clients.length > 0 && <CompaniesTable actions={rowActions} items={pageItems} label="Diretório de empresas" sort={sort} />}
-            {clients.length > 0 && <Pagination label="Paginação de empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={clients.length} />}
-            {/* a demonstration is no client: it lives in its own list, under the real ones */}
-            {demoList.length > 0 && (
-              <section aria-labelledby="companies-demos" className="grid gap-3">
-                <h2 className="m-0 flex items-center gap-2 text-base font-semibold" id="companies-demos">
-                  <FlaskConical aria-hidden="true" className="size-4 text-muted-foreground" /> Empresas de demonstração
-                  <span className="text-sm font-normal text-muted-foreground">{demoList.length}</span>
-                </h2>
-                <CompaniesTable actions={rowActions} items={demoList} label="Empresas de demonstração" sort={sort} />
-              </section>
-            )}
-          </>
-        )}
-
+        <CompanyLists actions={rowActions} companies={sorted} isLoading={isLoading} onPage={setPage} onSize={setSize} page={page} size={size} sort={sort} />
       </Page>
 
       {isCreating && (
@@ -199,83 +76,7 @@ export default function CompaniesPage() {
         />
       )}
 
-      {adminTarget && (
-        <AddAdministratorDialog
-          companyId={adminTarget.id}
-          companyName={adminTarget.name}
-          onClose={() => setAdminTarget(null)}
-          onCreated={async (administrator) => {
-            setAdminTarget(null);
-            setNotice(`${administrator.displayName} agora administra a ${adminTarget.name}.`);
-            await load();
-          }}
-        />
-      )}
-
-      {contractTarget && (
-        <CompanyContractDialog
-          company={contractTarget}
-          onChanged={(plan, limit) => {
-            setNotice(`${contractTarget.name}: plano ${plan}, ${limitText(limit)}.`);
-            setContractTarget(null);
-            void load();
-          }}
-          onClose={(changed) => {
-            setContractTarget(null);
-            if (changed) void load();
-          }}
-        />
-      )}
-
-      {planTarget && (
-        <CompanyPlanDialog
-          companyId={planTarget.id}
-          companyName={planTarget.name}
-          onChanged={(plan) => {
-            setNotice(`${planTarget.name} agora está no plano ${plan}.`);
-            setPlanTarget(null);
-            void load();
-          }}
-          onClose={() => setPlanTarget(null)}
-          plan={planTarget.plan}
-        />
-      )}
-
-      {limitTarget && (
-        <PeopleLimitDialog
-          company={limitTarget}
-          named
-          onChanged={(limit) => {
-            setNotice(`${limitTarget.name}: ${limitText(limit)}.`);
-            setLimitTarget(null);
-            void load();
-          }}
-          onClose={() => setLimitTarget(null)}
-        />
-      )}
-
-      {accessTarget && (
-        <CompanyAccessDialog
-          accessUntil={accessTarget.accessUntil ?? null}
-          companyId={accessTarget.id}
-          companyName={accessTarget.name}
-          isDemo={accessTarget.isDemo}
-          onClose={() => setAccessTarget(null)}
-          onSaved={(day) => {
-            setNotice(day ? `${accessTarget.name}: aberta até ${dayLabel(day)}.` : `${accessTarget.name}: sem prazo.`);
-            setAccessTarget(null);
-            void load();
-          }}
-        />
-      )}
-
-      {statusTarget && (
-        <CompanyStatusDialog
-          company={statusTarget}
-          onChanged={(message) => { setNotice(message); setStatusTarget(null); void load(); }}
-          onClose={() => setStatusTarget(null)}
-        />
-      )}
+      <CompanyRowDialog onClose={() => setOpen(null)} onNotice={setNotice} open={open} reload={load} />
     </PageContent>
   );
 }

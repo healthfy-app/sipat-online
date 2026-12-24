@@ -14,7 +14,7 @@ internal sealed class ObservabilityContextMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext, IDiagnosticContext diagnosticContext)
     {
-        var tenantId = tenantContext.CurrentTenantId is { IsEmpty: false } tenant
+        var tenantId = tenantContext.CurrentTenantId is { } tenant
             ? tenant.Value.ToString("D")
             : null;
         var userId = context.User.Identity?.IsAuthenticated is true

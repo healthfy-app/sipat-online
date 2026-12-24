@@ -1,4 +1,3 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
@@ -87,9 +86,23 @@ public sealed class ParticipantCertificateTests
         var (tenant, person, finished) = (scene.Participant.Tenant.Value, scene.Participant.Id, CertificateScene.Now.AddDays(-1));
         scene.Store.Pending.AddRange([new(tenant, person, concluded, finished), new(tenant, person, notAnyMore, CertificateScene.Now)]);
 
-        Assert.Equal(1, await new CertificateAutoIssuer(scene.Store, scene.Issuing).IssuePendingAsync(CancellationToken.None));
+        Assert.Equal(1, await scene.AutoIssuer.IssuePendingAsync(CancellationToken.None));
         // the date on it is the day the last video was finished
         Assert.Equal((concluded, finished), (scene.Store.Issued.Single().SipatEventId, scene.Store.Issued.Single().IssuedAt));
+    }
+
+    [Fact]
+    public async Task Someone_whose_records_cannot_be_read_does_not_hold_the_others_back()
+    {
+        var training = scene.Give(watched: 5);
+        var (tenant, person, unreadable) = (scene.Participant.Tenant.Value, scene.Participant.Id, Guid.NewGuid());
+        scene.Store.Unreadable = unreadable;
+        scene.Store.Pending.AddRange([new(tenant, unreadable, training, CertificateScene.Now.AddDays(-2)), new(tenant, person, training, CertificateScene.Now)]);
+
+        Assert.Equal(1, await scene.AutoIssuer.IssuePendingAsync(CancellationToken.None));
+
+        Assert.Equal(person, Assert.Single(scene.Store.Issued).ParticipantId);
+        Assert.Equal([unreadable], scene.Archive.Failures);
     }
 
     private IssueCertificate Issue(FakeAuditTrail? audit = null, FakeCurrentActor? actor = null) =>

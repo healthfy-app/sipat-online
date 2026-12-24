@@ -52,9 +52,14 @@ public sealed class ChatPost
         PreservedReason ??= ChatWords.SeriousReport;
     }
 
-    /// <summary>The moderation left it where it is: back in sight, unless another report still waits.</summary>
+    /// <summary>
+    /// The moderation left it where it is: back in sight, unless another report still waits. What is fine is evidence of
+    /// nothing and goes back to the normal time; what was taken away, or kept by an export for a case, stays kept.
+    /// </summary>
     public void Dismissed(bool othersWait)
     {
-        if (!othersWait) HiddenAt = null;
+        if (othersWait) return;
+        HiddenAt = null;
+        if (RemovedAt is null && PreservedReason == ChatWords.SeriousReport) (PreservedAt, PreservedReason) = (null, null);
     }
 }

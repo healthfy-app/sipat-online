@@ -1,8 +1,9 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application.CompanyVideos;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.CompanyVideos.Uploads;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyVideos;
@@ -87,7 +88,7 @@ public sealed class CompanyUploadPartsTests
             .HandleAsync(new SignCompanyUploadPartsCommand(videoId, Upload, parts), default);
 
     private static Task<Result<IReadOnlyList<StoredUploadPart>>> List(CompanyVideoScene scene, Guid videoId) =>
-        new ListCompanyUploadParts(scene.Sending, new ListUploadParts(scene.Library.Chunked, scene.Library.Bucket))
+        new ListCompanyUploadParts(scene.Sending, new ListUploadParts(scene.Library.Chunked, scene.Library.Bucket, scene.Library.Bucket))
             .HandleAsync(new ListCompanyUploadPartsQuery(videoId, Upload), default);
 
     private static Task<Result<Done>> Finish(CompanyVideoScene scene, Guid videoId) =>

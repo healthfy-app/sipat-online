@@ -20,8 +20,9 @@ public static class LessonAddresses
     public static string Captions(Guid lessonId, string language) =>
         $"/api/learning/lessons/{lessonId:D}/captions/{Uri.EscapeDataString(language)}";
 
-    public static string Audio(Guid lessonId, string language) =>
-        $"/api/learning/lessons/{lessonId:D}/audio/{Uri.EscapeDataString(language)}";
+    /// <param name="viaServer">Handed over by the API itself, for a network that does not reach the storage.</param>
+    public static string Audio(Guid lessonId, string language, bool viaServer = false) =>
+        $"/api/learning/lessons/{lessonId:D}/audio/{Uri.EscapeDataString(language)}{(viaServer ? "?via=server" : string.Empty)}";
 
     /// <summary>The address changes with the picture, so the browser can keep it.</summary>
     public static string Picture(Guid lessonId, DateTimeOffset changedAt) =>

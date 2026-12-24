@@ -1,9 +1,12 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Charging;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
@@ -57,7 +60,7 @@ public abstract class SitePurchaseScene
     }
 
     protected SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, orders, Renewals, mails), work,
-        new LeftCharges(new FakeLooseCharges(gateway), new FakePaidTwiceAlarm()), clock);
+        new LeftCharges(new FakeLooseCharges(gateway), new FakePaymentAlarm()), clock);
 
     protected EntryDoor Door => new(new FakeSiteEntryStore(orders), new CompanySwitch(companies, dates, audited, clock), mails, new FakeMailDesk(), Renewals, clock);
 
@@ -68,7 +71,8 @@ public abstract class SitePurchaseScene
     protected NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 
     protected Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses, new FakeRenewalTickets()), Next, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses, new FakeRenewalTickets(), new FakePartnerTickets()), Next, clock)
+            .HandleAsync(command, CancellationToken.None);
 
     protected Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 

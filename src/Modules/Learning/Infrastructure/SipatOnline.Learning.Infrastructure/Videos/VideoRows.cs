@@ -6,6 +6,10 @@ internal static class VideoRows
     /// <summary>How a video still being sent is kept.</summary>
     public const string Uploading = nameof(PlatformVideoStatus.Uploading);
 
+    /// <summary>The videos kept here, not of another site, that are ready to be watched: the ones that are subtitled, dubbed and converted.</summary>
+    public static IQueryable<PlatformCourseVideoEntity> OursAndReady(this IQueryable<PlatformCourseVideoEntity> videos) =>
+        videos.Where(video => video.Provider == nameof(VideoProvider.Sipat) && video.Status == nameof(PlatformVideoStatus.Ready));
+
     /// <summary>A video; its games in the middle are the ones it has in the given training (none outside a training).</summary>
     public static PlatformCourseVideo ToDomain(this PlatformCourseVideoEntity entity, Guid? courseId = null) =>
         new(

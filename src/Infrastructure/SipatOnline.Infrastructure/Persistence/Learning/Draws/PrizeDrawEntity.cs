@@ -1,6 +1,6 @@
 namespace SipatOnline.Infrastructure.Persistence.Learning.Draws;
 
-/// <summary>An end-of-training prize draw of one company (see <c>SipatOnline.Learning.Application.Draws.PrizeDraw</c>).</summary>
+/// <summary>An end-of-training prize draw of one company (see <c>SipatOnline.Learning.Domain.Draws.PrizeDraw</c>).</summary>
 public sealed class PrizeDrawEntity
 {
     public Guid Id { get; set; }

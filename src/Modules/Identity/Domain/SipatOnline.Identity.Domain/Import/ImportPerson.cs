@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Participants;
 
 namespace SipatOnline.Identity.Domain.Import;
 
@@ -38,11 +39,12 @@ public sealed class ImportPerson(Guid id, string login, string normalizedLogin, 
 
     public Guid? SectorId => Record.SectorId;
 
-    /// <summary>Takes what a line informs; whether anything of them is different now.</summary>
-    public bool Take(SheetLine line, LinePlace place)
+    /// <summary>Takes what a line of whoever imports informs; whether anything of them is different now.</summary>
+    public bool Take(SheetLine line, LinePlace place, ImportCompany company)
     {
         var before = Record;
-        Record = before.With(line, place, DisplayNameLocked);
+        var keepsEmail = !RecordEmail.IsTheirsToChange(company.Reach, Level, PlacedAt, Id == company.Me);
+        Record = before.With(line, place, DisplayNameLocked, keepsEmail);
         return Record != before;
     }
 }

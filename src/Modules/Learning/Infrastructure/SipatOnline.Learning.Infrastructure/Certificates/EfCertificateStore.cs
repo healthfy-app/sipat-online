@@ -1,7 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Certificates;
@@ -34,7 +33,7 @@ public sealed class EfCertificateStore(PlatformDbContext db, TimeProvider clock,
                 await transaction.CommitAsync(token);
                 return Result<ParticipationCertificate>.Success(kept);
             }
-            catch (PostgresException failure) when (failure.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
+            catch (Exception failure) when (failure.IsTransactionConflict())
             {
                 logger.LogWarning(failure, "Certificate issuance conflict for participant {ParticipantId}, attempt {Attempt}",
                     participantId, attempt);
@@ -74,7 +73,7 @@ public sealed class EfCertificateStore(PlatformDbContext db, TimeProvider clock,
     private async Task<ParticipationCertificate> InsertAsync(ParticipationCertificate certificate, CancellationToken token)
     {
         var json = CertificateSnapshots.Write(certificate);
-        var title = certificate.EventTitle.Length > MaximumTitle ? certificate.EventTitle[..MaximumTitle] : certificate.EventTitle;
+        var title = certificate.EventTitle.UpTo(MaximumTitle);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO learning."ParticipationCertificates" ("Id","TenantId","ParticipantId","SipatEventId","SnapshotJson","IssuedAt","EventTitle","IsDemonstration")
             VALUES ({certificate.Id},{certificate.TenantId},{certificate.ParticipantId},{certificate.SipatEventId},{json},{certificate.IssuedAt},{title},{certificate.IsDemonstration})

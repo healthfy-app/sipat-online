@@ -12,6 +12,10 @@ public static class VideoUploadParts
     /// <summary>In how many parts a video of this size goes.</summary>
     public static int CountFor(long videoBytes) => (int)((videoBytes + SizeBytes - 1) / SizeBytes);
 
+    /// <summary>The size of each part of a video of this size, in order: only the last one may be smaller.</summary>
+    public static IEnumerable<long> SizesFor(long videoBytes) =>
+        Enumerable.Range(0, CountFor(videoBytes)).Select(part => Math.Min(SizeBytes, videoBytes - part * SizeBytes));
+
     /// <summary>Whether these parts can be asked for in one call, each one a part a video inside the limit may have.</summary>
     public static bool CanSign(IReadOnlyList<int>? numbers) =>
         numbers is { Count: >= 1 and <= MaximumPerCall } &&

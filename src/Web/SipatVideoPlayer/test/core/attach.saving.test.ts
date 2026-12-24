@@ -56,6 +56,44 @@ describe('attachPlayer', () => {
     expect(saves(events)).toEqual([{ type: 'save', reason: 'seeked', positionMs: 4000, range: { startMs: 0, endMs: 4000 } }]);
   });
 
+  it('keeps what a jump back closed until the page saves it', async () => {
+    const h = makeVideo(); const events: PlayerEvent[] = [];
+    let online = false;
+    player = attachPlayer(h.video, { onEvent: event => { events.push(event); return event.type === 'save' ? Promise.resolve(online) : undefined; } });
+    playTo(h, 0, 10);
+    h.define('currentTime', 5); h.video.dispatchEvent(new Event('seeking'));
+    await flush();
+    events.length = 0; online = true;
+    playTo(h, 5, 8); pauseAt(h, 8);
+    await flush();
+    expect(saves(events)).toEqual([
+      { type: 'save', reason: 'seeked', positionMs: 8000, range: { startMs: 0, endMs: 10_000 } },
+      { type: 'save', reason: 'pause', positionMs: 8000, range: { startMs: 5000, endMs: 8000 } },
+    ]);
+  });
+
+  it('sends what a jump back closed and was not saved when detached', async () => {
+    const h = makeVideo(); const events: PlayerEvent[] = [];
+    const attached = attachPlayer(h.video, { onEvent: saving(events, false) });
+    playTo(h, 0, 10);
+    h.define('currentTime', 5); h.video.dispatchEvent(new Event('seeking'));
+    await flush();
+    events.length = 0;
+    attached.detach();
+    expect(saves(events)).toContainEqual({ type: 'save', reason: 'leave', positionMs: 5000, range: { startMs: 0, endMs: 10_000 } });
+  });
+
+  it('lets go of a closed stretch the server refuses while the rest is saved', async () => {
+    const h = makeVideo(); const events: PlayerEvent[] = [];
+    player = attachPlayer(h.video, { onEvent: event => { events.push(event); return event.type === 'save' ? Promise.resolve(event.reason !== 'seeked') : undefined; } });
+    playTo(h, 0, 10);
+    h.define('currentTime', 5); h.video.dispatchEvent(new Event('seeking'));
+    await flush();
+    for (const at of [6, 7]) { h.define('currentTime', at); await expect(player.requestSave('pause')).resolves.toBe(false); }
+    h.define('currentTime', 8);
+    await expect(player.requestSave('pause')).resolves.toBe(true);
+  });
+
   it('saves by itself only at the milestones, never on a timer', async () => {
     const h = makeVideo(60); const events: PlayerEvent[] = [];
     player = attachPlayer(h.video, { onEvent: saving(events, true) });

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -35,7 +36,7 @@ public static class CatalogErrors
         new("learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
 
     public static DomainError CoverSizeInvalid { get; } =
-        new("learning.platform_course.cover_size_invalid", "A foto deve ter entre 1 byte e 2 MB.");
+        new("learning.platform_course.cover_size_invalid", $"A foto deve ter entre 1 byte e {SizeWords.Of(CoverImageRules.MaximumSizeBytes)}.");
 
     public static DomainError CoverContentInvalid { get; } =
         new("learning.platform_course.cover_content_invalid", "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");
@@ -50,6 +51,11 @@ public static class CatalogErrors
 
     public static DomainError OnlyAModelIsOffered { get; } =
         new("learning.platform_course.company_training", "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.", ErrorKind.Conflict);
+
+    /// <summary>Copied from the catalog, it would be a content of the company with no training around it: no list would show it.</summary>
+    public static DomainError OnlyAModelIsCopied { get; } =
+        new("learning.platform_course.company_training",
+            "Este treinamento é de uma empresa. Duplique-o na tela de treinamentos da empresa.", ErrorKind.Conflict);
 
     public static DomainError VideoNotReady(string video) =>
         new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num treinamento.");

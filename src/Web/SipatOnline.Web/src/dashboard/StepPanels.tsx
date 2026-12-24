@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { trainingEnded, trainingStarted } from '../access/dates';
 import type { LearningParticipantProgress } from '../api';
 import type { TrainingOption } from '../trainings/useTrainingFilter';
 import { dayLabel, periodLabel } from '../trainings/trainingFormat';
@@ -82,10 +83,10 @@ export function TrainingList({ trainings, participation, audienceOf, onOpen }: {
   }, [participation, trainings]);
   const sameName = (title: string) => rows.filter(row => row.training.title === title).length > 1;
   const groups = useMemo(() => {
-    const now = Date.now();
     const when = (row: (typeof rows)[number]) => {
-      const [start, end] = [new Date(row.training.startsAt).getTime(), new Date(row.training.endsAt).getTime()];
-      return start > now ? 'next' : Number.isNaN(end) || now < end ? 'running' : 'finished';
+      const { startsAt, endsAt } = row.training;
+      if (startsAt && !trainingStarted(startsAt)) return 'next';
+      return endsAt && trainingEnded(endsAt) ? 'finished' : 'running';
     };
     return (['running', 'next', 'finished'] as const)
       .map(key => ({ key, label: groupLabels[key], rows: rows.filter(row => when(row) === key) }))

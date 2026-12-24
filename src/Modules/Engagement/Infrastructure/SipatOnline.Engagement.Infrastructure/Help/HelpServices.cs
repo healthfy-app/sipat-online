@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application.Passwords;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
+using SipatOnline.Engagement.Application.Help.Requests;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
@@ -32,6 +33,7 @@ internal static class HelpServices
         services.AddScoped<HelpOpening>();
         services.AddScoped<HelpConversation>();
         // someone with no e-mail who forgot the password asks for help
+        services.AddScoped<IHelpLog, HelpLog>();
         services.AddScoped<IPasswordHelp, PasswordHelp>();
         services.AddScoped<IRetention, HelpRetention>();
         return services.AddQuestions().AddCounters();

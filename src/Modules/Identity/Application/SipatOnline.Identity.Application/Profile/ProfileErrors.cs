@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Profile;
 
 namespace SipatOnline.Identity.Application.Profile;
 
@@ -13,7 +14,7 @@ public static class ProfileErrors
         new("picture.forbidden", "Só a administração da empresa remove a foto de outra pessoa.", ErrorKind.Forbidden);
     public static DomainError PictureTooFast { get; } = new("picture.too_fast", TooFastMessage, ErrorKind.TooManyRequests);
     public static DomainError UnreadablePicture { get; } = new("picture.unreadable", "O arquivo da foto não é válido.");
-    public static DomainError NotAJpeg { get; } = new("picture.invalid", "Envie uma foto em JPEG de até 400 KB.");
+    public static DomainError NotAJpeg { get; } = new("picture.invalid", $"Envie uma foto em JPEG de até {SizeWords.Of(JpegPicture.MaximumBytes)}.");
     public static DomainError NoPicture { get; } = new("picture.none", "A foto não foi encontrada.", ErrorKind.NotFound);
     public static DomainError SignInToChangeAvatar { get; } = new("avatar.forbidden", "Entre de novo para trocar o avatar.", ErrorKind.Forbidden);
     public static DomainError UnknownLook { get; } = new("avatar.invalid", "Escolha um dos personagens da lista.");

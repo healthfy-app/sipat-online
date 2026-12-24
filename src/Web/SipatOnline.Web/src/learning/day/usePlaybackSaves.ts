@@ -11,9 +11,10 @@ import {
 } from '@/api';
 import type { PlayerQualitySummary, SaveReason, WatchedRange } from '@sipat/video-player';
 import { getLearningErrorMessage } from '../learningHelpers';
-import { isExternalLesson } from './dayLessons';
 import { withProgress } from './dayProgress';
+import { savedSpan } from './savedSpan';
 import { useDayChanged } from './useDayChanged';
+import { useVideoEnd } from './useVideoEnd';
 
 /** The playback session of the video on stage and the saves of what is watched in it. */
 export function usePlaybackSaves({
@@ -41,12 +42,9 @@ export function usePlaybackSaves({
   const saveInFlightRef = useRef(false);
   const pendingSaveRef = useRef<Promise<boolean> | null>(null);
   const playbackIdentityRef = useRef('');
-  const advanceAfterCompletionRef = useRef(false);
-  // what the save of the end of the video did: the 'ended' event that follows only advances when neither happened
-  const endedSaveRef = useRef<'failed' | 'moved' | null>(null);
-  const completedLessonIdsRef = useRef(new Set<string>());
   // a session of a video that left the day: what the player still asks to save of it has nowhere to go
   const goneSessionRef = useRef('');
+  const { forgetEnd, noteProgress, saveStarted, saveWorked, saveDidNotWork, videoEnded } = useVideoEnd(selectedLessonRef, goOnAfter);
   const { message: dayChangedMessage, take: dayWasRead, started: videoStarted, dismiss: dismissDayChanged } = useDayChanged(apiTrackId, reload);
   const activeSession = playbackSession && playbackSession.lessonId === selectedLesson?.id ? playbackSession : null;
   playbackIdentityRef.current = `${apiTrackId}/${selectedLessonId}/${activeSession?.sessionId}`;
@@ -61,6 +59,7 @@ export function usePlaybackSaves({
       setPlaybackError('');
       setIsStartingPlayback(false);
       setSaveMessage('');
+      setSaveFailed(false);
       return;
     }
 
@@ -69,8 +68,9 @@ export function usePlaybackSaves({
     setPlaybackSession(null);
     setPlaybackError('');
     setSaveMessage('');
+    setSaveFailed(false);
     lastSavePositionRef.current = selectedLessonRef.current?.lastPlaybackPositionMilliseconds ?? 0;
-    endedSaveRef.current = null;
+    forgetEnd();
 
     startLearningPlayback(apiTrackId, lessonId)
       .then((session) => {
@@ -93,14 +93,12 @@ export function usePlaybackSaves({
     return () => {
       active = false;
     };
-  }, [apiTrackId, lessonId, isExtra, playbackRetry, selectedLessonRef, dayWasRead, videoStarted]);
+  }, [apiTrackId, lessonId, isExtra, playbackRetry, selectedLessonRef, dayWasRead, videoStarted, forgetEnd]);
 
   const applyProgress = useCallback((progress: LearningProgress) => {
-    if (progress.isCompleted) {
-      completedLessonIdsRef.current.add(progress.lessonId);
-    }
+    noteProgress(progress);
     setExperience((current) => current && withProgress(current, progress));
-  }, [setExperience]);
+  }, [setExperience, noteProgress]);
 
   /** Sends one save the player asked for. One at a time; the range is clamped to the lesson's duration. */
   const savePlayback = useCallback(async function save(
@@ -113,60 +111,43 @@ export function usePlaybackSaves({
       return true;
     }
     const identity = `${assignedTrackId}/${lesson.id}/${session.sessionId}`;
+    // the player saves its last stretch as it goes away, with the page already on another video: it is sent all the same,
+    // to the video it is of, and only what the page shows waits for the video to be the one on stage
+    const onStage = () => playbackIdentityRef.current === identity;
     while (pendingSaveRef.current) {
       await pendingSaveRef.current;
     }
-    if (playbackIdentityRef.current !== identity || goneSessionRef.current === session.sessionId) return true;
+    if (goneSessionRef.current === session.sessionId) return true;
 
-    const clamp = (value: number) => Math.min(lesson.durationMilliseconds, Math.max(0, value));
-    const positionMilliseconds = clamp(positionMs);
-    const rangeStart = range === null ? null : clamp(range.startMs);
-    // a provider video that ended was watched to its end, even when the length typed in the editor was a bit longer
-    const rangeEnd = range === null ? null
-      : reason === 'ended' && isExternalLesson(lesson) ? lesson.durationMilliseconds : clamp(range.endMs);
-    // a range that clamping leaves under 1 ms is saved as a position only
-    const hasRange = rangeStart !== null && rangeEnd !== null && rangeEnd - rangeStart >= 1;
-    if (!hasRange && Math.abs(positionMilliseconds - lastSavePositionRef.current) < 1) {
+    const { positionMilliseconds, watched } = savedSpan(lesson, reason, positionMs, range);
+    if (!watched && onStage() && Math.abs(positionMilliseconds - lastSavePositionRef.current) < 1) {
       return true;
     }
 
-    if (reason === 'ended') {
-      advanceAfterCompletionRef.current = true;
-      endedSaveRef.current = null;
-    }
-    const advanceToNextLessonIfCompleted = (progress: LearningProgress) => {
-      if (!progress.isCompleted || !advanceAfterCompletionRef.current) return;
-      advanceAfterCompletionRef.current = false;
-      endedSaveRef.current = 'moved';
-      goOnAfter(lesson.id);
-    };
+    saveStarted(reason);
     saveInFlightRef.current = true;
     setIsSaving(true);
     const work = (async () => { try {
-      const progress = hasRange
+      const progress = watched
         ? await recordLearningPlaybackRange(
           assignedTrackId,
           lesson.id,
-          session.sessionId,
-          rangeStart,
-          rangeEnd,
-          positionMilliseconds,
+          { sessionId: session.sessionId, startMilliseconds: watched.start, endMilliseconds: watched.end, positionMilliseconds },
         )
         : await saveLearningPosition(assignedTrackId, lesson.id, positionMilliseconds);
       applyProgress(progress);
-      advanceToNextLessonIfCompleted(progress);
+      saveWorked(progress, lesson.id);
       // a save that worked says nothing: the bar of the video in the list is what moves
-      if (playbackIdentityRef.current === identity) {
+      if (onStage()) {
         lastSavePositionRef.current = positionMilliseconds;
         setSaveMessage('');
         setSaveFailed(false);
       }
       return true;
     } catch (saveError) {
-      if (reason === 'ended') {
-        advanceAfterCompletionRef.current = false;
-        endedSaveRef.current = 'failed';
-      }
+      saveDidNotWork(reason);
+      // nobody is on that video any more to try again, and the one on stage has nothing to do with it
+      if (!onStage()) return false;
       // nothing left to save: whoever waits for this save to leave the video goes on
       if (dayWasRead(saveError, assignedTrackId)) {
         goneSessionRef.current = session.sessionId;
@@ -185,22 +166,7 @@ export function usePlaybackSaves({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, dayWasRead, goOnAfter, selectedLesson]);
-
-  /** The player saved the end of the video before this: advance only if that save worked and did not advance already. */
-  function handleVideoEnded() {
-    const endedLessonId = selectedLesson?.id;
-    const outcome = endedSaveRef.current;
-    endedSaveRef.current = null;
-    advanceAfterCompletionRef.current = false;
-    if (!endedLessonId || outcome !== null) {
-      return;
-    }
-    if (completedLessonIdsRef.current.has(endedLessonId) ||
-      (selectedLessonRef.current?.id === endedLessonId && selectedLessonRef.current.isCompleted)) {
-      goOnAfter(endedLessonId);
-    }
-  }
+  }, [activeSession, apiTrackId, applyProgress, dayWasRead, saveDidNotWork, saveStarted, saveWorked, selectedLesson]);
 
   function sendQuality(summary: PlayerQualitySummary) {
     const lessonId = selectedLesson?.id;
@@ -212,7 +178,8 @@ export function usePlaybackSaves({
 
   return {
     activeSession, isStartingPlayback, playbackError, isSaving, saveFailed, saveMessage, saveInFlightRef,
-    savePlayback, handleVideoEnded, sendQuality,
+    savePlayback, sendQuality,
+    handleVideoEnded: () => videoEnded(selectedLesson?.id),
     /** What the server said when the day changed, until a video plays. */
     dayChangedMessage,
     dismissDayChanged,

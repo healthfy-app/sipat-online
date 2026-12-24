@@ -17,7 +17,7 @@ public sealed class ApplyAsPartner(
     IPartnerManagerProvisioner managers,
     ISiteMailOutbox mails,
     AuditedChange audited,
-    IPartnerApplicationCeiling ceiling,
+    PartnerApplicationDoor door,
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
     /// <summary>What the site asks of this password, over what the platform asks of any: its account takes care of other companies.</summary>
@@ -38,9 +38,11 @@ public sealed class ApplyAsPartner(
         var created = Tenant.CreatePartner(command.Key, command.Name, command.Cnpj, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var partner = created.Value;
+        // the same application sent twice is one: nothing is made again and SIPAT Online is not told twice
+        if (await door.SentBeforeAsync(partner, email, cancellationToken) is { } sent) return Result<Guid>.Success(sent);
         // a ceiling for the whole site, beyond the route's per-address limit; only an application kept counts, so a mistake in
         // the form, a key in use or a login taken gives its place back
-        if (!ceiling.TryTake()) return Result<Guid>.Failure(PartnerErrors.ApplicationsCrowded);
+        if (!door.TryTake()) return Result<Guid>.Failure(PartnerErrors.ApplicationsCrowded);
 
         Result<Guid>? applied = null;
         try
@@ -61,7 +63,7 @@ public sealed class ApplyAsPartner(
         }
         finally
         {
-            if (applied is not { IsSuccess: true }) ceiling.GiveBack();
+            if (applied is not { IsSuccess: true }) door.GiveBack();
         }
     }
 }

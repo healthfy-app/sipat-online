@@ -28,6 +28,6 @@ public sealed class ListCompanyRenewals(ICurrentActor actor, ITenantContext tena
             .Concat(reopenings.Select(change => new CompanyRenewal(change.At, CompanyRenewal.Operation, change.After)))
             .OrderByDescending(renewal => renewal.At)
             .ToArray();
-        return Result<CompanyRenewals>.Success(new CompanyRenewals(renewals, [.. latest.Select(change => new CompanyAccessChange(change.At, change.Detail))]));
+        return Result<CompanyRenewals>.Success(new CompanyRenewals(renewals, [.. latest.Select(change => new CompanyAccessChange(change.At, change.Before, change.After, change.From))]));
     }
 }

@@ -1,9 +1,10 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
 using SipatOnline.Application.UnitTests.Learning.Videos;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
-using SipatOnline.Learning.Application.CompanyVideos;
+using SipatOnline.Learning.Application.CompanyVideos.Uploads;
 
 namespace SipatOnline.Application.UnitTests.Learning.CompanyVideos;
 
@@ -38,5 +39,5 @@ internal sealed class CompanyVideoScene
     public CompanyVideoUploads Uploads => new(Opened, Library.Clock);
 
     public CompanyVideoSending Sending =>
-        new(new Tenancy.Fakes.FakeTenantContext(Company), new FakeCompanyPlans(Plan), new FakeCompanyReach(Reach), Accounts, Uploads, Library.Grant);
+        new(new FakeTenantContext(Company), new FakeCompanyPlans(Plan), new FakeCompanyReach(Reach), Accounts, Uploads, Library.Grant);
 }

@@ -23,6 +23,9 @@ public sealed class LearningProgressEntityConfiguration : IEntityTypeConfigurati
         builder.HasKey(progress => progress.Id);
         builder.Property(progress => progress.Id).ValueGeneratedNever();
         builder.Property(progress => progress.WatchedRangesJson).IsRequired();
+        // the company's pages add it up for everyone at once: without it, each of them opens the stretches of every person
+        builder.Property(progress => progress.WatchedMilliseconds)
+            .HasComputedColumnSql("learning.watched_milliseconds(\"WatchedRangesJson\")", stored: true);
         builder.Property(progress => progress.FirstStartedAt).IsRequired();
         builder.Property(progress => progress.LastAccessedAt).IsRequired();
         builder.HasOne<LearningLessonEntity>()

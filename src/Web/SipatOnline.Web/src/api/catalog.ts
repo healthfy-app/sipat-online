@@ -1,7 +1,7 @@
 import { fitPicture } from '../pictures/fitPicture';
 import type { CompanyPlan } from './plans';
 import type { GamificationGameType } from './games';
-import { platformCatalog, request, requestJson, trainingEditor } from './http';
+import { json, platformCatalog, request, requestJson, trainingEditor } from './http';
 import type { PlatformCourseVideo, VideoSubject } from './videos';
 
 export type PlatformCourseStatus = 'Draft' | 'Published';
@@ -47,6 +47,7 @@ export interface CourseModulePlacement {
   /** The título whose first video this game comes before; empty, it stays with the video before it. */
   opensLessonId?: string | null;
 }
+
 export async function deletePlatformCourse(courseId: string): Promise<void> {
   await request(`/api/platform/catalog/courses/${courseId}`, { method: 'DELETE' });
 }
@@ -61,6 +62,7 @@ export interface PlatformCourseUpdate extends PlatformCourseData {
   status: PlatformCourseStatus;
   gameType: GamificationGameType;
 }
+
 export let editorBase = platformCatalog;
 /**
  * Where the video editor's calls go: the operation's catalog (Conteúdo), or the company's own training, which its
@@ -68,6 +70,19 @@ export let editorBase = platformCatalog;
  */
 export function setEditorScope(scope: 'platform' | 'company'): void {
   editorBase = scope === 'company' ? trainingEditor : platformCatalog;
+}
+
+/**
+ * The editor's address as it is now, for a call that waits its turn: the page may be left before it goes, and it still
+ * goes where it was asked. `call` makes a single request.
+ */
+export function keepEditorScope(): <Answer>(call: () => Answer) => Answer {
+  const kept = editorBase;
+  return call => {
+    const now = editorBase;
+    editorBase = kept;
+    try { return call(); } finally { editorBase = now; }
+  };
 }
 
 /** What the company's plan lets it change in one of its trainings. */
@@ -88,12 +103,15 @@ export async function setTrainingCover(courseId: string, image: File): Promise<v
 export function getTrainingEditor(sipatId: string): Promise<TrainingEditorData> {
   return requestJson<TrainingEditorData>(`${trainingEditor}/sipats/${sipatId}`);
 }
+
 export function listSubjects(): Promise<VideoSubject[]> {
   return requestJson<VideoSubject[]>('/api/platform/catalog/subjects');
 }
+
 export function createSubject(name: string): Promise<VideoSubject> {
-  return requestJson<VideoSubject>('/api/platform/catalog/subjects', { method: 'POST', body: JSON.stringify({ name }) });
+  return requestJson<VideoSubject>('/api/platform/catalog/subjects', json('POST', { name }));
 }
+
 export function deleteSubject(subjectId: string): Promise<void> {
   return request(`/api/platform/catalog/subjects/${subjectId}`, { method: 'DELETE' }).then(() => undefined);
 }
@@ -103,20 +121,14 @@ export function listPlatformCourses(): Promise<PlatformCourse[]> {
 }
 
 export function createPlatformCourse(data: PlatformCourseData): Promise<PlatformCourse> {
-  return requestJson<PlatformCourse>('/api/platform/catalog/courses', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+  return requestJson<PlatformCourse>('/api/platform/catalog/courses', json('POST', data));
 }
 
 export function updatePlatformCourse(
   courseId: string,
   data: PlatformCourseUpdate,
 ): Promise<PlatformCourse> {
-  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
+  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}`, json('PUT', data));
 }
 
 export function duplicatePlatformCourse(courseId: string): Promise<PlatformCourse> {
@@ -129,10 +141,7 @@ export function setPlatformCourseStructure(
   courseId: string,
   lessons: CourseLessonDraft[],
 ): Promise<PlatformCourse> {
-  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/structure`, {
-    method: "PUT",
-    body: JSON.stringify({ lessons }),
-  });
+  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/structure`, json('PUT', { lessons }));
 }
 
 export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
@@ -154,26 +163,27 @@ export function setPlatformCourseModules(
   courseId: string,
   items: CourseModulePlacement[],
 ): Promise<PlatformCourse> {
-  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/modules`, {
-    method: 'PUT',
-    body: JSON.stringify({ items }),
-  });
+  return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/modules`, json('PUT', { items }));
 }
+
 /** Which assuntos each plan cannot use (everything not listed is available). */
 export interface PlanSubjects {
   /** companyId is set on an assunto with one company's internal videos: only that company sees it, and only on Diamante. */
   courses: { id: string; title: string; description: string | null; videoCount: number; categoryId?: string | null; companyId?: string | null }[];
   excluded: Record<string, string[]>;
 }
+
 export function getPlanSubjects(): Promise<PlanSubjects> {
   return requestJson<PlanSubjects>('/api/platform/catalog/plan-subjects');
 }
+
 export async function setPlanSubjects(plan: CompanyPlan, excludedCourseIds: string[]): Promise<void> {
-  await request(`/api/platform/catalog/plan-subjects/${plan}`, { method: 'PUT', body: JSON.stringify({ excludedCourseIds }) });
+  await request(`/api/platform/catalog/plan-subjects/${plan}`, json('PUT', { excludedCourseIds }));
 }
+
 /** Makes an assunto the internal videos of one company (Diamante), or gives it back to every company (null). */
 export async function setSubjectCompany(courseId: string, companyId: string | null): Promise<void> {
-  await request(`/api/platform/catalog/plan-subjects/courses/${courseId}/company`, { method: 'PUT', body: JSON.stringify({ companyId }) });
+  await request(`/api/platform/catalog/plan-subjects/courses/${courseId}/company`, json('PUT', { companyId }));
 }
 
 export interface CourseCategory { id: string; name: string; courseCount: number }
@@ -183,11 +193,11 @@ export function listCourseCategories(): Promise<CourseCategory[]> {
 }
 
 export function createCourseCategory(name: string): Promise<CourseCategory> {
-  return requestJson<CourseCategory>('/api/platform/catalog/categories', { method: 'POST', body: JSON.stringify({ name }) });
+  return requestJson<CourseCategory>('/api/platform/catalog/categories', json('POST', { name }));
 }
 
 export async function renameCourseCategory(id: string, name: string): Promise<void> {
-  await request(`/api/platform/catalog/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+  await request(`/api/platform/catalog/categories/${id}`, json('PUT', { name }));
 }
 
 export async function deleteCourseCategory(id: string): Promise<void> {
@@ -195,5 +205,5 @@ export async function deleteCourseCategory(id: string): Promise<void> {
 }
 
 export async function setCourseCategory(courseId: string, categoryId: string | null): Promise<void> {
-  await request(`/api/platform/catalog/courses/${courseId}/category`, { method: 'PUT', body: JSON.stringify({ categoryId }) });
+  await request(`/api/platform/catalog/courses/${courseId}/category`, json('PUT', { categoryId }));
 }
