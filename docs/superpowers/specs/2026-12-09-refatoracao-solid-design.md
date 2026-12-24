@@ -1,6 +1,8 @@
 # Roteiro de refatoração do SIPAT Online
 
-**Data:** 09/12/2026 · **Base:** `origin/dev` `01c45636` (versão 1.37.0) · **Situação:** proposta para revisão
+**Data:** 09/12/2026 · **Base:** `origin/dev` `01c45636` (versão 1.37.0) · **Situação:** feito. Em 24/12/2026 está tudo na `dev`; em produção, até o [PR 428](https://github.com/healthfy-app/sipat-online/pull/428)
+
+**Como ler:** as seções 1 a 8 e o texto de cada fase são o plano de 09/12/2026. O que existe hoje está nos blocos "Como ficou", na coluna de 24/12/2026 do placar (seção 10) e nas decisões da seção 12. Os números de hoje foram medidos na `dev`, no commit `0d8cf769`, com os PRs até o [PR 473](https://github.com/healthfy-app/sipat-online/pull/473) dentro.
 
 **Anexos:**
 - [Mapa de classes](2026-12-09-refatoracao-mapa-de-classes.md): os 821 tipos do back-end e os 321 arquivos do front, um por linha, com destino e o que muda.
@@ -59,6 +61,7 @@ Isso dificulta a revisão, aumenta a chance de uma empresa ver dado de outra e d
   - mover arquivo quente (`api.ts`, `App.tsx`, `PlatformCourseCatalogEndpoints.cs`) só com janela combinada.
 - **PC com pouca memória.** A suíte .NET inteira roda no CI; localmente, só os testes do PR, com `--filter`.
 - **Nenhuma migration** neste programa. `HasPendingModelChanges` continua falso (já testado em `LearningEngagementApiTests`).
+  - Como ficou: a refatoração não teve nenhuma. As correções da revisão técnica de 21/12 tiveram dez. Quatro já estão em produção. As outras seis entraram na `dev` em 24/12/2026 e ainda não estão em produção. Todas só acrescentam: tabela, coluna, índice ou chave. A última também desfaz a ligação de um treinamento com uma categoria já apagada. A lista, com o motivo de cada uma, está na seção 9, em "Correção da revisão técnica de 21/12".
 - **Front:**
   - só Tailwind, sem CSS novo;
   - `/learning` visualmente idêntico;
@@ -122,7 +125,8 @@ HTTP
  └─ Rota ............. SipatOnline.<Módulo>.Endpoints
       lê o pedido, chama UM caso de uso, devolve o Result como HTTP
  └─ Caso de uso ...... SipatOnline.<Módulo>.Application/<Área>/
-      valida (FluentValidation), aplica a regra (Domain), devolve Result<T>
+      confere quem pede e o pedido, aplica a regra (Domain), devolve Result<T>
+      a recusa é um DomainError do catálogo do módulo
  └─ Porta ............ interface no Application
       I<Agregado>Store    escrita: carrega e salva um agregado
       I<Assunto>Queries   leitura: devolve DTO pronto, nunca entidade
@@ -130,6 +134,8 @@ HTTP
       Ef<Agregado>Store, Ef<Assunto>Queries (AsNoTracking + Select)
  └─ PlatformDbContext . SipatOnline.Infrastructure, com o filtro global por empresa
 ```
+
+O plano punha o FluentValidation nesse passo. O pacote saiu no [PR 466](https://github.com/healthfy-app/sipat-online/pull/466), porque nenhum código o usava mais: o caso de uso confere o pedido, e o domínio confere os próprios valores.
 
 ### 6.2 Regras e como cada uma fica garantida
 
@@ -142,46 +148,82 @@ As travas citadas na coluna da direita são testes do placar. A Fase 0 cria as p
 | P3 | Escrita só por `I<Agregado>Store`: um por agregado, até 8 métodos | Trava `interface-methods` |
 | P4 | Leitura por `I<Assunto>Queries`, que devolve DTO; entidade nunca sai da `Infrastructure` | O Application não referencia a `Infrastructure` (já testado) |
 | P5 | A empresa é filtrada pelo filtro global `Tenant`. `IgnoreQueryFilters(["Tenant"])` só nas consultas da operação, numa lista fechada | Trava `tenant-filters` a partir da Fase 2, mais a sonda entre empresas da Fase 0 |
-| P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`). Exceção só para falha de verdade. Um tradutor só de `Result` para HTTP | Trava `messages` por módulo na Fase 3; os 16 `ToProblem` viram um |
+| P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`). Exceção só para falha de verdade. Um tradutor só de `Result` para HTTP | Trava `texts` (no plano, `messages`), ligada no [PR 467](https://github.com/healthfy-app/sipat-online/pull/467), e `ModulePatternTests`; os 16 `ToProblem` viraram um, o `ErrorResults` |
 | P7 | Valor ajustável (prazo, limite, endereço) fica em `Options` com `ValidateOnStart`. Constante de negócio fica num tipo só (`PlatformRoles` já existe; `PlanCatalog` é novo) | Travas `timespans`, `urls` e `plan-names` |
 | P8 | Um módulo não usa o interior de outro. Quando precisar, usa o projeto `<Outro>.Contracts` | `ModuleDependencyTests` ampliado |
-| P9 | Arquivo com até 300 linhas, um tipo por arquivo, namespace igual à pasta, construtor com até 6 dependências | Travas `file-lines`, `file-types` e `constructor-dependencies`, mais a regra IDE0130 |
+| P9 | Arquivo com até 300 linhas, um tipo por arquivo, namespace igual à pasta, construtor com até 6 dependências | Travas `file-lines`, `file-types` e `constructor-dependencies`; o namespace é conferido por `ModulePatternTests`, no lugar da regra IDE0130 |
+
+O [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) acrescentou duas regras, escritas no [ADR 0001](../../adr/0001-padrao-de-acesso-a-dados.md): P10, o endereço da API é escrito pela rota ou num arquivo só dele (`ApiAddressTests`), e P11, cada módulo grava só as próprias tabelas (`ModuleWriteTests`).
 
 ### 6.3 Exemplo: aparência da empresa (módulo piloto)
 
-Os nomes são ilustrativos; os reais saem do código na Fase 1.
+O exemplo é o código de 24/12/2026, com alguns trechos cortados. No plano, os nomes eram ilustrativos.
 
 ```
 Modules/Tenancy/
   Application/SipatOnline.Tenancy.Application/
-    Appearance/GetAppearance.cs            caso de uso de leitura
-    Appearance/SaveAppearance.cs           caso de uso de escrita
-    Appearance/SaveAppearanceRequest.cs
-    Appearance/SaveAppearanceValidator.cs
-    Appearance/IAppearanceQueries.cs       porta de leitura
-    TenancyErrors.cs                       catálogo de erros do módulo
+    Appearance/ChangeCompanyAppearance.cs          caso de uso de escrita
+    Appearance/ChangeCompanyAppearanceCommand.cs   o pedido dele
+    Appearance/AppearanceErrors.cs                 catálogo de erros do assunto
+    Appearance/ICompanyAppearanceStore.cs          porta de escrita
+    Branding/GetCompanyBranding.cs                 caso de uso de leitura
+    Branding/ICompanyBrandingQueries.cs            porta de leitura
+    TenancyErrors.cs                               o que é de mais de um assunto
   Infrastructure/SipatOnline.Tenancy.Infrastructure/
-    Persistence/EfAppearanceQueries.cs
-    Persistence/EfTenantStore.cs           a porta ITenantStore já existe
-    TenancyModule.cs                       registra casos de uso, portas e Options
+    Persistence/EfCompanyAppearanceStore.cs
+    Persistence/EfCompanyBrandingQueries.cs
+    TenancyModule.cs                               registra casos de uso, portas e Options, um assunto por vez
   Endpoints/SipatOnline.Tenancy.Endpoints/
-    Appearance/AppearanceEndpoints.cs
+    Appearance/TenantAppearanceEndpoints.cs
+    Appearance/TenantAppearanceRequest.cs          o corpo da rota
+    TenancyEndpoints.cs                            mapeia as rotas do módulo
 ```
 
 ```csharp
-// Caso de uso: uma ação, uma classe
-public sealed class SaveAppearance(
-    ITenantContext tenant,
-    ITenantStore tenants,
-    IValidator<SaveAppearanceRequest> validator,
-    IApplicationUnitOfWork unitOfWork) : IUseCase
+// Caso de uso: uma ação, uma classe. Confere o pedido e recusa com o erro do catálogo, antes de gravar
+public sealed class ChangeCompanyAppearance(
+    ITenantContext tenantContext,
+    ICurrentActor actor,
+    ICompanyAppearanceStore companies,
+    ILogoValidator logos,
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse>
 {
-    public async Task<Result<AppearanceView>> HandleAsync(SaveAppearanceRequest request, CancellationToken cancellationToken) { … }
+    public async Task<Result<TenantBrandingResponse>> HandleAsync(ChangeCompanyAppearanceCommand command, CancellationToken cancellationToken)
+    {
+        if (tenantContext.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId))
+            return Result<TenantBrandingResponse>.Failure(AppearanceErrors.Forbidden);
+        if (command.RemoveLogo && command.LogoBase64 is not null)
+            return Result<TenantBrandingResponse>.Failure(AppearanceErrors.LogoOrRemove);
+        // … do mesmo jeito: a logo, o banner, a empresa e as cores
+
+        // a mudança, a linha do histórico e a confirmação, numa transação só
+        await audited.RunAsync(
+            async token =>
+            {
+                await companies.SaveAsync(new CompanyAppearanceChange(…), token);
+                return Done.Success;
+            },
+            _ => lines.In(companyId, CompanyAuditActions.AppearanceUpdated, CompanyAuditActions.Subject, company.Id), cancellationToken);
+        return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(…));
+    }
 }
 
+// Catálogo: o código, a frase e o tipo, que decide o status HTTP (sem tipo, 400)
+public static DomainError Forbidden { get; } = new(
+    "tenant.appearance.forbidden", "Você não tem permissão para alterar a aparência da empresa.", ErrorKind.Forbidden);
+
+public static DomainError LogoOrRemove { get; } = new("tenant.appearance.logo_conflict", "Escolha entre enviar uma logo ou remover a atual.");
+
 // Rota: só HTTP
-group.MapPut("/", async (SaveAppearance useCase, SaveAppearanceRequest request, CancellationToken cancellationToken) =>
-    (await useCase.HandleAsync(request, cancellationToken)).ToHttp());
+endpoints.MapPut("/api/tenant/branding/appearance", async (
+        TenantAppearanceRequest request,
+        IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse> changeAppearance,
+        CancellationToken cancellationToken) =>
+    (await changeAppearance.HandleAsync(request.Command(), cancellationToken)).ToHttp(branding => Results.Ok(branding)))
+    .RequireAuthorization("ManageCompany")
+    .RequirePlan(PlanFeature.Branding)
+    .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
 ```
 
 ### 6.4 Por que este padrão
@@ -239,11 +281,21 @@ Cada módulo expõe só duas entradas:
 
 O `Program.cs` só chama essas duas.
 
+Como ficou:
+- **Projetos:** são 31 em `src`; eram 12. Entraram os 14 previstos e cinco `<Módulo>.Contracts`, um por módulo.
+- **Contratos:** o primeiro foi o do Learning ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)). Os de Sipats, Identity e Engagement vieram no [PR 444](https://github.com/healthfy-app/sipat-online/pull/444), e o de Tenancy no [PR 451](https://github.com/healthfy-app/sipat-online/pull/451). Quem publica e quem usa cada um está no [ADR 0001](../../adr/0001-padrao-de-acesso-a-dados.md).
+- **Referências além da tabela:**
+  - o `<Módulo>.Infrastructure` também referencia os contratos dos módulos que usa;
+  - o `SipatOnline.Infrastructure` referencia os cinco `Domain`, porque as tabelas usam os tamanhos e os estados definidos neles, e o `Identity.Contracts`, por causa do endereço da foto (`ProfilePictureAddress`);
+  - o `Learning.Infrastructure` conhece o `Sipats.Domain`, por causa da situação do treinamento. É a única linha de `ModuleDependencyTests.Crossings`.
+- **Entradas:** `Add<Módulo>Module()` não recebe mais a configuração, porque cada `Options` lê a própria seção. O Learning tem uma segunda entrada, `AddLearningVideos(configuration)`, que liga o armazenamento, a conversão, as legendas e as dublagens dos vídeos. As rotas do Identity entram por `MapIdentityModuleEndpoints()`.
+- **Host:** o `Program.cs` tem 17 linhas. A ordem dos passos de um pedido, as rotas e os comandos ficam em `Api/Hosting`. A telemetria continua no Api; as rotas de imagens foram para os módulos donos delas.
+
 ## 8. Regras de todo PR
 
 1. É refatoração **ou** mudança de comportamento, nunca as duas.
 2. O contrato das rotas (Fase 0) não muda. Se mudar, o PR explica e atualiza o arquivo à vista.
-3. Nenhuma migration; `HasPendingModelChanges` continua falso.
+3. Nenhuma migration; `HasPendingModelChanges` continua falso. Valeu para a refatoração. As correções da revisão técnica de 21/12 tiveram dez, que só acrescentam (seção 3).
 4. Uma mudança por PR (mover; ou uma rota sem banco; ou dividir uma classe), um commit por melhoria.
 5. Os testes que já existem passam sem mudar o que verificam; só `using` e namespace podem mudar.
 6. Rota sem teste ganha teste de caracterização antes de mexer, para fixar o que ela faz hoje ([Feathers](https://en.wikipedia.org/wiki/Characterization_test)).
@@ -255,7 +307,9 @@ O `Program.cs` só chama essas duas.
 
 ## 9. Fases
 
-Cada fase ganha um plano detalhado quando começar. Por enquanto, só a Fase 0 tem plano; para as outras, a referência é este roteiro, mais o mapa de classes.
+As fases 0 a 3b tiveram plano detalhado, em `docs/superpowers/plans/2026-12-09-refatoracao-*.md`. Para as outras, a referência foi este roteiro, mais o mapa de classes.
+
+Cada "Como ficou" das fases 1 a 3b conta como a fase terminou, com os nomes daquele dia. O que mudou de nome depois está numa tabela no fim da Fase 3b. Da Fase 3c em diante, os nomes são os de 24/12/2026.
 
 ### Fase 0 — Rede de segurança (só testes; nada muda no ar)
 
@@ -298,7 +352,7 @@ Saída: um teste que prova, entidade por entidade, que o filtro existe; sonda ve
 
 Como ficou (Fase 2):
 
-- **O filtro:** `CompanyFilter` (na raiz da `Infrastructure`) põe o filtro `Tenant` em toda tabela com coluna de empresa (`TenantId` ou `OwnerTenantId`). O `PlatformDbContext` recebe o `ITenantContext` e lê a empresa a cada consulta.
+- **O filtro:** `CompanyFilter` (em `Infrastructure/Persistence`; na raiz até o [PR 454](https://github.com/healthfy-app/sipat-online/pull/454)) põe o filtro `Tenant` em toda tabela com coluna de empresa (`TenantId` ou `OwnerTenantId`). O `PlatformDbContext` recebe o `ITenantContext` e lê a empresa a cada consulta.
 - **Identity:** fica de fora só a tabela de pessoas (`PlatformIdentityUser`), porque o login procura a pessoa antes de conferir a empresa dela com a do endereço. Unidades, setores, coordenadores e regras de perfil têm coluna de empresa e ganham o filtro.
 - **Sem coluna:** as tabelas de curso, vídeo e jogo (aulas, ligações, legendas, marcos, capas) são alcançadas pelo pai, que tem o filtro. As outras são dado da plataforma. `CompanyFilterTests` lista cada uma com o motivo.
 - **Lista fechada:** `AcrossCompanies()` desliga o filtro. Ela entra em 9 consultas de 7 arquivos, todas de propósito:
@@ -309,7 +363,7 @@ Como ficou (Fase 2):
   - a sessão de qualidade com id de outra empresa;
   - a biblioteca de jogos da operação.
 
-  `CompanyFilterExceptionsTests` trava essa lista.
+  `CompanyFilterExceptionsTests` trava essa lista. Em 24/12/2026 são 17 consultas de 14 arquivos. As que entraram depois são as páginas de quem cuida de várias empresas (a operação e o parceiro), presas às empresas pedidas, e a recusa de um endereço do YouTube ou do Vimeo que outra empresa já cadastrou.
 
 ### Fase 3 — Os outros módulos no padrão
 
@@ -435,6 +489,45 @@ Como ficou (Fase 3b-11, fim do Identity):
 - **Erros:** todo erro do Identity está num catálogo: `UserErrors` (domínio), `PlatformUserErrors` e `InitialAdminErrors`.
 - **Regras de módulo:** o Identity entra no `ModulePatternTests` nas regras de namespace e de catálogo. Não entra na regra "sem nada no placar", porque os filtros por empresa escritos à mão continuam. A tabela de contas fica fora do filtro global (o login acha a pessoa antes de saber a empresa), e a operação lê uma empresa sem ter empresa própria. Nesses dois casos o filtro escrito à mão é o único filtro.
 
+Nomes das fases 1 a 3b que mudaram depois:
+
+| Antes | Em 24/12/2026 | Mudou em |
+| --- | --- | --- |
+| `UnitCoordination` | tirar e devolver o acesso de alguém é `AccountAccess`, em `Identity.Application/Accounts`; as unidades de cada coordenador estão em `CoordinatedUnits`, em `Identity.Infrastructure/Persistence` | [PR 418](https://github.com/healthfy-app/sipat-online/pull/418) e [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `SipatEventJournal`, `UserJournal`, `SignupLinkHistory`, `SignupDeskHistory` e `RegistryHistory` | `AuditedChange` e `AuditLines`, iguais para todos os módulos. O que cada assunto escreve está em `SipatLines`, `AccountLines`, `SignupLines` e `RegistryLines` | [PR 455](https://github.com/healthfy-app/sipat-online/pull/455) e [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `PictureAddress` e `SignupPicture` | o endereço da foto do perfil é `ProfilePictureAddress`, em `Identity.Contracts`, e o da foto do cadastro é escrito na resposta da rota (`SignupWaitingResponse`). Os dois usam a versão de `PictureVersion`, em `Identity.Domain/Profile` | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `ISignupArrival` e `ISignupAdmissions` | saíram. Quem entra pelo cadastro recebe os treinamentos na mesma transação; a aprovação está em `SignupAdmission` e `ISignupChecks`, em `Identity.Application/Signup/Desk` | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `SignInProblems` | saiu. As recusas do login respondem por `ErrorResults`, como todas as outras | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `SignupEndpoints.AddPolicies` | os limites por endereço são `SignupLimitOptions`, na seção `SipatOnline:SignupLimits` | [PR 451](https://github.com/healthfy-app/sipat-online/pull/451) |
+| `EmployeeLessonProgress` | o Learning publica `IPeopleProgress`, e o Identity pergunta por ele | [PR 444](https://github.com/healthfy-app/sipat-online/pull/444) |
+| `EfPlatformUserManagementStore` | o caso de uso `ProvisionPlatformUser`, em `Identity.Application/Platform` | [PR 437](https://github.com/healthfy-app/sipat-online/pull/437) |
+| `EfInitialClientAdminProvisioner` e `InitialAdminErrors` | `AccountOpening`, em `Identity.Application/Accounts`, que a Tenancy chama pelo contrato `ICompanyAccounts` | [PR 444](https://github.com/healthfy-app/sipat-online/pull/444) |
+| `ListUsers` e `ManagedUsers` | saíram, com a rota `GET /api/admin/users`, que nenhuma tela chamava | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+| `PublishSipatEvent` | saiu com a rota dele. Quem publica é `LaunchProgram`, no Learning, pela rota `plan/launch` | [PR 466](https://github.com/healthfy-app/sipat-online/pull/466) |
+| os filtros de empresa escritos à mão | `OfCompany`, `OfThePlatform` e `InScope`, do `CompanyFilter` | [PR 264](https://github.com/healthfy-app/sipat-online/pull/264), [PR 265](https://github.com/healthfy-app/sipat-online/pull/265) e [PR 451](https://github.com/healthfy-app/sipat-online/pull/451) |
+| os validadores do FluentValidation no Identity e no Sipats | saíram, porque repetiam o que o domínio já confere | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
+
+Como ficou (Fase 3c, Engagement, PRs [252](https://github.com/healthfy-app/sipat-online/pull/252) a [257](https://github.com/healthfy-app/sipat-online/pull/257)):
+- **Projetos:** o módulo nasceu com Domain, Application, Infrastructure e Endpoints, e ganhou Contracts no [PR 444](https://github.com/healthfy-app/sipat-online/pull/444). O host liga o módulo com `AddEngagementModule()` e `MapEngagementEndpoints()`.
+- **Casos de uso:** são 61, em `Engagement.Application`: 22 do chat (`Chat/Conversation`, `Chat/Moderation` e `Chat/Platform`), 24 dos comentários e das curtidas (`Comments/Threads`, `Comments/Moderation` e `Comments/Likes`) e 15 da Ajuda (`Help/Requests`, `Help/Lists` e `Help/Faq`). Os 11 serviços de antes, como `ChatService` (506 linhas) e `HelpDeskService`, deixaram de existir.
+- **Regras:** estão no `Engagement.Domain`. A guarda dos textos (`TextGuard`) é a mesma para o chat, os comentários e a Ajuda, e o filtro de palavras (`WordFilter`), para o chat e os comentários. Os dois estão em `Text/`. Os quatro lados da Ajuda (quem pede, o atendimento da empresa, o suporte e a operação) são quatro classes em `Help/Counters/`.
+- **Banco:** fica atrás das portas do Application, com 23 adaptadores `Ef*`. Cada mudança grava junto com a sua linha no histórico ([PR 459](https://github.com/healthfy-app/sipat-online/pull/459)).
+- **Rotas:** são 61, em `Engagement.Endpoints/Chat`, `Comments` e `Help`.
+- **Dependências de outros módulos:** o que mostrar de um vídeo vem de `IVideoCards`, e os treinamentos que a pessoa alcança, de `ITrainingReach`, os dois do Learning. O módulo publica `IPersonWritings`, para a cópia dos dados da pessoa, e implementa `ITrainingTraces`, que apaga o que se disse num treinamento excluído.
+- **Erros e prazos:** as recusas estão em `ChatErrors`, `CommentErrors` e `HelpErrors`, no Domain, e os prazos em `ChatOptions`, `CommentOptions` e `HelpOptions`. O que se apaga com o tempo está em `ChatRetention`, `CommentRetention` e `HelpRetention`, rodados por um trabalhador só (`RetentionWorker`).
+- **O caminho mudou no meio:** o [PR 253](https://github.com/healthfy-app/sipat-online/pull/253) pôs portas sobre os serviços que existiam, uma por lado da Ajuda. Os PRs [255](https://github.com/healthfy-app/sipat-online/pull/255) a [257](https://github.com/healthfy-app/sipat-online/pull/257) trocaram os serviços e essas portas por casos de uso, e é o que vale.
+
+Como ficou (Fase 3d, Learning, PRs [258](https://github.com/healthfy-app/sipat-online/pull/258) a [262](https://github.com/healthfy-app/sipat-online/pull/262), [264](https://github.com/healthfy-app/sipat-online/pull/264), [437](https://github.com/healthfy-app/sipat-online/pull/437) a [444](https://github.com/healthfy-app/sipat-online/pull/444) e [446](https://github.com/healthfy-app/sipat-online/pull/446)):
+- **Projetos:** Domain, Application, Infrastructure, Endpoints e Contracts. O host liga o módulo com `AddLearningVideos(configuration)`, `AddLearningModule()` e `MapLearningEndpoints()`. São 30.772 linhas, 40% do back-end.
+- **Casos de uso:** são 181. O `Learning.Application` tem 28 pastas, uma por assunto. Os serviços grandes saíram: `LearningDistributionService` (869 linhas), `LearningService` (832), `SipatPlanService` (632 linhas e 11 dependências), `LearningEngagementService` e `PlatformCourseCatalogService`.
+- **Regras:** o que decide sem banco está no `Learning.Domain` (catálogo, jogos, dias, progresso, legendas e qualidade) ou numa classe pura do Application. `DayPlan` decide como um dia entregue vira o que o treinamento tem agora, e `ExtrasPlan` cuida de quando só os extras mudaram. O [PR 443](https://github.com/healthfy-app/sipat-online/pull/443) rodou o código antigo e o novo em 7.500 treinamentos sorteados: a única diferença é a que o PR declara, a de um jogo repetido no mesmo Título.
+- **Portas de entrada:** quem abre ou muda uma coisa da empresa passa por `CompanyTrainingDoor` (treinamentos), `CompanyGameDoor` (jogos) ou `CertificateTemplateDoor` (modelo do certificado). Cada uma diz quem entra e em que ordem as recusas saem.
+- **Banco:** as quatro portas com mais de 8 métodos (`ILearningStore`, `IPlatformCourseCatalogStore`, `IGameModuleStore` e `IDirectVideoUploadStore`) foram divididas por assunto. São 65 adaptadores `Ef*`.
+- **Rotas:** são 180, uma pasta por assunto em `Learning.Endpoints`. O `PlatformCourseCatalogEndpoints`, que tinha 1.237 linhas, deixou de existir.
+- **Trabalho em segundo plano:** o que se decide sobre conversão, legenda e dublagem está no Application (`Conversion`, `Captions` e `Dubs`); o ffmpeg e o Workers AI ficam na Infrastructure.
+- **Dependências de outros módulos:** só pelos contratos, com a exceção do ADR 0002: as consultas do Learning leem a situação do treinamento como o Sipats a define.
+- **Erros:** são 39 catálogos, um por assunto. O status vem do tipo do erro: o [PR 437](https://github.com/healthfy-app/sipat-online/pull/437) comparou os 214 códigos com as tabelas antigas, e nenhum status mudou.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -442,6 +535,18 @@ Como ficou (Fase 3b-11, fim do Identity):
 - Os dados de demonstração vão para `SipatOnline.DevelopmentData`.
 - `dist/` sai do Git, depois de confirmar que nenhum projeto do Cloudflare Pages lê essa pasta.
 - As listas de exceção do placar zeram e as travas viram limite fixo. Onde houver regra do compilador, ela assume: IDE0130 (namespace igual à pasta) e, se adotarmos o StyleCop, SA1402 (um tipo por arquivo).
+
+Como ficou (Fase 4, PRs [265](https://github.com/healthfy-app/sipat-online/pull/265), [266](https://github.com/healthfy-app/sipat-online/pull/266), [451](https://github.com/healthfy-app/sipat-online/pull/451), [454](https://github.com/healthfy-app/sipat-online/pull/454), [455](https://github.com/healthfy-app/sipat-online/pull/455), [466](https://github.com/healthfy-app/sipat-online/pull/466) e [467](https://github.com/healthfy-app/sipat-online/pull/467)):
+- **Host:** o `Program.cs` tem 17 linhas. O que ele chama está em `Api/Hosting` (log, observabilidade, HTTP, módulos, a ordem dos passos, as rotas e os comandos) e em `Api/Middleware`.
+- **Configuração:** cada assunto tem as suas `Options`. Um valor errado impede a API de subir, e a mensagem diz a chave. Algumas ficaram sem essa conferência, como os proxies e o cofre do pagamento; o motivo está no [PR 451](https://github.com/healthfy-app/sipat-online/pull/451). Os limites de requisição estão nas seções `RequestRates`, `LoginRateLimit`, `SignupLimits` e `WritingPace`, todas de `SipatOnline`.
+- **Registro:** o `InfrastructureServiceCollectionExtensions` continua, com sete chamadas, só para o que é de todos: endereços, banco, chaves, contexto do pedido, políticas, ritmo de escrita e retenção. O resto é de cada módulo, um registro por assunto.
+- **Entidades:** são 75, um tipo por arquivo, em `Persistence/<Módulo>`, na pasta do módulo que grava a tabela. Onde são muitas, há uma pasta por assunto. O nome da tabela e o esquema não mudaram.
+- **Dados de demonstração:** estão em `SipatOnline.DevelopmentData` (34 arquivos), registrado só em desenvolvimento. O que o banco precisa ter no começo é de cada módulo, por `IDatabaseSeed`.
+- **Peças comuns:** `AuditedChange` e `AuditLines` (a mudança e a linha do histórico na mesma transação), `Done` (o caso de uso que não tem o que responder), `AfterCommit` (o cache esquecido só depois da confirmação), `Page<T>` e `PageRequest` (listas de 100 em 100) e `SearchPattern` (o texto da busca).
+- **Empresa encerrada:** cada rota diz quem ela ainda atende depois do último dia, com `WhenCompanyCloses`. São 45 rotas; antes era uma lista de endereços guardada longe delas.
+- **`dist/`:** saiu do Git no [PR 428](https://github.com/healthfy-app/sipat-online/pull/428). O `deploy-cloudflare.yml` monta o portal antes de usar a pasta.
+- **Placar:** nenhuma exceção em 24/12/2026. A IDE0130 e a SA1402 não foram ligadas: o `ModulePatternTests` confere o namespace em todo o `src`, e a trava `file-types`, um tipo por arquivo. O que entrou no compilador foi a IDE0005: `using` sem uso reprova no CI.
+- **Testes do servidor:** estão em pastas por módulo, como o código ([PR 472](https://github.com/healthfy-app/sipat-online/pull/472)). Um arquivo passa de 300 linhas, `PlatformCompanyDirectoryApiTests`, com 399: é um teste só.
 
 ### Trilha do front (em paralelo; antes de cada tarefa de tela, aviso para trocar para o Sonnet)
 
@@ -458,31 +563,91 @@ Como ficou (Fase 3b-11, fim do Identity):
   - a impressão digital de estilos é conferida antes e depois, e `/learning` fica idêntico.
   - A trava `colors` liga aqui.
 
+Como ficou (trilha do front, PRs [267](https://github.com/healthfy-app/sipat-online/pull/267), [428](https://github.com/healthfy-app/sipat-online/pull/428), [445](https://github.com/healthfy-app/sipat-online/pull/445), [447](https://github.com/healthfy-app/sipat-online/pull/447), [448](https://github.com/healthfy-app/sipat-online/pull/448), [452](https://github.com/healthfy-app/sipat-online/pull/452), [465](https://github.com/healthfy-app/sipat-online/pull/465), [468](https://github.com/healthfy-app/sipat-online/pull/468), [469](https://github.com/healthfy-app/sipat-online/pull/469), [470](https://github.com/healthfy-app/sipat-online/pull/470) e [471](https://github.com/healthfy-app/sipat-online/pull/471)):
+- **F1:** o `api.ts` virou `src/api/`, com 35 arquivos, um por assunto; o `index.ts` reexporta os outros. O `App.tsx` caiu de 1.085 para 114 linhas, com o resto em `src/app/`. Fora de `src/api/`, só `telemetry.ts` e `vitals.ts` chamam a API, com o aviso de erro e a medida da página, que não esperam resposta.
+- **F2:** os planos têm um lugar só. A tela diz o que está travado, e o plano, o metal e a frase saem de `plans/planCatalog.ts` e `plans/offers.ts`. As pastas novas são por assunto (`app`, `appearance`, `certificate` e `learning/day`, entre outras). Ficou por fazer: 30 arquivos que o mapa mandava para a pasta da área continuam soltos na raiz de `src`, e cerca de 65 arquivos exportam mais de um componente, quase sempre peças da mesma família, como as de `components/ui/card.tsx`.
+- **F3:** nenhum arquivo de produção passa de 300 linhas; eram 32. As telas grandes viraram componentes, ganchos de leitura e cálculo separado. A trava não conta os testes, as traduções (`i18n/es.ts` tem 4.000 linhas) nem as notas de versão.
+- **F4:** o ESLint do portal confere só as duas regras dos hooks do React, e um aviso reprova no CI (`--max-warnings 0`). Não há linha disso no placar. O [PR 471](https://github.com/healthfy-app/sipat-online/pull/471) tirou 110 exportações que nenhum outro arquivo pedia, e a trava `exports` impede que voltem.
+- **F5:** o CSS do portal caiu de 9.921 linhas em 16 arquivos para 737 em 5: letras, tema, paleta, animações e o que vale para o elemento (`ui/base.css`). As cores e as curvas têm nome em `ui/palette.css` e `ui/motion.css`. O que mudou na tela está listado no [PR 468](https://github.com/healthfy-app/sipat-online/pull/468), que comparou no Chrome cada tela desenhada pelos testes, no computador e no celular.
+- **Peças comuns:** `components/ui/note.tsx` (os avisos), `lib/useServerPage.ts` (a lista que vem do servidor por página), `components/ErrorBoundary.tsx` (a tela que falha não fica em branco) e `lib/limits.ts` (os limites dos campos).
+- **Conferido por teste dos dois lados:** os limites (`LimitsOnBothSidesTests`), os planos (`PlanTableTests`), as recusas em espanhol (`SpanishRefusalsTests`) e as contas do progresso e dos pontos, com os exemplos de `tests/shared`.
+
+### Correção da revisão técnica de 21/12
+
+Em 21/12/2026 o código passou por uma revisão técnica, só de leitura. Ela achou 95 pontos no back-end e 40 no front, nenhum deles P0. O relatório ficou fora do Git. No back-end, quase tudo vinha de seis causas: histórico que dependia da ordem das gravações, duas pessoas gravando por cima uma da outra, dois commits onde devia haver um, muitas consultas nos caminhos mais usados, regra fora do Application e peças repetidas.
+
+A correção saiu em duas levas. A primeira, nos PRs [407](https://github.com/healthfy-app/sipat-online/pull/407) a [413](https://github.com/healthfy-app/sipat-online/pull/413), [415](https://github.com/healthfy-app/sipat-online/pull/415) a [421](https://github.com/healthfy-app/sipat-online/pull/421) e [425](https://github.com/healthfy-app/sipat-online/pull/425) a [428](https://github.com/healthfy-app/sipat-online/pull/428), já está em produção. A segunda, nos PRs [449](https://github.com/healthfy-app/sipat-online/pull/449), [450](https://github.com/healthfy-app/sipat-online/pull/450), [452](https://github.com/healthfy-app/sipat-online/pull/452), [453](https://github.com/healthfy-app/sipat-online/pull/453), [456](https://github.com/healthfy-app/sipat-online/pull/456) a [464](https://github.com/healthfy-app/sipat-online/pull/464), [466](https://github.com/healthfy-app/sipat-online/pull/466), [467](https://github.com/healthfy-app/sipat-online/pull/467) e [469](https://github.com/healthfy-app/sipat-online/pull/469), em 24/12/2026 só está na `dev`.
+
+Como ficou (correção da revisão técnica de 21/12):
+- **Histórico:** a mudança e a linha dela gravam juntas, por `AuditedChange` ([PR 415](https://github.com/healthfy-app/sipat-online/pull/415) e [PR 455](https://github.com/healthfy-app/sipat-online/pull/455)). Fora o `EfAuditTrail`, nenhum adaptador EF escreve no histórico. Salvar sem mudar nada deixou de criar linha, e a mudança em lote de vídeos e jogos deixa uma linha por item ([PR 457](https://github.com/healthfy-app/sipat-online/pull/457), [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) e [PR 464](https://github.com/healthfy-app/sipat-online/pull/464)).
+- **Duas pessoas ao mesmo tempo:** quem muda espera a vez, e só depois lê o que precisa para decidir. A ordem das esperas é sempre a mesma: treinamento, conteúdo e dia ([PR 457](https://github.com/healthfy-app/sipat-online/pull/457)), com a empresa antes dos dias ([PR 461](https://github.com/healthfy-app/sipat-online/pull/461)). A lista, peça por peça, está no [mapa de classes](2026-12-09-refatoracao-mapa-de-classes.md), depois da Fase 4.
+- **Banco:** as consultas dos caminhos mais usados diminuíram. O relatório de curtidas faz 10 no lugar de 17 ([PR 459](https://github.com/healthfy-app/sipat-online/pull/459)), e a conferência dos dias de um treinamento (de 14 dias com 10 vídeos cada), 2 no lugar de cerca de 154 ([PR 413](https://github.com/healthfy-app/sipat-online/pull/413)). Os números foram contados no código, não medidos em produção.
+- **Rotas:** saíram 20, que nenhuma tela chama mais, e entrou uma, `GET /api/platform/companies/{id}`. A lista está no mapa de classes. O contrato tem 424 linhas.
+- **Erros:** a recusa de uma regra responde com código e frase ([PR 458](https://github.com/healthfy-app/sipat-online/pull/458) e [PR 462](https://github.com/healthfy-app/sipat-online/pull/462)). Três respostas levam só o status: 401 para quem está sem sessão, 403 para quem não tem o perfil que a rota pede e 429 para o endereço que passa do limite de pedidos por minuto.
+- **Subida para a VM:** o deploy confere `/health/ready`, que só responde com a API no ar e o banco acessível, e volta sozinho para a versão anterior quando a nova não liga ([PR 458](https://github.com/healthfy-app/sipat-online/pull/458)). A volta foi provada numa simulação, não numa VM.
+- **Testes:** no GitHub, os testes de banco falham quando não há Docker; antes eram pulados ([PR 457](https://github.com/healthfy-app/sipat-online/pull/457)). Os 19 que convertem vídeo, que o CI sempre pulava, passaram a rodar, com a mesma versão do ffmpeg da imagem da API ([PR 463](https://github.com/healthfy-app/sipat-online/pull/463) e [PR 466](https://github.com/healthfy-app/sipat-online/pull/466)).
+- **O que ficou de fora:** está na seção 12.
+
+As dez migrations da correção:
+
+| Migration | O que acrescenta | Por quê | PR |
+| --- | --- | --- | --- |
+| `20270203100000_AddCompanyVideoUploads` | tabela `tenancy."CompanyVideoUploads"` | saber de que empresa é um envio de vídeo desde o começo | [PR 409](https://github.com/healthfy-app/sipat-online/pull/409) |
+| `20270203110000_AddChatRemovedIndex` | índice parcial em `chat."Messages"` | achar as mensagens removidas sem ler o grupo inteiro | [PR 411](https://github.com/healthfy-app/sipat-online/pull/411) |
+| `20270203120000_AddMissingFilterIndexes` | cinco índices no progresso, nas aulas e nos certificados | consultas que filtravam por colunas sem índice | [PR 417](https://github.com/healthfy-app/sipat-online/pull/417) |
+| `20270203130000_AddPartnerDemoIndex` | índice único em `tenancy."Tenants"` | uma empresa de demonstração por parceiro | [PR 415](https://github.com/healthfy-app/sipat-online/pull/415) |
+| `20270204120000_AddPortalBannerVersion` | coluna calculada pelo banco em `tenancy."Tenants"` | a capa nova não aparecia quando tinha o tamanho da antiga | [PR 460](https://github.com/healthfy-app/sipat-online/pull/460) |
+| `20270204120100_AddCompanyAccessChanges` | tabela `tenancy."CompanyAccessChanges"` e um índice | as mudanças de prazo de uma empresa eram lidas do texto da auditoria | [PR 460](https://github.com/healthfy-app/sipat-online/pull/460) |
+| `20270204120200_AddSiteOrderIndexes` | quatro índices em `tenancy."SiteOrders"` | procurar o pedido pela cobrança, pelo CNPJ e pela empresa | [PR 460](https://github.com/healthfy-app/sipat-online/pull/460) |
+| `20270204140000_AddCommentQuestions` | coluna `IsQuestion`, calculada pelo banco, e um índice parcial em `comments."Comments"` | saber se um comentário é pergunta era recalculado a cada leitura | [PR 459](https://github.com/healthfy-app/sipat-online/pull/459) |
+| `20270204150000_AddGameThatOpensALesson` | coluna opcional `OpensLessonId` em `learning."PlatformCourseModuleLinks"`, com índice e chave | um jogo posto antes do primeiro vídeo ia parar no fim do dia anterior | [PR 461](https://github.com/healthfy-app/sipat-online/pull/461) |
+| `20270204160000_AddCourseCategoryKey` | índice e chave da categoria em `learning."PlatformCourses"` | apagar uma categoria deixava o treinamento apontando para o nada. Antes de criar a chave, ela deixa sem categoria os que já estavam assim | [PR 464](https://github.com/healthfy-app/sipat-online/pull/464) |
+
+Duas reescrevem uma tabela inteira uma vez, na subida: `AddPortalBannerVersion` (empresas) e `AddCommentQuestions` (comentários). O tempo disso com os dados de produção não foi medido ([PR 459](https://github.com/healthfy-app/sipat-online/pull/459) e [PR 460](https://github.com/healthfy-app/sipat-online/pull/460)). A limpeza das categorias, na última, também não foi testada com dados ([PR 464](https://github.com/healthfy-app/sipat-online/pull/464)).
+
+### Depois da próxima subida para produção, apagar
+
+Cada item desta lista só continua no código ou no banco por causa da versão que está em produção: ela ainda usa isso, e um deploy pode voltar para ela. Depois que a próxima versão estiver no ar, sai:
+
+- a coluna `CustomDomain` de `tenancy."Tenants"` e o índice `IX_Tenants_CustomDomain` ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
+- a tabela `learning."SipatPrograms"`, com `SipatProgramEntity`, e a coluna `LearningLessons.SectionTitle`, que o código ainda lê ([PR 464](https://github.com/healthfy-app/sipat-online/pull/464));
+- a tabela `identity."CompanyProfileRules"`, que já saiu do modelo, e a linha dela em `deploy/scripts/delete-company.sql` ([PR 462](https://github.com/healthfy-app/sipat-online/pull/462));
+- `FormerSectionName`, em `MailServerOptions` e `SiteMailOptions`, com a leitura em `SiteMailServices` e os exemplos em `StartupOptionsTests`. Antes, `deploy/compose.production.yaml` precisa passar de `SipatOnline__QuoteMail__*` e `SipatOnline__SiteOrders__SiteUrl` para `SipatOnline__Mail__*` e `SipatOnline__Site__SiteUrl` ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
+- as formas sem página `ListEntries`, `ListSiteOrders` e `ListQuoteRequests`, que respondem quando o pedido vem sem `offset` nem `limit`. As telas já pedem por página ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460) e [PR 469](https://github.com/healthfy-app/sipat-online/pull/469));
+- `AccessChangesFromAuditSeed`, que a cada deploy copia do texto da auditoria as mudanças de prazo ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
+- o campo `Rules` de `CompanyRegistry`, sempre vazio, que uma página de Colaboradores aberta antes da subida ainda lê ([PR 462](https://github.com/healthfy-app/sipat-online/pull/462)).
+
+As colunas, o índice e as tabelas pedem uma migration. O resto não mexe no banco.
+
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-6) | Meta | Zera na | Trava desde |
-| --- | --- | --- | --- | --- | --- |
-| Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
-| Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | 181 em 47 arquivos; parte deles é o único filtro (ver abaixo) | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 106 | 0 | Fases 1, 3 e 4 | Fase 0 |
-| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 27 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
-| Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (20 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
-| Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
-| Prazos fixos fora de `Options` | 66 | 63 em 27 arquivos | 0 | Fases 3 e 4 | Fase 1 |
-| Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
-| Mensagens soltas no C# | 737 | não medido | 0 fora dos catálogos | Fase 3 | — (relatório) |
-| Cores `#hex` no front (app e player) | 418 | não medido | 0 fora do tema | F5 | — (relatório) |
-| Nomes de plano escritos à mão (C# e TS, sem testes) | 77 | C# 0 / TS 75 | um lugar só | Fase 1 (C#) e F2 (front) | Fase 1 (C#) |
-| Dados de demonstração na `Infrastructure` | 1.298 linhas | não medido | 0 | Fase 4 | — |
-| CSS escrito à mão | 10.313 linhas | não medido | 0 | F5 | — |
+| Medida | Início (Fase 0) | Fase 3b-6 | Agora (24/12/2026) | Meta | Zera na | Trava desde |
+| --- | --- | --- | --- | --- | --- | --- |
+| Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | 0 | Fases 1, 3d e 4 | Fase 0 |
+| Serviços com regra e banco misturados | 37 | não medido | 0. Dos 37 nomes, 30 saíram, 5 estão no Application sem banco e 2 estão na Infrastructure e só gravam ou copiam | 0 | Fases 1, 3 e 4 | — |
+| Filtros de empresa escritos à mão | 183 | 181 em 47 arquivos; parte deles é o único filtro (ver abaixo) | 0 | 0 | Fases 3 e 4 | Fase 2 |
+| Arquivos com mais de um tipo | 127 | 106 | 0 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 27 / 32 | 0 / 0. O maior tem 280 / 300 | 0 / 0 | Fase 3 / F3 | Fase 0 |
+| Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | 8 métodos | até 8 | Fase 3d | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (20 acima de 6) | 6 dependências | até 6 | Fases 3 e 4 | Fase 0 |
+| Back-end dentro dos módulos | 20% | não medido | 87,8% (67.218 de 76.569 linhas) | 90% ou mais | Fase 3 | — |
+| Prazos fixos fora de `Options` | 66 | 63 em 27 arquivos | 0 | 0 | Fases 3 e 4 | Fase 1 |
+| Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0. O portal e o player têm, cada um, um arquivo de endereços | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
+| Mensagens soltas no C# | 737 | não medido | 0 fora dos catálogos | 0 fora dos catálogos | Fase 3 | [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) (`texts`) |
+| Cores `#hex` no front (app e player) | 418 | não medido | 0 fora dos arquivos de cores | 0 fora do tema | F5 | [PR 465](https://github.com/healthfy-app/sipat-online/pull/465) (`colors`) |
+| Nomes de plano escritos à mão (C# e TS, sem testes) | 77 | C# 0 / TS 75 | C# 0 / TS 0 | um lugar só | Fase 1 (C#) e F2 (front) | Fase 1 (C#) e [PR 465](https://github.com/healthfy-app/sipat-online/pull/465) (front) |
+| Dados de demonstração na `Infrastructure` | 1.298 linhas | não medido | 0. São 1.115 linhas em `SipatOnline.DevelopmentData` | 0 | Fase 4 | — |
+| CSS escrito à mão | 10.313 linhas | não medido | 1.388 linhas (portal 737, player 457 e site 194). O portal e o site não têm classe de tela em folha de estilo | 0 | F5 | [PR 468](https://github.com/healthfy-app/sipat-online/pull/468) (`styled-classes`) |
 
-Desde a Fase 0, os números das travas ficam em `tests/SipatOnline.ArchitectureTests/Baselines/scoreboard.txt`. Os outros, o teste `Prints_what_is_still_hardcoded` imprime a cada rodada.
+Em 24/12/2026 o `scoreboard.txt`, em `tests/SipatOnline.ArchitectureTests/Baselines`, só tem o cabeçalho: nenhum arquivo é exceção em nenhuma das 14 travas. A última a entrar foi `exports` ([PR 471](https://github.com/healthfy-app/sipat-online/pull/471)): um arquivo do front só exporta o que outro arquivo pede. As linhas são contadas como o placar conta (`RepositoryFiles.CountLines`), sem as migrations, os testes, as traduções e as notas de versão. O teste `Prints_what_is_still_hardcoded`, que imprimia as medidas sem trava, não existe mais.
+
+As duas metas que não foram cumpridas como estão escritas:
+- **Back-end dentro dos módulos:** faltam 2,2 pontos para os 90%. O que está fora é o banco comum (as 75 entidades e a configuração delas ficam na `Infrastructure`, pelo ADR 0001), o Api, os `BuildingBlocks` e a demonstração.
+- **CSS:** o que sobrou são as letras, o tema, a paleta, as animações, o que vale para o elemento e a folha do player, que é um pacote à parte.
 
 Duas correções da Fase 3b-4:
-- **Filtros à mão:** até a 3b-3, este placar dizia que os 182 estavam todos cobertos pelo filtro global. Não estão. A tabela de pessoas fica fora do filtro global, e a operação, que não tem empresa, lê as linhas de qualquer uma. Nesses casos, o filtro escrito à mão é o único. Por isso eles não podem ser só apagados: antes, a consulta precisa receber a empresa de outro jeito. Isso fica para a limpeza do fim da 3b.
-- **Prazos fixos:** a trava `timespans` não vê números negativos. O fuso de Brasília (`TimeSpan.FromHours(-3)`) está escrito à mão em 5 arquivos e não entra nos 63. Isso fica para a Fase 4.
+- **Filtros à mão:** até a 3b-3, este placar dizia que os 182 estavam todos cobertos pelo filtro global. Não estão. A tabela de pessoas fica fora do filtro global, e a operação, que não tem empresa, lê as linhas de qualquer uma. Nesses casos, o filtro escrito à mão é o único. Por isso eles não podem ser só apagados: antes, a consulta precisa receber a empresa de outro jeito. Isso fica para a limpeza do fim da 3b. Como ficou: a consulta diz a empresa por `OfCompany` ou `InScope`, do `CompanyFilter` ([PR 264](https://github.com/healthfy-app/sipat-online/pull/264), [PR 265](https://github.com/healthfy-app/sipat-online/pull/265) e [PR 451](https://github.com/healthfy-app/sipat-online/pull/451)).
+- **Prazos fixos:** a trava `timespans` não vê números negativos. O fuso de Brasília (`TimeSpan.FromHours(-3)`) está escrito à mão em 5 arquivos e não entra nos 63. Isso fica para a Fase 4. Como ficou: está num lugar só, `Brasilia.Offset` ([PR 266](https://github.com/healthfy-app/sipat-online/pull/266)).
 
 ## 11. Decisões que tomei (para você conferir)
 
@@ -493,7 +658,7 @@ Duas correções da Fase 3b-4:
 5. **Sem MediatR:** caso de uso é uma classe simples.
 6. **Limites:** 300 linhas por arquivo, 8 métodos por interface e 6 dependências por construtor.
 7. **Testes de proteção entram**, apesar da regra "sem testes novos" (seção 8).
-8. **As travas de valores fixos só ligam quando a alternativa existe.** Isso vale para `timespans`, `urls`, `plan-names`, `colors`, `messages` e `tenant-filters`:
+8. **As travas de valores fixos só ligam quando a alternativa existe.** Isso vale para `timespans`, `urls`, `plan-names`, `colors`, `messages` (que virou `texts`) e `tenant-filters`:
    - Options e catálogos na Fase 1;
    - filtro global na Fase 2;
    - tema no F5.
@@ -502,10 +667,16 @@ Duas correções da Fase 3b-4:
 
 ## 12. Fica para decidir na fase
 
-- A fronteira entre Sipats e Learning (Fase 3a, com ADR).
-- `dist/` e o Cloudflare Pages (Fase 4).
-- O primeiro `<Módulo>.Contracts`, quando o `SipatPlanService` deixar de chamar `LearningDistributionService` e `TenantPlanService` direto.
-- Um `DbContext` por módulo, só se o caminho B não bastar.
+- A fronteira entre Sipats e Learning (Fase 3a, com ADR). **Decidido:** o registro do treinamento é do Sipats, e a montagem, a distribuição e o andamento são do Learning, pelo [ADR 0002](../../adr/0002-fronteira-sipats-learning.md) ([PR 240](https://github.com/healthfy-app/sipat-online/pull/240)). O código passou a cumprir no [PR 444](https://github.com/healthfy-app/sipat-online/pull/444).
+- `dist/` e o Cloudflare Pages (Fase 4). **Decidido:** `dist/` saiu do Git no [PR 428](https://github.com/healthfy-app/sipat-online/pull/428). Nenhum deploy lia a pasta guardada: cada um monta a sua.
+- O primeiro `<Módulo>.Contracts`, quando o `SipatPlanService` deixar de chamar `LearningDistributionService` e `TenantPlanService` direto. **Decidido:** o primeiro foi `SipatOnline.Learning.Contracts` ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)). Hoje os cinco módulos têm o seu.
+- Um `DbContext` por módulo, só se o caminho B não bastar. **Não decidido:** continua um só, com um histórico de migrations. Fica com o operador.
+
+Também ficam com o operador os pontos que a correção da revisão técnica não pôde fechar sozinha:
+- **Pedem uma leitura da produção:** o índice único do nome de categoria e de assunto ([PR 458](https://github.com/healthfy-app/sipat-online/pull/458)) e o da matrícula ([PR 462](https://github.com/healthfy-app/sipat-online/pull/462)), para saber antes se há repetidos, e o acerto dos vídeos que as empresas enviaram antes do [PR 407](https://github.com/healthfy-app/sipat-online/pull/407), que continuam sem dono.
+- **Antes da próxima subida para produção:** uma consulta de leitura das empresas com `LogoReference` fora de `/api/tenant/logo/`, que ficam sem logo no login ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460)).
+- **Pede medição:** o índice de texto para a busca do chat ([PR 459](https://github.com/healthfy-app/sipat-online/pull/459)).
+- **Decisões do produto:** criar a conta do parceiro só na aprovação, confirmar o e-mail de quem pede e soltar os endereços das recusas antigas ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460)); os termos de uso e o registro do aceite no site ([PR 449](https://github.com/healthfy-app/sipat-online/pull/449)); e o que sai no PDF do orçamento ([PR 456](https://github.com/healthfy-app/sipat-online/pull/456)).
 
 ## 13. Riscos
 
