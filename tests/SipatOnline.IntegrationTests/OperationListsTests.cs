@@ -4,7 +4,9 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests;
@@ -84,6 +86,43 @@ public sealed class OperationListsTests
 
         async Task<List<Guid>> Found(string typed) =>
             [.. (await store.PageAsync(new SiteOrderFilter(typed), new PageRequest(0, 100), CancellationToken.None)).Items.Select(order => order.Id)];
+    }
+
+    [DockerFact]
+    public async Task A_quote_whose_e_mail_the_mail_server_refused_to_the_last_try_says_it_did_not_leave()
+    {
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var db = ContextOf(postgres);
+        var (sent, waiting, givenUp, held, downloaded) = (Quote(5, QuoteRequestRules.EmailDelivery), Quote(4, QuoteRequestRules.EmailDelivery),
+            Quote(3, QuoteRequestRules.EmailDelivery), Quote(2, QuoteRequestRules.HeldDelivery), Quote(1, "pdf"));
+        db.QuoteRequests.AddRange(sent, waiting, givenUp, held, downloaded);
+        db.SiteMails.AddRange(
+            Mail(SiteMailKind.QuoteSent, sent, sentAt: Now), Mail(SiteMailKind.QuoteSent, waiting, dueAt: Now), Mail(SiteMailKind.QuoteSent, givenUp),
+            // the notice to the operation given up says nothing of the e-mail to who asked
+            Mail(SiteMailKind.QuoteRequested, sent), Mail(SiteMailKind.QuoteRequested, downloaded));
+        await db.SaveChangesAsync();
+
+        var listed = await new EfQuoteRequestStore(db).PageAsync(null, new PageRequest(0, 10), CancellationToken.None);
+
+        Assert.Equal(
+            [(sent.Id, "email"), (waiting.Id, "email"), (givenUp.Id, "email-held"), (held.Id, "email-held"), (downloaded.Id, "pdf")],
+            listed.Items.Select(quote => (quote.Id, quote.Delivery)));
+
+        QuoteRequestEntity Quote(int daysAgoFromLast, string delivery) => new()
+        {
+            Id = Guid.NewGuid(),
+            RequestedAt = Now.AddDays(daysAgoFromLast),
+            Name = "Quem Pediu",
+            Email = "compras@example.com",
+            People = 50,
+            Value = 325.50m,
+            Number = $"ORC-{daysAgoFromLast}",
+            Delivery = delivery,
+            Origin = "planos",
+        };
+
+        SiteMailEntity Mail(SiteMailKind kind, QuoteRequestEntity quote, DateTimeOffset? sentAt = null, DateTimeOffset? dueAt = null) =>
+            new() { Id = Guid.NewGuid(), Kind = (int)kind, Reference = quote.Id, CreatedAt = Now, SentAt = sentAt, DueAt = dueAt };
     }
 
     private static PlatformDbContext ContextOf(TestDatabase postgres) =>

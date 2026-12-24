@@ -9,7 +9,10 @@ public interface IQuoteRequestStore
 
     Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>The quotes the search finds, the newest first; with nothing typed, every one.</summary>
+    /// <summary>
+    /// The quotes the search finds, the newest first; with nothing typed, every one. One whose e-mail was given up reads as
+    /// not sent (<see cref="Domain.Quotes.QuoteRequestRules.HeldDelivery"/>).
+    /// </summary>
     Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, CancellationToken cancellationToken);
 
     /// <summary>What there is to say of all the quotes the search finds; recent are the ones made since then.</summary>

@@ -6,7 +6,7 @@ import { requestJson } from './http';
 export interface QuoteRequestRow {
   id: string; requestedAt: string; name: string; email: string; company: string | null; cnpj: string | null;
   plan: string; people: number; value: number; number: string;
-  /** `pdf`: downloaded; `email`: asked by e-mail; `email-held`: asked by e-mail, and the site's limit held the e-mail back. */
+  /** `pdf`: downloaded; `email`: asked by e-mail; `email-held`: asked by e-mail, and it did not leave (the site's limit, or the mail server). */
   delivery: 'pdf' | 'email' | 'email-held';
   /** "planos": nos planos da página inicial; "compra": na tela de compra. */
   origin: 'planos' | 'compra';
