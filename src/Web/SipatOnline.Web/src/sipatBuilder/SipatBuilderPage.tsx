@@ -175,7 +175,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const canRename = tasting || (!held && !watched && stage === 'grid' && (!template || templateCourse !== null));
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
 
-  return <Page className={cn('builder-page min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5', stage === 'grid' && 'min-[761px]:flex min-[761px]:min-h-[calc(100dvh-3.5rem)] min-[761px]:flex-col short:min-h-[calc(100dvh-1.5rem)]')}>
+  return <Page className={cn('min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5', stage === 'grid' && 'min-[761px]:flex min-[761px]:min-h-[calc(100dvh-3.5rem)] min-[761px]:flex-col short:min-h-[calc(100dvh-1.5rem)]')}>
     <Hero className="short:gap-y-1 short:py-2 max-[760px]:gap-4 max-[760px]:px-4 max-[760px]:pt-3 max-[760px]:pb-4">
       {/* two rows on the computer, so the days start high on a notebook: where it is and what is done with it, then its name and its dates */}
       <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 max-[760px]:contents">

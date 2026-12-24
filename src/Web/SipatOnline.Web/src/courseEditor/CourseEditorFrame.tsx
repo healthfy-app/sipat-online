@@ -56,7 +56,7 @@ export default function CourseEditorFrame({
   return (
     <div
       className={cn(
-        'course-editor fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
+        'fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
         'max-[1180px]:grid-rows-[4rem_auto] max-[1180px]:overflow-y-auto max-[860px]:grid-rows-[auto_auto]',
       )}
       data-course-editor=""

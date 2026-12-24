@@ -61,7 +61,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
   const hint = current === 'draws' ? 'Arraste um sorteio para um dia; um toque abre o sorteio.' : current === 'subjects' ? 'Arraste para um dia e ele traz todos os vídeos e jogos.'
     : current === 'games' ? 'Arraste um jogo para um dia; lá as setas mudam onde ele entra.' : 'Arraste um vídeo para um dia.';
 
-  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className={cn(opsCard, 'builder-tray grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1')}>
+  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className={cn(opsCard, 'grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1')}>
     <div className="flex flex-wrap items-center gap-2">
       {canCustomizeGrid || draws
         ? <>

@@ -52,7 +52,7 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             onClick={(event) => {
               const target = event.target as HTMLElement;
               if (!event.currentTarget.contains(target) || target.closest('input, button, a, label')) return;
-              event.currentTarget.querySelector<HTMLButtonElement>('.participant-outcomes-trigger')?.click();
+              event.currentTarget.querySelector<HTMLButtonElement>('[data-outcomes-trigger]')?.click();
             }}
           >
             <TableCell>

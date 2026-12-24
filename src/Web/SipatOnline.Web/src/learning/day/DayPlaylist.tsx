@@ -3,7 +3,7 @@ import { Fragment, type CSSProperties } from 'react';
 import type { LearningLessonProgress } from '@/api';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '../learningHelpers';
-import { extraLabel, type DayStanding } from './dayLessons';
+import { extraLabel, type DayPlaylistGame, type DayStanding } from './dayLessons';
 import { dayRing } from './dayStyles';
 
 // the rows come one after the other: `--i` is the place of each
@@ -30,8 +30,6 @@ function PlayingBars() {
 /** What a row of the list is, before its small text: a play for a video, a gamepad for a game, whatever its state. */
 const kindMark = 'size-3.5 shrink-0 self-center';
 
-/** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
-export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
 
 /**
  * "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. The games

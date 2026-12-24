@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { getCompanyAdministrationId, getParticipantOutcomes, type ParticipantOutcomes } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
-import { cn } from './lib/utils';
 
 // this one sits in a design system dialog, where the old buttons kept their first measures: taller, larger letters
 const historyButton = [
@@ -34,11 +33,11 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
   }
   return <>
     {quiet
-      ? <button className="participant-outcomes-trigger inline-flex min-h-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-sm font-semibold text-primary hover:bg-accent"
+      ? <button data-outcomes-trigger="" className="inline-flex min-h-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-sm font-semibold text-primary hover:bg-accent"
         disabled={!participantId} onClick={(event) => { event.stopPropagation(); void load(); }} type="button">
         Histórico <span aria-hidden="true">→</span>
       </button>
-      : <button className={cn(historyButton, 'participant-outcomes-trigger')} disabled={!participantId}
+      : <button data-outcomes-trigger="" className={historyButton} disabled={!participantId}
         onClick={() => void load()} type="button">Ver histórico</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title={participantName ? `Histórico de ${participantName}` : 'Atividades e certificados'}>
       {busy && <LoadingState compact>Carregando resultados...</LoadingState>}
