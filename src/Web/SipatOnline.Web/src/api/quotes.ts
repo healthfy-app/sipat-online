@@ -12,5 +12,18 @@ export interface QuoteRequestRow {
   origin: 'planos' | 'compra';
 }
 
-/** The newest quotes of the site, up to the last 500, for the operation. */
-export const listQuoteRequests = () => requestJson<QuoteRequestRow[]>('/api/platform/quote-requests');
+/** A page of the quotes, and what the screen says of all the ones the search finds. */
+export interface QuoteRequestPage {
+  items: QuoteRequestRow[]; offset: number; limit: number; totalCount: number;
+  /** How many were made in the last seven days. */
+  lastWeek: number;
+  /** How many people they are for, added up. */
+  people: number;
+}
+
+/** The newest quotes of the site first, for the operation; `search` looks in the name, the e-mail, the company, the number and the CNPJ. */
+export function listQuoteRequests({ offset, limit, search }: { offset: number; limit: number; search?: string }) {
+  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
+  if (search) query.set('search', search);
+  return requestJson<QuoteRequestPage>(`/api/platform/quote-requests?${query}`);
+}
