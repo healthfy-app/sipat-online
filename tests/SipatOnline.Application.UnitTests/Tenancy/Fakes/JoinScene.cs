@@ -42,7 +42,7 @@ internal sealed class JoinScene
         Lines = new EntryLines(Known, Clock);
         First = new SiteOrder(Guid.NewGuid(), CompanyScene.Now.AddMonths(-3), SiteOrderStatus.Active, CompanyPlan.Prata, 50, 500, Buyer("aurora"),
             PaymentMethod.Pix, PaidAt: CompanyScene.Now.AddMonths(-3), CompanyId: ExistingId);
-        Orders.AddAsync(First, CancellationToken.None).GetAwaiter().GetResult();
+        Orders.Seed(First);
         Known.Rows.Add(new KnownOrder(First.Id, Cnpj, First.CreatedAt, new KnownCompany(ExistingId, "Aurora")));
     }
 
