@@ -115,6 +115,17 @@ public sealed class ProgramTurnsTests
     }
 
     [Fact]
+    public async Task Where_the_plan_has_no_games_the_line_counts_the_ones_that_stayed()
+    {
+        Keep(day with { GameIds = [Guid.NewGuid()] });
+
+        Assert.True((await new ProgramScene(scene, trainings, contents) { HasGames = false }.Saving
+            .SaveAsync(training.Id, [day with { VideoIds = [.. day.VideoIds, scene.Video("Altura").Id] }], null, keepLimit: false, opensByDay: null, default)).IsSuccess);
+
+        Assert.Equal("1 dia, 2 vídeos, 1 jogo", Assert.Single(scene.Audit.Records).Detail);
+    }
+
+    [Fact]
     public async Task A_limit_before_the_last_day_leaves_the_training_as_it_was()
     {
         var added = day with { VideoIds = [scene.Video("Altura").Id] };

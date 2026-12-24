@@ -7,7 +7,9 @@ internal sealed class FakeProgramPlan(params Guid[] hiddenVideos) : IProgramPlan
 {
     private static readonly IReadOnlySet<Guid> None = new HashSet<Guid>();
 
-    public Task<bool> HasGamesAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+    public bool HasGames { get; init; } = true;
+
+    public Task<bool> HasGamesAsync(CancellationToken cancellationToken) => Task.FromResult(HasGames);
 
     public Task<IReadOnlySet<Guid>> HiddenSubjectsAsync(CancellationToken cancellationToken) => Task.FromResult(None);
 
