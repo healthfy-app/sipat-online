@@ -6,8 +6,8 @@ using SipatOnline.Learning.Application.Reach;
 namespace SipatOnline.Learning.Application.Draws.Board;
 
 /// <summary>
-/// The trainings whoever manages sees, ending soonest first, each with the draws of theirs: the ones set ahead in its days
-/// (in the order they happen, with the moment of each) and the ones made by hand.
+/// The trainings whoever manages sees, the one that ends last first, each with the draws of theirs: the ones set ahead in its
+/// days (in the order they happen, with the moment of each) and the ones made by hand.
 /// </summary>
 public sealed class ListDrawTrainings(DrawAccess access, IReachedTrainings reached, IDrawDirectory directory, IDrawOutlines store, DrawReading reading,
     DrawSchedule schedule)

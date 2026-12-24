@@ -29,7 +29,7 @@ public static class RankingOrder
     {
         var members = people.ToArray();
         var points = members.Sum(player => player.Points);
-        return new RankedGroup(0, unitId, sectorId, name, within, members.Length, members.Count(player => player.Games > 0), points,
+        return new RankedGroup(0, unitId, sectorId, name, within, members.Length, members.Count(player => player.HasPlayed), points,
             (int)Math.Round((double)points / members.Length));
     }
 

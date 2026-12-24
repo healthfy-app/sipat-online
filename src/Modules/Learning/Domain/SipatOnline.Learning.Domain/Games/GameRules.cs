@@ -25,12 +25,8 @@ public static class GameRules
         return Result<CleanGame>.Success(new CleanGame(title, type, questions));
     }
 
-    /// <summary>The name of a copy: it says so, up to where a name fits.</summary>
-    public static string CopyTitle(string title)
-    {
-        var copy = title + CopyWords.Suffix;
-        return copy.Length > GameLimits.MaximumTitleLength ? copy[..GameLimits.MaximumTitleLength] : copy;
-    }
+    /// <summary>The name of a copy, which says it is one however long the game's is.</summary>
+    public static string CopyTitle(string title) => CopyWords.NameOf(title, GameLimits.MaximumTitleLength);
 
     /// <summary>The question with its texts trimmed; none when it has no text, no options to choose from or no right one among them.</summary>
     private static GameQuestion? Clean(GameQuestion question)

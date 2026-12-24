@@ -22,8 +22,8 @@ public sealed class GetCompanyRanking(ITenantContext tenant, IRankingBoards boar
         var ranked = within.Length == board.Players.Count ? board.Ranked : RankingOrder.Rank(within);
         var found = Named(ranked, query.Search?.Trim());
         var page = found.Skip(Math.Max(0, query.Skip ?? 0)).Take(Math.Clamp(query.Take ?? PageSize, 1, LongestPage));
-        return Result<CompanyRanking>.Success(new CompanyRanking(within.Length, ranked.Count,
-            ranked.Sum(item => item.Player.Games), ranked.Sum(item => item.Player.Stars), ranked.Sum(item => item.Player.Points),
+        return Result<CompanyRanking>.Success(new CompanyRanking(within.Length, within.Count(player => player.HasPlayed), ranked.Count,
+            within.Sum(player => player.Games), within.Sum(player => player.Stars), within.Sum(player => player.Points),
             found.Count, [.. page.Select(item => PlacedPerson.Of(item, board))],
             // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
             RankingOrder.RankSectors(inScope, board), RankingOrder.RankUnits(board.Players, board)));

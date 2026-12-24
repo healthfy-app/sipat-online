@@ -112,13 +112,14 @@ public sealed class CaptionUseCaseTests
     }
 
     [Fact]
-    public async Task A_file_without_a_line_or_in_an_unknown_language_is_refused()
+    public async Task A_file_without_a_line_in_an_unknown_language_or_of_a_video_out_of_the_library_is_refused()
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
 
         Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", "nada")).Error);
         Assert.Equal(CaptionErrors.LanguageUnknown, (await UploadAsync("fr", Cue)).Error);
-        Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", Cue, Guid.NewGuid())).Error);
+        // the file is fine: it is the video that is not ours
+        Assert.Equal(CaptionErrors.VideoNotReady, (await UploadAsync("es", Cue, Guid.NewGuid())).Error);
         Assert.Empty(scene.Journal);
     }
 

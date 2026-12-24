@@ -2,6 +2,12 @@ import { addDays, brasiliaToday } from '@/access/dates';
 import { copySipatPlan, createSipatEvent, type AudienceTarget, type SipatEvent } from '@/api';
 import { limits } from '@/lib/limits';
 
+const asCopy = (title: string) => `${title} (cópia)`;
+
+/** The name of a copy: the title, cut (never in the middle of an emoji) so that saying it is a copy still fits, as the server names its own. */
+export const copyTitle = (title: string) =>
+  asCopy(title.slice(0, limits.trainingTitle - asCopy('').length).replace(/[\uD800-\uDBFF]$/, ''));
+
 /**
  * A new draft with the same days, videos, games and cover; the dates are set on the copy. It is for the same people, or,
  * when the one it comes from is not theirs to change, for the groups given.
@@ -10,7 +16,7 @@ export async function duplicateTraining(event: Pick<SipatEvent, 'id' | 'title' |
   const today = brasiliaToday();
   const tomorrow = addDays(today, 1);
   const copy = await createSipatEvent({
-    title: `${event.title} (cópia)`.slice(0, limits.trainingTitle), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`,
+    title: copyTitle(event.title), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`,
     ...(options.targets ? { targets: options.targets } : { audienceFrom: event.id }),
   });
   if (options.hasDays) await copySipatPlan(copy.id, event.id);

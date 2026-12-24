@@ -93,10 +93,10 @@ public static class DrawEndpoints
     /// <summary>The draw being run: a winner per round, until it is published or given up.</summary>
     private static void MapRounds(RouteGroupBuilder draws)
     {
-        // the winner of a round, drawn on the server; absent=true: the one just drawn is not there, and someone else is drawn
-        draws.MapPost("/{drawId:guid}/rounds/{round:int}/pick", async (Guid drawId, int round, bool? absent,
+        // the winner of a round, drawn on the server; absent=true: the one on the screen (personId) is not there, and someone else is drawn
+        draws.MapPost("/{drawId:guid}/rounds/{round:int}/pick", async (Guid drawId, int round, bool? absent, Guid? personId,
                 IUseCase<PickWinnerCommand, DrawView> pick, CancellationToken cancellationToken) =>
-                (await pick.HandleAsync(new PickWinnerCommand(drawId, round, absent == true), cancellationToken)).ToHttp(draw => TypedResults.Ok(draw)))
+                (await pick.HandleAsync(new PickWinnerCommand(drawId, round, absent == true, personId), cancellationToken)).ToHttp(draw => TypedResults.Ok(draw)))
             .WithName("PickDrawWinner");
 
         draws.MapPost("/{drawId:guid}/rounds/{round:int}/skip", async (Guid drawId, int round,
