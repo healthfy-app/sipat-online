@@ -13,7 +13,7 @@ export function ChatHeader({ said, soundOn, soundSaid, onBack, onSound, onClose 
   onClose: () => void;
 }) {
   return (
-    <header className="flex min-h-15 items-center gap-2 bg-[#14694b] px-3 text-white">
+    <header className="flex min-h-15 items-center gap-2 bg-sipat px-3 text-white">
       {onBack && <HeaderButton label="Voltar" onClick={onBack}><ArrowLeft aria-hidden="true" /></HeaderButton>}
       <div className="grid min-w-0 flex-1 gap-0.5 px-1">
         <strong className="truncate text-[0.9375rem] font-semibold leading-tight">{said.title}</strong>

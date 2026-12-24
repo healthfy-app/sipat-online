@@ -28,7 +28,7 @@ export function Stage({ top, title, progress, aside, children }: { top: ReactNod
     window.scrollTo(0, 0);
   }, [step]);
   return (
-    <div className={cn('relative isolate z-[21] -mt-1 grid min-h-dvh overflow-clip bg-forest text-[#0e2a22] lg:bg-[radial-gradient(90%_120%_at_22%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)] lg:px-8', typeface)} id="app-content" tabIndex={-1}>
+    <div className={cn('relative isolate z-[21] -mt-1 grid min-h-dvh overflow-clip bg-forest text-ink lg:bg-[radial-gradient(90%_120%_at_22%_0%,var(--color-fern-627)_0%,var(--color-forest)_48%,var(--color-forest-deep)_100%)] lg:px-8', typeface)} id="app-content" tabIndex={-1}>
       <Floor />
       <div className={cn('mx-auto grid w-full min-w-0 max-w-lg items-center p-4 lg:max-w-none lg:justify-center lg:p-0', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
         {aside && <div className="hidden self-stretch lg:block">{aside}</div>}
@@ -56,7 +56,7 @@ export function Stage({ top, title, progress, aside, children }: { top: ReactNod
 
 /** What there is to do next, always in sight at the foot of the page: a long list goes by under it. */
 export function Actions({ children }: { children: ReactNode }) {
-  return <div className="sticky bottom-0 z-10 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,#fff_calc(100%-1.25rem),rgb(255_255_255/0))] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7 lg:pb-7">{children}</div>;
+  return <div className="sticky bottom-0 z-10 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,var(--color-white)_calc(100%-1.25rem),rgb(255_255_255/0))] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7 lg:pb-7">{children}</div>;
 }
 
 /** Whose page it is: the company's logo, or the product's mark, and the company's name. */

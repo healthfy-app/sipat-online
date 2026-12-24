@@ -45,7 +45,7 @@ export function Partners({ onApply }: { onApply: () => void }) {
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal text-forest-950"><step.icon aria-hidden="true" className="size-5" /></span>
                 <span className="pt-0.5">
                   <strong className="block text-[17px] font-extrabold">{step.title}</strong>
-                  <span className="mt-1 block text-[15px] leading-relaxed text-[#c9dbd2]">{step.text}</span>
+                  <span className="mt-1 block text-[15px] leading-relaxed text-moss-125">{step.text}</span>
                 </span>
               </li>
             ))}
@@ -53,7 +53,7 @@ export function Partners({ onApply }: { onApply: () => void }) {
           <button type="button" onClick={onApply} className={button('signal', 'md', 'w-full')}>
             Quero ser parceiro<ArrowRight aria-hidden="true" className="size-[18px]" />
           </button>
-          <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-[#c9dbd2]">
+          <p className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-moss-125">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-mint-300" />
             <span>Cadastrar-se não custa nada. <strong className="text-white">A SIPAT Online aprova cada parceiro</strong> antes de o portal abrir.</span>
           </p>

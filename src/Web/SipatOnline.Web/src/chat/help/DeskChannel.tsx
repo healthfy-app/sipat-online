@@ -56,7 +56,7 @@ export function DeskHome({ version, onOpen }: { version: string; onOpen: (id: nu
           return (
             <button aria-selected={view === id} className={cn('m-0 min-h-9 cursor-pointer rounded-lg border-0 bg-transparent px-1 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               view === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => { if (id !== view) { setView(id); setItems([]); } }} role="tab" type="button">
-              {label}{id === 'waiting' && count > 0 && <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-[#3d2c00] tabular-nums">{count > 99 ? '99+' : count}</span>}
+              {label}{id === 'waiting' && count > 0 && <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-on-signal tabular-nums">{count > 99 ? '99+' : count}</span>}
             </button>
           );
         })}

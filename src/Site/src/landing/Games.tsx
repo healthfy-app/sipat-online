@@ -31,7 +31,7 @@ export function Games() {
             <Reveal as="li" key={kind.name} delay={index * 60} className="flex flex-col gap-3 rounded-3xl bg-white/[0.04] p-6 ring-1 ring-white/10">
               <span className="grid size-11 place-items-center rounded-2xl bg-signal/12 text-signal"><kind.icon aria-hidden="true" className="size-[22px]" /></span>
               <span className="text-lg font-extrabold">{kind.name}</span>
-              <span className="text-[15px] leading-relaxed text-[#b9cfc4]">{kind.text}</span>
+              <span className="text-[15px] leading-relaxed text-moss-165">{kind.text}</span>
             </Reveal>
           ))}
           <Reveal as="li" delay={kinds.length * 60} className="flex flex-col justify-between gap-4 rounded-3xl bg-signal p-6 text-forest-900">
@@ -117,14 +117,14 @@ function RankingStage() {
           <span className="grid size-11 place-items-center rounded-2xl bg-signal text-forest-900"><Trophy aria-hidden="true" className="size-[22px]" /></span>
           <div>
             <h3 className="text-lg font-extrabold">Ranking dos jogos</h3>
-            <p className="text-[13px] text-[#9fbcae]">Exemplo · Boa Safra</p>
+            <p className="text-[13px] text-moss-231">Exemplo · Boa Safra</p>
           </div>
         </div>
         <div role="tablist" aria-label="Ranking por" onKeyDown={move} className="relative grid grid-cols-3 rounded-2xl bg-white/[0.06] p-1 text-[13px] font-bold">
           <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl bg-white transition-[translate] duration-500 ease-in-out" style={{ translate: `${index * 100}% 0` }} />
           {boardNames.map(name => (
             <button key={name} id={`aba-${name}`} type="button" role="tab" aria-selected={name === board} aria-controls="ranking-quadro" tabIndex={name === board ? 0 : -1} onClick={() => setPicked(name)}
-              className="relative z-10 rounded-xl px-3.5 py-2 text-[#c9dbd2] transition-colors duration-300 aria-selected:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
+              className="relative z-10 rounded-xl px-3.5 py-2 text-moss-125 transition-colors duration-300 aria-selected:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
               {name}
             </button>
           ))}
@@ -141,8 +141,8 @@ function RankingStage() {
         <div aria-hidden="true" className="flex flex-col gap-2">
           {entries.slice(3).map((entry, row) => (
             <div key={entry.name} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 motion-safe:animate-caption" style={{ animationDelay: `${420 + row * 90}ms` }}>
-              <span className="w-6 text-sm font-extrabold text-[#9fbcae] tabular-nums">{row + 4}º</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold">{entry.name}{entry.group && <span className="font-medium text-[#9fbcae]"> · {entry.group}</span>}</span>
+              <span className="w-6 text-sm font-extrabold text-moss-231 tabular-nums">{row + 4}º</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold">{entry.name}{entry.group && <span className="font-medium text-moss-231"> · {entry.group}</span>}</span>
               <span className="text-sm font-extrabold tabular-nums">{points(entry.points)}</span>
             </div>
           ))}
@@ -153,13 +153,13 @@ function RankingStage() {
           </div>
         </div>
         {/* both notes take their room on every tab: the tabs change by themselves, and the page below must not move */}
-        <div className="grid text-[13px] text-[#9fbcae]">
+        <div className="grid text-[13px] text-moss-231">
           <p className={cn('col-start-1 row-start-1', groups && 'invisible')}>Cada jogo guarda a melhor pontuação de cada pessoa.</p>
           <p className={cn('col-start-1 row-start-1', !groups && 'invisible')}>Setores e unidades disputam pela média de pontos por pessoa: um grupo pequeno disputa de igual com um grande.</p>
         </div>
       </div>
 
-      <p className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-[#d6e6de]">
+      <p className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-moss-89">
         <Gift aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" />
         <span><strong className="text-white">Recado do prêmio na tela.</strong> Ex.: o setor campeão ganha um café da manhã especial na sexta.</span>
       </p>
@@ -184,7 +184,7 @@ function Podium({ entry, place, board }: { entry: Entry; place: number; board: B
           : <Icon className="size-6 text-mint-300" />}
       </span>
       <span className="w-full truncate text-center text-[13px] font-bold">{entry.name}</span>
-      <span className="text-xs font-semibold text-[#9fbcae] tabular-nums">{points(entry.points)}</span>
+      <span className="text-xs font-semibold text-moss-231 tabular-nums">{points(entry.points)}</span>
       <span className={cn('grid w-full origin-bottom place-items-start justify-center rounded-t-2xl pt-3 font-display text-2xl font-extrabold motion-safe:animate-grow-y', step.height, step.metal)} style={{ animationDelay: `${step.delay}ms` }}>
         {place + 1}º
       </span>
@@ -204,12 +204,12 @@ function AvatarCard() {
         <h3 className="text-lg font-extrabold">Seu personagem</h3>
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-mint-300">3D no app</span>
       </div>
-      <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-[#0e2b1f] ring-1 ring-white/10">
+      <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-moss-737 ring-1 ring-white/10">
         <img src={podiumShot} width={780} height={756} loading="lazy" decoding="async"
           alt="O pódio do ranking no app: os três primeiros com o personagem 3D de cada um, de capacete e uniforme da empresa."
           className="absolute inset-0 size-full object-contain" />
       </div>
-      <p className="text-[15px] leading-relaxed text-[#c9dbd2]">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
+      <p className="text-[15px] leading-relaxed text-moss-125">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
     </div>
   );
 }

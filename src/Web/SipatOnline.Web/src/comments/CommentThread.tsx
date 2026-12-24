@@ -54,10 +54,10 @@ export function CommentThread({ comment, moderates, muted, onChange, onGone, onR
 
   return (
     <CommentEntry item={comment} moderates={moderates} onGone={onGone}
-      action={!muted && <button aria-expanded={answering} className={cn(textual, 'text-(--learner-action,#0f7a3d) hover:not-disabled:text-(--learner-action,#0f7a3d)')} onClick={() => setAnswering(value => !value)} type="button"><Reply aria-hidden="true" className="size-4" />Responder</button>}>
+      action={!muted && <button aria-expanded={answering} className={cn(textual, 'text-action hover:not-disabled:text-action')} onClick={() => setAnswering(value => !value)} type="button"><Reply aria-hidden="true" className="size-4" />Responder</button>}>
       {(comment.replies.length > 0 || hidden > 0 || answering) && (
         // the answers on white inside the card, with the mint line of the stage beside them
-        <div className="mt-2 grid gap-3 rounded-xl border border-l-[3px] border-(--learner-border,#dfe6e3) border-l-(--learner-highlight,#7fe0a6) bg-card p-3 sm:p-3.5">
+        <div className="mt-2 grid gap-3 rounded-xl border border-l-[3px] border-edge border-l-mint bg-card p-3 sm:p-3.5">
           {comment.replies.map(item => (
             <CommentEntry item={item} key={item.id} moderates={moderates} small
               onGone={() => onChange(current => ({ ...current, replyCount: Math.max(0, current.replyCount - 1), replies: current.replies.filter(other => other.id !== item.id) }))} />

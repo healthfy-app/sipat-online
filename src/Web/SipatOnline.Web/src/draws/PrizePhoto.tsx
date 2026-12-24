@@ -66,7 +66,7 @@ function usePhoto(url: string | null | undefined): string | null {
 export default function PrizePhoto({ url, src, alt, className, iconClassName }: { url?: string | null; src?: string | null; alt: string; className?: string; iconClassName?: string }) {
   const loaded = usePhoto(src ? null : url);
   const shown = src ?? loaded;
-  return <span className={cn('relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-[radial-gradient(120%_120%_at_30%_0%,#14694b_0%,#0b241f_75%)]', className)}>
+  return <span className={cn('relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-[radial-gradient(120%_120%_at_30%_0%,var(--color-sipat)_0%,var(--color-forest-deep)_75%)]', className)}>
     {shown
       ? <img alt={alt} className="absolute inset-0 size-full object-cover" src={shown} />
       : <Gift aria-hidden="true" className={cn('size-1/2 max-h-12 max-w-12 text-signal', iconClassName)} />}

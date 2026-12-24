@@ -10,9 +10,9 @@ import { money, roundMoney } from './format';
  * blindness side by side; the amber is light on white, so every chart here has a legend and a table beside it.
  */
 export const series = {
-  received: { name: 'Recebido', fill: 'bg-[#1f8a63]' },
-  toReceive: { name: 'A receber', fill: 'bg-[#f2a600]' },
-  renewal: { name: 'Renovação prevista', fill: 'bg-[#257de0]' },
+  received: { name: 'Recebido', fill: 'bg-fern-435' },
+  toReceive: { name: 'A receber', fill: 'bg-gold-221' },
+  renewal: { name: 'Renovação prevista', fill: 'bg-ocean-408' },
 } as const;
 
 export type SeriesKey = keyof typeof series;

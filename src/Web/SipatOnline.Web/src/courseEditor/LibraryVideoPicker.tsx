@@ -19,7 +19,7 @@ function Thumb({ item }: { item: PlatformLibraryVideo }) {
   }, []);
   const { video } = item;
   const youtube = video.provider === 'YouTube' && video.externalId;
-  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-[#0b1f19] text-white/60" ref={ref}>
+  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-moss-780 text-white/60" ref={ref}>
     {visible && (youtube
       ? <img alt="" className="size-full object-cover" loading="lazy" src={`https://i.ytimg.com/vi/${video.externalId}/mqdefault.jpg`} />
       : !isExternal(video) && video.fileUrl

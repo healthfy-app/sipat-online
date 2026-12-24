@@ -7,7 +7,7 @@ import { ago, answeringStatus, askedStatus, late } from './helpText';
 import { subjectOf } from './subjects';
 
 /** The mark of the help in the chat: the dark green of the stage with the yellow of the signs, so it is told from a group at a glance. */
-export const mark = 'grid shrink-0 place-items-center rounded-full bg-[#12332c] text-signal';
+export const mark = 'grid shrink-0 place-items-center rounded-full bg-forest text-signal';
 
 export const rowClass = 'm-0 flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
@@ -40,7 +40,7 @@ export function AskedRow({ row, onOpen }: { row: HelpRow; onOpen: () => void }) 
           <span className="shrink-0 text-xs text-muted-foreground">{ago(row.lastMessageAt)}</span>
         </span>
       </span>
-      {row.unread && <span className="size-2.5 shrink-0 rounded-full bg-[#14694b]"><span className="sr-only">Resposta nova</span></span>}
+      {row.unread && <span className="size-2.5 shrink-0 rounded-full bg-sipat"><span className="sr-only">Resposta nova</span></span>}
     </button>
   );
 }

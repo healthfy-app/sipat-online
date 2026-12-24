@@ -58,7 +58,7 @@ function Screen() {
           <span className="grid size-11 place-items-center rounded-2xl bg-signal text-forest-900"><Ticket className="size-[22px]" /></span>
           <div>
             <p className="text-lg font-extrabold">Sorteio de encerramento</p>
-            <p className="text-[13px] text-[#9fbcae]">Exemplo · Boa Safra · sexta, 16h</p>
+            <p className="text-[13px] text-moss-231">Exemplo · Boa Safra · sexta, 16h</p>
           </div>
         </div>
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-mint-300">Telão</span>
@@ -68,9 +68,9 @@ function Screen() {
         {stage === 2 && confetti.map(dot => <span key={dot} className={cn('absolute size-2.5 rounded-[3px] motion-safe:animate-pop', dot)} />)}
         {shown === null ? (
           <div key="contagem" className="flex flex-col items-center gap-2 motion-safe:animate-caption">
-            <p className="text-sm font-bold text-[#c9dbd2]">O sorteio começa em</p>
+            <p className="text-sm font-bold text-moss-125">O sorteio começa em</p>
             <p className="font-display text-[84px] font-extrabold leading-none tracking-[-0.04em] text-signal tabular-nums">00:10</p>
-            <p className="text-[13px] text-[#9fbcae]">143 pessoas na urna</p>
+            <p className="text-[13px] text-moss-231">143 pessoas na urna</p>
           </div>
         ) : (
           <div key={stage === 2 ? 'ganhou' : 'passando'} className={cn('flex flex-col items-center gap-3', stage === 2 && 'motion-safe:animate-pop')}>
@@ -79,8 +79,8 @@ function Screen() {
               {urn.map(person => <Portrait key={person.name} person={person.name} className={cn('absolute inset-0 size-full', person.name !== shown.name && 'invisible')} />)}
             </span>
             <p className="font-display text-[28px] font-extrabold leading-none tracking-[-0.02em]">{shown.name}</p>
-            <p className="text-sm font-semibold text-[#c9dbd2]">{shown.group}</p>
-            <p className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-[background-color,color] duration-300', stage === 2 ? 'bg-signal text-forest-900' : 'bg-white/10 text-[#c9dbd2]')}>
+            <p className="text-sm font-semibold text-moss-125">{shown.group}</p>
+            <p className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-[background-color,color] duration-300', stage === 2 ? 'bg-signal text-forest-900' : 'bg-white/10 text-moss-125')}>
               {stage === 2 ? 'Ganhou a fritadeira elétrica' : '1º prêmio · fritadeira elétrica'}
             </p>
           </div>
@@ -89,10 +89,10 @@ function Screen() {
 
       <ol className="mt-5 grid grid-cols-3 gap-2 text-center text-[13px] font-bold">
         {stages.map((label, index) => (
-          <li key={label} className={cn('rounded-2xl px-2 py-2.5 transition-[background-color,color] duration-500', index === stage ? 'bg-white text-forest-900' : 'bg-white/[0.06] text-[#9fbcae]')}>{label}</li>
+          <li key={label} className={cn('rounded-2xl px-2 py-2.5 transition-[background-color,color] duration-500', index === stage ? 'bg-white text-forest-900' : 'bg-white/[0.06] text-moss-231')}>{label}</li>
         ))}
       </ol>
-      <p className="mt-4 flex items-center gap-2.5 text-[13px] font-semibold text-[#9fbcae]">
+      <p className="mt-4 flex items-center gap-2.5 text-[13px] font-semibold text-moss-231">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-forest-900"><QrCode className="size-5" /></span>
         Pelo QR Code do telão, cada pessoa acompanha no celular.
       </p>

@@ -26,7 +26,7 @@ export function CompanyLikes({ companies, likes, onChoose }: { companies: Compan
           <CompanyAvatar name={row.name} />
           <span className="grid min-w-0 flex-1 gap-1.5">
             <strong className="truncate text-sm font-semibold text-foreground" title={row.name}>{row.name}</strong>
-            <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-[#ff4d6d]" style={{ width: `${row.likes / top * 100}%` }} /></span>
+            <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-heart" style={{ width: `${row.likes / top * 100}%` }} /></span>
           </span>
           <span className={cn('flex items-center gap-1 text-base font-semibold tabular-nums', row.likes === 0 && 'text-muted-foreground')}><Heart aria-hidden="true" className="size-4" fill={row.likes ? heartRed : 'none'} stroke={row.likes ? heartRed : 'currentColor'} />{whole(row.likes)}</span>
         </button>

@@ -7,7 +7,7 @@ export default function DrawLink({ companyId, to = '/admin/sorteio' }: { company
   const { on, moment } = useDrawMoment(companyId);
   if (!on) return null;
   return <SideLink icon={Gift} to={to}
-    trail={(moment?.kind === 'today' || moment?.kind === 'due') && <span className="ml-auto rounded-full bg-signal px-2 py-0.5 text-[0.6875rem] font-bold text-[#0b241f]">{moment.kind === 'today' ? 'Hoje' : 'Fazer'}</span>}>
+    trail={(moment?.kind === 'today' || moment?.kind === 'due') && <span className="ml-auto rounded-full bg-signal px-2 py-0.5 text-[0.6875rem] font-bold text-forest-deep">{moment.kind === 'today' ? 'Hoje' : 'Fazer'}</span>}>
     Sorteio
   </SideLink>;
 }

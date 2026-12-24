@@ -48,7 +48,7 @@ export function Row({ row, position, expanded, companyId, onToggle }: {
       </span>
       <span className="flex items-center gap-4">
         <Figure icon={<Heart aria-hidden="true" className="size-4" fill={heartRed} stroke={heartRed} />} label="curtidas" value={row.likes} />
-        <Figure className="max-sm:hidden" icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />} label="feedbacks" value={row.feedbacks} />
+        <Figure className="max-sm:hidden" icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-heart" />} label="feedbacks" value={row.feedbacks} />
         <Figure className="max-sm:hidden" icon={<MessageCircle aria-hidden="true" className="size-4 text-primary" />} label="comentários" value={row.comments} />
         <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')} />
       </span>
@@ -89,7 +89,7 @@ function Conversation({ reference, companyId }: { reference: string; companyId: 
   const replies = conversation?.comments.reduce((sum, item) => sum + item.replies.length, 0) ?? 0;
   return <>
     <Words count={conversation?.feedback.length} empty="Ninguém deixou feedback ao curtir este vídeo." error={error}
-      icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />} title="Feedbacks">
+      icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-heart" />} title="Feedbacks">
       {conversation?.feedback.map((words, index) => <Said key={`${words.sentAt}-${index}`} words={words} />)}
     </Words>
     <Words count={conversation?.comments.length} empty="Ninguém comentou este vídeo ainda." error={error}
@@ -133,6 +133,6 @@ function Said({ words, children }: { words: VideoLikeWords | VideoLikeThread; ch
 
 function Byline({ words }: { words: { author: string; company: string; sentAt: string; likes?: number } }) {
   return <span className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong><From company={words.company} /> · {commentTime(words.sentAt)}
-    {(words.likes ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#ff4d6d]/10 px-1.5 py-px font-semibold text-[#d6284a] tabular-nums"><Heart aria-hidden="true" className="size-3" fill={heartRed} stroke={heartRed} />{whole(words.likes ?? 0)}<span className="sr-only"> curtidas</span></span>}
+    {(words.likes ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-heart/10 px-1.5 py-px font-semibold text-heart-deep tabular-nums"><Heart aria-hidden="true" className="size-3" fill={heartRed} stroke={heartRed} />{whole(words.likes ?? 0)}<span className="sr-only"> curtidas</span></span>}
   </span>;
 }

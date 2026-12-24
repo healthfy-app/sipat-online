@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 export function RankingMessage({ title, text, action, icon = false }: { title: string; text: string; action?: ReactNode; icon?: boolean }) {
   return <div className="grid justify-items-center gap-3 rounded-3xl bg-white/8 px-6 py-12 text-center ring-1 ring-white/12 ring-inset" role="status">
-    {icon && <span aria-hidden="true" className="relative mb-1 grid size-16 place-items-center rounded-full bg-signal text-[#3b2a00]">
+    {icon && <span aria-hidden="true" className="relative mb-1 grid size-16 place-items-center rounded-full bg-signal text-gold-703">
       <Trophy className="size-7" />
       <Sparkle className="absolute -top-2 -right-3 size-3.5 text-signal opacity-0 motion-safe:animate-twinkle" />
       <Sparkle className="absolute bottom-0 -left-4 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:1100ms]" />

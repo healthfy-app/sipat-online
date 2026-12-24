@@ -123,7 +123,7 @@ export default function SignupForm({ linkKey, tenant, onEnter }: {
       {unreachable
         ? <><p className={cn(hint, 'text-[1.0625rem]')} role="alert">{unreachable}</p><Actions><button className={mainButton} onClick={() => setAttempt(value => value + 1)} type="button">Tentar de novo</button></Actions></>
         : <div aria-live="polite" className="grid gap-5 pb-7" role="status"><span className="sr-only">Abrindo o cadastro…</span>{[0, 1].map(item => <span aria-hidden="true" className="grid gap-2" key={item}>
-          <span className="block h-4 w-32 rounded-full bg-[#e9efec] motion-safe:animate-pulse" /><span className="block h-14 rounded-2xl bg-[#eef4f1] motion-safe:animate-pulse" /></span>)}</div>}
+          <span className="block h-4 w-32 rounded-full bg-mist-53 motion-safe:animate-pulse" /><span className="block h-14 rounded-2xl bg-mist-38 motion-safe:animate-pulse" /></span>)}</div>}
     </Stage>;
   }
 
@@ -187,7 +187,7 @@ export default function SignupForm({ linkKey, tenant, onEnter }: {
     picture={draft.picture} place={place} state="building" centred />;
 
   return <Stage aside={badge} progress={{ step: index + 1, of: steps.length }} title={titles[step]}
-    top={index === 0 ? <Company tenant={tenant} /> : <button className="m-0 -ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-2 text-[1.0625rem] font-medium text-[#e4efe9] hover:text-white focus-visible:outline-3 focus-visible:outline-signal" onClick={back} type="button"><ArrowLeft aria-hidden="true" className="size-5" />Voltar</button>}>
+    top={index === 0 ? <Company tenant={tenant} /> : <button className="m-0 -ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-2 text-[1.0625rem] font-medium text-moss-58 hover:text-white focus-visible:outline-3 focus-visible:outline-signal" onClick={back} type="button"><ArrowLeft aria-hidden="true" className="size-5" />Voltar</button>}>
     <form className="flex flex-1 flex-col gap-6" noValidate onSubmit={submit}>
       <div className={cn('grid gap-5', direction.current === 'next' ? 'motion-safe:*:animate-step-next' : 'motion-safe:*:animate-step-back',
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
@@ -213,7 +213,7 @@ export default function SignupForm({ linkKey, tenant, onEnter }: {
         {step === 'password' && <PasswordStep draft={draft} error={errors.password} onChange={value => { setPassword(value); setErrors({}); setNote(''); }} value={password} />}
       </div>
       <Actions>
-        {note && <p aria-live="polite" className={cn('m-0 text-center text-base leading-snug font-semibold', busy ? 'text-[#52635b]' : 'text-[#b3261e]')} role={busy ? 'status' : 'alert'}>{note}</p>}
+        {note && <p aria-live="polite" className={cn('m-0 text-center text-base leading-snug font-semibold', busy ? 'text-ink-muted' : 'text-danger')} role={busy ? 'status' : 'alert'}>{note}</p>}
         <button aria-busy={busy} className={mainButton} disabled={busy} type="submit">{step !== 'password' ? 'Continuar' : busy ? 'Criando o seu cadastro…' : 'Criar meu cadastro'}</button>
         {step === 'who' && <div className="flex flex-wrap justify-center gap-x-2">
           <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>

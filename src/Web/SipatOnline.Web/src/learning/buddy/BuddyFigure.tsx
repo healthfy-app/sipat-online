@@ -7,7 +7,7 @@ import { useBuddyPicture } from './useBuddyPicture';
 
 const piece = 'absolute left-1/2 -translate-x-1/2';
 const side = 'bg-[linear-gradient(90deg,color-mix(in_srgb,var(--stand-base)_30%,black),color-mix(in_srgb,var(--stand-base)_50%,black))]';
-const wall = 'bg-[linear-gradient(90deg,#5e776d,#62796f_24%,#8f9a8f_37%,#a6ada1_50%,#b3b7ac_63%,#babdb2_76%,#bbbeb3)]';
+const wall = 'bg-[linear-gradient(90deg,var(--color-moss-454),var(--color-moss-445)_24%,var(--color-moss-326)_37%,var(--color-moss-261)_50%,var(--color-moss-227)_63%,var(--color-moss-207)_76%,var(--color-moss-204))]';
 
 /**
  * The platform of the 3D scene (see buddyScene), drawn flat: the same place, size and colours as its camera shows them,
@@ -23,7 +23,7 @@ function Platform() {
     {/* the white drum: its wall, darker away from the light, and its top, with the rim and the shadow of who stands on it */}
     <span className={cn(piece, wall, 'top-[74.5%] aspect-[3.2/1] h-[22.2%] rounded-[50%]')} />
     <span className={cn(piece, wall, 'top-[78.15%] aspect-[10.38/1] h-[7.45%] [clip-path:polygon(0_0,100%_0,95.9%_100%,4.1%_100%)]')} />
-    <span className={cn(piece, 'top-[67.2%] aspect-[3.65/1] h-[21.9%] rounded-[50%] border-4 border-[color-mix(in_srgb,var(--stand-rim)_72%,#e6eae4)] bg-[#e6eae4] bg-[radial-gradient(35%_33%_at_50%_40%,rgb(0_0_0/36%),rgb(0_0_0/18%)_45%,transparent)]')} />
+    <span className={cn(piece, 'top-[67.2%] aspect-[3.65/1] h-[21.9%] rounded-[50%] border-4 border-[color-mix(in_srgb,var(--stand-rim)_72%,var(--color-moss-68))] bg-moss-68 bg-[radial-gradient(35%_33%_at_50%_40%,rgb(0_0_0/36%),rgb(0_0_0/18%)_45%,transparent)]')} />
   </>;
 }
 

@@ -22,7 +22,7 @@ export default function CertificateSlotCard({ definition, certificate }: {
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
           <div className={cn(
-            'relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(#f1f4f2_25%,#fff_0_50%,#f1f4f2_0_75%,#fff_0)] bg-[length:14px_14px]',
+            'relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(var(--color-mist-36)_25%,var(--color-white)_0_50%,var(--color-mist-36)_0_75%,var(--color-white)_0)] bg-[length:14px_14px]',
             frame, slot === 'emblem' && 'rounded-full',
           )}>
             {source

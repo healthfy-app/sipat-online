@@ -76,13 +76,13 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
             ? 'Legendando a biblioteca aos poucos, um vídeo por vez.'
             : 'Selecione vídeos e use "Legendar" para gerar as legendas.';
 
-  return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-[#dfe6e3] bg-card px-4 py-3 shadow-[0_1px_2px_rgb(18_51_44/0.05)]">
+  return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-edge bg-card px-4 py-3 shadow-[0_1px_2px_rgb(18_51_44/0.05)]">
     <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', progress.configured && !progress.paused && !held ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
       <Captions aria-hidden="true" className="size-5" />
     </span>
     <div className="grid min-w-0 flex-[1_1_16rem] gap-1.5">
       <div className="flex items-baseline gap-2">
-        <strong className="text-[0.9375rem] font-extrabold tracking-[-0.01em] text-[#12332c]">Legendas</strong>
+        <strong className="text-[0.9375rem] font-extrabold tracking-[-0.01em] text-forest">Legendas</strong>
         <span className="text-sm tabular-nums text-muted-foreground">
           {done} de {pluralize(progress.total, 'vídeo', 'vídeos')}
           {progress.withoutSpeech > 0 && <span title="Vídeos só com música: não há fala para legendar"> · {progress.withoutSpeech} sem fala</span>}
@@ -91,7 +91,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
           {libras && (libras.ready > 0 || libras.queued > 0) && <span> · {libras.ready} em Libras{libras.queued > 0 && ` (${libras.queued} na fila)`}</span>}
           {spanish && spanish.failed > 0 && <span className="text-destructive"> · {spanish.failed} traduções com erro</span>}
         </span>
-        <span className="ml-auto text-sm font-semibold tabular-nums text-[#12332c]">{percent}%</span>
+        <span className="ml-auto text-sm font-semibold tabular-nums text-forest">{percent}%</span>
       </div>
       <div aria-label={`${percent}% dos vídeos com legenda`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={percent}
         className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar">
@@ -117,7 +117,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
         {progress.paused ? <><Play /> Retomar</> : <><Pause /> Pausar</>}
       </Button>}
     </div>
-    {open && <div className="basis-full border-t border-[#dfe6e3] pt-3">
+    {open && <div className="basis-full border-t border-edge pt-3">
       <CaptionsBreakdown onAsked={() => void load()} refresh={loads} />
     </div>}
   </section>;

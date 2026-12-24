@@ -18,7 +18,7 @@ const group = 'flex w-fit rounded-md bg-muted p-0.5';
 const choice = 'inline-flex cursor-pointer items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground';
 const on = 'bg-card text-foreground shadow-card';
 const channels = [{ key: 'email', label: 'E-mail', icon: Mail }, { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle }] as const;
-const looks = [{ key: 'gray', label: 'Cinza', color: 'bg-[#e6eae8]' }, { key: 'forest', label: 'Verde-escuro', color: 'bg-[#0b241f]' }] as const;
+const looks = [{ key: 'gray', label: 'Cinza', color: 'bg-mist-67' }, { key: 'forest', label: 'Verde-escuro', color: 'bg-forest-deep' }] as const;
 const typing = 450;
 
 /**

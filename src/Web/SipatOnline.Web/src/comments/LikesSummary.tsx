@@ -20,7 +20,7 @@ export function Hero({ report, period }: { report: VideoLikeReport; period: stri
     : Math.round((report.likes - report.previousLikes) / report.previousLikes * 100);
   const withFeedback = report.likes > 0 ? Math.round(report.feedbacks / report.likes * 100) : 0;
   return <section aria-label="Números das curtidas"
-    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,#1d4a3f_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
+    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
     <div className="flex items-center gap-5">
       <span aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-white/12 ring-inset">
         <Heart className="size-8" fill={heartRed} stroke={heartRed} />
@@ -31,7 +31,7 @@ export function Hero({ report, period }: { report: VideoLikeReport; period: stri
         <strong className="text-[clamp(2.25rem,5vw,3rem)] leading-none font-semibold tracking-tight tabular-nums"><CountUp value={report.likes} /></strong>
         <span className="text-[0.9375rem] text-white/70">{report.likes === 1 ? 'curtida' : 'curtidas'} nos vídeos</span>
         {change !== null && <span className={cn('inline-flex w-max items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-          change > 0 ? 'bg-mint/15 text-mint' : change < 0 ? 'bg-[#ff8fa3]/15 text-[#ffb3c0]' : 'bg-white/10 text-white/70')}>
+          change > 0 ? 'bg-mint/15 text-mint' : change < 0 ? 'bg-coral-225/15 text-coral-158' : 'bg-white/10 text-white/70')}>
           {change > 0 ? <TrendingUp aria-hidden="true" className="size-3.5" /> : change < 0 ? <TrendingDown aria-hidden="true" className="size-3.5" /> : null}
           {change > 0 ? '+' : ''}{change}% frente aos {period} dias anteriores
         </span>}
@@ -84,7 +84,7 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
       <div className="flex h-40 items-end gap-[2px] border-b border-border pt-5" onMouseLeave={() => setHover(null)}>
         {days.map((day, index) => <div className="group relative flex h-full min-w-0 flex-1 cursor-default items-end" key={day.day} onMouseEnter={() => setHover(index)}>
           <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
-            className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-[#e0334f]' : 'bg-[#ff4d6d]') : 'bg-border')}
+            className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-coral-401' : 'bg-heart') : 'bg-border')}
             initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: [0.16, 1, 0.3, 1] }} />
         </div>)}
       </div>
@@ -125,7 +125,7 @@ export function TopComments({ items }: { items: VideoLikeTopComment[] }) {
   }, [items]);
   return <section aria-labelledby="likes-top-comments" className="grid content-start gap-3 rounded-lg bg-card p-5 shadow-card lg:max-xl:col-span-2">
     <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-top-comments">
-      <MessageCircleHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />Comentários mais curtidos
+      <MessageCircleHeart aria-hidden="true" className="size-4 text-heart" />Comentários mais curtidos
     </h2>
     {items.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Quando os colegas curtirem os comentários embaixo dos vídeos, os mais curtidos aparecem aqui.</p>
@@ -137,7 +137,7 @@ export function TopComments({ items }: { items: VideoLikeTopComment[] }) {
               <div className="grid min-w-0 gap-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="m-0 line-clamp-3 min-w-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{item.body}”</p>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ff4d6d]/10 px-2 py-0.5 text-xs font-bold text-[#d6284a] tabular-nums">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-heart/10 px-2 py-0.5 text-xs font-bold text-heart-deep tabular-nums">
                     <Heart aria-hidden="true" className="size-3.5" fill={heartRed} stroke={heartRed} />{whole(item.likes)}<span className="sr-only"> curtidas</span>
                   </span>
                 </div>
@@ -166,7 +166,7 @@ export function TopComments({ items }: { items: VideoLikeTopComment[] }) {
 /** The last feedbacks of the likes, from every video: what people said when they liked. */
 export function LatestFeedback({ items }: { items: VideoLikeWords[] }) {
   return <section aria-labelledby="likes-feedback" className="grid content-start gap-3 rounded-lg bg-card p-5 shadow-card">
-    <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-feedback"><MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />Últimos feedbacks</h2>
+    <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-feedback"><MessageSquareHeart aria-hidden="true" className="size-4 text-heart" />Últimos feedbacks</h2>
     {items.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Quando alguém curtir um vídeo e contar o que achou, aparece aqui.</p>
       : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 p-0 pr-1.5', scroll, cascade)}>

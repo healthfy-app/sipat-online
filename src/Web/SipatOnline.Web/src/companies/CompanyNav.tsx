@@ -66,7 +66,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <NavLink className="sidebar-link text-[0.8125rem] text-muted-foreground" end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
 
     {/* which company this is, and the unit it is looked at through: one card, so the menu below reads as "of this company" */}
-    <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-[#dfe6e3] bg-white p-2.5">
+    <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-edge bg-white p-2.5">
       <div className="flex min-w-0 items-start gap-2">
         {name && <CompanyAvatar className="size-9 shrink-0" logo={logo} name={name} />}
         <div className="grid min-w-0 flex-1 content-center gap-1 self-center">
@@ -101,7 +101,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     }))} />}
 
     {/* the company's own panel, as its administrator sees it: a way out of this menu, so it sits apart at the end */}
-    <a className="mt-3 flex min-h-10 items-center gap-2 border-t border-[#dfe6e3] px-3 pt-3 text-[0.8125rem] font-semibold text-primary no-underline transition-colors hover:text-[#0b241f]"
+    <a className="mt-3 flex min-h-10 items-center gap-2 border-t border-edge px-3 pt-3 text-[0.8125rem] font-semibold text-primary no-underline transition-colors hover:text-forest-deep"
       href={`/admin/dashboard?companyId=${encodeURIComponent(companyId)}`}>
       <span className="min-w-0 flex-1">Entrar como administrador</span>
       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />

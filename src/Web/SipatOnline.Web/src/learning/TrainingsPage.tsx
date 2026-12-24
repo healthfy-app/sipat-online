@@ -84,7 +84,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   if (linkedTo) return <Navigate replace to={getTrainingPath(linkedTo, trainings)} />;
 
   return <main className="learning-page">
-    {unavailable && <p className="m-0 mb-4 rounded-xl bg-white px-4 py-3 text-[0.9375rem] font-semibold text-[#3d514b]" role="status">
+    {unavailable && <p className="m-0 mb-4 rounded-xl bg-white px-4 py-3 text-[0.9375rem] font-semibold text-ink-soft" role="status">
       Este treinamento não está disponível para você. Aqui estão os seus treinamentos.
     </p>}
 
@@ -102,10 +102,10 @@ export default function TrainingsPage({ participantName, participantId, setSumma
           {[{ state: null, dot: null, text: 'Todos', count: trainings.length }, ...offered].map(({ state, dot, text, count }) => <button aria-pressed={filter === state}
             className={cn('inline-flex min-h-10! shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-[0.875rem]! leading-none! font-bold! whitespace-nowrap tabular-nums',
               'transition-[background-color,scale] duration-200 ease-out-soft active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-1! focus-visible:outline-signal!',
-              filter === state ? 'bg-white text-(--rank-ink,#0b241f)' : 'bg-white/10 text-white hover:bg-white/18')}
+              filter === state ? 'bg-white text-(--rank-ink,var(--color-forest-deep))' : 'bg-white/10 text-white hover:bg-white/18')}
             key={text} onClick={() => setChosen(state)} type="button">
-            {dot && <span aria-hidden="true" className={cn('size-2 rounded-full', filter === state && state !== 'progress' ? 'bg-[#0f7a3d]' : dot)} />}
-            {text} <span className={filter === state ? 'text-[#3d514b]' : 'text-white/70'}>{count}</span>
+            {dot && <span aria-hidden="true" className={cn('size-2 rounded-full', filter === state && state !== 'progress' ? 'bg-action' : dot)} />}
+            {text} <span className={filter === state ? 'text-ink-soft' : 'text-white/70'}>{count}</span>
           </button>)}
         </div>}
         {isLoading && <span aria-hidden="true" className="block h-6 w-56 animate-pulse max-[640px]:col-span-full max-[640px]:mt-2 rounded-full bg-white/10 motion-reduce:animate-none" />}
@@ -139,11 +139,11 @@ export default function TrainingsPage({ participantName, participantId, setSumma
       {isLoading && <div aria-busy="true" className="grid gap-6 @min-[42rem]:grid-cols-2 @min-[62rem]:grid-cols-3" role="status">
         <span className="sr-only">Carregando os seus treinamentos...</span>
         {[0, 1, 2].map(item => <div aria-hidden="true" className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)] nth-[n+2]:max-[640px]:hidden" key={item}>
-          <div className="aspect-video animate-pulse bg-[#dde5e1] motion-reduce:animate-none" />
+          <div className="aspect-video animate-pulse bg-moss-85 motion-reduce:animate-none" />
           <div className="grid gap-3 px-5 pt-6 pb-8">
-            <div className="h-6 w-3/5 animate-pulse rounded-lg bg-[#e6ecea] motion-reduce:animate-none" />
-            <div className="h-4 w-2/5 animate-pulse rounded-lg bg-[#e6ecea] motion-reduce:animate-none" />
-            <div className="mt-4 h-11 w-32 animate-pulse rounded-full bg-[#e6ecea] motion-reduce:animate-none" />
+            <div className="h-6 w-3/5 animate-pulse rounded-lg bg-mist-62 motion-reduce:animate-none" />
+            <div className="h-4 w-2/5 animate-pulse rounded-lg bg-mist-62 motion-reduce:animate-none" />
+            <div className="mt-4 h-11 w-32 animate-pulse rounded-full bg-mist-62 motion-reduce:animate-none" />
           </div>
         </div>)}
       </div>}
@@ -154,9 +154,9 @@ export default function TrainingsPage({ participantName, participantId, setSumma
       </div>}
 
       {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]">
-        <span aria-hidden="true" className="mb-2 grid size-16 place-items-center rounded-full bg-[#d6f3e1] text-[#0b5a2c]"><Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} /></span>
+        <span aria-hidden="true" className="mb-2 grid size-16 place-items-center rounded-full bg-action-soft text-action-deep"><Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} /></span>
         <h2 className="m-0 text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] text-balance text-forest">Você ainda não tem um treinamento disponível</h2>
-        <p className="m-0 max-w-[34rem] text-base leading-normal font-medium text-[#3d514b]">Sua empresa ainda não abriu o próximo treinamento. Assim que ele começar, ele aparece aqui. É só voltar a esta página.</p>
+        <p className="m-0 max-w-[34rem] text-base leading-normal font-medium text-ink-soft">Sua empresa ainda não abriu o próximo treinamento. Assim que ele começar, ele aparece aqui. É só voltar a esta página.</p>
       </section>}
 
       {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)} key={filter ?? 'all'}>

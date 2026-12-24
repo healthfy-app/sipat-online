@@ -16,7 +16,7 @@ export default function LogoCard({ draft, previewLogo, working }: { draft: Retur
       </CardHeader>
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
-          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(#f1f4f2_25%,#fff_0_50%,#f1f4f2_0_75%,#fff_0)] bg-[length:14px_14px]">
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(var(--color-mist-36)_25%,var(--color-white)_0_50%,var(--color-mist-36)_0_75%,var(--color-white)_0)] bg-[length:14px_14px]">
             <img alt="Prévia da logo da empresa" className="max-h-[70%] max-w-[70%] object-contain" src={previewLogo ?? '/favicon.svg'} />
             <span className="absolute bottom-1.5 right-1.5 rounded bg-card/90 px-1.5 text-[0.625rem] font-bold tracking-wider text-muted-foreground">PRÉVIA</span>
           </div>

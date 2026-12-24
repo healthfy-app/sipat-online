@@ -58,7 +58,7 @@ function Comparison() {
           <tr className="text-sm font-extrabold uppercase tracking-[0.06em] sm:text-[15px]">
             {/* on a phone the column of names goes away whole, header and rows alike, or the headers move one cell to the right */}
             <th scope="col" className="w-[20%] px-8 pt-8 pb-5 max-sm:hidden"><span className="sr-only">O quê</span></th>
-            <th scope="col" className="px-5 pt-7 pb-5 text-[#9fbcae] sm:px-6 sm:pt-8">Do jeito antigo</th>
+            <th scope="col" className="px-5 pt-7 pb-5 text-moss-231 sm:px-6 sm:pt-8">Do jeito antigo</th>
             <th scope="col" className="bg-white/[0.06] px-5 pt-7 pb-5 text-signal sm:px-6 sm:pt-8">Com a SIPAT Online</th>
           </tr>
         </thead>
@@ -66,8 +66,8 @@ function Comparison() {
           {before.map((row, index) => (
             <tr key={row.what} className="border-t border-white/10 align-top">
               <th scope="row" className={cn('px-8 pt-5 font-display text-lg font-extrabold max-sm:hidden', index === last ? 'pb-8' : 'pb-5')}>{row.what}</th>
-              <td className={cn('px-5 pt-5 text-[#b9cfc4] sm:px-6', index === last ? 'pb-7 sm:pb-8' : 'pb-5')}>
-                <span className="flex items-start gap-2.5"><X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[#ff9b8f]" />{row.old}</span>
+              <td className={cn('px-5 pt-5 text-moss-165 sm:px-6', index === last ? 'pb-7 sm:pb-8' : 'pb-5')}>
+                <span className="flex items-start gap-2.5"><X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-coral-211" />{row.old}</span>
               </td>
               <td className={cn('bg-white/[0.06] px-5 pt-5 font-bold sm:px-6', index === last ? 'pb-7 sm:pb-8' : 'pb-5')}>
                 <span className="flex items-start gap-2.5"><Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-mint-300" />{row.now}</span>

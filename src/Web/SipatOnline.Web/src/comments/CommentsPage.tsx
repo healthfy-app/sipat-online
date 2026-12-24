@@ -161,7 +161,7 @@ export default function CommentsPage() {
       {desk && <Tabs onValueChange={value => { setView(value as CommentView | 'muted'); setItems([]); setLoading(true); setNotice(''); }} value={view}>
         <TabsList aria-label="Quais comentários ver">
           {views.map(item => <TabsTrigger key={item.id} value={item.id}>
-            {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-[#3d2c00]!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
+            {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-on-signal!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
           </TabsTrigger>)}
           {!partnerActing() && <TabsTrigger value="muted">Silenciados</TabsTrigger>}
         </TabsList>

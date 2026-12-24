@@ -129,7 +129,7 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
   return (
     <div className="grid justify-items-center gap-4 text-center">
       <div aria-label={source ? 'Enquadramento da foto. Arraste, ou use as setas, para mover.' : 'A sua foto'}
-        className={cn('relative grid size-[min(16rem,62vw)] touch-none place-items-center overflow-hidden rounded-full bg-(--company-soft) text-(--company) shadow-[0_0_0_5px_#ffd166] select-none',
+        className={cn('relative grid size-[min(16rem,62vw)] touch-none place-items-center overflow-hidden rounded-full bg-(--company-soft) text-(--company) shadow-[0_0_0_5px_var(--color-signal)] select-none',
           'focus-visible:outline-3 focus-visible:outline-offset-8 focus-visible:outline-(--company)', source && !stream && 'cursor-grab active:cursor-grabbing')}
         onKeyDown={nudge} onPointerCancel={release} onPointerDown={press} onPointerMove={drag} onPointerUp={release} ref={circle}
         role={source ? 'group' : 'img'} tabIndex={source && !stream ? 0 : undefined}>

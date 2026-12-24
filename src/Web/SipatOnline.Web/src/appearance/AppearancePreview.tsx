@@ -22,7 +22,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
           <div className={cn('grid h-44', previewBanner ? 'grid-cols-[11rem_1fr]' : 'grid-cols-[1.1fr_1fr]')}>
             {previewBanner ? (
               // the cover shows whole, as it was sent: no blur, nothing written over it
-              <div className="grid place-items-center overflow-hidden bg-[#0b241f]" style={bannerBackdrop}>
+              <div className="grid place-items-center overflow-hidden bg-forest-deep" style={bannerBackdrop}>
                 <img alt="" className="size-full object-contain" data-testid="login-preview-banner" src={previewBanner} />
               </div>
             ) : (

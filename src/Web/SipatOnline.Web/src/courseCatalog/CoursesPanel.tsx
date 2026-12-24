@@ -80,7 +80,7 @@ export default function CoursesPanel({
                 stats={days > 0 ? `${pluralize(days, 'dia', 'dias')} · ${videos}` : videos}
                 title={course.title}
               >
-                {category && <span className="text-[0.75rem] font-bold uppercase tracking-[0.06em] text-[#3d514b]">{category}</span>}
+                {category && <span className="text-[0.75rem] font-bold uppercase tracking-[0.06em] text-ink-soft">{category}</span>}
               </TrainingCard>
             </li>;
           })}

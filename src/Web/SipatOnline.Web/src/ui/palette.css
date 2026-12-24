@@ -1,0 +1,173 @@
+/*
+ * The fixed colours of the platform, each with a name. A screen asks for them by name (bg-forest, text-ink-soft), and
+ * nothing outside this file writes a colour by its value. The colours that follow the company (primary, border, card…)
+ * are in tailwind.css.
+ *
+ * The first ones have a job of their own. The others are named for their family and for how dark they are, from 0 (white)
+ * to 1000 (black): moss-125 is a light grey green, moss-757 a nearly black one.
+ */
+@theme static {
+  /* the participant's forest green, the stage where the games, the ranking and the days happen */
+  --color-forest: #12332c;
+  --color-forest-deep: #0b241f;
+  --color-forest-glow: #226050;
+  --color-mint: #7fe0a6;
+  /* the yellow of a safety sign, and what is written on it */
+  --color-signal: #ffd166;
+  --color-on-signal: #3d2c00;
+  --color-signal-soft: #fff5d9;
+  --color-signal-ink: #705300;
+  /* SIPAT Online itself */
+  --color-sipat: #14694b;
+  --color-sipat-deep: #0f5a40;
+  /* what can be pressed, and what is done or being done */
+  --color-action: #0f7a3d;
+  --color-action-deep: #0b5a2c;
+  --color-action-soft: #d6f3e1;
+  --color-success: #14683a;
+  --color-success-soft: #e2f1e7;
+  --color-doing: #5a4300;
+  --color-doing-soft: #fff3cf;
+  --color-danger: #b3261e;
+  /* the heart of who liked a video */
+  --color-heart: #ff4d6d;
+  --color-heart-deep: #d6284a;
+  /* text, from the strongest to the quietest */
+  --color-ink: #0e2a22;
+  --color-ink-soft: #3d514b;
+  --color-ink-quiet: #4a5d56;
+  --color-ink-muted: #52635b;
+  /* lines, from the lightest to the darkest, and the backgrounds of a page */
+  --color-edge: #dfe6e3;
+  --color-edge-mid: #cfd8d4;
+  --color-edge-strong: #cdd7d3;
+  --color-edge-deep: #b7c9be;
+  --color-paper: #f4f6f5;
+  --color-canvas: #f3f5f4;
+  /* the metal of each plan: Ouro is the yellow above */
+  --color-bronze-light: #f7dcc0;
+  --color-bronze: #e0a672;
+  --color-bronze-deep: #c38450;
+  --color-on-bronze: #3d1f08;
+  --color-silver-light: #fafbfc;
+  --color-silver: #d6dde3;
+  --color-silver-deep: #aab6c0;
+  --color-on-silver: #1b2733;
+  --color-gold-light: #ffedbd;
+  --color-gold-deep: #eab02a;
+  --color-diamond-light: #effaff;
+  --color-diamond: #a6e1fb;
+  --color-diamond-deep: #4fb9ea;
+  --color-on-diamond: #06364f;
+
+  /* near white and near grey */
+  --color-mist-16: #f8fafb;
+  --color-mist-17: #f7faf9;
+  --color-mist-23: #f6f8f7;
+  --color-mist-33: #f1f5f3;
+  --color-mist-36: #f1f4f2;
+  --color-mist-38: #eef4f1;
+  --color-mist-40: #eef3f1;
+  --color-mist-53: #e9efec;
+  --color-mist-62: #e6ecea;
+  --color-mist-67: #e6eae8;
+  --color-mist-68: #e7e9e8;
+  --color-mist-69: #e4eae7;
+  --color-mist-71: #e3e9e6;
+  --color-mist-78: #e3e6e5;
+  --color-mist-184: #bfc4c2;
+  --color-mist-565: #52514d;
+  /* grey greens: text, lines and soft backgrounds */
+  --color-moss-42: #e3f7ea;
+  --color-moss-48: #e3f4ea;
+  --color-moss-58: #e4efe9;
+  --color-moss-68: #e6eae4;
+  --color-moss-75: #e1e8e5;
+  --color-moss-79: #dbe9e1;
+  --color-moss-85: #dde5e1;
+  --color-moss-91: #dbe3df;
+  --color-moss-101: #d8e0dc;
+  --color-moss-102: #cfe3d8;
+  --color-moss-105: #d5dfdb;
+  --color-moss-135: #c9d6d1;
+  --color-moss-142: #c9d3cf;
+  --color-moss-152: #c5d0cb;
+  --color-moss-188: #b8c5c0;
+  --color-moss-204: #bbbeb3;
+  --color-moss-207: #babdb2;
+  --color-moss-227: #b3b7ac;
+  --color-moss-251: #9fb3ab;
+  --color-moss-261: #a6ada1;
+  --color-moss-293: #9aa3a0;
+  --color-moss-303: #8fa39a;
+  --color-moss-326: #8f9a8f;
+  --color-moss-328: #8b9a92;
+  --color-moss-376: #7a8c86;
+  --color-moss-440: #667a70;
+  --color-moss-441: #5d7c71;
+  --color-moss-445: #62796f;
+  --color-moss-454: #5e776d;
+  --color-moss-471: #5f7068;
+  --color-moss-476: #5d6f67;
+  --color-moss-506: #5b6461;
+  --color-moss-537: #4a5e57;
+  --color-moss-542: #4a5c56;
+  --color-moss-547: #4b5a54;
+  --color-moss-630: #30453d;
+  --color-moss-639: #2f423c;
+  --color-moss-757: #12241f;
+  --color-moss-762: #10231d;
+  --color-moss-780: #0b1f19;
+  --color-moss-815: #0b1512;
+  /* greens */
+  --color-fern-435: #1f8a63;
+  --color-fern-594: #1f5446;
+  --color-fern-626: #1d4a3f;
+  --color-fern-627: #1c4a3e;
+  /* blue greys */
+  --color-steel-55: #e6eef6;
+  --color-steel-69: #e3e9ee;
+  --color-steel-103: #d7dee4;
+  --color-steel-115: #d3dae0;
+  --color-steel-220: #aeb9c2;
+  --color-steel-234: #aab5ba;
+  /* yellows */
+  --color-gold-40: #fff1cc;
+  --color-gold-48: #f1efe8;
+  --color-gold-94: #ffdc85;
+  --color-gold-96: #ffdb86;
+  --color-gold-139: #ffc933;
+  --color-gold-148: #ffc43d;
+  --color-gold-192: #e9b93a;
+  --color-gold-193: #f5b301;
+  --color-gold-215: #e0b23a;
+  --color-gold-221: #f2a600;
+  --color-gold-242: #d9a900;
+  --color-gold-375: #b07d00;
+  --color-gold-478: #8a6100;
+  --color-gold-521: #7a5600;
+  --color-gold-587: #5a4a00;
+  --color-gold-588: #5f4700;
+  --color-gold-605: #5c4100;
+  --color-gold-703: #3b2a00;
+  /* oranges and browns */
+  --color-copper-101: #f1d9c2;
+  --color-copper-215: #ff9f43;
+  --color-copper-280: #d9925a;
+  --color-copper-594: #6b3c12;
+  /* reds */
+  --color-coral-51: #fde9e7;
+  --color-coral-158: #ffb3c0;
+  --color-coral-162: #ffb4ab;
+  --color-coral-163: #ffb4a8;
+  --color-coral-225: #ff8fa3;
+  --color-coral-401: #e0334f;
+  --color-coral-487: #a8412c;
+  --color-coral-711: #4d160c;
+  /* blues */
+  --color-ocean-408: #257de0;
+  --color-ocean-531: #2a5e8c;
+  /* purples */
+  --color-plum-58: #efe9f6;
+  --color-plum-563: #5b3f8c;
+}

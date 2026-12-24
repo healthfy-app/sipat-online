@@ -72,7 +72,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
               <Bubble author={item.author} body={item.body} first={first} mine={item.mine} operation={item.fromOperation} picture={item.picture} removed={item.removed} sentAt={item.sentAt}>
                 {!item.removed && !readsChatOnly() && (
                   <button aria-expanded={selected === item.id} aria-label={`Opções da mensagem de ${item.mine ? 'você' : item.author}`}
-                    className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-[#3d514b] transition-colors hover:bg-white hover:text-[#12241f] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-ink-soft transition-colors hover:bg-white hover:text-moss-757 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={() => setSelected(selected === item.id ? null : item.id)} type="button">
                     <MoreHorizontal aria-hidden="true" className="size-4" />
                   </button>

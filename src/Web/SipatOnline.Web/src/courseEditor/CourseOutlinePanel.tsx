@@ -79,7 +79,7 @@ export default function CourseOutlinePanel({
         )}
       </div>
 
-      {tasting && <div className="grid justify-items-start gap-2.5 border-b border-border bg-forest-deep bg-[radial-gradient(120%_160%_at_100%_0%,#226050_0%,#12332c_46%,#0b241f_100%)] px-4 py-3.5 text-white" role="status">
+      {tasting && <div className="grid justify-items-start gap-2.5 border-b border-border bg-forest-deep bg-[radial-gradient(120%_160%_at_100%_0%,var(--color-forest-glow)_0%,var(--color-forest)_46%,var(--color-forest-deep)_100%)] px-4 py-3.5 text-white" role="status">
         <p className="m-0 text-sm leading-snug font-semibold">Este conteúdo está disponível a partir do plano Prata</p>
         <p className="m-0 text-xs leading-snug text-white/75">Pode mexer à vontade: é uma demonstração, e nada fica salvo.</p>
         <button className={cn('m-0 inline-flex min-h-9 cursor-pointer items-center rounded-lg border-0 px-3.5 text-[0.8125rem] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', metalButton.Prata)} onClick={() => locks.onLocked?.('grid')} type="button">Fazer upgrade para o Prata</button>

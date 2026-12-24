@@ -94,7 +94,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
       initial={reduced ? false : { opacity: 0, x: 32 }} transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}>
       {/* a golden light in the corner of a situation: the moment to decide */}
       {scenario && <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-signal/20 blur-2xl" />}
-      <p className={cn('relative m-0 mb-2 text-xs font-bold tracking-[0.08em] uppercase', scenario ? 'text-signal' : 'text-[#4a5d56]')}>
+      <p className={cn('relative m-0 mb-2 text-xs font-bold tracking-[0.08em] uppercase', scenario ? 'text-signal' : 'text-ink-quiet')}>
         {scenario ? <span className="inline-flex items-center gap-1.5"><ShieldAlert aria-hidden="true" className="size-4" />Situação {index + 1} de {questions.length}</span>
           : `Pergunta ${index + 1} de ${questions.length}`}
       </p>
@@ -117,18 +117,18 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
           className={cn('group relative m-0 flex min-h-16 w-full items-center gap-3 rounded-2xl border-0 px-3.5 py-3 text-left font-rank text-base leading-snug font-semibold text-forest ring-2 ring-inset',
             'transition-[translate,box-shadow,background-color] duration-150 ease-out-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
             state === 'idle' && 'cursor-pointer bg-white ring-transparent hover:-translate-y-0.5 hover:ring-signal hover:shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)]',
-            state === 'right' && 'bg-[#e3f7ea] ring-[#0f7a3d]',
-            state === 'wrong' && 'bg-[#fde9e7] ring-destructive',
+            state === 'right' && 'bg-moss-42 ring-action',
+            state === 'wrong' && 'bg-coral-51 ring-destructive',
             state === 'dim' && 'bg-white ring-transparent')}
           disabled={answered} initial={reduced ? false : { opacity: 0, y: 14 }} key={option} onClick={() => choose(optionIndex)}
           transition={answered ? { duration: 0.4 } : { delay: 0.1 + place * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} type="button">
           <span aria-hidden="true" className={cn('relative grid size-9 shrink-0 place-items-center rounded-full font-display text-sm font-bold transition-colors duration-150',
-            state === 'right' ? 'bg-[#0f7a3d] text-white' : state === 'wrong' ? 'bg-destructive text-white'
+            state === 'right' ? 'bg-action text-white' : state === 'wrong' ? 'bg-destructive text-white'
               : state === 'idle' ? 'bg-forest text-white group-hover:bg-signal group-hover:text-forest-deep' : 'bg-forest text-white')}>
             {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + place)}
             {state === 'right' && isPicked && <>
-              <Sparkle className="absolute -top-2 -right-2 size-3 text-[#f5b301] opacity-0 motion-safe:animate-twinkle" />
-              <Sparkle className="absolute -bottom-1.5 -left-2 size-2 text-[#0f7a3d] opacity-0 motion-safe:animate-twinkle [animation-delay:700ms]" />
+              <Sparkle className="absolute -top-2 -right-2 size-3 text-gold-193 opacity-0 motion-safe:animate-twinkle" />
+              <Sparkle className="absolute -bottom-1.5 -left-2 size-2 text-action opacity-0 motion-safe:animate-twinkle [animation-delay:700ms]" />
             </>}
           </span>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option}</span>
@@ -137,7 +137,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
     </div>
 
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-3">
-      <p aria-live="polite" className={cn('m-0 min-w-0 flex-[1_1_14rem] text-[0.9375rem] leading-snug font-semibold', correct ? 'text-mint' : 'text-[#ffb4ab]')} role="status">
+      <p aria-live="polite" className={cn('m-0 min-w-0 flex-[1_1_14rem] text-[0.9375rem] leading-snug font-semibold', correct ? 'text-mint' : 'text-coral-162')} role="status">
         {!answered ? '' : selected === timedOut ? `O tempo acabou. ${scenario ? 'O mais seguro' : 'A resposta correta'}: ${question.options[question.correctIndex]}` : correct
           ? (scenario ? 'Boa decisão! Essa é a atitude segura.' : 'Resposta correta!')
           : (scenario ? `Atitude arriscada. O mais seguro: ${question.options[question.correctIndex]}` : `A resposta correta é: ${question.options[question.correctIndex]}`)}

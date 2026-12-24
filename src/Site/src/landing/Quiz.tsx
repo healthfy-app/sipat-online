@@ -38,7 +38,7 @@ export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answe
             <h2 id="quiz-titulo" className="font-display text-[clamp(2.25rem,4.4vw,3rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">
               <Words accentClassName="text-signal" parts={[{ text: 'Qual plano ' }, { text: 'é o seu?', accent: true }]} />
             </h2>
-            <p className="text-[17px] leading-relaxed text-[#c9dbd2]">Três perguntas, dez segundos.</p>
+            <p className="text-[17px] leading-relaxed text-moss-125">Três perguntas, dez segundos.</p>
           </div>
           <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {questions.map((question, index) => (
@@ -59,14 +59,14 @@ export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answe
           <div aria-live="polite" className="lg:col-start-1 lg:row-start-2 lg:min-h-[150px]">
             {plan ? (
               <div key={plan} className="flex flex-col items-start gap-3.5">
-                <span className="text-[15px] text-[#c9dbd2]">Indicado para vocês:</span>
+                <span className="text-[15px] text-moss-125">Indicado para vocês:</span>
                 <span className={cn('rounded-full px-4.5 py-2.5 text-lg font-extrabold motion-safe:animate-pop', metal[plan])}>Plano {plan}</span>
                 <button type="button" onClick={() => scrollToPart('planos')} className={button('signal')}>
                   Ver o plano <ArrowUp aria-hidden="true" className="size-[18px]" />
                 </button>
               </div>
             ) : (
-              <p className="text-[15px] text-[#b9cfc4]">Responda as três para ver o plano indicado.</p>
+              <p className="text-[15px] text-moss-165">Responda as três para ver o plano indicado.</p>
             )}
           </div>
         </div>

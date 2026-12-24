@@ -156,13 +156,13 @@ export default function WeekVideos({ days, allTracks, known }: {
 /** A day that has not opened yet: which one it is and when it opens. Nothing in it can be reached, so nothing in it is a link. */
 function ClosedDay({ day, word, total, headingId }: { day: DayGroup; word: string; total: number; headingId: string }) {
   const opensOn = day.tracks.map(track => track.opensOn ?? '').sort()[0];
-  return <section aria-labelledby={headingId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-[18px] border border-dashed border-[#c5d0cb] bg-white/55 p-5 motion-safe:animate-rise-in max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:p-4">
-    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-[#dde5e1] text-[#3d514b]"><Lock className="size-[1.125rem]" strokeWidth={2.5} /></span>
+  return <section aria-labelledby={headingId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-[18px] border border-dashed border-moss-152 bg-white/55 p-5 motion-safe:animate-rise-in max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:p-4">
+    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-moss-85 text-ink-soft"><Lock className="size-[1.125rem]" strokeWidth={2.5} /></span>
     <div className="min-w-0">
-      <h3 className="m-0! text-[1.1875rem]! leading-tight! font-extrabold! text-[#3d514b]! wrap-anywhere" id={headingId}>{day.title}</h3>
-      <p className="m-0 mt-0.5 text-[0.875rem] leading-snug font-semibold text-[#3d514b]">{[day.position && `${word} ${day.position}`, `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean).join(' · ')}</p>
+      <h3 className="m-0! text-[1.1875rem]! leading-tight! font-extrabold! text-ink-soft! wrap-anywhere" id={headingId}>{day.title}</h3>
+      <p className="m-0 mt-0.5 text-[0.875rem] leading-snug font-semibold text-ink-soft">{[day.position && `${word} ${day.position}`, `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean).join(' · ')}</p>
     </div>
-    <p className="m-0 w-fit rounded-full bg-[#e6ecea] px-4 py-2 text-[0.9375rem] leading-none font-bold whitespace-nowrap text-forest max-[640px]:col-start-2">Abre {opensWhen(opensOn)}</p>
+    <p className="m-0 w-fit rounded-full bg-mist-62 px-4 py-2 text-[0.9375rem] leading-none font-bold whitespace-nowrap text-forest max-[640px]:col-start-2">Abre {opensWhen(opensOn)}</p>
   </section>;
 }
 
@@ -172,7 +172,7 @@ function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
     {reaction.liked && <span className="grid size-8 place-items-center rounded-full bg-white/95 shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in">
       <Heart className="size-4" fill="#ff4d6d" stroke="#ff4d6d" strokeWidth={2.25} />
     </span>}
-    {reaction.comment && <span className="grid size-8 place-items-center rounded-full bg-white/95 text-[#0f7a3d] shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in motion-safe:[animation-delay:60ms]">
+    {reaction.comment && <span className="grid size-8 place-items-center rounded-full bg-white/95 text-action shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in motion-safe:[animation-delay:60ms]">
       <MessageCircle className="size-4" fill="currentColor" fillOpacity={0.15} strokeWidth={2.25} />
     </span>}
   </span>;
@@ -190,17 +190,17 @@ function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | und
   return <Tooltip>
     <TooltipTrigger asChild>{children}</TooltipTrigger>
     <TooltipContent
-      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-[#0b241f] px-4 py-3 text-white shadow-[0_24px_48px_-16px_rgb(11_36_31/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
+      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-forest-deep px-4 py-3 text-white shadow-[0_24px_48px_-16px_rgb(11_36_31/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
       side="top"
       sideOffset={10}
     >
-      <span className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-[#ffd166] uppercase">
+      <span className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-signal uppercase">
         <MessageCircle aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
         Seu feedback
         {reaction.commentedAt && <span className="font-semibold tracking-normal text-white/55 normal-case">· {commentTime(reaction.commentedAt)}</span>}
       </span>
       <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere">“{reaction.comment}”</span>
-      <TooltipArrow className="fill-[#0b241f]" height={7} width={14} />
+      <TooltipArrow className="fill-forest-deep" height={7} width={14} />
     </TooltipContent>
   </Tooltip>;
 }

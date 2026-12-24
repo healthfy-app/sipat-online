@@ -11,6 +11,7 @@
  */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css";
+@import "./palette.css";
 
 @custom-variant dark (&:is(.dark *));
 /* a computer with a low or narrow window (notebooks): the work screens give up some of their air so what matters fits */
@@ -25,9 +26,6 @@
   /* the games ranking: its own display and text faces, on the participant's forest green */
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
   --font-rank: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --color-forest: #12332c;
-  --color-forest-deep: #0b241f;
-  --color-mint: #7fe0a6;
 
   --color-background: var(--canvas, #f3f5f4);
   --color-foreground: var(--ink, #0e2a22);
@@ -45,11 +43,8 @@
   --color-accent-foreground: var(--brand-primary, #14694b);
   --color-destructive: var(--danger, #b3261e);
   --color-destructive-soft: var(--danger-soft, #fff6f4);
-  --color-success: #14683a;
-  --color-success-soft: #e2f1e7;
   --color-warning: var(--signal-ink, #705300);
   --color-warning-soft: var(--signal-soft, #fff5d9);
-  --color-signal: #ffd166;
   --color-border: var(--line, #d5dbd8);
   --color-input: var(--line-strong, #b7c9be);
   --color-ring: var(--brand-primary, #14694b);

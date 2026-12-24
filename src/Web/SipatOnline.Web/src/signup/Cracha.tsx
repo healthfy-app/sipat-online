@@ -16,9 +16,9 @@ function Clock() {
 
 const strips: Record<CrachaState, { text: string; icon: ReactNode; look: string }> = {
   building: { text: 'Preenchendo', icon: <PencilLine aria-hidden="true" />, look: 'bg-(--company-soft) text-(--company-ink)' },
-  pending: { text: 'Aguardando liberação', icon: <Clock />, look: 'bg-[#fff5d9] text-[#705300]' },
-  approved: { text: 'Liberado', icon: <Check aria-hidden="true" strokeWidth={3} />, look: 'bg-[#d6f3e1] text-[#0b5a2c]' },
-  refused: { text: 'Não liberado', icon: <Ban aria-hidden="true" />, look: 'bg-[#f1efe8] text-[#52514d]' },
+  pending: { text: 'Aguardando liberação', icon: <Clock />, look: 'bg-signal-soft text-signal-ink' },
+  approved: { text: 'Liberado', icon: <Check aria-hidden="true" strokeWidth={3} />, look: 'bg-action-soft text-action-deep' },
+  refused: { text: 'Não liberado', icon: <Ban aria-hidden="true" />, look: 'bg-gold-48 text-mist-565' },
 };
 
 const papers = ['#ffd166', '#7fe0a6', '#ffffff', '#ffd166', '#cfe3d8'];
@@ -71,14 +71,14 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
           {/* the strap comes from above the screen, and its steel clasp goes through the slot of the card */}
           <span aria-hidden="true" className={cn('relative z-0 block w-4.5 shrink-0', centred ? 'min-h-20 flex-1' : 'h-11')} style={ribbon} />
           <span aria-hidden="true" className="relative z-20 -mt-px block h-4 w-7 shrink-0 rounded-[5px] shadow-[0_1px_3px_rgb(0_0_0/45%)] ring-1 ring-black/15" style={steel} />
-          <span aria-hidden="true" className="relative z-20 -mt-1 block h-7 w-4 shrink-0 rounded-b-full border-[3px] border-t-0 border-[#aab5ba] shadow-[inset_0_-1px_1px_rgb(255_255_255/80%),0_1px_2px_rgb(0_0_0/35%)]" />
+          <span aria-hidden="true" className="relative z-20 -mt-1 block h-7 w-4 shrink-0 rounded-b-full border-[3px] border-t-0 border-steel-234 shadow-[inset_0_-1px_1px_rgb(255_255_255/80%),0_1px_2px_rgb(0_0_0/35%)]" />
 
           <div className="relative z-10 -mt-5.5 w-full max-w-74 shrink-0 touch-pan-y select-none" {...hands}>
             <div aria-label={`Crachá: ${[name, place, login ? `login ${login}` : '', strip.text].filter(Boolean).join(', ')}`}
-              className="relative overflow-hidden rounded-[28px] bg-white text-center text-[#0e2a22] shadow-[0_30px_60px_-22px_rgb(0_0_0/70%),0_2px_5px_rgb(0_0_0/25%)]" ref={card} role="img">
+              className="relative overflow-hidden rounded-[28px] bg-white text-center text-ink shadow-[0_30px_60px_-22px_rgb(0_0_0/70%),0_2px_5px_rgb(0_0_0/25%)]" ref={card} role="img">
               <div className={cn('relative grid justify-items-center gap-2.5 px-5 pt-4.5 pb-18 text-white', cardBand)}>
                 <span aria-hidden="true" className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} />
-                <span aria-hidden="true" className="relative block h-2.5 w-14 rounded-full bg-[#0b1512]/85 shadow-[inset_0_2px_3px_rgb(0_0_0/75%),0_1px_0_rgb(255_255_255/24%)]" />
+                <span aria-hidden="true" className="relative block h-2.5 w-14 rounded-full bg-moss-815/85 shadow-[inset_0_2px_3px_rgb(0_0_0/75%),0_1px_0_rgb(255_255_255/24%)]" />
                 {logo && <span className="relative mt-0.5 flex h-12 min-w-12 items-center justify-center rounded-xl bg-white px-1.5 shadow-[0_2px_6px_-1px_rgb(0_0_0/35%)]"><img alt="" className="block h-9 w-auto max-w-40 object-contain" draggable={false} src={logo} /></span>}
                 <span className="relative line-clamp-2 text-base leading-snug font-semibold wrap-anywhere">{company}</span>
               </div>
@@ -97,9 +97,9 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
                       </svg>
                     </span>}
                   </span>
-                  <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-[#8fa39a]')}>{name || 'Seu nome'}</strong>
-                  {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-[#52635b] wrap-anywhere">{place}</span>}
-                  {login && <span className="mt-1.5 max-w-full text-base leading-snug text-[#52635b] wrap-anywhere">Login <strong className="font-bold text-[#0e2a22]">{login}</strong></span>}
+                  <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-moss-303')}>{name || 'Seu nome'}</strong>
+                  {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-ink-muted wrap-anywhere">{place}</span>}
+                  {login && <span className="mt-1.5 max-w-full text-base leading-snug text-ink-muted wrap-anywhere">Login <strong className="font-bold text-ink">{login}</strong></span>}
                 </div>
               </div>
               {/* the strip turns over like a plate when what it says changes */}

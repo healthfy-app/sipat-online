@@ -156,10 +156,10 @@ export function UnitMenu({ manageHref, className }: {
       : <MapPin aria-hidden="true" className={cn('size-4 shrink-0', unit ? 'text-primary' : 'text-muted-foreground')} />}
     <span className="grid min-w-0 flex-1">
       <span className="text-[0.625rem] font-semibold uppercase leading-tight tracking-[0.08em] text-muted-foreground">{eyebrow}</span>
-      <span className="truncate text-[0.8125rem] font-semibold leading-snug text-[#12332c]">{current}</span>
+      <span className="truncate text-[0.8125rem] font-semibold leading-snug text-forest">{current}</span>
     </span>
   </>;
-  const card = cn('m-0 mb-2 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] border border-[#dfe6e3] bg-white px-2.5 py-1.5 text-left', className);
+  const card = cn('m-0 mb-2 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] border border-edge bg-white px-2.5 py-1.5 text-left', className);
   if (mine && units.length <= 1) return <div aria-label={`${eyebrow}: ${unit?.name ?? 'nenhuma'}`} className={card} role="group" title={unit?.name}>
     {face}
     {manageHref && unit && <Link aria-label={`Setores de ${unit.name}`} title="Setores da unidade" to={manageHref}
@@ -180,7 +180,7 @@ export function UnitMenu({ manageHref, className }: {
   return <DropdownMenu modal={false} onOpenChange={open => { if (!open) setQuery(''); }}>
     <DropdownMenuTrigger asChild>
       <button aria-label={`${eyebrow}: ${current}`} title={current} type="button"
-        className={cn(card, 'cursor-pointer transition-colors hover:border-[#cdd7d3] hover:bg-[#f6f8f7] data-[state=open]:border-primary data-[state=open]:bg-accent')}>
+        className={cn(card, 'cursor-pointer transition-colors hover:border-edge-strong hover:bg-mist-23 data-[state=open]:border-primary data-[state=open]:bg-accent')}>
         {face}
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>

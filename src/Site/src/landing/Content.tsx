@@ -16,7 +16,7 @@ function VideoCard({ video }: { video: LibraryVideo }) {
       </div>
       <div className="p-3">
         <p className="text-[13px] font-bold leading-tight text-white">{video.title}</p>
-        <p className="mt-1 text-[11px] text-[#9fbcae]">{video.subject}</p>
+        <p className="mt-1 text-[11px] text-moss-231">{video.subject}</p>
       </div>
     </div>
   );
@@ -54,9 +54,9 @@ export function Content() {
               <div className="flex flex-col gap-5 p-8 sm:p-10">
                 <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Biblioteca de conteúdos</p>
                 <p className="font-display text-[clamp(4.25rem,8vw,6rem)] font-extrabold leading-[0.9] tracking-[-0.05em] text-signal"><CountUp to={200} suffix="+" /></p>
-                <p className="max-w-sm text-lg leading-relaxed text-[#d6e6de]">vídeos prontos para serem usados, de SIPAT, saúde e segurança, curtos e feitos para o celular.</p>
+                <p className="max-w-sm text-lg leading-relaxed text-moss-89">vídeos prontos para serem usados, de SIPAT, saúde e segurança, curtos e feitos para o celular.</p>
                 <ul aria-label="Alguns assuntos" className="flex flex-wrap gap-2">
-                  {subjects.slice(0, 7).map(name => <li key={name} className="rounded-full bg-white/8 px-3 py-1.5 text-[13px] font-semibold text-[#d6e6de] ring-1 ring-white/10">{name}</li>)}
+                  {subjects.slice(0, 7).map(name => <li key={name} className="rounded-full bg-white/8 px-3 py-1.5 text-[13px] font-semibold text-moss-89 ring-1 ring-white/10">{name}</li>)}
                 </ul>
                 <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Continuar os vídeos que passam' : 'Pausar os vídeos que passam'}
                   className="mt-auto grid size-10 place-items-center self-start rounded-xl bg-white/10 text-white transition-[scale,background-color] duration-150 hover:bg-white/15 active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal motion-reduce:hidden">

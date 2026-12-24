@@ -10,8 +10,8 @@ import { signInReason } from '@/stagePages';
 import { coverStrip, readCoverEdge, type CoverEdge } from './coverEdge';
 
 // a low window (a notebook at 1280×593) keeps everything on screen by giving up room between the parts, never a part
-const label = 'm-0 text-sm font-semibold text-[#30453d]';
-const field = 'h-13 w-full min-w-0 rounded-xl border border-[#8b9a92] bg-white px-4 font-[inherit] text-[0.95rem] text-(--ink) transition-[border-color,box-shadow] duration-150 placeholder:text-[#5d6f67] hover:border-[#667a70] focus:border-(--green) focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--green)_13%,transparent)] focus:outline-none motion-reduce:transition-none';
+const label = 'm-0 text-sm font-semibold text-moss-630';
+const field = 'h-13 w-full min-w-0 rounded-xl border border-moss-328 bg-white px-4 font-[inherit] text-[0.95rem] text-(--ink) transition-[border-color,box-shadow] duration-150 placeholder:text-moss-476 hover:border-moss-440 focus:border-(--green) focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--green)_13%,transparent)] focus:outline-none motion-reduce:transition-none';
 const quiet = 'rounded-sm text-inherit underline-offset-4 transition-colors hover:text-(--green) hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green)';
 
 /**
@@ -174,17 +174,17 @@ export default function LoginPage({
           {error && <p className="form-error m-0 mb-3 text-sm" role="alert">{error}</p>}
           <button
             aria-busy={isSubmitting}
-            className="mt-1.5 flex min-h-13.5 w-full cursor-pointer items-center justify-center rounded-xl border-0 bg-(--green) px-4 font-[inherit] text-base font-bold text-white shadow-[0_0.6rem_1.25rem_color-mix(in_srgb,var(--green)_22%,transparent)] transition-[background-color,box-shadow,translate] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[color-mix(in_srgb,var(--green)_88%,#0b241f)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-(--green) disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="mt-1.5 flex min-h-13.5 w-full cursor-pointer items-center justify-center rounded-xl border-0 bg-(--green) px-4 font-[inherit] text-base font-bold text-white shadow-[0_0.6rem_1.25rem_color-mix(in_srgb,var(--green)_22%,transparent)] transition-[background-color,box-shadow,translate] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[color-mix(in_srgb,var(--green)_88%,var(--color-forest-deep))] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-(--green) disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Entrando...' : 'Entrar'}
           </button>
           {platform
-            ? <p className="m-0 mt-4 text-center text-xs text-[#4a5d56]">Acesso exclusivo para a equipe de operação.</p>
+            ? <p className="m-0 mt-4 text-center text-xs text-ink-quiet">Acesso exclusivo para a equipe de operação.</p>
             : <div className="mt-2"><SignupWay /></div>}
           {signInReason() && <p className="m-0 mt-3 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">{signInReason()}</p>}
         </form>
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#5d6f67]">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-moss-476">
           <LanguageSwitch />
           <Link className={quiet} to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
           {version && <Link className={quiet} title="Ver o que mudou em cada versão" to="/novidades">Versão {version} · o que mudou</Link>}

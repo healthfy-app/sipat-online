@@ -28,7 +28,7 @@ export function Point({ icon: Icon, title, children, light = false }: { icon: Lu
       </span>
       <span className="flex flex-col gap-0.5 pt-0.5">
         <span className={cn('text-base font-bold', light ? 'text-white' : 'text-ink')}>{title}</span>
-        {children && <span className={cn('text-[15px] leading-relaxed', light ? 'text-[#b9cfc4]' : 'text-muted')}>{children}</span>}
+        {children && <span className={cn('text-[15px] leading-relaxed', light ? 'text-moss-165' : 'text-muted')}>{children}</span>}
       </span>
     </li>
   );
@@ -37,7 +37,7 @@ export function Point({ icon: Icon, title, children, light = false }: { icon: Lu
 /** "Do plano Prata em diante": the plan a feature starts at, in the metal of that plan. */
 export function FromPlan({ plan, light = false }: { plan: PlanName; light?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-2 text-sm font-semibold', light ? 'text-[#b9cfc4]' : 'text-muted')}>
+    <span className={cn('inline-flex items-center gap-2 text-sm font-semibold', light ? 'text-moss-165' : 'text-muted')}>
       {plan === 'Diamante' ? 'No plano' : 'Do plano'}
       <span className={cn('rounded-full px-3 py-1 text-[13px] font-extrabold', metal[plan])}>{plan}</span>
       {plan === 'Diamante' ? '' : 'em diante'}

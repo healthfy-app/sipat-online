@@ -20,11 +20,11 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
   const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
   return <Dialog description={published && draw.name ? `${draw.name} · ${draw.title}` : draw.title} onClose={onClose} title={title}>
     <div className="grid gap-4">
-      {!published && when && <p className="m-0 inline-flex items-center gap-2 rounded-xl bg-[#0b241f] px-4 py-3 text-sm font-semibold text-white">
+      {!published && when && <p className="m-0 inline-flex items-center gap-2 rounded-xl bg-forest-deep px-4 py-3 text-sm font-semibold text-white">
         <CalendarClock aria-hidden="true" className="size-5 text-signal" />
         <span>Sorteio {draw.dayNumber ? `do Dia ${draw.dayNumber}` : ''}: {when}</span>
       </p>}
-      {published && draw.won && <div className="grid justify-items-center gap-3 rounded-xl bg-[radial-gradient(120%_120%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-4 py-6 text-center text-white">
+      {published && draw.won && <div className="grid justify-items-center gap-3 rounded-xl bg-[radial-gradient(120%_120%_at_50%_0%,var(--color-sipat)_0%,var(--color-forest-deep)_70%)] px-4 py-6 text-center text-white">
         {won?.photo
           ? <PrizePhoto alt={won.name ?? `${draw.prize}º prêmio`} className="size-36 rounded-2xl shadow-[0_18px_40px_-18px_rgb(0_0_0/80%)] ring-4 ring-white/15" url={won.photo} />
           : <PartyPopper aria-hidden="true" className="size-10 text-signal" />}
@@ -51,7 +51,7 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
           {draw.prizeList.map(prize => <li className="grid gap-1.5" key={prize.prize}>
             <span className="relative">
               <PrizePhoto alt={prize.name ?? `${prize.prize}º prêmio`} className="w-full rounded-xl" url={prize.photo} />
-              <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-[#0b241f] shadow">{prize.prize}º</span>
+              <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-forest-deep shadow">{prize.prize}º</span>
             </span>
             <span className="line-clamp-2 text-sm leading-snug font-medium">{prize.name ?? `${prize.prize}º prêmio`}</span>
           </li>)}
@@ -65,7 +65,7 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
             return <li className={cn('flex items-center gap-3 rounded-lg px-3 py-2', mine ? 'bg-signal/20' : 'bg-muted/60')} key={`${winner.prize}-${winner.personId}`}>
               <span className="relative shrink-0">
                 <Avatar className="size-11" name={winner.name} picture={winner.picture ?? null} />
-                <span className={cn('absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-[0.625rem] font-bold shadow', mine ? 'bg-signal text-[#0b241f]' : 'bg-card text-foreground')}>{winner.prize}º</span>
+                <span className={cn('absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-[0.625rem] font-bold shadow', mine ? 'bg-signal text-forest-deep' : 'bg-card text-foreground')}>{winner.prize}º</span>
               </span>
               <span className="grid min-w-0">
                 <strong className="truncate text-sm">{winner.name}</strong>
