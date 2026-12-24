@@ -107,7 +107,8 @@ public sealed partial class CompanyByHandTests
         ["Engagement/Chat/EfBlockedWordList.cs"] = 1,
         ["Engagement/Help/EfFaqStore.cs"] = 1,
         ["Identity/Persistence/EfLoginAttemptCounter.cs"] = 1,
-        ["Learning/Categories/EfCategoryStore.cs"] = 1,
+        ["Learning/Categories/EfCategoryStore.cs"] = 2, // and the turn of the names
+        ["Learning/Subjects/EfSubjectStore.cs"] = 1, // the turn of the names
         ["Tenancy/Mail/EfPasswordLinkMail.cs"] = 1,
         ["Tenancy/Mail/EfSiteMailOutbox.cs"] = 3,
 
