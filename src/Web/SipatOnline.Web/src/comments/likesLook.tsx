@@ -22,7 +22,7 @@ export const ManyCompanies = createContext(false);
 
 /** " · Aurora", where the words of many companies are together. */
 export function From({ company }: { company: string }) {
-  return useContext(ManyCompanies) && company ? <> · {company}</> : null;
+  return useContext(ManyCompanies) && company ? <> · <span data-no-translate="name">{company}</span></> : null;
 }
 
 /** The picture of a video; without one, a frame of the video itself (asked for only near the screen); else the mark of a video. */

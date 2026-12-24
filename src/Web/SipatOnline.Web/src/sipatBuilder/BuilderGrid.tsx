@@ -203,7 +203,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                   onClick={() => onLocked?.('stage')} title={`Mudar a data do dia (${whereItIs('stage')})`} type="button"><span className="min-w-0 flex-1 truncate">{shortDate(day.date) || 'Sem data'}</span><LockTag compact lock="stage" /></button>}
                 {opensByDay && !undated && <OpeningMark date={day.date} />}
                 {held && <button className={cn('m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 py-1.5 text-left text-sm leading-snug font-medium text-foreground transition-colors hover:border-primary', phoneField)}
-                  onClick={() => onLocked?.('grid')} title={`Mudar o nome do dia (${whereItIs('grid')})`} type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><LockTag compact lock="grid" /></button>}
+                  onClick={() => onLocked?.('grid')} title={`Mudar o nome do dia (${whereItIs('grid')})`} type="button"><span className="min-w-0 flex-1 break-words" data-no-translate="name">{day.title}</span><LockTag compact lock="grid" /></button>}
                 {!held && <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}
                   disabled={readOnly} aria-label={`Título do ${name}`} className={cn('font-medium short:h-8 short:min-h-8', phoneField)} maxLength={limits.dayTitle}
                   onChange={event => patchDay(index, { title: event.target.value })} placeholder={`Slogan do ${lower}`}

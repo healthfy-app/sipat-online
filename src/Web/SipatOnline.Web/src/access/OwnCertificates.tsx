@@ -52,7 +52,7 @@ export default function OwnCertificates() {
             <Award className="size-5" />
           </span>
           <span className="grid min-w-0 flex-[1_1_10rem] gap-0.5">
-            <strong className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">{item.eventTitle}</strong>
+            <strong className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]" data-no-translate>{item.eventTitle}</strong>
             <span className="text-xs text-muted-foreground tabular-nums">
               {certificate ? `Emitido em ${brasiliaDay(certificate.issuedAt)}` : item.isEligible ? 'Concluído · certificado pronto para emitir' : 'Não concluído · sem certificado'}
             </span>

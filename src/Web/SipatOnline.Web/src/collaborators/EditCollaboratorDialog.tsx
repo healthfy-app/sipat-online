@@ -120,14 +120,14 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
         <Field htmlFor="edit-unit" label="Unidade">
           <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={unit}>
             {!mine && <option value="">Sem unidade</option>}
-            {unitOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {unitOptions.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>
         </Field>
         <Field htmlFor="edit-sector" label="Setor"
           hint={!unit ? 'Escolha a unidade para ver os setores dela.' : sectorOptions.length === 0 ? `Esta unidade ainda não tem setores. Crie em ${mine ? '“Setores”, no nome da unidade.' : 'Cadastro.'}` : undefined}>
           <NativeSelect disabled={sectorOptions.length === 0} id="edit-sector" onChange={event => setSector(event.target.value)} value={sector}>
             <option value="">Sem setor</option>
-            {sectorOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {sectorOptions.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}
           </NativeSelect>
         </Field>
       </>}

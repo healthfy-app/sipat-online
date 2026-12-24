@@ -31,7 +31,7 @@ export default function CompanyHeader({ companyName, companyKey, overview, loadi
           : <Badge variant="warning">Inativa</Badge>)}
         className="flex-1 items-center"
         description={companyKey !== undefined ? <CompanyAddress className="text-sm" companyKey={companyKey} /> : 'Carregando dados da empresa...'}
-        title={companyName || (loading ? 'Carregando empresa...' : 'Empresa')}
+        title={companyName ? <span data-no-translate>{companyName}</span> : loading ? 'Carregando empresa...' : 'Empresa'}
       />
     </div>
   );

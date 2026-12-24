@@ -59,8 +59,8 @@ export default function CoursePublishStep({
   ];
   const canPublish = hasVideos && title.trim() !== '' && description.trim() !== '';
   const summary = [
-    { term: 'Título', value: title || 'Não informado' },
-    { term: 'Descrição', value: description || 'Sem descrição' },
+    { term: 'Título', value: title ? <span data-no-translate>{title}</span> : 'Não informado' },
+    { term: 'Descrição', value: description ? <span data-no-translate>{description}</span> : 'Sem descrição' },
     { term: 'Vídeos', value: pluralize(house.length, 'vídeo', 'vídeos') + extrasSuffix(course.videos.length - house.length) },
     { term: 'Gamificação', value: gamificationEnabled ? 'Ativada após os vídeos' : 'Desativada' },
   ];

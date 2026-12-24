@@ -58,7 +58,7 @@ export default function ReactionsPage({ eyebrow = 'OPERAÇÃO', description = 'O
             <Field className="min-w-52 flex-1 sm:max-w-sm" htmlFor="likes-company" label="Empresa">
               <NativeSelect id="likes-company" onChange={event => set('empresa', event.target.value)} value={companyId}>
                 <option value="">Todas as empresas</option>
-                {companies?.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}
+                {companies?.map(company => <option data-no-translate key={company.id} value={company.id}>{company.name}</option>)}
               </NativeSelect>
             </Field>
             <LikesPeriod onChange={setPeriod} value={period} />

@@ -80,7 +80,7 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
                 <span aria-hidden="true" className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} />
                 <span aria-hidden="true" className="relative block h-2.5 w-14 rounded-full bg-moss-815/85 shadow-[inset_0_2px_3px_rgb(0_0_0/75%),0_1px_0_rgb(255_255_255/24%)]" />
                 {logo && <span className="relative mt-0.5 flex h-12 min-w-12 items-center justify-center rounded-xl bg-white px-1.5 shadow-[0_2px_6px_-1px_rgb(0_0_0/35%)]"><img alt="" className="block h-9 w-auto max-w-40 object-contain" draggable={false} src={logo} /></span>}
-                <span className="relative line-clamp-2 text-base leading-snug font-semibold wrap-anywhere">{company}</span>
+                <span className="relative line-clamp-2 text-base leading-snug font-semibold wrap-anywhere" data-no-translate>{company}</span>
               </div>
               <div className="relative">
                 <span aria-hidden="true" className="absolute inset-0 opacity-[0.06]" style={guillocheOnWhite} />
@@ -97,8 +97,8 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
                       </svg>
                     </span>}
                   </span>
-                  <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-moss-303')}>{name || 'Seu nome'}</strong>
-                  {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-ink-muted wrap-anywhere">{place}</span>}
+                  <strong className={cn('mt-3 line-clamp-2 text-[1.375rem] leading-[1.2] font-bold text-balance wrap-anywhere', !name && 'text-moss-303')} data-no-translate={name ? true : undefined}>{name || 'Seu nome'}</strong>
+                  {place && <span className="mt-1 line-clamp-2 text-base leading-snug text-ink-muted wrap-anywhere" data-no-translate>{place}</span>}
                   {login && <span className="mt-1.5 max-w-full text-base leading-snug text-ink-muted wrap-anywhere">Login <strong className="font-bold text-ink">{login}</strong></span>}
                 </div>
               </div>

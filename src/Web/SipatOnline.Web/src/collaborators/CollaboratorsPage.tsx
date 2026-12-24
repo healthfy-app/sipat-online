@@ -2,9 +2,10 @@ import { Lock, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDebounced } from '@/lib/useDebounced';
+import AudienceNames from '@/trainings/AudienceNames';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
-import { forWhom, useAudiences } from '@/trainings/useAudiences';
+import { useAudiences } from '@/trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from '@/trainings/useTrainingFilter';
 import {
   changeUserStatus, NO_UNIT,
@@ -148,7 +149,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     setSelected(new Set([person.id])); setAccountAction(action);
   };
   const groups = training.current ? audiences.get(training.current.id) : undefined;
-  const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
+  const audience = groups && registry && unitScope.units.length > 0 ? <AudienceNames {...groups} registry={registry} /> : null;
   // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
   // chosen they are only of who receives it
   const counts = useMemo(() => {

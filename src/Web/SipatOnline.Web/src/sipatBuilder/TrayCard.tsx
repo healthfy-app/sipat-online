@@ -12,8 +12,8 @@ export default function TrayCard({ subject }: { subject: Subject }) {
     <button aria-label={`Arrastar o assunto ${subject.title}`} className="grid size-7 min-h-0 shrink-0 cursor-grab touch-none place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-muted active:cursor-grabbing" type="button" {...attributes} {...listeners}><GripVertical className="size-4" /></button>
     <SubjectCover className="size-10" subject={subject} />
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="truncate text-[0.8125rem] leading-tight" title={themeLabel(subject)}>{subject.title}</strong>
-      <span className="text-xs text-muted-foreground">{subject.option ? `${subject.option} · ` : ''}{subjectSummary(subject)}</span>
+      <strong className="truncate text-[0.8125rem] leading-tight" data-no-translate title={themeLabel(subject)}>{subject.title}</strong>
+      <span className="text-xs text-muted-foreground">{subject.option && <><span data-no-translate>{subject.option}</span> · </>}{subjectSummary(subject)}</span>
     </div>
   </div>;
 }

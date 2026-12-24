@@ -3,14 +3,15 @@ import { cn } from '@/lib/utils';
 
 const rowButton = 'grid size-6 min-h-0 place-items-center rounded border-0 bg-transparent p-0 hover:bg-card disabled:opacity-30 max-[640px]:size-8';
 
-/** A game of the day: it opens on a click; its arrows move it a step among the videos and games. */
-export default function DayGameRow({ dayIndex, gameId, title, first, last, editable, onOpenGame, onMoveGame, onRemoveGame }: {
-  dayIndex: number; gameId: string; title: string; first: boolean; last: boolean; editable: boolean;
+/** A game of the day: it opens on a click; its arrows move it a step among the videos and games. No `title`: it was deleted. */
+export default function DayGameRow({ dayIndex, gameId, title: called, first, last, editable, onOpenGame, onMoveGame, onRemoveGame }: {
+  dayIndex: number; gameId: string; title: string | undefined; first: boolean; last: boolean; editable: boolean;
   onOpenGame?: (gameId: string) => void; onMoveGame?: (gameId: string, delta: -1 | 1) => void; onRemoveGame?: (gameId: string) => void;
 }) {
+  const title = called ?? 'Jogo removido';
   const name = <>
     <Gamepad2 aria-hidden="true" className="size-4 shrink-0" />
-    <span className="min-w-0 flex-1 text-xs leading-snug font-semibold break-words short:line-clamp-2 short:text-[0.6875rem]">{title}</span>
+    <span className="min-w-0 flex-1 text-xs leading-snug font-semibold break-words short:line-clamp-2 short:text-[0.6875rem]" data-no-translate={called ? true : undefined}>{title}</span>
   </>;
   return <li className="group/game flex items-center gap-2 rounded-lg border border-warning/50 bg-warning-soft px-2 py-1.5 text-warning max-[760px]:px-2.5 max-[760px]:py-2">
     {onOpenGame

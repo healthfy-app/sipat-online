@@ -30,7 +30,7 @@ export function CompanyCommentsList({ companies }: { companies: CompanyComments[
       <TableCell><span className="flex min-w-0 items-center gap-3">
         <CompanyAvatar className="max-sm:hidden" name={company.name} />
         <span className="grid justify-items-start gap-1">
-          <strong className="font-medium wrap-anywhere">{company.name}</strong>
+          <strong className="font-medium wrap-anywhere" data-no-translate>{company.name}</strong>
           {!company.isActive ? <Badge variant="neutral">Inativa</Badge> : !company.enabled && <Badge variant="neutral">Comentários desligados</Badge>}
         </span>
       </span></TableCell>

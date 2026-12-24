@@ -4,7 +4,11 @@ import ts from 'typescript';
 import { codesOf, forPeople, type Place } from './screenTextLooks';
 
 /** A fixed text a screen can show, as the translator meets it: `{}` is where a number or a name goes. */
-export interface ScreenText { text: string; file: string; line: number }
+export interface ScreenText {
+  text: string; file: string; line: number;
+  /** It is in a tag marked as somebody's, which the translator leaves alone: `all` that is in it, or a `name` that may be missing. */
+  mark?: 'all' | 'name';
+}
 
 /** The files whose texts never meet the translator, each with the reason. */
 const elsewhere = [
@@ -121,6 +125,17 @@ function placeOf(node: ts.Node): Place {
   return isName ? 'code' : 'unknown';
 }
 
+/** The mark of the closest tag around a text (`data-no-translate`, domTranslator.ts). One that depends on a condition says nothing here. */
+function markOver(node: ts.Node): ScreenText['mark'] {
+  if (ts.isSourceFile(node)) return undefined;
+  const tag = ts.isJsxElement(node) ? node.openingElement : ts.isJsxOpeningLikeElement(node) ? node : undefined;
+  const mark = tag?.attributes.properties.find(item => ts.isJsxAttribute(item) && item.name.getText() === 'data-no-translate') as ts.JsxAttribute | undefined;
+  const says = mark && (mark.initializer ? ts.isStringLiteral(mark.initializer) && mark.initializer.text : 'all');
+  // "hints" is of the tag's own attributes, and not of what is in it
+  if (says && (says !== 'hints' || tag === node)) return says === 'name' ? 'name' : 'all';
+  return markOver(node.parent);
+}
+
 export function screenTexts(): ScreenText[] {
   const files = Object.entries(roots).flatMap(([name, root]) => filesOf(root).map(path => ({ path, file: name + relative(root, path).split(sep).join('/') })));
   const sources = files.flatMap(({ path, file }) => {
@@ -135,7 +150,8 @@ export function screenTexts(): ScreenText[] {
     const add = (node: ts.Node, value: string, place: Place) => {
       // 'Abrir no {provider}': a place with a name, filled by the screen
       const text = value.trim().replace(/\s+/g, ' ').replace(/\{\w+\}/g, slot);
-      if (forPeople(text, place, codes)) found.push({ text, file: source.fileName, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1 });
+      if (!forPeople(text, place, codes)) return;
+      found.push({ text, file: source.fileName, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, mark: markOver(node) });
     };
     const visit = (node: ts.Node): void => {
       if (ts.isJsxText(node)) return add(node, node.text, 'text');

@@ -46,7 +46,7 @@ export default function UpgradeDialog({ lock, plan, companyName, onClose }: {
 
   if (playing !== null) {
     const game = sampleGames[playing];
-    return <GameStage label={game.title} onClose={() => setPlaying(null)}><GamePlayer module={game} onClose={() => setPlaying(null)} /></GameStage>;
+    return <GameStage label={game.title} onClose={() => setPlaying(null)} sample><GamePlayer module={game} onClose={() => setPlaying(null)} /></GameStage>;
   }
 
   return <DialogPrimitive.Root onOpenChange={open => { if (!open) onClose(); }} open>

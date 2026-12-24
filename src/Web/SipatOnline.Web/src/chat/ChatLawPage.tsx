@@ -56,10 +56,10 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
       </div>
       <form className="grid grid-cols-2 gap-3 max-sm:grid-cols-1" onSubmit={submit}>
         <Field label="Empresa"><select className={field} onChange={event => { setCompanyId(event.target.value); setGroup('todos'); }} value={companyId}>
-          {companies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+          {companies.map(item => <option data-no-translate key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <Field label="Grupo"><select className={field} onChange={event => setGroup(event.target.value)} value={group}>
           <option value="todos">Todos</option><option value="geral">Geral</option>
-          {company?.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></Field>
+          {company?.units.map(unit => <option data-no-translate key={unit.id} value={unit.id}>{unit.name}</option>)}</select></Field>
         <Field label="Do dia"><input className={field} onChange={event => setFrom(event.target.value)} required type="date" value={from} /></Field>
         <Field label="Até o dia"><input className={field} onChange={event => setTo(event.target.value)} required type="date" value={to} /></Field>
         <Field label="Quem pediu (pessoa da empresa ou autoridade)"><input className={field} maxLength={limits.exportRequester} minLength={3} onChange={event => setRequestedBy(event.target.value)} required value={requestedBy} /></Field>
@@ -77,7 +77,7 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
       {history.length > 0 && <ul className="m-0 grid list-none gap-2 p-0">{history.map(line => (
         <li className="grid gap-0.5 rounded-lg border border-border p-3 text-sm" key={line.sha256}>
           <strong>{`${dayLabel(line.from)} a ${dayLabel(line.to)} · ${line.messages} mensagens`}</strong>
-          <span className="text-muted-foreground">{brasiliaExact(line.exportedAt)} por {line.exportedBy}. Pedido por {line.requestedBy}: {line.reason}</span>
+          <span className="text-muted-foreground">{brasiliaExact(line.exportedAt)} por <span data-no-translate="name">{line.exportedBy}</span>. Pedido por <span data-no-translate>{line.requestedBy}</span>: <span data-no-translate>{line.reason}</span></span>
           <code className="wrap-anywhere text-xs text-muted-foreground">SHA-256 {line.sha256}</code>
         </li>))}</ul>}
     </section>

@@ -60,7 +60,7 @@ export default function CategorySelect({
         value={creating ? CREATE : value ?? ''}
       >
         <option value="">Sem categoria</option>
-        {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        {categories.map((category) => <option data-no-translate key={category.id} value={category.id}>{category.name}</option>)}
         <option value={CREATE}>＋ Criar categoria…</option>
       </NativeSelect>
       {creating && (

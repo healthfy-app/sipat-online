@@ -150,7 +150,7 @@ export default function CompanyPage() {
             <UnplacedNotice onPlaced={(message) => accountsChanged(message)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-lg font-semibold tracking-tight" id="company-participants-title">
-                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {placeName ? `${placeName} · ` : ''}{participantCount.toLocaleString('pt-BR')}</span>
+                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {placeName && <><span data-no-translate={unplaced ? undefined : true}>{placeName}</span> · </>}{participantCount.toLocaleString('pt-BR')}</span>
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}

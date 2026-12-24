@@ -84,7 +84,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
             {trainings.length > 0 && <>
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Usado em</DropdownMenuLabel>
-              {trainings.map(title => <DropdownMenuItem disabled key={title}>{title}</DropdownMenuItem>)}
+              {trainings.map(title => <DropdownMenuItem data-no-translate disabled key={title}>{title}</DropdownMenuItem>)}
             </>}
             <DropdownMenuSeparator />
             <DropdownMenuItem data-write onSelect={onRemove} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
@@ -93,12 +93,12 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
       </div>
       <p className="m-0 text-[0.8125rem] tabular-nums text-muted-foreground">{facts.join(' · ')}</p>
       {privateTo.length > 0 && <p className="m-0 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-warning">
-        <Lock aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate">Privado: {privateTo.join(', ')}</span>
+        <Lock aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate">Privado: <span data-no-translate>{privateTo.join(', ')}</span></span>
       </p>}
       {/* the assuntos of the video, with the way to change them (and the companies it is private to) */}
       {onAssociate && <button data-write className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-transparent px-2.5 text-left text-[0.8125rem] transition-colors hover:border-primary/50 hover:bg-accent/50" onClick={onAssociate} type="button">
         <Tags aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className={cn('min-w-0 flex-1 truncate', subjects.length === 0 && 'text-muted-foreground')}>{subjects.length > 0 ? subjects.join(' · ') : 'Sem assunto'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', subjects.length === 0 && 'text-muted-foreground')} data-no-translate={subjects.length > 0 || undefined}>{subjects.length > 0 ? subjects.join(' · ') : 'Sem assunto'}</span>
         <span className="shrink-0 text-xs font-semibold text-primary">Editar</span>
       </button>}
     </div>

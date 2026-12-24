@@ -137,12 +137,12 @@ export function TopComments({ items }: { items: VideoLikeTopComment[] }) {
               <span className={cn('inline-grid h-7 min-w-7 place-items-center self-start rounded-full px-1.5 text-xs font-bold tabular-nums', medals[index] ?? 'bg-card text-muted-foreground ring-1 ring-border ring-inset')}>{index + 1}º</span>
               <div className="grid min-w-0 gap-1">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="m-0 line-clamp-3 min-w-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{item.body}”</p>
+                  <p className="m-0 line-clamp-3 min-w-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" data-no-translate>“{item.body}”</p>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-heart/10 px-2 py-0.5 text-xs font-bold text-heart-deep tabular-nums">
                     <Heart aria-hidden="true" className="size-3.5" fill={heartRed} stroke={heartRed} />{whole(item.likes)}<span className="sr-only"> curtidas</span>
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{item.author}</strong><From company={item.company} /> · {commentTime(item.sentAt)}{item.answer && ' · resposta'}</span>
+                <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground" data-no-translate="name">{item.author}</strong><From company={item.company} /> · {commentTime(item.sentAt)}{item.answer && ' · resposta'}</span>
               </div>
               {/* the video it is under, as a small card of its own */}
               <div className="col-start-2 flex min-w-0 items-center gap-2.5 rounded-md bg-card p-1.5 pr-3 ring-1 ring-border ring-inset">
@@ -152,7 +152,7 @@ export function TopComments({ items }: { items: VideoLikeTopComment[] }) {
                 </span>
                 <span className="grid min-w-0">
                   <span className="text-[0.6875rem] font-semibold tracking-[0.04em] text-muted-foreground uppercase">No vídeo</span>
-                  <span className="truncate text-[0.8125rem] font-semibold text-foreground" title={item.video}>{item.video}</span>
+                  <span className="truncate text-[0.8125rem] font-semibold text-foreground" data-no-translate="name" title={item.video}>{item.video}</span>
                 </span>
               </div>
             </li>)}
@@ -172,9 +172,9 @@ export function LatestFeedback({ items }: { items: VideoLikeWords[] }) {
       ? <p className="m-0 text-sm text-muted-foreground">Quando alguém curtir um vídeo e contar o que achou, aparece aqui.</p>
       : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 p-0 pr-1.5', scroll, cascade)}>
           {items.map((words, index) => <li className="grid gap-1 rounded-lg bg-muted/50 p-3" key={`${words.sentAt}-${index}`}>
-            <p className="m-0 line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
-            <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong><From company={words.company} /> · {commentTime(words.sentAt)}</span>
-            {words.video && <span className="truncate text-xs text-muted-foreground" title={words.video}><Video aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />{words.video}</span>}
+            <p className="m-0 line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" data-no-translate>“{words.body}”</p>
+            <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground" data-no-translate="name">{words.author}</strong><From company={words.company} /> · {commentTime(words.sentAt)}</span>
+            {words.video && <span className="truncate text-xs text-muted-foreground" data-no-translate="name" title={words.video}><Video aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />{words.video}</span>}
           </li>)}
         </ul>}
   </section>;
@@ -191,7 +191,7 @@ export function Attention({ items }: { items: VideoLikeAttention[] }) {
       {items.map(item => <li className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card" key={item.reference}>
         <Picture className="w-24 shrink-0 rounded-md" frame={item.frame} picture={item.picture} />
         <span className="grid min-w-0 gap-1.5">
-          <strong className="truncate text-sm font-semibold" title={item.title}>{item.title}</strong>
+          <strong className="truncate text-sm font-semibold" data-no-translate="name" title={item.title}>{item.title}</strong>
           <RateBar rate={item.rate} />
           <span className="text-xs text-muted-foreground tabular-nums">{item.rate}% curtiram · {plural(item.viewers, 'pessoa assistiu', 'pessoas assistiram')}</span>
         </span>

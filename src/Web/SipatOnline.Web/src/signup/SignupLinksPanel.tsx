@@ -90,7 +90,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
                 <Code address={signupAddress(origin, link.key)} />
               </button>}
               <div className="grid min-w-0 flex-1 gap-1.5">
-                <strong className="text-base leading-snug font-semibold wrap-anywhere">{link.name}</strong>
+                <strong className="text-base leading-snug font-semibold wrap-anywhere" data-no-translate>{link.name}</strong>
                 {link.key && <span className="font-mono text-[0.9375rem] leading-snug font-medium tracking-[0.04em] text-signal tabular-nums select-all">{link.key}</span>}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={link.state === 'open' ? 'success' : 'neutral'}>{stateText[link.state]}</Badge>
@@ -143,7 +143,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
             </div>}
 
             <p className="m-0 grid gap-1 text-[0.8125rem] leading-snug text-muted-foreground">
-              {unit && <span className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-px size-4 shrink-0" />Entra em {[sector, unit].filter(Boolean).join(', ')}</span>}
+              {unit && <span className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-px size-4 shrink-0" /><span>Entra em <span data-no-translate>{[sector, unit].filter(Boolean).join(', ')}</span></span></span>}
               <span className="flex items-start gap-1.5"><UserCheck aria-hidden="true" className="mt-px size-4 shrink-0" />
                 {gateText(link)}</span>
             </p>

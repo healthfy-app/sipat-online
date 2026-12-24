@@ -38,7 +38,7 @@ export default function ShareDialog({ link, address, origin, company, logo, colo
   };
   const short = origin.replace(/^https?:\/\//, '');
   const attempt = (work: () => Promise<void>) => { setError(''); work().catch((failed: unknown) => setError(say(failed))); };
-  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." onClose={onClose} size="lg" title={link.name}>
+  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." named onClose={onClose} size="lg" title={link.name}>
     <div className="grid gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
       <div className="relative isolate mx-auto grid w-full max-w-72 place-items-center self-start overflow-hidden rounded-2xl bg-forest p-5 text-white sm:max-w-none">
         {floor}

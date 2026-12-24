@@ -98,8 +98,8 @@ export default function DrawStage({ id, source, invite, onResult, gone }: {
   const when = live.scheduledAt ? `${live.dayNumber ? `Dia ${live.dayNumber} · ` : ''}${drawWhenLong(live.scheduledAt)}` : live.dayNumber ? `Dia ${live.dayNumber}` : null;
   return <div aria-live="polite" className="grid justify-items-center gap-8 pt-6 text-center sm:gap-10 sm:pt-10">
     <header className="grid max-w-full justify-items-center gap-3">
-      <Eyebrow icon={Gift}>{live.trainingTitle || 'Sorteio'}</Eyebrow>
-      <h1 className="m-0 font-display text-[clamp(1.875rem,6vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.02em] text-balance text-white">{live.name ?? 'Sorteio'}</h1>
+      <Eyebrow icon={Gift} named={!!live.trainingTitle}>{live.trainingTitle || 'Sorteio'}</Eyebrow>
+      <h1 className="m-0 font-display text-[clamp(1.875rem,6vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.02em] text-balance text-white" data-no-translate={live.name ? true : undefined}>{live.name ?? 'Sorteio'}</h1>
       {when && !showing && <p className="m-0 text-[0.9375rem] text-white/70 sm:text-base">{when}</p>}
     </header>
     {live.status === 'Cancelled' ? <Notice icon={Ban} title="Este sorteio foi cancelado" />

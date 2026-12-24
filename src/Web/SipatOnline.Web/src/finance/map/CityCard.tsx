@@ -14,8 +14,8 @@ function Client({ places, finance }: { places: ClientPlace[]; finance: FinanceRe
   const sold = finance?.companies.find(row => row.id === company.id);
   return <li className="grid gap-1">
     <span className="grid">
-      <span className="text-sm font-medium">{company.name}</span>
-      {units.length > 0 && <span className="text-xs text-muted-foreground">{units.length === 1 ? 'Unidade' : 'Unidades'} {units.join(', ')}</span>}
+      <span className="text-sm font-medium" data-no-translate>{company.name}</span>
+      {units.length > 0 && <span className="text-xs text-muted-foreground">{units.length === 1 ? 'Unidade' : 'Unidades'} <span data-no-translate>{units.join(', ')}</span></span>}
       <span className="text-xs text-muted-foreground">{company.plan ? `Plano ${company.plan} · ` : ''}{plural(company.employeeCount, 'pessoa', 'pessoas')} na empresa</span>
     </span>
     {finance && (sold && sold.sales.length > 0
@@ -33,7 +33,7 @@ export function CityCard({ name, uf, clients, finance, prospects, market }: {
 }) {
   const byCompany = [...new Set(clients.map(item => item.company.id))].map(id => clients.filter(item => item.company.id === id));
   return <div className="grid gap-3 p-3 text-left">
-    <p className="m-0 text-sm font-semibold">{name}, {uf}</p>
+    <p className="m-0 text-sm font-semibold" data-no-translate>{name}, {uf}</p>
     {byCompany.length > 0 && <div className="grid gap-1">
       <p className={`${heading} text-primary`}>{byCompany.length === 1 ? 'Cliente' : 'Clientes'}</p>
       <ul className="m-0 grid list-none gap-2.5 p-0">

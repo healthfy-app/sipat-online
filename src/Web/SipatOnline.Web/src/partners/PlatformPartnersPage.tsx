@@ -65,12 +65,12 @@ export default function PlatformPartnersPage() {
         {partners?.map(partner => {
           const own = companies.filter(company => company.partnerId === partner.id);
           return (
-            <article aria-label={partner.name} className="grid gap-4 rounded-2xl bg-card p-5 shadow-card" key={partner.id}>
+            <article aria-label={partner.name} className="grid gap-4 rounded-2xl bg-card p-5 shadow-card" data-no-translate="hints" key={partner.id}>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <CompanyAvatar className="size-14 rounded-xl p-1.5 text-base" logo={partner.logoReference} name={partner.name} />
                 <div className="grid min-w-0 flex-[1_1_14rem] gap-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="m-0 truncate text-lg font-semibold tracking-tight">{partner.name}</h2>
+                    <h2 className="m-0 truncate text-lg font-semibold tracking-tight" data-no-translate>{partner.name}</h2>
                     {!partner.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativo</span>}
                   </div>
                   <p className="m-0 truncate text-sm text-muted-foreground">
@@ -92,7 +92,7 @@ export default function PlatformPartnersPage() {
                 {own.map(company => (
                   <li className="flex items-center gap-2 rounded-full bg-muted py-1 pr-1 pl-1.5 text-sm" key={company.id}>
                     <CompanyAvatar className="size-6 rounded-full p-0.5 text-[0.625rem]" logo={company.logoReference} name={company.name} />
-                    <span className="font-medium">{company.name}</span>
+                    <span className="font-medium" data-no-translate>{company.name}</span>
                     <button aria-label={`Desvincular ${company.name}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted-foreground hover:bg-card hover:text-destructive"
                       onClick={() => void unlink(company)} title="Desvincular do parceiro" type="button"><X aria-hidden="true" className="size-3.5" /></button>
                   </li>

@@ -186,11 +186,11 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
               <Avatar className="size-16 text-lg" name={item.name} picture={item.picture} />
             </button>
             <div className="grid min-w-0 flex-1 gap-0.5">
-              <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere">{item.name}</strong>
+              <strong className="text-[0.9375rem] leading-snug font-semibold wrap-anywhere" data-no-translate>{item.name}</strong>
               <span className="text-[0.8125rem] leading-snug text-foreground wrap-anywhere">{item.registration ? `Matrícula ${item.registration}` : `Sem matrícula · login ${item.login}`}</span>
-              {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
+              {(item.sector || item.unit) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere" data-no-translate>{[item.sector, item.unit].filter(Boolean).join(' · ')}</span>}
               {(item.email || item.phone) && <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[item.email, item.phone].filter(Boolean).join(' · ')}</span>}
-              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · {item.link}</span>
+              <span className="text-xs leading-snug text-muted-foreground wrap-anywhere"><time dateTime={item.createdAt} title={brasiliaExact(item.createdAt)}>{ago(item.createdAt)}</time> · <span data-no-translate={item.atLogin ? undefined : true}>{item.link}</span></span>
             </div>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button aria-label={`Opções de ${item.name}`} className="-mt-1 -mr-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>

@@ -151,12 +151,12 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
                     <NativeSelect aria-label={`Unidade da ${place}`} onChange={event => change(line.key, { unit: event.target.value, sector: '' })} value={line.unit}>
                       <option value="">Unidade</option>
                       {line.unit && !unit && <option value={line.unit}>{line.unit} (não cadastrada)</option>}
-                      {units.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
+                      {units.map(item => <option data-no-translate key={item.id} value={item.name}>{item.name}</option>)}
                     </NativeSelect>
                     <NativeSelect aria-label={`Setor da ${place}`} disabled={sectors.length === 0 && !line.sector} onChange={event => change(line.key, { sector: event.target.value })} value={line.sector}>
                       <option value="">Setor</option>
-                      {line.sector && !sectors.some(item => item.name === line.sector) && <option value={line.sector}>{line.sector}</option>}
-                      {sectors.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
+                      {line.sector && !sectors.some(item => item.name === line.sector) && <option data-no-translate value={line.sector}>{line.sector}</option>}
+                      {sectors.map(item => <option data-no-translate key={item.id} value={item.name}>{item.name}</option>)}
                     </NativeSelect>
                   </>}
                   <Button aria-label={`Tirar a ${place}`} className={cn('rounded-full max-sm:col-span-2 max-sm:justify-self-end', isBlank(line) && 'invisible max-sm:hidden')} disabled={busyNow} onClick={() => remove(line.key)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
@@ -180,7 +180,7 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
         <p className="m-0 text-xs text-muted-foreground">Colunas reconhecidas: {sheet.columns.map(column => columnText[column]).join(', ')}</p>
         <div className="max-h-56 overflow-auto rounded-md border border-border">
           <table className="w-full border-collapse text-[0.8125rem]"><tbody>{sheet.rows.slice(0, 30).map(row => <tr className="border-b border-border last:border-0" key={row.row}>
-            <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{row.registration || '—'}</td><td className="px-3 py-1.5 font-medium">{row.name || '—'}</td><td className="px-3 py-1.5 text-muted-foreground">{[row.sector, row.unit].filter(Boolean).join(' · ')}</td>
+            <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{row.registration || '—'}</td><td className="px-3 py-1.5 font-medium" data-no-translate>{row.name || '—'}</td><td className="px-3 py-1.5 text-muted-foreground" data-no-translate>{[row.sector, row.unit].filter(Boolean).join(' · ')}</td>
           </tr>)}</tbody></table>
           {sheet.rows.length > 30 && <p className="m-0 px-3 py-2 text-xs text-muted-foreground">{`e mais ${whole(sheet.rows.length - 30)}`}</p>}
         </div>

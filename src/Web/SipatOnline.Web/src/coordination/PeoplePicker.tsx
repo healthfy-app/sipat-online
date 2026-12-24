@@ -46,10 +46,10 @@ export function PeoplePicker({ people, selected, onToggle, first, label, single 
         <label className="m-0 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug hover:bg-muted">
           <input checked={selected.has(person.id)} className="size-4 shrink-0 accent-primary" name={single ? 'person' : undefined} onChange={() => onToggle(person.id)} type={single ? 'radio' : 'checkbox'} />
           <span className="grid min-w-0 flex-1">
-            <strong className="truncate font-semibold">{person.name}</strong>
+            <strong className="truncate font-semibold" data-no-translate>{person.name}</strong>
             <span className="truncate text-xs text-muted-foreground">{person.login}</span>
           </span>
-          <span className="max-w-[40%] shrink-0 truncate text-right text-xs text-muted-foreground">{person.unitName ?? 'Sem unidade'}</span>
+          <span className="max-w-[40%] shrink-0 truncate text-right text-xs text-muted-foreground">{person.unitName ? <span data-no-translate>{person.unitName}</span> : 'Sem unidade'}</span>
         </label>
       </li>)}
       {found.length > shown.length && <li className="p-2 text-xs text-muted-foreground">{`mais ${(found.length - shown.length).toLocaleString('pt-BR')}: escreva o nome para encontrar.`}</li>}
