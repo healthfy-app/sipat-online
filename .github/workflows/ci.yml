@@ -76,6 +76,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # said without stopping the work: a flaw published today is not of the change being checked
+      - name: Packages with a known vulnerability
+        run: npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Web: see npm audit."
+
       - name: Type-check and hooks lint
         run: npm run lint
 
@@ -105,6 +109,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # said without stopping the work: a flaw published today is not of the change being checked
+      - name: Packages with a known vulnerability
+        run: npm audit --audit-level=high || echo "::warning::Packages with a known vulnerability in src/Site: see npm audit."
 
       - name: Test
         run: npm test
