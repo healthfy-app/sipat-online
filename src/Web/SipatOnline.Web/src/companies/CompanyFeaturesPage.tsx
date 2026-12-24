@@ -13,6 +13,7 @@ import { offers, planHas, type PlanLock } from '@/plans/offers';
 import { DRAW_CHANGED } from '@/draws/drawWords';
 import CompanyPlanButton from './CompanyPlanButton';
 import PeopleLimitButton from './PeopleLimitButton';
+import VideoQuotaButton from './VideoQuotaButton';
 import { readCompany } from './oneCompany';
 import { planInfo } from '@/plans/planCatalog';
 import { LockTag } from '@/plans/PlanPieces';
@@ -103,6 +104,10 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Pessoas</span>
         <PeopleLimitButton company={company} onChanged={load} />
       </div>}
+      <div className="grid gap-1">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Espaço de vídeos</span>
+        <VideoQuotaButton companyId={companyId} />
+      </div>
       <p className="m-0 ml-auto text-sm text-muted-foreground">
         <strong className="text-foreground tabular-nums">{on}</strong> de <span className="tabular-nums">{total.length}</span> ligadas · {planInfo(plan).summary}
       </p>
