@@ -23,13 +23,13 @@ public sealed class EfHelpDirectory(PlatformDbContext db) : IHelpDirectory
                              join training in db.SipatEvents.AsNoTracking() on item.SipatEventId equals training.Id
                              where item.Id == dayId
                              select new { Training = training.Title, Day = item.DayTitle ?? item.Title }).SingleOrDefaultAsync(cancellationToken);
-            return day is null ? null : HelpPlace.DayName(day.Training, day.Day);
+            return day is null ? null : HelpPlaceNames.Day(day.Training, day.Day);
         }
 
         if (place.Training is { } trainingId)
         {
             var title = await db.SipatEvents.AsNoTracking().Where(item => item.Id == trainingId).Select(item => item.Title).SingleOrDefaultAsync(cancellationToken);
-            return title is null ? null : HelpPlace.TrainingName(title);
+            return title is null ? null : HelpPlaceNames.Training(title);
         }
 
         return place.Name;

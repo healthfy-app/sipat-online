@@ -1,5 +1,3 @@
-using SipatOnline.BuildingBlocks.Domain;
-
 namespace SipatOnline.Learning.Domain.Catalog;
 
 /// <summary>
@@ -24,10 +22,5 @@ public static class CompanyVideoQuota
 
     public static long InBytes(int gigabytes) => gigabytes * BytesPerGigabyte;
 
-    /// <summary>What the company is told when a video does not fit.</summary>
-    public static string Exceeded(long used, long quota) =>
-        $"Não há espaço para este vídeo: a sua empresa usa {Gigabytes(used)} de {Gigabytes(quota)}. Exclua vídeos que não usa mais ou fale com a operação.";
-
-    private static string Gigabytes(long bytes) =>
-        (bytes / (double)BytesPerGigabyte).ToString("0.#", Portuguese.Culture) + " GB";
+    public static double InGigabytes(long bytes) => bytes / (double)BytesPerGigabyte;
 }

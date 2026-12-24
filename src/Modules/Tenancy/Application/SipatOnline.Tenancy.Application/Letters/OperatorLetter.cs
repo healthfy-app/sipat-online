@@ -7,7 +7,7 @@ namespace SipatOnline.Tenancy.Application.Letters;
 /// a client it also says how a SIPAT on the platform goes, with the way to the site, where its address was found and how
 /// to ask for no more. The screen's preview is written here too, so what is seen is what leaves.
 /// </summary>
-public sealed class CompanyLetterWriter(ICompanyLetterStore letters, ISiteMailDesk desk) : ISiteMailWriter
+public sealed class OperatorLetter(ICompanyLetterStore letters, ISiteMailDesk desk) : ISiteMailWriter
 {
     public SiteMailKind Kind => SiteMailKind.CompanyLetter;
 

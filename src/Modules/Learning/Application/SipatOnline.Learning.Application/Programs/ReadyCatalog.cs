@@ -86,7 +86,7 @@ public sealed partial class ReadyCatalog(
             .Select((day, index) => day with
             {
                 Id = Guid.NewGuid(),
-                Title = UntypedName().IsMatch(day.Title) ? $"Dia {index + 1}"
+                Title = UntypedName().IsMatch(day.Title) ? ProgramWords.UnnamedDay(index + 1)
                     : day.Title.Length > ProgramLimits.MaximumDayTitleLength ? day.Title[..ProgramLimits.MaximumDayTitleLength] : day.Title,
             })
             .ToArray();

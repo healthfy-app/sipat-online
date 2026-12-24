@@ -37,7 +37,7 @@ public sealed class RecordPlaybackQualityTests
         Assert.Equal(LearningErrors.LessonNotFound, (await Record(lesson with { TrackId = Guid.NewGuid() }, Report(lesson))).Error);
         Assert.Equal(TrainingWindowErrors.Ended, (await Record(ended, Report(ended))).Error);
         Assert.Equal(LearningErrors.DayClosed(ParticipationScene.Today.AddDays(1)), (await Record(closed, Report(closed))).Error);
-        Assert.Equal(BonusLesson.Refused, (await Record(extra, Report(extra))).Error);
+        Assert.Equal(BonusLessonErrors.Refused, (await Record(extra, Report(extra))).Error);
         Assert.Empty(store.Kept);
     }
 

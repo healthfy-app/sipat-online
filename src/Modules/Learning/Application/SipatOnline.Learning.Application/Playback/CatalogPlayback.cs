@@ -78,11 +78,11 @@ public sealed class CatalogPlayback(IPlayableVideos videos, PlaybackSources sour
     private static PlaybackCaption[] Captions(Guid lessonId, IEnumerable<string> languages) => languages
         .Where(language => language != CaptionLanguages.SignLanguage)
         .OrderBy(language => language == CaptionLanguages.Portuguese ? 0 : 1).ThenBy(language => language, StringComparer.Ordinal)
-        .Select(language => new PlaybackCaption(LessonAddresses.Captions(lessonId, language), language, CaptionLabels.Of(language)))
+        .Select(language => new PlaybackCaption(LessonAddresses.Captions(lessonId, language), language, CaptionWords.NameOf(language)))
         .ToArray();
 
     private static PlaybackAudioTrack[] AudioTracks(Guid lessonId, IEnumerable<string> languages) => languages
         .Where(language => DubLanguages.RenditionOf(language) is not null)
-        .Select(language => new PlaybackAudioTrack(LessonAddresses.Audio(lessonId, language), language, CaptionLabels.Of(language)))
+        .Select(language => new PlaybackAudioTrack(LessonAddresses.Audio(lessonId, language), language, CaptionWords.NameOf(language)))
         .ToArray();
 }

@@ -3,7 +3,6 @@ namespace SipatOnline.Learning.Application.Draws;
 /// <summary>A draw turned into what the screens show: names of the people and units, each round, the winners.</summary>
 public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
 {
-    private const string Gone = "Pessoa desativada";
 
     public async Task<DrawView> ViewAsync(Guid tenantId, PrizeDraw draw, CancellationToken cancellationToken) =>
         (await ViewsAsync(tenantId, [draw], cancellationToken))[0];
@@ -30,7 +29,7 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
             var urn = DrawRules.Urn(draw, round);
             var outcome = DrawRules.Outcome(draw, round.Index);
             var absent = draw.Picks.Where(pick => pick.Round == round.Index && pick.Kind == DrawPickKind.Absent && pick.PersonId is not null)
-                .Select(pick => people.TryGetValue(pick.PersonId!.Value, out var person) ? person.Name : Gone).ToArray();
+                .Select(pick => people.TryGetValue(pick.PersonId!.Value, out var person) ? person.Name : DrawWords.Gone).ToArray();
             return new DrawRoundView(round.Index, round.Prize, DrawRules.PrizeName(draw, round.Prize), round.UnitId, NameOf(round.UnitId, units), urn.Count, urn.Sum(entry => entry.Chances),
                 Winner(draw, outcome, round.Prize, people), outcome?.Kind == DrawPickKind.Skipped, absent);
         }).ToArray();
@@ -81,6 +80,6 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
         var days = draw.Entries.FirstOrDefault(entry => entry.PersonId == personId)?.DaysDone ?? 0;
         return people.TryGetValue(personId, out var person)
             ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, DrawRules.PrizeName(draw, prize), person.Picture)
-            : new DrawWinner(personId, Gone, null, null, days, prize, DrawRules.PrizeName(draw, prize));
+            : new DrawWinner(personId, DrawWords.Gone, null, null, days, prize, DrawRules.PrizeName(draw, prize));
     }
 }

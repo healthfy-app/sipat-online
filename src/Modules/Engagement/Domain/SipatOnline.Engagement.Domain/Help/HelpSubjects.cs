@@ -13,20 +13,6 @@ public static class HelpSubjects
 
     public static string OfAny(string? value) => Pick(value, [.. OfPeople, .. OfAdministration]);
 
-    public static string NameOf(string subject) => subject switch
-    {
-        "video" => "Vídeo",
-        "jogo" => "Jogos",
-        "treinamento" => "Treinamento",
-        "certificado" => "Certificado",
-        "cadastro" => "Meu cadastro",
-        "pessoas" => "Participantes e acessos",
-        "conteudo" => "Conteúdos e vídeos",
-        "relatorio" => "Acompanhamento e relatórios",
-        "aparencia" => "Identidade visual",
-        "plano" => "Plano e contrato",
-        _ => "Outro assunto"
-    };
 
     private static string Pick(string? value, string[] known) => value is not null && known.Contains(value) ? value : Other;
 }

@@ -40,7 +40,7 @@ public sealed class LibraryCaptionProgress(
             .Union(settings.Languages)
             .Order(StringComparer.Ordinal)
             .Select(language => new CaptionTranslationProgress(
-                language, CaptionLabels.Of(language), counts.Made(language),
+                language, CaptionWords.NameOf(language), counts.Made(language),
                 counts.Of(language, CaptionStatus.Queued), counts.Of(language, CaptionStatus.Failed)))
             .ToList();
 }

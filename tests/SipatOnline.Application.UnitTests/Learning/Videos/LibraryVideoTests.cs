@@ -34,6 +34,7 @@ public sealed class LibraryVideoTests
         var deleted = await DeleteAsync(scene, video.Id);
 
         Assert.Equal(VideoErrors.InUse("2 treinamentos, treinamentos já entregues a empresas"), deleted.Error);
+        Assert.Equal("1 treinamento", VideoWords.Places(new VideoUsage(Trainings: 1, DeliveredLessons: 0)));
         // its uses are read while nobody can put it in one more training
         Assert.Equal(["begin", "library:hold"], scene.Journal);
     }

@@ -19,11 +19,11 @@ internal sealed class DatabaseHealthCheck(PlatformDbContext db, IOptions<Databas
         {
             return await db.Database.CanConnectAsync(limit.Token)
                 ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy("O banco não respondeu.");
+                : HealthCheckResult.Unhealthy(HealthWords.DatabaseSilent);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return HealthCheckResult.Unhealthy("O banco demorou demais para responder.");
+            return HealthCheckResult.Unhealthy(HealthWords.DatabaseSlow);
         }
     }
 }

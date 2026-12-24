@@ -6,8 +6,6 @@ namespace SipatOnline.Learning.Application.Captions;
 /// </summary>
 public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators translators, CaptionResults results, QueueTry tries, ICaptionLog log)
 {
-    private const string NotCaptioned = "Não foi possível fazer a legenda deste vídeo agora. Tente de novo mais tarde.";
-    private const string NotTranslated = "Não foi possível traduzir a legenda agora. Tente de novo mais tarde.";
 
     public Task MakeAsync(CaptionJob job, CancellationToken cancellationToken) =>
         job.Language == CaptionLanguages.Portuguese
@@ -35,7 +33,7 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             async exception =>
             {
                 log.NotCaptioned(videoId, exception);
-                await results.RecordAsync(videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, NotCaptioned), CancellationToken.None);
+                await results.RecordAsync(videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, CaptionWorkErrors.NotCaptioned), CancellationToken.None);
             },
             cancellationToken);
 
@@ -47,9 +45,9 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             async () =>
             {
                 var source = await results.PortugueseSourceAsync(videoId, cancellationToken)
-                    ?? throw new WorkFailedException("O vídeo não tem legenda em português para traduzir.");
+                    ?? throw new WorkFailedException(CaptionWorkErrors.NothingToTranslate);
                 var sentences = CaptionSentences.Join(WebVtt.Read(source));
-                if (sentences.Count == 0) throw new WorkFailedException("A legenda em português está vazia.");
+                if (sentences.Count == 0) throw new WorkFailedException(CaptionWorkErrors.PortugueseEmpty);
 
                 var translated = await translators.For(language)
                     .TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
@@ -62,7 +60,7 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             {
                 log.NotTranslated(videoId, language, exception);
                 await results.RecordAsync(
-                    videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, NotTranslated), CancellationToken.None, language);
+                    videoId, CaptionStatus.Failed, null, WorkFailedException.Told(exception, CaptionWorkErrors.NotTranslated), CancellationToken.None, language);
             },
             cancellationToken);
 }

@@ -11,8 +11,6 @@ public static class ProfileText
     public const int MaximumRegistrationLength = 64;
     public const int MaximumEmailLength = 256;
 
-    public const string ScientificNotationMessage =
-        "A matrícula veio em notação científica (ex.: 1,23E+10). No Excel, formate a coluna como Texto e exporte de novo.";
 
     private static readonly HashSet<string> Particles = ["da", "de", "do", "das", "dos", "e"];
 
@@ -51,8 +49,7 @@ public static class ProfileText
 
         if (IsScientificNotation(value))
         {
-            return Result<OptionalText>.Failure(
-                UserErrors.RegistrationInvalidBecause(ScientificNotationMessage));
+            return Result<OptionalText>.Failure(UserErrors.RegistrationInScientificNotation);
         }
 
         var cleaned = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();

@@ -20,7 +20,10 @@ internal static class CodeHygieneRules
     private static readonly Regex Url = new(@"[""'`]https?://(?!schemas\.openxmlformats\.org/|www\.w3\.org/)");
     private static readonly Regex PlanName = new(@"[""'`](?:Bronze|Prata|Ouro|Diamante)[""'`]", RegexOptions.IgnoreCase);
     private static readonly Regex Color = new(@"\[#[0-9a-fA-F]{3,8}\]|[""'`]#[0-9a-fA-F]{3,8}[""'`]");
-    private static readonly Regex AccentedMessage = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
+    private static readonly Regex AccentedText = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
+    // A comment, a line of the log and an expression that reads what people wrote are not texts said to anybody.
+    private static readonly Regex NotSaid = new(@"^\s*//.*$|\s// .*$|\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]", RegexOptions.Multiline);
+    private static readonly Regex TextFile = new(@"(?:Errors|Words|Names|Letter|Pdf|PdfRenderer|Sheets?|Options|/Portuguese)\.cs$");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
     /// <summary>Production files above 300 lines.</summary>
@@ -47,16 +50,23 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> TenantFilters() =>
         Count(CSharp(), text => TenantFilter.Count(text), above: 0);
 
+    /// <summary>
+    /// Texts for people written in the middle of the code. They have their places: the refusals of a subject in its *Errors.cs,
+    /// what is said of it in its *Words.cs or *Names.cs, an e-mail, a document or a sheet in the file that writes it, and what a
+    /// setting says when it is wrong in its *Options.cs. The sample content of the development data is left out.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> Texts() =>
+        Count(CSharp().Where(path => !TextFile.IsMatch(path) && !path.Contains("/SipatOnline.DevelopmentData/", StringComparison.Ordinal)),
+            text => AccentedText.Count(NotSaid.Replace(text, string.Empty)), above: 0);
+
     /// <summary>Rule → file → occurrences, only files with at least one.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
     {
-        var csharp = CSharp().ToList();
         var typescript = TypeScript().ToList();
         return new Dictionary<string, IReadOnlyDictionary<string, int>>
         {
             ["plan-names-ts"] = Count(typescript, text => PlanName.Count(text), above: 0),
             ["colors"] = Count(typescript, text => Color.Count(text), above: 0),
-            ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
         };
     }
 

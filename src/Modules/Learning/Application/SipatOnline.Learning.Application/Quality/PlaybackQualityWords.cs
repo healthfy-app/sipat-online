@@ -1,9 +1,15 @@
 namespace SipatOnline.Learning.Application.Quality;
 
-/// <summary>The one sentence the operator reads aloud in the client meeting.</summary>
-public static class PlaybackQualityConclusion
+/// <summary>What the one-page report of a company's video quality says, and the sentence the operator reads aloud in the meeting.</summary>
+public static class PlaybackQualityWords
 {
-    public static string For(QualityIndicators indicators, IReadOnlyList<HourBucket> byHour)
+    public const string NoTraining = "Nenhum treinamento";
+
+    /// <summary>The day the report is of; every day when none was chosen.</summary>
+    public static string Day(int? day) => day is { } number ? $"Dia {number}" : "Todos os dias";
+
+    /// <summary>How the videos were, in one sentence.</summary>
+    public static string Conclusion(QualityIndicators indicators, IReadOnlyList<HourBucket> byHour)
     {
         ArgumentNullException.ThrowIfNull(indicators);
         ArgumentNullException.ThrowIfNull(byHour);

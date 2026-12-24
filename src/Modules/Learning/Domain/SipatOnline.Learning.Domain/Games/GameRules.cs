@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Domain.Games;
 
@@ -34,7 +35,7 @@ public static class GameRules
     /// <summary>The name of a copy: it says so, up to where a name fits.</summary>
     public static string CopyTitle(string title)
     {
-        var copy = $"{title} (cópia)";
+        var copy = title + CopyWords.Suffix;
         return copy.Length > GameLimits.MaximumTitleLength ? copy[..GameLimits.MaximumTitleLength] : copy;
     }
 

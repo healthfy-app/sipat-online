@@ -31,7 +31,7 @@ public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictio
         lines.AddRange(rows.Select(item => new[]
         {
             item.Id.ToString(CultureInfo.InvariantCulture), Moment(item.SentAt), item.SentAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
-            ChatGroups.NameOf(item.UnitId, company.Units), Person(item.AuthorId),
+            ChatGroupNames.Of(item.UnitId, company.Units), Person(item.AuthorId),
             item.FromOperation || !people.TryGetValue(item.AuthorId, out var author) ? string.Empty : author.Login ?? string.Empty, item.Body,
             item.RemovedAt is not null ? "Removida" : item.HiddenAt is not null ? "Oculta, em análise" : "Visível", Moment(item.RemovedAt), Person(item.RemovedBy),
             item.RemovalReason ?? string.Empty, Moment(item.PreservedAt)

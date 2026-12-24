@@ -33,7 +33,6 @@ internal static class VideoStorageServices
 
     private static IServiceCollection KeepInBucket(this IServiceCollection services, R2StorageOptions options)
     {
-        SignedVideoUrl.Validate(options.PublicBaseUrl, options.UrlSigningKey);
         services.AddSingleton(options);
         services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
             new BasicAWSCredentials(options.AccessKeyId, options.SecretAccessKey),

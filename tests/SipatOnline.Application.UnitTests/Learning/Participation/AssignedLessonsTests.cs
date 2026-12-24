@@ -39,7 +39,7 @@ public sealed class AssignedLessonsTests
 
         Assert.Equal(TrainingWindowErrors.Ended, await Refused(term, term.GiveLesson(isBonus: true, Tomorrow, Yesterday)));
         Assert.Equal(LearningErrors.DayClosed(Tomorrow), await Refused(term, term.GiveLesson(isBonus: true, Tomorrow)));
-        Assert.Equal(BonusLesson.Refused, await Refused(term, term.GiveLesson(isBonus: true)));
+        Assert.Equal(BonusLessonErrors.Refused, await Refused(term, term.GiveLesson(isBonus: true)));
     }
 
     [Fact]

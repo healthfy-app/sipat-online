@@ -115,8 +115,7 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
 
         var made = open.FirstOrDefault(payment => payment.BillingType == type && payment.Value == order.Value && payment.Id != order.Charge?.Id && payment.DueDate >= today)
             ?? await asaas.SendAsync<AsaasPayment>(account, HttpMethod.Post, "payments", new AsaasCharge(await CustomerAsync(account, order), type, order.Value, dueOn,
-                $"SIPAT Online: plano {order.Plan}, até {order.People} pessoas. Pedido {order.Number}.", Reference(order.Id),
-                order.Method == PaymentMethod.Boleto ? options.Value.BoletoGraceDays : null), CancellationToken.None);
+                AsaasWords.Charge(order), Reference(order.Id), order.Method == PaymentMethod.Boleto ? options.Value.BoletoGraceDays : null), CancellationToken.None);
         Required(made?.Id);
         return made! with { DueDate = made.DueDate ?? dueOn };
     }

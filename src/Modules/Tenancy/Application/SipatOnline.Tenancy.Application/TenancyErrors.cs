@@ -77,8 +77,11 @@ public static class TenancyErrors
 
     /// <summary>The company has no room for the people being added.</summary>
     /// <param name="told">Whether who is adding may know the numbers: they are the company's, not a unit's.</param>
-    public static DomainError PeopleLimitReached(int limit, int room, bool told = true) =>
-        new(CompanyPeopleLimit.ErrorCode, CompanyPeopleLimit.Message(limit, room, told), ErrorKind.Conflict);
+    public static DomainError PeopleLimitReached(int limit, int room, bool told = true) => new(CompanyPeopleLimit.ErrorCode,
+        !told ? "A empresa chegou ao limite de acessos. Fale com o administrador."
+        : room == 0 ? $"A empresa chegou ao limite de {Number(limit)} acessos contratados. Inative alguém ou fale com a SIPAT Online para aumentar."
+        : $"Só {(room == 1 ? "resta 1 acesso" : $"restam {Number(room)} acessos")} dos {Number(limit)} contratados. Inative alguém ou fale com a SIPAT Online para aumentar.",
+        ErrorKind.Conflict);
 
     /// <summary>A refusal of the request's own checks, under the code and message the check gave it.</summary>
     public static DomainError Invalid(string code, string message) => new(code, message);
@@ -132,4 +135,6 @@ public static class TenancyErrors
 
     public static DomainError QuotesForbidden { get; } =
         new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);
+
+    private static string Number(int value) => value.ToString("N0", Portuguese.Culture);
 }

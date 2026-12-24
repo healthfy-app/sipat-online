@@ -28,12 +28,12 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
         var y = Letterhead(paper, sheet);
         y = Recipient(paper, request, y);
         y = Item(paper, sheet, y);
-        y = paper.Room(y, 10 + (PlanOffers.Included(request.Plan).Count + 1) / 2 * 5.6);
+        y = paper.Room(y, 10 + (PlanOfferWords.Included(request.Plan).Count + 1) / 2 * 5.6);
         var (page, heading) = (paper.Page, y);
         y = Features(paper, request.Plan, y);
         y = Terms(paper, sheet, ways, y);
         HowToBuy(paper, sheet, y);
-        new QuoteComparison(paper, sheet).Draw();
+        new QuoteComparisonPdf(paper, sheet).Draw();
         var comparison = paper.Page;
         paper.Turn(page);
         paper.Pointer($"Compare com os outros planos na página {comparison}", heading, new QuoteType(8.5, QuoteInk.Brand, true), comparison);
@@ -86,7 +86,7 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
         paper.Write($"Plano {request.Plan}", text, line, Heading);
         paper.Write($"até {QuoteSheet.Number(request.People)}", people, line, new QuoteType(10, QuoteInk.Ink), XStringFormats.BaseLineRight);
         paper.Write(QuoteSheet.Money(request.Value), price, line, new QuoteType(10.5, QuoteInk.Ink, true), XStringFormats.BaseLineRight);
-        y = paper.Paragraph($"SIPAT Online para {sheet.People}, com 30 dias de acesso à plataforma. {PlanOffers.Of(request.Plan).Pitch}",
+        y = paper.Paragraph($"SIPAT Online para {sheet.People}, com 30 dias de acesso à plataforma. {PlanOfferWords.Of(request.Plan).Pitch}",
             text, line + 4.8, people - 28 - text, new QuoteType(8.5, QuoteInk.Soft)) + 0.5;
         paper.Rule(y);
         const double width = 82, height = 18, x = Right - width;
@@ -102,7 +102,7 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
     private static double Features(QuotePaper paper, CompanyPlan plan, double y)
     {
         const double gap = 8, column = (Width - gap) / 2;
-        var items = PlanOffers.Included(plan);
+        var items = PlanOfferWords.Included(plan);
         paper.Write($"O que o plano {plan} inclui", Left, y, Heading);
         var end = y;
         var x = Left;

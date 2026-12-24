@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -12,8 +13,6 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// <param name="OrderEnd">The end of an order's number, typed alone or after its day; null when it cannot be one.</param>
 public sealed partial record TypedSearch(string Words, string? Digits, string? OrderEnd)
 {
-    /// <summary>The letters that are one and the same for whoever searches.</summary>
-    private static readonly string[] Same = ["aáàâãä", "cç", "eéèêë", "iíìîï", "nñ", "oóòôõö", "uúùûü"];
 
     /// <summary>Null when nothing was typed: then everything is found.</summary>
     public static TypedSearch? Of(string? typed)
@@ -31,7 +30,7 @@ public sealed partial record TypedSearch(string Words, string? Digits, string? O
     private static string Letter(Rune rune)
     {
         var letter = Rune.ToLowerInvariant(rune).ToString();
-        if (Array.Find(Same, letters => letters.Contains(letter, StringComparison.Ordinal)) is { } same) return $"[{same}{same.ToUpperInvariant()}]";
+        if (Portuguese.SameLetters.FirstOrDefault(letters => letters.Contains(letter, StringComparison.Ordinal)) is { } same) return $"[{same}{same.ToUpperInvariant()}]";
         return Rune.IsLetterOrDigit(rune) || rune.Value == '_' ? rune.ToString() : $"\\{rune}";
     }
 

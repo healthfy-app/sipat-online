@@ -10,15 +10,13 @@ namespace SipatOnline.Engagement.Application.Help;
 /// </summary>
 public sealed class PasswordHelp(HelpOpening opening, IHelpDirectory directory) : IPasswordHelp
 {
-    public const string OfCollaborator = "Esqueci minha senha e não tenho e-mail cadastrado. Preciso de uma senha nova para entrar. (Pedido feito pela tela de login. A senha nova é dada em Colaboradores, no botão de senha da pessoa.)";
-    public const string OfAdministrator = "Esqueci minha senha de administrador e não tenho e-mail cadastrado. Preciso de uma senha nova para entrar. (Pedido feito pela tela de login.)";
 
     public async Task AskAsync(Guid tenantId, Guid userId, bool administrator, CancellationToken cancellationToken)
     {
         var enabled = await directory.EnabledAsync(tenantId, cancellationToken);
         if (!administrator && !enabled) return;
         var viewer = new HelpViewer(tenantId, userId, Operation: false, administrator ? CompanyReach.Administrator : CompanyReach.Collaborator, enabled);
-        var ask = new HelpAsk(administrator ? "pessoas" : "cadastro", administrator ? OfAdministrator : OfCollaborator);
+        var ask = new HelpAsk(administrator ? "pessoas" : "cadastro", administrator ? PasswordHelpWords.OfAdministrator : PasswordHelpWords.OfCollaborator);
         // a refusal here (too many waiting, written too fast) is not told to who is at the login page
         await opening.OpenAsync(viewer, ask, toOperation: administrator, originId: null, cancellationToken);
     }

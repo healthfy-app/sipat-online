@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace SipatOnline.BuildingBlocks.Domain;
 
 /// <summary>
@@ -60,9 +58,6 @@ public sealed record CompanyAccess(DateOnly? Until)
     /// </summary>
     public bool AllowsEnd(DateTimeOffset endsAt) => Until is not { } until || LastDay(endsAt) <= until;
 
-    /// <summary>What the people of a closed company read, at the login and on the closed screen.</summary>
-    public static string ClosedMessage(DateOnly until, string company) =>
-        $"A SIPAT da {company} terminou em {until.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
 
     /// <summary>The last open day of a new purchase, from the day the company opens.</summary>
     public static DateOnly FirstUntil(DateOnly openedOn) => openedOn.AddDays(Days);

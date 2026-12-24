@@ -33,7 +33,7 @@ public sealed class SaveCertificateTemplate(
                 var before = template?.Pictures ?? CertificateTemplate.Empty;
                 var next = asked.Value.Over(before);
                 if (next != before) template = await store.ReplaceAsync(company.Value, next, token);
-                return Result<string>.Success(next.Since(before));
+                return Result<string>.Success(CertificateWords.Changed(before, next));
             },
             told => told.Length == 0 ? [] : [lines.Here("tenant.certificate_template.updated", "tenant", company.Value, told)],
             cancellationToken);
