@@ -23,13 +23,6 @@ internal sealed class WorkFolder : IDisposable
 
     public void Dispose()
     {
-        try
-        {
-            ConversionWorkspace.DeleteFolder(Path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            stayed?.Invoke(exception);
-        }
+        if (ConversionWorkspace.TryDeleteFolder(Path) is { } reason) stayed?.Invoke(reason);
     }
 }

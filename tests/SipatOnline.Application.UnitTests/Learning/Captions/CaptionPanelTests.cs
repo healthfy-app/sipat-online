@@ -34,6 +34,20 @@ public sealed class CaptionPanelTests
         Assert.Equal((true, "Não há voz", DubVoices.Female), (sound.HasAudio, sound.Error, sound.Voice));
     }
 
+    [Theory]
+    [InlineData(DubVoices.Each, 1)]
+    [InlineData(DubVoices.Male, 0)]
+    [InlineData(null, 0)]
+    public async Task The_people_of_a_video_show_only_when_each_one_has_a_voice(string? voice, int shown)
+    {
+        scene.Captions.Dubs[video] = new DubRow("es", DubStatus.Ready, Error: null, Speaker: "speaker-a", voice);
+        scene.Casts.Kept[video] = VideoCast.Of(video, new HeardPeople([new SpeakingTurn(3, 9, 0)], new Dictionary<int, double> { [0] = 110 }));
+
+        var people = Assert.Single((await scene.States.OfAsync(video, default)).Dubs).People;
+
+        Assert.Equal(Enumerable.Repeat(new VideoDubPerson(1, DubVoices.Male, 3), shown), people);
+    }
+
     [Fact]
     public async Task A_video_with_nothing_yet_says_so_whatever_is_being_made_of_another()
     {

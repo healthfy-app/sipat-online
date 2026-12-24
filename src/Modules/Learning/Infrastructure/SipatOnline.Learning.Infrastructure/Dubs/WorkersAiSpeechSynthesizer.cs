@@ -7,7 +7,7 @@ namespace SipatOnline.Learning.Infrastructure.Dubs;
 public sealed class WorkersAiSpeechSynthesizer(
     HttpClient http, VideoCaptionOptions account, VideoDubOptions options, TimeProvider clock) : ISpeechSynthesizer
 {
-    public string SpeakerOf(string voice) => voice == DubVoices.Male ? options.MaleSpeaker : options.Speaker;
+    public string SpeakerOf(DubRole role) => options.SpeakerOf(role);
 
     public async Task SynthesizeAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken)
     {

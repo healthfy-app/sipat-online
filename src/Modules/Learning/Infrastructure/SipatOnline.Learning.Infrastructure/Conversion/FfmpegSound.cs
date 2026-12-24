@@ -6,6 +6,9 @@ namespace SipatOnline.Learning.Infrastructure.Conversion;
 /// <summary>The sound of a video with ffmpeg: cut into pieces to be written down, and mixed with a dub.</summary>
 public sealed class FfmpegSound(VideoConversionOptions options, FfmpegProbe probe)
 {
+    /// <summary>A small mono mp3: all that is needed to understand speech.</summary>
+    private static readonly string[] SpeechAudio = ["-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k"];
+
     /// <summary>
     /// The speech of a video as small mono mp3 pieces of <paramref name="pieceLength"/> each, in order, for the
     /// transcription (a light job: no picture is decoded). <paramref name="input"/> may be a file or a signed link.
@@ -20,7 +23,7 @@ public sealed class FfmpegSound(VideoConversionOptions options, FfmpegProbe prob
             [
                 "-hide_banner", "-nostdin", "-y",
                 "-i", input,
-                "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k",
+                "-vn", .. SpeechAudio,
                 "-f", "segment", "-segment_time", ((int)pieceLength.TotalSeconds).ToString(CultureInfo.InvariantCulture),
                 "-reset_timestamps", "1",
                 Path.Combine(folder, "speech-%03d.mp3")
@@ -34,6 +37,30 @@ public sealed class FfmpegSound(VideoConversionOptions options, FfmpegProbe prob
         cancellationToken.ThrowIfCancellationRequested();
         if (!run.TimedOut && await probe.HasSoundAsync(input, cancellationToken) == false) return [];
 
+        throw Failed(SoundErrors.Unreadable, run);
+    }
+
+    /// <summary>
+    /// The speech of a whole video in one file, and the same as bare 16-bit samples, <paramref name="sampleRate"/> a second.
+    /// <paramref name="input"/> may be a file or a signed link.
+    /// </summary>
+    public async Task<WholeSpeech> ExtractWholeSpeechAsync(string input, string folder, int sampleRate, CancellationToken cancellationToken)
+    {
+        var speech = new WholeSpeech(Path.Combine(folder, "speech.mp3"), Path.Combine(folder, "speech.raw"));
+        var run = await FfmpegProcess.RunAsync(
+            options.FfmpegPath,
+            [
+                "-hide_banner", "-nostdin", "-y",
+                "-i", input,
+                "-map", "0:a:0", .. SpeechAudio, speech.AudioPath,
+                "-map", "0:a:0", "-ac", "1", "-ar", sampleRate.ToString(CultureInfo.InvariantCulture), "-f", "s16le", speech.SamplesPath
+            ],
+            options.SoundTimeout,
+            lowPriority: true,
+            cancellationToken);
+        if (run.ExitCode == 0) return speech;
+
+        cancellationToken.ThrowIfCancellationRequested();
         throw Failed(SoundErrors.Unreadable, run);
     }
 

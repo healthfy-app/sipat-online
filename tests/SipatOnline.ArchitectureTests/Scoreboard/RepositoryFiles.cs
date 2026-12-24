@@ -12,12 +12,10 @@ internal static class RepositoryFiles
     public static string Root { get; } = FindRoot();
 
     /// <summary>Files under src/ with one of the extensions, in ordinal order.</summary>
-    public static IReadOnlyList<string> Source(params string[] extensions) =>
-        Walk(Path.Combine(Root, "src"))
-            .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
-            .Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'))
-            .Order(StringComparer.Ordinal)
-            .ToList();
+    public static IReadOnlyList<string> Source(params string[] extensions) => Under("src", extensions);
+
+    /// <summary>The same, under tests/.</summary>
+    public static IReadOnlyList<string> Tests(params string[] extensions) => Under("tests", extensions);
 
     public static bool IsGenerated(string relativePath) =>
         relativePath.Split('/').Any(segment => GeneratedFolders.Contains(segment, StringComparer.OrdinalIgnoreCase));
@@ -32,6 +30,13 @@ internal static class RepositoryFiles
         var breaks = normalized.Count(character => character == '\n');
         return normalized[^1] == '\n' ? breaks : breaks + 1;
     }
+
+    private static List<string> Under(string folder, string[] extensions) =>
+        Walk(Path.Combine(Root, folder))
+            .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+            .Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     private static IEnumerable<string> Walk(string directory)
     {

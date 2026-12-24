@@ -66,11 +66,13 @@ public sealed class EfDubJobs(PlatformDbContext db) : IDubJobs
     public Task<bool> VideoExistsAsync(Guid videoId, CancellationToken cancellationToken) =>
         db.PlatformCourseVideos.AnyAsync(video => video.Id == videoId, cancellationToken);
 
-    public Task<string?> AskedVoiceAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
-        db.PlatformVideoDubs.AsNoTracking()
+    public async Task<AskedDub?> AskedAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
+        await db.PlatformVideoDubs.AsNoTracking()
             .Where(dub => dub.VideoId == videoId && dub.Language == language)
-            .Select(dub => dub.Voice)
-            .SingleOrDefaultAsync(cancellationToken);
+            .Select(dub => new { dub.Voice, dub.UpdatedAt })
+            .SingleOrDefaultAsync(cancellationToken) is { } asked
+            ? new AskedDub(DubVoices.Kept(asked.Voice), asked.UpdatedAt)
+            : null;
 
     public Task<bool> HasAudioAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
         db.PlatformVideoDubs.AsNoTracking().AnyAsync(dub => dub.VideoId == videoId && dub.Language == language && dub.Speaker != null, cancellationToken);
