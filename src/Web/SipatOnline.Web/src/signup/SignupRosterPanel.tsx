@@ -75,8 +75,8 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
       {page.items.length === 0 ? <EmptyState title="Ninguém encontrado na lista" /> : <ul aria-label="Lista do RH" className="m-0 grid list-none divide-y divide-border rounded-lg bg-card p-0 shadow-card">
         {page.items.map(line => <li className="flex items-center gap-3 py-2 pr-2 pl-4" key={line.id}>
           <div className="grid min-w-0 flex-1 gap-0.5">
-            <strong className="text-sm leading-snug font-semibold wrap-anywhere">{line.name}</strong>
-            <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere">{[line.registration, line.sector, line.unit].filter(Boolean).join(' · ')}</span>
+            <strong className="text-sm leading-snug font-semibold wrap-anywhere" data-no-translate>{line.name}</strong>
+            <span className="text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere" data-no-translate>{[line.registration, line.sector, line.unit].filter(Boolean).join(' · ')}</span>
           </div>
           <Badge variant={line.claimedAt ? 'success' : 'neutral'}>{line.claimedAt ? 'Já entrou' : 'Falta'}</Badge>
           <Button data-write aria-label={`Tirar ${line.name} da lista`} disabled={busy} onClick={() => { if (window.confirm(`Tirar ${line.name} da lista do RH?`)) void run(() => removeSignupRosterLine(line.id), `${line.name} saiu da lista.`); }} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>

@@ -102,7 +102,7 @@ export default function SipatVideoPlayer({
     volume={audioTracks.length > 0 ? <VolumeControl muted={sound.muted} onMuted={sound.setMuted} onVolume={sound.setVolume} volume={sound.volume} /> : undefined}
     overlay={overlay} stage={stage} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
-      aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"
+      aria-label={title} className="sipat-player-video" data-no-translate="hints" disablePictureInPicture playsInline preload={preload} slot="media"
       ref={setVideo} src={picked.initialAddress} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
       {captions.map(caption => <track
         default={caption.language === captionChoice} key={caption.language} kind="subtitles" label={caption.label}

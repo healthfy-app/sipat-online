@@ -48,28 +48,32 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         }
 
         // a charge that another one replaced was given back before that: what was read may be from before, so it is read again
-        if (payment.State == PaymentState.Paid && payment.Id != order.Charge?.Id &&
-            await gateway.FindAsync(chargeId, cancellationToken) is { } now)
-        {
-            payment = now;
-        }
+        if (payment.State == PaymentState.Paid && payment.Id != order.Charge?.Id) payment = await gateway.FindAsync(chargeId, cancellationToken) ?? payment;
 
-        if (payment.State == PaymentState.Paid && payment.Value >= order.Value)
-        {
-            // one the operation marked by hand is settled too: from here on it is the gateway that says it was paid
-            if (order.Status == SiteOrderStatus.Pending || order is { PaidByHand: true, Payment: OrderPaymentStatus.Paid })
-                return await PayAsync(order, payment, cancellationToken) ? true : null;
-            // and so is one the operation marked as paid and as given back: the bank only paid it now
-            left.Tell(order, payment);
-            return true;
-        }
-
-        // a first charge given back after the buyer paid by another one does not undo the purchase; and an order that was
-        // never paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting, for another charge
-        if (payment.State == PaymentState.Returned && payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending)
-            await RefundAsync(order, cancellationToken);
+        if (payment.State == PaymentState.Paid && payment.Value >= order.Value) return await PaidAsync(order, payment, cancellationToken);
+        if (payment.State == PaymentState.Returned) await ReturnedAsync(order, payment, cancellationToken);
         if (payment.State is PaymentState.Ended or PaymentState.Returned) await EndAsync(order, payment.Id, cancellationToken);
         return true;
+    }
+
+    /// <summary>The whole value came: the order goes to paid, or the operation hears of money it did not wait for. Null as in <see cref="SettleAsync"/>.</summary>
+    private async Task<bool?> PaidAsync(SiteOrder order, GatewayPayment payment, CancellationToken cancellationToken)
+    {
+        // one the operation marked by hand is settled too: from here on it is the gateway that says it was paid
+        if (order.Status == SiteOrderStatus.Pending || order is { PaidByHand: true, Payment: OrderPaymentStatus.Paid })
+            return await PayAsync(order, payment, cancellationToken) ? true : null;
+        // and so is one the operation marked as paid and as given back: the bank only paid it now
+        left.Tell(order, payment);
+        return true;
+    }
+
+    /// <summary>
+    /// A first charge given back after the buyer paid by another one does not undo the purchase; and an order that was never
+    /// paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting, for another charge.
+    /// </summary>
+    private async Task ReturnedAsync(SiteOrder order, GatewayPayment payment, CancellationToken cancellationToken)
+    {
+        if (payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending) await RefundAsync(order, cancellationToken);
     }
 
     /// <summary>

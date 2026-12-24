@@ -80,6 +80,7 @@ export default function WeekVideos({ days, allTracks, known }: {
         const bodyId = `week-day-body-${dayIndex}`;
         if (!reached.includes(day)) return <ClosedDay day={day} headingId={headingId} key={day.key} total={total} word={word} />;
         const open = (day.key === startsOpen) !== toggled.has(day.key);
+        const name = day.position ? `${word} ${day.position}` : day.title;
         return <section aria-labelledby={headingId} className="grid gap-4 rounded-[18px] border border-solid border-edge bg-white p-5 motion-safe:animate-week-day-rise max-[641px]:p-4" key={day.key}>
           <header className="grid grid-cols-[auto_minmax(0,1fr)_minmax(8rem,14rem)_auto_auto] items-center gap-x-4 gap-y-2 max-[641px]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
             <span aria-hidden="true" className={cn('grid size-11 place-items-center rounded-full text-[1.25rem] leading-none font-extrabold',
@@ -88,21 +89,21 @@ export default function WeekVideos({ days, allTracks, known }: {
             </span>
             <div className="min-w-0">
               {/* the title as the company wrote it: the number is in the circle beside it */}
-              <h3 className="m-0 text-[1.1875rem] leading-[1.25] font-extrabold text-forest wrap-anywhere" id={headingId}>{day.title}</h3>
+              <h3 className="m-0 text-[1.1875rem] leading-[1.25] font-extrabold text-forest wrap-anywhere" data-no-translate="name" id={headingId}>{day.title}</h3>
               <p className="m-0 mt-[0.15rem] text-[0.875rem] font-semibold text-ink-soft first-letter:uppercase">{date ? `${date} · ` : ''}{done === 0 ? `Ainda não começou · ${total} ${total === 1 ? 'vídeo' : 'vídeos'}` : `${done} de ${total} ${total === 1 ? 'vídeo assistido' : 'vídeos assistidos'}`}</p>
             </div>
             <div className="max-[641px]:col-span-full max-[641px]:row-[2]">
               <ProgressBar barClassName="rounded-[inherit]" className="h-[8px] rounded-full bg-edge-mid" label={`Progresso de ${day.title}`} value={total === 0 ? 0 : Math.round((done / total) * 100)} />
             </div>
             {day.tracks[0] && <Link
-              aria-label={`Ir para o ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`Ir para o ${name}`}
               className={cn('group/open inline-flex items-center gap-[0.4rem] rounded-full bg-forest px-[0.95rem] py-2 text-[0.875rem] font-bold whitespace-nowrap text-white no-underline hover:bg-action max-[641px]:gap-0 max-[641px]:p-[0.55rem] max-[641px]:text-[0px]', ring)}
               to={getTrackPath(day.tracks[0], allTracks)}
             >Abrir dia <ArrowRight aria-hidden="true" className="size-4 transition-[transform] duration-200 ease-[ease] group-hover/open:[transform:translateX(3px)] max-[641px]:size-[1.1rem]" /></Link>}
             <button
               aria-controls={bodyId}
               aria-expanded={open}
-              aria-label={`${open ? 'Recolher' : 'Abrir'} ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`${open ? 'Recolher' : 'Abrir'} ${name}`}
               className={cn('grid size-9 cursor-pointer place-items-center rounded-full border border-solid border-edge bg-white p-0 text-forest hover:border-forest', ring)}
               onClick={() => toggle(day.key)}
               type="button"
@@ -119,7 +120,7 @@ export default function WeekVideos({ days, allTracks, known }: {
             const subject = getTrackDisplayTitle(track.title);
             const nextId = Array.isArray(items) ? items.find(lesson => !lesson.isBonus && !lesson.isCompleted)?.id : undefined;
             return <div className="grid gap-[0.6rem]" key={track.id}>
-              {(day.tracks.length > 1 || subject !== day.title) && <p className="m-0 text-[0.75rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">{subject}</p>}
+              {(day.tracks.length > 1 || subject !== day.title) && <p className="m-0 text-[0.75rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase" data-no-translate="name">{subject}</p>}
               {items === undefined && <p className={note} role="status">Carregando os vídeos...</p>}
               {items === 'error' && <p className={note}>
                 Não foi possível listar os vídeos. <Link to={path}>Abrir o dia</Link>
@@ -147,7 +148,7 @@ export default function WeekVideos({ days, allTracks, known }: {
                       </span>
                       <span className="grid [align-content:start] gap-[0.2rem] px-3 pt-[0.65rem] pb-[0.8rem]">
                         <span className="text-[0.75rem] font-bold tracking-[0.04em] text-ink-soft uppercase">{lesson.isBonus ? 'Extra' : `Vídeo ${houseNumber}`}</span>
-                        <strong className="text-[0.9375rem] leading-[1.3] font-bold wrap-anywhere">{lesson.title}</strong>
+                        <strong className="text-[0.9375rem] leading-[1.3] font-bold wrap-anywhere" data-no-translate>{lesson.title}</strong>
                         <span className={cn('mt-[0.15rem] text-[0.875rem]', state === 'done' ? 'font-semibold text-action-deep' : state === 'next' ? 'font-bold text-forest' : 'font-semibold text-ink-soft')}>
                           {lesson.isBonus ? `Extra · ${lesson.provider ?? 'externo'}` : state === 'done' ? 'Assistido' : state === 'progress' ? `Continuar · ${Math.round(lesson.watchedPercentage)}%` : state === 'next' ? 'Próximo' : 'Para assistir'}
                           {reaction && <span className="sr-only"> · {reactionLabel(reaction)}</span>}
@@ -174,7 +175,7 @@ function ClosedDay({ day, word, total, headingId }: { day: DayGroup; word: strin
   return <section aria-labelledby={headingId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-[18px] border border-dashed border-moss-152 bg-white/55 p-5 motion-safe:animate-rise-in max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:p-4">
     <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-moss-85 text-ink-soft"><Lock className="size-[1.125rem]" strokeWidth={2.5} /></span>
     <div className="min-w-0">
-      <h3 className="m-0! text-[1.1875rem]! leading-tight! font-extrabold! text-ink-soft! wrap-anywhere" id={headingId}>{day.title}</h3>
+      <h3 className="m-0! text-[1.1875rem]! leading-tight! font-extrabold! text-ink-soft! wrap-anywhere" data-no-translate="name" id={headingId}>{day.title}</h3>
       <p className="m-0 mt-0.5 text-[0.875rem] leading-snug font-semibold text-ink-soft">{[day.position && `${word} ${day.position}`, `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean).join(' · ')}</p>
     </div>
     <p className="m-0 w-fit rounded-full bg-mist-62 px-4 py-2 text-[0.9375rem] leading-none font-bold whitespace-nowrap text-forest max-[640px]:col-start-2">Abre {opensWhen(opensOn)}</p>
@@ -214,7 +215,7 @@ function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | und
         Seu feedback
         {reaction.commentedAt && <span className="font-semibold tracking-normal text-white/55 normal-case">· {commentTime(reaction.commentedAt)}</span>}
       </span>
-      <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere">“{reaction.comment}”</span>
+      <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere" data-no-translate>“{reaction.comment}”</span>
       <TooltipArrow className="fill-forest-deep" height={7} width={14} />
     </TooltipContent>
   </Tooltip>;

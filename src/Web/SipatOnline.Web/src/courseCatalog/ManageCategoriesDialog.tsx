@@ -81,7 +81,7 @@ export default function ManageCategoriesDialog({
               ) : removing === category.id ? (
                 <>
                   <span className="min-w-0 flex-1 text-sm" role="alert">
-                    Excluir <strong className="font-semibold">{category.name}</strong>?
+                    Excluir <strong className="font-semibold" data-no-translate>{category.name}</strong>?
                     {category.courseCount > 0 && ` ${pluralize(category.courseCount, 'treinamento fica', 'treinamentos ficam')} sem categoria.`}
                   </span>
                   <Button autoFocus disabled={busy} onClick={() => void remove(category)} size="sm" variant="destructive">Excluir</Button>
@@ -89,7 +89,7 @@ export default function ManageCategoriesDialog({
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{category.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold" data-no-translate>{category.name}</span>
                   <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{pluralize(category.courseCount, 'treinamento', 'treinamentos')}</span>
                   <Button aria-label={`Renomear ${category.name}`} disabled={busy} onClick={() => setEditing({ id: category.id, name: category.name })} size="icon-sm" variant="ghost"><Pencil /></Button>
                   <Button aria-label={`Excluir ${category.name}`} disabled={busy} onClick={() => { setEditing(null); setRemoving(category.id); }} size="icon-sm" variant="ghost"><Trash2 /></Button>

@@ -5,28 +5,17 @@ using SipatOnline.Identity.Application.People;
 namespace SipatOnline.Identity.Application.Signup.Desk;
 
 /// <summary>"Não é da minha unidade": who waits is of no unit, and only the administration still sees them.</summary>
-public sealed class UnplaceSignups(CompanyPeopleAccess people, ISignupDecisionStore store, AuditedChange audited, AuditLines lines)
-    : IUseCase<UnplaceSignupsCommand, SignupOutcome>
+public sealed class UnplaceSignups(SignupDecisions decisions, ISignupDecisionStore store) : IUseCase<UnplaceSignupsCommand, SignupOutcome>
 {
-    public async Task<Result<SignupOutcome>> HandleAsync(UnplaceSignupsCommand command, CancellationToken cancellationToken)
-    {
-        var manager = await people.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return manager.Error;
-        var ids = SignupDeskErrors.Chosen(command.Ids);
-        if (!ids.IsSuccess) return ids.Error;
-        var unplaced = await audited.RunAsync(
-            token => UnplaceAsync(manager.Value, ids.Value, token),
-            requests => [.. requests.Select(id => lines.SignupRequest(SignupAuditActions.NotOfUnit, id))],
-            cancellationToken);
-        return unplaced.Map(requests => new SignupOutcome(requests.Length, []));
-    }
+    public Task<Result<SignupOutcome>> HandleAsync(UnplaceSignupsCommand command, CancellationToken cancellationToken) =>
+        decisions.TakeAsync(command.Ids, SignupAuditActions.NotOfUnit, UnplaceAsync, cancellationToken);
 
-    private async Task<Result<Guid[]>> UnplaceAsync(CompanyManager manager, Guid[] ids, CancellationToken cancellationToken)
+    private async Task<Result<SignupDecided>> UnplaceAsync(CompanyManager manager, Guid[] ids, CancellationToken cancellationToken)
     {
         var (tenant, reach, _) = manager;
         var waiting = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
         var placed = waiting.Where(request => request.UnitId != null).Select(request => request.Id).ToArray();
         await store.UnplaceAsync(tenant, placed, cancellationToken);
-        return Result<Guid[]>.Success(placed);
+        return Result<SignupDecided>.Success(new SignupDecided(placed, []));
     }
 }

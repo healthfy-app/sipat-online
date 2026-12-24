@@ -60,7 +60,7 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
     <div className="overflow-hidden rounded-lg bg-card shadow-card">
       <div className="grid gap-5 px-7 pt-6 pb-7 max-sm:px-4 max-sm:pt-5 max-sm:pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 mr-1 text-lg font-semibold tracking-tight" id="company-lifecycle-title">{company.name}</h2>
+          <h2 className="m-0 mr-1 text-lg font-semibold tracking-tight" data-no-translate id="company-lifecycle-title">{company.name}</h2>
           {entries && <StageBadge stage={stage} />}
           {renewalWaiting && <RenewalWaitingMark />}
         </div>

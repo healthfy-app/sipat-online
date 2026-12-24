@@ -58,6 +58,6 @@ export default function CaptionLine({ videoRef, language }: { videoRef: RefObjec
   }, []);
 
   return <div className="sipat-player-captions" ref={box} style={size ? { fontSize: `${size}px` } : undefined}>
-    {lines.length > 0 && <p lang={language}>{lines.join('\n')}</p>}
+    {lines.length > 0 && <p data-no-translate lang={language}>{lines.join('\n')}</p>}
   </div>;
 }

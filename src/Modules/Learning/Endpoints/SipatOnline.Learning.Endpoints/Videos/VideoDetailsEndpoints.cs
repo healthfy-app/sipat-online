@@ -20,7 +20,7 @@ public static class VideoDetailsEndpoints
 
         video.MapPut("/title", async (
             Guid videoId, RenameCompanyVideoRequest request, IUseCase<RenameVideoCommand, Done> rename, CancellationToken cancellationToken) =>
-            (await rename.HandleAsync(new RenameVideoCommand(videoId, request.Title), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await rename.HandleAsync(new RenameVideoCommand(videoId, request.Title), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("RenamePlatformVideo");
 
         video.MapPut("/thumbnail", async (
@@ -31,7 +31,7 @@ public static class VideoDetailsEndpoints
             .WithName("SetPlatformVideoThumbnail");
 
         video.MapDelete("/thumbnail", async (Guid videoId, IUseCase<RemoveVideoPictureCommand, Done> remove, CancellationToken cancellationToken) =>
-            (await remove.HandleAsync(new RemoveVideoPictureCommand(videoId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await remove.HandleAsync(new RemoveVideoPictureCommand(videoId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("RemovePlatformVideoThumbnail");
 
         video.MapGet("/thumbnail", async (

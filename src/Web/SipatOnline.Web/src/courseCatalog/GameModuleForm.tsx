@@ -216,7 +216,7 @@ export default function GameModuleForm({
               >
                 <input checked={chosenSubjects.has(subject.id)} className="sr-only" onChange={() => toggleSubject(subject.id)} type="checkbox" />
                 {chosenSubjects.has(subject.id) && <Check aria-hidden="true" className="size-3.5" />}
-                {subject.name}
+                <span data-no-translate>{subject.name}</span>
               </label>
             ))}
             <Button aria-expanded={subjectsOpen} onClick={() => setSubjectsOpen((open) => !open)} size="sm" variant="ghost">
@@ -242,7 +242,7 @@ export default function GameModuleForm({
             <NativeSelect id={`game-question-correct-${index}`} value={question.correctIndex}
               onChange={(event) => updateQuestion(index, { correctIndex: Number(event.target.value) })}>
               {optionLines(question.optionsText).map((option, optionIndex) => (
-                <option key={optionIndex} value={optionIndex}>{option}</option>
+                <option data-no-translate key={optionIndex} value={optionIndex}>{option}</option>
               ))}
             </NativeSelect>
           </Field>

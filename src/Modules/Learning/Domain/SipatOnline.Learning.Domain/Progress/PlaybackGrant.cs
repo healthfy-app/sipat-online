@@ -6,15 +6,13 @@ namespace SipatOnline.Learning.Domain.Progress;
 /// </summary>
 public sealed class PlaybackGrant
 {
-    private PlaybackGrant(
-        Guid id, Guid participantId, Guid lessonId, Guid videoId, long durationMilliseconds, DateTimeOffset startedAt, DateTimeOffset expiresAt,
-        IReadOnlyList<WatchedRange> watchedRanges)
+    private PlaybackGrant(Guid id, GrantedVideo video, DateTimeOffset startedAt, DateTimeOffset expiresAt, IReadOnlyList<WatchedRange> watchedRanges)
     {
         Id = id;
-        ParticipantId = participantId;
-        LessonId = lessonId;
-        VideoId = videoId;
-        DurationMilliseconds = durationMilliseconds;
+        ParticipantId = video.ParticipantId;
+        LessonId = video.LessonId;
+        VideoId = video.VideoId;
+        DurationMilliseconds = video.DurationMilliseconds;
         StartedAt = startedAt;
         ExpiresAt = expiresAt;
         WatchedRanges = watchedRanges;
@@ -40,12 +38,11 @@ public sealed class PlaybackGrant
 
     public static PlaybackGrant Open(
         Guid participantId, Guid lessonId, Guid videoId, long durationMilliseconds, DateTimeOffset now, TimeSpan lifetime) =>
-        new(Guid.NewGuid(), participantId, lessonId, videoId, durationMilliseconds, now, now + lifetime, []);
+        new(Guid.NewGuid(), new GrantedVideo(participantId, lessonId, videoId, durationMilliseconds), now, now + lifetime, []);
 
     public static PlaybackGrant Reconstitute(
-        Guid id, Guid participantId, Guid lessonId, Guid videoId, long durationMilliseconds, DateTimeOffset startedAt, DateTimeOffset expiresAt,
-        IReadOnlyList<WatchedRange> watchedRanges) =>
-        new(id, participantId, lessonId, videoId, durationMilliseconds, startedAt, expiresAt, watchedRanges);
+        Guid id, GrantedVideo video, DateTimeOffset startedAt, DateTimeOffset expiresAt, IReadOnlyList<WatchedRange> watchedRanges) =>
+        new(id, video, startedAt, expiresAt, watchedRanges);
 
     /// <summary>
     /// Whether a stretch reported for this lesson by this person can be true; one that is joins the ones already accepted,

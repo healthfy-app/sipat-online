@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.BuildingBlocks.Endpoints;
@@ -38,7 +39,7 @@ public static class ClosedCompany
     }
 
     /// <summary>The refusal, shaped like the plan's: 403, the code, the last open day as yyyy-MM-dd and the company's name.</summary>
-    public static IResult Refused(DateOnly until, string company) => Results.Problem(
+    public static ProblemHttpResult Refused(DateOnly until, string company) => TypedResults.Problem(
         statusCode: StatusCodes.Status403Forbidden,
         title: Code,
         detail: CompanyAccessWords.Closed(until, company),

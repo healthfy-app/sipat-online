@@ -16,4 +16,10 @@ public sealed class DubLog(ILoggerFactory loggers) : IDubLog
 
     public void NotDubbed(Guid videoId, string language, Exception exception) =>
         logger.LogWarning(exception, "Could not dub video {VideoId} in {Language}", videoId, language);
+
+    public void PeopleHeard(Guid videoId, int people) =>
+        logger.LogInformation("Heard {People} people speaking in video {VideoId}", people, videoId);
+
+    public void PeopleNotTold(Guid videoId, Exception exception) =>
+        logger.LogWarning(exception, "Could not tell the people of video {VideoId} apart: its dub has one voice", videoId);
 }

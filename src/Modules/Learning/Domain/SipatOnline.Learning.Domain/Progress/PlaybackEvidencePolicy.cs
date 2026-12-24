@@ -17,41 +17,18 @@ public static class PlaybackEvidencePolicy
         DateTimeOffset expiresAt,
         DateTimeOffset now)
     {
-        if (now > expiresAt ||
-            startMilliseconds < 0 ||
-            endMilliseconds <= startMilliseconds ||
-            endMilliseconds > durationMilliseconds)
+        var reported = new WatchedRange(startMilliseconds, endMilliseconds);
+        if (now > expiresAt || !reported.FitsIn(durationMilliseconds))
         {
             return null;
         }
 
-        var ranges = Merge(accepted, new WatchedRange(startMilliseconds, endMilliseconds));
-        var coveredMilliseconds = ranges.Sum(range => range.EndMilliseconds - range.StartMilliseconds);
+        var ranges = WatchedRange.Merge(accepted, reported);
+        var coveredMilliseconds = ranges.Sum(range => range.LengthMilliseconds);
         var maximumCoveredMilliseconds = (long)Math.Max(
             0,
             (now - startedAt).TotalMilliseconds * 2 + 2000);
 
         return coveredMilliseconds > maximumCoveredMilliseconds ? null : ranges;
-    }
-
-    private static List<WatchedRange> Merge(IEnumerable<WatchedRange> existingRanges, WatchedRange incoming)
-    {
-        var ranges = existingRanges.Append(incoming).OrderBy(range => range.StartMilliseconds).ToArray();
-        var merged = new List<WatchedRange>(ranges.Length);
-        foreach (var range in ranges)
-        {
-            if (merged.Count == 0 || merged[^1].EndMilliseconds < range.StartMilliseconds)
-            {
-                merged.Add(range);
-                continue;
-            }
-
-            var previous = merged[^1];
-            merged[^1] = new WatchedRange(
-                previous.StartMilliseconds,
-                Math.Max(previous.EndMilliseconds, range.EndMilliseconds));
-        }
-
-        return merged;
     }
 }

@@ -28,18 +28,7 @@ public sealed class EntryRequestedLetter(ISiteOrderStore orders, ISiteMailDesk d
             Action = new MailAction("Abrir as empresas pendentes", desk.EntriesPage,
                 "Liberar a entrada não muda o pagamento: ele continua pendente até o banco confirmar ou a operação mudar."),
             FactsTitle = "Quem está esperando",
-            Facts =
-            [
-                new("Empresa", buyer.Company),
-                new("CNPJ", buyer.Cnpj),
-                new("Quem comprou", buyer.Name),
-                new("E-mail", buyer.Email),
-                new("Celular", buyer.Phone),
-                new("Plano", OrderWords.Plan(order)),
-                new("Valor", OrderWords.Money(order.Value)),
-                .. Due(order),
-                new("Pedido", order.Number),
-            ],
+            Facts = OrderWords.Sale(order, Due(order)),
             Closing = ["Para falar com o comprador, é só responder a este e-mail."],
         };
         return new MailLetter(desk.Operation, buyer.Email, buyer.Name,

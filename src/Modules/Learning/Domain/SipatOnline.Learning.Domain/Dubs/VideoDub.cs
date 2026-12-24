@@ -12,34 +12,47 @@ public sealed class VideoDub(Guid videoId, string language)
 
     public string Language { get; } = language;
 
-    public string Status { get; set; } = DubStatus.Queued;
+    public string Status { get; private set; } = DubStatus.Queued;
 
-    public string? Error { get; set; }
+    public string? Error { get; private set; }
 
-    public int Attempts { get; set; }
+    public int Attempts { get; private set; }
 
-    /// <summary>The voice that spoke it.</summary>
-    public string? Speaker { get; set; }
+    /// <summary>The voices that spoke it, as the engine calls them; null while there is no sound.</summary>
+    public string? Speaker { get; private set; }
 
-    /// <summary>The voice asked for: "female" or "male" (null: the one of every dub so far, a woman's).</summary>
-    public string? Voice { get; set; }
+    /// <summary>What it was asked in, one of <see cref="DubVoices"/> (null: from before there was a choice).</summary>
+    public string? Voice { get; private set; }
 
-    /// <summary>How many characters were spoken: what the voice is billed by.</summary>
-    public int Characters { get; set; }
+    /// <summary>How many characters it speaks: what the voices are billed by.</summary>
+    public int Characters { get; private set; }
 
-    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>When the operation put it at the front of the queue; counts only while not older than <see cref="UpdatedAt"/>.</summary>
-    public DateTimeOffset? PrioritizedAt { get; set; }
+    public DateTimeOffset? PrioritizedAt { get; private set; }
+
+    /// <summary>The dub as it was kept.</summary>
+    public static VideoDub Kept(Guid videoId, string language, KeptDub kept) => new(videoId, language)
+    {
+        Status = kept.Status,
+        Error = kept.Error,
+        Attempts = kept.Attempts,
+        Speaker = kept.Speaker,
+        Voice = kept.Voice,
+        Characters = kept.Characters,
+        UpdatedAt = kept.UpdatedAt,
+        PrioritizedAt = kept.PrioritizedAt
+    };
 
     /// <summary>There is sound to play (an old one counts while a new one is made).</summary>
     public bool HasAudio => Speaker is not null;
 
-    /// <summary>To the queue (again) in the voice asked for, with every try back.</summary>
+    /// <summary>To the queue (again) in what is asked for, with every try back.</summary>
     public void Request(string? asked, DateTimeOffset now)
     {
         Status = DubStatus.Queued;
-        Voice = DubVoices.VoiceOf(asked);
+        Voice = DubVoices.Asked(asked);
         Error = null;
         Attempts = 0;
         UpdatedAt = now;
@@ -49,20 +62,18 @@ public sealed class VideoDub(Guid videoId, string language)
     public void PutInFront(DateTimeOffset now) => PrioritizedAt = now;
 
     /// <summary>
-    /// What a try gave. A failed one spends one attempt and keeps the sound it had; a made one keeps the characters
-    /// spoken and the voice that spoke them.
+    /// What a try gave. A failed one spends one attempt and keeps the sound there was. Asked for again during the try, the dub
+    /// goes on waiting for the newer request, and what was just made plays until then.
     /// </summary>
-    public void Record(string status, string? error, int? characters, string? speaker, DateTimeOffset now)
+    public void Record(DubOutcome outcome, AskedDub answered, DateTimeOffset now)
     {
-        Status = status;
-        Error = error is null ? null : error[..Math.Min(error.Length, MaximumErrorLength)];
-        Attempts = status == DubStatus.Failed ? Attempts + 1 : Attempts;
-        if (characters is { } spoken)
-        {
-            Characters = spoken;
-            Speaker = speaker;
-        }
+        var made = outcome.Speaker is not null;
+        if (made) (Speaker, Characters) = (outcome.Speaker, outcome.Characters);
+        if (UpdatedAt != answered.At) return;
 
+        Status = made ? DubStatus.Ready : DubStatus.Failed;
+        Error = outcome.Error is { } error ? error[..Math.Min(error.Length, MaximumErrorLength)] : null;
+        Attempts = made ? Attempts : Attempts + 1;
         UpdatedAt = now;
     }
 }

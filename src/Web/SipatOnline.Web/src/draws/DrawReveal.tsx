@@ -46,7 +46,7 @@ export function DrawReveal({ live, turn, step, still }: { live: DrawLive; turn: 
     <Confetti burst={burst} pieces={mine ? 140 : 80} />
     <p className="m-0 inline-flex max-w-full items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold tracking-[0.04em] text-white uppercase ring-1 ring-white/10 ring-inset">
       <Gift aria-hidden="true" className="size-4 shrink-0 text-signal" />
-      <span className="min-w-0 truncate">{prizeLabel(winner.prize, winner.prizeName)}{live.mode === 'Unit' && winner.unitName ? ` · ${winner.unitName}` : ''}</span>
+      <span className="min-w-0 truncate">{prizeLabel(winner.prize, winner.prizeName)}{live.mode === 'Unit' && winner.unitName && <> · <span data-no-translate>{winner.unitName}</span></>}</span>
     </p>
 
     {/* on a phone the prize sits on the corner of the face; with room, beside it */}
@@ -66,12 +66,12 @@ export function DrawReveal({ live, turn, step, still }: { live: DrawLive; turn: 
 
     <div className="grid min-h-[5.75rem] content-start justify-items-center gap-1.5">
       {landed ? <>
-        <strong className="font-display text-[clamp(1.875rem,6.5vw,3.5rem)] leading-[1.05] font-bold text-balance text-white motion-safe:animate-rise-in">{winner.name}</strong>
-        <span className="text-base text-white/70 sm:text-lg">{[winner.unitName, winner.sectorName].filter(Boolean).join(' · ')}</span>
+        <strong className="font-display text-[clamp(1.875rem,6.5vw,3.5rem)] leading-[1.05] font-bold text-balance text-white motion-safe:animate-rise-in" data-no-translate>{winner.name}</strong>
+        <span className="text-base text-white/70 sm:text-lg" data-no-translate>{[winner.unitName, winner.sectorName].filter(Boolean).join(' · ')}</span>
         {mine && <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-signal px-4 py-1.5 font-display font-bold text-forest-deep motion-safe:animate-rise-in">
           <PartyPopper aria-hidden="true" className="size-4" />É você! Parabéns!
         </span>}
-      </> : <strong aria-hidden={passing ? true : undefined} className="font-display text-[clamp(1.375rem,4.5vw,2.25rem)] leading-tight font-semibold text-white/70">
+      </> : <strong aria-hidden={passing ? true : undefined} className="font-display text-[clamp(1.375rem,4.5vw,2.25rem)] leading-tight font-semibold text-white/70" data-no-translate={passing ? true : undefined}>
         {passing?.name ?? 'Sorteando...'}
       </strong>}
     </div>

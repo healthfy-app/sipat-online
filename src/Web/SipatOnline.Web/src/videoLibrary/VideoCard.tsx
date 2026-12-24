@@ -1,6 +1,6 @@
 import { ImageMinus, ImagePlus, Lock, MoreHorizontal, Pencil, Play, Tags, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { getVideoCaptionState, isExternal, isExtra, videoProvider, type DubVoice, type VideoCaptionState } from '@/api';
+import { getVideoCaptionState, isExternal, isExtra, videoProvider, type DubCasting, type DubVoice, type VideoCaptionState } from '@/api';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import SelectCheck from '@/components/ui/select-check';
@@ -18,7 +18,7 @@ import VideoThumbnail from './VideoThumbnail';
  * there), its name, length and size, who it is private to, its assuntos with "Editar", and where it is used. A check
  * on the corner picks several; a picture of its own and deleting are behind "⋯".
  */
-export default function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, onCaption, onCaptionsOff, onDownloadCaptions, onTranslateCaptions, onUploadCaptions, onDub, onFront, subjects, privateTo }: {
+export default function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, onCaption, onCaptionsOff, onDownloadCaptions, onTranslateCaptions, onUploadCaptions, onDub, onRecast, onFront, subjects, privateTo }: {
   item: LibraryItem; checked: boolean; playing: boolean; onCheck: (checked: boolean) => void; onPlay: () => void; onRemove: () => void;
   onRename: (title: string) => void; onThumbnail: (image: File | null) => void; onAssociate?: () => void;
   /** The operation's "Legendar este vídeo" (a company's page has none). */
@@ -28,7 +28,9 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
   /** The Spanish subtitles: asking for the translation, and sending a corrected file. */
   onTranslateCaptions?: (language?: 'es' | 'libras') => Promise<VideoCaptionState | null>; onUploadCaptions?: (file: File) => Promise<VideoCaptionState | null>;
   /** The Spanish dub: asking for it (it is spoken from the Spanish subtitles). */
-  onDub?: (voice: DubVoice) => Promise<VideoCaptionState | null>;
+  onDub?: (voice: DubCasting) => Promise<VideoCaptionState | null>;
+  /** Changing the voice of one person of the dub. */
+  onRecast?: (person: number, voice: DubVoice) => Promise<VideoCaptionState | null>;
   /** "Passar na frente": the subtitles in `language`, or the dub, waiting in the queue go next. */
   onFront?: (language: string, dub: boolean) => Promise<VideoCaptionState | null>;
 }) {
@@ -77,12 +79,12 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
             <DropdownMenuItem data-write onSelect={() => window.setTimeout(() => nameField.current?.querySelector('input')?.select(), 0)}><Pencil /> Renomear</DropdownMenuItem>
             <DropdownMenuItem data-write onSelect={() => picker.current?.click()}><ImagePlus /> {video.thumbnailUrl ? 'Trocar miniatura' : 'Escolher miniatura'}</DropdownMenuItem>
             {video.thumbnailUrl && <DropdownMenuItem data-write onSelect={() => onThumbnail(null)}><ImageMinus /> Usar um quadro do vídeo</DropdownMenuItem>}
-            <CaptionMenuItems captionPicker={captionPicker} captionState={captionState} onCaption={onCaption} onCaptionsOff={onCaptionsOff} onDownloadCaptions={onDownloadCaptions} onDub={onDub}
+            <CaptionMenuItems captionPicker={captionPicker} captionState={captionState} onCaption={onCaption} onCaptionsOff={onCaptionsOff} onDownloadCaptions={onDownloadCaptions} onDub={onDub} onRecast={onRecast}
               onFront={onFront} onState={setCaptionState} onTranslateCaptions={onTranslateCaptions} onUploadCaptions={onUploadCaptions} video={video} />
             {trainings.length > 0 && <>
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Usado em</DropdownMenuLabel>
-              {trainings.map(title => <DropdownMenuItem disabled key={title}>{title}</DropdownMenuItem>)}
+              {trainings.map(title => <DropdownMenuItem data-no-translate disabled key={title}>{title}</DropdownMenuItem>)}
             </>}
             <DropdownMenuSeparator />
             <DropdownMenuItem data-write onSelect={onRemove} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
@@ -91,12 +93,12 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
       </div>
       <p className="m-0 text-[0.8125rem] tabular-nums text-muted-foreground">{facts.join(' · ')}</p>
       {privateTo.length > 0 && <p className="m-0 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-warning">
-        <Lock aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate">Privado: {privateTo.join(', ')}</span>
+        <Lock aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate">Privado: <span data-no-translate>{privateTo.join(', ')}</span></span>
       </p>}
       {/* the assuntos of the video, with the way to change them (and the companies it is private to) */}
       {onAssociate && <button data-write className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-transparent px-2.5 text-left text-[0.8125rem] transition-colors hover:border-primary/50 hover:bg-accent/50" onClick={onAssociate} type="button">
         <Tags aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className={cn('min-w-0 flex-1 truncate', subjects.length === 0 && 'text-muted-foreground')}>{subjects.length > 0 ? subjects.join(' · ') : 'Sem assunto'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', subjects.length === 0 && 'text-muted-foreground')} data-no-translate={subjects.length > 0 || undefined}>{subjects.length > 0 ? subjects.join(' · ') : 'Sem assunto'}</span>
         <span className="shrink-0 text-xs font-semibold text-primary">Editar</span>
       </button>}
     </div>

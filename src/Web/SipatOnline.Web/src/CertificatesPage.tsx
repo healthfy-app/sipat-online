@@ -38,7 +38,7 @@ function Available({ certificate, isNew }: { certificate: NonNullable<Certificat
     data-new={isNew || undefined}>
     <AchievementMark animate={isNew} className={cn('my-[0.5rem] size-[4rem]', isNew && 'mt-0 mb-[0.25rem] text-mint')} />
     <p className={cn('m-0 font-[650] text-primary-strong', isNew && "relative [justify-self:start] pb-[0.4rem] text-[1.0625rem] text-white after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[2px] after:origin-left after:rounded-full after:bg-signal after:content-[''] motion-safe:after:animate-brand-line motion-safe:after:[animation-delay:500ms]")} role="status">Certificado disponível</p>
-    <p className={line}>{certificate.participantName} · {certificate.companyName}</p>
+    <p className={line} data-no-translate>{certificate.participantName} · {certificate.companyName}</p>
     <p className={line}>Emitido em {brasiliaDay(certificate.issuedAt)}</p>
     {certificate.isDemonstration && <p className={cn('m-0 rounded-[0.5rem] border border-solid border-border bg-muted p-[0.75rem] text-[0.875rem] leading-[1.5] text-foreground max-[681px]:text-[0.62rem]', isNew && 'text-white/82')}>Documento demonstrativo, sem comprovação de participação oficial.</p>}
     <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep hover:text-white')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
@@ -86,7 +86,7 @@ export default function CertificatesPage() {
     {!loading && !error && !items.length && <DeadEnd message="Você ainda não tem um treinamento atribuído para certificação." />}
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[1rem] motion-safe:animate-catalog-reveal max-[521px]:grid-cols-[minmax(0,1fr)]">{items.map(item => <article className="rounded-[0.625rem] border border-border bg-card p-[1.5rem] max-[681px]:px-[0.9375rem] max-[681px]:py-[1.125rem]" key={item.sipatEventId}>
       {period(item) && <p className={overline}>{period(item)}</p>}
-      <h2>{item.eventTitle}</h2>
+      <h2 data-no-translate>{item.eventTitle}</h2>
       {item.totalCourses > 0 && <p>{item.completedCourses} de {item.totalCourses} {item.totalCourses === 1 ? 'dia concluído' : 'dias concluídos'}</p>}
       {item.certificate ? <Available certificate={item.certificate} isNew={fresh.includes(item.certificate.id)} /> : <>
         <p className="leading-[1.6] text-muted-foreground">{item.isEligible ? 'Tudo pronto para emitir seu certificado.'

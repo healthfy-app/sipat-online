@@ -17,7 +17,7 @@ export function ClientRow({ company, unit, city, last, onPlace, onWrite }: {
       <span className="grid min-w-0 flex-1 gap-0.5">
         <CompanyName company={company} />
         <span className="truncate text-xs text-muted-foreground">
-          {unit ? `Unidade ${unit.name} · ` : ''}{city && city.name !== unit?.name ? `${city.name} · ` : ''}{plural(company.employeeCount, 'pessoa', 'pessoas')}{company.plan ? ` · ${company.plan}` : ''}{company.isActive ? '' : ' · inativa'}
+          {unit && <>Unidade <span data-no-translate>{unit.name}</span> · </>}{city && city.name !== unit?.name && <><span data-no-translate>{city.name}</span> · </>}{plural(company.employeeCount, 'pessoa', 'pessoas')}{company.plan ? ` · ${company.plan}` : ''}{company.isActive ? '' : ' · inativa'}
         </span>
       </span>
       {city

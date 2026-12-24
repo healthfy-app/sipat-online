@@ -88,7 +88,7 @@ export default function CoursePreviewCanvas({
         <div className={cn('flex flex-1 flex-col justify-center gap-4 p-5 text-center', item?.kind === 'activity' && 'justify-start p-3 text-left')}>
           {!item && <p className="m-0 text-white/75">Adicione um vídeo para visualizar o conteúdo.</p>}
           {item?.kind === 'video' && <>
-            <h2 className="m-0 text-[1.375rem] font-medium leading-snug text-white [text-wrap:balance]">{item.video.title}</h2>
+            <h2 className="m-0 text-[1.375rem] font-medium leading-snug text-white [text-wrap:balance]" data-no-translate>{item.video.title}</h2>
             {/* the video is as tall as the screen leaves, so the bar, the name and the player show without scrolling */}
             <div className="[&_video]:max-h-[max(14rem,min(40rem,calc(100dvh-20.5rem)))] [&_video]:w-full [&_video]:rounded-md [&_video]:bg-black">
               {isExternal(item.video)

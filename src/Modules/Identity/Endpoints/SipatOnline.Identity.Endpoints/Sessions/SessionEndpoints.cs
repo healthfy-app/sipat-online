@@ -21,9 +21,10 @@ public static class SessionEndpoints
             .WithTags("Identity");
 
         group.MapGet("/antiforgery", (IAntiforgery antiforgery, HttpContext context) =>
-                Results.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
+                TypedResults.Ok(new AntiforgeryTokenResponse(antiforgery.GetAndStoreTokens(context).RequestToken)))
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone)
+            .WithDescription("The token every write of this session carries.")
             .WithName("GetAntiforgeryToken");
 
         group.MapGet("/session", async (
@@ -33,7 +34,7 @@ public static class SessionEndpoints
             {
                 context.Response.Headers.CacheControl = "no-store";
                 return (await getSession.HandleAsync(new GetSessionQuery(), cancellationToken))
-                    .ToHttp(session => Results.Ok(IdentitySessionResponse.Of(session)));
+                    .ToHttp(session => TypedResults.Ok(IdentitySessionResponse.Of(session)));
             })
             .RequireAuthorization()
             .WhenCompanyCloses(StillAnswers.Everyone)
@@ -48,7 +49,7 @@ public static class SessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.ToHttp(_ => Results.NoContent());
+                return result.ToHttp(_ => TypedResults.NoContent());
             })
             .AllowAnonymous()
             .RequireRateLimiting(SignInPolicy)
@@ -57,7 +58,7 @@ public static class SessionEndpoints
         group.MapPost("/logout", async (IUseCase<SignOutCommand, Done> signOut, CancellationToken cancellationToken) =>
             {
                 await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
-                return Results.NoContent();
+                return TypedResults.NoContent();
             })
             .RequireAuthorization()
             .WhenCompanyCloses(StillAnswers.Everyone)

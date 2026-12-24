@@ -54,7 +54,7 @@ export default function GameDialog({ game, template, onClose, onSaved, onDuplica
   }
 
   return <Dialog busy={busy} description={`${gameTypeLabel(current)}${current.questions.length > 0 ? ` · ${pluralize(current.questions.length, 'pergunta', 'perguntas')}` : ''}`}
-    onClose={onClose} title={current.title}>
+    named onClose={onClose} title={current.title}>
     <div className="grid gap-3">
       <p className="m-0 flex items-start gap-2.5 rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
         <Gamepad2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

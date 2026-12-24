@@ -159,6 +159,12 @@ GET /api/platform/companies/{tenantId:guid}/features | auth=policy:ManagePlatfor
 GET /api/platform/companies/{tenantId:guid}/renewals | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/dashboard | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/docs/favicon.svg | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
+GET /api/platform/docs/scalar.aspnetcore.js | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
+GET /api/platform/docs/scalar.js | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
+GET /api/platform/docs/session.js | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
+GET /api/platform/docs/{documentName?} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
+GET /api/platform/docs/{documentName}.json | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
 GET /api/platform/entries/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?,group:Query:String,search:Query:String,companyId:Query:Guid?
 GET /api/platform/entries/waiting | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/finance | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=year:Query:Int32?
@@ -195,7 +201,6 @@ GET /api/tenant/certificate-template/{templateId:guid}/{slot} | auth=policy:Mana
 GET /api/tenant/logo/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Everyone } | in=key:Path:String,v:Query:String
 GET /api/training-links/{sipatId:guid} | auth=anonymous | rate=client-errors | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
 GET /health/conversion | auth=open | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /openapi/{documentName}.json | auth=open | rate=- | csrf=- | limits=- | meta=- | in=?
 POST /api/admin/chat/accept | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/admin/chat/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,text:String}
 POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
@@ -391,6 +396,7 @@ PUT /api/platform/catalog/videos/companies | auth=policy:ManagePlatform | rate=-
 PUT /api/platform/catalog/videos/subjects | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{add:Guid[],remove:Guid[],videoIds:Guid[]}
 PUT /api/platform/catalog/videos/{videoId:guid}/captions/disabled | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{disabled:Boolean}
 PUT /api/platform/catalog/videos/{videoId:guid}/captions/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:1048576 | meta=- | in=videoId:Path:Guid,language:Path:String
+PUT /api/platform/catalog/videos/{videoId:guid}/dubs/{language}/people/{person:int} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String,person:Path:Int32,request:Body:{voice:String}
 PUT /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=videoId:Path:Guid
 PUT /api/platform/catalog/videos/{videoId:guid}/title | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{title:String}
 PUT /api/platform/chat/companies/{companyId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{enabled:Boolean}

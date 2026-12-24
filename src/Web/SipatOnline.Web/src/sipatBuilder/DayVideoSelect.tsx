@@ -15,7 +15,7 @@ export default function DayVideoSelect({ dayIndex, subject, videoIds, available,
       }} value="">
       <option value="">Selecionar da Biblioteca</option>
       {subject && available.length > 1 && <option value="all">Todos os vídeos de {subject.title} ({available.length})</option>}
-      {available.map(video => <option key={video.id} value={video.id}>{video.title}</option>)}
+      {available.map(video => <option data-no-translate key={video.id} value={video.id}>{video.title}</option>)}
     </select>
   );
 }

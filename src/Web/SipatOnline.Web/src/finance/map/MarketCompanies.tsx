@@ -7,6 +7,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { compactMoney } from '@/lib/format';
+import { useDebounced } from '@/lib/useDebounced';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
 import type { LetterTarget } from './LetterDialog';
@@ -15,7 +16,6 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
-const typing = 300;
 
 /**
  * The companies of the market of the place that is open, one card each: who it is, where, how to reach it, and the
@@ -27,7 +27,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   onAdd: () => void; onRemoved: (company: MarketCompany) => void; onWrite: (target: LetterTarget) => void;
 }) {
   const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebounced(typed.trim(), 300);
   const [order, setOrder] = useState<'capital' | 'name'>('capital');
   const [page, setPage] = useState<{ total: number; items: MarketCompany[] } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,10 +35,6 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(typed.trim()), typing);
-    return () => window.clearTimeout(timer);
-  }, [typed]);
 
   useEffect(() => {
     let current = true;
@@ -101,17 +97,17 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
             return <li className="grid gap-1.5 py-3" key={company.id}>
               <div className="flex min-w-0 items-start gap-2">
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <strong className="truncate text-sm font-semibold" title={company.name}>{company.name}</strong>
+                  <strong className="truncate text-sm font-semibold" data-no-translate title={company.name}>{company.name}</strong>
                   <span className="text-xs text-muted-foreground">{[place && `${place.name}, ${place.uf}`, company.capital && `capital de ${compactMoney(company.capital)}`].filter(Boolean).join(' · ')}</span>
                   <MarketPeople company={company} onSaved={employees => setPage(now => now && { ...now, items: now.items.map(item => (item.id === company.id ? { ...item, employees, size: employees === null ? 'unknown' : item.size } : item)) })} />
                 </span>
                 <Button aria-label={`Tirar a ${company.name} da lista`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar da lista" variant="ghost"><Trash2 aria-hidden="true" /></Button>
               </div>
-              {company.note && <p className="m-0 text-xs leading-relaxed">{company.note}</p>}
+              {company.note && <p className="m-0 text-xs leading-relaxed" data-no-translate>{company.note}</p>}
               <ContactLines address={company.address} contact={company.contact} last={letters.get(company.id)} name={company.name}
                 onWrite={() => onWrite({ id: company.id, name: company.name, isClient: false, contact: company.contact })} />
               <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                <span className="font-semibold text-foreground">Referência.</span>{' '}{company.source}
+                <span className="font-semibold text-foreground">Referência.</span>{' '}<span data-no-translate>{company.source}</span>
                 {company.sourceUrl && <>{' '}Disponível em:{' '}<a className="text-primary underline-offset-2 hover:underline" href={company.sourceUrl} rel="noreferrer" target="_blank">{host(company.sourceUrl)}</a>.</>}
               </p>
             </li>;

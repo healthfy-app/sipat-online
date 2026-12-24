@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Endpoints.Videos;
@@ -7,5 +8,5 @@ namespace SipatOnline.Learning.Endpoints.Videos;
 internal static class VideoPictureAnswers
 {
     /// <summary>Where the picture just changed is.</summary>
-    public static IResult Changed(Guid videoId, DateTimeOffset at) => Results.Ok(new { thumbnailUrl = VideoAddresses.Picture(videoId, at) });
+    public static Ok<VideoPictureResponse> Changed(Guid videoId, DateTimeOffset at) => TypedResults.Ok(new VideoPictureResponse(VideoAddresses.Picture(videoId, at)));
 }

@@ -6,7 +6,7 @@ namespace SipatOnline.ArchitectureTests;
 
 /// <summary>
 /// A module in the pattern keeps it: no allowance on the scoreboard, namespaces that follow the folders, errors in their
-/// catalogs, and use cases that are sealed and do one thing. A module joins the list when its phase ends.
+/// catalogs, and use cases that are sealed and do one thing.
 /// </summary>
 public sealed class ModulePatternTests
 {
@@ -16,14 +16,8 @@ public sealed class ModulePatternTests
 
     public static TheoryData<string> Modules => ["Tenancy", "Sipats", "Identity", "Engagement", "Learning"];
 
-    /// <summary>
-    /// Identity keeps its company filters written by hand: the accounts table is out of the global filter (a sign-in looks the
-    /// person up before it knows the company) and the operation reads one company with no company of its own.
-    /// </summary>
-    public static TheoryData<string> ModulesWithoutAllowance => ["Tenancy", "Sipats"];
-
     [Theory]
-    [MemberData(nameof(ModulesWithoutAllowance))]
+    [MemberData(nameof(Modules))]
     public void A_module_in_the_pattern_has_no_allowance_on_the_scoreboard(string module)
     {
         var allowances = RepositoryFiles.Read(ScoreboardFile.BaselinePath).Split('\n')

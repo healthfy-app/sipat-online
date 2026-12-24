@@ -20,13 +20,13 @@ public static class CertificateEndpoints
         learning.MapGet("/certificates", async (
                 IUseCase<CertificatesQuery, IReadOnlyList<CertificateEligibility>> listCertificates, CancellationToken cancellationToken) =>
             (await listCertificates.HandleAsync(new CertificatesQuery(), cancellationToken))
-                .ToHttp(trainings => Results.Ok(trainings.Select(CertificateEligibilityResponse.From))))
+                .ToHttp(trainings => TypedResults.Ok(trainings.Select(CertificateEligibilityResponse.From))))
             .WhenCompanyCloses(StillAnswers.Everyone);
 
         learning.MapPost("/sipats/{sipatId:guid}/certificate", async (
                 Guid sipatId, IUseCase<IssueCertificateCommand, ParticipationCertificate> issueCertificate, CancellationToken cancellationToken) =>
             (await issueCertificate.HandleAsync(new IssueCertificateCommand(sipatId), cancellationToken))
-                .ToHttp(certificate => Results.Ok(CertificateResponse.From(certificate))))
+                .ToHttp(certificate => TypedResults.Ok(CertificateResponse.From(certificate))))
             .WhenCompanyCloses(StillAnswers.Collaborators);
 
         // whoever is signed in: the person themselves, and who administrates them (the use case tells them apart)
@@ -37,6 +37,8 @@ public static class CertificateEndpoints
                 IUseCase<CertificatePdfQuery, CertificatePdf> openCertificate,
                 CancellationToken cancellationToken) =>
             (await openCertificate.HandleAsync(new CertificatePdfQuery(certificateId), cancellationToken)).Answer(context, inline))
+            .HandsOver("application/pdf")
+            .WithTags("Certificates")
             .RequireAuthorization()
             .WhenCompanyCloses(StillAnswers.Everyone);
 

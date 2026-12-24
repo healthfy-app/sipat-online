@@ -25,18 +25,18 @@ public static class GameExtrasEndpoints
         catalog.MapGet("/game-subjects", async (
             IUseCase<ListGameSubjectsQuery, IReadOnlyList<GameSubjects>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListGameSubjectsQuery(), cancellationToken))
-                .ToHttp(games => Results.Ok(games.Select(GameSubjectsResponse.From).ToArray())))
+                .ToHttp(games => TypedResults.Ok(games.Select(GameSubjectsResponse.From).ToArray())))
             .WithName("ListGameSubjects");
 
         catalog.MapPut("/modules/{moduleId:guid}/subjects", async (
             Guid moduleId, SetGameSubjectsRequest request, IUseCase<SetGameSubjectsCommand, GameSubjects> set, CancellationToken cancellationToken) =>
             (await set.HandleAsync(new SetGameSubjectsCommand(moduleId, request.SubjectIds), cancellationToken))
-                .ToHttp(game => Results.Ok(GameSubjectsResponse.From(game))))
+                .ToHttp(game => TypedResults.Ok(GameSubjectsResponse.From(game))))
             .WithName("SetGameSubjects");
 
         catalog.MapPost("/game-images", async (HttpContext context, IUseCase<AddGameImageCommand, GameImage> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddGameImageCommand(await context.ReadPictureAsync(cancellationToken)), cancellationToken))
-                .ToHttp(image => Results.Ok(GameImageResponse.From(image))))
+                .ToHttp(image => TypedResults.Ok(GameImageResponse.From(image))))
             .AcceptsPictureForm()
             .WithName("UploadGameImage");
 

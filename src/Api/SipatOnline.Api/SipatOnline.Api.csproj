@@ -12,6 +12,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Serilog.Sinks.OpenTelemetry" />
@@ -21,6 +22,11 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
     <PackageReference Include="Npgsql.OpenTelemetry" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- what the page of the API runs in the browser -->
+    <EmbeddedResource Include="Docs\session.js" />
   </ItemGroup>
 
   <ItemGroup>
@@ -46,5 +52,13 @@
     <ProjectReference Include="..\..\Infrastructure\SipatOnline.DevelopmentData\SipatOnline.DevelopmentData.csproj" />
     <ProjectReference Include="..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
+
+  <!-- Docs/CodeComments reads the comments of the code from the files the build leaves beside each assembly. The generator of
+       the package would write all of them again inside this one, where they only weigh and slow the build down. -->
+  <Target Name="LeaveTheCommentsWhereTheyAre" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

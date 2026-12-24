@@ -7,8 +7,8 @@ import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
  * Full-screen stage for a game: the page (and the paused video) stays visible, dimmed and
  * blurred, behind the game. Traps focus, makes the page inert and closes with Escape.
  */
-export default function GameStage({ label, onClose, busy = false, children }: {
-  label: string; onClose: () => void; busy?: boolean; children: ReactNode;
+export default function GameStage({ label, onClose, busy = false, sample = false, children }: {
+  label: string; onClose: () => void; busy?: boolean; /** One of the games made up for a demonstration. */ sample?: boolean; children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const theme = useContext(BrandThemeContext);
@@ -27,8 +27,8 @@ export default function GameStage({ label, onClose, busy = false, children }: {
   }, []);
   useIsolatedLayer(panel, { focus: ['[autofocus], button'], keepInnerFocus: true });
 
-  return createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-moss-815/68 p-2 [-webkit-backdrop-filter:blur(10px)_saturate(.9)] [backdrop-filter:blur(10px)_saturate(.9)] motion-safe:animate-stage-in sm:p-6" style={theme}>
-    <div aria-label={label} aria-modal="true" className="relative w-full max-w-3xl outline-none motion-safe:animate-stage-panel-in"
+  return createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-moss-815/68 p-2 [-webkit-backdrop-filter:blur(10px)_saturate(.9)] [backdrop-filter:blur(10px)_saturate(.9)] motion-safe:animate-stage-in sm:p-6" data-sample={sample || undefined} style={theme}>
+    <div aria-label={label} aria-modal="true" className="relative w-full max-w-3xl outline-none motion-safe:animate-stage-panel-in" data-no-translate="hints"
       onKeyDown={event => {
         if (event.key === 'Escape') { event.stopPropagation(); if (!busy) onClose(); }
         keepTabInside(event, panel.current);

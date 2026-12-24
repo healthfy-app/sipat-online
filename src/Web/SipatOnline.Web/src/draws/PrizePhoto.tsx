@@ -69,7 +69,7 @@ export default function PrizePhoto({ url, src, alt, className, iconClassName }: 
   const shown = src ?? loaded;
   return <span className={cn('relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-[radial-gradient(120%_120%_at_30%_0%,var(--color-sipat)_0%,var(--color-forest-deep)_75%)]', className)}>
     {shown
-      ? <img alt={alt} className="absolute inset-0 size-full object-cover" src={shown} />
+      ? <img alt={alt} className="absolute inset-0 size-full object-cover" data-no-translate="name" src={shown} />
       : <Gift aria-hidden="true" className={cn('size-1/2 max-h-12 max-w-12 text-signal', iconClassName)} />}
   </span>;
 }

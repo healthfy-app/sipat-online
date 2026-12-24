@@ -176,7 +176,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <div className="grid min-w-0 gap-2 max-[560px]:contents">
           <StatePill state={state} />
           <h1 className={cn('m-0 font-extrabold tracking-[-0.035em] text-balance text-white wrap-anywhere max-[560px]:col-span-2',
-            training.title.length > 60 ? 'text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2]' : 'text-[clamp(1.5rem,2.5vw,2.125rem)] leading-[1.1]')} id="training-title">{training.title}</h1>
+            training.title.length > 60 ? 'text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2]' : 'text-[clamp(1.5rem,2.5vw,2.125rem)] leading-[1.1]')} data-no-translate id="training-title">{training.title}</h1>
           <Facts className="max-[560px]:col-span-2 max-[560px]:-mt-1" training={training} />
         </div>
       </div>
@@ -209,7 +209,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
           <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </Link>
         <div className="grid min-w-0 gap-0.5 max-[560px]:order-first">
-          <p className="m-0 line-clamp-2 text-base leading-snug font-bold text-white">{lesson?.title ?? subject}</p>
+          <p className="m-0 line-clamp-2 text-base leading-snug font-bold text-white" data-no-translate="name">{lesson?.title ?? subject}</p>
           {(resuming || problem) && <p className="m-0 text-[0.875rem] leading-snug font-medium text-white/80" role={problem ? 'status' : undefined}>
             {resuming
               ? `Parou em ${formatDuration(lesson.lastPlaybackPositionMilliseconds)}${minutesLeft === null ? '' : ` · faltam ${minutesLeft} min`}`
@@ -223,7 +223,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-signal text-forest-deep"><Lock className="size-5" strokeWidth={2.5} /></span>
         <div className="grid min-w-0 gap-0.5">
           <p className="m-0 text-base leading-snug font-bold text-white">{opensLine(waiting, word)}</p>
-          <p className="m-0 line-clamp-2 text-[0.875rem] leading-snug font-medium text-white/80">{started ? 'Você está em dia.' : getTrackDisplayTitle(waiting.dayTitle ?? waiting.title)}</p>
+          <p className="m-0 line-clamp-2 text-[0.875rem] leading-snug font-medium text-white/80">{started ? 'Você está em dia.' : <span data-no-translate="name">{getTrackDisplayTitle(waiting.dayTitle ?? waiting.title)}</span>}</p>
         </div>
       </div>}
     </div>

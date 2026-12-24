@@ -30,7 +30,7 @@ public sealed class CaptionUseCaseTests
     [Fact]
     public async Task Subtitles_are_asked_for_again_with_every_try_back_and_only_for_a_ready_video()
     {
-        captions.Keep(video, CaptionLanguages.Portuguese, CaptionStatus.Failed).Attempts = 3;
+        captions.Keep(video, CaptionLanguages.Portuguese, CaptionStatus.Failed, attempts: 3);
         var request = new RequestCaptions(captions, Changes, clock);
 
         var state = await request.HandleAsync(new RequestCaptionsCommand(video), default);
@@ -94,7 +94,7 @@ public sealed class CaptionUseCaseTests
     public async Task Corrected_portuguese_sends_every_language_to_be_made_again_but_the_ones_corrected_by_hand()
     {
         captions.Keep(video, CaptionLanguages.Portuguese);
-        captions.Keep(video, "es").Revised = true;
+        captions.Keep(video, "es", revised: true);
 
         var state = await UploadAsync(CaptionLanguages.Portuguese, Cue);
 
@@ -147,7 +147,7 @@ public sealed class CaptionUseCaseTests
         captions.Keep(again, CaptionLanguages.SignLanguage);
         var corrected = Guid.NewGuid();
         captions.Keep(corrected, CaptionLanguages.Portuguese);
-        captions.Keep(corrected, CaptionLanguages.SignLanguage).Revised = true;
+        captions.Keep(corrected, CaptionLanguages.SignLanguage, revised: true);
         captions.WordByWord.AddRange([again, corrected]);
 
         await new SignLanguageCatchUp(captions, captions, new MissingTranslations(captions, captions, clock), Settings, clock).QueueAsync(default);

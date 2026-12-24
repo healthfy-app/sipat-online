@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
@@ -19,16 +20,17 @@ public static class EntryEndpoints
     {
         var entries = endpoints.MapGroup("/api/platform/entries").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
-        entries.MapGet("/", async (
+        entries.MapGet("/", async Task<IResult> (
                 [AsParameters] EntryListRequest asked, IUseCase<ReadEntryPageQuery, EntryPage> read, IUseCase<ListEntriesQuery, EntryBook> list,
                 CancellationToken cancellationToken) =>
             asked.Page() is { } page
-                ? (await read.HandleAsync(new ReadEntryPageQuery(asked.Filter(), page), cancellationToken)).ToHttp(found => Results.Ok(EntryPageAnswer.Of(found)))
-                : (await list.HandleAsync(new ListEntriesQuery(), cancellationToken)).ToHttp(book => Results.Ok(EntryBookAnswer.Of(book))))
+                ? (await read.HandleAsync(new ReadEntryPageQuery(asked.Filter(), page), cancellationToken)).ToHttp(found => TypedResults.Ok(EntryPageAnswer.Of(found)))
+                : (await list.HandleAsync(new ListEntriesQuery(), cancellationToken)).ToHttp(book => TypedResults.Ok(EntryBookAnswer.Of(book))))
+            .Produces<EntryPageAnswer>()
             .WithName("ListEntries");
 
         entries.MapGet("/waiting", async (IUseCase<CountWaitingEntriesQuery, int> count, CancellationToken cancellationToken) =>
-            (await count.HandleAsync(new CountWaitingEntriesQuery(), cancellationToken)).ToHttp(waiting => Results.Ok(new WaitingEntriesAnswer(waiting))))
+            (await count.HandleAsync(new CountWaitingEntriesQuery(), cancellationToken)).ToHttp(waiting => TypedResults.Ok(new WaitingEntriesAnswer(waiting))))
             .WithName("CountWaitingEntries");
 
         entries.MapPut("/{id:guid}/entry", async (
@@ -50,5 +52,5 @@ public static class EntryEndpoints
         return endpoints;
     }
 
-    private static IResult Line(EntryLine line) => Results.Ok(OrderLineAnswer.Of(line));
+    private static Ok<OrderLineAnswer> Line(EntryLine line) => TypedResults.Ok(OrderLineAnswer.Of(line));
 }

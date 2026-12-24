@@ -19,14 +19,13 @@ public static class ParticipantProfileEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
-        endpoints.MapGet("/api/admin/users/participants/profiles", async (
+        group.MapGet("/participants/profiles", async (
                 Guid? unitId,
                 bool? unplaced,
                 IUseCase<ListParticipantProfilesQuery, IReadOnlyList<ParticipantProfile>> listProfiles,
                 CancellationToken cancellationToken) =>
             (await listProfiles.HandleAsync(new ListParticipantProfilesQuery(unitId, unplaced), cancellationToken))
-                .ToHttp(profiles => Results.Ok(profiles)))
-            .RequireAuthorization("ManageUnits")
+                .ToHttp(profiles => TypedResults.Ok(profiles)))
             .WithName("ListParticipantProfiles");
 
         group.MapPut("/{userId:guid}/profile", async (
@@ -37,7 +36,7 @@ public static class ParticipantProfileEndpoints
             (await changeProfile.HandleAsync(
                     new ChangeParticipantProfileCommand(userId, request.RegistrationNumber, request.Email, request.Phone, request.UnitId, request.SectorId),
                     cancellationToken))
-                .ToHttp(profile => Results.Ok(profile)))
+                .ToHttp(profile => TypedResults.Ok(profile)))
             .WithName("ChangeParticipantProfile");
 
         group.MapPut("/placement", async (
@@ -47,7 +46,7 @@ public static class ParticipantProfileEndpoints
             (await changePlacement.HandleAsync(
                     new ChangeParticipantsPlacementCommand(request.UserIds, request.Field, request.ValueId),
                     cancellationToken))
-                .ToHttp(placement => Results.Ok(placement)))
+                .ToHttp(placement => TypedResults.Ok(placement)))
             .WithName("ChangeParticipantsPlacement");
 
         return endpoints;

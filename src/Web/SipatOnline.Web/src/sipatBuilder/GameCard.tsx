@@ -15,7 +15,7 @@ export default function GameCard({ game, place, onOpen }: { game: GameModule; pl
       </button>
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-warning/50 bg-warning-soft text-warning"><Gamepad2 className="size-4" /></span>}
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-[0.8125rem] leading-tight" title={game.title}>{game.title}</strong>
+      <strong className="line-clamp-2 text-[0.8125rem] leading-tight" data-no-translate title={game.title}>{game.title}</strong>
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap text-muted-foreground">
         <span className="truncate">{gameTypeLabel(game)}</span>
         {place && <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-[0.625rem] leading-tight font-bold text-primary" title={`Já está no ${place}`}>{place}</span>}

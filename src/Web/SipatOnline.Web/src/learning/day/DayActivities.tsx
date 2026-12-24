@@ -56,7 +56,7 @@ export default function DayActivities({ activities, listOpen, notice, onOpenList
                 onClick={() => onStart(activity.id)}
                 type="button"
               >
-                <span className="leading-[1.45] font-bold wrap-anywhere">{activity.title}</span>
+                <span className="leading-[1.45] font-bold wrap-anywhere" data-no-translate>{activity.title}</span>
                 <span aria-hidden="true" className={cn(badge, activity.outcome === 'completed' && 'size-[1.5rem] bg-action-soft p-0 text-action-deep', !activity.outcome && 'size-[1.5rem] bg-action-soft p-0 text-action')}>
                   {activity.outcome === 'completed' ? '✓' : activity.outcome === 'skipped' ? 'Pulada' : '→'}
                 </span>

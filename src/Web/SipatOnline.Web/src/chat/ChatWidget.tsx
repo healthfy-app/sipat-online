@@ -48,9 +48,12 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const go = useCallback((next: Place, instead = false) => { setHeading(null); setPath(current => [...(instead ? current.slice(0, -1) : current), next]); }, []);
   const back = () => { setHeading(null); setPath(current => current.slice(0, -1)); void refresh(); };
   /** The conversation says who it is with once it knows. */
-  const name = useCallback((thread: HelpThread) => setHeading(thread.asking
-    ? { title: subjectOf(thread.subject).name, subtitle: thread.origin ? `Sobre o pedido de ${thread.origin.requester}` : thread.toOperation ? supportKind.title : askKind.subtitle }
-    : { title: thread.requester, subtitle: [thread.unit, thread.sector].filter(Boolean).join(' · ') || subjectOf(thread.subject).name }), []);
+  const name = useCallback((thread: HelpThread) => {
+    const place = [thread.unit, thread.sector].filter(Boolean).join(' · ');
+    setHeading(thread.asking
+      ? { title: subjectOf(thread.subject).name, subtitle: thread.origin ? `Sobre o pedido de ${thread.origin.requester}` : thread.toOperation ? supportKind.title : askKind.subtitle }
+      : { title: <span data-no-translate="name">{thread.requester}</span>, subtitle: place ? <span data-no-translate>{place}</span> : subjectOf(thread.subject).name });
+  }, []);
 
   if (!state || (!state.available && !state.help.asks && !state.help.answers)) return null;
   const unread = state.groups.reduce((total, item) => total + item.unread, 0) + (state.available && state.moderates ? state.reports : 0) + helpNews(state);
