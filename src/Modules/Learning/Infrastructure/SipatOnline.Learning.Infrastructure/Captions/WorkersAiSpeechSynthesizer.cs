@@ -6,7 +6,6 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 /// <summary>Speaks with Deepgram Aura-2 on Cloudflare Workers AI: the account and the token the subtitles already use.</summary>
 public sealed class WorkersAiSpeechSynthesizer(HttpClient http, VideoCaptionOptions options, TimeProvider clock) : ISpeechSynthesizer
 {
-
     public string SpeakerOf(string voice) => voice == DubVoices.Male ? options.DubMaleSpeaker : options.DubSpeaker;
 
     public async Task SynthesizeAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken)

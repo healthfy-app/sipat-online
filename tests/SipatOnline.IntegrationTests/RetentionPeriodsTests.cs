@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;

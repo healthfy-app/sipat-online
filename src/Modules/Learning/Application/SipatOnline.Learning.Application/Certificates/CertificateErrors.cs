@@ -5,7 +5,6 @@ namespace SipatOnline.Learning.Application.Certificates;
 /// <summary>The refusals of the participant's certificates.</summary>
 public static class CertificateErrors
 {
-
     public static DomainError NotFound { get; } =
         new("learning.certificate_not_found", "Certificado não encontrado.", ErrorKind.NotFound);
 

@@ -11,7 +11,6 @@ namespace SipatOnline.Tenancy.Application.Mail;
 public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMailWriter> writers, ISiteMailPost post, TimeProvider clock)
     : IUseCase<DeliverSiteMailsCommand, SiteMailRound>
 {
-
     public async Task<Result<SiteMailRound>> HandleAsync(DeliverSiteMailsCommand command, CancellationToken cancellationToken)
     {
         var round = new SiteMailRound(0, 0);

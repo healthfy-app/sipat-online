@@ -1109,7 +1109,7 @@ const es: Dictionary = {
   "Diga se a empresa é pequena, média ou de porte a confirmar.": "Indica si la empresa es pequeña, mediana o de tamaño por confirmar.",
   "Disponível a partir do plano {}.": "Disponible a partir del plan {}.",
   "Disponível no plano {}.": "Disponible en el plan {}.",
-  "Dois dias do programa têm o mesmo identificador.": "Dos días del programa tienen el mismo identificador.",
+  "Dois dias do treinamento têm o mesmo identificador.": "Dos días de la capacitación tienen el mismo identificador.",
   "É a sua própria conta.": "Es tu propia cuenta.",
   "É um administrador da empresa.": "Es un administrador de la empresa.",
   "É um coordenador.": "Es un coordinador.",

@@ -3,7 +3,6 @@ namespace SipatOnline.Learning.Application.Draws;
 /// <summary>A draw turned into what the screens show: names of the people and units, each round, the winners.</summary>
 public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
 {
-
     public async Task<DrawView> ViewAsync(Guid tenantId, PrizeDraw draw, CancellationToken cancellationToken) =>
         (await ViewsAsync(tenantId, [draw], cancellationToken))[0];
 

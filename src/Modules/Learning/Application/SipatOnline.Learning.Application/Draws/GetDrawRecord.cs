@@ -9,7 +9,6 @@ namespace SipatOnline.Learning.Application.Draws;
 /// </summary>
 public sealed class GetDrawRecord(DrawAccess access, DrawReading reading, IDrawDirectory directory) : IUseCase<DrawRecordQuery, DrawRecord>
 {
-
     public async Task<Result<DrawRecord>> HandleAsync(DrawRecordQuery query, CancellationToken cancellationToken)
     {
         var manager = await access.ManagerAsync(cancellationToken);

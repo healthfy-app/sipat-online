@@ -13,6 +13,5 @@ public static class HelpSubjects
 
     public static string OfAny(string? value) => Pick(value, [.. OfPeople, .. OfAdministration]);
 
-
     private static string Pick(string? value, string[] known) => value is not null && known.Contains(value) ? value : Other;
 }

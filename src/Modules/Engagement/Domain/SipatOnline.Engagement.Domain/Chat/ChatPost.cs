@@ -6,7 +6,6 @@ namespace SipatOnline.Engagement.Domain.Chat;
 /// </summary>
 public sealed class ChatPost
 {
-
     public ChatPost(long id, Guid tenantId, Guid? unitId, Guid authorId, bool fromOperation, string body, DateTimeOffset sentAt)
     {
         (Id, TenantId, UnitId, AuthorId, FromOperation, Body, SentAt) = (id, tenantId, unitId, authorId, fromOperation, body, sentAt);

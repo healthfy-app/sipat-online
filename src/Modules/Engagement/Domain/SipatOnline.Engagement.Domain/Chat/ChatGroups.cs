@@ -9,7 +9,6 @@ public static class ChatGroups
     /// <summary>Every group at once, when the operation exports.</summary>
     public const string All = "todos";
 
-
     /// <summary>The group asked for: the general one (null unit), or a unit; false when it reads as neither.</summary>
     public static bool TryRead(string? group, out Guid? unit)
     {

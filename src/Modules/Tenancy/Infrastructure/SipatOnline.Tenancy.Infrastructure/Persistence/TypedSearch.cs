@@ -13,7 +13,6 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 /// <param name="OrderEnd">The end of an order's number, typed alone or after its day; null when it cannot be one.</param>
 public sealed partial record TypedSearch(string Words, string? Digits, string? OrderEnd)
 {
-
     /// <summary>Null when nothing was typed: then everything is found.</summary>
     public static TypedSearch? Of(string? typed)
     {

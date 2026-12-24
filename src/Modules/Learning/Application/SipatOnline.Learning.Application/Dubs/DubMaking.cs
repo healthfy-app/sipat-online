@@ -8,7 +8,6 @@ namespace SipatOnline.Learning.Application.Dubs;
 /// </summary>
 public sealed class DubMaking(IDubStudio studio, DubResults results, DubSettings settings, QueueTry tries, IDubLog log)
 {
-
     public Task MakeAsync(CaptionJob job, CancellationToken cancellationToken)
     {
         var (videoId, language) = job;

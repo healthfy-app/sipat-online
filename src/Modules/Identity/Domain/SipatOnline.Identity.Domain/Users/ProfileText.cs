@@ -11,7 +11,6 @@ public static class ProfileText
     public const int MaximumRegistrationLength = 64;
     public const int MaximumEmailLength = 256;
 
-
     private static readonly HashSet<string> Particles = ["da", "de", "do", "das", "dos", "e"];
 
     private static readonly Regex ScientificNotation = new(@"^\d+([.,]\d+)?[eE][+-]?\d+$", RegexOptions.CultureInvariant);

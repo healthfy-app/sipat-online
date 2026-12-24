@@ -58,7 +58,6 @@ public sealed record CompanyAccess(DateOnly? Until)
     /// </summary>
     public bool AllowsEnd(DateTimeOffset endsAt) => Until is not { } until || LastDay(endsAt) <= until;
 
-
     /// <summary>The last open day of a new purchase, from the day the company opens.</summary>
     public static DateOnly FirstUntil(DateOnly openedOn) => openedOn.AddDays(Days);
 

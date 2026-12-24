@@ -19,7 +19,7 @@ public sealed class DemoLibrary(PlatformDbContext db, PublicSampleVideos samples
             db.PlatformCourseVideos.Add(new PlatformCourseVideoEntity
             {
                 Id = DemoVideo.Id,
-                Title = "Vídeo único de demonstração (reutilizado em todos os cursos)",
+                Title = "Vídeo único de demonstração (reutilizado em todos os treinamentos)",
                 ContentType = video.ContentType,
                 SizeBytes = options.VideoSizeBytes,
                 DurationMilliseconds = video.DurationMilliseconds,

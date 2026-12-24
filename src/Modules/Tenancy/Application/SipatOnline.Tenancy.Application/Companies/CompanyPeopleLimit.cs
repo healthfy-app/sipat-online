@@ -15,7 +15,6 @@ public static class CompanyPeopleLimit
     /// <summary>No limit, or one from 1 to <see cref="Maximum"/>.</summary>
     public static bool IsValid(int? maxPeople) => maxPeople is null or (>= 1 and <= Maximum);
 
-
     /// <summary>
     /// How many more people fit under <paramref name="limit"/> with <paramref name="active"/> already in: an inactive person
     /// gave their place back, and a limit lowered under what the company has takes nobody out.

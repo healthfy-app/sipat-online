@@ -10,7 +10,6 @@ namespace SipatOnline.Engagement.Application.Help;
 /// </summary>
 public sealed class PasswordHelp(HelpOpening opening, IHelpDirectory directory) : IPasswordHelp
 {
-
     public async Task AskAsync(Guid tenantId, Guid userId, bool administrator, CancellationToken cancellationToken)
     {
         var enabled = await directory.EnabledAsync(tenantId, cancellationToken);

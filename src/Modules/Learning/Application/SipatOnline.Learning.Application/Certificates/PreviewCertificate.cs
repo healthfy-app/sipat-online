@@ -7,7 +7,6 @@ namespace SipatOnline.Learning.Application.Certificates;
 public sealed class PreviewCertificate(CertificateTemplateDoor door, ICertificateTemplateStore store, ICertificatePdfRenderer renderer, TimeProvider clock)
     : IUseCase<CertificatePreviewQuery, byte[]>
 {
-
     public async Task<Result<byte[]>> HandleAsync(CertificatePreviewQuery query, CancellationToken cancellationToken)
     {
         var asked = door.Company();

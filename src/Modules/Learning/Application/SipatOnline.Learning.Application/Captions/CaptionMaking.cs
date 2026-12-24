@@ -6,7 +6,6 @@ namespace SipatOnline.Learning.Application.Captions;
 /// </summary>
 public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators translators, CaptionResults results, QueueTry tries, ICaptionLog log)
 {
-
     public Task MakeAsync(CaptionJob job, CancellationToken cancellationToken) =>
         job.Language == CaptionLanguages.Portuguese
             ? CaptionAsync(job.VideoId, cancellationToken)

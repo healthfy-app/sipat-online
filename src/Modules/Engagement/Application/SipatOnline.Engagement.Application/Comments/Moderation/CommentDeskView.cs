@@ -5,7 +5,6 @@ namespace SipatOnline.Engagement.Application.Comments.Moderation;
 /// <summary>What the moderation's desk shows of a comment to who reads it: whose name, who removed it, and what they may do.</summary>
 public static class CommentDeskView
 {
-
     /// <summary>Who answered as the company, and is not of the units of who reads, is the company ("Administração").</summary>
     public static bool Veiled(CommentViewer viewer, bool fromCompany, Guid authorId, Guid? authorUnitId) =>
         fromCompany && authorId != viewer.User && !viewer.Reach.Covers(authorUnitId);
