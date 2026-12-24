@@ -1,9 +1,9 @@
 import { ChevronDown, Heart, MessageCircle, MessageSquareHeart, Quote } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { getVideoLikeConversation, type LikesScope, type VideoLikeConversation, type VideoLikeRow, type VideoLikeThread, type VideoLikeWords } from '@/api';
+import { Expand } from '@/components/ui/expand';
 import { cn } from '@/lib/utils';
-import { cascade, easeOut, lift } from '@/ui/motion';
+import { cascade, lift } from '@/ui/motion';
 import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
 import { From, medals, Picture, RateBar, scroll } from './likesLook';
@@ -33,7 +33,6 @@ export function TopCard({ row, position, onOpen }: { row: VideoLikeRow; position
 export function Row({ row, position, expanded, companyId, onToggle }: {
   row: VideoLikeRow; position: number; expanded: boolean; companyId: LikesScope; onToggle: () => void;
 }) {
-  const reduced = useReducedMotion();
   const panel = `like-panel-${row.reference}`;
   return <li className={cn('overflow-hidden rounded-lg bg-card shadow-card transition-shadow duration-200', expanded && 'shadow-card-hover')} id={`like-row-${row.reference}`}>
     <button aria-controls={panel} aria-expanded={expanded}
@@ -55,15 +54,12 @@ export function Row({ row, position, expanded, companyId, onToggle }: {
         <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')} />
       </span>
     </button>
-    <AnimatePresence initial={false}>
-      {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
-        initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: easeOut }}>
-        <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-2">
-          <Conversation companyId={companyId} reference={row.reference} />
-          <p className="m-0 text-xs text-muted-foreground lg:col-span-2">Última curtida {commentTime(row.lastLikedAt)}.</p>
-        </div>
-      </motion.div>}
-    </AnimatePresence>
+    <Expand id={panel} open={expanded}>
+      <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-2">
+        <Conversation companyId={companyId} reference={row.reference} />
+        <p className="m-0 text-xs text-muted-foreground lg:col-span-2">Última curtida {commentTime(row.lastLikedAt)}.</p>
+      </div>
+    </Expand>
   </li>;
 }
 

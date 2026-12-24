@@ -1,11 +1,14 @@
 using System.Buffers;
 using System.Diagnostics.Metrics;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Endpoints.Shared;
 
@@ -33,9 +36,15 @@ public static class VideoRelay
     /// <summary>True only for <c>via=server</c>: any other value keeps the usual answer (the link to the storage).</summary>
     public static bool Asked(string? via) => string.Equals(via, "server", StringComparison.Ordinal);
 
+    /// <summary>Says, on the page of the API, that the route gives a file of a video or sends the player to it.</summary>
+    public static RouteHandlerBuilder HandsOverVideo(this RouteHandlerBuilder route, VideoRendition rendition = VideoRendition.Hd720) =>
+        route.HandsOver(VideoRenditions.ContentType(rendition, sentAs: null)).Produces(StatusCodes.Status302Found);
+
     /// <summary>The answer of every route that gives a file of a video: the way to the storage, or the file through the API.</summary>
-    public static IResult Answer(this Result<VideoDelivery> found) =>
-        found.ToHttp(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(delivery));
+    public static Results<Results<RedirectHttpResult, RelayedVideo>, ProblemHttpResult> Answer(this Result<VideoDelivery> found) => found.ToHttp(Handed);
+
+    private static Results<RedirectHttpResult, RelayedVideo> Handed(VideoDelivery delivery) =>
+        delivery.Link is { } link ? TypedResults.Redirect(link.AbsoluteUri) : new RelayedVideo(delivery);
 
     /// <summary>
     /// The one stretch a player asks for: "bytes=100-" or "bytes=100-199". No header, several stretches or
@@ -55,7 +64,7 @@ public static class VideoRelay
         return only.From is { } from && (only.To is not { } to || to >= from) ? (from, only.To) : (null, null);
     }
 
-    private sealed class RelayResult(VideoDelivery delivery) : IResult
+    public sealed class RelayedVideo(VideoDelivery delivery) : IResult
     {
         public async Task ExecuteAsync(HttpContext httpContext)
         {

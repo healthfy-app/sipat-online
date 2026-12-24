@@ -32,7 +32,7 @@ public static class ProfileEndpoints
         profile.MapGet("", async (HttpContext context, IUseCase<GetMyProfileQuery, MyProfile> getProfile, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return (await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken)).ToHttp(mine => Results.Ok(MyProfileResponse.Of(mine)));
+            return (await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken)).ToHttp(mine => TypedResults.Ok(MyProfileResponse.Of(mine)));
         });
         profile.MapGet("/picture/{userId:guid}", async (
             Guid userId,
@@ -40,32 +40,32 @@ public static class ProfileEndpoints
             HttpContext context,
             IUseCase<ReadProfilePictureQuery, byte[]> readPicture,
             CancellationToken cancellationToken) =>
-        {
-            var picture = await readPicture.HandleAsync(new ReadProfilePictureQuery(userId), cancellationToken);
-            if (!picture.IsSuccess) return ErrorResults.Problem(picture.Error);
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
-            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
-            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-            VersionedFile.Cache(context, v);
-            return Results.File(picture.Value, "image/jpeg");
-        });
+            (await readPicture.HandleAsync(new ReadProfilePictureQuery(userId), cancellationToken)).ToHttp(picture =>
+            {
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
+                context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+                context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+                VersionedFile.Cache(context, v);
+                return TypedResults.File(picture, "image/jpeg");
+            }))
+            .HandsOver("image/jpeg");
         profile.MapPut("/picture", async (
                 ProfilePictureRequest request,
                 IUseCase<SaveProfilePictureCommand, SavedPicture> savePicture,
                 CancellationToken cancellationToken) =>
             (await savePicture.HandleAsync(new SaveProfilePictureCommand(request.PictureBase64), cancellationToken))
-                .ToHttp(saved => Results.Ok(new { picture = ProfilePictureAddress.Of(saved.UserId, saved.Version) })))
+                .ToHttp(saved => TypedResults.Ok(new ProfilePictureResponse(ProfilePictureAddress.Of(saved.UserId, saved.Version)))))
             .WithMetadata(new RequestSizeLimitAttribute(PictureRequestBytes));
         profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
-            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => Results.NoContent()));
+            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => TypedResults.NoContent()));
         // the character of the library the person chose, which stands for them in the games ranking
         profile.MapPut("/avatar", async (
                 ProfileAvatarRequest request,
                 IUseCase<SaveProfileAvatarCommand, string> saveAvatar,
                 CancellationToken cancellationToken) =>
             (await saveAvatar.HandleAsync(new SaveProfileAvatarCommand(request.Look), cancellationToken))
-                .ToHttp(look => Results.Ok(new { avatar = look })));
+                .ToHttp(look => TypedResults.Ok(new ProfileAvatarResponse(look))));
     }
 
     /// <summary>Who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there.</summary>
@@ -74,7 +74,7 @@ public static class ProfileEndpoints
                 Guid userId,
                 IUseCase<RemoveProfilePictureCommand, Done> removePicture,
                 CancellationToken cancellationToken) =>
-            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(userId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await removePicture.HandleAsync(new RemoveProfilePictureCommand(userId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .RequireAuthorization("ManageUnits")
             .WithTags("Profile");
 
@@ -87,7 +87,7 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                return (await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken)).ToHttp(mine => Results.Ok(mine));
+                return (await getData.HandleAsync(new GetPersonalDataQuery(), cancellationToken)).ToHttp(mine => TypedResults.Ok(mine));
             })
             .RequireAuthorization()
             .WithTags("Privacy");
@@ -100,8 +100,9 @@ public static class ProfileEndpoints
             {
                 context.Response.Headers.CacheControl = "no-store";
                 return (await getDocument.HandleAsync(new GetPersonalDataDocumentQuery(), cancellationToken))
-                    .ToHttp(document => Results.File(document, "application/pdf", "meus-dados-sipat-online.pdf"));
+                    .ToHttp(document => TypedResults.File(document, "application/pdf", "meus-dados-sipat-online.pdf"));
             })
+            .HandsOver("application/pdf")
             .RequireAuthorization()
             .WithTags("Privacy");
     }

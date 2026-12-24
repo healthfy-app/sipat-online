@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -27,7 +28,7 @@ public static class CompanyGameEndpoints
         editor.MapGet("/modules", async (
             IUseCase<ListCompanyGamesQuery, IReadOnlyList<LibraryGameModule>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListCompanyGamesQuery(), cancellationToken))
-                .ToHttp(games => Results.Ok(games.Select(GameModuleResponse.From).ToArray())))
+                .ToHttp(games => TypedResults.Ok(games.Select(GameModuleResponse.From).ToArray())))
             .WithName("ListTrainingEditorModules");
 
         editor.MapPost("/modules", async (
@@ -41,12 +42,12 @@ public static class CompanyGameEndpoints
             Guid moduleId, SaveGameModuleRequest request, IUseCase<UpdateCompanyGameCommand, GameModule> update, CancellationToken cancellationToken) =>
             (await update.HandleAsync(
                 new UpdateCompanyGameCommand(moduleId, request.ToDefinition(), request.CountsForRanking, request.Level), cancellationToken))
-                .ToHttp(game => Results.Ok(GameModuleResponse.From(game))))
+                .ToHttp(game => TypedResults.Ok(GameModuleResponse.From(game))))
             .WithName("UpdateCompanyGame");
 
         editor.MapDelete("/modules/{moduleId:guid}", async (
             Guid moduleId, IUseCase<DeleteCompanyGameCommand, Done> delete, CancellationToken cancellationToken) =>
-            (await delete.HandleAsync(new DeleteCompanyGameCommand(moduleId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await delete.HandleAsync(new DeleteCompanyGameCommand(moduleId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("DeleteCompanyGame");
 
         editor.MapPost("/modules/{moduleId:guid}/duplicate", async (
@@ -57,13 +58,13 @@ public static class CompanyGameEndpoints
         editor.MapPost("/game-images", async (
             HttpContext context, IUseCase<AddCompanyGameImageCommand, GameImage> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddCompanyGameImageCommand(await context.ReadPictureAsync(cancellationToken)), cancellationToken))
-                .ToHttp(image => Results.Ok(GameImageResponse.From(image))))
+                .ToHttp(image => TypedResults.Ok(GameImageResponse.From(image))))
             .AcceptsPictureForm()
             .WithName("UploadCompanyGameImage");
 
         return endpoints;
     }
 
-    private static IResult Created(GameModule game) =>
-        Results.Created($"/api/admin/training-editor/modules/{game.Id:D}", GameModuleResponse.From(game));
+    private static Created<GameModuleResponse> Created(GameModule game) =>
+        TypedResults.Created($"/api/admin/training-editor/modules/{game.Id:D}", GameModuleResponse.From(game));
 }

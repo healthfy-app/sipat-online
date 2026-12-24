@@ -1,19 +1,22 @@
 import { ArrowLeft, BookPlus, Check, Headset, Search } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listSupportDesk, type HelpArticleDraft, type HelpRow, type HelpStatus, type HelpThread, type SupportDesk, type SupportQuery } from '@/api';
+import { listSupportDesk, type HelpArticleDraft, type HelpRow, type HelpStatus, type HelpThread, type SupportQuery } from '@/api';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/input';
+import { useBriefly } from '@/lib/useBriefly';
+import { useDebounced } from '@/lib/useDebounced';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 import { cn } from '@/lib/utils';
 import { Context } from './DeskChannel';
 import { draftOf, FaqDialog } from './FaqDialog';
 import { HelpConversation } from './HelpConversation';
-import { followed, refreshed } from './helpText';
-import { Empty, Failure, QueueRow, StatusPill, StripButton } from './HelpPieces';
+import { HelpList } from './HelpList';
+import { QueueRow, StatusPill, StripButton } from './HelpPieces';
 import { operationTalk } from './kinds';
 import { subjectOf } from './subjects';
 import { supportChanged } from './SupportBadge';
-import { sayError } from '@/lib/errorMessage';
+import { useHelpList } from './useHelpList';
 
 type View = SupportQuery['view'];
 const EVERY = 20_000;
@@ -36,46 +39,19 @@ export function SupportReader() {
   const [status, setStatus] = useState<HelpStatus | ''>('');
   const [companyId, setCompanyId] = useState('');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [desk, setDesk] = useState<SupportDesk | null>(null);
-  const [items, setItems] = useState<HelpRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const search = useDebounced(query.trim(), 300);
   const [open, setOpen] = useState<HelpRow | null>(null);
   const [draft, setDraft] = useState<HelpArticleDraft | null>(null);
-  const [notice, setNotice] = useState('');
-  const asked = useRef(0);
+  const [notice, setNotice] = useBriefly('', 4000);
   const drafts = useRef(new Map<string, string>()).current;
 
-  // typing searches a moment after it stops, on the server
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-  const load = useCallback((offset = 0, quiet = false) => {
-    const turn = ++asked.current;
-    if (!quiet) setLoading(true);
-    listSupportDesk({ view, status: view === 'participants' ? status : '', companyId, q: search, offset }).then(loaded => {
-      if (turn !== asked.current) return;
-      setDesk(loaded);
-      setItems(current => (offset > 0 ? followed(current, loaded.items) : quiet ? refreshed(current, loaded.items) : loaded.items));
-      setError('');
-      setLoading(false);
-    }, (failure: unknown) => { if (turn === asked.current && !quiet) { setError(sayError(failure)); setLoading(false); } });
-  }, [view, status, companyId, search]);
-  useEffect(() => {
-    load();
-    // what arrives meanwhile comes by itself
-    const timer = window.setInterval(() => { if (!document.hidden) load(0, true); }, EVERY);
-    return () => window.clearInterval(timer);
-  }, [load]);
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = window.setTimeout(() => setNotice(''), 4000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  const list = useHelpList(useCallback((offset: number) =>
+    listSupportDesk({ view, status: view === 'participants' ? status : '', companyId, q: search, offset }), [view, status, companyId, search]));
+  const { desk, load, clear } = list;
+  // what arrives meanwhile comes by itself
+  useWhileSeen(() => load(0, true), EVERY);
 
-  const choose = (next: View) => { if (next !== view) { setView(next); setItems([]); setOpen(null); setStatus(''); } };
+  const choose = (next: View) => { if (next !== view) { setView(next); clear(); setOpen(null); setStatus(''); } };
   const changed = () => { load(0, true); window.dispatchEvent(new Event(supportChanged)); };
   return (
     <section aria-label="Suporte às empresas" className="grid h-[calc(100dvh-16.5rem)] min-h-128 grid-cols-[24rem_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-card max-[980px]:h-[calc(100dvh-13rem)] max-[980px]:grid-cols-1">
@@ -100,25 +76,20 @@ export function SupportReader() {
           </label>
           {((desk?.companies.length ?? 0) > 1 || view === 'participants') && (
             <div className="flex gap-2">
-              {(desk?.companies.length ?? 0) > 1 && <NativeSelect aria-label="Empresa" onChange={event => { setCompanyId(event.target.value); setItems([]); setOpen(null); }} value={companyId}>
+              {(desk?.companies.length ?? 0) > 1 && <NativeSelect aria-label="Empresa" onChange={event => { setCompanyId(event.target.value); clear(); setOpen(null); }} value={companyId}>
                 <option value="">Todas as empresas</option>
                 {desk?.companies.map(company => <option data-no-translate key={company.id} value={company.id}>{company.name}</option>)}
               </NativeSelect>}
-              {view === 'participants' && <NativeSelect aria-label="Situação" onChange={event => { setStatus(event.target.value as HelpStatus | ''); setItems([]); }} value={status}>
+              {view === 'participants' && <NativeSelect aria-label="Situação" onChange={event => { setStatus(event.target.value as HelpStatus | ''); clear(); }} value={status}>
                 {situations.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
               </NativeSelect>}
             </div>
           )}
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin]">
-          {error && items.length === 0 ? <Failure onRetry={() => load()}>{error}</Failure>
-            : items.length === 0 ? <Empty>{loading ? 'Carregando…' : search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty}</Empty>
-              : <>
-                  <ul className={cn('m-0 list-none p-0 transition-opacity', loading && 'opacity-60')}>
-                    {items.map(row => <li key={row.id}><QueueRow current={open?.id === row.id} onOpen={() => setOpen(row)} row={row} status={view === 'participants'} /></li>)}
-                  </ul>
-                  {desk?.more && <Button className="m-3 self-center" disabled={loading} onClick={() => load(items.length)} size="sm" variant="outline">Ver mais</Button>}
-                </>}
+          <HelpList empty={search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty ?? ''} list={list}>
+            {row => <QueueRow current={open?.id === row.id} onOpen={() => setOpen(row)} row={row} status={view === 'participants'} />}
+          </HelpList>
         </div>
       </div>
       <div className={cn('flex min-h-0 min-w-0 flex-col', !open && 'max-[980px]:hidden')}>

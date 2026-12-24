@@ -18,7 +18,7 @@ public static class PlaybackQualityEndpoints
                 PlaybackQualityRequest request,
                 IUseCase<RecordPlaybackQualityCommand, Done> record,
                 CancellationToken cancellationToken) =>
-            (await record.HandleAsync(new RecordPlaybackQualityCommand(trackId, request), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await record.HandleAsync(new RecordPlaybackQualityCommand(trackId, request), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithTags("Learning")
             .RequireAuthorization("ParticipateInLearning")
             .WhenCompanyCloses(StillAnswers.NoOne)
@@ -35,7 +35,7 @@ public static class PlaybackQualityEndpoints
                 IUseCase<CompanyPlaybackQualityQuery, CompanyPlaybackQuality> getQuality,
                 CancellationToken cancellationToken) =>
             (await getQuality.HandleAsync(new CompanyPlaybackQualityQuery(companyId, sipatId, day), cancellationToken))
-                .ToHttp(quality => Results.Ok(quality)))
+                .ToHttp(quality => TypedResults.Ok(quality)))
             .WithName("GetCompanyPlaybackQuality");
 
         operation.MapGet("/companies/{companyId:guid}/playback-quality/summary.pdf", async (
@@ -45,7 +45,8 @@ public static class PlaybackQualityEndpoints
                 IUseCase<PlaybackQualitySummaryQuery, PlaybackQualitySummary> getSummary,
                 CancellationToken cancellationToken) =>
             (await getSummary.HandleAsync(new PlaybackQualitySummaryQuery(companyId, sipatId, day), cancellationToken))
-                .ToHttp(summary => Results.File(summary.Pdf, "application/pdf", summary.FileName)))
+                .ToHttp(summary => TypedResults.File(summary.Pdf, "application/pdf", summary.FileName)))
+            .HandsOver("application/pdf")
             .WithName("GetCompanyPlaybackQualitySummary");
 
         operation.MapGet("/playback-quality", async (
@@ -54,7 +55,7 @@ public static class PlaybackQualityEndpoints
                 IUseCase<PlaybackQualityComparisonQuery, CompanyQualityComparison> compare,
                 CancellationToken cancellationToken) =>
             (await compare.HandleAsync(new PlaybackQualityComparisonQuery(from, to), cancellationToken))
-                .ToHttp(comparison => Results.Ok(comparison)))
+                .ToHttp(comparison => TypedResults.Ok(comparison)))
             .WithName("ComparePlaybackQuality");
 
         return endpoints;

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
@@ -93,9 +94,9 @@ public static class CompanyTrainingEndpoints
             Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, IUseCase<PlaceCompanyTrainingCheckpointsCommand, PlatformCourseVideo> place,
             CancellationToken cancellationToken) =>
             (await place.HandleAsync(new PlaceCompanyTrainingCheckpointsCommand(courseId, videoId, request.ToCheckpoints()), cancellationToken))
-                .ToHttp(video => Results.Ok(PlatformCourseVideoResponse.From(video))))
+                .ToHttp(video => TypedResults.Ok(PlatformCourseVideoResponse.From(video))))
             .WithName("SetTrainingEditorCheckpoints");
     }
 
-    private static IResult Opened(CompanyTrainingContent training) => Results.Ok(TrainingEditorResponse.From(training));
+    private static Ok<TrainingEditorResponse> Opened(CompanyTrainingContent training) => TypedResults.Ok(TrainingEditorResponse.From(training));
 }

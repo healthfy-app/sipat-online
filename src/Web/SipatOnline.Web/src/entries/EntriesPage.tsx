@@ -8,7 +8,9 @@ import { Pagination } from '@/components/ui/pagination';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { money } from '@/finance/format';
+import { useBriefly } from '@/lib/useBriefly';
 import { useDebounced } from '@/lib/useDebounced';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
@@ -41,7 +43,8 @@ export default function EntriesPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('aba');
   const tab = isTab(asked) ? asked : 'pendentes';
-  const [notice, setNotice] = useState('');
+  // what was done is told for a while; what went wrong stays to be read
+  const [notice, setNotice] = useBriefly('', noticeFor);
   const [refusal, setRefusal] = useState('');
   const [query, setQuery] = useState('');
   const [working, setWorking] = useState<string[]>([]);
@@ -51,19 +54,7 @@ export default function EntriesPage() {
   // with a list on the screen, a round that fails is followed by another: `down` is only told when there is none to show
   const { book, behind, down, busy, page, setPage, size, setSize, load, replace } = useEntries(group, search);
   const isWorking = working.length > 0;
-  useEffect(() => {
-    const refresh = () => { if (!document.hidden && !isWorking) void load(true); };
-    const timer = window.setInterval(refresh, refreshEvery);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [load, isWorking]);
-
-  // what was done is told for a while; what went wrong stays to be read
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), noticeFor);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  useWhileSeen(() => load(true), isWorking ? null : refreshEvery);
 
   // the list of another tab is not this one while the server has not answered
   const current = book?.group === group ? book : null;

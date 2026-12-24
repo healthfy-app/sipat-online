@@ -22,22 +22,22 @@ public static class PartnerPanelEndpoints
         var partner = endpoints.MapGroup("/api/partner").WithTags("Partner panel");
 
         partner.MapGet("/panel", async (IUseCase<GetPartnerPanelQuery, PartnerPanel> panel, CancellationToken cancellationToken) =>
-                (await panel.HandleAsync(new GetPartnerPanelQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+                (await panel.HandleAsync(new GetPartnerPanelQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("SeePartner");
         // its companies in one place, only to read: what is done about each is inside the company (its manager enters it)
         partner.MapGet("/trainings", async (IUseCase<PartnerTrainingsQuery, IReadOnlyList<PartnerTrainingLine>> trainings, CancellationToken cancellationToken) =>
-                (await trainings.HandleAsync(new PartnerTrainingsQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+                (await trainings.HandleAsync(new PartnerTrainingsQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("SeePartner");
         partner.MapGet("/people", async (Guid? companyId, string? q, int? page, int? size, IUseCase<PartnerPeopleQuery, PartnerPeoplePage> people,
                 CancellationToken cancellationToken) =>
-                (await people.HandleAsync(new PartnerPeopleQuery(companyId, q, page ?? 1, size ?? PartnerPeopleQuery.MaximumPageSize), cancellationToken)).ToHttp(value => Results.Ok(value)))
+                (await people.HandleAsync(new PartnerPeopleQuery(companyId, q, page ?? 1, size ?? PartnerPeopleQuery.MaximumPageSize), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("SeePartner");
 
         partner.MapPut("/identity", async (
                 TenantAppearanceRequest request,
                 IUseCase<ChangePartnerAppearanceCommand, TenantBrandingResponse> changeAppearance,
                 CancellationToken cancellationToken) =>
-            (await changeAppearance.HandleAsync(new ChangePartnerAppearanceCommand(request.Command()), cancellationToken)).ToHttp(branding => Results.Ok(branding)))
+            (await changeAppearance.HandleAsync(new ChangePartnerAppearanceCommand(request.Command()), cancellationToken)).ToHttp(branding => TypedResults.Ok(branding)))
             .RequireAuthorization("ManagePartner")
             .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
         return endpoints;

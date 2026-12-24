@@ -4,6 +4,7 @@ import { Bubble, Composer, DayMark, ground, sameDay } from '../parts';
 import { lastOf, MAXIMUM } from './helpText';
 import type { HelpTalk } from './kinds';
 import { sayError } from '@/lib/errorMessage';
+import { useWhileSeen } from '@/lib/useWhileSeen';
 
 const EVERY = 5_000;
 
@@ -50,11 +51,9 @@ export function HelpConversation({ id, talk, draft, drafts, onThread, onChanged,
       if (mine === turn.current) { take(next); if (!quiet) setError(''); }
     } catch (failure) { if (!quiet && mine === turn.current) setError(sayError(failure)); }
   }, [id, talk, take]);
-  useEffect(() => {
-    void load(false);
-    const timer = window.setInterval(() => { if (!document.hidden) void load(true); }, EVERY);
-    return () => { turn.current += 1; window.clearInterval(timer); };
-  }, [load]);
+  useEffect(() => { void load(false); return () => { turn.current += 1; }; }, [load]);
+  // what is being sent now comes back with the conversation: an older one read meanwhile would take it off the screen
+  useWhileSeen(() => load(true), busy ? null : EVERY);
 
   const act: HelpAct = async work => {
     if (busy) return;
