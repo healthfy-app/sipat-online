@@ -23,7 +23,8 @@ export interface ActivityResult { score: number; stars: number; answers?: { inde
  * A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed.
  * `gameId` is the game that was on screen: the company may change the day meanwhile, and the answer goes to that game.
  */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult, gameId?: string): Promise<{ saved: boolean }> {
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string,
+  { lessonId, result, gameId }: { lessonId?: string; result?: ActivityResult; gameId?: string } = {}): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
     method: 'PUT', body: JSON.stringify({
       outcome, ...(lessonId ? { lessonId } : {}), ...(gameId ? { gameId } : {}),
@@ -155,13 +156,13 @@ export function saveLearningPosition(
   );
 }
 
+/** A stretch of a video that was watched, and where the player is. */
+interface PlaybackRange { sessionId: string; startMilliseconds: number; endMilliseconds: number; positionMilliseconds: number }
+
 export function recordLearningPlaybackRange(
   trackId: string,
   lessonId: string,
-  sessionId: string,
-  startMilliseconds: number,
-  endMilliseconds: number,
-  positionMilliseconds: number,
+  { sessionId, startMilliseconds, endMilliseconds, positionMilliseconds }: PlaybackRange,
 ): Promise<LearningProgress> {
   return requestJson<LearningProgress>(
     `/api/learning/tracks/${trackId}/lessons/${lessonId}/ranges`,

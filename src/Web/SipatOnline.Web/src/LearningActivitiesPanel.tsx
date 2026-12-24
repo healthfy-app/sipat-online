@@ -138,7 +138,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
   const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {
     const lesson = activity.lessonId && activity.timeMilliseconds !== null ? activity.lessonId : undefined;
-    return saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result, activity.module.id);
+    return saveLearningActivityOutcome(trackId, activity.id, outcome, { lessonId: lesson, result, gameId: activity.module.id });
   };
 
   // the game ended: its points go at once, so leaving the page on the result screen does not lose them

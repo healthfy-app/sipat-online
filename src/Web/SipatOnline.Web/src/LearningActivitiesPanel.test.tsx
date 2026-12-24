@@ -128,7 +128,7 @@ describe('course activities during playback', () => {
     fireEvent.ended(video);
     expect(await screen.findByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-1', 'skipped', undefined, undefined, 'quiz'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-1', 'skipped', { gameId: 'quiz' }));
     expect(screen.getByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -177,10 +177,10 @@ describe('activities with extras in the list', () => {
     const { video } = await setup([checkpoint, placement('placement-9', 0)]);
     expect(await screen.findByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-9', 'skipped', undefined, undefined, 'quiz'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-9', 'skipped', { gameId: 'quiz' }));
     video.currentTime = 2; fireEvent.timeUpdate(video);
     await user.click(await screen.findByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'checkpoint-0-0', 'skipped', 'lesson-1', undefined, 'quiz'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'checkpoint-0-0', 'skipped', { lessonId: 'lesson-1', gameId: 'quiz' }));
   });
 
   it('reloads the activities and warns, without marking the answer, when the list went stale', async () => {

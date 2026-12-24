@@ -147,10 +147,7 @@ export function usePlaybackSaves({
         ? await recordLearningPlaybackRange(
           assignedTrackId,
           lesson.id,
-          session.sessionId,
-          rangeStart,
-          rangeEnd,
-          positionMilliseconds,
+          { sessionId: session.sessionId, startMilliseconds: rangeStart, endMilliseconds: rangeEnd, positionMilliseconds },
         )
         : await saveLearningPosition(assignedTrackId, lesson.id, positionMilliseconds);
       applyProgress(progress);
