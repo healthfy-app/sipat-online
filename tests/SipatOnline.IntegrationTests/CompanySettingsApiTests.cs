@@ -110,6 +110,9 @@ public sealed class CompanySettingsApiTests
         var id = created.GetProperty("id").GetGuid();
         var listed = Assert.Single((await GetAsync(operation, "/api/platform/dashboard")).EnumerateArray(), item => item.GetProperty("id").GetGuid() == id);
         Assert.Equal("Ouro", listed.GetProperty("plan").GetString());
+        // the pages inside the company ask for it alone: the same the list says of it, and nothing of a company that is not there
+        Assert.Equal(listed.GetRawText(), (await GetAsync(operation, $"/api/platform/companies/{id:D}")).GetRawText());
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(operation, $"/api/platform/companies/{Guid.NewGuid():D}"));
         Assert.Equal(30, await QueryAsync(factory, db => db.Tenants.Where(item => item.Id == id).Select(item => item.MaxPeople).SingleAsync()));
 
         await RefusedAsync(operation, HttpMethod.Post, "/api/platform/companies",

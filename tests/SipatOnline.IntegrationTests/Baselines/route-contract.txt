@@ -158,6 +158,7 @@ GET /api/platform/companies/{companyId:guid}/learning/certificates/{certificateI
 GET /api/platform/companies/{companyId:guid}/learning/participants/{participantId:guid}/outcomes | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,participantId:Path:Guid
 GET /api/platform/companies/{companyId:guid}/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{companyId:guid}/playback-quality/summary.pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
+GET /api/platform/companies/{tenantId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?
 GET /api/platform/companies/{tenantId:guid}/features | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/companies/{tenantId:guid}/renewals | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
@@ -251,7 +252,6 @@ POST /api/admin/signup/roster/ | auth=policy:ManageCompany,policy:ManageUnits | 
 POST /api/admin/sipats/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
 POST /api/admin/sipats/from-ready | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{courseId:Guid,endsOn:DateOnly?,opensByDay:Boolean?,startsOn:DateOnly,weekdaysOnly:Boolean?}
 POST /api/admin/sipats/{sipatEventId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
-POST /api/admin/sipats/{sipatEventId:guid}/publish | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
 POST /api/admin/sipats/{sipatEventId:guid}/reactivate | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
 POST /api/admin/sipats/{sipatEventId:guid}/tracks | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid,request:Body:{description:String,title:String}
 POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid,sourceId:Path:Guid

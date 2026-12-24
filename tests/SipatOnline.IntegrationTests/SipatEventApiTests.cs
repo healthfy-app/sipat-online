@@ -12,6 +12,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
 
@@ -95,14 +96,10 @@ public sealed class SipatEventApiTests
         var participantListResponse = await participantClient.GetAsync("/api/admin/sipats");
         Assert.Equal(HttpStatusCode.Forbidden, participantListResponse.StatusCode);
 
-        csrfToken = await GetAntiforgeryTokenAsync(client);
-        var publishResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            HttpMethod.Post,
-            $"/api/admin/sipats/{created.Id:D}/publish",
-            new { },
-            csrfToken);
-        Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+        // it goes out with its days, in the Learning module (its line of the history is written there); here only its state matters
+        await using (var launch = factory.Services.CreateAsyncScope())
+            Assert.Equal(1, await launch.ServiceProvider.GetRequiredService<PlatformDbContext>().SipatEvents.Where(training => training.Id == created.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(training => training.Status, SipatEventStatus.Published)));
 
         csrfToken = await GetAntiforgeryTokenAsync(client);
         var updatePublishedResponse = await SendJsonWithAntiforgeryAsync(
@@ -157,7 +154,7 @@ public sealed class SipatEventApiTests
             .Select(entry => entry.Action)
             .ToArrayAsync();
         Assert.Equal(
-            ["sipat.created", "sipat.published", "sipat.updated", "sipat.cancelled", "sipat.updated", "sipat.reactivated"],
+            ["sipat.created", "sipat.updated", "sipat.cancelled", "sipat.updated", "sipat.reactivated"],
             auditActions);
     }
 
@@ -209,7 +206,7 @@ public sealed class SipatEventApiTests
             StartsAt = DateTimeOffset.UtcNow.AddDays(1),
             EndsAt = DateTimeOffset.UtcNow.AddDays(2),
             CreatedAt = DateTimeOffset.UtcNow,
-            Status = SipatOnline.Sipats.Domain.Sipats.SipatEventStatus.Published
+            Status = SipatEventStatus.Published
         });
         await dbContext.SaveChangesAsync();
     }

@@ -58,7 +58,6 @@ public static class PartnerAllowList
         "POST /api/admin/sipats",
         "POST /api/admin/sipats/from-ready",
         "POST /api/admin/sipats/{sipatEventId:guid}/cancel",
-        "POST /api/admin/sipats/{sipatEventId:guid}/publish",
         "POST /api/admin/sipats/{sipatEventId:guid}/reactivate",
         "POST /api/admin/sipats/{sipatEventId:guid}/tracks",
         "POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid}",

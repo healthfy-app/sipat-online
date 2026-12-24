@@ -20,9 +20,9 @@ public sealed class ChangePlatformEmployees(
         if (command.TenantId == Guid.Empty || ids.Length == 0 || ids.Length > PlatformDirectoryErrors.MaximumStatusBatch)
             return PlatformDirectoryErrors.BatchInvalid;
         if (string.IsNullOrWhiteSpace(operation.ActorId)) return PlatformDirectoryErrors.ActorRequired;
-        if (!await companies.ExistsAsync(command.TenantId, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
-
         var tenant = new TenantId(command.TenantId);
+        if (!await companies.ExistsAsync(tenant, cancellationToken)) return PlatformDirectoryErrors.CompanyNotFound;
+
         var changed = await audited.RunAsync(
             token => command.IsActive
                 ? access.ReactivateAsync(tenant, ids, told: true, token)

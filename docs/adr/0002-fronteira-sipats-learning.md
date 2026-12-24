@@ -22,8 +22,9 @@ Quem cria um treinamento também cria o conteúdo e grava o público, na mesma t
 
 1. **Sipats é dono do registro do treinamento.**
    - Ações: criar, renomear, mudar as datas, publicar, cancelar, reativar, listar e abrir.
-   - Casos de uso em `Sipats.Application`: `CreateSipatEvent`, `UpdateSipatEvent`, `PublishSipatEvent`, `CancelSipatEvent`, `ReactivateSipatEvent`, `ListSipatEvents` e `GetSipatEvent`.
+   - Casos de uso em `Sipats.Application`: `CreateSipatEvent`, `UpdateSipatEvent`, `CancelSipatEvent`, `ReactivateSipatEvent`, `ListSipatEvents` e `GetSipatEvent`.
    - A porta é `ISipatEventStore`.
+   - Publicar não tem caso de uso próprio: um treinamento só sai com os dias dele, e quem entrega os dias é o Learning (`plan/launch`), que pede a publicação por `ITrainingRecords`. A rota `POST /api/admin/sipats/{id}/publish`, que nenhuma tela usava, saiu em 24/12/2026.
    - O Learning pede ao Sipats o que precisa mudar no registro: publicar ao entregar os dias, acertar as datas pelos dias, renomear com o conteúdo e apagar. O contrato é `ITrainingRecords`, em `Sipats.Contracts`, e a mudança passa pelo agregado.
 2. **Learning é dono do que o treinamento mostra e de quem o vê:** o plano por dia, os vídeos e os jogos, o conteúdo, o público depois de criado e o alcance do coordenador. Tudo isso sai do `SipatOnline.Infrastructure` para o módulo Learning na Fase 3d, como está no mapa de classes.
 3. **Na criação, o público e o conteúdo vão junto com o treinamento.** `ISipatEventStore.AddAsync` recebe o público e grava as três coisas numa transação só. Assim, um treinamento nunca existe sem conteúdo nem fica "para todo mundo" por acidente.

@@ -227,7 +227,6 @@ public sealed class CompanyPlanApiTests
             (HttpMethod.Put, $"/api/admin/sipats/{sipatId}", new { title = "Outro nome", description = (string?)null, startsAt = start, endsAt = start.AddDays(1) }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/copy-from/{sipatId}", new { }),
             (HttpMethod.Put, $"/api/admin/sipats/{sipatId}/audience", new { targets = Array.Empty<object>() }),
-            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/publish", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/cancel", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/reactivate", new { }),
@@ -275,6 +274,8 @@ public sealed class CompanyPlanApiTests
         object Lessons(params Guid[] videos) => new { lessons = new[] { new { id = (Guid?)null, title = "Dia 1", description = (string?)null, videos = videos.Select(id => new { videoId = id, title = (string?)null }).ToArray() } } };
         Assert.Equal("sipat.plan_required", (await Send(admin, HttpMethod.Put, structure, Lessons(first), HttpStatusCode.Forbidden)).GetProperty("code").GetString());
         Assert.NotEqual("#123456", (await Get(admin, "/api/tenant/branding")).GetProperty("primaryColor").GetString());
+        // and what the signup desk draws with the company's identity, the poster and the link, is painted as its portal is
+        Assert.NotEqual("#123456", (await Get(admin, "/api/admin/signup")).GetProperty("primaryColor").GetString());
         // the personalized certificate (the company's logo on it) is Ouro's too: below it the operation cannot set one
         var certificateLogo = $"/api/platform/companies/{companyId}/learning/certificate-logo";
         using (var refused = await Raw(operatorClient, HttpMethod.Put, certificateLogo, new { }))
@@ -297,6 +298,7 @@ public sealed class CompanyPlanApiTests
         // Ouro: its logo and colors show
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Ouro" });
         Assert.Equal("#123456", (await Get(admin, "/api/tenant/branding")).GetProperty("primaryColor").GetString());
+        Assert.Equal("#123456", (await Get(admin, "/api/admin/signup")).GetProperty("primaryColor").GetString());
         // and the certificate logo is accepted for it (this body is not an image, so it is refused for that, not for the plan)
         using (var accepted = await Raw(operatorClient, HttpMethod.Put, certificateLogo, new { }))
             Assert.NotEqual(HttpStatusCode.Forbidden, accepted.StatusCode);

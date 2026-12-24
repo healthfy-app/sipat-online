@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.CompanyCertificates;
 
@@ -84,10 +85,10 @@ public sealed class EfCompanyCertificateQueries(PlatformDbContext db) : ICompany
         var people = db.Users.AsNoTracking().OfCompany(tenantId).Within(filter.Scope)
             .Where(user => certificates.Any(item => item.ParticipantId == user.Id));
         if (string.IsNullOrWhiteSpace(filter.Search)) return people;
-        var pattern = $"%{filter.Search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-        return people.Where(user => EF.Functions.ILike(user.DisplayName, pattern, "\\") || EF.Functions.ILike(user.EmployeeIdentifier, pattern, "\\")
-            || (user.RegistrationNumber != null && EF.Functions.ILike(user.RegistrationNumber, pattern, "\\"))
-            || db.CompanyUnits.Any(unit => unit.Id == user.UnitId && EF.Functions.ILike(unit.Name, pattern, "\\"))
-            || db.CompanySectors.Any(sector => sector.Id == user.SectorId && EF.Functions.ILike(sector.Name, pattern, "\\")));
+        var pattern = SearchPattern.Containing(filter.Search);
+        return people.Where(user => EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) || EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape)
+            || (user.RegistrationNumber != null && EF.Functions.ILike(user.RegistrationNumber, pattern, SearchPattern.Escape))
+            || db.CompanyUnits.Any(unit => unit.Id == user.UnitId && EF.Functions.ILike(unit.Name, pattern, SearchPattern.Escape))
+            || db.CompanySectors.Any(sector => sector.Id == user.SectorId && EF.Functions.ILike(sector.Name, pattern, SearchPattern.Escape)));
     }
 }

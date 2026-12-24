@@ -21,6 +21,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         this.roles = roles.Length == 0 ? [PlatformRoles.PlatformOperator] : [.. roles];
         var operation = new PlatformOperatorCheck(this, this);
         Companies = new ListPlatformCompanies(operation, this);
+        Company = new GetPlatformCompany(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
         Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this, new FakeCoordination(), Arrival),
@@ -30,6 +31,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public string? UserId { get; }
     public TenantId? CurrentTenantId { get; }
     public ListPlatformCompanies Companies { get; }
+    public GetPlatformCompany Company { get; }
     public ListPlatformUsers Users { get; }
     public ListPlatformEmployees Employees { get; }
     public ChangePlatformEmployees Change { get; }
@@ -46,13 +48,17 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public bool IsInRole(string role) => roles.Contains(role);
 
-    public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
+    public Task<bool> ExistsAsync(TenantId companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
 
-    public Task<PlatformCompanyReference?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
+    public Task<PlatformCompanyReference?> FindAsync(TenantId companyId, CancellationToken cancellationToken) =>
         Task.FromResult(CompanyExists ? new PlatformCompanyReference(companyId, "acme", "Acme", CompanyActive) : null);
 
+    public Task<PlatformCompanyOverview?> OverviewAsync(TenantId companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists ? Overview(companyId.Value) : null);
+
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);
+        Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([Overview(Guid.NewGuid())]);
+
+    private PlatformCompanyOverview Overview(Guid companyId) => new(companyId, "acme", "Acme", CompanyActive, DateTimeOffset.UnixEpoch, 3, 1, 4);
 
     public Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {

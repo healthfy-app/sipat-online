@@ -7,7 +7,7 @@ namespace SipatOnline.IntegrationTests;
 
 /// <summary>
 /// A test's own database. One PostgreSQL serves the whole run and each database is a copy of one that already has every
-/// migration: a server and a hundred migrations for each test were most of the time of the suite.
+/// migration: a server and a hundred migrations for each test took ten minutes of the suite.
 /// </summary>
 public sealed class TestDatabase : IAsyncDisposable
 {
