@@ -93,6 +93,7 @@ describe('the dictionary of the site', () => {
     expect(translate('Vendo, e agora?')).toBe('Vendo, e agora?');
     expect(translate('Linha 4')).toBe('Línea 4');
     expect(translate('Linha de montagem')).toBe('Linha de montagem');
+    expect(translate('Linha Norte')).toBe('Linha Norte');
     expect(translate('Capa de chuva')).toBe('Capa de chuva');
     expect(translate('Tirar o capacete no intervalo')).toBe('Tirar o capacete no intervalo');
     expect(translate('Bom dia')).toBe('Bom dia');

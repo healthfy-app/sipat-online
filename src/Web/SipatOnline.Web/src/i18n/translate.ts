@@ -22,21 +22,22 @@ const hasLetters = /\p{L}/u;
 const onlyNumbers = /^[^\p{L}{]*$/u;
 // "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos", "Bom dia")
 const count = /^\{\} \p{L}+[.,:;!?]?$/u;
-// "Linha {}", "Capa de {}": a word of ours and a number, a login or a name, which has a capital. Other words after it are
-// the rest of what somebody wrote ("Linha de montagem", "Capa de chuva"); after a verb, those no name starts with ("Tirar o
-// capacete", and not "Fechar ana lima").
-const word = /^\p{L}+( \p{L}{1,4})? \{\}$/u;
-const verb = /^\p{L}+r \{\}$/u;
-const restOfName = /^\p{Ll}+(?![\p{L}\d._@-])/u;
-const restOfDeed = /^([oa]s?|uma?|[dn][aeo]s?|em|com|sem|para|e) /;
+// After a few words of ours, what shows that the whole text is somebody's, and not a number or a name the screen put there:
+// "Linha 4" and "login ana.lima" are ours, "Linha Norte" and "Dia Mundial da Água" are not; nor is "Capa de chuva", since a
+// name has a capital ("Capa de Altura"); nor "Tirar o capacete", since a name may be written "ana lima", but not "o …"
+const somebodys: [RegExp, RegExp][] = [
+  [/^\p{L}+r \{\}$/u, /^([oa]s?|uma?|[dn][aeo]s?|em|com|sem|para|e) /],
+  [/^\p{L}+ \{\}$/u, /^[^\d._@$-]+( |$)/],
+  [/^\p{L}+ \p{L}{1,4} \{\}$/u, /^\p{Ll}+(?![\p{L}\d._@-])/u],
+];
 // "aberta até 17/01/2027", "3 dias · 2 vídeos", "O dia 2 está vazio.": a phrase of ours, where a name starts with a capital
 const phrase = /^[\p{Ll}\d]|[.?!]$/u;
 
 /**
  * `ours`: how much of it is not a name. `isClosed`: that is so on both sides, and whatever is between them is the name.
- * `rest`: what in the place of the name shows there is no name there.
+ * `somebodys`: what in the place of the name shows the screen did not put it there.
  */
-interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean; rest?: RegExp }
+interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean; somebodys?: RegExp }
 interface Sentence { text: string; ours: number }
 /** The sentences a text can be: `plain` with nothing side by side in its names, `closed` and `open` with it. */
 interface Sentences { plain?: Sentence; closed?: Sentence; open?: Sentence }
@@ -58,7 +59,7 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
       ours: source.replaceAll(slot, '').length,
       isCount: count.test(source),
       isClosed: !source.startsWith(slot) && !source.endsWith(slot),
-      rest: verb.test(source) ? restOfDeed : word.test(source) ? restOfName : undefined,
+      somebodys: somebodys.find(([like]) => like.test(source))?.[1],
     }));
 
   // thousands of patterns, and a phone to try them on: only those that start as the text does, or with a name
@@ -106,7 +107,7 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
       if (found[kind] !== undefined) continue;
       // a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})", a second sentence in "Excluir o vídeo?{}"
       const values = match.slice(1).map(value => ({ value, translation: inside(value) }));
-      if (values[0].translation === undefined && (pattern.isCount || pattern.rest?.test(values[0].value))) continue;
+      if (values[0].translation === undefined && (pattern.isCount || pattern.somebodys?.test(values[0].value))) continue;
       found[kind] = { text: fill(pattern.translation, values.map(({ value, translation }) => translation ?? value)), ours: pattern.ours };
       if (kind === 'plain') break;
     }
