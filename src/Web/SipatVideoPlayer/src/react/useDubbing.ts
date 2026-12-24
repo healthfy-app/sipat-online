@@ -15,6 +15,8 @@ export function useDubbing(video: RefObject<HTMLVideoElement | null>, audioTrack
   const sound = useDubbedAudio(video, dubbed?.src ?? null, () => setAudioChoice(null));
   function chooseAudio(language: string | null) {
     const track = audioTracks.find(item => item.language === language);
+    // the one already playing: a second one would sound over it, and nothing would stop it
+    if (track && track === dubbed) return;
     if (track) sound.prime(track.src);
     setAudioChoice(track ? track.language : null);
     try { window.localStorage.setItem(audioKey, track ? track.language : 'original'); } catch { /* private mode */ }
