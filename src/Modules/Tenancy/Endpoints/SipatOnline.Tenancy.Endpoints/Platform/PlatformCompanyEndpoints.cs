@@ -20,6 +20,17 @@ public static class PlatformCompanyEndpoints
             .WithTags("Company provisioning")
             .RequireAuthorization("ManagePlatform");
 
+        MapCompanies(companies);
+        MapWhatWasSold(companies);
+        MapFeatures(companies);
+        MapStanding(companies);
+        MapAccess(companies);
+        return endpoints;
+    }
+
+    /// <summary>Every company, and a new one.</summary>
+    private static void MapCompanies(RouteGroupBuilder companies)
+    {
         companies.MapGet("/", async (
                 IUseCase<ListCompaniesQuery, IReadOnlyList<TenantSummary>> listCompanies,
                 CancellationToken cancellationToken) =>
@@ -33,7 +44,11 @@ public static class PlatformCompanyEndpoints
             (await createCompany.HandleAsync(request, cancellationToken))
                 .ToHttp(company => TypedResults.Created($"/api/platform/companies/{company.Id:D}", company)))
             .WithName("ProvisionCompany");
+    }
 
+    /// <summary>The plan and how many people it takes, as it was sold.</summary>
+    private static void MapWhatWasSold(RouteGroupBuilder companies)
+    {
         companies.MapPut("/{tenantId:guid}/plan", async (
                 Guid tenantId,
                 ChangeCompanyPlanRequest request,
@@ -52,7 +67,11 @@ public static class PlatformCompanyEndpoints
             (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
                 .ToHttp(_ => TypedResults.Ok(new PeopleLimitAnswer(request.MaxPeople))))
             .WithName("ChangePeopleLimit");
+    }
 
+    /// <summary>What the operation turns on and off in the company.</summary>
+    private static void MapFeatures(RouteGroupBuilder companies)
+    {
         // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
         companies.MapPut("/{tenantId:guid}/avatar-3d", async (
                 Guid tenantId,
@@ -80,7 +99,11 @@ public static class PlatformCompanyEndpoints
                 CancellationToken cancellationToken) =>
             (await getFeatures.HandleAsync(new CompanyFeaturesQuery(tenantId), cancellationToken)).ToHttp(features => TypedResults.Ok(features)))
             .WithName("GetCompanyFeatures");
+    }
 
+    /// <summary>A client or a demonstration, where it is, and whether its address answers.</summary>
+    private static void MapStanding(RouteGroupBuilder companies)
+    {
         // a demonstration company works as any other; the operation only stops counting it as a client
         companies.MapPut("/{tenantId:guid}/demo", async (
                 Guid tenantId,
@@ -110,7 +133,11 @@ public static class PlatformCompanyEndpoints
             (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
                 .ToHttp(_ => TypedResults.Ok(new CompanyStatusAnswer(request.IsActive))))
             .WithName("ChangeCompanyStatus");
+    }
 
+    /// <summary>Until when the company is open, and each time that was changed.</summary>
+    private static void MapAccess(RouteGroupBuilder companies)
+    {
         // the last day the company is open; null is no term
         companies.MapPut("/{tenantId:guid}/access", async (
                 Guid tenantId,
@@ -129,7 +156,5 @@ public static class PlatformCompanyEndpoints
             (await listRenewals.HandleAsync(new ListCompanyRenewalsQuery(tenantId), cancellationToken))
                 .ToHttp(renewals => TypedResults.Ok(renewals)))
             .WithName("ListCompanyRenewals");
-
-        return endpoints;
     }
 }

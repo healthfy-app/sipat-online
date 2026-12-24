@@ -11,7 +11,7 @@ export function CompanyName({ company }: { company: Pick<PlatformCompanyOverview
       onClick={(event) => event.stopPropagation()}
       to={`/platform/companies/${company.id}`}
     >
-      {company.name}
+      <span data-no-translate>{company.name}</span>
     </Link>
     {company.isDemo && <Badge variant="outline">Demonstração</Badge>}
   </div>;

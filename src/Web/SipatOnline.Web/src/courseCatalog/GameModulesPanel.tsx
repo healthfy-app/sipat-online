@@ -73,8 +73,8 @@ export default function GameModulesPanel({
               levelLabel(levelOf(module)),
               module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '',
               module.usageCount === 0 ? 'não usado em treinamentos' : `usado ${module.usageCount}×`,
-              (subjectNames.get(module.id) ?? []).join(', '),
             ].filter(Boolean).join(' · ');
+            const subjects = (subjectNames.get(module.id) ?? []).join(', ');
             return (
               <li
                 // rows far from the screen are not laid out or painted until they come near
@@ -84,10 +84,10 @@ export default function GameModulesPanel({
                 <GameTypeIcon type={module.gameType} />
                 <div className="grid min-w-0 gap-0.5">
                   <strong className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold">
-                    <span className="truncate">{module.title}</span>
-                    {owner && <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-accent px-1.5 text-[0.6875rem] font-bold text-primary"><Building2 aria-hidden="true" className="size-3" />{owner}</span>}
+                    <span className="truncate" data-no-translate>{module.title}</span>
+                    {owner && <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-accent px-1.5 text-[0.6875rem] font-bold text-primary"><Building2 aria-hidden="true" className="size-3" /><span data-no-translate>{owner}</span></span>}
                   </strong>
-                  <span className="truncate text-[0.8125rem] text-muted-foreground" title={detail}>{detail}</span>
+                  <span className="truncate text-[0.8125rem] text-muted-foreground" title={[detail, subjects].filter(Boolean).join(' · ')}>{detail}{subjects && <> · <span data-no-translate>{subjects}</span></>}</span>
                   {metric && metric.players > 0 && (
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] text-muted-foreground">
                       <span className="tabular-nums">{pluralize(metric.players, 'pessoa jogou', 'pessoas jogaram')}</span>

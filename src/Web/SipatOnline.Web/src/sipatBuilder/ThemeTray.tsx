@@ -82,7 +82,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
           </button>}
           {current === 'videos' && <NativeSelect aria-label="Filtrar por assunto" className="h-9 w-auto max-w-64" onChange={event => setFilter(event.target.value)} value={filter}>
             <option value="">Filtrar por assunto</option>
-            {subjects.map(item => <option key={item.id} value={item.id}>{item.title} ({item.videoIds.length})</option>)}
+            {subjects.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title} ({item.videoIds.length})</option>)}
           </NativeSelect>}
         </>
         : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Layers aria-hidden="true" className="size-4" /> Assuntos do acervo</h2>}
@@ -117,7 +117,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
       : shownSubjects.length === 0
         ? <p className="m-0 py-3 text-sm text-muted-foreground">{subjects.length === 0 ? 'Ainda não há assuntos no acervo. Crie em Conteúdo.' : 'Nenhum assunto encontrado.'}</p>
         : <ul className={shelf}>{shownSubjects.map(subject => <li className="shrink-0" key={subject.id}><TrayCard subject={subject} /></li>)}</ul>}
-    {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} onClose={() => setPlaying(null)} size="lg" title={playing.title}>
+    {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} named onClose={() => setPlaying(null)} size="lg" title={playing.title}>
       <div className="aspect-video overflow-hidden rounded-xl bg-moss-780 [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
         {isExternal(playing.source)
           ? <ExternalVideoFrame title={playing.title} video={playing.source} />

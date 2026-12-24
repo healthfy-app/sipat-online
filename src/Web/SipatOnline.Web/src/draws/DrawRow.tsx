@@ -38,20 +38,19 @@ export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit
     draw.dayNumber ? `Dia ${draw.dayNumber}` : null,
     draw.scheduledAt ? drawWhen(draw.scheduledAt) : waiting ? (draw.dayNumber ? 'dia sem data' : 'Arraste para um dia em Conteúdos') : null,
     waiting ? (draw.prizes ? plural(draw.prizes, 'prêmio', 'prêmios') : null) : plural(draw.people, 'pessoa na urna', 'pessoas na urna'),
-    draw.mode === 'Unit' ? draw.unitNames.join(', ') : null,
   ].filter(Boolean).join(' · ');
 
   return <li className="flex flex-wrap items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
     <Tile draw={draw} />
     <div className="grid min-w-0 flex-1 basis-56 gap-0.5">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <strong className="min-w-0 truncate text-[0.9375rem] font-semibold">{draw.name ?? 'Sorteio ao vivo'}</strong>
+        <strong className="min-w-0 truncate text-[0.9375rem] font-semibold" data-no-translate={draw.name ? true : undefined}>{draw.name ?? 'Sorteio ao vivo'}</strong>
         {published ? <Badge variant="success">Publicado</Badge>
           : !waiting ? <Badge variant="warning">{live ? 'Ao vivo' : 'Sorteando'}</Badge>
             : placed ? <Badge>Programado</Badge> : <Badge variant="neutral">Sem dia</Badge>}
         {until && <span className="text-xs font-semibold text-primary tabular-nums">{until}</span>}
       </span>
-      <span className="text-[0.8125rem] text-muted-foreground tabular-nums">{details}</span>
+      <span className="text-[0.8125rem] text-muted-foreground tabular-nums">{details}{draw.mode === 'Unit' && <> · <span data-no-translate>{draw.unitNames.join(', ')}</span></>}</span>
     </div>
     <div className="flex flex-wrap gap-2">
       {waiting && !placed && <Button asChild size="sm" variant="outline"><Link to={board}><CalendarPlus aria-hidden="true" />Pôr em um dia</Link></Button>}

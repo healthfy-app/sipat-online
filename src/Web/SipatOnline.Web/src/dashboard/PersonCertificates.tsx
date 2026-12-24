@@ -50,13 +50,13 @@ export function PersonCertificates({ certificates, name }: { certificates: reado
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-[min(21rem,calc(100vw-1.5rem))]">
-        <DropdownMenuLabel className="truncate">Certificados de {name}</DropdownMenuLabel>
+        <DropdownMenuLabel className="truncate">Certificados de <span data-no-translate>{name}</span></DropdownMenuLabel>
         {certificates.map(certificate => (
           <DropdownMenuItem asChild key={certificate.id}>
             <a className="no-underline" href={certificatePdfUrl(certificate.id, true)} rel="noopener noreferrer" target="_blank">
               <Medal />
               <span className="grid min-w-0 flex-1 leading-tight">
-                <span className="truncate font-semibold text-foreground">{certificate.eventTitle}</span>
+                <span className="truncate font-semibold text-foreground" data-no-translate>{certificate.eventTitle}</span>
                 <span className="text-xs tabular-nums text-muted-foreground">Emitido em {issuedOn(certificate.issuedAt)}</span>
               </span>
               <ExternalLink aria-hidden="true" />

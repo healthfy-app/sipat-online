@@ -6,8 +6,6 @@ import { plural, whole } from '@/lib/format';
 
 export function Standing({ ranking }: { ranking: Shown }) {
   const { head } = ranking;
-  const where = head.scope === 'unit' ? `em ${head.myUnit ?? 'sua unidade'}` : head.scope === 'sector' ? `no setor ${head.mySector ?? ''}`.trim() : 'na empresa';
-
   if (head.by !== 'people') {
     const mine = ranking.myGroup;
     const kind = head.by === 'unit' ? 'unidade' : 'setor';
@@ -15,7 +13,7 @@ export function Standing({ ranking }: { ranking: Shown }) {
       Peça à sua empresa para colocar você {head.by === 'unit' ? 'na sua unidade' : 'no seu setor'} e entre nesta disputa.
     </Aside>;
     return <Card position={mine.position}>
-      <strong className="font-display text-lg leading-tight font-bold">{head.by === 'unit' ? 'Sua' : 'Seu'} {kind}: {mine.name}</strong>
+      <strong className="font-display text-lg leading-tight font-bold">{head.by === 'unit' ? 'Sua' : 'Seu'} {kind}: <span data-no-translate>{mine.name}</span></strong>
       <span className="text-[0.9375rem] leading-snug text-(--rank-ink)/80">
         <span className="font-bold tabular-nums">{whole(mine.average)}</span> pontos por pessoa. {mine.players} de {plural(mine.members, 'pessoa já jogou', 'pessoas já jogaram')}.
       </span>
@@ -30,7 +28,7 @@ export function Standing({ ranking }: { ranking: Shown }) {
   </Aside>;
   const gap = me.ahead ? Math.max(1, me.ahead.points - me.points + 1) : 0;
   return <Card position={me.position}>
-    <strong className="font-display text-lg leading-tight font-bold"><CountUp value={me.points} /> {me.points === 1 ? 'ponto' : 'pontos'} {where}</strong>
+    <strong className="font-display text-lg leading-tight font-bold"><CountUp value={me.points} /> {`${me.points === 1 ? 'ponto' : 'pontos'} ${head.scope === 'unit' ? `em ${head.myUnit ?? 'sua unidade'}` : head.scope === 'sector' ? `no setor ${head.mySector ?? ''}` : 'na empresa'}`}</strong>
     <span className="text-[0.9375rem] leading-snug text-(--rank-ink)/80">
       {me.ahead ? `${gap === 1 ? 'Falta 1 ponto' : `Faltam ${whole(gap)} pontos`} para passar ${me.ahead.name}.` : 'Você está em primeiro lugar. Continue assim!'}
     </span>

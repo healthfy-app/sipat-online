@@ -64,7 +64,7 @@ export default function PlaybackQualityPage() {
         <PageHeader
           actions={<>
             <select aria-label="Treinamento" className={selectClass} onChange={event => { setSipatId(event.target.value); setDay(null); }} value={effectiveSipat ?? ''}>
-              {data.sipats.map(sipat => <option key={sipat.id} value={sipat.id}>{sipat.title}</option>)}
+              {data.sipats.map(sipat => <option data-no-translate key={sipat.id} value={sipat.id}>{sipat.title}</option>)}
             </select>
             <select aria-label="Dia" className={selectClass} onChange={event => setDay(event.target.value === '' ? null : Number(event.target.value))} value={day ?? ''}>
               <option value="">Todos os dias</option>
@@ -72,7 +72,7 @@ export default function PlaybackQualityPage() {
             </select>
             <a className={buttonVariants({ variant: 'default' })} href={playbackQualitySummaryUrl(companyId, { sipatId: effectiveSipat, day })}>Baixar resumo</a>
           </>}
-          title={`Monitor de Desempenho · ${data.companyName}`}
+          title={<>Monitor de Desempenho · <span data-no-translate>{data.companyName}</span></>}
         />
         {error && <p role="alert">{error}</p>}
         {indicators.sessions === 0
@@ -108,7 +108,7 @@ export default function PlaybackQualityPage() {
                   <TableBody>
                     {data.videos.map(video => (
                       <TableRow key={video.videoId ?? video.title}>
-                        <TableCell>{video.title}</TableCell>
+                        <TableCell data-no-translate>{video.title}</TableCell>
                         <TableCell>{video.indicators.sessions}</TableCell>
                         <TableCell>{percentOrDash(video.indicators.stalledSessionsPercent.value)}</TableCell>
                         <TableCell><Light level={video.indicators.stalledSessionsPercent.level} /></TableCell>
@@ -126,7 +126,7 @@ export default function PlaybackQualityPage() {
                   {data.people.map(person => (
                     <li className="flex flex-wrap items-center justify-between gap-3 text-sm" key={person.participantId}>
                       <div className="grid">
-                        <strong>{person.displayName}</strong>
+                        <strong data-no-translate>{person.displayName}</strong>
                         <span className="text-muted-foreground">{person.loginIdentifier}</span>
                       </div>
                       <span className="text-muted-foreground">

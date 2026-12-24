@@ -9,8 +9,8 @@ public sealed class CommentPosting(ICommentStore comments, ICommentTotals totals
     public async Task<CommentEntry> PostAsync(CommentViewer viewer, CommentPlace place, long? parentId, string body, bool answers, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var draft = CommentEntry.Write(viewer.Tenant, place.Training, place.Video, place.Title, parentId, viewer.User, viewer.Operation,
-            (viewer.Moderates || answers) && !viewer.Operation, body, now);
+        var voice = new CommentVoice(viewer.Tenant, viewer.User, viewer.Operation, FromCompany: (viewer.Moderates || answers) && !viewer.Operation);
+        var draft = CommentEntry.Write(voice, place, parentId, body, now);
         if (await comments.RepeatedAsync(draft, now - options.SameComment, cancellationToken) is { } same) return same;
         await comments.AddAsync(draft, cancellationToken);
         totals.Forget(draft);

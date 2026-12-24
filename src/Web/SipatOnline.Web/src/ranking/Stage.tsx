@@ -35,7 +35,7 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
           <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5" height={44} src="/favicon.svg" width={44} />
           <span aria-hidden="true" className="h-6 w-px shrink-0 bg-white/20" />
           {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
-          <span className="truncate max-sm:hidden">{tenantName}</span>
+          <span className="truncate max-sm:hidden" data-no-translate>{tenantName}</span>
         </div>
       </header>}
       {children}
@@ -43,10 +43,10 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
   </div>;
 }
 
-/** The small label over the title: the company's name, on its light colour. */
-export function Eyebrow({ icon: Icon, children }: { icon: typeof ArrowLeft; children: string }) {
+/** The small label over the title: the company's name (or the training's, both `named`: not words of ours), on its light colour. */
+export function Eyebrow({ icon: Icon, named = false, children }: { icon: typeof ArrowLeft; named?: boolean; children: string }) {
   return <p className="m-0 inline-flex max-w-full items-center gap-1.5 rounded-full bg-(--rank-tint) px-3 py-1 text-xs font-bold tracking-[0.06em] text-(--rank-ink) uppercase">
-    <Icon aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate" title={children}>{children}</span>
+    <Icon aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate" data-no-translate={named || undefined} title={children}>{children}</span>
   </p>;
 }
 

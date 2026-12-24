@@ -63,7 +63,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
             </form>
             : <>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'}>{item.name}</span>
+                <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'} data-no-translate>{item.name}</span>
                 {!item.isActive && <Badge variant="neutral">Desativado</Badge>}
                 <span className="text-sm text-muted-foreground">{peopleText(item.peopleCount)}</span>
               </div>

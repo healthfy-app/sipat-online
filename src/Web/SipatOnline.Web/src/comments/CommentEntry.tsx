@@ -45,7 +45,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
           <div className="grid min-w-0 flex-1 gap-[0.15rem]">
             {/* who and when on one line, the way a conversation is read */}
             <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)}>{item.author}</strong>
+              <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)} data-no-translate="name">{item.author}</strong>
               {item.fromCompany && <span className="inline-flex items-center gap-1 self-center rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-on-signal"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
               <time className={itemMeta} dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </p>
@@ -64,7 +64,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className={cn('m-0 whitespace-pre-wrap wrap-anywhere', boxText)}>{item.body}</p>
+        <p className={cn('m-0 whitespace-pre-wrap wrap-anywhere', boxText)} data-no-translate>{item.body}</p>
         {asking === 'remove' && (
           <CommentAsk label={item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?`} note={item.replyCount > 0 ? 'As respostas somem junto.' : undefined}>
             <button className={cn(quiet, 'border-destructive/40 text-destructive')} disabled={busy} onClick={() => void run(() => removeVideoComment(item.id), onGone)} type="button">{item.mine ? 'Apagar' : 'Remover'}</button>

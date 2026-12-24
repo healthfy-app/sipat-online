@@ -31,7 +31,7 @@ export function Dropzone({ id, ariaLabel, accept, title, hint, fileName, disable
           type="file"
         />
       </label>
-      {fileName && <p className="m-0 text-sm text-primary" role="status">{fileName} · pronto para salvar</p>}
+      {fileName && <p className="m-0 text-sm text-primary" role="status"><span data-no-translate>{fileName}</span> · pronto para salvar</p>}
     </div>
   );
 }

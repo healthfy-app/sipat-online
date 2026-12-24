@@ -21,7 +21,14 @@ public static class ProfileEndpoints
 
     public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var profile = endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile");
+        MapOwnProfile(endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile"));
+        MapPictureModeration(endpoints);
+        MapPersonalData(endpoints);
+        return endpoints;
+    }
+
+    private static void MapOwnProfile(RouteGroupBuilder profile)
+    {
         profile.MapGet("", async (HttpContext context, IUseCase<GetMyProfileQuery, MyProfile> getProfile, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -59,8 +66,10 @@ public static class ProfileEndpoints
                 CancellationToken cancellationToken) =>
             (await saveAvatar.HandleAsync(new SaveProfileAvatarCommand(request.Look), cancellationToken))
                 .ToHttp(look => TypedResults.Ok(new ProfileAvatarResponse(look))));
+    }
 
-        // who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there
+    /// <summary>Who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there.</summary>
+    private static void MapPictureModeration(IEndpointRouteBuilder endpoints) =>
         endpoints.MapDelete("/api/admin/profile/pictures/{userId:guid}", async (
                 Guid userId,
                 IUseCase<RemoveProfilePictureCommand, Done> removePicture,
@@ -69,7 +78,9 @@ public static class ProfileEndpoints
             .RequireAuthorization("ManageUnits")
             .WithTags("Profile");
 
-        // LGPD, art. 18: the person reads and keeps what the platform has about them
+    /// <summary>LGPD, art. 18: the person reads and keeps what the platform has about them.</summary>
+    private static void MapPersonalData(IEndpointRouteBuilder endpoints)
+    {
         endpoints.MapGet("/api/privacy/my-data", async (
                 HttpContext context,
                 IUseCase<GetPersonalDataQuery, PersonalData> getData,
@@ -94,7 +105,5 @@ public static class ProfileEndpoints
             .HandsOver("application/pdf")
             .RequireAuthorization()
             .WithTags("Privacy");
-
-        return endpoints;
     }
 }

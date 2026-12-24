@@ -58,7 +58,9 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
               </span>
             </div>
             {(sale.number || sale.note || (direct && table)) && <p className="m-0 text-[0.8125rem] wrap-anywhere text-muted-foreground">
-              {[sale.number && `Pedido ${sale.number}`, sale.note, direct && table && `Na tabela do site: ${money(table.value)}`].filter(Boolean).join(' · ')}
+              {sale.number && `Pedido ${sale.number}`}
+              {sale.note && <>{sale.number && ' · '}<span data-no-translate>{sale.note}</span></>}
+              {direct && table && <>{(sale.number || sale.note) && ' · '}{`Na tabela do site: ${money(table.value)}`}</>}
             </p>}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">

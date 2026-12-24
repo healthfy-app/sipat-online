@@ -96,9 +96,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             branding.Value,
             entity.CreatedAt,
             entity.IsActive,
-            (TenantKind)entity.Kind,
-            entity.PartnerId is { } partner ? new TenantId(partner) : null,
-            entity.Cnpj);
+            new TenantRole((TenantKind)entity.Kind, entity.PartnerId is { } partner ? new TenantId(partner) : null, entity.Cnpj));
         if (!tenant.IsSuccess)
         {
             throw new InvalidOperationException(

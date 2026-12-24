@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { LearningParticipantProgress } from '../api';
@@ -68,7 +68,7 @@ function period(training: TrainingOption) {
 /** How far the people of each training are; a row opens its training. `audienceOf`: who it is for, when it is known. */
 export function TrainingList({ trainings, participation, audienceOf, onOpen }: {
   trainings: readonly TrainingOption[]; participation: readonly LearningParticipantProgress[];
-  audienceOf: (id: string) => string | null; onOpen: (id: string) => void;
+  audienceOf: (id: string) => ReactNode; onOpen: (id: string) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const rows = useMemo(() => {
@@ -96,12 +96,14 @@ export function TrainingList({ trainings, participation, audienceOf, onOpen }: {
   const titled = groups.length > 1;
 
   const line = (row: (typeof rows)[number]) => {
-    const detail = sameName(row.training.title) ? [audienceOf(row.training.id), period(row.training)].filter(Boolean).join(' · ') : '';
+    const twin = sameName(row.training.title);
+    const whom = twin ? audienceOf(row.training.id) : null;
+    const when = twin ? period(row.training) : '';
     return (
       <li key={row.training.id}>
         <button className={rowButton} onClick={() => onOpen(row.training.id)} title={`Ver só ${row.training.title}`} type="button">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-            <span className="min-w-0 break-words font-semibold">{row.training.title}{detail && <span className="block text-xs font-normal text-muted-foreground">{detail}</span>}</span>
+            <span className="min-w-0 break-words font-semibold"><span data-no-translate>{row.training.title}</span>{(whom || when) && <span className="block text-xs font-normal text-muted-foreground">{whom}{whom && when && ' · '}{when}</span>}</span>
             <span className="text-xs tabular-nums text-muted-foreground">{row.completed.toLocaleString('pt-BR')} de {row.people.toLocaleString('pt-BR')} concluíram</span>
           </span>
           <Track parts={splitParts.map(({ key, color }) => ({ key, color, count: row[key] }))} total={row.people} />

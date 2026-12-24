@@ -18,7 +18,7 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
   const when = draw.scheduledAt ? drawWhenLong(draw.scheduledAt) : null;
   const won = draw.prizeList.find(prize => prize.prize === draw.prize);
   const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
-  return <Dialog description={published && draw.name ? `${draw.name} · ${draw.title}` : draw.title} onClose={onClose} title={title}>
+  return <Dialog description={<span data-no-translate>{published && draw.name ? `${draw.name} · ${draw.title}` : draw.title}</span>} named={!published && !!draw.name} onClose={onClose} title={title}>
     <div className="grid gap-4">
       {!published && when && <p className="m-0 inline-flex items-center gap-2 rounded-xl bg-forest-deep px-4 py-3 text-sm font-semibold text-white">
         <CalendarClock aria-hidden="true" className="size-5 text-signal" />
@@ -53,12 +53,12 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
               <PrizePhoto alt={prize.name ?? `${prize.prize}º prêmio`} className="w-full rounded-xl" url={prize.photo} />
               <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-forest-deep shadow">{prize.prize}º</span>
             </span>
-            <span className="line-clamp-2 text-sm leading-snug font-medium">{prize.name ?? `${prize.prize}º prêmio`}</span>
+            <span className="line-clamp-2 text-sm leading-snug font-medium" data-no-translate="name">{prize.name ?? `${prize.prize}º prêmio`}</span>
           </li>)}
         </ol>
       </div>}
       {published && draw.winners.length > 0 && <div className="grid gap-2">
-        <h3 className="m-0 text-sm font-semibold text-muted-foreground">Ganhadores{draw.unitName ? ` · ${draw.unitName}` : ''}</h3>
+        <h3 className="m-0 text-sm font-semibold text-muted-foreground">Ganhadores{draw.unitName && <> · <span data-no-translate>{draw.unitName}</span></>}</h3>
         <ol className="m-0 grid list-none gap-1.5 p-0">
           {draw.winners.map(winner => {
             const mine = winner.prize === draw.prize && draw.won;
@@ -68,8 +68,8 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
                 <span className={cn('absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-[0.625rem] font-bold shadow', mine ? 'bg-signal text-forest-deep' : 'bg-card text-foreground')}>{winner.prize}º</span>
               </span>
               <span className="grid min-w-0">
-                <strong className="truncate text-sm">{winner.name}</strong>
-                <span className="truncate text-xs text-muted-foreground">{[winner.prizeName ?? `${winner.prize}º prêmio`, winner.sectorName].filter(Boolean).join(' · ')}</span>
+                <strong className="truncate text-sm" data-no-translate>{winner.name}</strong>
+                <span className="truncate text-xs text-muted-foreground" data-no-translate={winner.prizeName ? true : undefined}>{[winner.prizeName ?? `${winner.prize}º prêmio`, winner.sectorName].filter(Boolean).join(' · ')}</span>
               </span>
               {photoOf(winner.prize) && <PrizePhoto alt={winner.prizeName ?? `${winner.prize}º prêmio`} className="ml-auto size-10 shrink-0 rounded-lg" url={photoOf(winner.prize)} />}
               {mine && <Trophy aria-hidden="true" className={cn('size-4 shrink-0 text-warning', !photoOf(winner.prize) && 'ml-auto')} />}

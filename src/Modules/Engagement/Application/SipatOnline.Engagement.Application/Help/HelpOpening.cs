@@ -16,8 +16,8 @@ public sealed class HelpOpening(HelpWriting writing, IHelpRequestStore requests,
         if (!body.IsSuccess) return body.Error;
         var now = clock.GetUtcNow();
         var place = await directory.PlaceNameAsync(HelpPlace.Of(ask.Page), cancellationToken);
-        var request = HelpRequest.Open(viewer.Tenant, viewer.User, toOperation, originId, HelpSubjects.Of(ask.Subject, toOperation), body.Value, place,
-            HelpWords.Line(ask.Device), now);
+        var matter = HelpMatter.Of(HelpSubjects.Of(ask.Subject, toOperation), body.Value, originId, place, HelpWords.Line(ask.Device));
+        var request = HelpRequest.Open(new HelpRequester(viewer.Tenant, viewer.User, toOperation), matter, now);
         if (await requests.RepeatedAsync(request, body.Value, now - options.SameWords, cancellationToken) is { } same) return Result<HelpRequest>.Success(same);
         var waiting = await requests.WaitingAsync(toOperation, toOperation ? null : viewer.User, cancellationToken);
         if (waiting >= (toOperation ? HelpLimits.MaximumOfCompany : HelpLimits.MaximumOfPerson))

@@ -25,7 +25,8 @@ public sealed class SaveFaqArticle(HelpAccess access, IFaqStore store, IHelpRequ
         var found = await FindOrCreateAsync(command.Id, now, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var article = found.Value;
-        article.Write(question, answer, HelpSubjects.OfAny(draft.Subject), FaqEntry.AudienceOf(draft.Audience), draft.Published, operation.Value.User, now);
+        var content = new FaqContent(question, answer, HelpSubjects.OfAny(draft.Subject), FaqEntry.AudienceOf(draft.Audience), draft.Published);
+        article.Write(content, operation.Value.User, now);
         var kept = await changes.RunAsync(token => KeepAsync(article, draft.SourceRequestId, token), _ => lines.OnArticle(HelpAuditActions.FaqSaved, article.Id), cancellationToken);
         return kept.Map(FaqReading.Row);
     }

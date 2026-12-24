@@ -39,6 +39,7 @@ import DrawBanner from './draws/DrawBanner';
 import { useDrawMoment } from './draws/useDrawMoment';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
+import AudienceNames from './trainings/AudienceNames';
 import { TrainingSelect } from './trainings/TrainingSelect';
 import { inPlace, unplacedName, useUnitScope } from './trainings/unitScope';
 import { forWhom, useAudiences } from './trainings/useAudiences';
@@ -85,7 +86,7 @@ export default function TenantLearningDashboardPage({
   }, [loaded, training.selectedId, profiles, place]);
   // who the training on screen is for, in a company that has units to tell apart
   const groups = training.current ? audiences.get(training.current.id) : undefined;
-  const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
+  const audience = groups && registry && unitScope.units.length > 0 ? <AudienceNames {...groups} registry={registry} /> : null;
   const certificatesByPerson = useMemo(() => {
     if (!certificates) return undefined;
     const byPerson = new Map<string, CompanyCertificate[]>();
@@ -118,7 +119,7 @@ export default function TenantLearningDashboardPage({
     setExportState({ busy: true, message: '' });
     try {
       const { downloadCompanyExcelReport } = await import('./dashboard/companyExcelReport');
-      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, audience: audience ?? undefined,
+      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, audience: audience && groups && registry ? forWhom(groups, registry) : undefined,
         trainingTitle: [training.selected?.title, unitScope.unplaced ? unplacedName : unitScope.unit?.name].filter(Boolean).join(' · ') || undefined });
       setExportState({ busy: false, message: `Relatório ${fileName} baixado.` });
     } catch (exportError) {
@@ -149,7 +150,7 @@ export default function TenantLearningDashboardPage({
   const toggleFilter = (key: string) => chooseFilter(filter?.key === key ? null : key);
   const audienceOf = (id: string) => {
     const whom = audiences.get(id);
-    return whom && registry && unitScope.units.length > 0 ? forWhom(whom, registry) : null;
+    return whom && registry && unitScope.units.length > 0 ? <AudienceNames {...whom} registry={registry} /> : null;
   };
   const countOf = (status: string) => overview?.participantDistribution.find(item => item.status === status)?.count ?? 0;
   const people = overview?.participantCount ?? 0;
@@ -192,7 +193,7 @@ export default function TenantLearningDashboardPage({
           {!isLoading && strip.length > 0 && <p className="m-0 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {strip.map((part, index) => <span className="inline-flex items-center gap-2" key={part}>
               {index > 0 && <span aria-hidden="true">·</span>}
-              <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
+              {index === 0 && unitScope.unit ? <span className="font-semibold text-foreground" data-no-translate>{part}</span> : <span>{part}</span>}
             </span>)}
             {(draw?.kind === 'soon' || draw?.kind === 'published') && <><span aria-hidden="true">·</span><DrawBanner moment={draw} part="note" /></>}
           </p>}
