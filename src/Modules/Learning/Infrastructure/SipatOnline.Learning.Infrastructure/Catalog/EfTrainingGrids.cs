@@ -38,8 +38,8 @@ public sealed class EfTrainingGrids(PlatformDbContext db, ITrainingRecords recor
 
         if (!after.Games.SequenceEqual(before.Games))
         {
-            var there = await GamesInUse.HoldAsync(db, after.Games.Select(game => game.ModuleId), cancellationToken);
-            db.PlatformCourseModuleLinks.RemoveRange(games);
+            var there = await GamesInUse.HoldAsync(db, before.Games.Concat(after.Games).Select(game => game.ModuleId), cancellationToken);
+            db.PlatformCourseModuleLinks.RemoveRange(games.Where(link => there.Contains(link.ModuleId)));
             db.PlatformCourseModuleLinks.AddRange(after.Games.Where(game => there.Contains(game.ModuleId)).Select(game => game.ToEntity(courseId)));
         }
 
