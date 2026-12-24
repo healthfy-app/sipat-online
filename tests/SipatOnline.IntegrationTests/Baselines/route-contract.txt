@@ -109,7 +109,6 @@ GET /api/learning/ranking | auth=user | rate=- | csrf=- | limits=- | meta=- | in
 GET /api/learning/tracks | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=-
 GET /api/learning/tracks/{trackId:guid} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid
 GET /api/learning/tracks/{trackId:guid}/activities | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid
-GET /api/learning/tracks/{trackId:guid}/cover | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid,v:Query:String
 GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid,lessonId:Path:Guid,before:Query:Int64?
 GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/like | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid,lessonId:Path:Guid
 GET /api/learning/tracks/{trackId:guid}/training-cover | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=trackId:Path:Guid,v:Query:String

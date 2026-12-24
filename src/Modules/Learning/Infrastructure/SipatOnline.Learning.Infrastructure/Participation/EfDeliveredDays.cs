@@ -75,10 +75,6 @@ public sealed class EfDeliveredDays(PlatformDbContext db) : IDeliveredDays
 
         var revisionIds = revisions.Keys.ToArray();
         var lessons = await LessonsAsync(company, participantId, revisionIds, token);
-        var covered = (await db.LearningContentSnapshots.AsNoTracking().OfCompany(company)
-                .Where(item => revisionIds.Contains(item.RevisionId) && item.CoverData != null)
-                .Select(item => item.RevisionId).Distinct().ToListAsync(token))
-            .ToHashSet();
         var trainings = await TrainingsAsync(company, tracks.Values, token);
 
         var days = new List<DeliveredDay>(trackIds.Count);
@@ -94,7 +90,6 @@ public sealed class EfDeliveredDays(PlatformDbContext db) : IDeliveredDays
             }
 
             days.Add(new DeliveredDay(track.Id, track.SipatEventId, track.Title, track.Description, revisionId, revision.RevisionNumber,
-                covered.Contains(revisionId),
                 new DayPlace(track.DayTitle, track.DayPosition, track.CoursePosition, track.DayDate, track.OpensOn),
                 trainings.GetValueOrDefault(track.SipatEventId),
                 lessons[revisionId].ToArray()));
