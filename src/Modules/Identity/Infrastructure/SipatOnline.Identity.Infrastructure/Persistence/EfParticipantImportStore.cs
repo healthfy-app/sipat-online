@@ -84,15 +84,8 @@ public sealed class EfParticipantImportStore(
         await ChangeListAsync(changes.Tenant, RegistryKind.Unit, changes.Units, cancellationToken);
         await ChangeListAsync(changes.Tenant, RegistryKind.Sector, changes.Sectors, cancellationToken);
         foreach (var account in changes.Accounts) NewAccountRow.Add(db, AccountRows.NewRow(account.Person, account.PasswordHash, users), account.RoleId);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        // someone else saved the same people or logins at the same time; any other failure is a fault and goes up to the log
-        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || exception.IsUniqueViolation())
-        {
-            return false;
-        }
+        // someone else saved the same people or logins at the same time
+        if (!await db.TrySaveWhatWasReadAsync(cancellationToken)) return false;
 
         await PlacedSectorLinks.LinkPlacedAsync(db, changes.Tenant.Value, cancellationToken);
         return true;
