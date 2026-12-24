@@ -384,9 +384,20 @@ done
 sudo systemctl daemon-reload
 # renewal of the certificates in every mode (the Azure cloud-init installed an older copy of it)
 sudo systemctl disable --now sipat-online-certbot-renew.timer 2>/dev/null || true
+# and an older backup, to the VM's own disk: one that failed left an empty file and said nothing
+sudo systemctl disable --now sipat-online-backup.timer 2>/dev/null || true
 sudo systemctl enable --now sipat-certbot-renew.timer
 if grep -q '^R2_BACKUP_BUCKET=' deploy/.env.production; then
   sudo systemctl enable --now sipat-backup.timer
+  # a backup that fails only says so in the journal of this VM: each deploy looks at the last one. Never a reason to stop
+  backup_result="$(systemctl show sipat-backup.service --property=Result --value 2>/dev/null || true)"
+  backup_day="$(systemctl show sipat-backup.timer --property=LastTriggerUSec --value 2>/dev/null || true)"
+  backup_time="$(date -d "${backup_day:-n/a}" +%s 2>/dev/null || true)"
+  if [ -n "$backup_result" ] && [ "$backup_result" != "success" ]; then
+    echo "BACKUP-WARNING the last backup of the database failed ($backup_result, ${backup_day:-day unknown})"
+  elif [ -n "$backup_time" ] && [ "$backup_time" -lt "$(( $(date +%s) - 2 * 86400 ))" ]; then
+    echo "BACKUP-WARNING the last backup of the database is more than 2 days old ($backup_day)"
+  fi
 else
   sudo systemctl disable --now sipat-backup.timer 2>/dev/null || true
 fi
@@ -428,6 +439,11 @@ fi
 if ! grep -q '^REMOTE-DONE$' "$work/remote.log"; then
   echo "The remote steps did not run to the end." >&2
   exit 1
+fi
+backup_warning="$(sed -n 's/^BACKUP-WARNING //p' "$work/remote.log")"
+if [ -n "$backup_warning" ]; then
+  echo "WARNING: $backup_warning. On the VM: journalctl -u sipat-backup" >&2
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning::$backup_warning. On the VM: journalctl -u sipat-backup"
 fi
 
 echo "==> Health check"
