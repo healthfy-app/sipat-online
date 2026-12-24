@@ -52,6 +52,16 @@ public sealed class CaptionCuesTests
         Assert.Equal(["2-5 Use sempre o capacete."], Shown(CaptionCues.FromSpeech(Heard(new SpeechSegment(2, 5, " Use sempre o capacete. ", 0, 0, 1, null)))));
 
     [Fact]
+    public void Without_the_time_of_each_word_a_long_phrase_is_cut_all_the_same()
+    {
+        var full = string.Join(' ', Enumerable.Repeat("luva", 17));
+
+        Assert.Equal(
+            [$"0-3.4 {full}", "3.4-4.4 luva luva"],
+            Shown(CaptionCues.FromSpeech(Heard(new SpeechSegment(0, 3.8, $"{full} luva luva", 0, 0, 1, null)))));
+    }
+
+    [Fact]
     public void What_is_not_speech_is_left_out() =>
         Assert.Equal(["4-6 Bom dia."], Shown(CaptionCues.FromSpeech(Heard(Said("Música", 4), Phrase(new SpeechWord("Bom", 4, 5), new SpeechWord("dia.", 5, 6))))));
 
@@ -62,10 +72,23 @@ public sealed class CaptionCuesTests
     [InlineData("(risos)")]
     [InlineData("Silêncio.")]
     [InlineData("Legendas pela comunidade")]
+    [InlineData("Legendas pela comunidade Amara.org")]
+    [InlineData("Transcrição e Legendas Pedro Negri")]
+    [InlineData("Legenda: Maria da Silva.")]
+    [InlineData("legendas por amara.org")]
     [InlineData("Transcrição automática")]
+    [InlineData("Legenda")]
     [InlineData("  ")]
     [InlineData(null)]
     public void A_label_of_the_background_is_not_speech(string? text) => Assert.False(CaptionCues.IsSpeech(new SpeechSegment(0, 1, text, 0, 0, 1, null)));
+
+    [Theory]
+    [InlineData("Legenda do mapa de risco: o vermelho é o perigo maior.")]
+    [InlineData("Legendas de segurança ficam ao lado da máquina.")]
+    [InlineData("Transcrição de tudo o que foi dito fica no mural.")]
+    [InlineData("Legenda por cores ajuda quem chega.")]
+    [InlineData("Música alta atrapalha o aviso.")]
+    public void A_sentence_that_starts_like_a_label_is_speech(string text) => Assert.True(CaptionCues.IsSpeech(new SpeechSegment(0, 1, text, 0, 0, 1, null)));
 
     [Theory]
     [InlineData(0.6, -1.5, 2.4, true)]
