@@ -101,6 +101,7 @@ public sealed class RankingApiTests
         {
             participants = 2,
             players = 2,
+            ranked = 2,
             games = 2,
             stars = 5,
             points = 150,

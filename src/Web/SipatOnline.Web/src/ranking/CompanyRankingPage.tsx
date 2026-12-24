@@ -75,7 +75,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       <PageHeader
         actions={<>
           <Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>
-          <Button disabled={!data || data.players === 0 || exporting} onClick={() => void exportSheet()} variant="outline">
+          <Button disabled={!data || data.ranked === 0 || exporting} onClick={() => void exportSheet()} variant="outline">
             <FileSpreadsheet />{exporting ? 'Gerando...' : 'Baixar planilha'}
           </Button>
         </>}
@@ -100,7 +100,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
 
         <Tabs onValueChange={value => setView(value as View)} value={view}>
           <TabsList aria-label="O que ver do ranking">
-            <TabsTrigger value="people">Pessoas <TabCount>{whole(data.players)}</TabCount></TabsTrigger>
+            <TabsTrigger value="people">Pessoas <TabCount>{whole(data.ranked)}</TabCount></TabsTrigger>
             {data.sectors.length > 0 && <TabsTrigger value="sectors">Setores <TabCount>{data.sectors.length}</TabCount></TabsTrigger>}
             {data.units.length > 0 && <TabsTrigger value="units">Unidades <TabCount>{data.units.length}</TabCount></TabsTrigger>}
             <TabsTrigger value="games">Jogos e perguntas</TabsTrigger>
