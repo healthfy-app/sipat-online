@@ -19,41 +19,28 @@ public sealed class GetMyDrawLive(LearningActor actor, IParticipationReads parti
     {
         var participant = actor.Participant();
         if (!participant.IsSuccess) return Result<DrawLive>.Failure(participant.Error);
-        var (tenant, me) = (participant.Value.Tenant, participant.Value.Id);
+        var (me, tenant) = participant.Value;
         if (await live.BoardAsync(tenant.Value, query.DrawId, cancellationToken) is not { } board ||
-            board.Draw.Status == DrawStatus.Cancelled ||
-            (board.Draw.Status == DrawStatus.Scheduled && board.ScheduledAt is null) ||
+            !board.Draw.IsTold(board.ScheduledAt) ||
             await memory.KeptAsync($"draw-viewer:{tenant.Value:N}:{me:N}", _ => ViewerMilliseconds, token => ViewerAsync(tenant, me, token), cancellationToken) is not { } viewer ||
-            !viewer.Days.Any(day => day.SipatEventId == board.Draw.SipatEventId) ||
-            (board.Draw.UnitIds.Count > 0 && (viewer.UnitId is not { } unit || !board.Draw.UnitIds.Contains(unit))))
+            !viewer.Takes(board.Draw.SipatEventId) ||
+            !board.Draw.IsFor(viewer.UnitId))
         {
             return Result<DrawLive>.Failure(DrawErrors.NotFound);
         }
 
         var draw = board.Draw;
         var shown = live.Show(board, DrawAddresses.Participants, viewer.UnitId);
-        // a draw on a day counts the days up to it, as the urn will
-        var days = viewer.Days.Where(day => day.SipatEventId == draw.SipatEventId && (board.DayNumber is null || day.DayPosition is null || day.DayPosition <= board.DayNumber)).ToArray();
-        var (done, total) = (days.Count(day => day.Done), days.Length);
-        var entry = draw.Entries.FirstOrDefault(item => item.PersonId == me);
-        // while it waits there is no urn yet: they are told how it would be if it were drawn now
-        var waits = draw.Status == DrawStatus.Scheduled;
-        var inUrn = waits ? DrawRules.Eligible(done, total, draw.Rule) : entry is not null;
-        var chances = !inUrn ? 0 : waits ? DrawRules.Weight(done, draw.Chances) : entry!.Chances;
+        var place = viewer.PlaceIn(draw, board.DayNumber, draw.Entries.FirstOrDefault(entry => entry.PersonId == me));
         var won = shown.Winners.FirstOrDefault(winner => winner.PersonId == me);
         return Result<DrawLive>.Success(shown with
         {
-            Mine = new DrawLiveMine(done, total, inUrn, chances, won?.Prize, won?.PrizeName, draw.Mode == DrawMode.Unit ? viewer.UnitName : null),
+            Mine = new DrawLiveMine(place.DaysDone, place.DaysTotal, place.InUrn, place.Chances, won?.Prize, won?.PrizeName, viewer.UnitIn(draw)),
         });
     }
 
-    private async Task<DrawViewer?> ViewerAsync(TenantId tenant, Guid me, CancellationToken cancellationToken)
-    {
-        if ((await directory.PeopleAsync(tenant.Value, [me], cancellationToken)).GetValueOrDefault(me) is not { } person) return null;
-        var days = (await participation.OfPersonAsync(tenant, me, cancellationToken))
-            .Where(row => row.SipatEventId is not null)
-            .Select(row => (row.SipatEventId!.Value, row.DayPosition, row.IsCompleted))
-            .ToArray();
-        return new DrawViewer(person.UnitId, person.UnitName, days);
-    }
+    private async Task<DrawViewer?> ViewerAsync(TenantId tenant, Guid me, CancellationToken cancellationToken) =>
+        (await directory.PeopleAsync(tenant.Value, [me], cancellationToken)).GetValueOrDefault(me) is { } person
+            ? DrawViewer.Of(person, await participation.OfPersonAsync(tenant, me, cancellationToken))
+            : null;
 }
