@@ -1,4 +1,5 @@
 import { printPage } from '@/signup/poster';
+import { colors } from '@/ui/colors';
 import { font } from './cardCanvas';
 import { CARD_HEIGHT, CARD_WIDTH, type PromotedCompany } from './cardContent';
 import { paint } from './paintCard';
@@ -59,7 +60,7 @@ export function printCard(picture: Blob, company: string): Promise<void> {
   return printPage(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Treinamentos · ${name}</title><style>
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-html, body { width: 210mm; height: 297mm; overflow: hidden; background: #12332c; }
+html, body { width: 210mm; height: 297mm; overflow: hidden; background: ${colors.forest}; }
 img { display: block; width: 210mm; height: 296.5mm; object-fit: contain; }
 </style></head><body><img alt="" src="${address}"></body></html>`);
 }

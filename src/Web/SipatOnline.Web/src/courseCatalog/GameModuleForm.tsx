@@ -188,7 +188,7 @@ export default function GameModuleForm({
 
       <label className={cn(
         'flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-ring',
-        countsForRanking ? 'border-[#e9b93a] bg-warning-soft' : 'border-border hover:bg-muted/60',
+        countsForRanking ? 'border-gold-192 bg-warning-soft' : 'border-border hover:bg-muted/60',
       )}>
         <Trophy aria-hidden="true" className={cn('size-4 shrink-0 transition-colors', countsForRanking ? 'text-warning' : 'text-muted-foreground')} />
         <span className="grid min-w-0 flex-1">
@@ -196,7 +196,7 @@ export default function GameModuleForm({
           <span className="text-[0.8125rem] text-muted-foreground">Os pontos deste jogo entram no ranking da empresa.</span>
         </span>
         <input checked={countsForRanking} className="peer sr-only" id="game-module-ranking" onChange={(event) => setCountsForRanking(event.target.checked)} type="checkbox" />
-        <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-[#c9d3cf] transition-colors peer-checked:bg-primary after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+        <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-moss-142 transition-colors peer-checked:bg-primary after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
       </label>
 
       {subjects.length > 0 && (

@@ -1,6 +1,6 @@
 import { Check, Hourglass, X } from 'lucide-react';
 import { useState } from 'react';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { companyAddress } from '@/addresses';
 import { Button } from '@/components/ui/button';
 import { cnpjText } from '@/finance/format';
 import { brasiliaDay as day } from '@/lib/format';

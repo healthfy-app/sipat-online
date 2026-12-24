@@ -64,7 +64,7 @@ export default function ChatReader({ companies, readOnly = false }: { companies:
           <button aria-current={entry.id === group?.id} className={cn(item, entry.id === group?.id && picked)} key={entry.id} onClick={() => { setGroup(entry); setModerating(false); }} type="button">
             <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-            {entry.unread > 0 && entry.id !== group?.id && <span className="rounded-full bg-[#14694b] px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-white">{entry.unread > 99 ? '99+' : entry.unread}</span>}
+            {entry.unread > 0 && entry.id !== group?.id && <span className="rounded-full bg-sipat px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-white">{entry.unread > 99 ? '99+' : entry.unread}</span>}
           </button>
         ))}
       </nav>

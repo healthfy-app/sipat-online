@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { display, eyebrow as eyebrowClass, eyebrowLight, lead as leadClass, leadLight } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, Words, type Phrase } from '../lib/motion';
-import { metal, type PlanName } from '../plans';
+import { metal, planWith, topPlan } from '../plans';
 
 /** The top of a part of the page: a small label, a heading whose words rise into place, and a line that explains. */
 export function Heading({ eyebrow, parts, lead, light = false, center = false, className }:
@@ -28,19 +28,20 @@ export function Point({ icon: Icon, title, children, light = false }: { icon: Lu
       </span>
       <span className="flex flex-col gap-0.5 pt-0.5">
         <span className={cn('text-base font-bold', light ? 'text-white' : 'text-ink')}>{title}</span>
-        {children && <span className={cn('text-[15px] leading-relaxed', light ? 'text-[#b9cfc4]' : 'text-muted')}>{children}</span>}
+        {children && <span className={cn('text-[15px] leading-relaxed', light ? 'text-moss-165' : 'text-muted')}>{children}</span>}
       </span>
     </li>
   );
 }
 
 /** "Do plano Prata em diante": the plan a feature starts at, in the metal of that plan. */
-export function FromPlan({ plan, light = false }: { plan: PlanName; light?: boolean }) {
+export function FromPlan({ having, light = false }: { having: keyof typeof planWith; light?: boolean }) {
+  const plan = planWith[having], alone = plan === topPlan;
   return (
-    <span className={cn('inline-flex items-center gap-2 text-sm font-semibold', light ? 'text-[#b9cfc4]' : 'text-muted')}>
-      {plan === 'Diamante' ? 'No plano' : 'Do plano'}
+    <span className={cn('inline-flex items-center gap-2 text-sm font-semibold', light ? 'text-moss-165' : 'text-muted')}>
+      {alone ? 'No plano' : 'Do plano'}
       <span className={cn('rounded-full px-3 py-1 text-[13px] font-extrabold', metal[plan])}>{plan}</span>
-      {plan === 'Diamante' ? '' : 'em diante'}
+      {alone ? '' : 'em diante'}
     </span>
   );
 }

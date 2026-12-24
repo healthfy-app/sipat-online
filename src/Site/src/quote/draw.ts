@@ -1,23 +1,12 @@
 import type { jsPDF } from 'jspdf';
 import { encode } from 'uqr';
-import { metal, type PlanName } from '../plans';
+import { quoteColors as color } from './quoteColors';
 
 /**
  * What the quote's PDF is drawn with: the page, its colors and type, and the few marks it repeats. jsPDF writes with the
  * standard Helvetica, which has every letter of Portuguese but no symbols, so checks, numbers in circles and the QR code
  * are drawn as shapes, sharp at any zoom and on paper.
  */
-
-/** The site's light colors (site.css) and the green of the logo: a PDF does not read the page's CSS, and it is printed on white. */
-export const color = {
-  ink: '#0e2a22', soft: '#3f524a', muted: '#52635b', brand: '#14694b', leaf: '#00a650', line: '#d5dbd8', faint: '#e7ecea', mint: '#edf7f0', white: '#ffffff',
-};
-
-/** The plan's metal (plans.ts), flat: the middle of its gradient, and its darker end for the edge. */
-export function metalOf(plan: PlanName) {
-  const hex = (stop: string) => new RegExp(`${stop}-\\[(#[0-9a-f]{6})\\]`, 'i').exec(metal[plan])?.[1];
-  return { fill: hex('via') ?? color.mint, edge: hex('to') ?? color.brand };
-}
 
 /** A4, in millimetres, and the column the text keeps to. */
 export const page = { width: 210, height: 297, margin: 20 };

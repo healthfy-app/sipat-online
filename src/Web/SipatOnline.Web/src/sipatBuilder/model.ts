@@ -256,16 +256,6 @@ export function normalize(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-const palette = ['#2563eb', '#d97706', '#059669', '#7c3aed', '#dc2626', '#0d9488', '#db2777', '#4f46e5'];
-
-/** The same theme always gets the same color, like the colored blocks of the sheet. */
-export function subjectColor(subject: string): string {
-  if (!subject.trim()) return '#94a3b8';
-  let hash = 0;
-  for (const char of normalize(subject)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return palette[hash % palette.length];
-}
-
 /** Themes may share a title (the same subject in two categories): the label tells them apart. */
 export function themeLabel(subject: Subject): string {
   return subject.option ? `${subject.title} · ${subject.option}` : subject.title;

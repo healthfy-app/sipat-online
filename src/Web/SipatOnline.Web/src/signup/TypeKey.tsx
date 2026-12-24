@@ -31,7 +31,7 @@ export default function TypeKey({ tenant, onKey, problem, title = 'Este link nã
   const typedKey = <button className={problem && door ? outlineButton : mainButton} type="submit"><KeyRound aria-hidden="true" />{problem && door ? 'Usar esta chave' : 'Continuar'}</button>;
   return <Stage title={problem ? title : 'Qual é a sua chave de acesso?'} top={<Company tenant={tenant} />}>
     <form className="flex flex-1 flex-col gap-5" noValidate onSubmit={submit}>
-      {problem && <p className="m-0 rounded-2xl bg-[#fff5d9] px-4 py-3 text-base leading-relaxed font-medium text-[#5f4700]" role="alert">{problem}</p>}
+      {problem && <p className="m-0 rounded-2xl bg-signal-soft px-4 py-3 text-base leading-relaxed font-medium text-gold-588" role="alert">{problem}</p>}
       <Field error={error} hint="Está no cartaz ou na mensagem que a sua empresa enviou." title={problem ? 'Tem outra chave? Escreva aqui' : 'Chave de acesso'}>
         {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={cn(field, 'text-center font-mono text-xl! tracking-[0.06em] uppercase')} enterKeyHint="go" inputMode="text"
           onChange={event => { setTyped(writtenKey(event.target.value)); setError(''); }} placeholder="Como está no cartaz" spellCheck={false} value={typed} />}

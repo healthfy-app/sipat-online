@@ -18,7 +18,7 @@ const singular: Record<string, string> = { perguntas: 'pergunta', 'situações':
  * The games have one look, the forest green and gold of the ranking, whatever the company's colour: the boards drawn
  * with the design system's tokens (primary, accent, muted...) read these values inside the stage.
  */
-const stageTokens = '[--brand-primary:#0f7a3d] [--green-soft:#e3f4ea] [--ink:#12332c] [--muted:#4a5d56] [--surface:#ffffff] [--surface-soft:#f1f5f3] [--line:#dbe3df] [--line-strong:#b8c5c0]';
+const stageTokens = '[--brand-primary:var(--color-action)] [--green-soft:var(--color-moss-48)] [--ink:var(--color-forest)] [--muted:var(--color-ink-quiet)] [--surface:var(--color-white)] [--surface-soft:var(--color-mist-33)] [--line:var(--color-moss-91)] [--line-strong:var(--color-moss-188)]';
 
 /** The buttons of the stage: the golden one is the way forward, the quiet one is everything else. */
 export const stageButton = {
@@ -46,7 +46,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
   const Icon = look.icon;
   return <section aria-labelledby={titleId}
     className={cn('game-frame @container relative isolate flex min-w-0 flex-col overflow-hidden rounded-3xl bg-forest-deep font-rank text-base leading-normal text-white shadow-overlay', stageTokens)}>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_85%_at_50%_0%,#1f5446_0%,#12332c_52%,#0b241f_100%)]" />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_85%_at_50%_0%,var(--color-fern-594)_0%,var(--color-forest)_52%,var(--color-forest-deep)_100%)]" />
     <Sparkle className="absolute top-5 right-[24%] -z-10 size-2.5 text-signal/60 motion-safe:animate-twinkle" />
     <Sparkle className="absolute top-[44%] left-2.5 -z-10 size-2 text-mint/50 motion-safe:animate-twinkle [animation-delay:900ms]" />
     <Sparkle className="absolute right-3 bottom-[16%] -z-10 size-3 text-white/35 motion-safe:animate-twinkle [animation-delay:1600ms]" />
@@ -142,7 +142,7 @@ export function GameHud({ score, streak, lastGain, gainId, seconds, progress }: 
       </span>
       <AnimatePresence>
         {streak >= 2 && <motion.span animate={{ opacity: 1, scale: 1 }}
-          className="inline-flex items-center gap-1 rounded-full bg-linear-to-r from-[#ff9f43] to-signal px-2.5 py-1 font-display text-sm font-bold text-forest-deep"
+          className="inline-flex items-center gap-1 rounded-full bg-linear-to-r from-copper-215 to-signal px-2.5 py-1 font-display text-sm font-bold text-forest-deep"
           exit={{ opacity: 0, scale: 0.6 }} initial={{ opacity: 0, scale: 0.6 }} key={Math.min(streak, 3)} transition={{ type: 'spring', stiffness: 420, damping: 18 }}>
           <Flame aria-hidden="true" className="size-4" />Combo x{Math.min(streak, 3)}
         </motion.span>}
@@ -194,7 +194,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
         return <motion.span animate={{ scale: 1, rotate: 0, opacity: 1 }} className={cn('relative grid place-items-center', position === 2 && '-translate-y-2')}
           initial={reduced ? false : { scale: 0, rotate: -40, opacity: 0 }} key={position}
           transition={{ delay: 0.15 + position * 0.18, type: 'spring', stiffness: 380, damping: 16 }}>
-          <Star aria-hidden="true" className={cn(position === 2 ? 'size-[4.5rem]' : 'size-14', lit ? 'text-[#ffc933] drop-shadow-[0_8px_18px_rgb(255_201_51/55%)]' : 'text-white/20')}
+          <Star aria-hidden="true" className={cn(position === 2 ? 'size-[4.5rem]' : 'size-14', lit ? 'text-gold-139 drop-shadow-[0_8px_18px_rgb(255_201_51/55%)]' : 'text-white/20')}
             fill={lit ? 'currentColor' : 'none'} strokeWidth={1.5} />
           {lit && starSparkles.map(place => <Sparkle className={cn(place, 'text-white opacity-0 motion-safe:animate-twinkle')} key={place} />)}
         </motion.span>;
@@ -242,7 +242,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
   </motion.div>;
 }
 
-const confettiColors = ['#ffd166', '#7fe0a6', '#3ec28f', '#ffffff', '#f4845f'];
+const confettiColors = ['bg-signal', 'bg-mint', 'bg-fern-270', 'bg-white', 'bg-coral-270'];
 
 function Confetti() {
   const [pieces] = useState(() => Array.from({ length: 42 }, (_, index) => ({
@@ -256,8 +256,8 @@ function Confetti() {
   })));
   return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
     {pieces.map(piece => <motion.span animate={{ x: piece.x, y: piece.y, rotate: piece.rotate, opacity: [1, 1, 0] }}
-      className={cn('absolute rounded-[2px]', piece.wide ? 'h-2 w-3' : 'h-3 w-1.5')} initial={{ x: 0, y: 0, opacity: 1 }} key={piece.id}
-      style={{ backgroundColor: piece.color }} transition={{ duration: 1.6, delay: piece.delay, ease: [0.2, 0.7, 0.4, 1] }} />)}
+      className={cn('absolute rounded-[2px]', piece.wide ? 'h-2 w-3' : 'h-3 w-1.5', piece.color)} initial={{ x: 0, y: 0, opacity: 1 }} key={piece.id}
+      transition={{ duration: 1.6, delay: piece.delay, ease: [0.2, 0.7, 0.4, 1] }} />)}
   </div>;
 }
 

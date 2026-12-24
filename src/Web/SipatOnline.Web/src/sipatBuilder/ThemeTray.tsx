@@ -6,8 +6,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { ExternalVideoFrame } from '@/ExternalVideoPreview';
 import { cn } from '@/lib/utils';
-import { PlanTag } from '@/plans/PlanPieces';
 import VideoPreview from '@/VideoPreview';
+import { LockTag } from '@/plans/PlanPieces';
 import GameCard from './GameCard';
 import { normalize, type CatalogVideo, type Subject } from './model';
 import TrayCard from './TrayCard';
@@ -77,7 +77,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
             : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Film aria-hidden="true" className="size-4" /> Lista completa
               <span className="text-xs font-normal tabular-nums text-muted-foreground">{shownVideos.length}</span></h2>}
           {canCustomizeGrid && onLockedGames && !hasGames && <button className="m-0 inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-foreground" onClick={onLockedGames} type="button">
-            <Gamepad2 aria-hidden="true" className="size-4" />Jogos <PlanTag plan="Diamante" />
+            <Gamepad2 aria-hidden="true" className="size-4" />Jogos <LockTag lock="games" />
           </button>}
           {current === 'videos' && <NativeSelect aria-label="Filtrar por assunto" className="h-9 w-auto max-w-64" onChange={event => setFilter(event.target.value)} value={filter}>
             <option value="">Filtrar por assunto</option>
@@ -117,7 +117,7 @@ export default function ThemeTray({ subjects, videos = [], games = [], canCustom
         ? <p className="m-0 py-3 text-sm text-muted-foreground">{subjects.length === 0 ? 'Ainda não há assuntos no acervo. Crie em Conteúdo.' : 'Nenhum assunto encontrado.'}</p>
         : <ul className={shelf}>{shownSubjects.map(subject => <li className="shrink-0" key={subject.id}><TrayCard subject={subject} /></li>)}</ul>}
     {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} onClose={() => setPlaying(null)} size="lg" title={playing.title}>
-      <div className="aspect-video overflow-hidden rounded-xl bg-[#0b1f19] [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
+      <div className="aspect-video overflow-hidden rounded-xl bg-moss-780 [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
         {isExternal(playing.source)
           ? <ExternalVideoFrame title={playing.title} video={playing.source} />
           : <VideoPreview preload="metadata" src={playing.source.fileUrl} title={playing.title} versions={playing.source} />}

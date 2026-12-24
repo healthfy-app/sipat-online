@@ -154,7 +154,7 @@ export default function LearningTrackPage({
   if (isClosed(experience.track)) {
     return <main className="learning-page day-page">
       <DayClosed
-        action={<Link className="day-done-action bg-[var(--learner-progress-accent)]! text-[var(--learner-forest)]!" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+        action={<Link className="day-done-action bg-signal! text-forest!" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
         back={back}
         date={dayDate}
         opens={opensWhen(experience.track.opensOn!)}

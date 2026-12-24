@@ -1,5 +1,5 @@
 import { fitPicture } from '../pictures/fitPicture';
-import type { CompanyPlan } from './companies';
+import type { CompanyPlan } from './plans';
 import type { GamificationGameType } from './games';
 import { platformCatalog, request, requestJson, trainingEditor } from './http';
 import type { PlatformCourseVideo, VideoSubject } from './videos';

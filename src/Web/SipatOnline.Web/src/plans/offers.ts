@@ -1,5 +1,7 @@
 import { Award, CalendarClock, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { salesConversation } from '@/addresses';
 import type { CompanyCapabilities, CompanyPlan } from '@/api';
+import { planRank, topPlan } from './planCatalog';
 
 /** What a screen can find locked: each is sold by a plan, and says so in its own words. */
 export type PlanLock = 'grid' | 'stage' | 'cover' | 'audience' | 'duplicate' | 'branding' | 'certificate' | 'games' | 'ranking' | 'videos' | 'comments' | 'chat';
@@ -101,7 +103,16 @@ const held: Record<PlanLock, keyof Omit<CompanyCapabilities, 'plan'>> = {
 export const isLocked = (capabilities: CompanyCapabilities | null, lock: PlanLock): boolean => capabilities?.[held[lock]] === false;
 
 /** "no plano Diamante" for the top plan, "a partir do plano Prata" for the ones with others above. */
-export const availableIn = (plan: CompanyPlan): string => (plan === 'Diamante' ? 'no plano Diamante' : `a partir do plano ${plan}`);
+export const availableIn = (plan: CompanyPlan): string => (plan === topPlan ? `no plano ${plan}` : `a partir do plano ${plan}`);
+
+/** The first plan that has it. */
+export const planOf = (lock: PlanLock): CompanyPlan => offers[lock].from;
+
+/** Where what a screen holds back is available: "a partir do plano Prata". */
+export const whereItIs = (lock: PlanLock): string => availableIn(planOf(lock));
+
+/** Whether a plan has it (the plans are cumulative). */
+export const planHas = (plan: CompanyPlan, lock: PlanLock): boolean => planRank(plan) >= planRank(planOf(lock));
 
 /** What the server calls each thing it refuses, as the screens know it. */
 export const lockOf = (feature: string | undefined, plan: CompanyPlan): PlanLock =>
@@ -113,4 +124,4 @@ export const upgradeLink = (plan: CompanyPlan, companyName?: string): string =>
 
 /** The same conversation, about anything else. */
 export const talkLink = (text: string, companyName?: string): string =>
-  `https://api.whatsapp.com/send?phone=5511932264036&text=${encodeURIComponent(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`)}`;
+  salesConversation(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`);

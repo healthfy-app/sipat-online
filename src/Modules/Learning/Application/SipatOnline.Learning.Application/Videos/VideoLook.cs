@@ -23,6 +23,6 @@ public static class VideoLook
     /// <summary>The picture YouTube keeps of its own videos; null for any other video (Vimeo gives none without being asked).</summary>
     public static string? ExternalPicture(string reference) =>
         LessonReference.TryParseExternal(reference, out var provider, out var externalId) && provider == VideoProvider.YouTube
-            ? $"https://i.ytimg.com/vi/{externalId}/hqdefault.jpg"
+            ? VideoAddresses.YouTubePicture(externalId)
             : null;
 }

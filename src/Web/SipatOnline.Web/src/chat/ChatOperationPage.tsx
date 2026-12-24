@@ -13,15 +13,16 @@ import ChatReader from './ChatReader';
 import { FaqPanel } from './help/FaqPanel';
 import { SupportReader } from './help/SupportReader';
 import { sayError } from '@/lib/errorMessage';
+import { planOf } from '@/plans/offers';
 
 
 function Switch({ checked, disabled, label, onChange }: { checked: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
   return (
     <button aria-checked={checked} aria-label={label} className="flex min-h-0 shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       disabled={disabled} onClick={() => onChange(!checked)} role="switch" type="button">
-      <span className={cn('w-16 text-right text-xs font-semibold', checked ? 'text-[#14694b]' : 'text-muted-foreground')}>{checked ? 'Ligado' : 'Desligado'}</span>
+      <span className={cn('w-16 text-right text-xs font-semibold', checked ? 'text-sipat' : 'text-muted-foreground')}>{checked ? 'Ligado' : 'Desligado'}</span>
       {/* the track is a plain block with its own measures: the old screens' rules for buttons do not reach it */}
-      <span className={cn('relative block h-5 w-9 rounded-full transition-colors duration-200', checked ? 'bg-[#14694b]' : 'bg-input')}>
+      <span className={cn('relative block h-5 w-9 rounded-full transition-colors duration-200', checked ? 'bg-sipat' : 'bg-input')}>
         <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out-soft', checked && 'translate-x-4')} />
       </span>
     </button>
@@ -95,7 +96,7 @@ export default function ChatOperationPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-companies">Empresas</h2>
-            <p className="m-0 max-w-3xl text-sm text-muted-foreground">Os grupos do chat fazem parte do plano Diamante e começam desligados. Ligada a empresa, cada unidade ativa ganha o seu; desligue as que ficam de fora. Os pedidos de ajuda, do participante ao administrador da empresa, começam ligados em todos os planos. O suporte do administrador fica sempre ligado.</p>
+            <p className="m-0 max-w-3xl text-sm text-muted-foreground">{`Os grupos do chat fazem parte do plano ${planOf('chat')} e começam desligados. Ligada a empresa, cada unidade ativa ganha o seu; desligue as que ficam de fora. Os pedidos de ajuda, do participante ao administrador da empresa, começam ligados em todos os planos. O suporte do administrador fica sempre ligado.`}</p>
           </div>
           <input aria-label="Buscar empresa" className="h-9 w-56 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary max-sm:w-full"
             onChange={event => setSearch(event.target.value)} placeholder="Buscar empresa" type="search" value={search} />

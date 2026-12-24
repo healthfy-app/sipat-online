@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import type { ReadyTraining } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { PlanMedallion, PlanTag } from '@/plans/PlanPieces';
+import { LockTag, PlanMedallion } from '@/plans/PlanPieces';
 import { runtime } from '@/trainings/trainingFormat';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import { trainingGrid } from '@/trainings/trainingGrid';
+import { planOf } from '@/plans/offers';
 
 const card = 'group flex h-full flex-col overflow-hidden rounded-[1.25rem] border text-foreground no-underline transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0';
 
@@ -45,10 +46,10 @@ export default function ReadyShelf({ items, basePath }: { items: ReadyTraining[]
       </li>)}
       <li>
         <Link className={cn(card, 'min-h-64 items-center justify-center gap-3 border-2 border-dashed border-border bg-transparent p-6 text-center hover:bg-accent/50')} to={`${basePath}/nova?montar=1`}>
-          <PlanMedallion plan="Prata" />
+          <PlanMedallion plan={planOf('grid')} />
           <strong className="text-lg leading-snug font-semibold tracking-tight">Montar do meu jeito</strong>
           <span className="max-w-64 text-sm leading-snug text-muted-foreground">Vídeo a vídeo, com os seus dias, nomes e capa. Entre e experimente.</span>
-          <PlanTag plan="Prata" />
+          <LockTag lock="grid" />
         </Link>
       </li>
     </ul>

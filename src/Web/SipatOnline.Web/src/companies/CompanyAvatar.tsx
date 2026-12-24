@@ -5,8 +5,8 @@ import { leadingInitials } from '@/lib/initials';
 const palettes = [
   'bg-accent text-accent-foreground',
   'bg-warning-soft text-warning',
-  'bg-[#e6eef6] text-[#2a5e8c]',
-  'bg-[#efe9f6] text-[#5b3f8c]',
+  'bg-steel-55 text-ocean-531',
+  'bg-plum-58 text-plum-563',
 ];
 
 /**

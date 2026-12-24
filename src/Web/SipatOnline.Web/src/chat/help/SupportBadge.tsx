@@ -20,7 +20,7 @@ export function SupportBadge() {
   }, []);
   if (count === 0) return null;
   return (
-    <span className="ml-auto inline-grid min-w-5.5 place-items-center rounded-full bg-signal px-1.5 py-1 text-[0.6875rem] leading-none font-bold tabular-nums text-[#3d2c00]">
+    <span className="ml-auto inline-grid min-w-5.5 place-items-center rounded-full bg-signal px-1.5 py-1 text-[0.6875rem] leading-none font-bold tabular-nums text-on-signal">
       {count > 99 ? '99+' : count}<span className="sr-only"> esperando suporte</span>
     </span>
   );

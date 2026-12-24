@@ -23,7 +23,7 @@ export default function DragPreview({ data }: { data: { video?: CatalogVideo; su
   </div>;
   if (data.video) return <div className={cn(lifted, 'h-16 w-64 border-primary bg-card p-1.5 pr-2.5')}>
     {/* the picture goes along, so what is carried is recognised all the way to the day */}
-    <span className="relative grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#0b1f19] text-white">
+    <span className="relative grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-moss-780 text-white">
       {data.video.source && <VideoThumbnail video={data.video.source} />}
       <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55"><Play className="size-3 translate-x-px fill-current" /></span>
     </span>

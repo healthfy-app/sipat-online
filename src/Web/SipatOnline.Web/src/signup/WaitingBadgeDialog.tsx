@@ -42,11 +42,11 @@ export default function BadgeDialog({ person, company, logo, color, onApprove, o
         place={[person.sector, person.unit].filter(Boolean).join(' · ')} state={state} />
       <div className="grid w-full max-w-74 gap-3">
         {person.alerts.length > 0 && state === 'pending' && <ul aria-label="Alertas" className="m-0 grid list-none gap-1.5 p-0">
-          {person.alerts.map(alert => <li className="flex items-start gap-2 rounded-lg bg-[#fff5d9] px-3 py-2 text-sm leading-snug font-semibold text-[#705300]" key={alert}><TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />{alertText(alert, person)}</li>)}
+          {person.alerts.map(alert => <li className="flex items-start gap-2 rounded-lg bg-signal-soft px-3 py-2 text-sm leading-snug font-semibold text-signal-ink" key={alert}><TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />{alertText(alert, person)}</li>)}
         </ul>}
         <p aria-live="polite" className="m-0 text-center text-sm text-white/80">{state === 'approved' ? `${person.name.split(' ')[0]} já pode entrar.` : asked}</p>
         <div className={cn('grid grid-cols-2 gap-2', state === 'approved' && 'invisible')}>
-          <Button className="bg-signal text-[#0b241f] hover:bg-[#ffdc85]" disabled={busy} onClick={() => void act(onApprove, true)} size="lg"><Check aria-hidden="true" />Liberar</Button>
+          <Button className="bg-signal text-forest-deep hover:bg-gold-94" disabled={busy} onClick={() => void act(onApprove, true)} size="lg"><Check aria-hidden="true" />Liberar</Button>
           <Button className="border-white/30 bg-transparent text-white hover:border-white/50 hover:bg-white/10 hover:text-white" disabled={busy} onClick={() => void act(onRefuse, false)} size="lg" variant="outline"><X aria-hidden="true" />Recusar</Button>
         </div>
       </div>

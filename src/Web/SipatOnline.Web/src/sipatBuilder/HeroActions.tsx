@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { PlanLock } from '@/plans/offers';
-import { PlanTag } from '@/plans/PlanPieces';
+import { LockTag } from '@/plans/PlanPieces';
 import type { BuilderMode } from './builderMode';
 
 /** On the phone (up to 760px) the hero buttons are 44px tall: "Mais" and "Salvar" share a row, the main action takes the next one. */
@@ -40,34 +40,34 @@ export default function HeroActions({ mode, units, ready, readOnly, canCopy, has
           {watched
             ? !held && <DropdownMenuItem onSelect={onMakeMine}><Copy /> {units === 1 ? 'Fazer um igual para a minha unidade' : 'Fazer um igual para as minhas unidades'}</DropdownMenuItem>
             : held
-            ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? onCopy() : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+            ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? onCopy() : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <LockTag className="ml-auto" compact lock="duplicate" /></DropdownMenuItem>
             : canCopy && <DropdownMenuItem onSelect={onCopy}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
           <DropdownMenuItem disabled={noDays} onSelect={onExport}><FileDown /> Exportar CSV</DropdownMenuItem>
           {hasSipat && !watched && (held
-            ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+            ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <LockTag className="ml-auto" compact lock="cover" /></DropdownMenuItem>
             : <DropdownMenuItem onSelect={onCover}><ImagePlus /> Capa do treinamento</DropdownMenuItem>)}
           {hasSipat && !cancelled && !watched && <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => (held ? ask('stage') : onEnd())} variant="destructive"><Ban /> Encerrar este treinamento {held && <PlanTag className="ml-auto" compact plan="Prata" />}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => (held ? ask('stage') : onEnd())} variant="destructive"><Ban /> Encerrar este treinamento {held && <LockTag className="ml-auto" compact lock="stage" />}</DropdownMenuItem>
           </>}
         </DropdownMenuContent>
       </DropdownMenu>
       {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
       {!fixed && !watched && <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'min-[761px]:order-last max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published && !tasting)} onClick={() => void (tasting ? ask('grid') : onSave())} variant="outline">
         <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
-          : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <PlanTag compact plan="Prata" />}
+          : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <LockTag compact lock="grid" />}
       </Button>}
       {published && <Button className={cn(phoneAction, 'min-[761px]:max-[1365px]:px-2.5!')} disabled={busy} onClick={onShare} title="Copiar link" variant="outline"><Link2 /> <span className="min-[761px]:max-[1365px]:sr-only">Copiar link</span></Button>}
       {watched && !held && <Button className={cn(phoneAction, heroTonal)} disabled={busy} onClick={onMakeMine} variant="outline"><Copy /> Fazer um igual</Button>}
       {/* who builds it opens the full editor from the list of videos ("Mais opções"); without that list, from here */}
-      {fixed && !watched && <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || noDays} onClick={onEdit} variant="outline"><Pencil /> Editar treinamento {held && <PlanTag compact plan="Prata" />}</Button>}
+      {fixed && !watched && <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || noDays} onClick={onEdit} variant="outline"><Pencil /> Editar treinamento {held && <LockTag compact lock="grid" />}</Button>}
       {/* a draft still has to be published, and a ready one taken */}
       {(!template && !cancelled && !published && !watched && (!fixed || ready))
         ? <>
           <Button className={cn(phoneAction, heroTonal, iconAction, !fixed && 'max-[760px]:col-span-full')} disabled={noDays} onClick={onPreview} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>
           {fixed
             ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => (readOnly ? explain('closed') : onUse())}>{readOnly ? <Lock /> : <Rocket />} Usar este treinamento</Button>
-            : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || noDays} onClick={() => { if (readOnly) explain('closed'); else if (tasting) ask('grid'); else onPublish(); }}>{readOnly ? <Lock /> : <Rocket />} Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
+            : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || noDays} onClick={() => { if (readOnly) explain('closed'); else if (tasting) ask('grid'); else onPublish(); }}>{readOnly ? <Lock /> : <Rocket />} Publicar {tasting && <LockTag compact lock="grid" />}</Button>}
         </>
         : <Button className={cn(phoneAction, heroTonal, iconAction, 'min-[761px]:order-first max-[760px]:col-span-full')} disabled={noDays || emptyDraft} onClick={onPreview} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>}
     </div>

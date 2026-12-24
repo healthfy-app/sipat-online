@@ -1,8 +1,9 @@
 import { ChevronRight, CirclePlus, Gamepad2 } from 'lucide-react';
 import { isExtra } from '@/api';
 import { cn } from '@/lib/utils';
-import { PlanTag } from '@/plans/PlanPieces';
 import { maxGameRows } from '@/sipatBuilder/model';
+import { LockTag } from '@/plans/PlanPieces';
+import { whereItIs } from '@/plans/offers';
 import { formatDuration, pluralize } from './courseFormat';
 import { gamesIn, type LessonGroup } from './courseTrack';
 import InlineText from './InlineText';
@@ -89,8 +90,8 @@ export default function OutlineGroup({ group, groupIndex, groupCount, isCollapse
             </button>
             {endSlot !== null && (
               <button className={addLink} disabled={locks.activities && locks.onLockedGames ? busy : actBusy || full} onClick={() => (locks.activities && locks.onLockedGames ? locks.onLockedGames() : actions.onAddActivity(endSlot))}
-                title={locks.activities ? 'Disponível no plano Diamante' : full ? `Já são ${maxGameRows} jogos aqui, o máximo` : 'O jogo entra no fim; as setas levam para onde você quiser'} type="button">
-                <Gamepad2 aria-hidden="true" className="size-4" /> Novo jogo {locks.activities && locks.onLockedGames && <PlanTag compact plan="Diamante" />}
+                title={locks.activities ? `Disponível ${whereItIs('games')}` : full ? `Já são ${maxGameRows} jogos aqui, o máximo` : 'O jogo entra no fim; as setas levam para onde você quiser'} type="button">
+                <Gamepad2 aria-hidden="true" className="size-4" /> Novo jogo {locks.activities && locks.onLockedGames && <LockTag compact lock="games" />}
               </button>
             )}
           </div>

@@ -79,7 +79,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
       <Button onClick={onRecord} size="sm" variant="outline"><FileText aria-hidden="true" />Ata do sorteio</Button>
     </div>
 
-    {running && stage && <section aria-live="polite" className="grid justify-items-center gap-4 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-5 py-8 text-center text-white">
+    {running && stage && <section aria-live="polite" className="grid justify-items-center gap-4 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,var(--color-sipat)_0%,var(--color-forest-deep)_70%)] px-5 py-8 text-center text-white">
       <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide uppercase">
         <Gift aria-hidden="true" className="size-3.5 text-signal" />{prizeLabel(stage.prize, stage.prizeName)} · {where(stage)}
       </span>
@@ -102,10 +102,10 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
         {stage.winner && last?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={state.busy} onClick={() => void pick(stage.index, true)} variant="outline">
           <UserX aria-hidden="true" />Não está presente: sortear outra pessoa
         </Button>}
-        {current && (stage.winner || stage.skipped) && <Button className="bg-signal text-[#0b241f] hover:bg-signal/90" onClick={() => setShown(null)}>Próximo prêmio</Button>}
+        {current && (stage.winner || stage.skipped) && <Button className="bg-signal text-forest-deep hover:bg-signal/90" onClick={() => setShown(null)}>Próximo prêmio</Button>}
         {current && !stage.winner && !stage.skipped && (current.left > 0
-          ? <Button className="h-12 bg-signal px-8 text-base text-[#0b241f] hover:bg-signal/90" disabled={state.busy} onClick={() => void pick(current.index)}>Sortear</Button>
-          : <Button className="bg-white text-[#0b241f] hover:bg-white/90" disabled={state.busy} onClick={() => void act(() => skipDrawRound(draw.id, current.index))}>Ninguém mais na urna: pular</Button>)}
+          ? <Button className="h-12 bg-signal px-8 text-base text-forest-deep hover:bg-signal/90" disabled={state.busy} onClick={() => void pick(current.index)}>Sortear</Button>
+          : <Button className="bg-white text-forest-deep hover:bg-white/90" disabled={state.busy} onClick={() => void act(() => skipDrawRound(draw.id, current.index))}>Ninguém mais na urna: pular</Button>)}
       </div>}
     </section>}
 
@@ -123,9 +123,9 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
             {photoOf(round.prize)
               ? <span className="relative shrink-0">
                 <PrizePhoto alt={round.prizeName ?? `${round.prize}º prêmio`} className="size-12 rounded-lg" url={photoOf(round.prize)} />
-                <span className={cn('absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold shadow', round.winner && !hidden(round) ? 'bg-signal text-[#0b241f]' : 'bg-card text-muted-foreground')}>{round.prize}º</span>
+                <span className={cn('absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold shadow', round.winner && !hidden(round) ? 'bg-signal text-forest-deep' : 'bg-card text-muted-foreground')}>{round.prize}º</span>
               </span>
-              : <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold', round.winner && !hidden(round) ? 'bg-signal text-[#0b241f]' : 'bg-muted text-muted-foreground')}>{round.prize}º</span>}
+              : <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold', round.winner && !hidden(round) ? 'bg-signal text-forest-deep' : 'bg-muted text-muted-foreground')}>{round.prize}º</span>}
             <span className="grid min-w-0 gap-0.5">
               {round.prizeName && <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{round.prizeName}</span>}
               <Winner round={hidden(round) ? { ...round, winner: null, absent: [] } : round} />

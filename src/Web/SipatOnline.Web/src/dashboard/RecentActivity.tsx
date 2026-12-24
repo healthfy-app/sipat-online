@@ -3,9 +3,7 @@ import type { LearningParticipantProgress } from '@/api';
 import { activeParticipantsByDay } from './activity';
 import { ColumnChart } from './charts';
 import { columnPoints, dateLabel } from './columnPoints';
-
-// people coming in: the blue of the reference palette, validated against the status green (it is not a status)
-const ACTIVITY_COLOR = '#2a78d6';
+import { activityColor } from './statusColors';
 
 export default function RecentActivity({ participation }: { participation: readonly LearningParticipantProgress[] }) {
   const series = useMemo(() => activeParticipantsByDay(participation, 14), [participation]);
@@ -28,7 +26,7 @@ export default function RecentActivity({ participation }: { participation: reado
       </div>
       <ColumnChart
         ariaLabel={`Pessoas que assistiram por dia, últimos 14 dias: ${series.map((point) => `${dateLabel(point.date, { day: '2-digit', month: '2-digit' })} ${point.count}`).join(', ')}`}
-        color={ACTIVITY_COLOR}
+        color={activityColor}
         height="h-28"
         points={columnPoints(series)}
         unit={(count) => `${count} ${count === 1 ? 'pessoa assistiu' : 'pessoas assistiram'}`}

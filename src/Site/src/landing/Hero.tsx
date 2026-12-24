@@ -16,14 +16,14 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
       <Backdrop />
       <div className={cn(container, 'grid items-center gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 lg:pt-20 lg:pb-28')}>
         <div className="flex min-w-0 flex-col gap-6">
-          <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/8 px-3.5 py-2 text-sm font-semibold text-[#d6e6de] ring-1 ring-white/10 motion-safe:animate-rise">
+          <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/8 px-3.5 py-2 text-sm font-semibold text-moss-89 ring-1 ring-white/10 motion-safe:animate-rise">
             <span className="size-2 rounded-full bg-signal motion-safe:animate-pulse-dot" />
             Compra 100% online · acesso na hora
           </span>
           <h1 className="font-display text-[clamp(2.75rem,7vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-balance">
             <Words immediate delay={0} step={35} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
           </h1>
-          <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
+          <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-moss-125 motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
             Vídeos, jogos com ranking, certificado e relatório diário no celular de cada pessoa. Escolha o plano e comece hoje.
           </p>
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
@@ -33,14 +33,14 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
                 className={cn('h-14 min-w-0 flex-[1_1_180px] rounded-[18px] bg-surface px-4.5 text-[22px] font-bold text-ink outline-none transition-shadow duration-150 focus:ring-4 focus:ring-signal/60')} />
               <button type="submit" className={button('signal')}>Ver o preço <ArrowRight aria-hidden="true" className="size-[18px]" /></button>
             </div>
-            <p className="text-sm text-[#b9cfc4]" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
+            <p className="text-sm text-moss-165" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
           </form>
-          <ul className="grid grid-cols-1 justify-start gap-x-6 gap-y-2.5 sm:grid-cols-[auto_auto] text-sm font-semibold text-[#d6e6de] motion-safe:animate-rise" style={{ animationDelay: '260ms' }}>
+          <ul className="grid grid-cols-1 justify-start gap-x-6 gap-y-2.5 sm:grid-cols-[auto_auto] text-sm font-semibold text-moss-89 motion-safe:animate-rise" style={{ animationDelay: '260ms' }}>
             {proof.map(item => (
               <li key={item} className="inline-flex items-center gap-2"><Check aria-hidden="true" className="size-[18px] text-mint-300" />{item}</li>
             ))}
           </ul>
-          <a href="#como" className="inline-flex items-center gap-2 self-start rounded-lg text-sm font-semibold text-[#d6e6de] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-safe:animate-rise" style={{ animationDelay: '320ms' }}>
+          <a href="#como" className="inline-flex items-center gap-2 self-start rounded-lg text-sm font-semibold text-moss-89 transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-safe:animate-rise" style={{ animationDelay: '320ms' }}>
             Veja como funciona <ArrowDown aria-hidden="true" className="size-[18px] motion-safe:animate-nudge" />
           </a>
         </div>
@@ -81,7 +81,7 @@ function Phone() {
       <Floating className="top-[3%] right-0 origin-top-right sm:-right-4 lg:-right-6 max-sm:hidden lg:max-xl:scale-85" delay={600} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-forest-950/80 px-4 py-3 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md">
           <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint-300"><Captions className="size-[18px]" /></span>
-          <span><span className="block text-sm font-extrabold">Legendas automáticas</span><span className="block text-xs text-[#b9cfc4]">geradas por IA</span></span>
+          <span><span className="block text-sm font-extrabold">Legendas automáticas</span><span className="block text-xs text-moss-165">geradas por IA</span></span>
         </span>
       </Floating>
       <Floating className="right-0 top-[51%] origin-top-right lg:-right-6 max-sm:-top-8 max-sm:-right-2 max-sm:scale-90 lg:max-xl:scale-85" delay={700} late>

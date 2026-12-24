@@ -1,3 +1,5 @@
+import { colors } from '@/ui/colors';
+
 /**
  * A picture no larger than it is ever shown. A cover sent as it left the designer (4400 px wide) is downloaded
  * and decoded at that size by every phone that opens the list, to be drawn in a card of a few hundred pixels.
@@ -24,7 +26,7 @@ async function drawSmaller(picture: unknown, width: number, height: number, type
   const context = canvas.getContext('2d');
   if (!context) return null;
   // JPEG has no transparency: a see-through picture gets a white ground instead of a black one
-  if (type === 'image/jpeg') { context.fillStyle = '#fff'; context.fillRect(0, 0, width, height); }
+  if (type === 'image/jpeg') { context.fillStyle = colors.white; context.fillRect(0, 0, width, height); }
   context.imageSmoothingQuality = 'high';
   context.drawImage(picture as CanvasImageSource, 0, 0, width, height);
   return new Promise(resolve => canvas.toBlob(resolve, type, quality));

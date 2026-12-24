@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import CompanyAvatar from '@/companies/CompanyAvatar';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { companyAddress } from '@/addresses';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cnpjText } from '@/finance/format';

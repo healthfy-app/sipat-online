@@ -82,7 +82,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
           const share = Math.min(100, Math.round((link.usedCount / link.maxPeople) * 100));
           return <li className="flex flex-col overflow-hidden rounded-xl bg-card shadow-card" key={link.id}>
             {/* the top is the link itself, as the person finds it: the green of their page, the code and the key */}
-            <div className={cn('relative isolate flex items-start gap-3.5 p-3.5 text-white', link.state === 'open' ? 'bg-forest' : 'bg-[#4b5a54]')}>
+            <div className={cn('relative isolate flex items-start gap-3.5 p-3.5 text-white', link.state === 'open' ? 'bg-forest' : 'bg-moss-547')}>
               {floor}
               {link.key && <button aria-label={`Ver o QR Code de ${link.name}`} className={cn('m-0 block w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]',
                 link.state === 'open' ? 'border-signal' : 'border-white/40 opacity-60')} onClick={() => setSharing(link)} type="button">

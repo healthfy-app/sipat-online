@@ -1,5 +1,5 @@
 import { getCompanyAdministrationId, getTenantBranding } from '@/api';
-import { companyAddress } from './CompanyAddress';
+import { companyAddress } from '@/addresses';
 
 /** A company's address beside the one on screen (the operation's or a partner's): only the first name changes. */
 export const addressBeside = (key: string): string => companyAddress(key, window.location.host.replace(/^[^.]+\./, ''));

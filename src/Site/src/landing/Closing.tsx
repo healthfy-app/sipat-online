@@ -14,11 +14,11 @@ export function Closing() {
         <div className="flex flex-wrap items-baseline gap-x-12 gap-y-2 font-display font-extrabold leading-[0.9] tracking-[-0.05em] text-signal">
           <span className="flex items-baseline gap-x-4">
             <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={200} suffix="+" /></span>
-            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">vídeos</span>
+            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-moss-89">vídeos</span>
           </span>
           <span className="flex items-baseline gap-x-4">
             <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={200} suffix="+" /></span>
-            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">jogos</span>
+            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-moss-89">jogos</span>
           </span>
         </div>
         {/* the two buttons go beside the heading only where both fit in one line; below that they sit under it */}

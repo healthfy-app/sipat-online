@@ -43,6 +43,33 @@
   --color-surface: #ffffff;
   --color-danger: #b3261e;
 
+  /* what is written on the yellow; the metal of each plan (Ouro is the yellow itself) */
+  --color-on-signal: #3d2c00;
+  --color-bronze-light: #f7dcc0;
+  --color-bronze: #e0a672;
+  --color-bronze-deep: #c38450;
+  --color-on-bronze: #3d1f08;
+  --color-silver-light: #fafbfc;
+  --color-silver: #d6dde3;
+  --color-silver-deep: #aab6c0;
+  --color-on-silver: #1b2733;
+  --color-gold-light: #ffedbd;
+  --color-gold-deep: #eab02a;
+  --color-diamond-light: #effaff;
+  --color-diamond: #a6e1fb;
+  --color-diamond-deep: #4fb9ea;
+  --color-on-diamond: #06364f;
+
+  /* the others, by family and by how dark they are, from 0 (white) to 1000 (black): what is read on the forest green */
+  --color-coral-211: #ff9b8f;
+  --color-moss-67: #e1ece6;
+  --color-moss-89: #d6e6de;
+  --color-moss-125: #c9dbd2;
+  --color-moss-165: #b9cfc4;
+  --color-moss-231: #9fbcae;
+  --color-moss-737: #0e2b1f;
+  --color-moss-855: #020d0a;
+
   /* strong curves: an ease-out that answers at once, an ease-in-out for what travels across the screen */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

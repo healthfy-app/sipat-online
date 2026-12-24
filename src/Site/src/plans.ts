@@ -3,6 +3,12 @@ import { digitsOf } from './lib/forms';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
+/** The one with everything, and the one the checkout opens on when the page before chose none. */
+export const topPlan: PlanName = 'Diamante';
+export const openingPlan: PlanName = 'Ouro';
+
+/** The first plan that has what a part of the page shows: each has everything of the one before. */
+export const planWith = { ownWeek: 'Prata', brand: 'Ouro', games: 'Diamante', ownVideos: 'Diamante', chat: 'Diamante' } as const satisfies Record<string, PlanName>;
 
 export interface Plan {
   name: PlanName;
@@ -59,10 +65,10 @@ export const plans: Plan[] = [
 
 /** The metal of each plan, the same of the platform (plans/metal.ts in src/Web): whatever sells a plan is made of it. */
 export const metal: Record<PlanName, string> = {
-  Bronze: 'bg-linear-to-br from-[#f7dcc0] via-[#e0a672] to-[#c38450] text-[#3d1f08]',
-  Prata: 'bg-linear-to-br from-[#fafbfc] via-[#d6dde3] to-[#aab6c0] text-[#1b2733]',
-  Ouro: 'bg-linear-to-br from-[#ffedbd] via-[#ffd166] to-[#eab02a] text-[#3d2c00]',
-  Diamante: 'bg-linear-to-br from-[#effaff] via-[#a6e1fb] to-[#4fb9ea] text-[#06364f]',
+  Bronze: 'bg-linear-to-br from-bronze-light via-bronze to-bronze-deep text-on-bronze',
+  Prata: 'bg-linear-to-br from-silver-light via-silver to-silver-deep text-on-silver',
+  Ouro: 'bg-linear-to-br from-gold-light via-signal to-gold-deep text-on-signal',
+  Diamante: 'bg-linear-to-br from-diamond-light via-diamond to-diamond-deep text-on-diamond',
 };
 
 export const isPlanName = (value: string | null): value is PlanName => planNames.includes(value as PlanName);

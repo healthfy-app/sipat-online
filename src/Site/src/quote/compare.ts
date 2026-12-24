@@ -1,8 +1,9 @@
 import type { jsPDF } from 'jspdf';
 import { contactEmail, whatsappNumber } from '../lib/contact';
 import { planNames, plans, priceOf } from '../plans';
-import { check, color, dash, disc, label, left, metalOf, pairRight, paragraph, right, rule, width, write } from './draw';
+import { check, dash, disc, label, left, pairRight, paragraph, right, rule, width, write } from './draw';
 import { buyAddress, dateText, money, peopleText, type Quote } from './quote';
+import { metalColors, quoteColors as color } from './quoteColors';
 
 /** Each plan's column, in millimetres, and where the first one begins: the names of the features have the rest. */
 const column = 24;
@@ -63,7 +64,7 @@ function table(doc: jsPDF, quote: Quote, y: number): number {
     const x = center(index);
     if (index === chosen) label(doc, 'Orçado', x, y + 4.8, 'center');
     else if (index === planNames.length - 1) write(doc, 'MAIS COMPLETO', x, y + 4.8, { size: 6, bold: true, color: color.muted }, 'center');
-    const { fill, edge } = metalOf(plan);
+    const { fill, edge } = metalColors[plan];
     disc(doc, x, y + 9, 1.8, fill, edge);
     write(doc, plan, x, y + 15.5, { size: 10, bold: true }, 'center');
     const price = priceOf(plan, quote.top);

@@ -1,5 +1,5 @@
 import type { UnitGroup } from './byUnit';
-import { statusColors } from './companyDashboardData';
+import { statusColors } from './statusColors';
 import type { Standing } from './whereAreThey';
 
 // how a person is today in the training on screen; the three add up to everyone who receives it

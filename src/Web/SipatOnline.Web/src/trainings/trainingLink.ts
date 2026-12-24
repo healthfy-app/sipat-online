@@ -1,5 +1,5 @@
 import { getCompanyAdministrationId, getPlatformDashboard, partnerActing } from '@/api';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { companyAddress } from '@/addresses';
 import { askCompanyAddress } from '@/companies/insideCompanyAddress';
 
 /**

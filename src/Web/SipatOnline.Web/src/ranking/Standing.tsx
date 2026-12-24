@@ -36,7 +36,7 @@ export function Standing({ ranking }: { ranking: Shown }) {
     </span>
     <span className="mt-1 flex flex-wrap gap-1.5 text-[0.8125rem] font-bold">
       <span className="inline-flex items-center gap-1 rounded-full bg-(--rank-soft) px-2.5 py-1">
-        <Star aria-hidden="true" className="size-3.5 text-[#f5b301]" fill="currentColor" />{plural(me.stars, 'estrela', 'estrelas')}
+        <Star aria-hidden="true" className="size-3.5 text-gold-193" fill="currentColor" />{plural(me.stars, 'estrela', 'estrelas')}
       </span>
       <span className="rounded-full bg-(--rank-soft) px-2.5 py-1">{plural(me.games, 'jogo', 'jogos')}</span>
     </span>

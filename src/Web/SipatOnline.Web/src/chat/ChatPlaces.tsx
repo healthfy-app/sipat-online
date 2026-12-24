@@ -18,7 +18,7 @@ function HelpRowButton({ icon: Icon, title, subtitle, news, onOpen }: { icon: ty
         <span className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</span>
       </span>
       {news
-        ? <span className="shrink-0 rounded-full bg-signal px-2 py-1 text-xs leading-none font-bold text-[#3d2c00] tabular-nums">{news}</span>
+        ? <span className="shrink-0 rounded-full bg-signal px-2 py-1 text-xs leading-none font-bold text-on-signal tabular-nums">{news}</span>
         : <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
     </button>
   );
@@ -44,7 +44,7 @@ export function ChatPlaces({ state, asking, desk, support, onPlace }: { state: C
                 <span className="text-[0.8125rem] text-muted-foreground">{item.id === 'geral' ? 'Toda a empresa' : 'Unidade'}</span>
               </span>
               {item.unread > 0
-                ? <span className="grid min-w-6 place-items-center rounded-full bg-[#14694b] px-2 py-1 text-xs font-bold leading-none text-white">{item.unread > 99 ? '99+' : item.unread}<span className="sr-only"> mensagens novas</span></span>
+                ? <span className="grid min-w-6 place-items-center rounded-full bg-sipat px-2 py-1 text-xs font-bold leading-none text-white">{item.unread > 99 ? '99+' : item.unread}<span className="sr-only"> mensagens novas</span></span>
                 : <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />}
             </button>
           </li>
@@ -55,7 +55,7 @@ export function ChatPlaces({ state, asking, desk, support, onPlace }: { state: C
           <button className={cn(placeRow, 'min-h-13 border-b-0')} onClick={() => onPlace({ at: 'moderation' })} type="button">
             <ShieldCheck aria-hidden="true" className="size-5 text-primary" />
             <span className="flex-1 text-sm font-semibold">Moderação</span>
-            {state.reports > 0 && <span className="rounded-full bg-signal px-2 py-1 text-xs font-bold leading-none text-[#3d2c00]">{state.reports} {state.reports === 1 ? 'denúncia' : 'denúncias'}</span>}
+            {state.reports > 0 && <span className="rounded-full bg-signal px-2 py-1 text-xs font-bold leading-none text-on-signal">{state.reports} {state.reports === 1 ? 'denúncia' : 'denúncias'}</span>}
           </button>
         </div>
       )}

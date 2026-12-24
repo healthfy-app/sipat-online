@@ -95,7 +95,7 @@ function ShotLayer({ shot, shown }: { shot: Shot; shown: boolean }) {
   return (
     <div className={cn('absolute inset-0 transition-[opacity,scale] duration-700 ease-out', shown ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0')}>
       {shot.kind === 'screen' ? image : (
-        <div className="absolute top-[7%] left-1/2 w-[52%] -translate-x-1/2 rounded-[1.5rem] bg-[#020d0a] p-1.5 shadow-[0_24px_48px_-28px_rgba(2,13,10,0.7)] sm:w-[44%] sm:p-2">{image}</div>
+        <div className="absolute top-[7%] left-1/2 w-[52%] -translate-x-1/2 rounded-[1.5rem] bg-moss-855 p-1.5 shadow-[0_24px_48px_-28px_rgba(2,13,10,0.7)] sm:w-[44%] sm:p-2">{image}</div>
       )}
     </div>
   );

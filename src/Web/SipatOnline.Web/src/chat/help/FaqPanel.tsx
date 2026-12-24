@@ -110,7 +110,7 @@ function Demand({ items, days, onWrite }: { items: HelpDemand[]; days: number; o
                     <span className="shrink-0 font-semibold tabular-nums">{plural(item.requests, 'pedido', 'pedidos')}</span>
                   </span>
                   <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-muted" title={from}>
-                    <span className="block h-full rounded-full bg-[#14694b]" style={{ width: `${Math.max(3, Math.round(item.requests / top * 100))}%` }} />
+                    <span className="block h-full rounded-full bg-sipat" style={{ width: `${Math.max(3, Math.round(item.requests / top * 100))}%` }} />
                   </span>
                   <span className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
                     {from}

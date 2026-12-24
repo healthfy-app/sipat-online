@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react';
 import { dayAndMonth } from '@/trainings/dayOpening';
-import { statusColors } from './companyDashboardData';
 import { percentOf } from './dashboardText';
+import { statusColors } from './statusColors';
 import type { DayStanding } from './whereAreThey';
 
 export default function DayPresence({ days }: { days: readonly DayStanding[] }) {

@@ -58,7 +58,7 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
           <ul className={cn('m-0 grid list-none grid-cols-2 gap-2 p-0', cascade)}>
             {kind.subjects.map(({ id, name, hint, icon: Icon }) => (
               <li className="contents" key={id}>
-                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out-soft hover:border-[#14694b]/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out-soft hover:border-sipat/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                   onClick={() => onNew(id)} type="button">
                   <span aria-hidden="true" className={cn(mark, 'size-9 rounded-[0.625rem]')}><Icon className="size-4.5" /></span>
                   <span className="grid gap-0.5">
@@ -144,7 +144,7 @@ export function NewRequest({ kind, subject, start = '', originId, drafts, onSent
       </div>
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="alert">{error}</p>}
       <div className="border-t border-border p-3">
-        <Button className="w-full bg-[#14694b] text-white hover:bg-[#0f5a40]" disabled={busy || text.trim().length === 0} size="lg" type="submit">{busy ? 'Enviando…' : 'Enviar pedido'}</Button>
+        <Button className="w-full bg-sipat text-white hover:bg-sipat-deep" disabled={busy || text.trim().length === 0} size="lg" type="submit">{busy ? 'Enviando…' : 'Enviar pedido'}</Button>
       </div>
     </form>
   );

@@ -40,7 +40,7 @@ export function CommentComposer({ label, placeholder, action, busyAction, text, 
       <label className="sr-only" htmlFor={id}>{label}</label>
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-        className="m-0 field-sizing-content max-h-72 min-h-14 w-full resize-none rounded-2xl border border-(--learner-border,#dfe6e3) bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-(--learner-action,#0f7a3d) focus:shadow-[0_0_0_4px_rgb(15_122_61/12%)] focus:outline-none aria-invalid:border-destructive"
+        className="m-0 field-sizing-content max-h-72 min-h-14 w-full resize-none rounded-2xl border border-edge bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-action focus:shadow-[0_0_0_4px_rgb(15_122_61/12%)] focus:outline-none aria-invalid:border-destructive"
         id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { onText(event.target.value); setError(''); }} onFocus={() => setFocused(true)}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}

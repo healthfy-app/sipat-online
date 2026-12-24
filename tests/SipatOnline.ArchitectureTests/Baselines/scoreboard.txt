@@ -1,16 +1,2 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
-urls	src/Modules/Learning/Application/SipatOnline.Learning.Application/Videos/VideoLook.cs	1
-urls	src/Web/SipatOnline.Web/developmentEntry.ts	1
-urls	src/Web/SipatOnline.Web/src/companies/CompanyAddress.tsx	1
-urls	src/Web/SipatOnline.Web/src/courseEditor/ExternalVideoForm.tsx	2
-urls	src/Web/SipatOnline.Web/src/courseEditor/LibraryVideoPicker.tsx	1
-urls	src/Web/SipatOnline.Web/src/plans/offers.ts	1
-urls	src/Web/SipatOnline.Web/src/videoLibrary/VideoThumbnail.tsx	1
-urls	src/Web/SipatOnline.Web/vite.config.ts	1
-urls	src/Web/SipatVideoPlayer/playground/PlaygroundApp.tsx	2
-urls	src/Web/SipatVideoPlayer/playground/samples.ts	2
-urls	src/Web/SipatVideoPlayer/src/core/external.ts	5
-urls	src/Web/SipatVideoPlayer/src/core/externalApi.ts	2
-urls	src/Web/SipatVideoPlayer/src/react/avatarHome.ts	4
-urls	src/Web/SipatVideoPlayer/vite.libras-lab.config.ts	1

@@ -235,7 +235,7 @@ export default function CompaniesPage() {
             void load();
           }}
           onClose={() => setPlanTarget(null)}
-          plan={planTarget.plan ?? 'Diamante'}
+          plan={planTarget.plan}
         />
       )}
 

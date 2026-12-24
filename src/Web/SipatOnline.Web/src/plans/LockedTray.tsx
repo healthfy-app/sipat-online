@@ -1,7 +1,8 @@
 import { LayoutGrid, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { metalButton } from './metal';
-import { PlanTag } from './PlanPieces';
+import { planOf } from './offers';
+import { LockTag } from './PlanPieces';
 
 /** Names of real shelves, out of focus behind the invitation: the list is there, it is only not the plan's. */
 const shelf = ['Boa postura no trabalho', 'Pausa que protege', 'Riscos invisíveis', 'Mente em equilíbrio', 'Sono e segurança', 'Direção defensiva', 'Uso do EPI'];
@@ -17,8 +18,8 @@ export default function LockedTray({ onBuild }: { onBuild: () => void }) {
       </li>)}
     </ul>
     <div className="absolute inset-0 grid place-content-center justify-items-center gap-2.5 bg-card/60 px-4 text-center">
-      <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-[0.9375rem] leading-snug font-semibold text-foreground">Trocar os vídeos de cada dia <PlanTag plan="Prata" /></p>
-      <button className={cn('m-0 inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border-0 px-5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton.Prata)} onClick={onBuild} type="button">Experimentar montar do meu jeito</button>
+      <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-[0.9375rem] leading-snug font-semibold text-foreground">Trocar os vídeos de cada dia <LockTag lock="grid" /></p>
+      <button className={cn('m-0 inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border-0 px-5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton[planOf('grid')])} onClick={onBuild} type="button">Experimentar montar do meu jeito</button>
     </div>
   </section>;
 }

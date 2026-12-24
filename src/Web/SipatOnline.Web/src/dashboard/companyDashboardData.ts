@@ -20,18 +20,6 @@ export const statusShortLabels: Record<ParticipantProgressStatus, string> = {
   inactive: 'Inativo',
 };
 
-/**
- * Situação é uma escala ordenada (concluiu > andamento > não iniciou), não uma
- * identidade: verde → âmbar → cinzas. Sempre acompanhada de rótulo e número.
- */
-export const statusColors: Record<ParticipantProgressStatus, string> = {
-  completed: '#0a7a2f',
-  'in-progress': '#e8a400',
-  'not-started': '#8b9a92',
-  'no-tracks': '#c3cbc6',
-  inactive: '#e1e6e3',
-};
-
 export interface ParticipantRow {
   id: string;
   displayName: string;

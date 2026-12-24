@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { leftInPortuguese } from '@/test/spanish';
 import PlanSubjectsPanel from './PlanSubjectsPanel';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getPlanSubjects: vi.fn(), setPlanSubjects: vi.fn(), setSubjectCompany: vi.fn(), listPlatformCompanies: vi.fn(), listCourseCategories: vi.fn() }));
@@ -26,6 +27,7 @@ describe('treinamentos of each plan', () => {
     expect(bronze).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Ouro — Meio Ambiente' })).toBeChecked();
     expect(await screen.findByText('Postura')).toBeVisible();
+    expect(leftInPortuguese(screen.getByText(/^Um treinamento com os vídeos internos de uma empresa/))).toEqual([]);
 
     await user.click(bronze);
     expect(api.setPlanSubjects).toHaveBeenCalledWith('Bronze', ['c-2']);

@@ -86,7 +86,7 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
       {mine.map(draw => {
         const done = draw.status !== 'Scheduled';
         return <button className={cn('m-0 flex min-h-8 w-full items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs font-semibold transition-colors',
-          done ? 'cursor-default border-success/40 bg-success/10 text-success' : 'cursor-pointer border-signal/60 bg-signal/15 text-[#5a4a00] hover:bg-signal/30 dark:text-signal')}
+          done ? 'cursor-default border-success/40 bg-success/10 text-success' : 'cursor-pointer border-signal/60 bg-signal/15 text-gold-587 hover:bg-signal/30 dark:text-signal')}
           disabled={done} key={draw.id} onClick={() => setOpen({ draw, dayId: day.id ?? null })} title={done ? 'Sorteio feito: os ganhadores estão na tela Sorteios' : 'Abrir o sorteio'} type="button">
           {done ? <Trophy aria-hidden="true" className="size-3.5 shrink-0" /> : <Gift aria-hidden="true" className="size-3.5 shrink-0" />}
           <span className="min-w-0 flex-1 truncate">{draw.name}</span>

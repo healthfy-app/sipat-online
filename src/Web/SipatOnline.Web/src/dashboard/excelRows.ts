@@ -1,8 +1,8 @@
 // Rows, bars and page setup shared by the tabs of the Excel report.
 import type { Cell, Worksheet } from 'exceljs';
 import type { ParticipantProgressStatus } from '../participantProgress';
-import { statusColors } from './companyDashboardData';
 import { font, hairlineBottom, hex, INK, mix, MUTED, PAPER, solid, thin, ZEBRA } from './excelStyle';
+import { statusColors } from './statusColors';
 
 type CellValue = Cell['value'];
 

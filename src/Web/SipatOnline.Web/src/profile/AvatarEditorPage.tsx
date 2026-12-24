@@ -159,7 +159,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
               <ActionButton disabled={busy || !changed} onClick={() => void save()}>
                 <Check aria-hidden="true" className="size-4" />{busy ? 'Salvando…' : changed || !saved ? 'Salvar avatar' : 'Avatar salvo'}
               </ActionButton>
-              {note && <p className={cn('m-0 text-[0.9375rem] font-bold', note.failed ? 'text-[#ffb4a8]' : 'text-(--rank-tint)')} role={note.failed ? 'alert' : 'status'}>{note.text}</p>}
+              {note && <p className={cn('m-0 text-[0.9375rem] font-bold', note.failed ? 'text-coral-163' : 'text-(--rank-tint)')} role={note.failed ? 'alert' : 'status'}>{note.text}</p>}
               {note && !note.failed && <Link className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 font-display text-[0.9375rem] font-bold text-white no-underline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)"
                 to="/learning/ranking"><Trophy aria-hidden="true" className="size-4 text-signal" />Ver no ranking</Link>}
             </motion.div>

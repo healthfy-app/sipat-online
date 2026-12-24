@@ -1,5 +1,6 @@
 import { forCompany, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
+import type { CompanyPlan } from './plans';
 import { registryChanged } from './registry';
 import type { CompanyLevel } from './session';
 
@@ -11,11 +12,8 @@ export interface PlatformCompany {
   isActive: boolean;
 }
 
-/** The plans sold on the site. The company sees its own plan; only the operator changes it. */
-export type CompanyPlan = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
-
 export interface PlatformCompanyOverview extends PlatformCompany {
-  plan?: CompanyPlan;
+  plan: CompanyPlan;
   employeeCount: number;
   administratorCount: number;
   totalUserCount: number;

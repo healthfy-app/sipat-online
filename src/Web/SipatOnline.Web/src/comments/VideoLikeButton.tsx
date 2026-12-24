@@ -3,11 +3,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { getVideoLike, saveVideoLike, saveVideoLikeComment, type VideoLike } from '@/api';
 import { cn } from '@/lib/utils';
+import { heartRed } from './commentStyles';
 import { MAXIMUM } from './commentText';
 import { sayError } from '@/lib/errorMessage';
 
-/** The red of a heart: the one colour everybody reads as "liked". */
-const heartRed = '#ff4d6d';
 /** The box goes away by itself when the person did not touch it. */
 const ASK_SECONDS = 9;
 
@@ -70,8 +69,8 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
         aria-pressed={state.liked}
         className={cn(
           'relative m-0 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-solid px-4 text-[0.9375rem] font-bold transition-colors duration-150',
-          'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--learner-progress-accent)',
-          state.liked ? 'border-white bg-white text-(--learner-forest,#0b3d2e)' : 'border-white/25 bg-white/6 text-white hover:border-white/55 hover:bg-white/12',
+          'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
+          state.liked ? 'border-white bg-white text-forest' : 'border-white/25 bg-white/6 text-white hover:border-white/55 hover:bg-white/12',
         )}
         onClick={() => void toggle()}
         title={state.liked ? 'Desfazer curtida' : 'Curtir'}
@@ -90,7 +89,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
           {!reduced && popped > 0 && state.liked && <span aria-hidden="true" className="pointer-events-none absolute inset-0" key={`burst-${popped}`}>
             {burst.map((spot, index) => <motion.span
               animate={{ x: spot.x, y: spot.y, scale: [0, 1, 0.6], opacity: [0, 1, 0] }}
-              className={cn('absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full', index % 2 ? 'bg-(--learner-progress-accent,#ffd166)' : 'bg-[#ff4d6d]')}
+              className={cn('absolute top-1/2 left-1/2 -mt-1 -ml-1 size-2 rounded-full', index % 2 ? 'bg-signal' : 'bg-heart')}
               initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
               key={index}
               transition={{ duration: 0.6, delay: 0.05 + index * 0.015, ease: [0.2, 0.7, 0.4, 1] }}
@@ -98,7 +97,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
           </span>}
         </span>
         <span>{state.liked ? 'Curti' : 'Curtir'}</span>
-        {state.count > 0 && <span className={cn('relative inline-grid overflow-hidden tabular-nums', state.liked ? 'text-(--learner-forest,#0b3d2e)/70' : 'text-white/70')}>
+        {state.count > 0 && <span className={cn('relative inline-grid overflow-hidden tabular-nums', state.liked ? 'text-forest/70' : 'text-white/70')}>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               animate={{ y: 0, opacity: 1 }}
@@ -191,7 +190,7 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
     <motion.div
       animate={{ opacity: 1, y: 0, scale: 1 }}
       aria-labelledby={`${id}-title`}
-      className="absolute top-full right-0 z-30 mt-2.5 w-[min(22rem,calc(100vw-2.5rem))] origin-top-right rounded-2xl bg-white p-4 text-left text-[#10231d] shadow-[0_24px_48px_-18px_rgb(0_0_0/55%),0_0_0_1px_rgb(0_0_0/6%)]"
+      className="absolute top-full right-0 z-30 mt-2.5 w-[min(22rem,calc(100vw-2.5rem))] origin-top-right rounded-2xl bg-white p-4 text-left text-moss-762 shadow-[0_24px_48px_-18px_rgb(0_0_0/55%),0_0_0_1px_rgb(0_0_0/6%)]"
       exit={{ opacity: 0, y: reduced ? 0 : -4, scale: reduced ? 1 : 0.97, transition: { duration: 0.15 } }}
       initial={{ opacity: 0, y: reduced ? 0 : -6, scale: reduced ? 1 : 0.96 }}
       onFocusCapture={() => setTouched(true)}
@@ -203,22 +202,22 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
       <span aria-hidden="true" className="absolute -top-1.5 right-7 size-3 rotate-45 rounded-[2px] bg-white" />
       {sent
         ? <p className="m-0 flex items-center gap-2 text-[0.9375rem] font-bold" id={`${id}-title`} role="status">
-            <span className="grid size-6 place-items-center rounded-full bg-(--learner-action,#0f7a3d) text-white"><Check aria-hidden="true" className="size-3.5" strokeWidth={3} /></span>
+            <span className="grid size-6 place-items-center rounded-full bg-action text-white"><Check aria-hidden="true" className="size-3.5" strokeWidth={3} /></span>
             Feedback enviado. Obrigado!
           </p>
         : <form className="grid gap-3" onSubmit={event => void publish(event)}>
             <div className="flex items-start gap-2">
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <p className="m-0 font-display text-base leading-snug font-extrabold" id={`${id}-title`}>Que bom que você gostou!</p>
-                <p className="m-0 text-sm leading-snug font-medium text-[#4a5e57]">Quer contar o que achou do vídeo?</p>
+                <p className="m-0 text-sm leading-snug font-medium text-moss-537">Quer contar o que achou do vídeo?</p>
               </div>
-              <button aria-label="Fechar" className="-mt-1 -mr-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-[#4a5e57] transition-colors hover:bg-black/5 hover:text-[#10231d]"
+              <button aria-label="Fechar" className="-mt-1 -mr-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-moss-537 transition-colors hover:bg-black/5 hover:text-moss-762"
                 onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
             </div>
             <label className="sr-only" htmlFor={id}>Seu feedback sobre o vídeo</label>
             <textarea
               aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-              className="m-0 field-sizing-content max-h-40 min-h-[4.5rem] w-full resize-none rounded-xl border border-solid border-[#d5dfdb] bg-[#f7faf9] px-3 py-2.5 text-[0.9375rem] leading-normal font-medium text-[#10231d] transition-[border-color,background-color] duration-150 placeholder:text-[#7a8c86] focus:border-[#10231d] focus:bg-white aria-invalid:border-destructive"
+              className="m-0 field-sizing-content max-h-40 min-h-[4.5rem] w-full resize-none rounded-xl border border-solid border-moss-105 bg-mist-17 px-3 py-2.5 text-[0.9375rem] leading-normal font-medium text-moss-762 transition-[border-color,background-color] duration-150 placeholder:text-moss-376 focus:border-moss-762 focus:bg-white aria-invalid:border-destructive"
               id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { setText(event.target.value); setError(''); setTouched(true); }}
               onFocus={() => setFocused(true)}
               onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void publish(); } }}
@@ -226,9 +225,9 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
             />
             {error && <p className="m-0 text-sm font-semibold text-destructive" id={`${id}-error`} role="alert">{error}</p>}
             <div className="flex items-center justify-end gap-2">
-              <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-sm font-bold text-[#4a5e57] transition-colors hover:bg-black/5 hover:text-[#10231d] disabled:opacity-60"
+              <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-sm font-bold text-moss-537 transition-colors hover:bg-black/5 hover:text-moss-762 disabled:opacity-60"
                 disabled={busy} onClick={onClose} type="button">Agora não</button>
-              <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-(--learner-action,#0f7a3d) px-4 text-sm font-bold text-white transition-[background-color,transform] duration-150 hover:not-disabled:bg-[#0b5a2c] active:not-disabled:scale-[0.97] disabled:cursor-default disabled:bg-[#9fb3ab]"
+              <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-action px-4 text-sm font-bold text-white transition-[background-color,transform] duration-150 hover:not-disabled:bg-action-deep active:not-disabled:scale-[0.97] disabled:cursor-default disabled:bg-moss-251"
                 disabled={busy || text.trim().length === 0} type="submit">{busy ? 'Enviando…' : 'Enviar'}</button>
             </div>
           </form>}

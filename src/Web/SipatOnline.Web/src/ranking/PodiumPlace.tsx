@@ -9,7 +9,7 @@ import { RankingAvatar } from './RankingAvatar';
 import type { Entry } from './rankingEntry';
 
 const steps = {
-  1: { order: 2, height: '7.75rem', figure: 'h-36 sm:h-40', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-[#e0b23a] text-[#3b2a00]' },
+  1: { order: 2, height: '7.75rem', figure: 'h-36 sm:h-40', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-gold-215 text-gold-703' },
   2: { order: 1, height: '5.75rem', figure: 'h-28 sm:h-32', avatar: 'size-14 text-base ring-2 ring-white/70', step: 'bg-linear-to-b from-white/22 to-white/10 text-white' },
   3: { order: 0, height: '4.5rem', figure: 'h-26 sm:h-30', avatar: 'size-14 text-base ring-2 ring-white/45', step: 'bg-linear-to-b from-white/14 to-white/6 text-white' },
 } as const;

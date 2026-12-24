@@ -51,7 +51,7 @@ export default function ReactionsPage({ eyebrow = 'OPERAÇÃO', description = 'O
       <Tabs onValueChange={value => set('aba', value === 'comentarios' ? value : '')} value={tab}>
         <TabsList aria-label="Curtidas e comentários">
           <TabsTrigger value="curtidas">Curtidas</TabsTrigger>
-          <TabsTrigger value="comentarios">Comentários {waiting > 0 && <TabCount className="bg-signal! font-bold text-[#3d2c00]!">{waiting.toLocaleString('pt-BR')}<span className="sr-only"> esperando</span></TabCount>}</TabsTrigger>
+          <TabsTrigger value="comentarios">Comentários {waiting > 0 && <TabCount className="bg-signal! font-bold text-on-signal!">{waiting.toLocaleString('pt-BR')}<span className="sr-only"> esperando</span></TabCount>}</TabsTrigger>
         </TabsList>
         <TabsContent value="curtidas">
           <div className="flex flex-wrap items-end gap-3">

@@ -8,6 +8,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from 'three';
+import { colors } from '@/ui/colors';
 import { looks, partsOf, shapeOf, shots, type BuddyLook, type BuddyShot } from './catalog';
 import { loadCharacter, logoMaterial, paletteMaterial, releaseCharacter, restingAt, toSize } from './character';
 import { grey, type PictureManifest } from './picture';
@@ -106,7 +107,7 @@ async function run() {
         const lit = alone(shoot(), wide, tall);
         // light the picture cannot hold: past it, a colour lighter than the grey would come out darker than in the 3D
         for (let at = 0; at < lit.data.length; at += 4) if (lit.data[at + 3] === 255 && Math.max(lit.data[at], lit.data[at + 1], lit.data[at + 2]) === 255) burnt += 1;
-        set(keep(exact(map('#000'))), null);
+        set(keep(exact(map(colors.black))), null);
         const shine = alone(shoot(), wide, tall);
         light(NoToneMapping, LinearSRGBColorSpace);
         const counting = numbers(keep(exact(where, true)));
