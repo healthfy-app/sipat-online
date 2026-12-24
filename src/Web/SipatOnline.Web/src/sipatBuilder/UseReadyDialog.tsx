@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { isValidDate, shortDate } from './model';
 import { datesFrom, nextMonday } from './readyModel';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** Takes a training of the operation as it is: only when it starts is the company's to say, and it is published at once. */
 export default function UseReadyDialog({ ready, onClose, onTaken }: {
@@ -21,21 +21,12 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
   const [weekdaysOnly, setWeekdaysOnly] = useState(true);
   const [limit, setLimit] = useState('');
   const [opensByDay, setOpensByDay] = useState(ready.opensByDay === true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const dates = isValidDate(first) ? datesFrom(first, ready.days.length, weekdaysOnly) : [];
   const last = dates[dates.length - 1] ?? '';
   const early = isValidDate(limit) && !!last && limit < last;
 
-  async function take() {
-    setBusy(true); setError('');
-    try {
-      onTaken(await takeReadyTraining({ courseId: ready.courseId, startsOn: first, endsOn: isValidDate(limit) ? limit : null, weekdaysOnly, opensByDay }));
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-      setBusy(false);
-    }
-  }
+  const take = () => send(async () => onTaken(await takeReadyTraining({ courseId: ready.courseId, startsOn: first, endsOn: isValidDate(limit) ? limit : null, weekdaysOnly, opensByDay })));
 
   return <Dialog busy={busy} description="O treinamento entra inteiro, é publicado na hora e aparece para todos os participantes da sua empresa." onClose={onClose} title={`Usar "${ready.title}"`}>
     <div className="grid gap-4">
