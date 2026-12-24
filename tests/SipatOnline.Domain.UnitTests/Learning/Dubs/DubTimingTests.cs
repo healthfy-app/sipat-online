@@ -1,6 +1,7 @@
 using SipatOnline.Learning.Domain.Captions;
+using SipatOnline.Learning.Domain.Dubs;
 
-namespace SipatOnline.Domain.UnitTests.Learning.Captions;
+namespace SipatOnline.Domain.UnitTests.Learning.Dubs;
 
 /// <summary>Where each spoken sentence of a dub goes.</summary>
 public sealed class DubTimingTests

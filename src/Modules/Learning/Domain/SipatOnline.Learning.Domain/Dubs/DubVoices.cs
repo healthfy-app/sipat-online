@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Domain.Captions;
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>The two voices a dub can be spoken in.</summary>
 public static class DubVoices

@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 

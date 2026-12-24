@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Domain.Captions;
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>
 /// The dub of a video in one language and the rules of its life in the queue: asked for (again), put at the front, or

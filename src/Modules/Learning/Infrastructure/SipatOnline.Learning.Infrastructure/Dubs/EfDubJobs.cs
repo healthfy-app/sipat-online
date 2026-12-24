@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Dubs;
 
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>
 /// The dub rows in PostgreSQL. What was found or added is followed until <see cref="SaveAsync"/>, which writes its

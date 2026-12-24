@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Domain.Captions;
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>Where the dub of a video in one language stands.</summary>
 public static class DubStatus

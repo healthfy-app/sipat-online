@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Domain.Captions;
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>Where a spoken sentence goes in the dub: when it starts, in seconds, and how much faster it is played to fit.</summary>
 public sealed record DubPlace(double Start, double Tempo);

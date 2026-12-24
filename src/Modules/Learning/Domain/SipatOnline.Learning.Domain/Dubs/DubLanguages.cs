@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Learning.Domain.Captions;
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>The languages a video can be dubbed in, each with the stored file of its sound.</summary>
 public static class DubLanguages

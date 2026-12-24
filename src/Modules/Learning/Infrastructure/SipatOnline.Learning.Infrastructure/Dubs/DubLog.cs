@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Dubs;
 
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>What the dubs report, in the log of the dubs.</summary>
 public sealed class DubLog(ILoggerFactory loggers) : IDubLog
