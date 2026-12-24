@@ -84,7 +84,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Do que é feito o que o navegador baixa
         run: |
-          (cd SipatOnline.Web && npx vite build --sourcemap --logLevel warn)
+          (cd SipatOnline.Web && npx vite build --sourcemap --manifest --logLevel warn)
           node ../../tests/carga/bancada/peso.mjs SipatOnline.Web/dist
 
   medir:

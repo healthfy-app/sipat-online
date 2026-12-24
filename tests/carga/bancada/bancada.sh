@@ -26,7 +26,7 @@ fonte="$(cd "$2" && pwd)"
 ambiente="$fonte/deploy/.env.bancada"
 arquivos=(--file "$fonte/deploy/compose.production.yaml" --file "$fonte/deploy/bancada.yaml")
 # só no endereço da própria máquina: num GitHub Actions a porta 443 de outro endereço já tem dono. Com PERFIL, o .NET diz
-# ao perf que função é cada pedaço do código compilado na hora
+# ao perf que função é cada pedaço do código compilado na hora, e o guarda onde o perf o reconhece
 cat > "$fonte/deploy/bancada.yaml" <<YAML
 services:
   web:
@@ -34,6 +34,7 @@ services:
   api:
     environment:
       DOTNET_PerfMapEnabled: "${PERFIL:-0}"
+      DOTNET_EnableWriteXorExecute: "$((1 - ${PERFIL:-0}))"
 YAML
 
 compor() { docker compose --project-name bancada "${arquivos[@]}" --env-file "$ambiente" "$@"; }

@@ -10,11 +10,12 @@ aqui="$(cd "$(dirname "$0")" && pwd)"
 pid="$(docker inspect --format '{{.State.Pid}}' "$(docker compose --project-name bancada ps --quiet api)")"
 
 for rota in inicio dia trecho chat sessao participacao; do
-  node "$aqui/encher.mjs" "$rota" 14 &
-  sleep 5
+  # os primeiros segundos são do .NET ainda compilando a rota
+  node "$aqui/encher.mjs" "$rota" 21 &
+  sleep 12
   sudo perf record --quiet --freq 499 --call-graph fp --pid "$pid" --output perf.data -- sleep 7
   wait $!
-  relatorio() { sudo perf report --input perf.data --stdio --call-graph none --percent-limit "$1" "${@:2}" 2>/dev/null | grep -v '^#' | grep -v '^$'; }
+  relatorio() { sudo perf report --force --input perf.data --stdio --call-graph none --percent-limit "$1" "${@:2}" 2>/dev/null | grep -v '^#' | grep -v '^$'; }
   {
     echo "== $rota: de quem é o tempo"; relatorio 0.5 --no-children --sort dso | sed -n 1,14p
     echo "== $rota: onde ele é gasto"; relatorio 0.4 --no-children --sort symbol | sed -n 1,45p

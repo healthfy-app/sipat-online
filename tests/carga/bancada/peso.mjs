@@ -1,5 +1,6 @@
-// Do que é feito o que o navegador baixa: node peso.mjs <pasta dist construída com --sourcemap> [arquivo.js ...]
-// Sem nomes de arquivo, olha o que a primeira tela baixa (o JavaScript e o CSS que index.html pede).
+// Do que é feito o que o navegador baixa: node peso.mjs <pasta dist construída com --sourcemap --manifest> [arquivo.js ...]
+// Sem nomes de arquivo, olha o que a primeira tela baixa (o JavaScript e o CSS que index.html pede); com o manifesto, diz
+// também quanto cada tela soma a isso.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
@@ -32,6 +33,31 @@ function porFonte(codigo, mapa) {
     trechos.forEach(([inicio, nome], i) => soma.set(nome, (soma.get(nome) ?? 0) + (trechos[i + 1]?.[0] ?? linhas[n]?.length ?? inicio) - inicio));
   });
   return soma;
+}
+
+const kb = bytes => (bytes / 1024).toFixed(0).padStart(5);
+const tamanhos = nome => {
+  const bytes = readFileSync(join(pasta, nome));
+  return [bytes.length, gzipSync(bytes, { level: 5 }).length, brotliCompressSync(bytes).length];
+};
+const manifesto = join(pasta, '.vite/manifest.json');
+if (existsSync(manifesto)) {
+  const partes = JSON.parse(readFileSync(manifesto, 'utf8'));
+  const com = (chave, vistos = new Set()) => {
+    if (!vistos.has(chave)) { vistos.add(chave); (partes[chave].imports ?? []).forEach(outra => com(outra, vistos)); }
+    return vistos;
+  };
+  const entrada = Object.keys(partes).find(chave => partes[chave].isEntry), primeira = com(entrada);
+  console.log('\n### Cada tela, além da primeira: arquivos, KB, gzip, brotli');
+  const somar = (nome, chaves) => {
+    const total = [...chaves].map(chave => tamanhos(partes[chave].file)).reduce((a, b) => a.map((v, i) => v + b[i]), [0, 0, 0]);
+    return { nome, chaves, total };
+  };
+  const telas = [somar('(a primeira)', primeira), ...Object.keys(partes).filter(chave => partes[chave].isDynamicEntry)
+    .map(chave => somar(chave.replace('src/', ''), new Set([...com(chave)].filter(outra => !primeira.has(outra)))))];
+  for (const { nome, chaves, total } of telas.sort((a, b) => b.total[2] - a.total[2])) {
+    if (total[2] > 1500) console.log(`${String(chaves.size).padStart(4)} ${total.map(kb).join(' ')}  ${nome}`);
+  }
 }
 
 const grupo = fonte => {
