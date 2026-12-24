@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
@@ -181,7 +181,7 @@ internal sealed class CoordinatorScenario : CoordinatorRequests, IAsyncDisposabl
             var course = await db.SipatEvents.Where(item => item.Id == Theirs).Select(item => item.CourseId).SingleAsync();
             var video = await db.PlatformCourseVideoLinks.Where(item => item.CourseId == course).Select(item => item.VideoId).FirstAsync();
             await db.PlatformCourseVideos.Where(item => item.Id == video).ExecuteUpdateAsync(set => set.SetProperty(item => item.OwnerTenantId, Tenant).SetProperty(item => item.Title, "Vídeo da empresa"));
-            var snapshot = new SipatOnline.Learning.Application.Certificates.ParticipationCertificate(Certificate, Tenant, Sergio, Theirs, $"{Hidden} Sérgio", "Empresa", $"{Hidden} SIPAT",
+            var snapshot = new SipatOnline.Learning.Domain.Certificates.ParticipationCertificate(Certificate, Tenant, Sergio, Theirs, $"{Hidden} Sérgio", "Empresa", $"{Hidden} SIPAT",
                 now, now.AddDays(1), 60000, now, false, string.Empty);
             db.ParticipationCertificates.Add(new ParticipationCertificateEntity
             {

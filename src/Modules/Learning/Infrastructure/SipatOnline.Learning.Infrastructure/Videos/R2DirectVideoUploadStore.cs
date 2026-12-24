@@ -1,7 +1,7 @@
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 

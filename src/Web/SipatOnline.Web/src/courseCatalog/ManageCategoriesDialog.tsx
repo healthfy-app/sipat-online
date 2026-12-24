@@ -6,8 +6,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
 /** The list of categories of the library: add, rename and remove. Removing one only unplaces its subjects. */
 export default function ManageCategoriesDialog({
@@ -22,21 +22,8 @@ export default function ManageCategoriesDialog({
   const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError('');
-    try {
-      await action();
-      await onChanged();
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { busy, error, send } = useSending();
+  const run = (action: () => Promise<unknown>) => send(async () => { await action(); await onChanged(); });
 
   async function add() {
     if (!newName.trim()) return;

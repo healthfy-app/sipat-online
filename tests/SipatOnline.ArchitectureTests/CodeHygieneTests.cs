@@ -17,6 +17,10 @@ public sealed class CodeHygieneTests
         ScoreboardFile.Load().Enforce("file-types", CodeHygieneRules.FileTypes(), limit: 1);
 
     [Fact]
+    public void A_folder_holds_one_subject_that_can_be_taken_in() =>
+        ScoreboardFile.Load().Enforce("folder-files", CodeHygieneRules.FolderFiles(), CodeHygieneRules.MaxFilesInAFolder);
+
+    [Fact]
     public void Timespans_outside_options_do_not_grow() =>
         ScoreboardFile.Load().Enforce("timespans", CodeHygieneRules.Timespans(), limit: 0);
 

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Endpoints.Signup;
 
@@ -25,14 +26,14 @@ public static class PublicSignupEndpoints
         open.MapGet("/available", async (HttpContext context, IUseCase<GetSignupAvailabilityQuery, SignupAvailability> available, CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return (await available.HandleAsync(new GetSignupAvailabilityQuery(), cancellationToken)).ToHttp(result => Results.Ok(result));
+            return (await available.HandleAsync(new GetSignupAvailabilityQuery(), cancellationToken)).ToHttp(result => TypedResults.Ok(result));
         }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WhenCompanyCloses(StillAnswers.NoOne);
 
         open.MapPost("/open", async (SignupOpenRequest request, HttpContext context, IUseCase<OpenSignupQuery, SignupOpening> opening,
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return (await opening.HandleAsync(new OpenSignupQuery(request.Key, request.Door), cancellationToken)).ToHttp(result => Results.Ok(result));
+            return (await opening.HandleAsync(new OpenSignupQuery(request.Key, request.Door), cancellationToken)).ToHttp(result => TypedResults.Ok(result));
         }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096)).WhenCompanyCloses(StillAnswers.NoOne);
 
         open.MapPost("/register", async (SignupForm form, HttpContext context, IUseCase<RegisterSignupCommand, SignupReceipt> register,
@@ -41,7 +42,7 @@ public static class PublicSignupEndpoints
             context.Response.Headers.CacheControl = "no-store";
             var command = new RegisterSignupCommand(form.Key, form.Receipt, form.Name, form.Registration, form.Email, form.Phone, form.UnitId, form.SectorId,
                 form.Password, form.PictureBase64, form.Door, context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
-            return (await register.HandleAsync(command, cancellationToken)).ToHttp(result => Results.Ok(result));
+            return (await register.HandleAsync(command, cancellationToken)).ToHttp(result => TypedResults.Ok(result));
         }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000)).WhenCompanyCloses(StillAnswers.NoOne);
 
         // the waiting screen asks with the receipt its own device drew; nothing else says who it is
@@ -49,7 +50,7 @@ public static class PublicSignupEndpoints
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return (await status.HandleAsync(new GetSignupStatusQuery(request.Receipt), cancellationToken)).ToHttp(result => Results.Ok(result));
+            return (await status.HandleAsync(new GetSignupStatusQuery(request.Receipt), cancellationToken)).ToHttp(result => TypedResults.Ok(result));
         }).AllowAnonymous().RequireRateLimiting(StatusPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
 
         return endpoints;

@@ -1,5 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 
 namespace SipatOnline.Learning.Application.Covers;
 

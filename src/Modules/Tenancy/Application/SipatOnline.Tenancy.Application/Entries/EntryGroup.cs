@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Entries;
+
 namespace SipatOnline.Tenancy.Application.Entries;
 
 /// <summary>The three lists of the operation's screen. The store chooses the orders of each by the rule of <see cref="EntryTally.Place"/>.</summary>

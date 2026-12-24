@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Draws;
 
+/// <summary>One draw as who runs it sees it: its rules, the urn, the prizes and each round.</summary>
 public sealed class GetDraw(DrawAccess access, DrawReading reading) : IUseCase<DrawQuery, DrawView>
 {
     public async Task<Result<DrawView>> HandleAsync(DrawQuery query, CancellationToken cancellationToken)

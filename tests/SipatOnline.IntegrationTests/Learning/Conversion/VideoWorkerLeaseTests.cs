@@ -15,6 +15,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Conversion;
 

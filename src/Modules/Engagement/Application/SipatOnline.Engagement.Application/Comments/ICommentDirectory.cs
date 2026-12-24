@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Comments;
+
 namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>What the comments read of the rest of the platform: the account, the video being watched, the trainings and the company.</summary>

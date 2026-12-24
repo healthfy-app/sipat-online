@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Board;
+using SipatOnline.Learning.Application.Draws.Live;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;
 

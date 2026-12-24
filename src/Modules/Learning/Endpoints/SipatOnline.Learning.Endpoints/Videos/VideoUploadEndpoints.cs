@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Endpoints.Videos;
@@ -58,12 +59,12 @@ public static class VideoUploadEndpoints
 
         videos.MapPost("/uploads/{videoId:guid}/finish", async (
             Guid videoId, ChunkedUploadRequest request, IUseCase<FinishChunkedUploadCommand, Done> finish, CancellationToken cancellationToken) =>
-            (await finish.HandleAsync(new FinishChunkedUploadCommand(videoId, request.UploadId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await finish.HandleAsync(new FinishChunkedUploadCommand(videoId, request.UploadId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("FinishPlatformChunkedVideoUpload");
 
         videos.MapPost("/uploads/{videoId:guid}/abort", async (
             Guid videoId, ChunkedUploadRequest request, IUseCase<AbortChunkedUploadCommand, Done> abort, CancellationToken cancellationToken) =>
-            (await abort.HandleAsync(new AbortChunkedUploadCommand(videoId, request.UploadId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            (await abort.HandleAsync(new AbortChunkedUploadCommand(videoId, request.UploadId), cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .WithName("AbortPlatformChunkedVideoUpload");
 
         return endpoints;

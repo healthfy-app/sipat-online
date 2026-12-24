@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Dubs;
 

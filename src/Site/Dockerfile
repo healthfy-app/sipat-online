@@ -10,12 +10,12 @@ RUN npm run build
 
 # nginx itself reads the configuration before it ships: one it refuses stops the build here, and not the site on the VM.
 # It runs on the machine that builds too; the image below takes the file from here, so what ships is what was read.
-FROM --platform=$BUILDPLATFORM nginx:1.28-alpine AS config
+FROM --platform=$BUILDPLATFORM nginx:1.30-alpine AS config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 RUN nginx -t
 
 # the same nginx as the platform's web image (deploy/nginx/Dockerfile): on the VM both share its layers
-FROM nginx:1.28-alpine
+FROM nginx:1.30-alpine
 COPY --from=config /etc/nginx/conf.d/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /site/dist /usr/share/nginx/html
 EXPOSE 80

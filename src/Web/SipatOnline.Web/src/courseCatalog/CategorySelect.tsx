@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { CourseCategory } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
 const CREATE = '__create__';
 
@@ -28,23 +28,16 @@ export default function CategorySelect({
 }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send } = useSending();
 
   async function create() {
     if (!name.trim()) { setError('Informe o nome da categoria.'); return; }
-    setBusy(true);
-    setError('');
-    try {
+    await send(async () => {
       const category = await onCreate(name.trim());
       onChange(category.id);
       setCreating(false);
       setName('');
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Roster;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
@@ -74,16 +75,8 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
             UserId = entry.UserId,
             ClaimedAt = entry.UserId is null ? null : now
         }));
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || exception.IsUniqueViolation())
-        {
-            // someone else was saving the list (any other failure goes up to the log)
-            return false;
-        }
+        // false: someone else was saving the list
+        return await db.TrySaveWhatWasReadAsync(cancellationToken);
     }
 
     public async Task<bool> RemoveLineAsync(TenantId tenant, Guid lineId, CancellationToken cancellationToken) =>

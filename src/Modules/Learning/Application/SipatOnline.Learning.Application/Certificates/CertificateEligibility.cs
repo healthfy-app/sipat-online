@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Certificates;
+
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>A training of the participant on their page of certificates: how far they are, and the certificate once they have it.</summary>

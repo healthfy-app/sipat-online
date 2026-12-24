@@ -4,6 +4,7 @@ using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Learning.Application.Reports;
 
+/// <summary>How far each person went in each training of the company, among the people and the trainings whoever asks can reach.</summary>
 public sealed class ListParticipation(ICompanyReach companyReach, LearningActor actor, IReachedTrainings trainings, IParticipationReads participation)
     : IUseCase<ParticipationQuery, IReadOnlyList<LearningParticipantProgress>>
 {

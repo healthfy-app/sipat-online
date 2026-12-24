@@ -1,4 +1,4 @@
-import { MapPinned, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
+import { UnitCoordinators } from './UnitCoordinators';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 /** Several names at once: one per line, or separated by ";" (a column pasted from a sheet). */
@@ -53,15 +54,9 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
   /** Chooses who coordinates the unit. */
   onDelegate?: (unit: RegistryItem) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: run } = useSending();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true); setError('');
-    try { await action(); return true; } catch (failure) { setError(getErrorMessage(failure)); return false; } finally { setBusy(false); }
-  }
 
   const units = [...registry.units.filter(unit => unit.isActive), ...registry.units.filter(unit => !unit.isActive)];
   const links = registry.unitSectors ?? [];
@@ -111,12 +106,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                 </div>}
               </div>}
 
-            {onDelegate && unit.isActive && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <MapPinned aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">{coordinators.length > 1 ? 'Coordenadores:' : 'Coordenador:'}</span>
-              <span className={coordinators.length === 0 ? 'text-warning' : 'font-medium'} data-no-translate={coordinators.length > 0 || undefined}>{coordinators.map(person => person.name).join(' · ') || 'ninguém ainda'}</span>
-              <Button aria-label={`${coordinators.length === 0 ? 'Escolher' : 'Mudar'} quem coordena ${unit.name}`} disabled={busy} onClick={() => onDelegate(unit)} size="sm" variant="ghost">{coordinators.length === 0 ? '+ escolher' : 'Mudar'}</Button>
-            </p>}
+            {onDelegate && unit.isActive && <UnitCoordinators busy={busy} coordinators={coordinators} onChoose={() => onDelegate(unit)} unit={unit.name} />}
 
             <ul aria-label={`Setores de ${unit.name}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {own.length === 0 && <li className="text-sm text-muted-foreground">Sem setores ainda.</li>}

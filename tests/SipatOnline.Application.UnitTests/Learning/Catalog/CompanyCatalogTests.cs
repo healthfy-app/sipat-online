@@ -1,9 +1,10 @@
 using SipatOnline.Application.UnitTests.Learning.CompanyTrainings;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Users;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
+using SipatOnline.Learning.Application.Catalog.Offered;
 using SipatOnline.Learning.Application.CompanyGames;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Videos;

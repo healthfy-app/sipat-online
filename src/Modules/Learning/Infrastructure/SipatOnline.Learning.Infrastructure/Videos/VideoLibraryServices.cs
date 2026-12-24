@@ -1,7 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.CompanyVideos;
+using SipatOnline.Learning.Application.CompanyVideos.Uploads;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Infrastructure.CompanyVideos;
 

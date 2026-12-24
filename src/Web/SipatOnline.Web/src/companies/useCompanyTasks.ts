@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { changePlatformCompanyEmployeesStatus } from '@/api';
-import type { AccountTarget } from '@/collaborators/AccountDialogs';
+import type { AccountTarget } from '@/collaborators/accountDialog';
 import type { DelegatePerson } from '@/coordination/DelegateDialog';
 import { getErrorMessage } from '@/lib/errorMessage';
 import type { useCompanyEmployees } from './useCompanyEmployees';

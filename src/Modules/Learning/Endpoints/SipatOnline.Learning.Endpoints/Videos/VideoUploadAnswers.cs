@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Endpoints.Videos;
@@ -9,13 +11,13 @@ namespace SipatOnline.Learning.Endpoints.Videos;
 /// </summary>
 internal static class VideoUploadAnswers
 {
-    private static IResult InTheForm() =>
-        Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, VideoUploadRules.MaximumSizeBytes));
+    private static Ok<MultipartVideoUploadResponse> InTheForm() =>
+        TypedResults.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, VideoUploadRules.MaximumSizeBytes));
 
-    public static IResult Opened(DirectUploadStart start) =>
+    public static Results<Ok<MultipartVideoUploadResponse>, Ok<DirectVideoUploadResponse>> Opened(DirectUploadStart start) =>
         start.Ticket is not { } ticket
             ? InTheForm()
-            : Results.Ok(new DirectVideoUploadResponse(
+            : TypedResults.Ok(new DirectVideoUploadResponse(
                 DirectUploadStart.Direct,
                 ticket.VideoId,
                 ticket.UploadUrl.AbsoluteUri,
@@ -24,10 +26,10 @@ internal static class VideoUploadAnswers
                 ticket.ExpiresAt,
                 VideoUploadRules.MaximumSizeBytes));
 
-    public static IResult Opened(ChunkedUploadOpening opening) =>
+    public static Results<Ok<MultipartVideoUploadResponse>, Ok<ChunkedVideoUploadResponse>> Opened(ChunkedUploadOpening opening) =>
         opening.Ticket is not { } start
             ? InTheForm()
-            : Results.Ok(new ChunkedVideoUploadResponse(
+            : TypedResults.Ok(new ChunkedVideoUploadResponse(
                 "chunked",
                 start.VideoId,
                 start.UploadId,
@@ -36,13 +38,13 @@ internal static class VideoUploadAnswers
                 VideoUploadParts.MaximumPerCall,
                 VideoUploadRules.MaximumSizeBytes));
 
-    public static IResult Signed(IReadOnlyList<SignedUploadPart> parts) => Results.Ok(new SignedUploadPartsResponse(
+    public static Ok<SignedUploadPartsResponse> Signed(IReadOnlyList<SignedUploadPart> parts) => TypedResults.Ok(new SignedUploadPartsResponse(
         parts.Select(part => new SignedUploadPartResponse(part.PartNumber, part.UploadUrl.AbsoluteUri)).ToArray()));
 
-    public static IResult Stored(IReadOnlyList<StoredUploadPart> parts) => Results.Ok(new StoredUploadPartsResponse(
+    public static Ok<StoredUploadPartsResponse> Stored(IReadOnlyList<StoredUploadPart> parts) => TypedResults.Ok(new StoredUploadPartsResponse(
         parts.Select(part => new StoredUploadPartResponse(part.PartNumber, part.SizeBytes)).ToArray()));
 
     /// <summary>The video that joined the library, at the address of its file.</summary>
-    public static IResult Created(PlatformCourseVideo video) =>
-        Results.Created(VideoAddresses.File(video.Id), PlatformCourseVideoResponse.From(video));
+    public static Created<PlatformCourseVideoResponse> Created(PlatformCourseVideo video) =>
+        TypedResults.Created(VideoAddresses.File(video.Id), PlatformCourseVideoResponse.From(video));
 }

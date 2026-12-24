@@ -4,6 +4,7 @@ using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
+/// <summary>The words the operation blocks in the chat and in the comments.</summary>
 public sealed class ListBlockedWords(ChatOperation operation, IBlockedWordList words) : IUseCase<BlockedWordsQuery, IReadOnlyList<ChatBlockedWord>>
 {
     public async Task<Result<IReadOnlyList<ChatBlockedWord>>> HandleAsync(BlockedWordsQuery query, CancellationToken cancellationToken)

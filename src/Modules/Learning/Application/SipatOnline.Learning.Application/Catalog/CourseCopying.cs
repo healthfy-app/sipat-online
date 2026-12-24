@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;

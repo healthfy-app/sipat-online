@@ -77,6 +77,7 @@ internal static class SignupServices
         services.AddScoped<ISignupChecks, EfSignupChecks>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
         services.AddScoped<SignupAlerts>();
+        services.AddScoped<SignupDecisions>();
         services.AddScoped<SignupApproval>();
         services.AddScoped<IRetention, SignupRetention>();
     }

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
@@ -14,7 +15,7 @@ public sealed class RegisterMarketCompany(OperationDesk operation, IMarketCompan
     {
         if (!operation.IsAsking) return TenancyErrors.MarketForbidden;
 
-        var checkedCompany = MarketCompanyRules.Check(command, clock.GetUtcNow());
+        var checkedCompany = MarketCompanyRules.Check(command.ToDraft(), clock.GetUtcNow());
         if (!checkedCompany.IsSuccess) return checkedCompany.Error;
         var company = checkedCompany.Value;
         var kept = await operation.KeepAsync(

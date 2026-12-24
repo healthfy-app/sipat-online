@@ -1,11 +1,12 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
-/// <summary>What a course delivers to a day: its games checked and frozen, and which of its videos count.</summary>
+/// <summary>What a course delivers to a day: its games, checked and frozen, and what each video stops for.</summary>
 public sealed class CourseSnapshots(IGameReads library)
 {
     public async Task<Result<LearningContentSnapshot>> CreateSnapshotAsync(PlatformCourse course, CancellationToken token)
@@ -26,12 +27,4 @@ public sealed class CourseSnapshots(IGameReads library)
             course.Modules.Select(item => new SnapshotGame(item.ModuleId, item.AfterVideoCount)).ToArray(),
             course.Videos.Select(item => new SnapshotVideo(item.Id, item.Checkpoints)).ToArray()));
     }
-
-    /// <summary>
-    /// An extra never counts: a YouTube or Vimeo video without a known length. With its length it counts like ours,
-    /// watched in order through the provider's player.
-    /// </summary>
-    public static bool IsBonus(PlatformCourseVideo video) => CatalogVideoKinds.IsBonus(video);
-
-    public static bool HasHouseVideo(IReadOnlyList<PlatformCourseVideo> videos) => videos.Any(video => !IsBonus(video));
 }

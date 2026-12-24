@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.CompanyVideos;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Learning.Endpoints.CompanyVideos;
@@ -22,6 +23,7 @@ public static class UsableVideoEndpoints
             Guid videoId, string? quality, string? via, IUseCase<GetUsableVideoFileQuery, VideoDelivery> file,
             CancellationToken cancellationToken) =>
             (await file.HandleAsync(new GetUsableVideoFileQuery(videoId, quality, VideoRelay.Asked(via)), cancellationToken)).Answer())
+            .HandsOverVideo()
             .WithName("StreamTrainingEditorVideo");
 
         video.MapGet("/thumbnail", async (

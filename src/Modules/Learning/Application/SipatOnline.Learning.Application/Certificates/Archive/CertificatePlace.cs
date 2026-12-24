@@ -24,5 +24,5 @@ public sealed class CertificatePlace
     public string? SectorName { get; init; }
 
     /// <summary>The place of its person now.</summary>
-    public string Current => CertificateArchivePath.For(CompanyKey, UnitName, SectorName, DisplayName, EmployeeIdentifier, IssuedAt, EventTitle, Id);
+    public string Current => CertificateArchivePath.For(this);
 }

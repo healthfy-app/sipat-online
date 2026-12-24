@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Faq;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;
@@ -69,6 +70,6 @@ public sealed class EfFaqStore(PlatformDbContext db, IMemoryCache cache, HelpOpt
 
     private void ReadAgain() => afterCommit.Run(() => cache.Remove(Key));
 
-    private static FaqEntry ToDomain(HelpArticleEntity row) => FaqEntry.Kept(row.Id, row.Question, row.Answer, row.Subject, row.Audience, row.Position, row.Published,
-        row.CreatedAt, row.UpdatedAt, row.UpdatedBy);
+    private static FaqEntry ToDomain(HelpArticleEntity row) => FaqEntry.Kept(row.Id, row.Position, row.CreatedAt,
+        new FaqContent(row.Question, row.Answer, row.Subject, row.Audience, row.Published), row.UpdatedBy, row.UpdatedAt);
 }

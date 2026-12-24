@@ -1,4 +1,5 @@
 using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Lists;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Engagement.Domain.Text;
 
@@ -14,7 +15,7 @@ public sealed class HelpThreadViewTests
 
     private static HelpThread Read(HelpReader reader)
     {
-        var request = HelpRequest.Open(Company, Asker, toOperation: true, originId: 1, "video", "Não abre", null, null, DateTimeOffset.UnixEpoch);
+        var request = HelpRequest.Open(new HelpRequester(Company, Asker, ToOperation: true), HelpMatter.Of("video", "Não abre", originId: 1, null, null), DateTimeOffset.UnixEpoch);
         request.Became(Guid.NewGuid());
         HelpEntry[] said = [HelpEntry.Of(request, Asker, HelpSide.Requester, "Não abre", DateTimeOffset.UnixEpoch), HelpEntry.Of(request, Operator, HelpSide.Operation, "Já abre", DateTimeOffset.UnixEpoch)];
         var people = new Dictionary<Guid, HelpPerson> { [Operator] = new("Rita", "/rita", null, null) };

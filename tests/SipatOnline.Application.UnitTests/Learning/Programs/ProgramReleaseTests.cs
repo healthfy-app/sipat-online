@@ -3,6 +3,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Launching;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
 

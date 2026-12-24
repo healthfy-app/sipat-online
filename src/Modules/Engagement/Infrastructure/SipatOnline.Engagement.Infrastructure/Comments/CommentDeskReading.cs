@@ -1,26 +1,35 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
-using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>The moderation's desk: the comments it reaches, counted and listed by what waits for it, and who it silenced.</summary>
-public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach, CommentAuthors authors, ITrainingReach trainingReach)
+public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach, CommentDeskFactsReading reading, ITrainingReach trainingReach)
 {
     public async Task<CommentDesk> DeskAsync(CommentViewer viewer, CommentDeskFilter filter, CancellationToken cancellationToken)
     {
-        var everything = db.VideoComments.AsNoTracking().Where(item => filter.TrainingId == null || item.SipatEventId == filter.TrainingId);
-        everything = reach.Of(everything, viewer, viewer.Reach.Narrow(filter.Scope));
+        var comments = db.VideoComments.AsNoTracking().Where(item => filter.TrainingId == null || item.SipatEventId == filter.TrainingId);
+        var standing = reach.Of(comments, viewer, viewer.Reach.Narrow(filter.Scope)).Standing(db);
+        var page = await PageAsync(viewer, filter, Chosen(standing, filter), cancellationToken);
+        var facts = await reading.OfAsync(viewer, page, cancellationToken);
+        // the trainings there is something to read of: what the filter offers, and the name each comment shows
+        var trainings = await TrainingsAsync(cancellationToken);
+        var lines = new CommentDeskLines(viewer, page, facts, trainings.ToDictionary(training => training.Id, training => training.Title));
+        var counts = await CountsAsync(standing, cancellationToken);
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);
+        return new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, lines.All(), page.More, CompanyCapabilities.Of(company.Plan).Comments);
+    }
 
-        var standing = everything.Standing(db);
+    /// <summary>The list asked for, of the ones the desk has, and in it what was searched: words of the comment, of its video, or who wrote it.</summary>
+    private IQueryable<VideoCommentEntity> Chosen(IQueryable<CommentStanding> standing, CommentDeskFilter filter)
+    {
         var chosen = (filter.View switch
         {
             CommentDeskFilter.Questions => standing.Where(item => item.Waiting),
@@ -28,71 +37,35 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
             CommentDeskFilter.Removed => standing.Where(item => item.Removed),
             _ => standing.Where(item => item.InSight)
         }).Select(item => item.Comment);
-        if (!string.IsNullOrWhiteSpace(filter.Search))
-        {
-            var pattern = SearchPattern.Containing(filter.Search);
-            chosen = chosen.Where(item => EF.Functions.ILike(item.Body, pattern, SearchPattern.Escape) || EF.Functions.ILike(item.VideoTitle, pattern, SearchPattern.Escape) ||
-                db.Users.Any(user => user.Id == item.AuthorId && EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape)));
-        }
+        if (string.IsNullOrWhiteSpace(filter.Search)) return chosen;
+        var pattern = SearchPattern.Containing(filter.Search);
+        return chosen.Where(item => EF.Functions.ILike(item.Body, pattern, SearchPattern.Escape) || EF.Functions.ILike(item.VideoTitle, pattern, SearchPattern.Escape) ||
+            db.Users.Any(user => user.Id == item.AuthorId && EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape)));
+    }
 
+    private async Task<CommentDeskPage> PageAsync(CommentViewer viewer, CommentDeskFilter filter, IQueryable<VideoCommentEntity> chosen, CancellationToken cancellationToken)
+    {
         var rows = await chosen.Where(item => filter.Before == null || item.Id < filter.Before).OrderByDescending(item => item.Id).Take(CommentLimits.ModerationPageSize + 1).ToListAsync(cancellationToken);
         var page = rows.Take(CommentLimits.ModerationPageSize).ToArray();
-        var ids = page.Select(item => item.Id).ToArray();
         // a conversation is read with its answers; a report or a removal is about one comment, and shows what it answered
         var conversation = filter.View is not (CommentDeskFilter.Reported or CommentDeskFilter.Removed);
-        var replies = !conversation ? []
-            // the answers of the company are the conversation's too, whoever gave them
-            : await reach.Reached(db.VideoComments.AsNoTracking(), viewer, withCompany: true).Where(item => item.ParentId != null && ids.Contains(item.ParentId.Value) &&
-                item.RemovedAt == null && item.HiddenAt == null).OrderBy(item => item.Id).Take(CommentLimits.ModerationReplies).ToListAsync(cancellationToken);
+        var replies = conversation ? await RepliesAsync(viewer, page, cancellationToken) : [];
+        return new CommentDeskPage(page, rows.Count > CommentLimits.ModerationPageSize, conversation, replies, await ParentsAsync(viewer, page, cancellationToken));
+    }
+
+    private Task<List<VideoCommentEntity>> RepliesAsync(CommentViewer viewer, VideoCommentEntity[] page, CancellationToken cancellationToken)
+    {
+        var ids = page.Select(item => item.Id).ToArray();
+        // the answers of the company are the conversation's too, whoever gave them
+        return reach.Reached(db.VideoComments.AsNoTracking(), viewer, withCompany: true).Where(item => item.ParentId != null && ids.Contains(item.ParentId.Value) &&
+            item.RemovedAt == null && item.HiddenAt == null).OrderBy(item => item.Id).Take(CommentLimits.ModerationReplies).ToListAsync(cancellationToken);
+    }
+
+    private async Task<List<VideoCommentEntity>> ParentsAsync(CommentViewer viewer, VideoCommentEntity[] page, CancellationToken cancellationToken)
+    {
         var parentIds = page.Where(item => item.ParentId != null).Select(item => item.ParentId!.Value).Distinct().ToArray();
-        var parents = parentIds.Length == 0 ? []
+        return parentIds.Length == 0 ? []
             : await reach.Reached(db.VideoComments.AsNoTracking(), viewer).Where(item => parentIds.Contains(item.Id)).ToListAsync(cancellationToken);
-
-        var listed = page.Concat(replies).ToArray();
-        var names = await authors.OfAsync(listed.Concat(parents), cancellationToken);
-        var authorIds = listed.Select(item => item.AuthorId).Distinct().ToArray();
-        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authorIds, cancellationToken);
-        var muted = (await db.ChatMutes.AsNoTracking().Where(item => authorIds.Contains(item.UserId))
-            .Select(item => item.UserId).ToListAsync(cancellationToken)).ToHashSet();
-        // of the units, only the ones of who is on this page
-        var unitIds = names.Values.Select(author => author.UnitId).OfType<Guid>().Distinct().ToArray();
-        var units = unitIds.Length == 0 ? [] : await db.CompanyUnits.Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
-        var listedIds = listed.Select(item => item.Id).ToArray();
-        var reports = (await db.VideoCommentReports.AsNoTracking().Where(item => listedIds.Contains(item.CommentId) && item.ResolvedAt == null)
-            .Select(item => new { item.CommentId, item.Category }).ToListAsync(cancellationToken)).ToLookup(item => item.CommentId, item => item.Category);
-        var removerIds = listed.Where(item => item.RemovedBy != null).Select(item => item.RemovedBy!.Value).Distinct().ToArray();
-        var removers = removerIds.Length == 0 ? new Dictionary<Guid, string>()
-            : await db.Users.AsNoTracking().Where(user => removerIds.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
-                .ToDictionaryAsync(user => user.Id, user => SpeakerNames.Of(user.DisplayName, operation: user.TenantId is null), cancellationToken);
-        // the trainings there is something to read of: what the filter offers, and the name each comment shows
-        var trainings = await TrainingsAsync(cancellationToken);
-        var titles = trainings.ToDictionary(training => training.Id, training => training.Title);
-
-        ModeratedComment Shown(VideoCommentEntity item)
-        {
-            var author = AuthorOf(item);
-            var parent = conversation ? null : parents.FirstOrDefault(other => other.Id == item.ParentId);
-            return new ModeratedComment(item.Id, Veiled(item) ? Guid.Empty : item.AuthorId, author.Name, author.Picture,
-                author.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.AuthorId == viewer.User, item.FromOperation, item.FromCompany,
-                muted.Contains(item.AuthorId), item.Body, item.SentAt, item.VideoTitle, CommentDeskView.Training(viewer, titles, item.SipatEventId),
-                item.RemovedAt is not null, CommentDeskView.RemovedBy(viewer, item.AuthorId, item.RemovedBy, removers),
-                item.HiddenAt is not null, item.PreservedAt is not null, reports[item.Id].ToArray(),
-                parent is null ? null : new CommentContext(AuthorOf(parent).Name, parent.Body),
-                conversation && item.ParentId is null ? replies.Where(reply => reply.ParentId == item.Id).Select(Shown).ToArray() : [],
-                CommentDeskView.MayMute(viewer, item.AuthorId, item.FromOperation, muteable.Contains(item.AuthorId)),
-                CommentDeskView.MayModerate(viewer, item.AuthorId, item.FromOperation, author.UnitId));
-        }
-
-        CommentAuthor Known(VideoCommentEntity item) => CommentAuthor.Of(names.GetValueOrDefault(item.AuthorId), item.FromOperation);
-
-        bool Veiled(VideoCommentEntity item) => CommentDeskView.Veiled(viewer, item.FromCompany, item.AuthorId, Known(item).UnitId);
-
-        CommentAuthor AuthorOf(VideoCommentEntity item) => Veiled(item) ? CommentAuthor.Company : Known(item);
-
-        var counts = await CountsAsync(standing, cancellationToken);
-        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);
-        return new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, page.Select(Shown).ToArray(),
-            rows.Count > CommentLimits.ModerationPageSize, CompanyCapabilities.Of(company.Plan).Comments);
     }
 
     /// <summary>The number of each list, in one reading of the comments.</summary>

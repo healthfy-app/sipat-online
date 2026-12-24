@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Certificates;
+
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>What the certificates of a participant are worked out from (<see cref="CertificateCandidates"/>).</summary>

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Weeks;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Endpoints.Programs;
@@ -19,20 +19,20 @@ public static class TemplateDaysEndpoints
 
         templates.MapGet("/", async (
                 Guid courseId, IUseCase<TemplateDaysQuery, IReadOnlyList<ProgramDay>> get, CancellationToken token) =>
-            (await get.HandleAsync(new TemplateDaysQuery(courseId), token)).ToHttp(days => Results.Ok(days.ToDays())))
+            (await get.HandleAsync(new TemplateDaysQuery(courseId), token)).ToHttp(days => TypedResults.Ok(days.ToDays())))
             .WithName("GetTemplateDays");
 
         templates.MapPut("/", async (
                 Guid courseId, SaveSipatPlanRequest request,
                 IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>> save, CancellationToken token) =>
             (await save.HandleAsync(new SaveTemplateDaysCommand(courseId, request.Days.FromDays(), request.EndsOn, request.OpensByDay), token))
-                .ToHttp(days => Results.Ok(days.ToDays())))
+                .ToHttp(days => TypedResults.Ok(days.ToDays())))
             .WithName("SaveTemplateDays");
 
         // when a training can be taken (a template's, or a company's from the operation): the board shows it beside the start
         templates.MapGet("/limit", async (
                 Guid courseId, IUseCase<TrainingScheduleQuery, TrainingSchedule> schedule, CancellationToken token) =>
-            (await schedule.HandleAsync(new TrainingScheduleQuery(courseId), token)).ToHttp(limit => Results.Ok(limit)))
+            (await schedule.HandleAsync(new TrainingScheduleQuery(courseId), token)).ToHttp(limit => TypedResults.Ok(limit)))
             .WithName("GetTrainingLimit");
 
         return endpoints;

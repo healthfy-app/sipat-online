@@ -1,4 +1,6 @@
-import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog } from '@/collaborators/AccountDialogs';
+import { DeleteAccountsDialog } from '@/collaborators/DeleteAccountsDialog';
+import { PromoteDialog } from '@/collaborators/PromoteDialog';
+import { ResetPasswordsDialog } from '@/collaborators/ResetPasswordsDialog';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import AddAdministratorDialog from './AddAdministratorDialog';

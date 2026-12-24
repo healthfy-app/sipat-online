@@ -23,24 +23,16 @@ public sealed class PlaybackQualityReportTests
         int switches = 1,
         string? connection = "4g",
         double? downlink = 8.5,
-        PlaybackDevice device = PlaybackDevice.Phone) =>
+        PlaybackDevice device = PlaybackDevice.Phone,
+        string? delivery = null,
+        string? fallback = null) =>
         PlaybackQualityReport.Create(
             id ?? Guid.NewGuid(),
-            lessonId ?? Guid.NewGuid(),
-            sessionId ?? Guid.NewGuid(),
-            startedAt ?? Now.AddMinutes(-5),
-            timezone,
-            startup,
-            neverStarted,
-            stallCount,
-            stallMs,
-            watchedMs,
-            error,
-            quality,
-            switches,
-            connection,
-            downlink,
-            device,
+            new PlayedSession(lessonId ?? Guid.NewGuid(), sessionId ?? Guid.NewGuid(), startedAt ?? Now.AddMinutes(-5), timezone),
+            new PlaybackFlow(startup, neverStarted, stallCount, stallMs, watchedMs, error),
+            new PlaybackPicture(quality, switches),
+            new PlaybackViewer(device, connection, downlink),
+            new PlaybackDelivery(delivery, fallback),
             Now);
 
     [Theory]
@@ -54,13 +46,11 @@ public sealed class PlaybackQualityReportTests
     [InlineData("storage", "error")]
     public void Keeps_the_way_the_file_came_and_why_the_server_was_needed(string? delivery, string? reason)
     {
-        var result = PlaybackQualityReport.Create(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now.AddMinutes(-5), -180, 1200, false, 0, 0, 60_000, null,
-            "720p", 0, "4g", 8.5, PlaybackDevice.Phone, Now, delivery, reason);
+        var result = Create(delivery: delivery, fallback: reason);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(delivery, result.Value.Delivery);
-        Assert.Equal(reason, result.Value.FallbackReason);
+        Assert.Equal(delivery, result.Value.Delivery.Way);
+        Assert.Equal(reason, result.Value.Delivery.FallbackReason);
     }
 
     [Theory]
@@ -72,9 +62,7 @@ public sealed class PlaybackQualityReportTests
     [InlineData("server", "Stall")]
     public void Refuses_a_way_or_a_reason_it_does_not_know(string? delivery, string? reason)
     {
-        var result = PlaybackQualityReport.Create(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now.AddMinutes(-5), -180, 1200, false, 0, 0, 60_000, null,
-            "720p", 0, "4g", 8.5, PlaybackDevice.Phone, Now, delivery, reason);
+        var result = Create(delivery: delivery, fallback: reason);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlaybackQualityReportErrors.Invalid, result.Error);
@@ -86,8 +74,8 @@ public sealed class PlaybackQualityReportTests
         var result = Create();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("720p", result.Value.Quality);
-        Assert.Equal(PlaybackDevice.Phone, result.Value.Device);
+        Assert.Equal("720p", result.Value.Picture.Quality);
+        Assert.Equal(PlaybackDevice.Phone, result.Value.Viewer.Device);
     }
 
     [Fact]

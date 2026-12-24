@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Reach;
+using SipatOnline.Learning.Domain.Participation;
 using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.Reports;

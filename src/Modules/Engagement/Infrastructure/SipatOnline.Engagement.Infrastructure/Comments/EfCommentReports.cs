@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;

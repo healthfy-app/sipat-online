@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Tenancy.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Entries;
 
 namespace SipatOnline.Tenancy.Endpoints.Entries;

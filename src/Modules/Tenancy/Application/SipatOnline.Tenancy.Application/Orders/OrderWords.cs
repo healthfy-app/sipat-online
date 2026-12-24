@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
@@ -46,6 +47,22 @@ public static class OrderWords
         return $"Olá, {(first.EndsWith('.') ? name : first)}.";
     }
 
+    /// <summary>A purchase as SIPAT Online reads it, to let the company in or to write the invoice: who bought, how to reach them, what and for how much.</summary>
+    /// <param name="payment">What else there is to say of the payment, after the value.</param>
+    public static IReadOnlyList<MailFact> Sale(SiteOrder order, params IEnumerable<MailFact> payment) =>
+    [
+        new("Empresa", order.Buyer.Company),
+        new("CNPJ", order.Buyer.Cnpj),
+        new("Quem comprou", order.Buyer.Name),
+        new("E-mail", order.Buyer.Email),
+        new("Celular", order.Buyer.Phone),
+        new("Plano", Plan(order)),
+        new("Valor", Money(order.Value)),
+        .. payment,
+        new("Pedido", order.Number),
+    ];
+
+    /// <summary>What was bought, as the buyer reads it.</summary>
     public static IReadOnlyList<MailFact> Summary(SiteOrder order) =>
     [
         new("Empresa", order.Buyer.Company),

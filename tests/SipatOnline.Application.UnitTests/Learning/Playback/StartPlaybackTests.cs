@@ -1,7 +1,7 @@
 using SipatOnline.Application.UnitTests.Learning.Participation;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Playback;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Playback;
 
@@ -30,7 +30,7 @@ public sealed class StartPlaybackTests
 
         var session = await new StartPlayback(scene.Lessons, player).HandleAsync(new(lesson.TrackId, lesson.LessonId), CancellationToken.None);
 
-        Assert.Equal(LearningErrors.DayClosed(tomorrow), session.Error);
+        Assert.Equal(ProgramDayErrors.Closed(tomorrow), session.Error);
         Assert.Empty(player.Opened);
     }
 

@@ -23,6 +23,7 @@ O fluxo de Treinamentos já segue um caminho limpo: rota → serviço de aplica�
 ```
 Rota ............ SipatOnline.<Módulo>.Endpoints       lê o pedido, chama UM caso de uso, devolve o Result como HTTP
 Caso de uso ..... SipatOnline.<Módulo>.Application     valida, aplica a regra do Domain, devolve Result<T>
+Regra ........... SipatOnline.<Módulo>.Domain          o conceito e a regra, sem tela, banco nem relógio
 Porta ........... interface no Application              I<Agregado>Store (escrita) e I<Assunto>Queries (leitura, DTO)
 Implementação ... SipatOnline.<Módulo>.Infrastructure  Ef<Agregado>Store, Ef<Assunto>Queries
 Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
@@ -40,18 +41,21 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
 | P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`), e o `ErrorKind` decide o status HTTP num tradutor só (`ErrorResults`) | Teste de que os erros moram nos catálogos |
 | P7 | Valor ajustável fica em `Options` com `ValidateOnStart`; constante de negócio fica num tipo só (`PlatformRoles`, `PlanCatalog`) | Travas `timespans`, `urls` e `plan-names` |
 | P8 | Um módulo não usa o interior de outro; quando precisar, usa `<Outro>.Contracts` | `ModuleDependencyTests` |
-| P9 | Até 300 linhas, um tipo por arquivo, namespace igual à pasta, até 6 dependências no construtor | Travas `file-lines`, `file-types` e `constructor-dependencies` |
+| P9 | Até 300 linhas, um tipo por arquivo, namespace igual à pasta, até 45 arquivos numa pasta, até 6 dependências no construtor. Um método tem até 60 linhas, 7 parâmetros, 15 decisões e 3 blocos um dentro do outro | Travas `file-lines`, `file-types`, `folder-files` e `constructor-dependencies`, e `MethodShapeTests` |
 | P10 | O endereço da API é escrito pela rota. Quando faz parte do que o caso de uso devolve (a capa de um dia, a foto de um prêmio), fica num arquivo só dele, `*Address.cs` ou `*Addresses.cs`, um por assunto, e nunca no meio da regra | `ApiAddressTests` |
 | P11 | Cada módulo grava só as próprias tabelas; a linha de outro módulo é lida sem rastreio | `ModuleWriteTests`, com a lista das exceções |
+| P12 | A regra que só precisa do Domain mora nele, com os erros dela. O Application fica com o caso de uso, as portas e o que é só da pergunta e da resposta: o que a tela mostra, os textos, as opções e as recusas do caso de uso | `DomainRuleTests`, com a lista das exceções |
 
 ### Peças comuns
 
-- **`BuildingBlocks.Domain`:** `Result<T>`, `DomainError(Code, Message, Kind)` e `ErrorKind`. Os tipos são `Validation` (400), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Gone` (410), `TooLarge` (413), `Unprocessable` (422), `TooManyRequests` (429) e `Unavailable` (503). Sem tipo, um erro é `Validation`.
+- **`BuildingBlocks.Domain`:** `Result<T>`, `DomainError(Code, Message, Kind)` e `ErrorKind`. Os tipos são `Validation` (400), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Gone` (410), `TooLarge` (413), `Unprocessable` (422), `TooManyRequests` (429) e `Unavailable` (503). Sem tipo, um erro é `Validation`. Moram aqui também os conceitos que mais de um módulo usa:
+  - o vocabulário dos planos em `Plans/` (`CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `PlanCatalog`). Sipats, Learning e o host leem o plano; se ele morasse num módulo, os outros dependeriam do interior dele;
+  - o alcance de quem age (`CompanyReach`, `CompanyScope`, `PeopleScope`, `CompanyLevel`, `AccountPower`) e as regras de texto e de imagem comuns (`PlaceText`, `Choice`, `PictureType`).
 - **`BuildingBlocks.Application`:**
   - `IUseCase<TRequest, TResponse>`;
   - as portas que todos os módulos usam (`ITenantContext`, `ICurrentActor`, `IAuditTrail`, `IApplicationUnitOfWork`, `IPlatformHost`);
   - `IRetention`, o que um módulo apaga depois de um tempo. Cada módulo registra as suas, e um trabalhador só, na `Infrastructure` compartilhada, roda todas uma vez por dia;
-  - o vocabulário dos planos em `Plans/` (`CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `PlanCatalog`) e a porta de leitura `ICompanyPlans`. Sipats, Learning e o host leem o plano; se ele morasse num módulo, os outros dependeriam do interior dele.
+  - a porta de leitura do plano de uma empresa, `ICompanyPlans`.
 - **`BuildingBlocks.Endpoints`:**
   - `ErrorResults.Problem(DomainError)`: status pelo tipo, `title` com o código, `detail` com a mensagem e a extensão `code`;
   - `ResultHttp.ToHttp`;

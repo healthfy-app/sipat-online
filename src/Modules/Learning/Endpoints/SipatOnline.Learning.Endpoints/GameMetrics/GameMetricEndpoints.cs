@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.GameMetrics;
 
@@ -15,14 +16,14 @@ public static class GameMetricEndpoints
         endpoints.MapGet("/api/admin/learning/ranking/games", async (
             Guid? unitId, bool? unplaced, Guid? sectorId, IUseCase<ListGameMetricsQuery, IReadOnlyList<GameMetric>> list, CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListGameMetricsQuery(PeopleScope.Asked(unitId, unplaced), sectorId), cancellationToken))
-                .ToHttp(games => Results.Ok(games)))
+                .ToHttp(games => TypedResults.Ok(games)))
             .RequirePlan(PlanFeature.Games)
             .RequireAuthorization("ManageCompany")
             .WithTags("Game ranking");
 
         endpoints.MapGet("/api/platform/catalog/modules/metrics", async (
             IUseCase<ListLibraryGameMetricsQuery, IReadOnlyList<LibraryGameMetric>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListLibraryGameMetricsQuery(), cancellationToken)).ToHttp(games => Results.Ok(games)))
+            (await list.HandleAsync(new ListLibraryGameMetricsQuery(), cancellationToken)).ToHttp(games => TypedResults.Ok(games)))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Game ranking");
 

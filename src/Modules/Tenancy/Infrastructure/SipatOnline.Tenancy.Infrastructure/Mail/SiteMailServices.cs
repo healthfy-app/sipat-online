@@ -4,6 +4,8 @@ using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Letters;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Boletos;
+using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Application.Quotes;
 

@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Catalog;
@@ -24,7 +25,15 @@ public static class CompanyTrainingEndpoints
         var editor = endpoints.MapGroup("/api/admin/training-editor")
             .WithTags("Training editor")
             .RequireAuthorization("ManageUnits");
+        MapTraining(editor);
+        MapCover(editor);
+        MapGames(editor);
+        return endpoints;
+    }
 
+    /// <summary>The training itself: opened, renamed, and its videos put in order.</summary>
+    private static void MapTraining(RouteGroupBuilder editor)
+    {
         editor.MapGet("/courses/{courseId:guid}", async (
             Guid courseId, IUseCase<CompanyTrainingQuery, CompanyTrainingContent> get, CancellationToken cancellationToken) =>
             (await get.HandleAsync(new CompanyTrainingQuery(courseId), cancellationToken)).ToHttp(Opened))
@@ -48,7 +57,10 @@ public static class CompanyTrainingEndpoints
             (await set.HandleAsync(new SetCompanyTrainingStructureCommand(courseId, request.ToLessons()), cancellationToken))
                 .ToHttp(PlatformCourseResponse.Ok))
             .WithName("SetTrainingEditorStructure");
+    }
 
+    private static void MapCover(RouteGroupBuilder editor)
+    {
         editor.MapPut("/courses/{courseId:guid}/cover", (
             Guid courseId, HttpContext context, IUseCase<SetCompanyTrainingCoverCommand, PlatformCourse> set, CancellationToken cancellationToken) =>
             context.TakeCoverAsync(file => set.HandleAsync(new SetCompanyTrainingCoverCommand(courseId, file), cancellationToken), cancellationToken))
@@ -66,7 +78,11 @@ public static class CompanyTrainingEndpoints
             (await get.HandleAsync(new CompanyTrainingCoverQuery(courseId), cancellationToken))
                 .ToHttp(cover => VersionedPicture.File(context, v, cover.Data, cover.ContentType)))
             .WithName("GetTrainingEditorCover");
+    }
 
+    /// <summary>The games between the videos and in the middle of them.</summary>
+    private static void MapGames(RouteGroupBuilder editor)
+    {
         editor.MapPut("/courses/{courseId:guid}/modules", async (
             Guid courseId, SetCourseModulesRequest request, IUseCase<PlaceCompanyTrainingGamesCommand, PlatformCourse> place,
             CancellationToken cancellationToken) =>
@@ -78,11 +94,9 @@ public static class CompanyTrainingEndpoints
             Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, IUseCase<PlaceCompanyTrainingCheckpointsCommand, PlatformCourseVideo> place,
             CancellationToken cancellationToken) =>
             (await place.HandleAsync(new PlaceCompanyTrainingCheckpointsCommand(courseId, videoId, request.ToCheckpoints()), cancellationToken))
-                .ToHttp(video => Results.Ok(PlatformCourseVideoResponse.From(video))))
+                .ToHttp(video => TypedResults.Ok(PlatformCourseVideoResponse.From(video))))
             .WithName("SetTrainingEditorCheckpoints");
-
-        return endpoints;
     }
 
-    private static IResult Opened(CompanyTrainingContent training) => Results.Ok(TrainingEditorResponse.From(training));
+    private static Ok<TrainingEditorResponse> Opened(CompanyTrainingContent training) => TypedResults.Ok(TrainingEditorResponse.From(training));
 }

@@ -5,6 +5,7 @@ using Amazon.S3.Model;
 using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 

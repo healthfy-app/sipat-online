@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Reports;
 
@@ -22,14 +23,14 @@ public static class LearningReportEndpoints
                 IUseCase<ParticipationQuery, IReadOnlyList<LearningParticipantProgress>> listParticipation,
                 CancellationToken cancellationToken) =>
             (await listParticipation.HandleAsync(new ParticipationQuery(PeopleScope.Asked(unitId, unplaced)), cancellationToken))
-                .ToHttp(people => Results.Ok(people)))
+                .ToHttp(people => TypedResults.Ok(people)))
             .WithName("ListLearningParticipation");
 
         reports.MapGet("/participants/{participantId:guid}/report", async (
                 Guid participantId,
                 IUseCase<ParticipantReportQuery, LearningParticipantReport> getReport,
                 CancellationToken cancellationToken) =>
-            (await getReport.HandleAsync(new ParticipantReportQuery(participantId), cancellationToken)).ToHttp(report => Results.Ok(report)))
+            (await getReport.HandleAsync(new ParticipantReportQuery(participantId), cancellationToken)).ToHttp(report => TypedResults.Ok(report)))
             .WithName("GetLearningParticipantReport");
 
         return endpoints;

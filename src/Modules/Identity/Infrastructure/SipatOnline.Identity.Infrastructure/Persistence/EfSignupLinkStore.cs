@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
 
@@ -49,16 +50,8 @@ public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache, 
 
     private async Task<Result<Done>> SaveAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
         // another link took the same key a moment before
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            return SignupLinkErrors.KeyTaken;
-        }
-
+        if (!await db.TrySaveAsync(cancellationToken)) return SignupLinkErrors.KeyTaken;
         ForgetAvailability(tenant);
         return Done.Success;
     }

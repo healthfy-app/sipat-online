@@ -1,0 +1,34 @@
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Learning.Domain.Draws;
+
+/// <summary>Why a prize draw is not made as asked, or does not go on.</summary>
+public static class PrizeDrawErrors
+{
+    public static DomainError PrizesInvalid { get; } =
+        new("draw.prizes_invalid", "Escolha de 1 a 10 prêmios por sorteio.");
+
+    public static DomainError PrizeNameInvalid { get; } =
+        new("draw.prize_name_invalid", "Dê um nome a cada prêmio, com até 80 letras, ou deixe todos sem nome.");
+
+    public static DomainError PhotoInvalid { get; } =
+        new("draw.photo_invalid", "Não foi possível usar a foto de um prêmio: escolha uma imagem PNG, JPEG ou WebP.");
+
+    public static DomainError UnitsRequired { get; } =
+        new("draw.units_required", "Escolha pelo menos uma unidade para o sorteio por unidade.");
+
+    public static DomainError EmptyPool { get; } =
+        new("draw.empty_pool", "Ninguém cumpre a regra escolhida: a urna ficaria vazia.", ErrorKind.Conflict);
+
+    public static DomainError RoundInvalid { get; } =
+        new("draw.round_invalid", "Esta rodada não é a da vez.", ErrorKind.Conflict);
+
+    public static DomainError RoundNotEmpty { get; } =
+        new("draw.round_not_empty", "Ainda há gente na urna desta rodada: sorteie em vez de pular.", ErrorKind.Conflict);
+
+    public static DomainError Unfinished { get; } =
+        new("draw.unfinished", "Termine todas as rodadas antes de publicar.", ErrorKind.Conflict);
+
+    public static DomainError NameInvalid { get; } =
+        new("draw.schedule_name_invalid", "Dê um nome ao sorteio, com até 80 letras.");
+}

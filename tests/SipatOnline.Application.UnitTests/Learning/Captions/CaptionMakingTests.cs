@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Application.UnitTests.Learning.Captions;
@@ -17,7 +17,7 @@ public sealed class CaptionMakingTests
     public async Task What_is_said_becomes_the_subtitles_and_the_other_languages_are_made_again_but_the_corrected_one()
     {
         scene.Captions.Keep(video, Portuguese, CaptionStatus.Queued, vtt: null);
-        scene.Captions.Keep(video, "es").Revised = true;
+        scene.Captions.Keep(video, "es", revised: true);
         scene.Engines.Said = "Use sempre o capacete.";
 
         await CaptionAsync(Portuguese);

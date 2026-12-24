@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Learning.Application.CompanyVideos;
+using SipatOnline.Learning.Application.CompanyVideos.Uploads;
 
 namespace SipatOnline.Learning.Infrastructure.CompanyVideos;
 

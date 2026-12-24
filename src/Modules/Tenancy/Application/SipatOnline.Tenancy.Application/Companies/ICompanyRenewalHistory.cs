@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Tenants;
+
 namespace SipatOnline.Tenancy.Application.Companies;
 
 /// <summary>What moved a company's last open day: each change, and the renewals bought on the site.</summary>

@@ -1,4 +1,4 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Application.UnitTests.Learning.Fakes.Captions;
 using SipatOnline.Application.UnitTests.Learning.Videos;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
@@ -24,7 +24,7 @@ public sealed class RecastPersonTests
         casts = new FakeVideoCasts(scene.Journal);
         captions = new FakeCaptions { Casts = casts };
         captions.Dubs[video] = new DubRow("es", DubStatus.Queued, null, "celeste", DubVoices.Each);
-        dubs.Add(new VideoDub(video, "es") { Status = DubStatus.Ready, Speaker = "celeste", Voice = DubVoices.Each });
+        dubs.Keep(video, "es", DubStatus.Ready, DubVoices.Each, "celeste");
         casts.Kept[video] = VideoCast.Of(
             video, new HeardPeople([new SpeakingTurn(0, 9, 0), new SpeakingTurn(12, 20, 1)], new Dictionary<int, double> { [0] = 205, [1] = 190 }));
     }

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Persistence;
@@ -60,14 +59,8 @@ public sealed class EfProfileStore(PlatformDbContext db) : IProfileStore
     {
         if (await replaceAsync(row) > 0) return;
         db.Add(row);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            db.Entry(row).State = EntityState.Detached;
-            await replaceAsync(row);
-        }
+        if (await db.TrySaveAsync(cancellationToken)) return;
+        db.Entry(row).State = EntityState.Detached;
+        await replaceAsync(row);
     }
 }

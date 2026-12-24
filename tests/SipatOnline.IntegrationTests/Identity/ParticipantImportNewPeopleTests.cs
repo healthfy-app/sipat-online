@@ -1,6 +1,7 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 using Xunit.Abstractions;
@@ -140,6 +141,10 @@ public sealed class ParticipantImportNewPeopleTests(ITestOutputHelper output) : 
         Assert.Equal(expected, actual);
     }
 
+    /// <summary>
+    /// The front saves a sheet 100 lines at a time, and each save ends long before the proxy gives up on it (60 s). How
+    /// long the hashing takes is up to the machine: <see cref="PasswordHashingTests"/> has what makes it fast.
+    /// </summary>
     [DockerFact]
     public async Task Import_600NewPeople_FinishesWellUnderTheTimeout()
     {
@@ -148,30 +153,24 @@ public sealed class ParticipantImportNewPeopleTests(ITestOutputHelper output) : 
         var (admin, token) = await SignInAdminAsync(factory);
         var rows = Enumerable.Range(2, 600).Select(index => Row(index, $"Pessoa {index}") with { RegistrationNumber = $"M{index}" }).ToArray();
 
-        // the preview reads the whole sheet; the save goes in chunks of 100, as the front sends it
-        var preview = System.Diagnostics.Stopwatch.StartNew();
+        // the preview reads the whole sheet at once
         Assert.Equal(600, (await ImportOkAsync(admin, token, true, rows)).Created);
-        preview.Stop();
-        output.WriteLine($"processors={Environment.ProcessorCount}; preview of 600 in {preview.Elapsed.TotalSeconds:F1} s");
 
         var created = 0;
         var slowest = TimeSpan.Zero;
-        var watch = System.Diagnostics.Stopwatch.StartNew();
         foreach (var chunk in rows.Chunk(100))
         {
-            var chunkWatch = System.Diagnostics.Stopwatch.StartNew();
+            var start = Stopwatch.GetTimestamp();
             var result = await ImportOkAsync(admin, token, false, chunk);
-            chunkWatch.Stop();
-            output.WriteLine($"chunk of {chunk.Length} saved in {chunkWatch.Elapsed.TotalSeconds:F1} s");
+            var took = Stopwatch.GetElapsedTime(start);
+            output.WriteLine($"chunk of {chunk.Length} saved in {took.TotalSeconds:F1} s with {Environment.ProcessorCount} processors");
             Assert.Empty(result.Rejected);
             created += result.Created;
-            if (chunkWatch.Elapsed > slowest) slowest = chunkWatch.Elapsed;
+            if (took > slowest) slowest = took;
         }
-        watch.Stop();
 
-        output.WriteLine($"600 new people saved in {watch.Elapsed.TotalSeconds:F1} s; slowest chunk {slowest.TotalSeconds:F1} s");
         Assert.Equal(600, created);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"took {watch.Elapsed.TotalSeconds:F1} s");
+        Assert.True(slowest < TimeSpan.FromSeconds(30), $"a chunk took {slowest.TotalSeconds:F1} s");
         using var participant = CreateClient(factory);
         await SignInAsync(participant, "M601", Password);
     }

@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Import;
-using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Domain.Import;
+using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
@@ -59,16 +60,12 @@ public sealed class EfParticipantImportStore(
         return new ImportRoster(
             participantRole,
             people.Select(user => new ImportPerson(
-                user.Id, user.EmployeeIdentifier, user.NormalizedEmployeeIdentifier, levels.GetValueOrDefault(user.Id), user.UnitId)
+                user.Id, user.EmployeeIdentifier, user.NormalizedEmployeeIdentifier, levels.GetValueOrDefault(user.Id),
+                new PersonRecord(user.DisplayName, user.RegistrationNumber, user.Email, user.Phone, user.UnitId, user.SectorId))
             {
                 Version = user.ConcurrencyStamp,
-                DisplayName = user.DisplayName,
                 DisplayNameLocked = user.DisplayNameLocked,
                 PasswordHash = user.PasswordHash,
-                RegistrationNumber = user.RegistrationNumber,
-                Email = user.Email,
-                Phone = user.Phone,
-                SectorId = user.SectorId,
             }).ToArray(),
             units,
             sectors,
@@ -84,15 +81,8 @@ public sealed class EfParticipantImportStore(
         await ChangeListAsync(changes.Tenant, RegistryKind.Unit, changes.Units, cancellationToken);
         await ChangeListAsync(changes.Tenant, RegistryKind.Sector, changes.Sectors, cancellationToken);
         foreach (var account in changes.Accounts) NewAccountRow.Add(db, AccountRows.NewRow(account.Person, account.PasswordHash, users), account.RoleId);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        // someone else saved the same people or logins at the same time; any other failure is a fault and goes up to the log
-        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || exception.IsUniqueViolation())
-        {
-            return false;
-        }
+        // someone else saved the same people or logins at the same time
+        if (!await db.TrySaveWhatWasReadAsync(cancellationToken)) return false;
 
         await PlacedSectorLinks.LinkPlacedAsync(db, changes.Tenant.Value, cancellationToken);
         return true;
@@ -134,13 +124,13 @@ public sealed class EfParticipantImportStore(
     {
         user.DisplayName = person.DisplayName;
         user.RegistrationNumber = person.RegistrationNumber;
-        if (user.Email != person.Email)
+        if (user.Email != person.Record.Email)
         {
-            user.Email = person.Email;
-            user.NormalizedEmail = users.NormalizeEmail(person.Email);
+            user.Email = person.Record.Email;
+            user.NormalizedEmail = users.NormalizeEmail(person.Record.Email);
         }
 
-        user.Phone = person.Phone;
+        user.Phone = person.Record.Phone;
         user.UnitId = person.UnitId;
         user.SectorId = person.SectorId;
         user.ConcurrencyStamp = Guid.NewGuid().ToString();

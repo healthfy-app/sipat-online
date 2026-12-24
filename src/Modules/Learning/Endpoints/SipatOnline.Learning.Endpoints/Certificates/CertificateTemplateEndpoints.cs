@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Application.Certificates.Templates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Endpoints.Certificates;
 
@@ -15,10 +17,10 @@ public static class CertificateTemplateEndpoints
 
     public static IEndpointRouteBuilder MapCertificateTemplateEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/tenant/certificate-template").RequireAuthorization("ManageCompany");
+        var group = endpoints.MapGroup("/api/tenant/certificate-template").WithTags("Certificates").RequireAuthorization("ManageCompany");
 
         group.MapGet("", async (IUseCase<CertificateTemplateQuery, CertificateTemplateView> get, CancellationToken token) =>
-            (await get.HandleAsync(new CertificateTemplateQuery(), token)).ToHttp(view => Results.Ok(Response(view))));
+            (await get.HandleAsync(new CertificateTemplateQuery(), token)).ToHttp(view => TypedResults.Ok(Response(view))));
 
         // the logo the operation set for the company's certificates, so the preview shows it where the PDF does
         group.MapGet("/logo", async (IUseCase<CertificateLogoQuery, byte[]> logo, HttpContext context, CancellationToken token) =>
@@ -26,8 +28,9 @@ public static class CertificateTemplateEndpoints
             {
                 context.Response.Headers.CacheControl = "no-cache";
                 context.Response.Headers.XContentTypeOptions = "nosniff";
-                return Results.File(data, "image/png");
-            }));
+                return TypedResults.File(data, "image/png");
+            }))
+            .HandsOver("image/png");
 
         group.MapGet("/{templateId:guid}/{slot}", async (
             Guid templateId, string slot, IUseCase<CertificatePictureQuery, CertificateLogo> picture, HttpContext context, CancellationToken token) =>
@@ -36,18 +39,20 @@ public static class CertificateTemplateEndpoints
                 // a template row never changes, so its pictures can be kept by the browser
                 context.Response.Headers.CacheControl = VersionedFile.KeptForGood;
                 context.Response.Headers.XContentTypeOptions = "nosniff";
-                return Results.File(found.Data, found.ContentType);
-            }));
+                return TypedResults.File(found.Data, found.ContentType);
+            }))
+            .HandsOver("image/png", "image/jpeg");
 
         // the certificate as it will be issued, with a made-up participant
         group.MapGet("/preview", async (IUseCase<CertificatePreviewQuery, byte[]> preview, CancellationToken token) =>
-            (await preview.HandleAsync(new CertificatePreviewQuery(), token)).ToHttp(pdf => Results.File(pdf, "application/pdf")));
+            (await preview.HandleAsync(new CertificatePreviewQuery(), token)).ToHttp(pdf => TypedResults.File(pdf, "application/pdf")))
+            .HandsOver("application/pdf");
 
         group.MapPut("", async (CertificateTemplateRequest request, IUseCase<SaveCertificateTemplateCommand, CertificateTemplateView> save, CancellationToken token) =>
             (await save.HandleAsync(new SaveCertificateTemplateCommand(
                 new SentPicture(request.CoverBase64, request.RemoveCover),
                 new SentPicture(request.EmblemBase64, request.RemoveEmblem),
-                new SentPicture(request.FooterBase64, request.RemoveFooter)), token)).ToHttp(saved => Results.Ok(Response(saved))))
+                new SentPicture(request.FooterBase64, request.RemoveFooter)), token)).ToHttp(saved => TypedResults.Ok(Response(saved))))
             .WithMetadata(new RequestSizeLimitAttribute(2_400_000));
         return endpoints;
     }

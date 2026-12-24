@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
+using SipatOnline.Learning.Application.Catalog.Offered;
 
 namespace SipatOnline.Learning.Endpoints.Catalog;
 
@@ -17,7 +18,7 @@ public static class CompanyCatalogEndpoints
             .RequireAuthorization("ManageUnits");
 
         catalog.MapGet("/", async (IUseCase<CompanyCatalogQuery, CompanyCatalog> get, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new CompanyCatalogQuery(), cancellationToken)).ToHttp(offered => Results.Ok(SipatCatalogResponse.From(offered))))
+            (await get.HandleAsync(new CompanyCatalogQuery(), cancellationToken)).ToHttp(offered => TypedResults.Ok(SipatCatalogResponse.From(offered))))
             .WithName("GetSipatCatalog");
 
         catalog.MapGet("/courses/{courseId:guid}/cover", async (

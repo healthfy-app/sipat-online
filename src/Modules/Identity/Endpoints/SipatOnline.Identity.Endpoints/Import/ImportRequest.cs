@@ -1,4 +1,4 @@
-using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Endpoints.Import;
 

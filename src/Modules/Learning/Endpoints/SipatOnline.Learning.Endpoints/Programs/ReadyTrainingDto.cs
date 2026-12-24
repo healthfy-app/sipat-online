@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Ready;
 
 namespace SipatOnline.Learning.Endpoints.Programs;
 

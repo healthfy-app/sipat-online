@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Logging;
 using PdfSharp.Drawing;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Pictures;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
@@ -9,6 +10,7 @@ namespace SipatOnline.Learning.Infrastructure.Certificates;
 public sealed class CertificatePictureReader(ILogger<CertificatePictureReader> logger) : ICertificatePictures
 {
     private const int MaximumPixels = 4000;
+    private const int SmallestPicture = 16;
 
     public PictureCheck Check(byte[] data, int maximumBytes)
     {
@@ -30,17 +32,14 @@ public sealed class CertificatePictureReader(ILogger<CertificatePictureReader> l
 
     public bool TakesLogo(Guid companyId, byte[] data, string? contentType)
     {
-        if (contentType == "image/png" && PngLogoValidator.IsValid(data)) return true;
+        if (contentType == PictureType.Png && PngLogoValidator.IsValid(data)) return true;
         logger.LogWarning("Invalid certificate logo rejected for company {CompanyId}", companyId);
         return false;
     }
 
     /// <summary>By the first bytes, whatever the name of the file says.</summary>
     private static string? TypeOf(byte[] data) =>
-        data.Length < 16 ? null
-        : data.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) ? "image/png"
-        : data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF ? "image/jpeg"
-        : null;
+        data.Length >= SmallestPicture && PictureType.Of(data) is (PictureType.Png or PictureType.Jpeg) and var type ? type : null;
 
     private static PictureCheck Refused(string words) => new(null, words);
 }

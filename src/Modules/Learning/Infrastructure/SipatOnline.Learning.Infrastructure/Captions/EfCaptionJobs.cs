@@ -1,62 +1,43 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.Learning.Application.Captions.Work;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
-/// <summary>
-/// The subtitles rows in PostgreSQL. What was found or added is followed until <see cref="SaveAsync"/>, which writes its
-/// changes back to the tracked rows; only what changed is updated.
-/// </summary>
+/// <summary>The subtitles in PostgreSQL.</summary>
 public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
 {
     private const string SipatProvider = nameof(VideoProvider.Sipat);
     private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
 
-    private readonly Dictionary<(Guid VideoId, string Language), (VideoCaption Caption, PlatformVideoCaptionEntity Row)> followed = [];
+    private readonly FollowedRows<PlatformVideoCaptionEntity, VideoCaption> followed = new(Read, Write);
 
     public async Task<VideoCaption?> FindAsync(Guid videoId, string language, CancellationToken cancellationToken)
     {
-        if (followed.TryGetValue((videoId, language), out var known))
-        {
-            return known.Caption;
-        }
+        if (followed.Find(videoId, language) is { } known) return known;
 
         var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
             caption => caption.VideoId == videoId && caption.Language == language, cancellationToken);
-        return row is null ? null : Follow(row);
+        return row is null ? null : followed.Follow(videoId, language, row);
     }
 
     public async Task<IReadOnlyDictionary<Guid, VideoCaption>> FindManyAsync(
         IReadOnlyCollection<Guid> videoIds, string language, CancellationToken cancellationToken)
     {
-        var unread = videoIds.Where(id => !followed.ContainsKey((id, language))).ToArray();
+        var unread = videoIds.Where(id => followed.Find(id, language) is null).ToArray();
         if (unread.Length > 0)
         {
             var rows = await db.PlatformVideoCaptions
                 .Where(caption => unread.Contains(caption.VideoId) && caption.Language == language)
                 .ToListAsync(cancellationToken);
-            foreach (var row in rows)
-            {
-                Follow(row);
-            }
+            foreach (var row in rows) followed.Follow(row.VideoId, language, row);
         }
 
-        return videoIds.Distinct().Where(id => followed.ContainsKey((id, language))).ToDictionary(id => id, id => followed[(id, language)].Caption);
-    }
-
-    private VideoCaption Follow(PlatformVideoCaptionEntity row)
-    {
-        var found = new VideoCaption(row.VideoId, row.Language)
+        var found = new Dictionary<Guid, VideoCaption>();
+        foreach (var id in videoIds)
         {
-            Status = row.Status,
-            Vtt = row.Vtt,
-            Error = row.Error,
-            Attempts = row.Attempts,
-            Engine = row.Engine,
-            Revised = row.Revised,
-            UpdatedAt = row.UpdatedAt,
-            PrioritizedAt = row.PrioritizedAt
-        };
-        followed[(row.VideoId, row.Language)] = (found, row);
+            if (followed.Find(id, language) is { } caption) found[id] = caption;
+        }
+
         return found;
     }
 
@@ -64,24 +45,13 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
     {
         var row = new PlatformVideoCaptionEntity { VideoId = caption.VideoId, Language = caption.Language };
         db.PlatformVideoCaptions.Add(row);
-        followed[(caption.VideoId, caption.Language)] = (caption, row);
+        followed.Follow(caption.VideoId, caption.Language, caption, row);
     }
 
-    public async Task SaveAsync(CancellationToken cancellationToken)
+    public Task SaveAsync(CancellationToken cancellationToken)
     {
-        foreach (var (caption, row) in followed.Values)
-        {
-            row.Status = caption.Status;
-            row.Vtt = caption.Vtt;
-            row.Error = caption.Error;
-            row.Attempts = caption.Attempts;
-            row.Engine = caption.Engine;
-            row.Revised = caption.Revised;
-            row.UpdatedAt = caption.UpdatedAt;
-            row.PrioritizedAt = caption.PrioritizedAt;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
+        followed.WriteBack();
+        return db.SaveChangesAsync(cancellationToken);
     }
 
     public Task<bool> IsReadyVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
@@ -101,5 +71,20 @@ public sealed class EfCaptionJobs(PlatformDbContext db) : ICaptionJobs
         return db.PlatformVideoCaptions.AnyAsync(
             caption => caption.VideoId == videoId && caption.Language == portuguese && caption.Status == ready && caption.Vtt != null,
             cancellationToken);
+    }
+
+    private static VideoCaption Read(PlatformVideoCaptionEntity row) => VideoCaption.Kept(row.VideoId, row.Language, new KeptCaption(
+        row.Status, row.Vtt, row.Error, row.Attempts, row.Engine, row.Revised, row.UpdatedAt, row.PrioritizedAt));
+
+    private static void Write(VideoCaption caption, PlatformVideoCaptionEntity row)
+    {
+        row.Status = caption.Status;
+        row.Vtt = caption.Vtt;
+        row.Error = caption.Error;
+        row.Attempts = caption.Attempts;
+        row.Engine = caption.Engine;
+        row.Revised = caption.Revised;
+        row.UpdatedAt = caption.UpdatedAt;
+        row.PrioritizedAt = caption.PrioritizedAt;
     }
 }

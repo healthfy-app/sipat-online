@@ -1,3 +1,6 @@
+using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Application.Certificates.Templates;
+
 namespace SipatOnline.Learning.Application.Certificates.Archive;
 
 /// <summary>
