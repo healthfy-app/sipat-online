@@ -31,9 +31,10 @@ jobs:
           bash ensaio/roda.sh carga.mjs antes
           bash ensaio/roda.sh telas.mjs antes
       - name: Subir a nova por cima
+        id: nova
         run: bash ensaio/sobe.sh "$GITHUB_WORKSPACE" depois
       - name: O que a nova responde e mostra, com os mesmos logins
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.nova.outcome == 'success' }}
         run: |
           bash ensaio/banco.sh depois
           bash ensaio/roda.sh le.mjs depois
@@ -42,16 +43,16 @@ jobs:
           bash ensaio/roda.sh telas.mjs depois
           bash ensaio/roda.sh compara-telas.mjs antes depois
       - name: Uso na versão nova
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.nova.outcome == 'success' }}
         run: bash ensaio/roda.sh uso.mjs ensaio2
       - name: Registros de erro da nova
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.nova.outcome == 'success' }}
         run: bash ensaio/erros.sh
       - name: Voltar para a anterior e avançar de novo
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.nova.outcome == 'success' }}
         run: bash ensaio/volta.sh
       - name: Uma versão que não abre volta sozinha
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.nova.outcome == 'success' }}
         run: bash ensaio/quebrada.sh
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

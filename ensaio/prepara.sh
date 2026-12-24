@@ -61,10 +61,11 @@ NODE_EXTRA_CA_CERTS=/tmp/fullchain.pem
 ENV
 )
 docker run -d --name r2 --restart unless-stopped --network host -e MINIO_ROOT_USER=ensaio -e MINIO_ROOT_PASSWORD="$r2" \
-  minio/minio:RELEASE.2025-04-22T22-12-26Z server /data > /dev/null
+  cgr.dev/chainguard/minio@sha256:634c989a2f1029162fc2676c263caa181213b9410449968532f750a6fb77532d server /data > /dev/null
 for i in $(seq 1 30); do curl -fs http://127.0.0.1:9000/minio/health/ready > /dev/null && break; sleep 1; done
-docker run --rm --network host --entrypoint sh minio/mc:RELEASE.2025-04-16T18-13-26Z -c \
-  "mc -q alias set r2 http://127.0.0.1:9000 ensaio $r2 > /dev/null && mc -q mb r2/sipat-videos r2/sipat-backup"
+for bucket in sipat-videos sipat-backup; do
+  AWS_ACCESS_KEY_ID=ensaio AWS_SECRET_ACCESS_KEY="$r2" AWS_DEFAULT_REGION=us-east-1 aws --endpoint-url http://127.0.0.1:9000 s3 mb "s3://$bucket"
+done
 git worktree add -q --detach /tmp/antes origin/main
 echo "no ar: $(git -C /tmp/antes log -1 --format='%h %s'); nova: $(git log -1 --format='%h %s' HEAD~1)"
 docker compose version; free -g | sed -n 2p; df -h / | tail -1
