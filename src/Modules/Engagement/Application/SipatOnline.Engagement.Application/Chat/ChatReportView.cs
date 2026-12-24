@@ -12,6 +12,6 @@ public static class ChatReportView
     /// <param name="name">The author's name; null when the account is gone.</param>
     /// <param name="authorModerated">Who reads moderates its author.</param>
     public static ChatReport Of(ChatViewer viewer, ReportedMessage message, string group, string? name, bool authorModerated) =>
-        new(message.ReportId, message.MessageId, group, SpeakerNames.Of(name, message.FromOperation), message.AuthorId, message.Body, message.Category, message.Reason,
+        new(message.ReportId, message.MessageId, group, SpeakerNames.Of(name, message.FromOperation), message.AuthorId, message.Body, message.Category,
             message.ReportedAt, message.Removed, message.Hidden, message.AuthorId == viewer.User, MuteRule.Allows(viewer.User, message.AuthorId, message.FromOperation, authorModerated));
 }

@@ -13,7 +13,7 @@ public sealed class EfCompanyPlans(PlatformDbContext db, ITenantContext tenantCo
     }
 
     public async Task<CompanyPlan> CurrentAsync(CancellationToken cancellationToken) =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? await GetAsync(tenant.Value, cancellationToken) : CompanyPlan.Bronze;
+        tenantContext.CurrentTenantId is { } tenant ? await GetAsync(tenant.Value, cancellationToken) : CompanyPlan.Bronze;
 
     public async Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken cancellationToken) =>
         CompanyCapabilities.For(await CurrentAsync(cancellationToken));

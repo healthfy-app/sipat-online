@@ -10,8 +10,9 @@ import LoadingState from './LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { certificateSampleUrl } from '@/api/certificates';
 
-const samplePdf = '/api/tenant/certificate-template/preview';
+const samplePdf = certificateSampleUrl;
 
 /** `embedded`: inside the Certificado tab of the Identidade visual page, which has the header. */
 export default function CertificateTemplatePage({ tenant, embedded = false }: { tenant: TenantBranding; embedded?: boolean }) {

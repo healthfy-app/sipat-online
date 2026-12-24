@@ -8,9 +8,10 @@ import { textual } from './commentStyles';
 import { plural } from '@/lib/format';
 import { sayError } from '@/lib/errorMessage';
 import { useSending } from '@/lib/useSending';
+import { limits } from '@/lib/limits';
 
 /** How many answers the server gives at a time (CommentLimits.ReplyPageSize). */
-const REPLY_PAGE = 50;
+const REPLY_PAGE = limits.replyPage;
 /** The answers together, each one once, the oldest first. */
 const inOrder = (some: VideoComment[], others: VideoComment[]): VideoComment[] =>
   [...new Map([...some, ...others].map(item => [item.id, item])).values()].sort((a, b) => a.id - b.id);

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { changeCompanyAccess, changeEntry, type EntryRow, type PlatformCompanyOverview } from '@/api';
 import { addDays, dayLabel } from '@/access/dates';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -15,6 +14,7 @@ import type { LifeCompany } from './lifecycleLook';
 import type { Move } from './lifecycleMoves';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** The days a company is given when it gets a date or is opened again: the field starts there, and the operator may change it. */
 const openingDays = limits.accessDays;
@@ -92,10 +92,7 @@ function TermDialog({ company, closing, today, onDone, onClose }: {
         <Input aria-required={closing || undefined} data-autofocus id="lifecycle-reason" maxLength={limits.accessReason} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
       <ErrorNote>{error}</ErrorNote>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit" variant={closing ? 'danger' : 'default'}>{busy ? 'Salvando...' : closing ? 'Encerrar hoje' : 'Deixar sem prazo'}</Button>
-      </DialogActions>
+      <FormDialogActions action={closing ? 'Encerrar hoje' : 'Deixar sem prazo'} busy={busy} busyAction="Salvando..." onCancel={onClose} variant={closing ? 'danger' : 'default'} />
     </form>
   </Dialog>;
 }

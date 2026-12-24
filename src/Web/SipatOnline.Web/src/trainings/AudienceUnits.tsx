@@ -2,8 +2,7 @@ import { CirclePlus } from 'lucide-react';
 import type { CompanyRegistry, ParticipantProfile } from '@/api';
 import { Input } from '@/components/ui/input';
 import UnitTree, { SectorChip, toggleSectorIn, toggleUnitIn } from './UnitTree';
-
-const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
+import { plain } from '@/lib/search';
 
 /** The units and sectors to mark: the search (which also makes a missing unit), the tree and the sectors of every unit. */
 export default function AudienceUnits({ registry, profiles, units, everywhere, whole, canCreate, disabled, query, creating, onQuery, onCreate, onUnits, onToggleEverywhere }: {
@@ -15,9 +14,9 @@ export default function AudienceUnits({ registry, profiles, units, everywhere, w
   const inSector = (unitId: string | null, sectorId: string) => profiles.filter(person => person.sectorId === sectorId && (unitId === null || person.unitId === unitId)).length;
   const needle = query.trim().replace(/\s+/g, ' ');
   // a unit or sector put away shows only while the training still names it
-  const shownUnits = registry.units.filter(unit => (unit.isActive || units.has(unit.id)) && lower(unit.name).includes(lower(needle)));
+  const shownUnits = registry.units.filter(unit => (unit.isActive || units.has(unit.id)) && plain(unit.name).includes(plain(needle)));
   const sectorsOf = (chosen: ReadonlySet<string>) => registry.sectors.filter(sector => sector.isActive || chosen.has(sector.id));
-  const offersNew = canCreate && needle.length > 0 && !registry.units.some(unit => lower(unit.name) === lower(needle));
+  const offersNew = canCreate && needle.length > 0 && !registry.units.some(unit => plain(unit.name) === plain(needle));
 
   return (
     <>

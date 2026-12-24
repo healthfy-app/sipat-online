@@ -4,6 +4,7 @@ import { statusShortLabels } from './companyDashboardData';
 import type { CompanyExcelReportInput } from './companyExcelReport';
 import { dataBar, emptyRow, headerRow, printSetup, statusPill, writeRow } from './excelRows';
 import { dateOrNull, hasSeveralTrainings, MS_PER_DAY } from './excelValues';
+import { hasStarted } from '@/participantProgress';
 
 // one for the whole sheet: asked for at each comparison, it is half of the time a large company's rows take to sort
 const inPortuguese = new Intl.Collator('pt-BR');
@@ -36,7 +37,7 @@ export function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInpu
   records.forEach((track, index) => {
     const rowNumber = index + 2;
     const status: ParticipantProgressStatus = track.isCompleted ? 'completed'
-      : track.completedLessonCount > 0 || track.progressPercentage > 0 ? 'in-progress' : 'not-started';
+      : hasStarted(track) ? 'in-progress' : 'not-started';
     writeRow(sheet, rowNumber, [
       track.displayName,
       track.loginIdentifier,

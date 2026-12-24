@@ -1,8 +1,7 @@
 import { Mail, MessageCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { previewCompanyLetter, sendCompanyLetter, type CompanyLetterDraft, type LastLetter, type LetterChannel, type MailLook } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -13,6 +12,7 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { useSending } from '@/lib/useSending';
 import { brasiliaMoment } from '@/lib/format';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** Who is written to: a client, or a company the operation wants as one. */
 export interface LetterTarget { id: string; name: string; isClient: boolean; contact: string | null }
@@ -107,10 +107,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
             <Textarea id="letter-chat" maxLength={1500} onChange={event => setChat(event.target.value)} rows={8} value={chat} />
           </Field>
         </>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || !ready} type="submit">{busy ? 'Enviando...' : byEmail ? 'Enviar e-mail' : 'Abrir no WhatsApp'}</Button>
-      </DialogActions>
+      <FormDialogActions action={byEmail ? 'Enviar e-mail' : 'Abrir no WhatsApp'} busy={busy} busyAction="Enviando..." disabled={!ready} onCancel={onClose} />
     </form>
   </Dialog>;
 }

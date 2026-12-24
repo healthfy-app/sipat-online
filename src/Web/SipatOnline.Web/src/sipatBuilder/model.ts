@@ -1,5 +1,6 @@
 import { isExtra, videoProvider, type GameModule, type PlatformCourse, type PlatformLibraryVideo, type ProgramDay, type ProgramGamePlace, type VideoProvider } from '@/api';
 import { limits } from '@/lib/limits';
+import { plain } from '@/lib/search';
 
 /** Rows shown for videos and games in the planner, as in the sheet (VÍDEO 1 to 5, and the games slots). */
 export const defaultVideoRows = 5;
@@ -259,7 +260,7 @@ export function shortDate(date: string): string {
 }
 
 export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return plain(text).replace(/\s+/g, ' ').trim();
 }
 
 /** Themes may share a title (the same subject in two categories): the label tells them apart. */

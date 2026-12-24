@@ -17,7 +17,7 @@ public sealed class SipatEventAccess(ICompanyReach companyReach, ITenantContext 
     /// so no use case touches the store before this answers.
     /// </summary>
     public Result<TenantId> Company() =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } company
+        tenantContext.CurrentTenantId is { } company
             ? Result<TenantId>.Success(company)
             : Result<TenantId>.Failure(SipatsErrors.CompanyRequired);
 }

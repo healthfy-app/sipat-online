@@ -9,7 +9,7 @@ public sealed class ListBlockedWords(ChatOperation operation, IBlockedWordList w
 {
     public async Task<Result<IReadOnlyList<ChatBlockedWord>>> HandleAsync(BlockedWordsQuery query, CancellationToken cancellationToken)
     {
-        var who = operation.Who(ChatErrors.OperationSwitches);
+        var who = operation.Who(ChatErrors.OperationWords);
         return who.IsSuccess
             ? Result<IReadOnlyList<ChatBlockedWord>>.Success(await words.ListAsync(cancellationToken))
             : Result<IReadOnlyList<ChatBlockedWord>>.Failure(who.Error);

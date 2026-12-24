@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -65,12 +64,7 @@ public sealed class VideoConversionRecoveryApiTests : VideoConversionScene
         {
             using var client = await OperatorClient(first);
             videoId = (await Upload(client, await File.ReadAllBytesAsync(source), "Longo")).GetProperty("id").GetGuid();
-            var watch = Stopwatch.StartNew();
-            while (await JobStatus(first) != "Running")
-            {
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), "the worker never started the conversion");
-                await Task.Delay(50);
-            }
+            await Eventually.TrueAsync(async () => await JobStatus(first) == "Running", "the worker never started the conversion");
         }
         finally
         {

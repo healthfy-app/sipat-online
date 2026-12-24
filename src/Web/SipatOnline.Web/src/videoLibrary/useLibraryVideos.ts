@@ -38,7 +38,8 @@ export function useLibraryVideos(company: boolean, setError: (error: string) => 
         Promise.all([listPlatformCompanies(), listVideoCompanies()]).then(([list, rows]) => {
           setCompanies(list.map(item => ({ id: item.id, title: item.name })).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')));
           setVideoCompanyMap(new Map(rows.map(item => [item.videoId, item.companyIds])));
-        }, () => undefined);
+          // without them a private video would pass for a public one: it is said
+        }, failure => setError(`Não foi possível ler as empresas dos vídeos, e um vídeo privado pode aparecer como público. ${getErrorMessage(failure)}`));
       }
       setItems(await loadVideos());
     } catch (failure) {

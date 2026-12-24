@@ -7,7 +7,8 @@ import LogoCard from './appearance/LogoCard';
 import PublishFooter from './appearance/PublishFooter';
 import { useAppearanceDraft } from './appearance/useAppearanceDraft';
 import { useImageRatio } from './appearance/useImageRatio';
-import { shownPrimary, tenantTheme } from './branding';
+import { colorContrast, shownPrimary, tenantTheme } from './branding';
+import { WarningNote } from '@/components/ui/note';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 
@@ -49,6 +50,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
                   <ColorField disabled={busy} fallback={shownPrimary(tenant.primaryColor)} id="primary" label="Cor principal" onChange={setPrimary} value={primary} />
                   <ColorField disabled={busy} fallback={tenant.secondaryColor} id="secondary" label="Texto dos botões" onChange={setSecondary} value={secondary} />
                 </div>
+                {colorsValid && colorContrast(shownPrimary(primary), secondary) < 4.5 && <WarningNote>Com estas duas cores, o texto dos botões fica difícil de ler. Escolha cores mais diferentes uma da outra.</WarningNote>}
                 {!colorsValid && <p className="m-0 text-sm font-medium text-destructive" role="status">Use cores no formato #RRGGBB.</p>}
               </CardContent>
             </Card>

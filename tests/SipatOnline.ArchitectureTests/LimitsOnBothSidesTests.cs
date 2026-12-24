@@ -7,8 +7,11 @@ using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Certificates;
@@ -48,11 +51,18 @@ public sealed partial class LimitsOnBothSidesTests
         ["placeName"] = RegistryName.MaximumLength,
         ["importRows"] = ImportParticipants.MaximumRows,
         ["signupLinkName"] = SignupLinkLimits.MaximumNameLength,
+        ["rosterLines"] = SignupRosterErrors.MaximumLines,
+        ["linkPlaces"] = new SignupLimitOptions().PlacesOfLink,
+        ["linkDays"] = SignupLinkLimits.LongestLifeDays,
+        ["signupDecisions"] = SignupDeskErrors.MaximumDecisions,
+        ["shortestKey"] = SignupKey.MinimumLength,
+        ["longestKey"] = SignupKey.MaximumLength,
 
         ["companyName"] = TenantName.MaximumLength,
         ["companyKey"] = TenantKey.MaximumLength,
         ["accessDays"] = CompanyAccess.Days,
         ["accessReason"] = ChangeCompanyAccess.ReasonMaxLength,
+        ["companyPeople"] = CompanyPeopleLimit.Maximum,
         ["contact"] = PlaceText.ContactLength,
         ["address"] = PlaceText.AddressLength,
         ["logoBytes"] = TenantImageLimits.LogoMaximumBytes,
@@ -108,6 +118,8 @@ public sealed partial class LimitsOnBothSidesTests
         ["comment"] = CommentLimits.MaximumLength,
         ["exportRequester"] = ChatLimits.RequesterMaximum,
         ["exportReason"] = ChatLimits.ExportReasonMaximum,
+        ["helpPage"] = HelpLimits.PageSize,
+        ["replyPage"] = CommentLimits.ReplyPageSize,
 
         ["page"] = PageRequest.MaximumLimit,
     };

@@ -1,6 +1,7 @@
 import type { LearningParticipantProgress } from '../api';
 import { dayAndMonth } from '../trainings/dayOpening';
 import { brasiliaToday } from '@/access/dates';
+import { hasStarted } from '@/participantProgress';
 
 /** A step of the training and who is in it. Each person is in exactly one, so the steps add up to everyone who receives it. */
 export interface Step {
@@ -97,7 +98,7 @@ function readRows(rows: readonly LearningParticipantProgress[], today: string) {
     }
     let person = people.get(row.participantId);
     if (!person) { person = { started: false, own: [] }; people.set(row.participantId, person); }
-    const touched = row.completedLessonCount > 0 || row.progressPercentage > 0;
+    const touched = hasStarted(row);
     if (touched) person.started = true;
     person.own.push(track.index * 4 + (row.isCompleted ? 0 : UNFINISHED) + (touched ? TOUCHED : 0));
   }
@@ -230,7 +231,7 @@ export function trainingSplit(rows: readonly LearningParticipantProgress[]) {
   const people = new Map<string, { started: boolean; done: boolean }>();
   for (const row of rows) {
     const person = people.get(row.participantId) ?? { started: false, done: true };
-    person.started ||= row.completedLessonCount > 0 || row.progressPercentage > 0;
+    person.started ||= hasStarted(row);
     person.done &&= row.isCompleted;
     people.set(row.participantId, person);
   }

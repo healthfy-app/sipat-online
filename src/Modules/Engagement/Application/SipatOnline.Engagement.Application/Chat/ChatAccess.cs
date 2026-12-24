@@ -9,7 +9,7 @@ public sealed class ChatAccess(ITenantContext tenantContext, ICurrentActor actor
 {
     public async Task<Result<ChatViewer>> ViewerAsync(CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
+        if (tenantContext.CurrentTenantId is not { } tenant || !Guid.TryParse(actor.UserId, out var user))
             return Result<ChatViewer>.Failure(ChatErrors.Unavailable);
         return await ViewerOfAsync(tenant.Value, user, await directory.MemberAsync(user, tenant.Value, cancellationToken), cancellationToken);
     }
@@ -17,7 +17,7 @@ public sealed class ChatAccess(ITenantContext tenantContext, ICurrentActor actor
     /// <summary>The viewer and how they stand in the chat (picture, notice, silence), read in one go for the chat's state.</summary>
     public async Task<Result<ChatSeat>> SeatAsync(CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
+        if (tenantContext.CurrentTenantId is not { } tenant || !Guid.TryParse(actor.UserId, out var user))
             return Result<ChatSeat>.Failure(ChatErrors.Unavailable);
         var seat = await directory.SeatAsync(user, tenant.Value, cancellationToken);
         var viewer = await ViewerOfAsync(tenant.Value, user, seat?.Member, cancellationToken);
@@ -26,13 +26,13 @@ public sealed class ChatAccess(ITenantContext tenantContext, ICurrentActor actor
 
     private async Task<Result<ChatViewer>> ViewerOfAsync(Guid tenant, Guid user, ChatMember? member, CancellationToken cancellationToken)
     {
-        // the partner's manager reads the company's groups as the operation does (writing is closed to them), without its help
-        var partner = actor.IsInRole(PlatformRoles.ActingPartner);
-        var operation = actor.IsInRole(PlatformRoles.PlatformOperator) || partner;
-        if (member is null || !member.IsActive || (!operation && member.TenantId != tenant)) return Result<ChatViewer>.Failure(ChatErrors.NotMember);
+        var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        var outside = operation || reach.ForPartner;
+        if (member is null || !member.IsActive || (!outside && member.TenantId != tenant)) return Result<ChatViewer>.Failure(ChatErrors.NotMember);
         var company = member.Company;
-        return Result<ChatViewer>.Success(new ChatViewer(tenant, user, member.Name, operation ? null : member.UnitId, operation,
-            await companyReach.CurrentAsync(cancellationToken), company is { HasChat: true }, company is { HasHelp: true } && !partner));
+        return Result<ChatViewer>.Success(new ChatViewer(tenant, user, member.Name, outside ? null : member.UnitId, operation, reach,
+            company is { HasChat: true }, company is { HasHelp: true } && !reach.ForPartner));
     }
 
     /// <summary>Someone in a company whose chat is on.</summary>

@@ -55,7 +55,7 @@ export interface CompanyRanking {
 }
 export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }
 
-export const rankingQuery = (query: Record<string, string | number | null | undefined>) => {
+export const queryString = (query: Record<string, string | number | null | undefined>) => {
   const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
   return text ? `?${text}` : '';
@@ -63,7 +63,7 @@ export const rankingQuery = (query: Record<string, string | number | null | unde
 
 export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
   const { place, ...rest } = query;
-  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${rankingQuery({ ...placeParams(place), ...rest })}`);
+  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${queryString({ ...placeParams(place), ...rest })}`);
 }
 
 export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }
@@ -73,7 +73,7 @@ export interface GameMetric {
   averagePoints: number; likes: number; dislikes: number; questions: QuestionMetric[];
 }
 export function getCompanyGameMetrics(place?: Place, sectorId?: string | null): Promise<GameMetric[]> {
-  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${rankingQuery({ ...placeParams(place), sectorId })}`);
+  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${queryString({ ...placeParams(place), sectorId })}`);
 }
 
 /** How a game of the library goes in every company together (the operation's list). */

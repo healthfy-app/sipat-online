@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 
@@ -18,10 +20,10 @@ public sealed class LearningLessonEntityConfiguration : IEntityTypeConfiguration
         });
         builder.HasKey(lesson => lesson.Id);
         builder.Property(lesson => lesson.Id).ValueGeneratedNever();
-        builder.Property(lesson => lesson.Title).HasMaxLength(200).IsRequired();
-        builder.Property(lesson => lesson.Description).HasMaxLength(2000);
-        builder.Property(lesson => lesson.SectionTitle).HasMaxLength(200);
-        builder.Property(lesson => lesson.ProviderAssetReference).HasMaxLength(256).IsRequired();
+        builder.Property(lesson => lesson.Title).HasMaxLength(LearningLesson.MaximumTitleLength).IsRequired();
+        builder.Property(lesson => lesson.Description).HasMaxLength(LearningLesson.MaximumDescriptionLength);
+        builder.Property(lesson => lesson.SectionTitle).HasMaxLength(CourseTitle.MaximumLength);
+        builder.Property(lesson => lesson.ProviderAssetReference).HasMaxLength(LearningLesson.MaximumProviderReferenceLength).IsRequired();
         builder.HasOne<LearningTrackRevisionEntity>()
             .WithMany()
             .HasForeignKey(lesson => lesson.RevisionId)

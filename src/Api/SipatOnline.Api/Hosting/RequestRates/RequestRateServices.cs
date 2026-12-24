@@ -1,11 +1,13 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SipatOnline.Api.Endpoints.ClientError;
 using SipatOnline.Api.Endpoints.WebVitals;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.Signup;
 using SipatOnline.Identity.Infrastructure.Security;
+using SipatOnline.Sipats.Endpoints.TrainingLinks;
 using SipatOnline.Tenancy.Endpoints.Orders;
 using SipatOnline.Tenancy.Endpoints.Partners;
 using SipatOnline.Tenancy.Endpoints.Quotes;
@@ -32,7 +34,8 @@ internal static class RequestRateServices
     {
         // per address only as a flood guard: a whole factory signs in through one NAT address (see LoginAttemptLimiter)
         Add(SessionEndpoints.SignInPolicy, login.PerAddressPerMinute);
-        Add(OpenDoorRate.Policy, rates.ClientErrors);
+        Add(ClientErrorEndpoints.RateLimitPolicy, rates.ClientErrors);
+        Add(TrainingLinkEndpoints.RateLimitPolicy, rates.TrainingLinks);
         Add(WebVitalsEndpoints.RateLimitPolicy, rates.ClientVitals);
         Add(PublicSignupEndpoints.OpenPolicy, rates.SignupOpen);
         Add(PublicSignupEndpoints.RegisterPolicy, rates.SignupRegister);

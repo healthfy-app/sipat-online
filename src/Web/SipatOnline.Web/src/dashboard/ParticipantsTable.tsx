@@ -145,7 +145,7 @@ export function ParticipantsTable({ rows, certificates }: {
                 <td className="px-3 py-2.5">
                   <div className="flex items-center gap-2.5">
                     <progress
-                      aria-label={`${row.displayName}: ${row.progressPercentage}% das aulas`}
+                      aria-label={`${row.displayName}: ${row.progressPercentage}% dos vídeos`}
                       className={cn(progressBar, 'w-28')}
                       max={100}
                       style={{ '--meter': statusColors.completed } as CSSProperties}

@@ -1,6 +1,6 @@
 import type { CompanyRegistry } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
-import { saveFile } from '@/lib/saveFile';
+import { saveFile, XLSX_TYPE } from '@/lib/saveFile';
 
 const LINES = 2000;
 
@@ -42,5 +42,5 @@ export async function rosterTemplate(registry: CompanyRegistry): Promise<ArrayBu
 }
 
 export async function downloadRosterTemplate(registry: CompanyRegistry): Promise<void> {
-  saveFile(new Blob([await rosterTemplate(registry)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'modelo-lista-do-rh.xlsx');
+  saveFile(new Blob([await rosterTemplate(registry)], { type: XLSX_TYPE }), 'modelo-lista-do-rh.xlsx');
 }

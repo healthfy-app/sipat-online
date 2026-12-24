@@ -5,7 +5,6 @@
     <ProjectReference Include="..\..\BuildingBlocks\Application\SipatOnline.BuildingBlocks.Application\SipatOnline.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Domain\SipatOnline.BuildingBlocks.Domain\SipatOnline.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Engagement\Domain\SipatOnline.Engagement.Domain\SipatOnline.Engagement.Domain.csproj" />
-    <ProjectReference Include="..\..\Modules\Identity\Contracts\SipatOnline.Identity.Contracts\SipatOnline.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Domain\SipatOnline.Identity.Domain\SipatOnline.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Learning\Domain\SipatOnline.Learning.Domain\SipatOnline.Learning.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Domain\SipatOnline.Sipats.Domain\SipatOnline.Sipats.Domain.csproj" />

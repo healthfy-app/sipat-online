@@ -18,45 +18,40 @@ public sealed class ModuleDependencyTests
         "Learning.Infrastructure → Sipats.Domain",
     ];
 
+    /// <summary>
+    /// The layers every module stands on, and what each may know of the platform (ADR 0001): the list is of what is allowed, so a
+    /// project that is born tomorrow is refused until someone decides.
+    /// </summary>
     [Fact]
-    public void DomainModules_DoNotDependOnOuterLayers()
+    public void Each_layer_references_only_what_the_decision_allows()
     {
-        var forbiddenDependencies = new[]
+        string[] blocks = ["BuildingBlocks.Application", "BuildingBlocks.Domain"];
+        string[] contracts = [.. Modules.Select(module => $"{module}.Contracts")];
+        var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            "SipatOnline.Identity.Application",
-            "SipatOnline.Tenancy.Application",
-            "SipatOnline.Infrastructure",
-            "SipatOnline.Api"
+            ["BuildingBlocks.Domain"] = [],
+            ["BuildingBlocks.Application"] = ["BuildingBlocks.Domain"],
+            ["BuildingBlocks.Endpoints"] = blocks,
+            ["Infrastructure"] = [.. blocks, .. Modules.Select(module => $"{module}.Domain")],
         };
-
-        AssertDoesNotReference("SipatOnline.Identity.Domain", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Tenancy.Domain", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Sipats.Domain", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Learning.Domain", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Engagement.Domain", forbiddenDependencies);
-    }
-
-    [Fact]
-    public void ApplicationModules_DoNotDependOnInfrastructureOrApi()
-    {
-        var forbiddenDependencies = new[]
+        foreach (var module in Modules)
         {
-            "SipatOnline.Infrastructure",
-            "SipatOnline.Api"
-        };
+            allowed[$"{module}.Domain"] = ["BuildingBlocks.Domain"];
+            allowed[$"{module}.Application"] = [.. blocks, .. contracts, $"{module}.Domain"];
+        }
 
-        AssertDoesNotReference("SipatOnline.Identity.Application", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Tenancy.Application", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Sipats.Application", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Learning.Application", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.Engagement.Application", forbiddenDependencies);
+        Assert.Empty(allowed.SelectMany(layer => References($"SipatOnline.{layer.Key}")
+            .Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)).Select(name => name["SipatOnline.".Length..])
+            .Except(layer.Value).Select(to => $"{layer.Key} → {to}")).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// The shared database side keeps the rows and serves every module: what one module promises to another is not its
+    /// business, and a reference here would hand every contract to every module without anyone deciding it.
+    /// </summary>
     [Fact]
-    public void Infrastructure_DoesNotDependOnApi()
-    {
-        AssertDoesNotReference("SipatOnline.Infrastructure", "SipatOnline.Api");
-    }
+    public void Infrastructure_knows_no_module_s_contracts() =>
+        AssertDoesNotReference("SipatOnline.Infrastructure", Modules.Select(module => $"SipatOnline.{module}.Contracts").ToArray());
 
     /// <summary>
     /// A module's layers point one way: the routes know the use cases and not the database, the use cases know neither,
@@ -109,20 +104,6 @@ public sealed class ModuleDependencyTests
         Assert.All(contracts, contract => Assert.All(
             References(contract).Where(name => name.StartsWith("SipatOnline.", StringComparison.Ordinal)),
             name => Assert.Equal("SipatOnline.BuildingBlocks.Domain", name)));
-    }
-
-    /// <summary>What every module uses knows no module, no database and no host.</summary>
-    [Fact]
-    public void BuildingBlocks_reference_no_module_infrastructure_or_api()
-    {
-        var forbiddenDependencies = Modules
-            .SelectMany(module => new[] { $"SipatOnline.{module}.Domain", $"SipatOnline.{module}.Application" })
-            .Concat(["SipatOnline.Infrastructure", "SipatOnline.Api"])
-            .ToArray();
-
-        AssertDoesNotReference("SipatOnline.BuildingBlocks.Domain", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.BuildingBlocks.Application", forbiddenDependencies);
-        AssertDoesNotReference("SipatOnline.BuildingBlocks.Endpoints", forbiddenDependencies);
     }
 
     private static void AssertDoesNotReference(string assemblyName, params string[] forbiddenDependencies)

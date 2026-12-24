@@ -1,4 +1,5 @@
 import type { LearningExperience, LearningTrackCard } from '@/api';
+import { trainingEnded, trainingStarted } from '@/access/dates';
 import { orderTrainings, type TrainingTiming } from '@/trainings/defaultTraining';
 import { partWord } from '@/trainings/partWord';
 import { dayLabel, periodLabel, runtime } from '@/trainings/trainingFormat';
@@ -75,9 +76,9 @@ function stateOf({ tracks, percentage, started, startsAt, endsAt, now }: {
   startsAt: string | null | undefined; endsAt: string | null | undefined; now: Date;
 }): TrainingState {
   if (percentage >= 100) return 'done';
-  if (at(endsAt) <= now.getTime()) return 'ended';
+  if (!Number.isNaN(at(endsAt)) && trainingEnded(endsAt!, now)) return 'ended';
   if (started) return 'progress';
-  return at(startsAt) > now.getTime() || tracks.every(isClosed) ? 'soon' : 'todo';
+  return (!Number.isNaN(at(startsAt)) && !trainingStarted(startsAt!, now)) || tracks.every(isClosed) ? 'soon' : 'todo';
 }
 
 /** How far the person is, in a few words. */

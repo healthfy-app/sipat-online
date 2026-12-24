@@ -20,8 +20,8 @@ internal static class SignupServices
         services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName)
             .Validate(options => options.AvailabilityKept > TimeSpan.Zero,
                 $"{SignupOptions.SectionName}:{nameof(SignupOptions.AvailabilityKept)} must be greater than zero.")
-            .Validate(options => options.PendingKept > TimeSpan.Zero && options.RefusedKept > TimeSpan.Zero,
-                $"{SignupOptions.SectionName}: {nameof(SignupOptions.PendingKept)} and {nameof(SignupOptions.RefusedKept)} must be greater than zero.")
+            .Validate(options => options.RefusedKept > TimeSpan.Zero,
+                $"{SignupOptions.SectionName}:{nameof(SignupOptions.RefusedKept)} must be greater than zero.")
             .ValidateOnStart();
         services.AddOptions<SignupLimitOptions>().BindConfiguration(SignupLimitOptions.SectionName)
             .Validate(options => options.IsValid, $"{SignupLimitOptions.SectionName}: every limit must be greater than zero.")

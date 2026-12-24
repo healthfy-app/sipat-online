@@ -1,12 +1,11 @@
 import type { FormEvent } from 'react';
-import { Button } from '@/components/ui/button';
-import { DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { limits } from '@/lib/limits';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { later } from './collaboratorImport';
 import type { useCollaboratorForm } from './useCollaboratorForm';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** One collaborator typed by hand. */
 export default function SingleCollaboratorForm({ fields: { form, field, activeUnits, onlyUnit, formUnitId, activeSectors }, mine, busy, onSubmit, onClose }: {
@@ -46,9 +45,6 @@ export default function SingleCollaboratorForm({ fields: { form, field, activeUn
     <Field hint={passwordRulesHint} htmlFor="add-password" label="Senha inicial">
       <Input autoComplete="new-password" id="add-password" minLength={passwordMinLength} required type="password" {...field('password')} />
     </Field>
-    <DialogActions>
-      <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-      <Button disabled={busy} type="submit">{busy ? 'Criando...' : 'Adicionar colaborador'}</Button>
-    </DialogActions>
+    <FormDialogActions action="Adicionar colaborador" busy={busy} busyAction="Criando..." onCancel={onClose} />
   </form>;
 }

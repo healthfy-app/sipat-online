@@ -7,8 +7,9 @@ import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
+import { plural } from '@/lib/format';
 
-const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
+const peopleText = (count: number) => plural(count, 'pessoa', 'pessoas');
 
 /** One registry list: rename inline, deactivate or reactivate; with `onAdd`, add one or many names too. */
 export default function RegistryList({ title, description, idPrefix, items, onAdd, onChange, onRemove }: {

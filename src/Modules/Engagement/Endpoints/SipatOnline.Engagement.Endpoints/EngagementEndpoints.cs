@@ -5,7 +5,7 @@ using SipatOnline.Engagement.Endpoints.Help;
 
 namespace SipatOnline.Engagement.Endpoints;
 
-/// <summary>The routes of the Engagement module. The host maps them with one call; they move here as each area becomes ports.</summary>
+/// <summary>The routes of the Engagement module. The host maps them with one call.</summary>
 public static class EngagementEndpoints
 {
     public static IEndpointRouteBuilder MapEngagementEndpoints(this IEndpointRouteBuilder endpoints)

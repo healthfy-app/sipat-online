@@ -10,7 +10,7 @@ public sealed class HelpAccess(ITenantContext tenantContext, ICurrentActor actor
     /// <summary>Someone inside the company of the request: of it, or the operation.</summary>
     public async Task<Result<HelpViewer>> ViewerAsync(CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
+        if (tenantContext.CurrentTenantId is not { } tenant || !Guid.TryParse(actor.UserId, out var user))
             return Result<HelpViewer>.Failure(HelpErrors.CompanyRequired);
         var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
         // the manager of the company's partner is not one of its people either: which doors open for them is PartnerAllowList's

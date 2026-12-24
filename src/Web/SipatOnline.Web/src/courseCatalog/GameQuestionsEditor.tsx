@@ -24,8 +24,9 @@ export default function GameQuestionsEditor({ questions, onPatch, onChange }: {
               onChange={(event) => onPatch(index, { optionsText: event.target.value })} />
           </Field>
           <Field htmlFor={`game-question-correct-${index}`} label={`Alternativa correta da pergunta ${index + 1}`}>
-            <NativeSelect id={`game-question-correct-${index}`} value={question.correctIndex}
+            <NativeSelect id={`game-question-correct-${index}`} required value={question.correctIndex < 0 ? '' : question.correctIndex}
               onChange={(event) => onPatch(index, { correctIndex: Number(event.target.value) })}>
+              {question.correctIndex < 0 && <option value="">Escolha de novo a alternativa certa</option>}
               {optionLines(question.optionsText).map((option, optionIndex) => (
                 <option data-no-translate key={optionIndex} value={optionIndex}>{option}</option>
               ))}

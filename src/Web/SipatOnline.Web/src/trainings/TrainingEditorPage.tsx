@@ -8,7 +8,7 @@ import CourseEditor from '@/courseEditor/CourseEditor';
 import LoadingState from '@/LoadingState';
 import { WarningNote } from '@/components/ui/note';
 import { usePlan } from '@/plans/PlanContext';
-import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
+import { cameUndelivered, deliverOnLeaving, notDelivered } from './deliverOnLeaving';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { useBriefly } from '@/lib/useBriefly';
 import { DeadEnd, PageContent, SuccessMessage } from '@/components/ui/page';
@@ -55,7 +55,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   }, [load]);
 
   // left by another way (the browser's own back): what was saved goes to the participants all the same
-  useEffect(() => () => { if (published.current && changed.current) launchSipat(sipatId).catch(() => undefined); }, [sipatId]);
+  useEffect(() => () => { if (published.current && changed.current) launchSipat(sipatId).catch(failure => window.alert(notDelivered(getErrorMessage(failure)))); }, [sipatId]);
 
 
   const locks = useMemo(() => data && {

@@ -17,6 +17,11 @@ export function colorContrast(first: string, second: string): number {
   return (Math.max(left, right) + 0.05) / (Math.min(left, right) + 0.05);
 }
 
+/** `share` of the colour, the rest of the other. */
+export function mixColors(color: string, other: string, share: number): string {
+  return `#${[1, 3, 5].map(index => Math.round(parseInt(color.slice(index, index + 2), 16) * share + parseInt(other.slice(index, index + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** Cor padrão do backend para empresas que não escolheram uma; no front vira o verde da marca SIPAT. */
 const backendDefaultPrimary = /^#1f2937$/i;
 export const sipatPrimary = '#14694B';
@@ -56,7 +61,7 @@ function stageStrong(chosenPrimary: string | null | undefined): string {
 /** The platform the 3D character stands on, in the company's colour: its base, and a light rim. */
 export function stagePlatform(chosenPrimary: string | null | undefined): { base: string; rim: string } {
   const primary = stagePrimary(chosenPrimary);
-  const rim = `#${[1, 3, 5].map(index => Math.round(parseInt(primary.slice(index, index + 2), 16) * 0.55 + 255 * 0.45).toString(16).padStart(2, '0')).join('')}`;
+  const rim = mixColors(primary, '#ffffff', 0.55);
   return { base: stageStrong(chosenPrimary), rim };
 }
 
@@ -82,7 +87,7 @@ export function buddyBrand(chosenPrimary: string | null | undefined, secondary: 
   // the second colour goes on the tie, over a white shirt: one that would not show there (white is what a company that
   // chose none has), or that is the first one again, gives way to a deeper shade of the first
   const shows = !!secondary && isBrandColor(secondary) && colorContrast(secondary, '#FFFFFF') >= 1.5 && secondary.toLowerCase() !== primary.toLowerCase();
-  const deeper = `#${[1, 3, 5].map(index => Math.round(parseInt(primary.slice(index, index + 2), 16) * 0.62).toString(16).padStart(2, '0')).join('')}`;
+  const deeper = mixColors(primary, '#000000', 0.62);
   return { primary, accent: shows ? secondary : deeper, logo: logo || null };
 }
 

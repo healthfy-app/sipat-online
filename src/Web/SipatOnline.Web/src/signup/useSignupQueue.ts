@@ -5,6 +5,8 @@ import { usePlaceReset } from '@/trainings/unitScope';
 import { say, signupChanged } from './signupText';
 import { useRetryLater } from './useRetryLater';
 import { SAFETY_NET } from './useSignupPulse';
+import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 
 /**
  * A page of who is waiting, as searched, with who of it is selected. It reads again by itself, quietly, except while
@@ -12,16 +14,13 @@ import { SAFETY_NET } from './useSignupPulse';
  */
 export function useSignupQueue(place: string | null, working: string) {
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [queue, setQueue] = useState<SignupQueue | null>(null);
+  const search = useDebounced(query.trim(), 300);
+    const [queue, setQueue] = useState<SignupQueue | null>(null);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(query.trim()); setOffset(0); }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  useResetOn([search], () => setOffset(0));
   usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   const [reads] = useState(latestOnly);

@@ -16,15 +16,15 @@ public sealed class UserActiveStatusTests : UserUseCaseScene
         var other = CreateUser(tenantId, "admin-2", "Bruno Lima");
         store.AddAdministrator(other);
         store.AddAdministrator(CreateUser(tenantId, "admin-3", "Carla Dias"));
-        var auditTrail = new FakeAuditTrail();
-        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, auditTrail: auditTrail);
+        var journal = new List<string>();
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, journal: journal);
 
         var result = await service.ChangeActiveStatusAsync(other.Id, false, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("identity.account.administrator", result.Error.Code);
         Assert.True(store.IsActive(other));
-        Assert.Empty(auditTrail.Records);
+        Assert.DoesNotContain("commit", journal);
     }
 
     [Fact]

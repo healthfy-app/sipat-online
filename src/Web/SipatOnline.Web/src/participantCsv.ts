@@ -1,3 +1,4 @@
+import { asText } from './lib/csv';
 const PASSWORD_LENGTH = 20;
 const uppercase = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const lowercase = 'abcdefghijkmnopqrstuvwxyz';
@@ -31,8 +32,9 @@ export function serializeCredentialCsv(credentials: readonly IssuedCredential[],
   const rows = [
     ['Nome', 'Login', 'Senha inicial', ...(portalUrl ? ['Endereço de acesso'] : [])],
     ...credentials.map((credential) => [
-      credential.displayName,
-      credential.loginIdentifier,
+      // a name or a login is never a formula; the password goes as it is, to be typed
+      asText(credential.displayName),
+      asText(credential.loginIdentifier),
       credential.initialPassword,
       ...(portalUrl ? [portalUrl] : []),
     ]),

@@ -1,5 +1,6 @@
 import { limits } from '@/lib/limits';
 import { isExtra, videoProvider, type PlatformCourseStatus, type VideoProvider } from '../api';
+import { plural as counted } from '@/lib/format';
 
 export const maxVideoBytes = limits.videoBytes;
 export const maxCoverBytes = limits.coverBytes;
@@ -29,7 +30,7 @@ export function getCourseDescription(description: string | null): string {
 }
 
 export function pluralize(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
+  return counted(count, singular, plural);
 }
 
 /** The videos that count for progress and the certificate: YouTube and Vimeo extras never do. */

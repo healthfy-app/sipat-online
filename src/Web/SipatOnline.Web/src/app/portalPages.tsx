@@ -109,7 +109,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/platform/companies/:companyId/comentarios"
-      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage key={companyId} /></>}</CompanyContext>)}
+      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage /></>}</CompanyContext>)}
     />
     <Route
       path="/admin/autocadastro"
@@ -160,7 +160,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
     <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
     <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
-    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} key={companyId} /></>}</CompanyContext>)} />
+    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} /></>}</CompanyContext>)} />
     <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
     <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
     <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />

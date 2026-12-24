@@ -5,6 +5,7 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 

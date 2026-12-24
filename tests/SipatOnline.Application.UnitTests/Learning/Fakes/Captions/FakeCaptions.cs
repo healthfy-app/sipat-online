@@ -1,4 +1,3 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Dubs;

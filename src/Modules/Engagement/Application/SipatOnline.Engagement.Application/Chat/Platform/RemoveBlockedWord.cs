@@ -11,7 +11,7 @@ public sealed class RemoveBlockedWord(ChatOperation operation, IBlockedWordList 
 {
     public async Task<Result<Done>> HandleAsync(RemoveBlockedWordCommand command, CancellationToken cancellationToken)
     {
-        var who = operation.Who(ChatErrors.OperationSwitches);
+        var who = operation.Who(ChatErrors.OperationWords);
         if (!who.IsSuccess) return who.Error;
         return await changes.KeepAsync(
             async token => ChangeTrace.When(await words.RemoveAsync(command.WordId, token), lines.OnWords(ChatAuditActions.WordsRemoved, 1)),

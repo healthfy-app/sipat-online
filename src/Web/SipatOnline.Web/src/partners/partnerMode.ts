@@ -1,4 +1,4 @@
-import { configureCompanyAdministration, setPartnerAddress, type IdentitySession } from '@/api';
+import { configureCompanyAdministration, onPartnerAddress, setPartnerAddress, type IdentitySession } from '@/api';
 
 /** Where the partner's manager keeps the company they went into, so a reload stays in it. */
 export const partnerCompanyKey = 'sipat-partner-company';
@@ -11,7 +11,14 @@ export { partnerActing } from '@/api';
 /** An image or a video sends no header: the company goes in a cookie, read by the server for files only. */
 function companyCookie(companyId: string | null): void {
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `sipat-company=${companyId ?? ''}; path=/api/admin; SameSite=Strict${secure}${companyId ? '' : '; Max-Age=0'}`;
+  // the cookie was of the admin routes alone, and an open browser may still have that one
+  document.cookie = `sipat-company=; path=/api/admin; SameSite=Strict${secure}; Max-Age=0`;
+  document.cookie = `sipat-company=${companyId ?? ''}; path=/api; SameSite=Strict${secure}${companyId ? '' : '; Max-Age=0'}`;
+}
+
+/** On the partner's own pages, the company whose people are on the screen (its chat): their pictures are read in it. */
+export function showPicturesOf(companyId: string | null): void {
+  if (onPartnerAddress()) companyCookie(companyId);
 }
 
 /**

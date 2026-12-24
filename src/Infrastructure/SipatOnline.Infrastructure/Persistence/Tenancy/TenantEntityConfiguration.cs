@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Ranking;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Infrastructure.Persistence.Tenancy;
@@ -22,7 +23,7 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.SecondaryColor).HasMaxLength(7).IsRequired();
         // a company has no domain of its own: the column goes once no version in use reads it
         builder.Property<string>("CustomDomain").HasMaxLength(253);
-        builder.Property(tenant => tenant.RankingPrize).HasMaxLength(200);
+        builder.Property(tenant => tenant.RankingPrize).HasMaxLength(RankingSettings.MaximumPrizeLength);
         builder.Property(tenant => tenant.Contact).HasMaxLength(PlaceText.ContactLength);
         builder.Property(tenant => tenant.Address).HasMaxLength(PlaceText.AddressLength);
         builder.Property(tenant => tenant.AccessUntil).HasColumnType("date");

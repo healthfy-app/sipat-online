@@ -33,5 +33,5 @@ public sealed class RegistryAccess(ICompanyReach companyReach, ITenantContext te
     private Result<RegistryCaller> Caller(CompanyReach reach) =>
         Tenant() is { } tenant ? Result<RegistryCaller>.Success(new RegistryCaller(tenant, reach)) : RegistryErrors.CompanyRequired;
 
-    private TenantId? Tenant() => tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? tenant : null;
+    private TenantId? Tenant() => tenantContext.CurrentTenantId is { } tenant ? tenant : null;
 }

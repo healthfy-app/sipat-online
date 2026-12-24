@@ -8,6 +8,7 @@ import { brasiliaDay, calendarDay, lastCalendarDay } from './lib/format';
 import LoadingState from './LoadingState';
 import LearnerButton, { LearnerLink } from './learning/LearnerButton';
 import { cn } from './lib/utils';
+import { certificatePdfUrl } from './api/certificates';
 
 /** "09/11/2026 a 13/11/2026", or nothing when the SIPAT carries no dates. */
 function period(item: CertificateEligibility): string | null {
@@ -41,7 +42,7 @@ function Available({ certificate, isNew }: { certificate: NonNullable<Certificat
     <p className={line} data-no-translate>{certificate.participantName} · {certificate.companyName}</p>
     <p className={line}>Emitido em {brasiliaDay(certificate.issuedAt)}</p>
     {certificate.isDemonstration && <p className={cn('m-0 rounded-[0.5rem] border border-solid border-border bg-muted p-[0.75rem] text-[0.875rem] leading-[1.5] text-foreground max-[681px]:text-[0.62rem]', isNew && 'text-white/82')}>Documento demonstrativo, sem comprovação de participação oficial.</p>}
-    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep hover:text-white')} href={`/api/learning/certificates/${certificate.id}/pdf`} variant="primary">Baixar certificado PDF</LearnerLink>
+    <LearnerLink className={cn(isNew && 'border-transparent bg-signal text-forest-deep hover:text-white')} href={certificatePdfUrl(certificate.id, false, null)} variant="primary">Baixar certificado PDF</LearnerLink>
     <small className={cn(isNew && 'text-white/82')}>Identificador: {certificate.id}</small>
   </div>;
 }

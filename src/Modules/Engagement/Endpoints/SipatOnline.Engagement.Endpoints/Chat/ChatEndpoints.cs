@@ -91,8 +91,8 @@ public static class ChatEndpoints
     {
         chat.MapPost("/messages/{messageId:long}/remove", async (long messageId, ChatReasonRequest request, IUseCase<RemoveChatMessageCommand, Done> remove,
             CancellationToken token) => EngagementHttp.Done(await remove.HandleAsync(new RemoveChatMessageCommand(messageId, request.Reason), token)));
-        chat.MapPost("/messages/{messageId:long}/report", async (long messageId, ChatReasonRequest request, IUseCase<ReportChatMessageCommand, Done> report,
-            CancellationToken token) => EngagementHttp.Done(await report.HandleAsync(new ReportChatMessageCommand(messageId, request.Reason, request.Category), token)));
+        chat.MapPost("/messages/{messageId:long}/report", async (long messageId, ChatReportRequest request, IUseCase<ReportChatMessageCommand, Done> report,
+            CancellationToken token) => EngagementHttp.Done(await report.HandleAsync(new ReportChatMessageCommand(messageId, request.Category), token)));
         chat.MapGet("/reports", async (IUseCase<ChatReportsQuery, IReadOnlyList<ChatReport>> reports, CancellationToken token) =>
             EngagementHttp.Shown(await reports.HandleAsync(new ChatReportsQuery(), token)));
         chat.MapPost("/reports/{reportId:guid}/dismiss", async (Guid reportId, IUseCase<DismissChatReportCommand, Done> dismiss, CancellationToken token) =>

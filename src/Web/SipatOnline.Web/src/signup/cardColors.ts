@@ -1,13 +1,6 @@
 import type { CSSProperties } from 'react';
-import { colorContrast, isBrandColor, shownPrimary, sipatPrimary } from '@/branding';
+import { colorContrast, isBrandColor, mixColors, shownPrimary, sipatPrimary } from '@/branding';
 import { colors } from '@/ui/colors';
-
-const parts = (color: string) => [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16));
-/** `share` of the colour, the rest of the other. */
-function mixed(color: string, other: string, share: number): string {
-  const second = parts(other);
-  return `#${parts(color).map((value, index) => Math.round(value * share + second[index] * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
-}
 
 /** The company's colours on the signup's cards: the badge, the form, the poster. The page behind them is always SIPAT's green. */
 interface CardColors {
@@ -22,8 +15,8 @@ interface CardColors {
 
 export function cardColors(chosen: string | null | undefined): CardColors {
   let solid = chosen && isBrandColor(chosen) ? shownPrimary(chosen) : sipatPrimary;
-  while (colorContrast(solid, colors.white) < 4.6) solid = mixed(solid, colors.black, 0.9);
-  return { solid: solid.toLowerCase(), light: mixed(solid, colors.white, 0.86), deep: mixed(solid, colors.black, 0.78), soft: mixed(solid, colors.white, 0.09), ink: mixed(solid, colors.black, 0.62) };
+  while (colorContrast(solid, colors.white) < 4.6) solid = mixColors(solid, colors.black, 0.9);
+  return { solid: solid.toLowerCase(), light: mixColors(solid, colors.white, 0.86), deep: mixColors(solid, colors.black, 0.78), soft: mixColors(solid, colors.white, 0.09), ink: mixColors(solid, colors.black, 0.62) };
 }
 
 /** The same, as variables for whatever is inside. */

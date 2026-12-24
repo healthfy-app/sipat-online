@@ -171,6 +171,9 @@ export async function signOut(platform = false): Promise<void> {
     await request(platform ? '/api/platform/identity/logout' : '/api/identity/logout', {
       method: 'POST',
     });
+  } catch (error) {
+    // no session to end: they are out already
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
   } finally {
     forgetAntiforgeryToken();
     forgetBoot();

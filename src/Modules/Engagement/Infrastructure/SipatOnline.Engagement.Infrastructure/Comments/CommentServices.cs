@@ -34,6 +34,7 @@ internal static class CommentServices
         services.AddScoped<ICommentReports, EfCommentReports>();
         services.AddScoped<ICommentLikes, EfCommentLikes>();
         services.AddScoped<IBlockedWords, BlockedWords>();
+        services.AddScoped<CommentWindow>();
         services.AddScoped<CommentAccess>();
         services.AddScoped<CommentWriting>();
         services.AddScoped<CommentPosting>();

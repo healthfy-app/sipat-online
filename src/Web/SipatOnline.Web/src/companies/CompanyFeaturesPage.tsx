@@ -1,12 +1,14 @@
 import { Gift, type LucideIcon, LogIn, MessageCircle, MessagesSquare, LifeBuoy, Shapes, Trophy, FlaskConical } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   changeCompanyAvatar3d, changeCompanyDemo, changeCompanyDraw, changeCompanySignup, getCompanyFeatures,
   getRankingSettings, saveCommentSettings, saveRankingSettings, setChatCompany, setChatHelp,
-  type CompanyFeatures, type CompanyPlan, type PlatformCompanyOverview,
+  type CompanyFeatures, type PlatformCompanyOverview,
 } from '@/api';
 import { Switch } from '@/components/ui/field';
+import { ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader } from '@/components/ui/page';
+import { useLoaded } from '@/lib/useLoaded';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import { offers, planHas, type PlanLock } from '@/plans/offers';
@@ -50,6 +52,8 @@ const groups: { title: string; text: string; features: Feature[] }[] = [
   },
 ];
 
+const sayUnread = () => 'Não foi possível ler as funcionalidades desta empresa.';
+
 const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | null): State => ({
   draw: features.draw, ranking: features.ranking, comments: features.comments, chat: features.chat, help: features.help,
   avatar3d: features.avatar3d, signup: company?.loginSignup !== false, demo: company?.isDemo === true,
@@ -60,22 +64,14 @@ const stateOf = (features: CompanyFeatures, company: PlatformCompanyOverview | n
  * has, so changing it here or there is the same. What the plan does not sell waits, locked, for the plan.
  */
 export default function CompanyFeaturesPage({ companyId }: { companyId: string }) {
-  const [company, setCompany] = useState<PlatformCompanyOverview | null>(null);
-  const [plan, setPlan] = useState<CompanyPlan | null>(null);
-  const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState<Key | null>(null);
   const [note, setNote] = useState<{ text: string; failed: boolean } | null>(null);
-  const [failed, setFailed] = useState(false);
+  const read = useCallback(() => Promise.all([getCompanyFeatures(companyId), readCompany(companyId)])
+    .then(([features, company]) => ({ company, plan: features.plan, state: stateOf(features, company) })), [companyId]);
+  const { answer, setAnswer, down, load } = useLoaded(read, sayUnread);
 
-  const load = useCallback(() => {
-    Promise.all([getCompanyFeatures(companyId), readCompany(companyId)]).then(([features, found]) => {
-      setCompany(found); setPlan(features.plan); setState(stateOf(features, found));
-    }, () => setFailed(true));
-  }, [companyId]);
-  useEffect(load, [load]);
-
-  if (failed) return <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">Não foi possível ler as funcionalidades desta empresa.</p></Page>;
-  if (!state || !plan) return <LoadingState>Carregando funcionalidades...</LoadingState>;
+  if (!answer) return down ? <Page><ErrorNote retry={load}>{down}</ErrorNote></Page> : <LoadingState>Carregando funcionalidades...</LoadingState>;
+  const { company, plan, state } = answer;
 
   const locked = (feature: Feature) => feature.lock !== undefined && !planHas(plan, feature.lock);
   const flip = async (feature: Feature) => {
@@ -83,7 +79,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
     setBusy(feature.key); setNote(null);
     try {
       await feature.turn(enabled, companyId);
-      setState({ ...state, [feature.key]: enabled });
+      setAnswer(current => current && { ...current, state: { ...current.state, [feature.key]: enabled } });
       setNote({ text: `${feature.label}: ${enabled ? 'ligado' : 'desligado'}.`, failed: false });
       if (feature.key === 'draw') window.dispatchEvent(new Event(DRAW_CHANGED));
     } catch (failure) {
@@ -94,16 +90,17 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
   const on = total.filter(feature => state[feature.key]).length;
 
   return <Page>
+    <ErrorNote retry={load}>{down}</ErrorNote>
     <PageHeader description="Tudo o que pode ser ligado ou desligado nesta empresa. Muda na hora, para todo mundo dela." title="Funcionalidades" />
 
     <section aria-label="Plano e limite" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-card p-5 shadow-card">
       <div className="grid gap-1">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Plano</span>
-        <CompanyPlanButton companyId={companyId} onChanged={next => { setPlan(next); load(); }} plan={plan} />
+        <CompanyPlanButton companyId={companyId} onChanged={next => { setAnswer(current => current && { ...current, plan: next }); void load(); }} plan={plan} />
       </div>
       {company && <div className="grid gap-1">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Pessoas</span>
-        <PeopleLimitButton company={company} onChanged={load} />
+        <PeopleLimitButton company={company} onChanged={() => void load()} />
       </div>}
       <div className="grid gap-1">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Espaço de vídeos</span>

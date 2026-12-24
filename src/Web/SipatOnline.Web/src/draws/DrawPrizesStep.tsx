@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { limits } from '@/lib/limits';
@@ -9,7 +10,7 @@ export function DrawPrizesStep({ name, onName, list, onList, unit, nameMissing, 
   name: string;
   onName: (name: string) => void;
   list: Prize[];
-  onList: (list: Prize[]) => void;
+  onList: Dispatch<SetStateAction<Prize[]>>;
   unit: boolean;
   nameMissing: boolean;
   prizesMissing: boolean;

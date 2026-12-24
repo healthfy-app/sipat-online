@@ -2,6 +2,7 @@ import { ArrowLeft, Send } from 'lucide-react';
 import { cancelDraw, publishDraw, skipDrawRound } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
+import { ErrorNote } from '@/components/ui/note';
 import LoadingState from '@/LoadingState';
 import { DrawRounds } from './DrawRounds';
 import { DrawRunHeader } from './DrawRunHeader';
@@ -10,8 +11,9 @@ import { useDrawRun } from './useDrawRun';
 
 /** The draw itself: the round of the moment on a stage, each winner drawn on the server, then the whole result to publish. */
 export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: () => void; onRecord: () => void }) {
-  const { draw, state, rolling, shown, setShown, act, pick } = useDrawRun(id);
-  if (!draw) return state.failure ? <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">{state.failure}</p></Page> : <LoadingState>Abrindo o sorteio...</LoadingState>;
+  const { draw, load, state, rolling, shown, setShown, act, pick } = useDrawRun(id);
+  const back = <Button className="justify-self-start" onClick={onBack} size="sm" variant="ghost"><ArrowLeft aria-hidden="true" />Todos os treinamentos</Button>;
+  if (!draw) return state.failure ? <Page>{back}<ErrorNote retry={load}>{state.failure}</ErrorNote></Page> : <LoadingState>Abrindo o sorteio...</LoadingState>;
 
   const current = draw.currentRound === null ? null : draw.rounds.find(round => round.index === draw.currentRound) ?? null;
   const last = shown === null ? null : draw.rounds.find(round => round.index === shown) ?? null;
@@ -19,7 +21,7 @@ export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: 
   const running = draw.status === 'Running';
 
   return <Page>
-    <Button className="justify-self-start" onClick={onBack} size="sm" variant="ghost"><ArrowLeft aria-hidden="true" />Todos os treinamentos</Button>
+    {back}
     <DrawRunHeader draw={draw} onRecord={onRecord} />
 
     {running && stage && <DrawRunStage busy={state.busy} current={current} draw={draw} onNext={() => setShown(null)} onPick={(round, absent) => void pick(round, absent)}

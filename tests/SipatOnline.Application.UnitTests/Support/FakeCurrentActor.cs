@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>Who is asking: the operation, a company's administrator, or an operator the platform cannot name.</summary>
 internal sealed class FakeCurrentActor(string role, string? userId) : ICurrentActor

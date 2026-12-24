@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 
-namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+namespace SipatOnline.Application.UnitTests.Support;
 
 /// <summary>
 /// Notes "begin" and "commit" in the journal, as <see cref="FakeUnitOfWork"/>. One opened while another is open joins it, as in

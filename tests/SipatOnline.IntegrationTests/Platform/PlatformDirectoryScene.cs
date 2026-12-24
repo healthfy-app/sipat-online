@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
 
@@ -24,15 +23,6 @@ public abstract class PlatformDirectoryScene
         await scope.ServiceProvider
             .GetRequiredService<DatabaseInitializer>()
             .InitializeAsync(CancellationToken.None);
-    }
-
-    protected static async Task<string> GetAntiforgeryTokenAsync(HttpClient client, string host)
-    {
-        using var response = await client.GetAsync($"https://{host}/api/identity/antiforgery");
-        response.EnsureSuccessStatusCode();
-        var token = await response.Content.ReadFromJsonAsync<AntiforgeryTokenResponse>();
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     protected static async Task<HttpResponseMessage> SendJsonWithAntiforgeryAsync<TRequest>(

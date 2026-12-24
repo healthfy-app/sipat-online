@@ -53,6 +53,10 @@ public sealed class VideoLikeReportViewTests
         Assert.Equal([("luvas", 5, 24, 50, 3), ("Vídeo removido", 1, 1, 100, 0)], report.Rows.Select(row => (row.Title, row.Likes, row.Viewers, row.Rate, row.Comments)));
         Assert.Equal(["Segunda", "Primeira"], report.Rows[0].Companies.Select(company => company.Name));
         Assert.Equal(["parado", "luvas"], report.Attention.Select(item => item.Reference));
+        // the list has a size; the number is of every video liked in the period
+        var shorter = new VideoLikeReportView(figures, new Dictionary<string, int>(), new CommentOptions { LikeReportVideos = 1 })
+            .Of(VideoLikePeriod.Of(2, longest: 366, chart: 90, Today), view.Videos.ToDictionary(video => video, video => new VideoCard(video, "Sipat", null, null)));
+        Assert.Equal((2, 1), (shorter.Videos, shorter.Rows.Count));
         Assert.Equal((SpeakerNames.Operation, true), (report.TopComments[0].Author, report.TopComments[0].Answer));
         Assert.Equal(("Pessoa removida", "Segunda", "luvas"), (report.LatestFeedback[0].Author, report.LatestFeedback[0].Company, report.LatestFeedback[0].Video));
     }

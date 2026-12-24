@@ -24,7 +24,7 @@ public sealed class SignupLinkFinder(ITenantContext tenantContext, ISignupLinks 
 
     private async Task<Result<SignupLinkRecord>> FindOpenAsync(string? typed, CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || SignupKey.Normalize(typed) is not { } key)
+        if (tenantContext.CurrentTenantId is not { } tenant || SignupKey.Normalize(typed) is not { } key)
             return Result<SignupLinkRecord>.Failure(SignupErrors.UnknownLink);
         var link = await links.ByKeyAsync(tenant, SignupKey.Hash(key), cancellationToken);
         if (link is null) return Result<SignupLinkRecord>.Failure(SignupErrors.UnknownLink);
@@ -33,7 +33,7 @@ public sealed class SignupLinkFinder(ITenantContext tenantContext, ISignupLinks 
 
     private async Task<Result<SignupLinkRecord>> FindDoorAsync(CancellationToken cancellationToken)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return Result<SignupLinkRecord>.Failure(SignupErrors.UnknownLink);
+        if (tenantContext.CurrentTenantId is not { } tenant) return Result<SignupLinkRecord>.Failure(SignupErrors.UnknownLink);
         var door = await links.DoorAsync(tenant, clock.GetUtcNow(), cancellationToken);
         return Closed(door) is { } closed ? Result<SignupLinkRecord>.Failure(closed) : Result<SignupLinkRecord>.Success(door);
     }

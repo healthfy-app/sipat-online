@@ -13,12 +13,19 @@ export const limits = {
   placeName: 100,
   importRows: 2000,
   signupLinkName: 80,
+  rosterLines: 20_000,
+  linkPlaces: 20_000,
+  linkDays: 366,
+  signupDecisions: 100,
+  shortestKey: 6,
+  longestKey: 20,
 
   // companies
   companyName: 150,
   companyKey: 63,
   accessDays: 30,
   accessReason: 200,
+  companyPeople: 1_000_000,
   contact: 200,
   address: 300,
   logoBytes: 256 * 1024,
@@ -78,6 +85,8 @@ export const limits = {
   comment: 1000,
   exportRequester: 150,
   exportReason: 300,
+  helpPage: 30,
+  replyPage: 50,
 
   // the most lines a list gives at a time
   page: 100,

@@ -59,6 +59,7 @@ export function usePlaybackSaves({
       setPlaybackError('');
       setIsStartingPlayback(false);
       setSaveMessage('');
+      setSaveFailed(false);
       return;
     }
 
@@ -67,6 +68,7 @@ export function usePlaybackSaves({
     setPlaybackSession(null);
     setPlaybackError('');
     setSaveMessage('');
+    setSaveFailed(false);
     lastSavePositionRef.current = selectedLessonRef.current?.lastPlaybackPositionMilliseconds ?? 0;
     forgetEnd();
 

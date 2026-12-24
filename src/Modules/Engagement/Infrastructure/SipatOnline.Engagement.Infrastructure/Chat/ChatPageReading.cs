@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
@@ -93,7 +93,7 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
         var messages = rows.Select(item => ChatMessageView.Of(viewer,
             new ChatLine(item.Id, item.AuthorId, item.FromOperation, item.Body, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null),
             names.GetValueOrDefault(item.AuthorId),
-            pictures.TryGetValue(item.AuthorId, out var version) ? UserPictureEntity.Link(item.AuthorId, version) : null,
+            ProfilePictureAddress.Of(item.AuthorId, pictures.GetValueOrDefault(item.AuthorId)),
             moderated.Contains(item.Id), muteable.Contains(item.AuthorId))).ToArray();
         return new ChatPage(messages, removed, more);
     }

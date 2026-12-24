@@ -10,7 +10,9 @@ namespace SipatOnline.Engagement.Application.Help.Requests;
 public sealed class HelpOpening(HelpWriting writing, IHelpRequestStore requests, IHelpDirectory directory, HelpChanges changes, HelpOptions options,
     TimeProvider clock)
 {
-    public async Task<Result<HelpRequest>> OpenAsync(HelpViewer viewer, HelpAsk ask, bool toOperation, long? originId, CancellationToken cancellationToken)
+    /// <param name="once">While the same words of the same person wait, they are the same request, however long ago they were sent.</param>
+    public async Task<Result<HelpRequest>> OpenAsync(HelpViewer viewer, HelpAsk ask, bool toOperation, long? originId, CancellationToken cancellationToken,
+        bool once = false)
     {
         var body = writing.Check(viewer.User, ask.Text);
         if (!body.IsSuccess) return body.Error;
@@ -18,7 +20,8 @@ public sealed class HelpOpening(HelpWriting writing, IHelpRequestStore requests,
         var place = await directory.PlaceNameAsync(HelpPlace.Of(ask.Page), cancellationToken);
         var matter = HelpMatter.Of(HelpSubjects.Of(ask.Subject, toOperation), body.Value, originId, place, HelpWords.Line(ask.Device));
         var request = HelpRequest.Open(new HelpRequester(viewer.Tenant, viewer.User, toOperation), matter, now);
-        if (await requests.RepeatedAsync(request, body.Value, now - options.SameWords, cancellationToken) is { } same) return Result<HelpRequest>.Success(same);
+        var since = once ? DateTimeOffset.MinValue : now - options.SameWords;
+        if (await requests.RepeatedAsync(request, body.Value, since, cancellationToken) is { } same) return Result<HelpRequest>.Success(same);
         var waiting = await requests.WaitingAsync(toOperation, toOperation ? null : viewer.User, cancellationToken);
         if (waiting >= (toOperation ? HelpLimits.MaximumOfCompany : HelpLimits.MaximumOfPerson))
             return toOperation ? HelpErrors.TooManyOfCompany : HelpErrors.TooManyOfPerson;

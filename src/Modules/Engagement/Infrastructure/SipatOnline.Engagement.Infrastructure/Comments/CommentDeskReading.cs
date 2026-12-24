@@ -15,7 +15,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
 {
     public async Task<CommentDesk> DeskAsync(CommentViewer viewer, CommentDeskFilter filter, CancellationToken cancellationToken)
     {
-        var comments = db.VideoComments.AsNoTracking().Where(item => filter.TrainingId == null || item.SipatEventId == filter.TrainingId);
+        var comments = ReadableBy(viewer).Where(item => filter.TrainingId == null || item.SipatEventId == filter.TrainingId);
         var standing = reach.Of(comments, viewer, viewer.Reach.Narrow(filter.Scope)).Standing(db);
         var page = await PageAsync(viewer, filter, Chosen(standing, filter), cancellationToken);
         var facts = await reading.OfAsync(viewer, page, cancellationToken);
@@ -26,6 +26,10 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(cancellationToken);
         return new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, lines.All(), page.More, CompanyCapabilities.Of(company.Plan).Comments);
     }
+
+    /// <summary>The comments of the company; for the partner's manager, without the ones taken down or hidden until someone decides.</summary>
+    private IQueryable<VideoCommentEntity> ReadableBy(CommentViewer viewer) =>
+        db.VideoComments.AsNoTracking().Where(item => !viewer.Partner || (item.RemovedAt == null && item.HiddenAt == null));
 
     /// <summary>The list asked for, of the ones the desk has, and in it what was searched: words of the comment, of its video, or who wrote it.</summary>
     private IQueryable<VideoCommentEntity> Chosen(IQueryable<CommentStanding> standing, CommentDeskFilter filter)
@@ -65,7 +69,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
     {
         var parentIds = page.Where(item => item.ParentId != null).Select(item => item.ParentId!.Value).Distinct().ToArray();
         return parentIds.Length == 0 ? []
-            : await reach.Reached(db.VideoComments.AsNoTracking(), viewer).Where(item => parentIds.Contains(item.Id)).ToListAsync(cancellationToken);
+            : await reach.Reached(ReadableBy(viewer), viewer).Where(item => parentIds.Contains(item.Id)).ToListAsync(cancellationToken);
     }
 
     /// <summary>The number of each list, in one reading of the comments.</summary>
@@ -88,7 +92,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
 
     public async Task<CommentAttention> AttentionAsync(CommentViewer viewer, CancellationToken cancellationToken)
     {
-        var mine = reach.Reached(db.VideoComments.AsNoTracking(), viewer).Standing(db);
+        var mine = reach.Reached(ReadableBy(viewer), viewer).Standing(db);
         return new CommentAttention(await mine.CountAsync(item => item.Reported, cancellationToken),
             viewer.Enabled ? await mine.CountAsync(item => item.Waiting, cancellationToken) : 0);
     }

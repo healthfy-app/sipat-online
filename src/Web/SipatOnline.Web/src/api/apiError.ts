@@ -38,12 +38,15 @@ export class OfflineError extends TypeError {
 /** A network failure as `OfflineError`; anything else (a cancel, a refusal) as it came. */
 export const asOffline = (error: unknown): unknown => (error instanceof TypeError && !(error instanceof OfflineError) ? new OfflineError(error) : error);
 
+export const sessionExpiredMessage = 'Sua sessão expirou. Entre de novo.';
+
 export const companyClosedCode = 'sipat.company_closed';
 const trainingEndedCode = 'sipat.training_ended';
 const inAdministration = (): boolean => typeof window !== 'undefined' && /^\/(admin|platform)(\/|$)/.test(window.location.pathname);
 
 export async function readError(response: Response): Promise<ApiError> {
-  let message = `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
+  // a 401 without a body is the session that ran out: said as the person would, with the way back (see App)
+  let message = response.status === 401 ? sessionExpiredMessage : `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
 
   let code: string | undefined;
   const details: RefusalDetails = {};
