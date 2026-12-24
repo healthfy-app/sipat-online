@@ -117,7 +117,7 @@ export default function CaptionsBreakdown({ refresh, onAsked }: { refresh: numbe
       : <ul className="m-0 grid max-h-[26rem] list-none gap-0 overflow-y-auto rounded-xl border border-border p-0">
         {shown.map(item => <li className="flex items-start gap-3 border-b border-border px-3.5 py-2.5 last:border-b-0 max-sm:flex-wrap" key={item.videoId}>
           <div className="grid min-w-0 flex-1 gap-0.5">
-            <span className="truncate text-sm font-semibold text-forest" title={item.title}>{item.title}</span>
+            <span className="truncate text-sm font-semibold text-forest" data-no-translate title={item.title}>{item.title}</span>
             <span className="text-xs tabular-nums text-muted-foreground">
               {formatDuration(item.durationMilliseconds)}
               {item.updatedAt && ` · ${when(item.updatedAt)}`}

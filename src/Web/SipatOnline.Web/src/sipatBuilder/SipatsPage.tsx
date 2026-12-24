@@ -20,7 +20,7 @@ import { listAllSipatEvents } from './listAllSipatEvents';
 import ReadyShelf from './ReadyShelf';
 import { phaseGroup, phaseGroups, phaseLabel, preparing, sipatPhase, type PhaseGroup } from './sipatPhase';
 import AudienceFilter from '@/trainings/AudienceFilter';
-import { audienceLabel } from '@/trainings/audienceLabel';
+import AudienceNames from '@/trainings/AudienceNames';
 import { duplicateTraining, myGroups } from '@/trainings/duplicateTraining';
 import TrainingCard, { type Shut } from '@/trainings/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
@@ -246,7 +246,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
           return <li key={event.id}>
             <TrainingCard
               // always said, the whole company too: one born for everyone by mistake shows right on its card
-              audience={!theirs(event) ? 'Da empresa' : summary && registry?.units.some(unit => unit.isActive) ? audienceLabel(summary.targets ?? [], registry) : null}
+              audience={!theirs(event) ? 'Da empresa' : summary && registry?.units.some(unit => unit.isActive) ? <AudienceNames registry={registry} targets={summary.targets ?? []} /> : null}
               busy={working === event.id}
               cover={cover}
               ended={cancelled}

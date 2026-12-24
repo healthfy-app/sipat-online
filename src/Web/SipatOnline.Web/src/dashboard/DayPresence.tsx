@@ -12,8 +12,8 @@ export default function DayPresence({ days }: { days: readonly DayStanding[] }) 
           <li className="grid gap-1.5" key={day.key}>
             <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
               <span className="min-w-0 break-words">
-                <span className="font-semibold">{day.name}</span>
-                {day.title && <span className="text-muted-foreground">{` · ${day.title}`}</span>}
+                <span className="font-semibold" data-no-translate="name">{day.name}</span>
+                {day.title && <span className="text-muted-foreground" data-no-translate>{` · ${day.title}`}</span>}
               </span>
               {day.closed
                 ? <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden="true" className="size-3" />{`Abre em ${dayAndMonth(day.opensOn!)}`}</span>

@@ -35,13 +35,13 @@ export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn,
                 {/* the row is the way into the unit: it chooses it on the switch at the top (one put away is not there to be chosen) */}
                 {row.unitId === null || unitScope.units.some(unit => unit.id === row.unitId)
                   ? <button className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-primary underline-offset-2 hover:underline"
-                    onClick={() => unitScope.setPlace(row.unitId ?? NO_UNIT)} title={`Ver só ${row.name}`} type="button">{row.name}</button>
-                  : <span className="text-muted-foreground">{row.name} <span className="text-xs">desativada</span></span>}
+                    onClick={() => unitScope.setPlace(row.unitId ?? NO_UNIT)} title={`Ver só ${row.name}`} type="button"><span data-no-translate={row.unitId ? true : undefined}>{row.name}</span></button>
+                  : <span className="text-muted-foreground"><span data-no-translate>{row.name}</span> <span className="text-xs">desativada</span></span>}
                 {row.unitId === null && <PlaceUnplaced className="ml-2" onError={onError} onPlaced={onPlaced} size="sm" variant="ghost" />}
               </td>
               {!unitScope.mine && <td className="max-w-56">
                 {row.unitId === null ? <span className="text-muted-foreground">—</span>
-                  : (coordinators.get(row.unitId) ?? []).length > 0 ? <span className="line-clamp-2">{coordinators.get(row.unitId)!.join(', ')}</span>
+                  : (coordinators.get(row.unitId) ?? []).length > 0 ? <span className="line-clamp-2" data-no-translate>{coordinators.get(row.unitId)!.join(', ')}</span>
                     : <Link className="text-warning underline-offset-2 hover:underline" to="/admin/administracao">Sem coordenador</Link>}
               </td>}
               <td className="text-right tabular-nums">{row.people}</td>

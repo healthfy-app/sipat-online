@@ -88,7 +88,7 @@ function PreviewBar({ days, openDay, word, name, titleId, opensByDay, onDay, onC
         </span>
         <div className="grid min-w-0 leading-tight">
           <h2 className="m-0 truncate text-[0.9375rem] font-bold text-white" id={titleId}>Visão do participante</h2>
-          <p className="m-0 truncate text-xs text-white/65" title={name}>{name || 'Treinamento sem nome'}</p>
+          <p className="m-0 truncate text-xs text-white/65" data-no-translate={name ? true : undefined} title={name}>{name || 'Treinamento sem nome'}</p>
         </div>
       </div>
 

@@ -129,7 +129,7 @@ export function ParticipantsTable({ rows, certificates }: {
               <tr className="border-b border-border last:border-0 hover:bg-muted/50" key={row.id}>
                 <td className="px-3 py-2.5">
                   <div className="grid min-w-44">
-                    <strong className="font-semibold">{row.displayName}</strong>
+                    <strong className="font-semibold" data-no-translate>{row.displayName}</strong>
                     <span className="text-xs text-muted-foreground">{row.loginIdentifier}</span>
                   </div>
                 </td>

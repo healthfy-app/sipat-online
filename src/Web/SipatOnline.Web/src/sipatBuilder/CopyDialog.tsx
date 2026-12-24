@@ -21,7 +21,7 @@ export default function CopyDialog({ template, sources, templateSources, plans, 
         const plan = plans.find(entry => entry.sipatEventId === item.id);
         return <li key={item.id}>
           <button className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:border-primary" onClick={() => onCopy(item.id)} type="button">
-            <span className="grid"><strong className="text-sm">{item.title}</strong>
+            <span className="grid"><strong className="text-sm" data-no-translate>{item.title}</strong>
               <span className="text-xs text-muted-foreground">{new Date(item.startsAt).getUTCFullYear()} · {plan ? `${pluralize(plan.days, 'dia', 'dias')} · ${pluralize(plan.videos, 'vídeo', 'vídeos')}` : ''}</span></span>
             <Badge variant={phaseLabel[sipatPhase(item, plan?.days ?? 0)].variant}>{phaseLabel[sipatPhase(item, plan?.days ?? 0)].text}</Badge>
           </button>
@@ -34,7 +34,7 @@ export default function CopyDialog({ template, sources, templateSources, plans, 
       <ul className="m-0 grid list-none gap-2 p-0">
         {templateSources.map(item => <li key={item.id}>
           <button className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:border-primary" onClick={() => onTemplate(item)} type="button">
-            <span className="grid"><strong className="text-sm">{item.title}</strong>
+            <span className="grid"><strong className="text-sm" data-no-translate>{item.title}</strong>
               <span className="text-xs text-muted-foreground">{pluralize(titlesOf(item).length, 'dia', 'dias')} · {pluralize(item.videos.length, 'vídeo', 'vídeos')}</span></span>
             <Badge variant="outline">Template</Badge>
           </button>

@@ -24,7 +24,7 @@ export default function VideoCard({ video, place, dragId = `video:${video.id}`, 
       </button>
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground"><Play className="size-3.5 translate-x-px" /></span>}
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-xs leading-tight" title={video.title}>{video.title}</strong>
+      <strong className="line-clamp-2 text-xs leading-tight" data-no-translate title={video.title}>{video.title}</strong>
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap tabular-nums text-muted-foreground">
         <span className="shrink-0">{videoTime(video)}</span>
         {isExtra(video) && <ExtraBadge className="shrink-0" />}
