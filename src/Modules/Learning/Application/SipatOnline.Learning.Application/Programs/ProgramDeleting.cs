@@ -41,8 +41,9 @@ public sealed class ProgramDeleting(
     /// <summary>Why it cannot be deleted before it is ended, or null: it is over, or somebody has started it.</summary>
     private async Task<DomainError?> RefuseAsync(ProgramTraining sipat, CancellationToken cancellationToken)
     {
+        // of one already ended too: it takes with it what people did, and nobody does anything more meanwhile
+        var use = await trainings.HoldUseAsync(sipat.Id, cancellationToken);
         if (sipat.Cancelled) return null;
-        var use = await trainings.UseAsync(sipat.Id, cancellationToken);
         if (use.Delivered && sipat.Published && sipat.EndsAt <= clock.GetUtcNow()) return ProgramErrors.Finished;
         return use.Started ? ProgramErrors.Started : null;
     }

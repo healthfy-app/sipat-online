@@ -13,6 +13,6 @@ public sealed class RemoveCourseCover(CatalogAccess access, ICourseCoverStore co
         var permission = access.Allowed(CatalogPermission.TrainingDetails, command.CourseId);
         if (!permission.IsSuccess) return permission.Error;
         return await changes.RunAsync(command.CourseId, "learning.platform_course.cover_removed",
-            token => covers.RemoveAsync(command.CourseId, token), CatalogErrors.CourseNotFound, cancellationToken);
+            async (course, token) => await covers.RemoveAsync(course.Id, token) ? Done.Success : CatalogErrors.CourseNotFound, cancellationToken);
     }
 }
