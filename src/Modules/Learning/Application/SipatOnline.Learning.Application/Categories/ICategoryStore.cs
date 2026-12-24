@@ -15,8 +15,11 @@ public interface ICategoryStore
     /// <summary>The same, and whoever deletes it waits until the caller's transaction ends.</summary>
     Task<bool> HoldAsync(Guid categoryId, CancellationToken cancellationToken);
 
-    /// <summary>The category of this name, whatever its case, other than <paramref name="except"/>.</summary>
-    Task<CourseCategory?> FindNamedAsync(string name, Guid? except, CancellationToken cancellationToken);
+    /// <summary>
+    /// The category of this name, whatever its case, other than <paramref name="except"/>. Nobody else gives a name until the caller's transaction ends:
+    /// of two given the same one at the same moment, the second finds the first.
+    /// </summary>
+    Task<CourseCategory?> HoldNamedAsync(string name, Guid? except, CancellationToken cancellationToken);
 
     /// <summary>Puts it after the others.</summary>
     Task AddAsync(CourseCategory category, DateTimeOffset at, CancellationToken cancellationToken);

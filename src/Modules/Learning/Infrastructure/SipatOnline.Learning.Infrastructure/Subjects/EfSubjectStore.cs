@@ -9,9 +9,12 @@ public sealed class EfSubjectStore(PlatformDbContext db) : ISubjectStore
         await db.VideoSubjects.AsNoTracking().OrderBy(subject => subject.Name)
             .Select(subject => new VideoSubject(subject.Id, subject.Name)).ToArrayAsync(cancellationToken);
 
-    public async Task<VideoSubject?> FindNamedAsync(string name, CancellationToken cancellationToken) =>
-        await db.VideoSubjects.AsNoTracking().Where(subject => subject.Name.ToLower() == name.ToLower())
+    public async Task<VideoSubject?> HoldNamedAsync(string name, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended('sipat.subject-names', 0))", cancellationToken);
+        return await db.VideoSubjects.AsNoTracking().Where(subject => subject.Name.ToLower() == name.ToLower())
             .Select(subject => new VideoSubject(subject.Id, subject.Name)).FirstOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<bool> AllExistAsync(IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken)
     {
