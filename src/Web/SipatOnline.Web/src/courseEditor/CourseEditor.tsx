@@ -8,7 +8,7 @@ import CourseConfigureStep from './CourseConfigureStep';
 import CourseEditorFrame, { type CourseEditorStep } from './CourseEditorFrame';
 import CourseOutlinePanel from './CourseOutlinePanel';
 import type { EditorLocks } from './outlineContract';
-import { CourseCoverEditor } from './CourseMediaForms';
+import { CourseCoverEditor } from './CourseCoverEditor';
 import CoursePreviewCanvas, { type PreviewSize } from './CoursePreviewCanvas';
 import CourseItemBar from './CourseItemBar';
 import CoursePublishStep from './CoursePublishStep';

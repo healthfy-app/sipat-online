@@ -11,6 +11,62 @@ const size = 48;
 // how far a channel may be from the edge colour and still count as it (JPEG noise, soft gradients)
 const near = 28;
 
+type Colour = [red: number, green: number, blue: number];
+
+const at = (x: number, y: number) => (y * size + x) * 4;
+const onBorder = (x: number, y: number) => x === 0 || y === 0 || x === size - 1 || y === size - 1;
+// a transparent point has no colour of its own to disagree with
+const isNear = (data: Uint8ClampedArray, index: number, [red, green, blue]: Colour) =>
+  data[index + 3] < 200 ||
+  (Math.abs(data[index] - red) <= near && Math.abs(data[index + 1] - green) <= near && Math.abs(data[index + 2] - blue) <= near);
+
+/** Where the opaque points of the border are. */
+function borderOf(data: Uint8ClampedArray): number[] {
+  const border: number[] = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (onBorder(x, y) && data[at(x, y) + 3] >= 200) border.push(at(x, y));
+    }
+  }
+  return border;
+}
+
+/** A point of the fullest bucket of similar colours: it says which colour the edge is. */
+function fullestOf(data: Uint8ClampedArray, border: number[]): number {
+  const buckets = new Map<number, number>();
+  let fullest = 0, fullestCount = 0;
+  for (const index of border) {
+    const key = (data[index] >> 4) << 8 | (data[index + 1] >> 4) << 4 | data[index + 2] >> 4;
+    const count = (buckets.get(key) ?? 0) + 1;
+    buckets.set(key, count);
+    if (count > fullestCount) { fullest = index; fullestCount = count; }
+  }
+  return fullest;
+}
+
+/** The mean of the opaque points near a colour: it says the colour exactly. */
+function meanNear(data: Uint8ClampedArray, border: number[], reference: Colour): Colour {
+  let red = 0, green = 0, blue = 0, count = 0;
+  for (const index of border) {
+    if (data[index + 3] < 200 || !isNear(data, index, reference)) continue;
+    red += data[index]; green += data[index + 1]; blue += data[index + 2]; count++;
+  }
+  return [Math.round(red / count), Math.round(green / count), Math.round(blue / count)];
+}
+
+/** How many rows are only the colour, from the top and from the bottom. */
+function plainRoom(data: Uint8ClampedArray, colour: Colour): { top: number; bottom: number } {
+  const plainRow = (y: number) => {
+    for (let x = 0; x < size; x++) if (!isNear(data, at(x, y), colour)) return false;
+    return true;
+  };
+  let top = 0, bottom = 0;
+  while (top < size && plainRow(top)) top++;
+  while (bottom < size - top && plainRow(size - 1 - bottom)) bottom++;
+  // a picture of one colour only has nothing to keep: leave it whole
+  return top + bottom >= size ? { top: 0, bottom: 0 } : { top, bottom };
+}
+
 /**
  * Reads the edge of a loaded picture. The colour is the one most of the border has, not the mean: a shape that touches
  * the border (a circle cut by it) must not tint the page. Null when the picture cannot be read (another origin, no canvas).
@@ -23,46 +79,13 @@ export function readCoverEdge(image: HTMLImageElement): CoverEdge | null {
     if (!context) return null;
     context.drawImage(image, 0, 0, size, size);
     const { data } = context.getImageData(0, 0, size, size);
-    const at = (x: number, y: number) => (y * size + x) * 4;
 
-    const border: number[] = [];
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const onBorder = x === 0 || y === 0 || x === size - 1 || y === size - 1;
-        if (onBorder && data[at(x, y) + 3] >= 200) border.push(at(x, y));
-      }
-    }
+    const border = borderOf(data);
     if (border.length === 0) return null;
-
-    // the fullest bucket of similar colours says which colour it is; the mean of what is near it says it exactly
-    const buckets = new Map<number, number>();
-    let fullest = 0, fullestCount = 0;
-    for (const index of border) {
-      const key = (data[index] >> 4) << 8 | (data[index + 1] >> 4) << 4 | data[index + 2] >> 4;
-      const count = (buckets.get(key) ?? 0) + 1;
-      buckets.set(key, count);
-      if (count > fullestCount) { fullest = index; fullestCount = count; }
-    }
-    const isNear = (index: number, red: number, green: number, blue: number) =>
-      data[index + 3] < 200 ||
-      (Math.abs(data[index] - red) <= near && Math.abs(data[index + 1] - green) <= near && Math.abs(data[index + 2] - blue) <= near);
-    let red = 0, green = 0, blue = 0, count = 0;
-    for (const index of border) {
-      if (data[index + 3] < 200 || !isNear(index, data[fullest], data[fullest + 1], data[fullest + 2])) continue;
-      red += data[index]; green += data[index + 1]; blue += data[index + 2]; count++;
-    }
-    red = Math.round(red / count); green = Math.round(green / count); blue = Math.round(blue / count);
-
-    const plainRow = (y: number) => {
-      for (let x = 0; x < size; x++) if (!isNear(at(x, y), red, green, blue)) return false;
-      return true;
-    };
-    let top = 0, bottom = 0;
-    while (top < size && plainRow(top)) top++;
-    while (bottom < size - top && plainRow(size - 1 - bottom)) bottom++;
-    // a picture of one colour only has nothing to keep: leave it whole
-    if (top + bottom >= size) { top = 0; bottom = 0; }
-    return { color: `rgb(${red} ${green} ${blue})`, top: top / size, bottom: bottom / size };
+    const fullest = fullestOf(data, border);
+    const colour = meanNear(data, border, [data[fullest], data[fullest + 1], data[fullest + 2]]);
+    const { top, bottom } = plainRoom(data, colour);
+    return { color: `rgb(${colour.join(' ')})`, top: top / size, bottom: bottom / size };
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 import type { VideoSource } from '@sipat/video-player';
 import { isExtra, isExternal, type GameModule, type LearningLessonProgress } from '@/api';
 import { videoVersions } from '@/videoVersions';
-import { placedGames, type Catalog, type DaySlots } from '../model';
+import { placedGames, type Catalog, type CatalogVideo, type DaySlots } from '../model';
 
 /** How one video of the preview plays: our player with its versions (best first), or the provider's frame. */
 export type PreviewSource =
@@ -32,6 +32,23 @@ export interface PreviewDay {
  */
 interface PreviewGame { module: GameModule; afterHouse: number }
 
+/** The video that plays in the provider's frame, when it is one. */
+function externalSource(video: CatalogVideo) {
+  return video.source && isExternal(video.source) && video.source.externalId
+    ? { provider: video.source.provider === 'Vimeo' ? 'Vimeo' as const : 'YouTube' as const, externalId: video.source.externalId }
+    : null;
+}
+
+/** A video of the board as a lesson nobody watched yet. */
+function previewLesson(video: CatalogVideo, id: string, position: number, external: ReturnType<typeof externalSource>): LearningLessonProgress {
+  return {
+    id, title: video.title, description: null, position, durationMilliseconds: video.durationMs,
+    lastPlaybackPositionMilliseconds: 0, watchedPercentage: 0, isCompleted: false, completedAt: null,
+    isBonus: isExtra(video), provider: external?.provider ?? null, externalId: external?.externalId ?? null,
+    thumbnailUrl: video.source?.thumbnailUrl ?? null,
+  };
+}
+
 /**
  * The board's days as the participant's days. Videos the catalog no longer has are left out, as the server would refuse
  * them; an extra (a YouTube or Vimeo video with no length) is marked as one, so it never counts. `games`: whether the
@@ -51,15 +68,8 @@ export function buildPreviewDays(days: DaySlots[], catalog: Catalog, word: strin
       const position = lessons.length + 1;
       // the same video may sit twice on a board being built: the position keeps each one apart
       const id = `${day.key}/${position}/${video.id}`;
-      const external = video.source && isExternal(video.source) && video.source.externalId
-        ? { provider: video.source.provider === 'Vimeo' ? 'Vimeo' as const : 'YouTube' as const, externalId: video.source.externalId }
-        : null;
-      lessons.push({
-        id, title: video.title, description: null, position, durationMilliseconds: video.durationMs,
-        lastPlaybackPositionMilliseconds: 0, watchedPercentage: 0, isCompleted: false, completedAt: null,
-        isBonus: isExtra(video), provider: external?.provider ?? null, externalId: external?.externalId ?? null,
-        thumbnailUrl: video.source?.thumbnailUrl ?? null,
-      });
+      const external = externalSource(video);
+      lessons.push(previewLesson(video, id, position, external));
       sources[id] = external ? { kind: 'external', ...external }
         : video.source?.fileUrl ? { kind: 'house', sources: videoVersions(video.source.fileUrl, video.source) } : { kind: 'unavailable' };
     }

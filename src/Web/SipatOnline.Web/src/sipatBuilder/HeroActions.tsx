@@ -1,17 +1,14 @@
-import { Ban, Copy, Eye, FileDown, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Rocket, Save } from 'lucide-react';
+import { Copy, Link2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { heroAction, heroActionPrimary, heroActionTonal, HeroToolbar } from '@/components/ui/hero';
+import { heroAction, heroActionTonal, HeroToolbar } from '@/components/ui/hero';
 import { cn } from '@/lib/utils';
 import type { PlanLock } from '@/plans/offers';
 import { LockTag } from '@/plans/PlanPieces';
 import type { BuilderMode } from './builderMode';
-
-/** On the phone (up to 760px) the hero buttons are 44px tall: "Mais" and "Salvar" share a row, the main action takes the next one. */
-const phoneAction = 'max-[760px]:h-auto max-[760px]:min-h-11 max-[760px]:text-[0.9375rem]';
-/** An action of the top row that is only its icon on the computer, so the row stays one line on a notebook; the phone has its name. */
-const iconAction = 'min-[761px]:max-[1599px]:px-2.5';
-const iconName = 'min-[761px]:max-[1599px]:sr-only';
+import { phoneAction } from './heroButtons';
+import HeroMenu from './HeroMenu';
+import HeroPublish from './HeroPublish';
+import HeroSave from './HeroSave';
 
 /** What is done with the training, on top of the board: the menu, saving, the link, the preview and publishing. */
 export default function HeroActions({ mode, units, ready, readOnly, canCopy, hasSipat, noDays, emptyDraft, busy, doing, dirty, ask, explain, onCopy, onExport, onCover, onEnd, onSave, onShare, onMakeMine, onEdit, onPreview, onUse, onPublish }: {
@@ -27,45 +24,18 @@ export default function HeroActions({ mode, units, ready, readOnly, canCopy, has
   /** Asks to publish, after what is missing on the days is checked. */
   onPublish: () => void;
 }) {
-  const { template, held, tasting, fixed, watched, cancelled, published } = mode;
+  const { held, fixed, watched, published } = mode;
   return (
     <HeroToolbar className="ml-auto max-[760px]:order-last max-[760px]:ml-0 max-[760px]:grid max-[760px]:w-full max-[760px]:grid-cols-[auto_minmax(0,1fr)] max-[760px]:gap-2">
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild><Button aria-label="Mais ações" className={cn(heroAction, phoneAction, 'min-[761px]:px-2.5')} disabled={busy} title="Mais ações" variant="ghost"><MoreHorizontal /> <span className="min-[761px]:hidden">Mais</span></Button></DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {watched
-            ? !held && <DropdownMenuItem onSelect={onMakeMine}><Copy /> {units === 1 ? 'Fazer um igual para a minha unidade' : 'Fazer um igual para as minhas unidades'}</DropdownMenuItem>
-            : held
-            ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? onCopy() : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <LockTag className="ml-auto" compact lock="duplicate" /></DropdownMenuItem>
-            : canCopy && <DropdownMenuItem onSelect={onCopy}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
-          <DropdownMenuItem disabled={noDays} onSelect={onExport}><FileDown /> Exportar CSV</DropdownMenuItem>
-          {hasSipat && !watched && (held
-            ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <LockTag className="ml-auto" compact lock="cover" /></DropdownMenuItem>
-            : <DropdownMenuItem onSelect={onCover}><ImagePlus /> Capa do treinamento</DropdownMenuItem>)}
-          {hasSipat && !cancelled && !watched && <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => (held ? ask('stage') : onEnd())} variant="destructive"><Ban /> Encerrar este treinamento {held && <LockTag className="ml-auto" compact lock="stage" />}</DropdownMenuItem>
-          </>}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
-      {!fixed && !watched && <Button aria-busy={doing !== null} className={cn(heroAction, phoneAction, published && 'min-[761px]:order-last max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published && !tasting)} onClick={() => void (tasting ? ask('grid') : onSave())} variant="outline">
-        <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
-          : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <LockTag compact lock="grid" />}
-      </Button>}
+      <HeroMenu ask={ask} busy={busy} canCopy={canCopy} hasSipat={hasSipat} mode={mode} noDays={noDays} onCopy={onCopy} onCover={onCover} onEnd={onEnd} onExport={onExport}
+        onMakeMine={onMakeMine} units={units} />
+      {!fixed && !watched && <HeroSave ask={ask} busy={busy} dirty={dirty} doing={doing} mode={mode} onSave={onSave} />}
       {published && <Button className={cn(heroAction, phoneAction, 'min-[761px]:max-[1365px]:px-2.5')} disabled={busy} onClick={onShare} title="Copiar link" variant="outline"><Link2 /> <span className="min-[761px]:max-[1365px]:sr-only">Copiar link</span></Button>}
       {watched && !held && <Button className={cn(heroActionTonal, phoneAction)} disabled={busy} onClick={onMakeMine} variant="outline"><Copy /> Fazer um igual</Button>}
       {/* who builds it opens the full editor from the list of videos ("Mais opções"); without that list, from here */}
       {fixed && !watched && <Button className={cn(heroActionTonal, phoneAction, 'max-[760px]:hidden')} disabled={busy || noDays} onClick={onEdit} variant="outline"><Pencil /> Editar treinamento {held && <LockTag compact lock="grid" />}</Button>}
-      {/* a draft still has to be published, and a ready one taken */}
-      {(!template && !cancelled && !published && !watched && (!fixed || ready))
-        ? <>
-          <Button className={cn(heroActionTonal, phoneAction, iconAction, !fixed && 'max-[760px]:col-span-full')} disabled={noDays} onClick={onPreview} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>
-          {fixed
-            ? <Button className={cn(heroActionPrimary, phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => (readOnly ? explain('closed') : onUse())}>{readOnly ? <Lock /> : <Rocket />} Usar este treinamento</Button>
-            : <Button className={cn(heroActionPrimary, phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || noDays} onClick={() => { if (readOnly) explain('closed'); else if (tasting) ask('grid'); else onPublish(); }}>{readOnly ? <Lock /> : <Rocket />} Publicar {tasting && <LockTag compact lock="grid" />}</Button>}
-        </>
-        : <Button className={cn(heroActionTonal, phoneAction, iconAction, 'min-[761px]:order-first max-[760px]:col-span-full')} disabled={noDays || emptyDraft} onClick={onPreview} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>}
+      <HeroPublish ask={ask} busy={busy} emptyDraft={emptyDraft} explain={explain} mode={mode} noDays={noDays} onPreview={onPreview} onPublish={onPublish} onUse={onUse}
+        readOnly={readOnly} ready={ready} />
     </HeroToolbar>
   );
 }

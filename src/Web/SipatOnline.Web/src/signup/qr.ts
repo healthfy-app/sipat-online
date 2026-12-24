@@ -93,16 +93,15 @@ function penalty(dark: readonly (readonly boolean[])[]): number {
   return result + Math.floor(Math.abs(total * 20 - size * size * 10) / (size * size)) * 10;
 }
 
-/** The squares of the code, line by line: true is dark. The quiet margin around it is of who draws it. */
-export function qrMatrix(text: string): boolean[][] {
-  const bytes = [...new TextEncoder().encode(text)];
-  const index = VERSIONS.findIndex((item, place) => bytes.length <= item.data - (place < 9 ? 2 : 3));
+/** The smallest version that has room for so many bytes. */
+function versionOf(length: number): number {
+  const index = VERSIONS.findIndex((item, place) => length <= item.data - (place < 9 ? 2 : 3));
   if (index < 0) throw new Error('O endereço é longo demais para um QR Code.');
-  const version = index + 1;
-  const { correction, blocks, data: capacity, alignment } = VERSIONS[index];
-  const size = version * 4 + 17;
+  return index + 1;
+}
 
-  // the text as bytes: mode, length, bytes, the end, and what fills the rest
+/** The text as bytes: mode, length, bytes, the end, and what fills the rest. */
+function dataWords(bytes: readonly number[], version: number, capacity: number): number[] {
   const stream: number[] = [];
   const push = (value: number, length: number) => { for (let place = length - 1; place >= 0; place--) stream.push((value >>> place) & 1); };
   push(4, 4);
@@ -111,13 +110,15 @@ export function qrMatrix(text: string): boolean[][] {
   push(0, Math.min(4, capacity * 8 - stream.length));
   push(0, (8 - (stream.length % 8)) % 8);
   for (let pad = 0xec; stream.length < capacity * 8; pad ^= 0xec ^ 0x11) push(pad, 8);
-  const codewords = Array.from({ length: capacity }, (_, place) => stream.slice(place * 8, place * 8 + 8).reduce((value, next) => (value << 1) | next, 0));
+  return Array.from({ length: capacity }, (_, place) => stream.slice(place * 8, place * 8 + 8).reduce((value, next) => (value << 1) | next, 0));
+}
 
-  // in blocks, each with its correction, and woven together: a stain spoils a little of each instead of one whole block
-  const short = Math.floor(capacity / blocks);
+/** In blocks, each with its correction, and woven together: a stain spoils a little of each instead of one whole block. */
+function weave(codewords: readonly number[], blocks: number, correction: number): number[] {
+  const short = Math.floor(codewords.length / blocks);
   const parts: number[][] = [];
   for (let block = 0, at = 0; block < blocks; block++) {
-    const length = short + (block >= blocks - (capacity % blocks) ? 1 : 0);
+    const length = short + (block >= blocks - (codewords.length % blocks) ? 1 : 0);
     parts.push(codewords.slice(at, at + length));
     at += length;
   }
@@ -125,10 +126,20 @@ export function qrMatrix(text: string): boolean[][] {
   const woven: number[] = [];
   for (let place = 0; place <= short; place++) parts.forEach(part => { if (place < part.length) woven.push(part[place]); });
   for (let place = 0; place < correction; place++) corrections.forEach(part => woven.push(part[place]));
+  return woven;
+}
 
+/** The drawing: what is dark, and what is of the pattern itself, that the text and the mask leave alone. */
+function blankDrawing(size: number) {
   const dark = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
   const fixed = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
   const set = (x: number, y: number, value: boolean) => { dark[y][x] = value; fixed[y][x] = true; };
+  return { size, dark, fixed, set };
+}
+type Drawing = ReturnType<typeof blankDrawing>;
+
+/** The dotted lines and the three corners a reader finds the code by. */
+function drawFinders({ size, set }: Drawing) {
   for (let place = 0; place < size; place++) { set(6, place, place % 2 === 0); set(place, 6, place % 2 === 0); }
   for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
@@ -137,49 +148,78 @@ export function qrMatrix(text: string): boolean[][] {
       if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, distance !== 2 && distance !== 4);
     }
   }
+}
+
+/** The small squares that keep a bigger code straight, where the corners are not. */
+function drawAlignment({ set }: Drawing, alignment: readonly number[]) {
   const last = alignment.length - 1;
   alignment.forEach((cy, row) => alignment.forEach((cx, column) => {
     if ((row === 0 && column === 0) || (row === 0 && column === last) || (row === last && column === 0)) return;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }));
-  const setFormat = (mask: number) => {
-    const bits = formatBits(mask);
-    for (let place = 0; place <= 5; place++) set(8, place, bit(bits, place));
-    set(8, 7, bit(bits, 6)); set(8, 8, bit(bits, 7)); set(7, 8, bit(bits, 8));
-    for (let place = 9; place < 15; place++) set(14 - place, 8, bit(bits, place));
-    for (let place = 0; place < 8; place++) set(size - 1 - place, 8, bit(bits, place));
-    for (let place = 8; place < 15; place++) set(8, size - 15 + place, bit(bits, place));
-    set(8, size - 8, true);
-  };
-  setFormat(0);
-  if (version >= 7) {
-    const bits = versionBits(version);
-    for (let place = 0; place < 18; place++) {
-      const [a, b] = [size - 11 + (place % 3), Math.floor(place / 3)];
-      set(a, b, bit(bits, place));
-      set(b, a, bit(bits, place));
-    }
-  }
+}
 
-  // the text goes in from the right, two columns at a time, up and down, around what is fixed
+/** The correction level and the mask, written twice beside the corners. */
+function drawFormat({ size, set }: Drawing, mask: number) {
+  const bits = formatBits(mask);
+  for (let place = 0; place <= 5; place++) set(8, place, bit(bits, place));
+  set(8, 7, bit(bits, 6)); set(8, 8, bit(bits, 7)); set(7, 8, bit(bits, 8));
+  for (let place = 9; place < 15; place++) set(14 - place, 8, bit(bits, place));
+  for (let place = 0; place < 8; place++) set(size - 1 - place, 8, bit(bits, place));
+  for (let place = 8; place < 15; place++) set(8, size - 15 + place, bit(bits, place));
+  set(8, size - 8, true);
+}
+
+function drawVersion({ size, set }: Drawing, version: number) {
+  if (version < 7) return;
+  const bits = versionBits(version);
+  for (let place = 0; place < 18; place++) {
+    const [a, b] = [size - 11 + (place % 3), Math.floor(place / 3)];
+    set(a, b, bit(bits, place));
+    set(b, a, bit(bits, place));
+  }
+}
+
+/** The text goes in from the right, two columns at a time, up and down, around what is fixed. */
+function placeWords({ size, dark, fixed }: Drawing, words: readonly number[]) {
   let place = 0;
   for (let right = size - 1; right >= 1; right -= 2) {
     if (right === 6) right = 5;
     for (let step = 0; step < size; step++) for (const x of [right, right - 1]) {
       const y = ((right + 1) & 2) === 0 ? size - 1 - step : step;
-      if (!fixed[y][x] && place < woven.length * 8) { dark[y][x] = bit(woven[place >>> 3], 7 - (place & 7)); place++; }
+      if (!fixed[y][x] && place < words.length * 8) { dark[y][x] = bit(words[place >>> 3], 7 - (place & 7)); place++; }
     }
   }
+}
 
+/** The mask that leaves the drawing easiest to read, the one the code is drawn with. */
+function bestMasked(drawing: Drawing): boolean[][] {
+  const { dark, fixed } = drawing;
   const masked = (mask: number) => dark.map((line, y) => line.map((value, x) => (fixed[y][x] ? value : value !== masks[mask](x, y))));
   let best = { mask: 0, score: Infinity };
   for (let mask = 0; mask < 8; mask++) {
-    setFormat(mask);
+    drawFormat(drawing, mask);
     const score = penalty(masked(mask));
     if (score < best.score) best = { mask, score };
   }
-  setFormat(best.mask);
+  drawFormat(drawing, best.mask);
   return masked(best.mask);
+}
+
+/** The squares of the code, line by line: true is dark. The quiet margin around it is of who draws it. */
+export function qrMatrix(text: string): boolean[][] {
+  const bytes = [...new TextEncoder().encode(text)];
+  const version = versionOf(bytes.length);
+  const { correction, blocks, data: capacity, alignment } = VERSIONS[version - 1];
+  const words = weave(dataWords(bytes, version, capacity), blocks, correction);
+
+  const drawing = blankDrawing(version * 4 + 17);
+  drawFinders(drawing);
+  drawAlignment(drawing, alignment);
+  drawFormat(drawing, 0);
+  drawVersion(drawing, version);
+  placeWords(drawing, words);
+  return bestMasked(drawing);
 }
 
 /** The code as one SVG path of unit squares (a run of a line is one piece), to be drawn in a box of its size. */
