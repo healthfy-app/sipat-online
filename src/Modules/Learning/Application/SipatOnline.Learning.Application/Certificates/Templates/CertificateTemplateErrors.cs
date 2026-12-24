@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
-using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Application.Certificates.Templates;
 
@@ -21,7 +20,7 @@ public static class CertificateTemplateErrors
         new("tenant.certificate_template.both", $"{picture}: escolha entre enviar uma imagem ou remover a atual.");
 
     public static DomainError TooLarge(string picture, int maximumBytes) =>
-        new("tenant.certificate_template.too_large", $"{picture} deve ter até {CertificatePictureLimits.Words(maximumBytes)}.", ErrorKind.TooLarge);
+        new("tenant.certificate_template.too_large", $"{picture} deve ter até {SizeWords.Of(maximumBytes)}.", ErrorKind.TooLarge);
 
     public static DomainError NotAFile(string picture) =>
         new("tenant.certificate_template.invalid_file", $"{picture}: o arquivo não é válido.");

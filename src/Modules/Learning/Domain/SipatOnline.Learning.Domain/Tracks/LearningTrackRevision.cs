@@ -6,6 +6,9 @@ public sealed class LearningTrackRevision
 {
     public const int MaximumLessonCount = 100;
 
+    /// <summary>The revision that holds the lessons taken out of a day somebody had progress in; a real one never gets this far.</summary>
+    public const int AsideNumber = int.MaxValue;
+
     private readonly List<LearningLesson> lessons = [];
 
     private LearningTrackRevision(

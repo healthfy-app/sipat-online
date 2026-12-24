@@ -60,10 +60,10 @@ public static class ActivityIds
         var moves = new List<(string From, string To)>();
         foreach (var (from, to) in videos.Where(video => video.From != video.To))
         {
-            var place = $"{CheckpointPrefix}{from}-";
-            moves.AddRange(content.Videos[from].Checkpoints.Select((_, index) => $"{place}{index}")
+            var place = OfVideo(from);
+            moves.AddRange(content.Videos[from].Checkpoints.Select((_, index) => InVideo(from, index))
                 .Union(answered.Where(id => id.StartsWith(place, StringComparison.Ordinal)))
-                .Select(id => (id, $"{CheckpointPrefix}{to}-{id[place.Length..]}")));
+                .Select(id => (id, OfVideo(to) + id[place.Length..])));
         }
 
         return moves;
@@ -71,10 +71,10 @@ public static class ActivityIds
 
     private static List<ActivityPlace> Activities(LearningContentSnapshot content, IReadOnlyList<string> references)
     {
-        var result = content.Placements.Select((item, index) => new ActivityPlace($"placement-{index}", item.ModuleId, "between")).ToList();
+        var result = content.Placements.Select((item, index) => new ActivityPlace(Between(index), item.ModuleId, "between")).ToList();
         for (var video = 0; video < content.Videos.Count && video < references.Count; video++)
             foreach (var (checkpoint, index) in content.Videos[video].Checkpoints.Select((item, index) => (item, index)))
-                result.Add(new ActivityPlace($"{CheckpointPrefix}{video}-{index}", checkpoint.ModuleId, references[video]));
+                result.Add(new ActivityPlace(InVideo(video, index), checkpoint.ModuleId, references[video]));
         return result;
     }
 
@@ -89,10 +89,16 @@ public static class ActivityIds
     /// <summary>An answer on its way from one place to another, inside the transaction that moves it.</summary>
     public const string MovingPrefix = "moving-";
 
-    /// <summary>The revision that holds the lessons taken out of a track with progress; a real revision never gets this far.</summary>
-    public const int AsideRevisionNumber = int.MaxValue;
+    private const string CheckpointPrefix = "checkpoint-";
 
-    public const string CheckpointPrefix = "checkpoint-";
+    /// <summary>The id of a game between two videos, by its place in the day.</summary>
+    public static string Between(int index) => $"placement-{index}";
+
+    /// <summary>The id of a game in the middle of a video, by the place of the video in the day and of the game in the video.</summary>
+    public static string InVideo(int video, int index) => $"{OfVideo(video)}{index}";
+
+    /// <summary>How the ids of the games of a video start.</summary>
+    private static string OfVideo(int video) => $"{CheckpointPrefix}{video}-";
 
     /// <summary>A game in the middle of a video, not between two of them.</summary>
     public static bool IsInTheMiddle(string activityId) => activityId.StartsWith(CheckpointPrefix, StringComparison.Ordinal);

@@ -19,6 +19,10 @@ public sealed class EfGameReads(PlatformDbContext db) : IGameReads
     public async Task<GameModule?> FindAsync(Guid moduleId, CancellationToken cancellationToken) =>
         (await db.GameModules.AsNoTracking().SingleOrDefaultAsync(game => game.Id == moduleId, cancellationToken))?.ToDomain();
 
+    public async Task<IReadOnlyList<GameModule>> FindManyAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken) =>
+        moduleIds.Count == 0 ? []
+            : [.. (await db.GameModules.AsNoTracking().Where(game => moduleIds.Contains(game.Id)).ToListAsync(cancellationToken)).Select(game => game.ToDomain())];
+
     public async Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken) =>
         moduleIds.Count == 0 ||
         await db.GameModules.CountAsync(game => moduleIds.Contains(game.Id), cancellationToken) == moduleIds.Count;

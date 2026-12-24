@@ -10,7 +10,7 @@ public sealed class GetCompanyTrainingOfSipat(
     : IUseCase<CompanyTrainingOfSipatQuery, CompanyTrainingContent>
 {
     public async Task<Result<CompanyTrainingContent>> HandleAsync(CompanyTrainingOfSipatQuery query, CancellationToken cancellationToken) =>
-        tenant.CurrentTenantId is { IsEmpty: false } company &&
+        tenant.CurrentTenantId is { } company &&
             await trainings.CourseOfAsync(company.Value, query.SipatId, cancellationToken) is { } courseId
             ? await open.HandleAsync(new CompanyTrainingQuery(courseId), cancellationToken)
             : ProgramErrors.NotFound;

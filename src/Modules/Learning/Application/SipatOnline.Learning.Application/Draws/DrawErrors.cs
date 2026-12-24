@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -39,7 +40,7 @@ public static class DrawErrors
         new("draw.schedule_past", "Este dia e esta hora já passaram: escolha um momento que ainda vai chegar.");
 
     public static DomainError ScheduleFull { get; } =
-        new("draw.schedule_full", "Um treinamento tem no máximo 20 sorteios.", ErrorKind.Conflict);
+        new("draw.schedule_full", $"Um treinamento tem no máximo {PrizeDraw.MaximumAhead} sorteios programados.", ErrorKind.Conflict);
 
     public static DomainError ScheduleDrawn { get; } =
         new("draw.schedule_drawn", "Este sorteio já foi feito: ele fica, com a sua ata.", ErrorKind.Conflict);

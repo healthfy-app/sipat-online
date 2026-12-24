@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Progress;
+
 namespace SipatOnline.Learning.Domain.Certificates;
 
 /// <summary>
@@ -17,7 +19,7 @@ public static class CertificateRules
     public static bool IsDone(IEnumerable<(bool IsBonus, bool IsCompleted)> lessons)
     {
         var counted = lessons.Where(lesson => !lesson.IsBonus).ToArray();
-        return counted.Length > 0 && counted.All(lesson => lesson.IsCompleted);
+        return DayProgress.IsDone(counted.Length, counted.Count(lesson => lesson.IsCompleted));
     }
 
     /// <summary>The time the certificate gives: the videos that count, extras left out.</summary>

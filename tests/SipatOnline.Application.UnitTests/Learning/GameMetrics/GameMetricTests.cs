@@ -52,7 +52,7 @@ public sealed class GameMetricTests
     [Fact]
     public async Task Outside_a_company_there_is_none() =>
         Refused.With(await new ListGameMetrics(new FakeTenantContext(null), new FakeGameMetrics()).HandleAsync(new(PeopleScope.Everyone), default),
-            "learning.ranking.company_required", ErrorKind.Forbidden);
+            "learning.tenant_required", ErrorKind.Validation);
 
     [Fact]
     public async Task The_library_is_told_only_to_the_operation()

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { bestPhone, contactsOf, whatsappNumber } from './contacts';
 import { firstWords } from './firstWords';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 import { brasiliaMoment } from '@/lib/format';
 import { limits } from '@/lib/limits';
 
@@ -39,8 +40,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   const [chat, setChat] = useState(words.whatsapp);
   const [look, setLook] = useState<MailLook>('gray');
   const [page, setPage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send } = useSending();
   const byEmail = channel === 'email';
   const number = whatsappNumber(phone);
   const ready = byEmail ? /^\S+@\S+\.\S+$/.test(email.trim()) && subject.trim() !== '' && mail.trim() !== '' : number !== null && chat.trim() !== '';
@@ -58,20 +58,14 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
         .then(({ html }) => { if (current) setPage(html); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     }, typing);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [byEmail, subject, mail, look, target]);
+  }, [byEmail, subject, mail, look, target, setError]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready || busy) return;
     // opened in the click itself: a window opened after an answer is taken for a pop-up
     if (!byEmail) window.open(`${chatAddress}/${number}?text=${encodeURIComponent(draft.text)}`, '_blank', 'noopener');
-    setBusy(true); setError('');
-    try {
-      onSent(await sendCompanyLetter(draft));
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-      setBusy(false);
-    }
+    await send(async () => onSent(await sendCompanyLetter(draft)));
   }
 
   return <Dialog busy={busy} className={cn(byEmail && 'w-[min(64rem,calc(100vw-2rem))]')} onClose={onClose} title={`Escrever para a ${target.name}`}

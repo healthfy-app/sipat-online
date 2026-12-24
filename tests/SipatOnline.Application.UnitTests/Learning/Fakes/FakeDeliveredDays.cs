@@ -20,7 +20,9 @@ internal sealed class FakeDeliveredDays(LearningParticipant owner) : IDeliveredD
     public Task<IReadOnlyList<DeliveredDay>> ListAsync(TenantId tenantId, Guid participantId, TrainingFreeze freeze, CancellationToken cancellationToken)
     {
         Freeze = freeze;
-        return Task.FromResult<IReadOnlyList<DeliveredDay>>(IsOwner(tenantId, participantId) ? [.. Days] : []);
+        return Task.FromResult<IReadOnlyList<DeliveredDay>>(IsOwner(tenantId, participantId)
+            ? [.. Days.Where(day => !freeze.Applies || day.Training is not { } training || training.EndsAt > freeze.EndedBy)]
+            : []);
     }
 
     public Task<DeliveredDay?> FindAsync(TenantId tenantId, Guid participantId, Guid trackId, CancellationToken cancellationToken) =>

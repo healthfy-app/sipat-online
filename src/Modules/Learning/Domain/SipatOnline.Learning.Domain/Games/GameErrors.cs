@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Domain.Games;
 
@@ -16,7 +17,7 @@ public static class GameErrors
     public static DomainError TypeInvalid { get; } =
         new("learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
 
-    public static DomainError SelectionInvalid { get; } = new("learning.game_module.selection_invalid", "Escolha de 1 a 1000 jogos.");
+    public static DomainError SelectionInvalid { get; } = new("learning.game_module.selection_invalid", $"Escolha de 1 a {GameLimits.MaximumMarked} jogos.");
 
     public static DomainError PlacementInvalid { get; } =
         new("learning.game_module.placement_invalid", "Cada jogo deve ficar entre o início e o último vídeo do treinamento.");
@@ -31,18 +32,22 @@ public static class GameErrors
         new("learning.game_module.checkpoint_invalid", "Cada parada deve estar entre o início e o fim do vídeo.");
 
     public static DomainError TitleInvalid { get; } =
-        new("learning.game_module.title_invalid", "O nome do módulo deve ter entre 1 e 200 caracteres.");
+        new("learning.game_module.title_invalid", $"O nome do módulo deve ter entre 1 e {GameLimits.MaximumTitleLength} caracteres.");
 
     public static DomainError QuestionInvalid { get; } =
-        new("learning.game_module.question_invalid", "Cada pergunta precisa de texto, de 2 a 6 alternativas e uma resposta correta válida.");
+        new("learning.game_module.question_invalid",
+            $"Cada pergunta precisa de texto, de {GameLimits.MinimumOptions} a {GameLimits.MaximumOptions} alternativas e uma resposta correta válida.");
 
-    public static DomainError QuestionsInvalid { get; } = new("learning.game_module.questions_invalid", "Um Quiz precisa de 1 a 50 perguntas.");
+    public static DomainError QuestionsInvalid { get; } =
+        new("learning.game_module.questions_invalid", $"Um Quiz precisa de 1 a {GameLimits.MaximumQuestions} perguntas.");
 
     public static DomainError ContentInvalid { get; } =
         new("learning.game_module.content_invalid",
-            "Preencha o conteúdo do jogo: imagem e riscos, imagem e grade, pares, sequência de 2 a 12 itens ou de 3 a 20 cartas.");
+            "Preencha o conteúdo do jogo: imagem e riscos, imagem e grade, pares, "
+            + $"sequência de {GameLimits.MinimumPieces} a {GameLimits.MaximumPieces} itens ou de {GameLimits.MinimumCards} a {GameLimits.MaximumCards} cartas.");
 
-    public static DomainError ImageSizeInvalid { get; } = new("game.image_size_invalid", "Escolha uma imagem de até 2 MB.");
+    public static DomainError ImageSizeInvalid { get; } =
+        new("game.image_size_invalid", $"Escolha uma imagem de até {SizeWords.Of(CoverImageRules.MaximumSizeBytes)}.");
 
     public static DomainError ImageContentInvalid { get; } = new("game.image_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");
 
