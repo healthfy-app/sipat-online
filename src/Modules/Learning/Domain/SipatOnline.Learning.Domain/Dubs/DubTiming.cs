@@ -1,4 +1,6 @@
-namespace SipatOnline.Learning.Domain.Captions;
+using SipatOnline.Learning.Domain.Captions;
+
+namespace SipatOnline.Learning.Domain.Dubs;
 
 /// <summary>Where each spoken sentence goes, so the voice keeps to the picture.</summary>
 public static class DubTiming

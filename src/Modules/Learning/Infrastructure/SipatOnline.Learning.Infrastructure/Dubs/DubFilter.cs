@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>The ffmpeg filter of a dub.</summary>
 public static class DubFilter

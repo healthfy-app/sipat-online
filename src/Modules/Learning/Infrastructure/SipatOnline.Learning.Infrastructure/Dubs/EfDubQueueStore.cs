@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Dubs;
 
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>The dubs waiting in PostgreSQL, read without being followed.</summary>
 public sealed class EfDubQueueStore(PlatformDbContext db) : IDubQueueStore

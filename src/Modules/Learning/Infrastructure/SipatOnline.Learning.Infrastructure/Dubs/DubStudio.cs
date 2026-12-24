@@ -2,7 +2,7 @@ using System.Globalization;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Dubs;
 
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>Makes the sound of a dub: each sentence an mp3 of the voice engine, laid over the original with ffmpeg and stored beside the video.</summary>
 public sealed class DubStudio(
@@ -10,7 +10,7 @@ public sealed class DubStudio(
     FfmpegProbe probe,
     FfmpegSound ffmpeg,
     VideoSound sound,
-    VideoCaptionOptions options,
+    VideoDubOptions options,
     VideoConversionOptions conversion) : IDubStudio
 {
     public string SpeakerOf(string asked) => voice.SpeakerOf(asked);
@@ -31,7 +31,7 @@ public sealed class DubStudio(
     {
         var original = await sound.InputAsync(videoId, folder, cancellationToken);
         var output = Path.Combine(folder, "dub.m4a");
-        await ffmpeg.MixDubAsync(original, clips, output, options.DubOriginalVolume, cancellationToken);
+        await ffmpeg.MixDubAsync(original, clips, output, options.OriginalVolume, cancellationToken);
         await sound.KeepAsync(videoId, rendition, output, cancellationToken);
     }
 

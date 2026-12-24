@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Infrastructure.Captions;
+namespace SipatOnline.Learning.Infrastructure.Dubs;
 
 /// <summary>Who speaks a sentence. One voice engine today (Aura-2 on Workers AI); another plugs in here.</summary>
 public interface ISpeechSynthesizer
