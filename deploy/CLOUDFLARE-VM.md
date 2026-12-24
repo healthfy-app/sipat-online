@@ -79,7 +79,7 @@ Com o R2, o participante assiste por links assinados e temporários direto da Cl
 
 - O bucket fica **privado**: em *Settings* do bucket, deixe o **"Public Development URL" (`r2.dev`) desligado** e **não** ligue um *Custom Domain* do R2 no bucket (os dois deixam qualquer vídeo aberto, sem login).
 - O domínio próprio de vídeos (`videos.<domínio>`) só existe na topologia de Containers, em que o Worker confere a assinatura ([CLOUDFLARE-CONTAINERS.md](CLOUDFLARE-CONTAINERS.md), seção 4). Na VM, `SipatOnline__VideoStorage__R2__PublicBaseUrl` fica vazio e nada precisa ser feito.
-- Rede da empresa cliente: se a TI filtra sites, peça para liberar o host da plataforma e `*.r2.cloudflarestorage.com` (vídeos e envio direto). Sem isso, o vídeo não toca dentro da fábrica, embora o site abra.
+- Rede da empresa cliente: se a TI filtra sites, peça para liberar o host da plataforma e `*.r2.cloudflarestorage.com` (vídeos e envio direto). Sem isso o vídeo ainda toca, pelo nosso servidor, mas gasta a banda da VM ([PRODUCAO.md](PRODUCAO.md), "Quando a rede não alcança o R2").
 
 1. No painel da Cloudflare, em **R2**, crie um bucket **privado** para os vídeos (por exemplo, `sipat-videos`).
 2. Crie uma chave de API do R2 (token S3) com permissão de leitura e escrita **somente nesse bucket**. Anote o endereço da conta (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), o *Access Key ID* e o *Secret Access Key*.
@@ -90,24 +90,9 @@ Com o R2, o participante assiste por links assinados e temporários direto da Cl
    ```
    O comando imprime uma linha por vídeo (`copiado  <título>  <Mbps> Mbps`) e um resumo no fim. Ele pode ser repetido sem problema: copia de novo por cima. Vídeos acima de 3 Mbps saem marcados como `PESADO`. Um vídeo sem arquivo no volume aparece como `sem arquivo na origem`; um envio que falha (chave ou bucket errados, rede) aparece como `falha ao copiar: <motivo>`. Nos dois casos o comando continua com os demais vídeos e termina com erro.
 5. **Depois troque.** Defina `VIDEO_STORAGE_PROVIDER=R2` no `deploy/.env.production` e reinicie a API (`docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml up -d api`).
-6. Para cada vídeo marcado como `PESADO`, **converta a 720p no próprio lugar, no volume `platform-videos`**, fora do horário em que as pessoas assistem, e rode a cópia de novo. A conversão da API (passo 7) **não** refaz a 720p de um vídeo que já está no ar, justamente para não trocar o arquivo debaixo de quem está assistindo; por isso o vídeo pesado continua pesado até esta troca manual. Enviar um vídeo novo pelo painel cria um vídeo com **outro id** e **não** altera os Dias que já foram entregues (eles continuam apontando para o vídeo antigo); por isso a troca é feita no arquivo. O arquivo de cada vídeo se chama `<id sem hífens>.video` (ver `FilePlatformCourseVideoStorage`). Descubra o id e o caminho:
-   ```bash
-   docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
-   select "Id", "Title", "SizeBytes" from learning."PlatformCourseVideos" order by "Title";
-   SQL
-   DIR=$(docker volume inspect sipat-online-production_platform-videos --format '{{ .Mountpoint }}')
-   ID=<Id do vídeo pesado, sem os hífens>
-   ```
-   Converta para um arquivo temporário na mesma pasta, guarde o original e mova o convertido por cima (a API continua servindo o arquivo antigo até o `mv`):
-   ```bash
-   sudo deploy/scripts/convert-video.sh "$DIR/$ID.video" "$DIR/$ID.tmp.mp4"
-   sudo cp -p "$DIR/$ID.video" "/var/backups/$ID.original.video"   # opcional: guarda o original fora do volume
-   sudo chown --reference="$DIR/$ID.video" "$DIR/$ID.tmp.mp4"
-   sudo mv "$DIR/$ID.tmp.mp4" "$DIR/$ID.video"
-   ```
-   Em seguida rode a cópia (passo 4) outra vez. Ela envia o **tamanho real do arquivo** e, ao copiar com sucesso, corrige o `SizeBytes` cadastrado; o Mbps da linha já sai calculado com o tamanho novo.
-7. **A 480p dos vídeos antigos sai sozinha**: entre 1h e 5h de Brasília, com a fila vazia, a API converte um a um os vídeos prontos que ainda não têm 480p; o que sobrar às 5h fica para a noite seguinte, e um vídeo que falhou só é tentado de novo depois de 7 dias. Para não esperar a madrugada, use `--convert-catalog-videos` (veja **Conversão automática** abaixo). Nos dois casos a API em execução cria **somente a 480p**, a partir da 720p atual, **mantendo o mesmo id**. A 720p **não é recodificada**: o arquivo, o tamanho e o tipo continuam exatamente os mesmos, então os Dias já entregues e quem estiver assistindo naquele momento não percebem nada; o vídeo continua no ar durante a conversão. Rode depois do passo 6, para a 480p sair da 720p já leve.
-8. **Todo vídeo novo é convertido sozinho no envio**: H.264 720p e 480p e, quando o original tem **mais de 720 linhas**, também 1080p (áudio AAC e `faststart`), em `videos/<id>/720p.mp4`, `480p.mp4` e `1080p.mp4`. A receita é qualidade fixa com teto (CRF 23, até 5 Mbps na 1080p e 2,5 Mbps na 720p; CRF 25, até 1 Mbps na 480p): cena calma gasta menos, cena agitada não perde qualidade. Um original de 720p ou menor não ganha 1080p: ela seria a mesma imagem ampliada. A 480p existe para a internet fraca: sem ela o player não tem para onde descer quando a 720p trava. O player começa na 1080p em rede rápida ou desconhecida, na 720p de 2 a 5 Mbps, na 480p em rede lenta, e desce um degrau quando trava. Não é preciso preparar o arquivo antes.
+6. Um vídeo marcado como `PESADO` continua tocando como está. Para deixá-lo leve, envie-o de novo pela biblioteca, que o converte sozinha: o vídeo novo tem **outro id**, então vale para os Dias montados depois, e os já entregues seguem com o antigo.
+7. **A 480p dos vídeos antigos sai sozinha**: entre 1h e 5h de Brasília, com a fila vazia, a API converte um a um os vídeos prontos que ainda não têm 480p; o que sobrar às 5h fica para a noite seguinte, e um vídeo que falhou só é tentado de novo depois de 7 dias. Para não esperar a madrugada, use `--convert-catalog-videos` (veja **Conversão automática** abaixo). Nos dois casos a API em execução cria **somente a 480p**, a partir da 720p atual, **mantendo o mesmo id**. A 720p **não é recodificada**: o arquivo, o tamanho e o tipo continuam exatamente os mesmos, então os Dias já entregues e quem estiver assistindo naquele momento não percebem nada; o vídeo continua no ar durante a conversão.
+8. **Todo vídeo novo é convertido sozinho no envio**: H.264 720p e 480p e, quando o original tem **mais de 720 linhas**, também 1080p (áudio AAC e `faststart`), em `videos/<id>/720p.mp4`, `480p.mp4` e `1080p.mp4`. A receita é qualidade fixa com teto (CRF 23, até 5 Mbps na 1080p e 2,5 Mbps na 720p; CRF 25, até 1 Mbps na 480p): cena calma gasta menos, cena agitada não perde qualidade. Um original de 720p ou menor não ganha 1080p: ela seria a mesma imagem ampliada. A 480p existe para a internet fraca: sem ela o player não tem para onde descer quando a 720p trava. O player começa na 1080p em rede rápida ou desconhecida (no celular, no máximo 720p), na 720p de 2 a 5 Mbps, na 480p em rede lenta, e desce um degrau quando trava. Não é preciso preparar o arquivo antes.
 
 ### Conversão automática
 - A imagem da API já traz o `ffmpeg`. Cada envio fica guardado (com `VIDEO_STORAGE_PROVIDER=File`, no volume `video-work`, na API `/var/sipat/video-work`; com `R2`, veja o item seguinte) e aparece na biblioteca como **Processando**; a API converte **um vídeo por vez**, em prioridade baixa (`nice`), para não disputar a CPU com quem está assistindo. Ao terminar, o vídeo fica **Pronto** e o original sai da pasta. Um vídeo **Processando** não pode entrar num Dia.
@@ -141,7 +126,7 @@ O banco roda na própria VM; sem cópia externa, perder o disco é perder tudo. 
    sudo systemctl enable --now sipat-backup.timer
    systemctl list-timers sipat-backup.timer   # próxima execução
    ```
-   Depois de instalar, **rode o serviço uma vez agora** e confira que ele funciona sob o systemd (que não tem o ambiente do seu terminal; a unidade já define `HOME` e `RCLONE_CONFIG` para `/root`): `sudo systemctl start sipat-backup.service` e `journalctl -u sipat-backup.service -e`. Se o rclone estiver configurado para outro usuário, ajuste `RCLONE_CONFIG` na unidade.
+   Depois de instalar, **rode o serviço uma vez agora** e confira que ele funciona sob o systemd (que não tem o ambiente do seu terminal; a unidade define só `HOME=/root`): `sudo systemctl start sipat-backup.service` e `journalctl -u sipat-backup.service -e`. Se o rclone estiver configurado para outro usuário, acrescente à unidade `Environment=RCLONE_CONFIG=<caminho do rclone.conf>`.
 7. **Ensaie a restauração antes de 25/11.** Restaurar não toca no banco em uso: cria o banco novo `sipat_online_restore_test` (apagando-o antes, se existir) e imprime as contagens de `Tenants`, `LearningProgress` e `PlatformCourseVideos` para você comparar com a produção:
    ```bash
    deploy/scripts/restore-postgres.sh r2:sipat-backups/postgres/<arquivo>.dump
