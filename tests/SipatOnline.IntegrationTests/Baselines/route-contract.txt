@@ -199,12 +199,12 @@ GET /api/tenant/certificate-template/logo | auth=policy:ManageCompany | rate=- |
 GET /api/tenant/certificate-template/preview | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/tenant/certificate-template/{templateId:guid}/{slot} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=templateId:Path:Guid,slot:Path:String
 GET /api/tenant/logo/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Everyone } | in=key:Path:String,v:Query:String
-GET /api/training-links/{sipatId:guid} | auth=anonymous | rate=client-errors | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
+GET /api/training-links/{sipatId:guid} | auth=anonymous | rate=training-links | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
 GET /health/conversion | auth=open | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/admin/chat/accept | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/admin/chat/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,text:String}
-POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
-POST /api/admin/chat/messages/{messageId:long}/report | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
+POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{reason:String}
+POST /api/admin/chat/messages/{messageId:long}/report | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String}
 POST /api/admin/chat/read | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,lastId:Int64}
 POST /api/admin/chat/reports/{reportId:guid}/dismiss | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
 POST /api/admin/comments/{commentId:long}/keep | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
@@ -261,8 +261,8 @@ POST /api/admin/users/delete | auth=policy:ManageUnits | rate=- | csrf=- | limit
 POST /api/admin/users/import | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{createOnly:Boolean,defaultUnitId:Guid?,dryRun:Boolean,rows:IReadOnlyList<ImportRow>}
 POST /api/chat/accept | auth=user | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Administrators } | in=-
 POST /api/chat/messages | auth=user | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Administrators } | in=request:Body:{group:String,text:String}
-POST /api/chat/messages/{messageId:long}/remove | auth=user | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
-POST /api/chat/messages/{messageId:long}/report | auth=user | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
+POST /api/chat/messages/{messageId:long}/remove | auth=user | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{reason:String}
+POST /api/chat/messages/{messageId:long}/report | auth=user | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String}
 POST /api/chat/read | auth=user | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Administrators } | in=request:Body:{group:String,lastId:Int64}
 POST /api/chat/reports/{reportId:guid}/dismiss | auth=user | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
 POST /api/client-errors | auth=anonymous | rate=client-errors | csrf=- | limits=body:16384 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{kind:String,message:String,source:String,stack:String,url:String}

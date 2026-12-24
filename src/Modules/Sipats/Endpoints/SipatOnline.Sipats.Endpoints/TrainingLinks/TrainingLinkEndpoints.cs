@@ -10,6 +10,8 @@ namespace SipatOnline.Sipats.Endpoints.TrainingLinks;
 /// <summary>Where the link of a training leads, for whoever opens it at an address that is not its company's.</summary>
 public static class TrainingLinkEndpoints
 {
+    public const string RateLimitPolicy = "training-links";
+
     public static IEndpointRouteBuilder MapTrainingLinkEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/training-links/{sipatId:guid}", async (
@@ -19,7 +21,7 @@ public static class TrainingLinkEndpoints
             // one answer for a training that is not there, is not out yet or has no address to give: nothing says which
             (await getAddress.HandleAsync(new GetTrainingAddressQuery(sipatId), cancellationToken)).ToHttp(address => TypedResults.Ok(address)))
             .AllowAnonymous()
-            .RequireRateLimiting(OpenDoorRate.Policy)
+            .RequireRateLimiting(RateLimitPolicy)
             .WithTags("Learning");
         return endpoints;
     }

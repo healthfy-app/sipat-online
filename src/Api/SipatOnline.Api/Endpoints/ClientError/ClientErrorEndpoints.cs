@@ -13,6 +13,8 @@ internal static class ClientErrorEndpoints
 {
     public const string Path = "/api/client-errors";
 
+    public const string RateLimitPolicy = "client-errors";
+
     private const int LargestReport = 16_384;
 
     public static IEndpointRouteBuilder MapClientErrorEndpoints(this IEndpointRouteBuilder endpoints)
@@ -24,7 +26,7 @@ internal static class ClientErrorEndpoints
             (await reportError.HandleAsync(report, cancellationToken)).ToHttp(_ => TypedResults.NoContent()))
             .AllowAnonymous()
             .WhenCompanyCloses(StillAnswers.Everyone)
-            .RequireRateLimiting(OpenDoorRate.Policy)
+            .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(LargestReport))
             .WithTags("Observability");
         return endpoints;
