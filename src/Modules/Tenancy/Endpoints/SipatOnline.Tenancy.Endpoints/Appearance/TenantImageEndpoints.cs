@@ -30,11 +30,10 @@ public static class TenantImageEndpoints
     }
 
     /// <summary>The version is the hash of the picture, so an address that carries one never shows another picture.</summary>
-    private static IResult Picture(Result<CompanyImage> image, string? version, int width, HttpContext context)
+    private static IResult Picture(Result<CompanyImage> found, string? version, int width, HttpContext context) => found.ToHttp(image =>
     {
-        if (!image.IsSuccess) return Results.NotFound();
         context.Response.Headers.CacheControl = string.IsNullOrEmpty(version) ? "no-cache" : "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return new LightPicture(image.Value.Data, image.Value.ContentType, width);
-    }
+        return new LightPicture(image.Data, image.ContentType, width);
+    });
 }
