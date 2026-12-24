@@ -10,7 +10,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -19,9 +18,8 @@ public sealed class CompanyPlanApiTests
     [DockerFact]
     public async Task Plan_DecidesWhatACompanyCanPersonalize_AndTheOperatorChangesIt()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         Guid readyVideo, freeVideo;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -159,9 +157,8 @@ public sealed class CompanyPlanApiTests
     [DockerFact]
     public async Task Plans_ApplyTheRulesOfThePlansPage()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         Guid first, second, other, internalVideo, internalSubject, readySipat, otherModule;
         await using (var scope = factory.Services.CreateAsyncScope())
         {

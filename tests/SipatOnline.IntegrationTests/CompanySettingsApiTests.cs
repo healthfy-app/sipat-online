@@ -8,7 +8,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -25,7 +24,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task People_limit_takes_a_number_or_nothing_and_refuses_the_rest()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "limite-acessos");
@@ -42,7 +41,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task Avatar_3d_switch_shows_in_the_company_branding()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "personagem-3d");
@@ -60,7 +59,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task Login_page_signup_is_turned_off_and_on_by_the_operation()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "cadastro-login");
@@ -82,7 +81,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task A_deactivated_company_stops_answering_at_once_and_comes_back()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "liga-desliga");
@@ -102,7 +101,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task A_company_created_with_plan_and_limit_keeps_both()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
 
@@ -129,7 +128,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task Operator_changes_leave_an_audit_trail()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "trilha-auditoria");
@@ -152,7 +151,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task Plan_catalog_changes_leave_an_audit_trail()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         var company = await CreateAsync(operation, "catalogo-auditoria");
@@ -181,7 +180,7 @@ public sealed class CompanySettingsApiTests
     [DockerFact]
     public async Task Appearance_refusals_keep_their_status_and_message()
     {
-        await using var postgres = await StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await FactoryAsync(postgres);
         using var operation = await OperatorAsync(factory);
         await CreateAsync(operation, "aparencia-recusas", "Diamante");
@@ -210,16 +209,9 @@ public sealed class CompanySettingsApiTests
     private static object Appearance(string primaryColor = "#123456", string? logo = null, bool removeLogo = false, string? banner = null, bool removeBanner = false) =>
         new { primaryColor, secondaryColor = "#FFFFFF", logoBase64 = logo, removeLogo, bannerBase64 = banner, removeBanner };
 
-    private static async Task<PostgreSqlContainer> StartAsync()
+    private static async Task<SipatOnlineApiFactory> FactoryAsync(TestDatabase postgres)
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
-
-    private static async Task<SipatOnlineApiFactory> FactoryAsync(PostgreSqlContainer postgres)
-    {
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         return factory;

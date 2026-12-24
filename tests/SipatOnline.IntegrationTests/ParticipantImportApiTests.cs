@@ -12,7 +12,6 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using Testcontainers.PostgreSql;
 using Xunit.Abstractions;
 
 namespace SipatOnline.IntegrationTests;
@@ -24,7 +23,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task DryRun_ReportsAndSavesNothing()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var before = await CountUsersAsync(factory);
@@ -44,7 +43,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_CreatesWithStandardizedData()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Tecnologia da Informação")).Single();
@@ -73,7 +72,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_GeneratesLoginsWithoutCollision()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "maria.silva", "Maria Aparecida Silva");
@@ -89,7 +88,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_UnknownSector_JoinsTheCompanyList()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await AddSectorsAsync(admin, token, "Produção");
@@ -107,7 +106,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_MissingUnitAndSector_HoldsNobodyBack()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "Joao-Existente", "Joao Existente");
@@ -129,7 +128,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_EmptyCellKeepsExistingData()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -154,7 +153,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_PartialSheetUpdatesSectorOnly()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -181,7 +180,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_SameSheetTwice_NoDuplicates()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         ImportRow[] sheet = [Row(2, "Carlos Pereira"), Row(3, "beatriz  lima")];
@@ -202,7 +201,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_RepeatedLineInSameSheet_RejectsSecond()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
 
@@ -229,7 +228,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_NewPersonGetsPublishedTrainingDays()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres, developmentSampleEnabled: true);
         var (admin, token) = await SignInAdminAsync(factory);
 
@@ -251,7 +250,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_AnAdministratorIsAPersonOfTheCompanyToo()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
 
@@ -270,7 +269,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_MoreThan2000Rows_IsRefused()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var rows = Enumerable.Range(2, 2001).Select(index => Row(index, $"Pessoa {index}")).ToArray();
@@ -284,7 +283,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_RegistrationOnly_FindsPersonWithOtherLogin()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var sector = (await AddSectorsAsync(admin, token, "Produção")).Single();
@@ -307,7 +306,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_RegistrationOfAnotherPerson_IsRejected()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "Joao-Existente", "Joao Existente");
@@ -341,7 +340,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_600NewPeople_FinishesWellUnderTheTimeout()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         var rows = Enumerable.Range(2, 600).Select(index => Row(index, $"Pessoa {index}") with { RegistrationNumber = $"M{index}" }).ToArray();
@@ -377,7 +376,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_UpdatesUnlockedNameButKeepsLockedName()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "livre", "Nome Antigo");
@@ -399,7 +398,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task DryRun_UpdateChangesNothing()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await AddSectorsAsync(admin, token, "Produção");
@@ -422,7 +421,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_UpdateRotatesStampAndFreesReplacedRegistration()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "joao", "Joao Existente");
@@ -443,7 +442,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_UnreadableCharacters_RejectsTheLine()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await AddSectorsAsync(admin, token, "Produção");
@@ -463,7 +462,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_LegacyLoginTypedAsTheRegistration_UpdatesThatPerson()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "12.345-6", "Joao Legado");
@@ -485,7 +484,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_CreateOnly_RefusesSomeoneWhoExists()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "joao", "Joao Existente");
@@ -514,7 +513,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_ScientificNotation_RejectsTheLine()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         const string message = "A matrícula veio em notação científica (ex.: 1,23E+10). No Excel, formate a coluna como Texto e exporte de novo.";
@@ -531,7 +530,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     [DockerFact]
     public async Task Import_NewPeopleOfAChunk_GetTheDaysAndNobodyElseIsTouched()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = await CreateFactoryAsync(postgres, developmentSampleEnabled: true);
         var (admin, token) = await SignInAdminAsync(factory);
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -611,16 +610,9 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
         return await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Users.CountAsync();
     }
 
-    private static async Task<PostgreSqlContainer> StartPostgresAsync()
+    private static async Task<SipatOnlineApiFactory> CreateFactoryAsync(TestDatabase postgres, bool developmentSampleEnabled = false)
     {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
-
-    private static async Task<SipatOnlineApiFactory> CreateFactoryAsync(PostgreSqlContainer postgres, bool developmentSampleEnabled = false)
-    {
-        var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled);
+        var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled);
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         return factory;

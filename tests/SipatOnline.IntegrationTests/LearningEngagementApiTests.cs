@@ -17,7 +17,6 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Infrastructure.Certificates;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -29,9 +28,8 @@ public sealed class LearningEngagementApiTests
     [DockerFact]
     public async Task PublishedCourse_PlaysWithImmutableActivitiesAndIssuesBrandedCertificateFromVerifiedCoverage()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), developmentSampleEnabled: true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, developmentSampleEnabled: true);
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();

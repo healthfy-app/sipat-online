@@ -8,7 +8,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -17,10 +16,9 @@ public sealed class TenantScopedIdentityTests
     [DockerFact]
     public async Task LoginIdentifier_IsUniqueWithinTenantAndReusableAcrossTenants()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
 
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
         var cancellationToken = CancellationToken.None;
@@ -83,10 +81,9 @@ public sealed class TenantScopedIdentityTests
     [DockerFact]
     public async Task Partner_of_a_company_is_kept_without_undoing_another_change()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
 
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
         var cancellationToken = CancellationToken.None;

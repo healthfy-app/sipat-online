@@ -9,7 +9,6 @@ using SipatOnline.Learning.Endpoints.Catalog;
 using SipatOnline.Learning.Endpoints.Games;
 using SipatOnline.Learning.Endpoints.Videos;
 using SipatOnline.Tenancy.Application.Provisioning;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -20,9 +19,8 @@ public sealed class PlatformCourseCatalogApiTests
     [DockerFact]
     public async Task PlatformOperator_ManagesCourseLifecycleWithSharedVideoLibrary()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>()
@@ -217,9 +215,8 @@ public sealed class PlatformCourseCatalogApiTests
     [DockerFact]
     public async Task Course_GroupsVideosInLessons_WithCourseOnlyTitlesAndCopies()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
@@ -452,9 +449,9 @@ public sealed class PlatformCourseCatalogApiTests
 
     private sealed class ExternalEnvironment : IAsyncDisposable
     {
-        private readonly PostgreSqlContainer postgres;
+        private readonly TestDatabase postgres;
 
-        private ExternalEnvironment(PostgreSqlContainer postgres, SipatOnlineApiFactory factory, HttpClient client)
+        private ExternalEnvironment(TestDatabase postgres, SipatOnlineApiFactory factory, HttpClient client)
         {
             this.postgres = postgres;
             Factory = factory;
@@ -467,9 +464,8 @@ public sealed class PlatformCourseCatalogApiTests
 
         public static async Task<ExternalEnvironment> StartAsync()
         {
-            var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-            await postgres.StartAsync();
-            var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+            var postgres = await TestDatabase.CreateAsync();
+            var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
             await using (var scope = factory.Services.CreateAsyncScope())
             {
                 await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>()

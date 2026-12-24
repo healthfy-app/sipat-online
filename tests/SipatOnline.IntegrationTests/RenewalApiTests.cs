@@ -14,7 +14,6 @@ using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Orders;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -31,10 +30,9 @@ public sealed class RenewalApiTests
     [DockerFact]
     public async Task A_paid_renewal_reopens_the_same_company_for_thirty_days()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = WithAsaas(source, asaas);
         var today = Brasilia.Today(TimeProvider.System);
         int companies;
@@ -117,10 +115,9 @@ public sealed class RenewalApiTests
     [DockerFact]
     public async Task A_foreign_or_expired_ticket_is_refused()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = WithAsaas(source, asaas);
         await using (var scope = factory.Services.CreateAsyncScope())
         {

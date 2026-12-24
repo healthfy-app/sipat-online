@@ -11,7 +11,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -36,8 +35,8 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Start_says_multipart_when_the_storage_is_file()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio: null, directUpload: true, converts: false);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString, minio: null, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
 
         using var response = await Start(client, "video/mp4", 1234);
@@ -52,9 +51,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Start_says_multipart_when_direct_upload_is_off()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: false, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: false, converts: false);
         using var client = await OperatorClient(factory);
 
         using var response = await Start(client, "video/mp4", 1234);
@@ -68,9 +67,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Start_refuses_a_type_other_than_mp4_or_webm()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
 
         using var response = await Start(client, "text/html", 1234);
@@ -81,9 +80,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Start_refuses_more_than_2_GB()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
 
         using var tooBig = await Start(client, "video/mp4", MaxSize + 1);
@@ -96,9 +95,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Direct_upload_then_complete_creates_a_processing_video_and_queues_it()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: true);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: true);
         using var client = await OperatorClient(factory);
 
         var ticket = await StartDirect(client, "video/mp4", Mp4.Length);
@@ -134,9 +133,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Direct_upload_then_complete_without_conversion_creates_a_ready_video()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
         var ticket = await StartDirect(client, "video/mp4", Mp4.Length);
         var videoId = ticket.GetProperty("videoId").GetGuid();
@@ -157,9 +156,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Complete_into_a_course_adds_the_video_to_it()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
         using var created = await Send(client, "/api/platform/catalog/courses", new { title = "EPI", description = (string?)null });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -179,9 +178,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Complete_without_an_uploaded_object_is_not_found()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
         var videoId = (await StartDirect(client, "video/mp4", Mp4.Length)).GetProperty("videoId").GetGuid();
 
@@ -194,9 +193,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Complete_twice_is_a_conflict()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: true);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: true);
         using var client = await OperatorClient(factory);
         var ticket = await StartDirect(client, "video/mp4", Mp4.Length);
         var videoId = ticket.GetProperty("videoId").GetGuid();
@@ -215,9 +214,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Complete_with_a_file_that_is_not_a_video_deletes_it()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
         var html = "<html><body>not a video</body></html>"u8.ToArray();
         var ticket = await StartDirect(client, "video/mp4", html.Length);
@@ -234,9 +233,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Chunked_upload_resumes_from_the_parts_in_the_bucket_and_registers_the_video()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: true);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: true);
         using var client = await OperatorClient(factory);
         var partSize = (int)VideoUploadParts.SizeBytes;
         var original = new byte[partSize + 1000];
@@ -281,9 +280,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Chunked_upload_abort_drops_the_parts()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
         using var started = await Send(client, "/api/platform/catalog/videos/uploads/chunked", new { contentType = "video/mp4", sizeBytes = Mp4.Length });
         var start = await Read(started);
@@ -302,8 +301,8 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Chunked_start_says_multipart_when_the_storage_is_file()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio: null, directUpload: true, converts: false);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = await StartFactory(postgres.ConnectionString, minio: null, directUpload: true, converts: false);
         using var client = await OperatorClient(factory);
 
         using var response = await Send(client, "/api/platform/catalog/videos/uploads/chunked", new { contentType = "video/mp4", sizeBytes = 1234 });
@@ -330,9 +329,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task Complete_of_an_object_larger_than_2_GB_deletes_it()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         var fake = new FakeDirectVideoUploadStore(new UploadedObject(MaxSize + 1, "video/mp4", Mp4[..12]));
-        await using var started = await StartFactory(postgres.GetConnectionString(), minio: null, directUpload: false, converts: false);
+        await using var started = await StartFactory(postgres.ConnectionString, minio: null, directUpload: false, converts: false);
         await using var factory = started.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddSingleton<IDirectVideoUploadStore>(fake)));
         using var client = await OperatorClient(factory);
@@ -348,9 +347,9 @@ public sealed class DirectVideoUploadApiTests : IDisposable
     [DockerFact]
     public async Task A_company_admin_cannot_start_an_upload()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: false);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio, directUpload: true, converts: false);
         using var admin = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://integration-test.localhost"),
@@ -457,13 +456,6 @@ public sealed class DirectVideoUploadApiTests : IDisposable
 
     private static async Task<JsonElement> Read(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
-    }
 
     private sealed class FakeDirectVideoUploadStore(UploadedObject uploaded) : IDirectVideoUploadStore
     {

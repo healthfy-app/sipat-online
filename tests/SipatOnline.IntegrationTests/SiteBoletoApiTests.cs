@@ -10,7 +10,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Infrastructure.Orders;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -27,10 +26,9 @@ public sealed class SiteBoletoApiTests
     [DockerFact]
     public async Task The_operation_lets_a_company_in_before_its_boleto_is_paid_and_the_payment_is_a_matter_apart()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         using var asaas = new AsaasStub();
-        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var source = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var factory = source.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));

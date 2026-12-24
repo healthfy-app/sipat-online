@@ -9,7 +9,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Domain.Tenants;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -110,9 +109,8 @@ public sealed class CompanyFilterTests
     [DockerFact]
     public async Task A_company_sees_its_rows_and_the_platform_s_and_the_operation_sees_every_company()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         var token = CancellationToken.None;
         var first = SipatOnlineApiFactory.DefaultTenantId;
         var other = Guid.NewGuid();
