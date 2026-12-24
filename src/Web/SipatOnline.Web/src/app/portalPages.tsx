@@ -3,7 +3,6 @@ import { Navigate, Route } from 'react-router-dom';
 import { getCompanyAdministrationId, type IdentitySession, type TenantBranding } from '../api';
 import { ReactionTabs } from '../comments/ReactionTabs';
 import CompanyContext from '../companies/CompanyContext';
-import LearningPage from '../LearningPage';
 import { operationPages } from '../operationPages';
 import { partnerActing } from '../partners/partnerPages';
 import PlanDoor from '../plans/PlanDoor';
@@ -12,27 +11,29 @@ import { LegacySipatRedirect } from '../trainings/LegacySipatRedirect';
 import { Closed } from './Closed';
 import { administersCompany, managesCompany } from './companyAccess';
 import {
-  AdministrationPage, BrandingPage, CertificatesPage, CertificatesRepositoryPage, ChatOperationPage, ChatTaste,
-  CollaboratorsPage, CommentsPage, CompanyHome, CompanyRankingPage, OperationRanking, PlanPage,
-  PlatformCompaniesPage, PlatformCompanyEmployeesPage, PlatformCoursesPage, PlatformHomePage, PlatformSettingsPage,
-  PlaybackQualityComparisonPage, PlaybackQualityPage, ProfilePage, RankingTaste, RegistryPage, SignupDeskPage,
-  SipatBuilderPage, SipatsPage, TenantLearningDashboardPage, TrainingEditorPage, VideoLibraryPage, VideoLikesPage,
+  AdministrationPage, BrandingPage, CertificatesRepositoryPage, ChatOperationPage, ChatTaste, CollaboratorsPage,
+  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage, PlatformCompaniesPage,
+  PlatformCompanyEmployeesPage, PlatformCoursesPage, PlatformHomePage, PlatformSettingsPage,
+  PlaybackQualityComparisonPage, PlaybackQualityPage, RankingTaste, RegistryPage, SignupDeskPage, SipatBuilderPage,
+  SipatsPage, TenantLearningDashboardPage, TrainingEditorPage, VideoLibraryPage, VideoLikesPage,
 } from './lazyPages';
+import { CertificatesPage, ProfilePage } from './learnerLazyPages';
 
-/** The pages inside the portal, each behind the door of who it is for. `onTenant`: the company's look was saved. */
+/** The pages inside the management's portal, each behind the door of who it is for. `onTenant`: the company's look was saved. */
 export function portalPages({ tenant, session, onTenant }: {
   tenant: TenantBranding;
-  session: IdentitySession | null;
+  session: IdentitySession;
   onTenant: (tenant: TenantBranding) => void;
 }) {
   /** A page of whoever administrates the company, or some units of it. */
-  const managed = (page: ReactNode) => (session && managesCompany(session) ? page : <Closed session={session} />);
+  const managed = (page: ReactNode) => (managesCompany(session) ? page : <Closed session={session} />);
   /** A page of whoever administrates the whole company. */
-  const administered = (page: ReactNode) => (session && administersCompany(session) ? page : <Closed session={session} />);
+  const administered = (page: ReactNode) => (administersCompany(session) ? page : <Closed session={session} />);
   /** A page of the operation. */
-  const operated = (page: ReactNode) => (tenant.tenantKey === 'platform' && session?.can.operate ? page : <Closed session={session} />);
+  const operated = (page: ReactNode) => (tenant.tenantKey === 'platform' && session.can.operate ? page : <Closed session={session} />);
   /** A page of whoever takes the trainings. */
-  const learned = (page: ReactNode) => (session?.can.learn ? page : <Closed session={session} />);
+  const learned = (page: ReactNode) => (session.can.learn ? page : <Closed session={session} />);
+  const trainings = <LearningPage participantId={session.id} participantName={session.displayName} />;
 
   return <>
     <Route
@@ -41,7 +42,7 @@ export function portalPages({ tenant, session, onTenant }: {
         <TenantLearningDashboardPage
           brandColor={tenant.primaryColor}
           companyName={tenant.tenantName}
-          personId={session?.id}
+          personId={session.id}
         />,
       )}
     />
@@ -76,7 +77,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
     <Route
       path="/admin/learning"
-      element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} me={session?.id} />)}
+      element={managed(<CollaboratorsPage canAppoint={session.can.operate || partnerActing()} canDelegate={session.can.delegate} me={session.id} />)}
     />
     <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
     <Route
@@ -85,7 +86,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/admin/ranking"
-      element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate || partnerActing() ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
+      element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session.can.operate || partnerActing() ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
     />
     <Route
       path="/platform/companies/:companyId/ranking"
@@ -112,7 +113,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/admin/autocadastro"
-      element={managed(<ReadOnlyFence><SignupDeskPage changesDoor={session?.can.operate} company={tenant.tenantName} logo={tenant.logoReference} /></ReadOnlyFence>)}
+      element={managed(<ReadOnlyFence><SignupDeskPage changesDoor={session.can.operate} company={tenant.tenantName} logo={tenant.logoReference} /></ReadOnlyFence>)}
     />
     <Route
       path="/platform/companies/:companyId/autocadastro"
@@ -138,19 +139,19 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/learning"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(trainings)}
     />
     {/* each person's own page; the operation's accounts belong to no company and have none */}
-    <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={tenant.primaryColor} live3d={tenant.avatar3d === true} /> : <Closed session={session} />} />
+    <Route path="/perfil" element={!session.can.operate ? <ProfilePage brandColor={tenant.primaryColor} live3d={tenant.avatar3d === true} /> : <Closed session={session} />} />
     <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
     {/* the page of one training, by its name (or its id) */}
     <Route
       path="/learning/treinamentos/:trainingId"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(trainings)}
     />
     <Route
       path="/learning/tracks/:trackId"
-      element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
+      element={learned(trainings)}
     />
     <Route path="/platform" element={operated(<PlatformHomePage />)} />
     {/* the operator's overview left the menu: the companies list already says what it said */}
@@ -167,7 +168,7 @@ export function portalPages({ tenant, session, onTenant }: {
     {/* a template of the operation on the same board of days a company's training uses */}
     <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
     <Route path="/platform/courses/:courseId/edit" element={operated(<PlatformCoursesPage />)} />
-    <Route path="/platform/chat" element={session?.can.operate ? <ChatOperationPage /> : <Closed session={session} />} />
-    <Route path="/platform/settings" element={operated(session && <PlatformSettingsPage tenant={tenant} session={session} />)} />
+    <Route path="/platform/chat" element={session.can.operate ? <ChatOperationPage /> : <Closed session={session} />} />
+    <Route path="/platform/settings" element={operated(<PlatformSettingsPage tenant={tenant} session={session} />)} />
   </>;
 }

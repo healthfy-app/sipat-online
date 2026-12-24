@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using SipatOnline.Identity.Contracts;
+using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
@@ -11,6 +12,6 @@ public sealed class SignedInPassword(UserManager<PlatformIdentityUser> users, Si
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(password) || await users.FindByIdAsync(userId) is not { } user) return false;
-        return (await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)).Succeeded;
+        return (await PasswordTurns.TakeAsync(() => signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true), cancellationToken)).Succeeded;
     }
 }

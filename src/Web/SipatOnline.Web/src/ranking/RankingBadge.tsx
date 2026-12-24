@@ -1,7 +1,8 @@
 import { ChevronRight, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getRanking } from '@/api';
+import { getMyStanding } from '@/api';
+import { deviceCopy } from '@/lib/deviceCopy';
 import { keptAnswer } from '@/lib/keptAnswer';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
@@ -14,50 +15,35 @@ export interface Standing {
 }
 
 /** What the badge last showed, by person: it is back at once on the next visit, without waiting for the answer. */
-const storageKey = (participantId: string) => `sipat:ranking-badge:${participantId}`;
-function remembered(participantId?: string): Standing | null {
-  if (!participantId) return null;
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey(participantId)) ?? 'null') as Standing | null;
-    return saved && typeof saved.points === 'number' ? saved : null;
-  } catch { return null; }
-}
-function remember(participantId: string | undefined, standing: Standing | null) {
-  if (!participantId) return;
-  try {
-    if (standing) localStorage.setItem(storageKey(participantId), JSON.stringify(standing));
-    else localStorage.removeItem(storageKey(participantId));
-  } catch { /* no storage: the badge simply waits for the answer next time */ }
-}
+const lastSeen = deviceCopy<Standing>('sipat:ranking-badge:', standing => typeof standing.points === 'number');
 
-// only the person's own place is shown here, so none of the first ones is asked for
-const kept = keptAnswer(() => getRanking('people', 'all', 'all', 0));
+const kept = keptAnswer(getMyStanding);
 /** A game may have been played: the next badge asks again. */
 export const forgetRankingStanding = kept.forget;
 
 /**
  * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
  * the screen). Null only while the company keeps the ranking closed: someone with no points yet sees 0 and can open it.
- * It is asked for only once there is something on screen to show it in (`enabled`).
+ * It is asked for right away and given once there is something on screen to show it in (`shown`): a badge that came
+ * after the trainings would push them down.
  */
-export function useRankingStanding(participantId?: string, enabled = true): Standing | null {
-  const [standing, setStanding] = useState<Standing | null>(() => remembered(participantId));
+export function useRankingStanding(participantId?: string, shown = true): Standing | null {
+  const [standing, setStanding] = useState<Standing | null>(() => lastSeen.read(participantId));
 
   useEffect(() => {
-    if (!enabled) return;
     let active = true;
     kept.ask(participantId).then(ranking => {
       if (!active) return;
       const next = ranking.visible === false ? null
         : { position: ranking.me?.position ?? null, points: ranking.me?.points ?? 0 };
-      const before = remembered(participantId)?.position ?? null;
+      const before = lastSeen.read(participantId)?.position ?? null;
       const rose = next && next.position !== null && before !== null && next.position < before ? before - next.position : 0;
       setStanding(next && rose ? { ...next, rose } : next);
-      remember(participantId, next);
+      lastSeen.write(participantId, next);
     }, () => undefined);
     return () => { active = false; };
-  }, [participantId, enabled]);
-  return enabled ? standing : null;
+  }, [participantId]);
+  return shown ? standing : null;
 }
 
 /**

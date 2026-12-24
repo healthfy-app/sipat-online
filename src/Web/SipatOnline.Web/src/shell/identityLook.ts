@@ -9,7 +9,7 @@ export type IdentityPlace = 'menu' | 'participant' | 'login' | 'form' | 'plain';
 
 const box = 'inline-flex items-center gap-3';
 const logo = 'h-[2.625rem] w-auto max-w-[10.25rem] object-contain max-[681px]:h-9 max-[681px]:max-w-30';
-const name = "truncate [font-family:'Schibsted_Grotesk',system-ui,sans-serif] text-[1rem] font-bold tracking-[-0.03em] text-foreground max-[681px]:max-w-[9.375rem] max-[681px]:text-[0.88rem]";
+const name = "truncate font-title text-[1rem] font-bold tracking-[-0.03em] text-foreground max-[681px]:max-w-[9.375rem] max-[681px]:text-[0.88rem]";
 // a wide logo has the name written in it: the name stays for who reads the screen
 const unseen = 'absolute size-px whitespace-nowrap [clip-path:inset(50%)]';
 const twoLines = 'line-clamp-2 leading-[1.2] whitespace-normal';
