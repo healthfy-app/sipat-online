@@ -7,8 +7,8 @@ using SipatOnline.Learning.Contracts;
 namespace SipatOnline.Identity.Infrastructure.Queries;
 
 /// <summary>
-/// Everything the platform keeps about someone: the record, which is kept here, and what each other module has of the
-/// person, which it tells by its contracts.
+/// What the platform keeps about someone: the record, which is kept here, and what each other module has of the person,
+/// which it tells by its contracts.
 /// </summary>
 public sealed class EfPersonalDataQueries(PlatformDbContext db, IPersonWritings writings, IPeopleProgress progress) : IPersonalDataQueries
 {
