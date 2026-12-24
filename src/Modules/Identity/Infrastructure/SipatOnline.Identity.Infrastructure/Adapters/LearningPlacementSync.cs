@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Participants;
+using SipatOnline.Identity.Domain.Participants;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;

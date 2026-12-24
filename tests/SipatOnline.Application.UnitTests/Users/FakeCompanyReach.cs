@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Application.UnitTests.Users;
 

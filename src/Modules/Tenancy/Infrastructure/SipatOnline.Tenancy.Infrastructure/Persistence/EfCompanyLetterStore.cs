@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Letters;
-using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 

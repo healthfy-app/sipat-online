@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <Using Include="SipatOnline.BuildingBlocks.Application.Plans" />
+
+    <Using Include="SipatOnline.BuildingBlocks.Domain.Plans" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 

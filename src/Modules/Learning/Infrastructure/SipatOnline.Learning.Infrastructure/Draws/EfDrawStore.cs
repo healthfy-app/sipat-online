@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;

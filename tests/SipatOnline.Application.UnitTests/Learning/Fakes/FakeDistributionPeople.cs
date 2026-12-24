@@ -1,5 +1,6 @@
-using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Audiences;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 

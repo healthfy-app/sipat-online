@@ -1,4 +1,5 @@
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 

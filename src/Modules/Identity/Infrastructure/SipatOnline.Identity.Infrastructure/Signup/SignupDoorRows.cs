@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;

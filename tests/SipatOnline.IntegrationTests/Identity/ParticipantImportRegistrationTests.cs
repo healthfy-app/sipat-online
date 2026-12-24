@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.IntegrationTests.Support;
 
 namespace SipatOnline.IntegrationTests.Identity;

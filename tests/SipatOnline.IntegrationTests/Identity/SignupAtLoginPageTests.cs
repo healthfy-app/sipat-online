@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 using SipatOnline.IntegrationTests.Support;

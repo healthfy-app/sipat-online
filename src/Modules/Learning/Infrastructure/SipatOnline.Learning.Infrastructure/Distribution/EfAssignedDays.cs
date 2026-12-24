@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 

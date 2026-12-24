@@ -1,4 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Mutes;
 
 namespace SipatOnline.Engagement.Application.Mutes;
 

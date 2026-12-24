@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Tenancy.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Endpoints.Orders;
 

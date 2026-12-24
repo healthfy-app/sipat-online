@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Signup.Roster;
 
 namespace SipatOnline.Identity.Application.Signup.Roster;
 

@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Contracts;
+using SipatOnline.Learning.Domain.Audiences;
 using SipatOnline.Learning.Infrastructure.Reach;
 
 namespace SipatOnline.Learning.Infrastructure.Audiences;

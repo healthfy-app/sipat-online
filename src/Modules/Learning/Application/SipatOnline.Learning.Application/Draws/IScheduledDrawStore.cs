@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>Where the draws set ahead wait for their hour, and how the platform draws one.</summary>

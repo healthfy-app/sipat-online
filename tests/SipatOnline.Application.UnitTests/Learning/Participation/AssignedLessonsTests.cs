@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Participation;
@@ -38,7 +39,7 @@ public sealed class AssignedLessonsTests
         var term = new ParticipationScene { Term = ParticipationScene.WithTerm };
 
         Assert.Equal(TrainingWindowErrors.Ended, await Refused(term, term.GiveLesson(isBonus: true, Tomorrow, Yesterday)));
-        Assert.Equal(LearningErrors.DayClosed(Tomorrow), await Refused(term, term.GiveLesson(isBonus: true, Tomorrow)));
+        Assert.Equal(ProgramDayErrors.Closed(Tomorrow), await Refused(term, term.GiveLesson(isBonus: true, Tomorrow)));
         Assert.Equal(BonusLessonErrors.Refused, await Refused(term, term.GiveLesson(isBonus: true)));
     }
 

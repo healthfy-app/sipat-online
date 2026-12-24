@@ -47,12 +47,12 @@ public sealed class CourseContentTests
         CourseLessonDraft Lesson(string title, string? description = null, params CourseLessonVideoDraft[] videos) => new(null, title, description, videos);
         var tooLong = new string('a', 201);
 
-        Assert.Equal(CatalogErrors.LessonsInvalid, LessonRules.Clean(null).Error);
-        Assert.Equal(CatalogErrors.LessonsInvalid, LessonRules.Clean([.. Enumerable.Repeat(Lesson("Aula"), 101)]).Error);
-        Assert.Equal(CatalogErrors.LessonInvalid, LessonRules.Clean([Lesson(" ")]).Error);
-        Assert.Equal(CatalogErrors.LessonInvalid, LessonRules.Clean([Lesson(tooLong)]).Error);
-        Assert.Equal(CatalogErrors.LessonInvalid, LessonRules.Clean([Lesson("Aula", new string('a', 2001))]).Error);
-        Assert.Equal(CatalogErrors.LessonVideoTitleInvalid,
+        Assert.Equal(CourseErrors.LessonsInvalid, LessonRules.Clean(null).Error);
+        Assert.Equal(CourseErrors.LessonsInvalid, LessonRules.Clean([.. Enumerable.Repeat(Lesson("Aula"), 101)]).Error);
+        Assert.Equal(CourseErrors.LessonInvalid, LessonRules.Clean([Lesson(" ")]).Error);
+        Assert.Equal(CourseErrors.LessonInvalid, LessonRules.Clean([Lesson(tooLong)]).Error);
+        Assert.Equal(CourseErrors.LessonInvalid, LessonRules.Clean([Lesson("Aula", new string('a', 2001))]).Error);
+        Assert.Equal(CourseErrors.LessonVideoTitleInvalid,
             LessonRules.Clean([Lesson("Aula", null, new CourseLessonVideoDraft(Guid.NewGuid(), tooLong))]).Error);
         Assert.Empty(LessonRules.Clean([]).Value);
     }

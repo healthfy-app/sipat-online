@@ -1,4 +1,4 @@
-using SipatOnline.Engagement.Application.Mutes;
+using SipatOnline.Engagement.Domain.Mutes;
 
 namespace SipatOnline.Engagement.Application.Comments.Moderation;
 

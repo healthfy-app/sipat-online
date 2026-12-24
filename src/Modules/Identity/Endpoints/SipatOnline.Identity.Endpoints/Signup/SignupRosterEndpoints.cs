@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Signup.Roster;
+using SipatOnline.Identity.Domain.Signup.Roster;
 
 namespace SipatOnline.Identity.Endpoints.Signup;
 

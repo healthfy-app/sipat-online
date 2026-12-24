@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Letters;
+using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 

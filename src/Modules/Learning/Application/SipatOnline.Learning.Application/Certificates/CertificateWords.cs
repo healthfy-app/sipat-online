@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Certificates;
+
 namespace SipatOnline.Learning.Application.Certificates;
 
 /// <summary>What is said of a company's certificate: its places, what changed in it, and who the preview is made out to.</summary>

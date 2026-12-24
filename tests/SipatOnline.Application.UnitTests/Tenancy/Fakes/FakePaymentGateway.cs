@@ -1,5 +1,6 @@
 using SipatOnline.Tenancy.Application.Orders;
-using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 

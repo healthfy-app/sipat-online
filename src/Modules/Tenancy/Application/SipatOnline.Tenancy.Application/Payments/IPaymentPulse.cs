@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Payments;
+
 namespace SipatOnline.Tenancy.Application.Payments;
 
 /// <summary>Where the signs of the account in use are kept; they go away with it, and with no account nothing is kept.</summary>

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Audiences;
+using SipatOnline.Learning.Domain.Audiences;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.Learning.Application.Distribution;
 

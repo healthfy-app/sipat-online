@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Quality;
+
 namespace SipatOnline.Learning.Application.Quality;
 
 /// <summary>What the one-page report of a company's video quality says, and the sentence the operator reads aloud in the meeting.</summary>

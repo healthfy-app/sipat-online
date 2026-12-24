@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Auditing;
 using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Domain.Mutes;
 
 namespace SipatOnline.Engagement.Application.Mutes;
 

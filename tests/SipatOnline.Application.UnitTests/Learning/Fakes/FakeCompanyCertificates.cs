@@ -1,4 +1,4 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.CompanyCertificates;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
