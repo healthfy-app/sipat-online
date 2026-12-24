@@ -27,10 +27,10 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
             .Within(scope);
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
+            var pattern = SearchPattern.Containing(search);
             usersQuery = usersQuery.Where(user =>
-                user.DisplayName.ToLower().Contains(term) ||
-                user.EmployeeIdentifier.ToLower().Contains(term));
+                EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) ||
+                EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
         }
 
         var units = dbContext.CompanyUnits.OfCompany(tenantId);

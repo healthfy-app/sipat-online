@@ -16,8 +16,9 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
         if (missingOnly) lines = lines.Where(line => line.UserId == null);
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
-            lines = lines.Where(line => line.Name.ToLower().Contains(term) || line.RegistrationNumber.ToLower().Contains(term));
+            var pattern = SearchPattern.Containing(search);
+            lines = lines.Where(line =>
+                EF.Functions.ILike(line.Name, pattern, SearchPattern.Escape) || EF.Functions.ILike(line.RegistrationNumber, pattern, SearchPattern.Escape));
         }
 
         var items = await lines.OrderBy(line => line.Name).ThenBy(line => line.Id).Skip(Math.Max(0, offset)).Take(pageSize)

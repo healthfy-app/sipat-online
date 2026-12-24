@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
@@ -10,24 +11,9 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
 {
     public async Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {
-        var normalizedSearch = search.Search?.ToUpperInvariant();
-        var normalizedRole = search.Role?.ToUpperInvariant();
         // only the people of a company: the operators have none to be joined to
         var usersQuery =
-            from user in dbContext.Users.AsNoTracking().InScope(CompanyScope.Every.Narrow(search.TenantId))
-            where (normalizedSearch == null ||
-                   user.EmployeeIdentifier.ToUpper().Contains(normalizedSearch) ||
-                   user.DisplayName.ToUpper().Contains(normalizedSearch) ||
-                   dbContext.Tenants.Any(tenant =>
-                       tenant.Id == user.TenantId &&
-                       (tenant.Name.ToUpper().Contains(normalizedSearch) ||
-                        tenant.Key.ToUpper().Contains(normalizedSearch)))) &&
-                  (normalizedRole == null ||
-                   dbContext.UserRoles.Any(userRole =>
-                       userRole.UserId == user.Id &&
-                       dbContext.Roles.Any(userRoleDefinition =>
-                           userRoleDefinition.Id == userRole.RoleId &&
-                           userRoleDefinition.NormalizedName == normalizedRole)))
+            from user in Matching(search)
             join tenant in dbContext.Tenants.AsNoTracking()
                 on user.TenantId equals tenant.Id
             orderby tenant.Name, user.DisplayName, user.Id
@@ -77,5 +63,29 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
                 user.CreatedAt))
                 .ToArray(),
             totalCount);
+    }
+
+    /// <summary>Of the companies of the search, who has its text in their login or name, or in the company's name or key, and has its role.</summary>
+    private IQueryable<PlatformIdentityUser> Matching(PlatformUserSearch search)
+    {
+        var users = dbContext.Users.AsNoTracking().InScope(CompanyScope.Every.Narrow(search.TenantId));
+        if (search.Search is { } typed)
+        {
+            var pattern = SearchPattern.Containing(typed);
+            users = users.Where(user =>
+                EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape) ||
+                EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) ||
+                dbContext.Tenants.Any(tenant => tenant.Id == user.TenantId &&
+                    (EF.Functions.ILike(tenant.Name, pattern, SearchPattern.Escape) || EF.Functions.ILike(tenant.Key, pattern, SearchPattern.Escape))));
+        }
+
+        if (search.Role is { } role)
+        {
+            var normalizedRole = role.ToUpperInvariant();
+            users = users.Where(user => dbContext.UserRoles.Any(given =>
+                given.UserId == user.Id && dbContext.Roles.Any(known => known.Id == given.RoleId && known.NormalizedName == normalizedRole)));
+        }
+
+        return users;
     }
 }
