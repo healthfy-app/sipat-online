@@ -26,5 +26,10 @@ public sealed class SiteOrderEntityConfiguration : IEntityTypeConfiguration<Site
         builder.Property(order => order.PixCode).HasMaxLength(SiteOrderRules.PixCodeLength);
         builder.Property(order => order.BoletoLine).HasMaxLength(SiteOrderRules.BoletoLineLength);
         builder.HasIndex(order => order.CreatedAt);
+        // how an order is looked for besides its id: by the company it opened or renews, by who bought and by its charge
+        builder.HasIndex(order => order.OpenedCompanyId);
+        builder.HasIndex(order => order.RenewsCompanyId);
+        builder.HasIndex(order => order.Cnpj);
+        builder.HasIndex(order => order.ChargeId);
     }
 }

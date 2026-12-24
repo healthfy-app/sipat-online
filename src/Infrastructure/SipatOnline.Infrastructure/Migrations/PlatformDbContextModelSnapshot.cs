@@ -2410,7 +2410,15 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ChargeId");
+
+                    b.HasIndex("Cnpj");
+
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OpenedCompanyId");
+
+                    b.HasIndex("RenewsCompanyId");
 
                     b.ToTable("SiteOrders", "tenancy");
                 });
