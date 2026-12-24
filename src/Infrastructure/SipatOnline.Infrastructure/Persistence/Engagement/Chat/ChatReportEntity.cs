@@ -16,9 +16,6 @@ public sealed class ChatReportEntity
     /// <summary>What the report is about (see <see cref="ReportCategory"/>).</summary>
     public string Category { get; set; } = ReportCategory.Other;
 
-    /// <summary>Nobody writes or reads it any more: the column waits for the migration that drops it.</summary>
-    public string? Reason { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ResolvedAt { get; set; }
