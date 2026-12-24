@@ -159,7 +159,7 @@ describe('the companies that came in before paying', () => {
     show();
 
     await user.click(await screen.findByRole('button', { name: /^Pagamento da Boreal: Pendente/ }));
-    const refused = await screen.findByRole('menuitemradio', { name: /^Devolvido Só depois de pago/ });
+    const refused = await screen.findByRole('menuitemradio', { name: /^Devolvido\s*Só depois de pago/ });
     expect(refused).toHaveAttribute('aria-disabled', 'true');
     await user.keyboard('{End}');
     expect(refused).toHaveFocus();

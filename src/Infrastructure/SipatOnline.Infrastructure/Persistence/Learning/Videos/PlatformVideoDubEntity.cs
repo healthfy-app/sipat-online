@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Domain.Captions;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.Infrastructure.Persistence.Learning.Videos;
 

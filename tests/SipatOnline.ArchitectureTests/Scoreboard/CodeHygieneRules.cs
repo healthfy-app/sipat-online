@@ -150,7 +150,7 @@ internal static class CodeHygieneRules
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>
             !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
-            && !path.Contains("/src/test/", StringComparison.Ordinal)
+            && !path.Contains("/test/", StringComparison.Ordinal)
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));

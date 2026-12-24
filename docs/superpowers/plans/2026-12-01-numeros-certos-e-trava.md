@@ -32,7 +32,7 @@
 
 ### Task 1: a trava entre administradores
 
-**Files:** Modify `.../Identity.Application/Users/{IUserAccountStore,UserApplicationService}.cs`, `.../Infrastructure/Identity/{AdminAccounts,EfUserAccountStore,CompanyAccountService}.cs`. Test: `tests/SipatOnline.Application.UnitTests/Users/UserApplicationServiceTests.cs`, `tests/SipatOnline.IntegrationTests/CompanyAccessApiTests.cs`.
+**Files:** Modify `.../Identity.Application/Users/{IUserAccountStore,UserApplicationService}.cs`, `.../Infrastructure/Identity/{AdminAccounts,EfUserAccountStore,CompanyAccountService}.cs`. Test: `tests/SipatOnline.Application.UnitTests/Users/UserApplicationServiceTests.cs`, `tests/SipatOnline.IntegrationTests/Tenancy/Companies/`.
 
 **Interfaces — Produces:** `IUserAccountStore.IsAdministratorAsync(TenantId, UserId, ct) : Task<bool>`; `IUserAccountStore.OthersAdministerAsync(TenantId, UserId leaving, ct) : Task<bool>` (trava a linha da empresa até o fim da transação); `AdminAccounts.LockCompanyAsync(db, tenant, token)`, `AdminAccounts.OthersAdministerAsync(db, tenant, Guid[] leaving, token)`.
 
