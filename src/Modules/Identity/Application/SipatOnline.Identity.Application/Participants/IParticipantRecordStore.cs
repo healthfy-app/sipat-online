@@ -12,8 +12,11 @@ public interface IParticipantRecordStore
     /// <summary>The record of someone of the company; null when they are not of it.</summary>
     Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>The ones of these people within the scope, with their level.</summary>
-    Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+    /// <summary>
+    /// The ones of these people within the scope, with their level and where they are, held until the end of the transaction:
+    /// nobody moves them in the meantime.
+    /// </summary>
+    Task<IReadOnlyList<PlacedPerson>> HoldAsync(
         TenantId tenantId,
         PeopleScope scope,
         IReadOnlyCollection<Guid> userIds,

@@ -131,15 +131,22 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
         public Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.SingleOrDefault(person => person.Id == userId)?.Profile);
 
-        public Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+        /// <summary>What somebody else does to these people while this change waits for them.</summary>
+        public Action? WhileWaiting { get; set; }
+
+        public Task<IReadOnlyList<PlacedPerson>> HoldAsync(
             TenantId tenantId,
             PeopleScope scope,
             IReadOnlyCollection<Guid> userIds,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PlacedPerson>>(world.People
+            CancellationToken cancellationToken)
+        {
+            WhileWaiting?.Invoke();
+            world.Steps.Add("hold");
+            return Task.FromResult<IReadOnlyList<PlacedPerson>>(world.People
                 .Where(person => userIds.Contains(person.Id) && scope.Includes(person.UnitId))
                 .Select(person => new PlacedPerson(person.Id, person.Level, person.UnitId, person.SectorId))
                 .ToArray());
+        }
 
         public Task<bool> RegistrationTakenAsync(TenantId tenantId, Guid userId, string registrationNumber, CancellationToken cancellationToken) =>
             Task.FromResult(world.People.Any(person => person.Id != userId && person.Registration == registrationNumber));

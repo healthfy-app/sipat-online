@@ -123,7 +123,26 @@ public sealed class PlacementUseCaseTests
         Assert.Equal([moves], Assert.Single(world.CoordinationAsked));
         var line = Assert.Single(world.Audit);
         Assert.Equal((UserAuditActions.PlacementChanged, "unit:1"), (line.Action, line.SubjectId));
-        Assert.Equal(["place", "sync", "audit", "commit", "coordination"], world.Steps);
+        Assert.Equal(["hold", "place", "sync", "audit", "commit", "coordination"], world.Steps);
+    }
+
+    [Fact]
+    public async Task Who_was_moved_by_somebody_else_in_the_meantime_leaves_the_place_they_are_in_now()
+    {
+        var world = new ParticipantWorld(CompanyReach.Administrator);
+        world.Units.UnionWith([UnitA, UnitB]);
+        var elsewhere = Guid.NewGuid();
+        var (moves, arrived) = (world.Add(CompanyLevel.Collaborator, unit: UnitA), world.Add(CompanyLevel.Collaborator, unit: UnitA));
+        world.Records.WhileWaiting = () =>
+        {
+            world.People[0] = world.People[0] with { UnitId = elsewhere };
+            world.People[1] = world.People[1] with { UnitId = UnitB };
+        };
+
+        var result = await world.Place.HandleAsync(new ChangeParticipantsPlacementCommand([moves, arrived], "unit", UnitB), CancellationToken.None);
+
+        Assert.Equal(1, result.Value.Changed);
+        Assert.Equal(new PlacementMove(moves, elsewhere, null), Assert.Single(world.Synced));
     }
 
     [Fact]
@@ -138,7 +157,7 @@ public sealed class PlacementUseCaseTests
         Assert.Equal((0, 0, 0), (result.Value.Changed, result.Value.Added, result.Value.Removed));
         Assert.Empty(result.Value.ReceivedTrainings);
         Assert.Null(result.Value.Coordinators);
-        Assert.Empty(world.Steps);
+        Assert.Equal(["hold", "commit"], world.Steps);
     }
 
     [Fact]
@@ -154,6 +173,6 @@ public sealed class PlacementUseCaseTests
         Assert.Empty(result.Value.Coordinators!);
         Assert.Null(Assert.Single(world.Records.SectorAsks));
         Assert.Equal("sector:1", Assert.Single(world.Audit).SubjectId);
-        Assert.Equal(["place", "sync", "audit", "commit"], world.Steps);
+        Assert.Equal(["hold", "place", "sync", "audit", "commit"], world.Steps);
     }
 }

@@ -15,12 +15,16 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
             .Select(user => new ParticipantProfile(user.Id, user.RegistrationNumber, user.Email, user.Phone, user.UnitId, user.SectorId, null))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+    public async Task<IReadOnlyList<PlacedPerson>> HoldAsync(
         TenantId tenantId,
         PeopleScope scope,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken)
     {
+        var (company, chosen) = (tenantId.Value, userIds.ToArray());
+        // always in the same order, so that two moves of the same people never wait for each other
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM identity."Users" WHERE "TenantId" = {company} AND "Id" = ANY({chosen}) ORDER BY "Id" FOR NO KEY UPDATE""", cancellationToken);
         var found = await db.People(tenantId.Value).Within(scope).Where(user => userIds.Contains(user.Id))
             .Select(user => new { user.Id, user.UnitId, user.SectorId }).ToListAsync(cancellationToken);
         var levels = await CompanyLevels.OfAsync(db, tenantId.Value, userIds, cancellationToken);
