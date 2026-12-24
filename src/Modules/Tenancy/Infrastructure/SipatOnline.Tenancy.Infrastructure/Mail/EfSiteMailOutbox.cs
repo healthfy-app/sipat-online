@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Mail;
@@ -63,13 +64,10 @@ public sealed class EfSiteMailOutbox(PlatformDbContext db, TimeProvider clock) :
             .SetProperty(row => row.DueAt, (DateTimeOffset?)null)
             .SetProperty(row => row.LastError, (string?)null), cancellationToken);
 
-    public Task PutOffAsync(SiteMail mail, DateTimeOffset? until, string reason, CancellationToken cancellationToken)
-    {
-        var kept = reason.Length > SiteMailEntity.ErrorLength ? reason[..SiteMailEntity.ErrorLength] : reason;
-        return AsTaken(mail).ExecuteUpdateAsync(set => set
+    public Task PutOffAsync(SiteMail mail, DateTimeOffset? until, string reason, CancellationToken cancellationToken) =>
+        AsTaken(mail).ExecuteUpdateAsync(set => set
             .SetProperty(row => row.DueAt, until)
-            .SetProperty(row => row.LastError, kept), cancellationToken);
-    }
+            .SetProperty(row => row.LastError, reason.UpTo(SiteMailEntity.ErrorLength)), cancellationToken);
 
     /// <summary>The row of an e-mail while it is still the one that was taken: asked for again, the same row has a new date.</summary>
     private IQueryable<SiteMailEntity> AsTaken(SiteMail mail) => db.SiteMails.Where(row => row.Id == mail.Id && row.CreatedAt == mail.CreatedAt);
