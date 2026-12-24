@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { ShutDot, ShutIcon } from '@/access/ShutMark';
-import { LockDot, PlanTag } from '@/plans/PlanPieces';
+import { LockDot, LockTag } from '@/plans/PlanPieces';
+import { whereItIs } from '@/plans/offers';
 
 const iconAction = 'relative grid size-9 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 data-[state=open]:bg-muted [&_svg]:size-4';
 
@@ -67,7 +68,7 @@ export default function TrainingCard({
   /** A menu line: frozen (says why), held by the plan (the upgrade) or free. */
   const line = (what: Shut, action: () => void) => (isShut(what) ? () => onShut?.() : stage(action));
   const mark = (what: Shut) => (isShut(what) ? <ShutIcon className="ml-auto" /> : tag);
-  const tag = onLocked && <PlanTag className="ml-auto" compact plan="Prata" />;
+  const tag = onLocked && <LockTag className="ml-auto" compact lock="stage" />;
   return <div className={cn('group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-forest hover:shadow-[0_18px_34px_-18px_rgb(18_51_44/0.5)] motion-reduce:hover:translate-y-0',
     ended ? 'border-dashed border-border bg-muted/40' : live ? 'border-primary/40' : 'border-edge')}>
     <Link aria-label={`Abrir ${title}`} className={cn('flex flex-1 flex-col text-foreground no-underline', ended && 'opacity-70 grayscale')} to={openTo}>
@@ -97,7 +98,7 @@ export default function TrainingCard({
     {isShut('cover') && onCover && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, bloqueado: a SIPAT terminou`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white/80 backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100', cover ? 'opacity-0' : 'opacity-100')} onClick={() => onShut?.()} type="button">
       <Lock aria-hidden="true" className="size-3.5" /> {cover ? 'Trocar capa' : 'Adicionar capa'}
     </button>}
-    {onLocked && !isShut('cover') && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, disponível a partir do plano Prata`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
+    {onLocked && !isShut('cover') && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, disponível ${whereItIs('cover')}`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
       cover ? 'opacity-0' : 'opacity-100')} onClick={() => onLocked('cover')} type="button">
       <Lock aria-hidden="true" className="size-3.5 text-signal" /> {cover ? 'Trocar capa' : 'Adicionar capa'}
     </button>}
@@ -109,9 +110,9 @@ export default function TrainingCard({
     </label>}
     <footer className="mt-1 flex items-center gap-1 border-t border-edge px-4 py-3">
       <Link aria-hidden="true" className="mr-auto inline-block whitespace-nowrap rounded-full bg-forest px-3.5 py-1.5 text-[0.8125rem] font-bold text-white no-underline transition-colors hover:bg-action" tabIndex={-1} to={openTo}>Abrir →</Link>
-      {onEdit && <button aria-label={`${editLabel}: ${title}`} className={cn(iconAction, !onLocked && !isShut('edit') && 'max-[760px]:hidden', isShut('edit') && 'opacity-60')} disabled={busy} onClick={() => (isShut('edit') ? onShut?.() : onLocked ? onLocked('edit') : onEdit())} title={isShut('edit') ? `${editLabel} (a SIPAT terminou)` : onLocked ? `${editLabel} (a partir do plano Prata)` : editLabel} type="button"><Pencil aria-hidden="true" />{isShut('edit') ? <ShutDot /> : onLocked && <LockDot />}</button>}
+      {onEdit && <button aria-label={`${editLabel}: ${title}`} className={cn(iconAction, !onLocked && !isShut('edit') && 'max-[760px]:hidden', isShut('edit') && 'opacity-60')} disabled={busy} onClick={() => (isShut('edit') ? onShut?.() : onLocked ? onLocked('edit') : onEdit())} title={isShut('edit') ? `${editLabel} (a SIPAT terminou)` : onLocked ? `${editLabel} (${whereItIs('grid')})` : editLabel} type="button"><Pencil aria-hidden="true" />{isShut('edit') ? <ShutDot /> : onLocked && <LockDot lock="grid" />}</button>}
       {onShare && <button aria-label={`Copiar o link de ${title}`} className={iconAction} disabled={busy} onClick={onShare} title="Copiar link para os participantes" type="button"><Link2 aria-hidden="true" /></button>}
-      {onDuplicate && <button aria-label={`${duplicateLabel}${duplicateLabel === 'Duplicar' ? '' : ':'} ${title}`} className={cn(iconAction, isShut('duplicate') && 'opacity-60')} disabled={busy} onClick={() => (isShut('duplicate') ? onShut?.() : onLocked ? onLocked('duplicate') : onDuplicate())} title={isShut('duplicate') ? `${duplicateLabel} (a SIPAT terminou)` : onLocked ? `${duplicateLabel} (a partir do plano Prata)` : duplicateLabel} type="button"><Copy aria-hidden="true" />{isShut('duplicate') ? <ShutDot /> : onLocked && <LockDot />}</button>}
+      {onDuplicate && <button aria-label={`${duplicateLabel}${duplicateLabel === 'Duplicar' ? '' : ':'} ${title}`} className={cn(iconAction, isShut('duplicate') && 'opacity-60')} disabled={busy} onClick={() => (isShut('duplicate') ? onShut?.() : onLocked ? onLocked('duplicate') : onDuplicate())} title={isShut('duplicate') ? `${duplicateLabel} (a SIPAT terminou)` : onLocked ? `${duplicateLabel} (${whereItIs('duplicate')})` : duplicateLabel} type="button"><Copy aria-hidden="true" />{isShut('duplicate') ? <ShutDot /> : onLocked && <LockDot lock="duplicate" />}</button>}
       {hasMenu && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button aria-label={`Mais ações de ${title}`} className={iconAction} disabled={busy} title="Mais ações" type="button"><Ellipsis aria-hidden="true" /></button>

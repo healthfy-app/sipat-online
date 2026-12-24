@@ -19,6 +19,7 @@ import Enabled from './CommentsEnabled';
 import { commentTime } from './commentText';
 import { sampleDesk, sampleMuted } from './sampleComments';
 import { sayError } from '@/lib/errorMessage';
+import { planOf, whereItIs } from '@/plans/offers';
 
 const views: { id: CommentView; label: string; empty: string; hint: string }[] = [
   { id: 'all', label: 'Todos', empty: 'Nenhum comentário ainda', hint: 'O que os participantes escreverem embaixo dos vídeos aparece aqui.' },
@@ -117,7 +118,7 @@ export default function CommentsPage() {
         list => list.map(other => (other.id === target.id ? { ...other, preserved: false } : other)))}
       onRemove={target => act(() => removeComment(target.id), target.mine ? 'Comentário apagado.' : 'Comentário removido.', without(target.id))}
       onReply={async (target, text) => {
-        if (tasting) { askUpgrade('comments'); throw new Error('Responder está disponível no plano Diamante.'); }
+        if (tasting) { askUpgrade('comments'); throw new Error(`Responder está disponível ${whereItIs('comments')}.`); }
         const sent = await replyToComment(target.id, text);
         done('Resposta publicada.', list => (view === 'questions' ? list.filter(other => other.id !== target.id)
           : list.map(other => (other.id === target.id ? { ...other, replies: [...other.replies, sent] } : other))));
@@ -133,7 +134,7 @@ export default function CommentsPage() {
         title="Comentários"
       />
 
-      {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o Diamante.</p>}
+      {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o {planOf('comments')}.</p>}
       {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
       {desk && desk.inPlan !== false && !mine && !partnerActing() && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 

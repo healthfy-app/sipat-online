@@ -6,7 +6,7 @@ import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { digitsOf } from '../lib/forms';
 import { Reveal } from '../lib/motion';
-import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
+import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, topPlan, type Plan, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import { Heading } from './parts';
 
@@ -51,7 +51,7 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <Reveal key={plan.name} delay={index * 90} className="h-full">
-              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
+              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? topPlan) ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
                 onQuote={() => setQuote({ plan: plan.name, open: true })} />
             </Reveal>
           ))}

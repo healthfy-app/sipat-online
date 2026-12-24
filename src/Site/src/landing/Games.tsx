@@ -46,7 +46,7 @@ export function Games() {
           <Reveal><RankingStage /></Reveal>
           <Reveal delay={120}><AvatarCard /></Reveal>
         </div>
-        <Reveal className="mt-8"><FromPlan plan="Diamante" light /></Reveal>
+        <Reveal className="mt-8"><FromPlan having="games" light /></Reveal>
       </div>
     </section>
   );

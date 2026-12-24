@@ -20,6 +20,7 @@ internal static class CodeHygieneRules
     private static readonly Regex Url = new(@"[""'`]https?://(?!schemas\.openxmlformats\.org/|www\.w3\.org/)");
     private static readonly Regex AddressFile = new(@"(?:Address(?:es)?\.cs|/addresses\.ts)$");
     private static readonly Regex DevelopmentOnly = new(@"/vite[\w.-]*\.config\.ts$|/developmentEntry\.ts$|/playground/");
+    private static readonly Regex PlanFile = new(@"/(?:plans|planCatalog|offers)\.ts$");
     private static readonly Regex PlanName = new(@"[""'`](?:Bronze|Prata|Ouro|Diamante)[""'`]", RegexOptions.IgnoreCase);
     private static readonly Regex Color = new(@"#[0-9a-fA-F]{3,8}\b");
     private static readonly Regex ColorFile = new(@"/(?:colors|branding|\w+Colors)\.ts$");
@@ -50,6 +51,13 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> PlanNamesInCSharp() =>
         Count(CSharp(), text => PlanName.Count(text), above: 0);
 
+    /// <summary>
+    /// Plan names written by hand in TypeScript. They have their place: the type the API answers with and the portal's catalog
+    /// and offers, and the site's plans. A screen says what it locks, and the plan comes from there.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> PlanNamesInTypeScript() =>
+        Count(TypeScript().Where(path => !PlanFile.IsMatch(path)), text => PlanName.Count(text), above: 0);
+
     /// <summary>Company filters written by hand in a Where; the global company filter covers them now (phase 2).</summary>
     public static IReadOnlyDictionary<string, int> TenantFilters() =>
         Count(CSharp(), text => TenantFilter.Count(text), above: 0);
@@ -65,10 +73,8 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
     {
         var csharp = CSharp().ToList();
-        var typescript = TypeScript().ToList();
         return new Dictionary<string, IReadOnlyDictionary<string, int>>
         {
-            ["plan-names-ts"] = Count(typescript, text => PlanName.Count(text), above: 0),
             ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
         };
     }
@@ -82,6 +88,7 @@ internal static class CodeHygieneRules
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>
             !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
+            && !path.Contains("/src/test/", StringComparison.Ordinal)
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));

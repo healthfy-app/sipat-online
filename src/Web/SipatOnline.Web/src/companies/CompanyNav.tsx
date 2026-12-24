@@ -6,8 +6,7 @@ import { getPlatformDashboard, getTenantBranding, inCompany, type CompanyPlan } 
 import { PromoteButton } from '@/promote/PromoteDialog';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
-import { offers, type PlanLock } from '@/plans/offers';
-import { PlanTag } from '@/plans/PlanPieces';
+import { planHas, type PlanLock } from '@/plans/offers';
 import { UnitMenu } from '@/trainings/unitScope';
 import { SideLink } from '@/shell/SideLink';
 import { companyAddress } from '@/addresses';
@@ -16,7 +15,7 @@ import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
 import { companyChanged } from './lifecycleLook';
 import DrawLink from '@/draws/DrawLink';
-import { planRank } from './PlanSelect';
+import { LockTag } from '@/plans/PlanPieces';
 
 /**
  * A name like "Damare - Laticínios Resende" should break after its dash, not strand the dash or one last word: the
@@ -60,7 +59,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     return () => { current = false; };
   }, [companyId, seen]);
 
-  const beyond = (lock: PlanLock) => plan !== null && planRank(plan) < planRank(offers[lock].from) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
+  const beyond = (lock: PlanLock) => plan !== null && !planHas(plan, lock) && <LockTag className="ml-auto" compact lock={lock} />;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);
   return <>
     <NavLink className="sidebar-link text-[0.8125rem] text-muted-foreground" end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>

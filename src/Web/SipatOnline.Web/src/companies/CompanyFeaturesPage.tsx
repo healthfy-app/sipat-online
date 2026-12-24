@@ -9,12 +9,12 @@ import { Switch } from '@/components/ui/field';
 import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
-import { offers, type PlanLock } from '@/plans/offers';
+import { offers, planHas, type PlanLock } from '@/plans/offers';
 import { DRAW_CHANGED } from '@/draws/drawWords';
-import { PlanTag } from '@/plans/PlanPieces';
 import CompanyPlanButton from './CompanyPlanButton';
 import PeopleLimitButton from './PeopleLimitButton';
-import { planInfo, planRank } from './PlanSelect';
+import { planInfo } from '@/plans/planCatalog';
+import { LockTag } from '@/plans/PlanPieces';
 
 type Key = 'draw' | 'ranking' | 'chat' | 'help' | 'comments' | 'avatar3d' | 'signup' | 'demo';
 type State = Record<Key, boolean>;
@@ -75,7 +75,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
   if (failed) return <Page><p className="m-0 text-sm font-medium text-destructive" role="alert">Não foi possível ler as funcionalidades desta empresa.</p></Page>;
   if (!state || !plan) return <LoadingState>Carregando funcionalidades...</LoadingState>;
 
-  const locked = (feature: Feature) => feature.lock !== undefined && planRank(plan) < planRank(offers[feature.lock].from);
+  const locked = (feature: Feature) => feature.lock !== undefined && !planHas(plan, feature.lock);
   const flip = async (feature: Feature) => {
     const enabled = !state[feature.key];
     setBusy(feature.key); setNote(null);
@@ -128,7 +128,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
               label={<span className="inline-flex items-center gap-2"><Icon aria-hidden="true" className="size-4 text-primary" />{feature.label}</span>}
               onChange={() => void flip(feature)}
             />
-            {blocked && <PlanTag className="absolute top-3.5 right-3.5" plan={offers[feature.lock!].from} />}
+            {blocked && <LockTag className="absolute top-3.5 right-3.5" lock={feature.lock!} />}
           </div>;
         })}
       </div>

@@ -2,7 +2,8 @@ import { Gamepad2, RotateCcw, Trophy, X } from 'lucide-react';
 import { isExternal, isExtra } from '@/api';
 import { Button } from '@/components/ui/button';
 import { GameTypeIcon } from '@/courseCatalog/GameTypeGrid';
-import { PlanTag } from '@/plans/PlanPieces';
+import { LockTag } from '@/plans/PlanPieces';
+import { whereItIs } from '@/plans/offers';
 import { pluralize } from './courseFormat';
 import { noLocks, type EditorLocks } from './outlineContract';
 import { gameTypeLabel, type TrackItem } from './courseTrack';
@@ -72,8 +73,8 @@ export default function CourseItemBar({ item, busy, actions, locks = noLocks }: 
   }
 
   return <>
-    <Button disabled={busy || (locks.activities && !locks.onLockedGames)} onClick={() => (locks.activities ? locks.onLockedGames?.() : actions.onAddCheckpoint(video.id))} size="sm" title={locks.activities ? 'Disponível no plano Diamante' : 'O vídeo para no momento escolhido, a pessoa joga e o vídeo continua'} variant="outline">
-      <Gamepad2 /> Jogo no meio do vídeo {locks.activities && locks.onLockedGames && <PlanTag compact plan="Diamante" />}
+    <Button disabled={busy || (locks.activities && !locks.onLockedGames)} onClick={() => (locks.activities ? locks.onLockedGames?.() : actions.onAddCheckpoint(video.id))} size="sm" title={locks.activities ? `Disponível ${whereItIs('games')}` : 'O vídeo para no momento escolhido, a pessoa joga e o vídeo continua'} variant="outline">
+      <Gamepad2 /> Jogo no meio do vídeo {locks.activities && locks.onLockedGames && <LockTag compact lock="games" />}
     </Button>
     {item.checkpoints.length === 0 ? (
       <span className="min-w-0 truncate text-[0.8125rem] text-muted-foreground max-[1180px]:hidden">Pause o vídeo no momento que quiser: o jogo entra ali.</span>

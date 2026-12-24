@@ -7,6 +7,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { gameTypeOptions } from '@/gamificationGames';
 import CategorySelect from '@/courseCatalog/CategorySelect';
 import { useCourseCategories } from '@/courseCatalog/useCourseCategories';
+import { firstPlan } from '@/plans/planCatalog';
 import { CourseCoverEditor } from './CourseMediaForms';
 import CourseStepHeading, { StepPage } from './CourseStepHeading';
 
@@ -78,7 +79,7 @@ export default function CourseConfigureStep({
                 <Textarea className="min-h-28" disabled={busy} id="edit-course-description" maxLength={2000} rows={4} value={values.description}
                   onChange={(event) => onChange({ description: event.target.value })} />
               </Field>
-              {!course.tenantId && <Switch checked={values.readySipat} description="As empresas escolhem este treinamento inteiro, com todos os dias e vídeos. É o que o plano Bronze usa."
+              {!course.tenantId && <Switch checked={values.readySipat} description={`As empresas escolhem este treinamento inteiro, com todos os dias e vídeos. É o que o plano ${firstPlan} usa.`}
                 disabled={busy} id="edit-course-ready-sipat" label="Disponível como SIPAT pronta"
                 onChange={(event) => onChange({ readySipat: event.target.checked })} />}
               <Switch checked={values.gamificationEnabled} description="Ative ou desative a experiência de jogo deste treinamento."

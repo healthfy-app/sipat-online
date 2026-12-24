@@ -15,7 +15,6 @@ import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
 import { talkLink } from '@/plans/offers';
 import { usePlan } from '@/plans/PlanContext';
-import { PlanTag } from '@/plans/PlanPieces';
 import PlanStrip from '@/plans/PlanStrip';
 import { listAllSipatEvents } from './listAllSipatEvents';
 import ReadyShelf from './ReadyShelf';
@@ -32,6 +31,7 @@ import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitSc
 import { trainingGrid } from '@/trainings/trainingGrid';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { LockTag } from '@/plans/PlanPieces';
 
 const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
 const allShut: ReadonlySet<Shut> = new Set<Shut>([...endedShut, 'duplicate']);
@@ -199,7 +199,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   // building one is another plan's: the button opens the board to be tried
   const create = !(held && unitScope.mine) && (closed
     ? <Button className="opacity-70" onClick={() => plan.explain('closed')} variant="outline"><Lock /> Novo treinamento</Button>
-    : <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <PlanTag compact plan="Prata" />}</Link>);
+    : <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <LockTag compact lock="grid" />}</Link>);
   return <Page>
     <PageHeader actions={create} description={held ? 'Os treinamentos que a SIPAT Online preparou para a sua empresa. Entre e veja a grade de cada um.' : unitScope.mine ? 'Os treinamentos da sua unidade, e os da empresa que chegam a ela.' : 'Os treinamentos da empresa, cada um com os seus dias.'} title="Conteúdos" />
     {!operator && <PlanStrip />}

@@ -1,14 +1,19 @@
 import { ArrowUpRight, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CompanyPlan } from '@/api';
-import { planInfo } from '@/companies/PlanSelect';
+import { planInfo } from './planCatalog';
 import { cn } from '@/lib/utils';
 import { metal, metalButton } from './metal';
 import { onUpgrade } from './buyPlan';
-import { availableIn, upgradeLink } from './offers';
+import { availableIn, type PlanLock, planOf, upgradeLink } from './offers';
 import { usePlan } from './PlanContext';
 
-/** The small lock beside what a plan above has (in the menu, on a button), in the metal of that plan. */
+/** The small lock beside what the plan holds back: whoever draws it says what it is, and the plan that has it comes along. */
+export function LockTag({ lock, ...tag }: { lock: PlanLock; compact?: boolean; className?: string }) {
+  return <PlanTag plan={planOf(lock)} {...tag} />;
+}
+
+/** The same lock, of a plan (in the menu, on a button), in the metal of that plan. */
 export function PlanTag({ plan, compact = false, className }: { plan: CompanyPlan; /** Only the lock: the menu has no room for the name. */ compact?: boolean; className?: string }) {
   const info = planInfo(plan);
   return <span className={cn('inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-full text-[0.6875rem] leading-none font-bold shadow-[inset_0_0_0_1px_rgb(255_255_255/55%),0_1px_2px_rgb(0_0_0/14%)]', compact ? 'w-5' : 'px-1.5', metal[plan], className)}
@@ -21,8 +26,8 @@ export function PlanTag({ plan, compact = false, className }: { plan: CompanyPla
 }
 
 /** The lock at the corner of an icon button: the action is there, and opens the upgrade. The button is `relative`. */
-export function LockDot({ plan = 'Prata', className }: { plan?: CompanyPlan; className?: string }) {
-  return <span aria-hidden="true" className={cn('absolute right-0.5 bottom-0.5 grid size-3.5 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/60%),0_1px_2px_rgb(0_0_0/25%)]', metal[plan], className)}>
+export function LockDot({ lock, className }: { lock: PlanLock; className?: string }) {
+  return <span aria-hidden="true" className={cn('absolute right-0.5 bottom-0.5 grid size-3.5 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/60%),0_1px_2px_rgb(0_0_0/25%)]', metal[planOf(lock)], className)}>
     <Lock className="size-2!" strokeWidth={3.2} />
   </span>;
 }

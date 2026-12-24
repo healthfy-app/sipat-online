@@ -1,4 +1,4 @@
-import type { CompanyPlan } from './companies';
+import type { CompanyPlan } from './plans';
 import { json, request, requestJson } from './http';
 
 // ---------- Financeiro da operação ----------

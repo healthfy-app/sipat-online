@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { companyAddress } from '@/addresses';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { firstPlan } from '@/plans/planCatalog';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
-const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: 'Bronze', accessUntil: addDays(brasiliaToday(), 30) });
+const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: firstPlan, accessUntil: addDays(brasiliaToday(), 30) });
 
 /** Sugere o identificador do portal a partir do nome (sem acentos, minúsculo, com hífens). */
 function suggestKey(name: string) {
@@ -89,7 +90,7 @@ export default function CreateCompanyDialog({
         </fieldset>
         <fieldset className="m-0 grid gap-3 border-0 p-0">
           <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Plano contratado</legend>
-          <PlanSelect disabled={isSaving} id="company-plan" onChange={(plan) => setForm((current) => ({ ...current, plan }))} value={form.plan ?? 'Bronze'} />
+          <PlanSelect disabled={isSaving} id="company-plan" onChange={(plan) => setForm((current) => ({ ...current, plan }))} value={form.plan ?? firstPlan} />
           <p className="m-0 text-xs text-muted-foreground">O plano define o que a empresa pode personalizar. Ela não vê o nome do plano; só as opções que ele libera.</p>
           <Field hint="Quantas pessoas podem ter acesso, com o administrador, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de pessoas">
             <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={1000000} min={1} step={1} type="number"

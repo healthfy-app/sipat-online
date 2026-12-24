@@ -7,7 +7,7 @@ import { extrasSuffix } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import LockedTray from '@/plans/LockedTray';
 import type { PlanLock } from '@/plans/offers';
-import { LockDot, PlanTag } from '@/plans/PlanPieces';
+import { LockDot, LockTag } from '@/plans/PlanPieces';
 import { partWord } from '@/trainings/partWord';
 import {
   addDays, addGame, dayDuration, dayVideoCounts, formatClock, isGenericDayTitle, maxDays, maxVideoRows, moveGame, newDay, placedGames, removeGame, replaceGame,
@@ -15,6 +15,7 @@ import {
   type Catalog, type CatalogVideo, type DaySlots, type Subject,
 } from './model';
 import type { Draw, GameModule } from '@/api';
+import { whereItIs } from '@/plans/offers';
 import EmptyDays, { weekDays } from './EmptyDays';
 import GameDialog from './GameDialog';
 import { OpeningMark } from './Opening';
@@ -190,15 +191,15 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                     'min-[761px]:@max-[8.75rem]:order-last min-[761px]:@max-[8.75rem]:w-full', phoneField, 'max-[760px]:order-last')} onChange={event => patchDay(index, { date: event.target.value })} type="date" value={day.date} />}
                   <span className="flex shrink-0 items-center">
                   {/* the same editor of "Mais opções", at hand on each day */}
-                  {onEdit && <Button aria-label={`Editar treinamento a partir do ${lower} ${index + 1}`} className={cn('min-[761px]:h-6 min-[761px]:min-h-6 min-[761px]:w-5.5', held ? 'relative' : 'min-[761px]:@max-[13.125rem]:hidden max-[760px]:hidden')} onClick={held ? () => onLocked?.('grid') : onEdit} size="icon-sm" title={held ? 'Editar treinamento (a partir do plano Prata)' : 'Editar treinamento'} variant="ghost"><Pencil />{held && <LockDot />}</Button>}
-                  {(held || !locked) && <Button aria-label={`Remover o ${lower} ${index + 1}`} className="relative min-[761px]:h-6 min-[761px]:min-h-6 min-[761px]:w-5.5 max-[760px]:-my-1.5 max-[760px]:-mr-2.5 max-[760px]:size-11 max-[760px]:min-h-11" disabled={days.length === 1 && !held} onClick={() => (held ? onLocked?.('grid') : removeDay(index))} size="icon-sm" title={held ? 'Remover o dia (a partir do plano Prata)' : undefined} variant="ghost"><Trash2 />{held && <LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" />}</Button>}
+                  {onEdit && <Button aria-label={`Editar treinamento a partir do ${lower} ${index + 1}`} className={cn('min-[761px]:h-6 min-[761px]:min-h-6 min-[761px]:w-5.5', held ? 'relative' : 'min-[761px]:@max-[13.125rem]:hidden max-[760px]:hidden')} onClick={held ? () => onLocked?.('grid') : onEdit} size="icon-sm" title={held ? `Editar treinamento (${whereItIs('grid')})` : 'Editar treinamento'} variant="ghost"><Pencil />{held && <LockDot lock="grid" />}</Button>}
+                  {(held || !locked) && <Button aria-label={`Remover o ${lower} ${index + 1}`} className="relative min-[761px]:h-6 min-[761px]:min-h-6 min-[761px]:w-5.5 max-[760px]:-my-1.5 max-[760px]:-mr-2.5 max-[760px]:size-11 max-[760px]:min-h-11" disabled={days.length === 1 && !held} onClick={() => (held ? onLocked?.('grid') : removeDay(index))} size="icon-sm" title={held ? `Remover o dia (${whereItIs('grid')})` : undefined} variant="ghost"><Trash2 />{held && <LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" lock="grid" />}</Button>}
                   </span>
                 </div>
                 {held && !undated && <button className={cn('m-0 flex h-9 min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 text-left text-sm tabular-nums text-foreground transition-colors hover:border-primary', phoneField)}
-                  onClick={() => onLocked?.('stage')} title="Mudar a data do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 truncate">{shortDate(day.date) || 'Sem data'}</span><PlanTag compact plan="Prata" /></button>}
+                  onClick={() => onLocked?.('stage')} title={`Mudar a data do dia (${whereItIs('stage')})`} type="button"><span className="min-w-0 flex-1 truncate">{shortDate(day.date) || 'Sem data'}</span><LockTag compact lock="stage" /></button>}
                 {opensByDay && !undated && <OpeningMark date={day.date} />}
                 {held && <button className={cn('m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 py-1.5 text-left text-sm leading-snug font-medium text-foreground transition-colors hover:border-primary', phoneField)}
-                  onClick={() => onLocked?.('grid')} title="Mudar o nome do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><PlanTag compact plan="Prata" /></button>}
+                  onClick={() => onLocked?.('grid')} title={`Mudar o nome do dia (${whereItIs('grid')})`} type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><LockTag compact lock="grid" /></button>}
                 {!held && <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}
                   disabled={readOnly} aria-label={`Título do ${lower} ${index + 1}`} className={cn('font-medium short:h-8 short:min-h-8', phoneField)} maxLength={160}
                   onChange={event => patchDay(index, { title: event.target.value })} placeholder={`Slogan do ${lower}`}
@@ -235,10 +236,10 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
             <EmptyDays from={days.length} word={word} />
 
             {canAddDay && <button aria-label="Adicionar dia" className="builder-add-day group flex flex-col items-center justify-center gap-2 border-l border-dashed border-border bg-muted/30 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[760px]:order-[99999] max-[760px]:mt-4 max-[760px]:min-h-14 max-[760px]:flex-row max-[760px]:gap-2.5 max-[760px]:rounded-2xl max-[760px]:border-[1.5px] max-[760px]:border-dashed max-[760px]:border-primary/55 max-[760px]:bg-transparent max-[760px]:font-bold max-[760px]:text-primary max-[760px]:transition-[background-color,color,transform] max-[760px]:duration-150 max-[760px]:ease-out max-[760px]:motion-safe:active:scale-[0.98]"
-              onClick={held ? () => onLocked?.('grid') : addDay} style={{ gridColumn: columns + 1, gridRow: '1 / span 3' }} title={held ? 'Mais um dia (a partir do plano Prata)' : undefined} type="button">
+              onClick={held ? () => onLocked?.('grid') : addDay} style={{ gridColumn: columns + 1, gridRow: '1 / span 3' }} title={held ? `Mais um dia (${whereItIs('grid')})` : undefined} type="button">
               <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border-2 border-dashed border-current transition-transform group-hover:scale-110 max-[760px]:size-7 max-[760px]:border-solid"><Plus className="size-4" /></span>
               <span className="text-xs max-[760px]:text-base"><span className="max-[760px]:hidden">{word}</span><span className="hidden max-[760px]:inline">Adicionar {lower}</span></span>
-              {held && <PlanTag compact plan="Prata" />}
+              {held && <LockTag compact lock="grid" />}
             </button>}
           </div>
         </div>

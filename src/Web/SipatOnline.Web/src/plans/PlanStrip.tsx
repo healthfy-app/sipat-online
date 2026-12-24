@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { CompanyPlan } from '@/api';
-import { planOptions, planRank } from '@/companies/PlanSelect';
+import { planOptions, planRank } from './planCatalog';
 import { stage } from '@/learning/Stage';
 import { cn } from '@/lib/utils';
 import { usePlan } from './PlanContext';

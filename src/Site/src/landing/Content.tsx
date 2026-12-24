@@ -101,7 +101,7 @@ export function Content() {
                 </div>
               </div>
             </div>
-            <div className="mt-auto"><FromPlan plan="Diamante" /></div>
+            <div className="mt-auto"><FromPlan having="ownVideos" /></div>
           </Reveal>
         </div>
       </div>

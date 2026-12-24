@@ -4,10 +4,10 @@ import { getTrainingAudience, listParticipantProfiles,
   type CompanyRegistry, type ParticipantProfile, type TrainingAudience,
 } from '@/api';
 import { Button } from '@/components/ui/button';
-import { PlanTag } from '@/plans/PlanPieces';
 import AudienceDialog from './AudienceDialog';
 import { audienceLabel } from './audienceLabel';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { LockTag } from '@/plans/PlanPieces';
 
 /**
  * Who the training is for, in one line on its page, with the way to change it. It reads what it needs by itself and
@@ -50,7 +50,7 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, who
       <span className="text-muted-foreground">Para quem:</span>
       <strong className="font-semibold">{company ? 'Da empresa' : audienceLabel(audience.targets, registry)}</strong>
       {onLocked
-        ? <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
+        ? <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar <LockTag compact lock="audience" /></Button>
         : canEdit && <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar</Button>}
     </p>
     {editing && <AudienceDialog onLocked={onLocked} whole={whole} audience={audience} onClose={() => setEditing(false)} onRegistryChanged={setRegistry} profiles={profiles} registry={registry} sipatId={sipatId}

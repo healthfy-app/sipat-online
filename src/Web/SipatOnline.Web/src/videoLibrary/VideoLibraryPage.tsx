@@ -27,6 +27,7 @@ import { useLibraryVideos } from './useLibraryVideos';
 import { useVideoSelection } from './useVideoSelection';
 import VideoCard from './VideoCard';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { planOf, whereItIs } from '@/plans/offers';
 
 /**
  * The videos, one page for both: the platform's library, for the operation, and a company's own videos (`company`),
@@ -146,9 +147,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
 
-    {company && !tasting && room && !room.canSend && <EmptyState description="Enviar vídeos da própria empresa faz parte do plano Diamante. Fale com a operação para mudar de plano." title="Disponível no plano Diamante" />}
+    {company && !tasting && room && !room.canSend && <EmptyState description={`Enviar vídeos da própria empresa faz parte do plano ${planOf('videos')}. Fale com a operação para mudar de plano.`} title={`Disponível ${whereItIs('videos')}`} />}
     {/* a company that came down from the plan still finds (and may delete) the videos it sent */}
-    {tasting && all.length > 0 && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">Os vídeos que a sua empresa já enviou continuam aqui, fora dos treinamentos novos. Para voltar a usá-los e enviar outros, faça upgrade para o Diamante.</p>}
+    {tasting && all.length > 0 && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">Os vídeos que a sua empresa já enviou continuam aqui, fora dos treinamentos novos. Para voltar a usá-los e enviar outros, faça upgrade para o {planOf('videos')}.</p>}
 
     {canSend && (needsTerms
       ? <section className="grid justify-items-start gap-3 rounded-3xl border border-border bg-card p-6">

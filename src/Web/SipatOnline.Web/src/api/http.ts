@@ -1,7 +1,7 @@
 import { reportFailedRequest } from '../telemetry';
 import { currentAntiforgeryToken, isAntiforgeryRejection, renewedAntiforgeryToken } from './antiforgery';
 import { asOffline, companyClosedCode, readError } from './apiError';
-import type { CompanyPlan } from './companies';
+import type { CompanyPlan } from './plans';
 import { sayWritten } from './written';
 
 export let companyAdministrationId: string | null = null;

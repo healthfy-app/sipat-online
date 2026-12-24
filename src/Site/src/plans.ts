@@ -3,6 +3,12 @@ import { digitsOf } from './lib/forms';
 
 export type PlanName = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 export const planNames: PlanName[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
+/** The one with everything, and the one the checkout opens on when the page before chose none. */
+export const topPlan: PlanName = 'Diamante';
+export const openingPlan: PlanName = 'Ouro';
+
+/** The first plan that has what a part of the page shows: each has everything of the one before. */
+export const planWith = { ownWeek: 'Prata', brand: 'Ouro', games: 'Diamante', ownVideos: 'Diamante', chat: 'Diamante' } as const satisfies Record<string, PlanName>;
 
 export interface Plan {
   name: PlanName;

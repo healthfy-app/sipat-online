@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { calendarDay, lastCalendarDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
+import { topPlan } from '@/plans/planCatalog';
 import type { PartnerCompanyCard as Card } from './api';
 
 /** Where the company's training stands today: running, coming, over, or none yet. */
@@ -73,9 +74,9 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
         <Button aria-label={`Entrar na ${card.name}`} className="max-[640px]:w-full" disabled={!card.isActive} onClick={() => onEnter(card)}>
           Entrar<ArrowRight aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>
-        {card.isActive && card.plan !== 'Diamante' && <button aria-label={`Subir a ${card.name} para o Diamante`}
-          className={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton.Diamante)}
-          onClick={() => onUpgrade(card)} type="button"><ArrowUpCircle aria-hidden="true" className="size-4" />Diamante</button>}
+        {card.isActive && card.plan !== topPlan && <button aria-label={`Subir a ${card.name} para o ${topPlan}`}
+          className={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton[topPlan])}
+          onClick={() => onUpgrade(card)} type="button"><ArrowUpCircle aria-hidden="true" className="size-4" />{topPlan}</button>}
       </div>}
     </article>
   );

@@ -4,6 +4,7 @@ import type { PlatformCourse, PlatformCourseStatus } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
+import { planOf, whereItIs } from '@/plans/offers';
 import { formatDuration, houseVideos, pluralize } from './courseFormat';
 import { gamesIn, type LessonGroup } from './courseTrack';
 import { noLocks, type EditorLocks, type OutlineActions } from './outlineContract';
@@ -65,7 +66,7 @@ export default function CourseOutlinePanel({
   // one line saying what the plan leaves out, instead of a note on every disabled control
   const lockNote = locks.grid
     ? 'Neste plano o treinamento é só para visualizar.'
-    : locks.activities ? 'Perguntas, atividades e jogos estão disponíveis no plano Diamante.' : '';
+    : locks.activities ? `Perguntas, atividades e jogos estão disponíveis ${whereItIs('games')}.` : '';
   return (
     <section aria-labelledby="ce-track-title" className={editorPanel}>
       <OutlineHeader actions={actions} busy={busy} course={course} headingRef={headingRef} locks={locks} onCover={onCover} onRename={onRename} status={status} title={title} week={week} />
@@ -80,9 +81,9 @@ export default function CourseOutlinePanel({
       </div>
 
       {tasting && <div className="grid justify-items-start gap-2.5 border-b border-border bg-forest-deep bg-[radial-gradient(120%_160%_at_100%_0%,var(--color-forest-glow)_0%,var(--color-forest)_46%,var(--color-forest-deep)_100%)] px-4 py-3.5 text-white" role="status">
-        <p className="m-0 text-sm leading-snug font-semibold">Este conteúdo está disponível a partir do plano Prata</p>
+        <p className="m-0 text-sm leading-snug font-semibold">Este conteúdo está disponível {whereItIs('grid')}</p>
         <p className="m-0 text-xs leading-snug text-white/75">Pode mexer à vontade: é uma demonstração, e nada fica salvo.</p>
-        <button className={cn('m-0 inline-flex min-h-9 cursor-pointer items-center rounded-lg border-0 px-3.5 text-[0.8125rem] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', metalButton.Prata)} onClick={() => locks.onLocked?.('grid')} type="button">Fazer upgrade para o Prata</button>
+        <button className={cn('m-0 inline-flex min-h-9 cursor-pointer items-center rounded-lg border-0 px-3.5 text-[0.8125rem] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', metalButton[planOf('grid')])} onClick={() => locks.onLocked?.('grid')} type="button">Fazer upgrade para o {planOf('grid')}</button>
       </div>}
       {lockNote && !tasting && <p className="m-0 border-b border-border bg-muted px-4 py-2 text-xs leading-snug text-muted-foreground" role="status">{lockNote}</p>}
       {flatItems.length === 0 ? (

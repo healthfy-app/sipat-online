@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { cnpjKey } from '../lib/forms';
-import { atResale, isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
+import { atResale, isPlanName, openingPlan, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AdminStep } from './AdminStep';
 import { CheckoutHeader } from './CheckoutHeader';
 import { checkAdmin, checkCompany, fieldOrder, missing } from './checks';
@@ -27,7 +27,7 @@ export default function CheckoutPage() {
   const [params] = useSearchParams();
   const location = useLocation();
   const fromHome = params.get('plano');
-  const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : 'Ouro');
+  const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : openingPlan);
   const [people, setPeople] = useState(params.get('pessoas') ?? '120');
   const { step, forward, go: moveTo, finish } = useCheckoutSteps();
 

@@ -2,7 +2,7 @@ import { ArrowUp } from 'lucide-react';
 import { button } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, scrollToPart, Words } from '../lib/motion';
-import { metal, type PlanName } from '../plans';
+import { metal, planNames, planWith, type PlanName } from '../plans';
 
 export type Answers = [boolean | null, boolean | null, boolean | null];
 
@@ -15,7 +15,7 @@ const questions = [
 /** The plan three answers point at: the highest "yes" decides, as each plan has everything of the one before. */
 export function recommendation(answers: Answers): PlanName | null {
   if (answers.some(answer => answer === null)) return null;
-  return answers[2] ? 'Diamante' : answers[1] ? 'Ouro' : answers[0] ? 'Prata' : 'Bronze';
+  return answers[2] ? planWith.games : answers[1] ? planWith.brand : answers[0] ? planWith.ownWeek : planNames[0];
 }
 
 export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answers: Answers) => void }) {

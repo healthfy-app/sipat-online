@@ -30,6 +30,10 @@ public sealed class CodeHygieneTests(ITestOutputHelper output)
         ScoreboardFile.Load().Enforce("plan-names", CodeHygieneRules.PlanNamesInCSharp(), limit: 0);
 
     [Fact]
+    public void Plan_names_in_the_screens_come_from_the_plans() =>
+        ScoreboardFile.Load().Enforce("plan-names-ts", CodeHygieneRules.PlanNamesInTypeScript(), limit: 0);
+
+    [Fact]
     public void Company_filters_written_by_hand_do_not_grow() =>
         ScoreboardFile.Load().Enforce("tenant-filters", CodeHygieneRules.TenantFilters(), limit: 0);
 
@@ -42,7 +46,7 @@ public sealed class CodeHygieneTests(ITestOutputHelper output)
     {
         var report = CodeHygieneRules.ReportOnly();
 
-        Assert.Equal(new[] { "messages", "plan-names-ts" }, report.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "messages" }, report.Keys.Order(StringComparer.Ordinal));
         foreach (var (rule, files) in report.OrderBy(item => item.Key, StringComparer.Ordinal))
             output.WriteLine($"{rule}: {files.Values.Sum()} em {files.Count} arquivos");
     }

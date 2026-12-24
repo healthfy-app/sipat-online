@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check } from 'lucide-react';
-import { planFeatures, planOptions, planRank } from '@/companies/PlanSelect';
+import { planFeatures, planOptions, planRank } from './planCatalog';
 import { cn } from '@/lib/utils';
 import { metalButton } from './metal';
 import { onUpgrade } from './buyPlan';
