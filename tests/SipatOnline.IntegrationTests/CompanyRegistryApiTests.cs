@@ -11,7 +11,6 @@ using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -20,9 +19,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Migration_KeepsExistingParticipantsAndTheirLogin()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         using var adminClient = CreateClient(factory);
@@ -52,9 +50,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Admin_PastesSectors_DuplicatesByAccentAreIgnored()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);
@@ -73,9 +70,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Admin_RenamesToAnExistingName_GetsConflict()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);
@@ -104,9 +100,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Admin_DeactivatesSector_PeopleKeepIt()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);
@@ -143,9 +138,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Rules_StartAllOff_AndSave()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);
@@ -168,9 +162,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Registry_IsTenantScoped()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         var otherTenantId = Guid.NewGuid();
         var foreignSectorId = Guid.NewGuid();
@@ -224,9 +217,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task Participant_CannotChangeRegistry()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);
@@ -250,9 +242,8 @@ public sealed class CompanyRegistryApiTests
     [DockerFact]
     public async Task RegistryChanges_LeaveAnAuditRow_ButNoChangeLeavesNone()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         using var admin = CreateClient(factory);
         await SignInAdminAsync(admin);

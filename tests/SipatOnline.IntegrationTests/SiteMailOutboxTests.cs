@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Mail;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -20,9 +19,8 @@ public sealed class SiteMailOutboxTests
     [DockerFact]
     public async Task An_e_mail_is_one_row_taken_once_held_and_given_back()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using (var setup = factory.Services.CreateAsyncScope())
             await setup.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
 

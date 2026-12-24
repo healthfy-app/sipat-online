@@ -10,7 +10,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -35,9 +34,9 @@ public sealed class R2VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Multipart_upload_keeps_the_original_in_the_bucket_not_on_disk()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio);
         using var client = await OperatorClient(factory);
         var bytes = await File.ReadAllBytesAsync(await GenerateVideo("source.mp4", seconds: 2, size: "1920x1080"));
 
@@ -64,9 +63,9 @@ public sealed class R2VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task Backfill_480p_copies_inside_the_bucket()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio);
         var bytes = await File.ReadAllBytesAsync(await GenerateVideo("old.mp4", seconds: 2));
         var videoId = Guid.NewGuid();
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -102,13 +101,13 @@ public sealed class R2VideoConversionApiTests : IDisposable
     [DockerFfmpegFact]
     public async Task A_missing_original_fails_the_video()
     {
-        await using var postgres = await StartPostgres();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var minio = await MinioFixture.StartAsync();
-        await using var factory = await StartFactory(postgres.GetConnectionString(), minio);
+        await using var factory = await StartFactory(postgres.ConnectionString, minio);
         using var client = await OperatorClient(factory);
         var videoId = (await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("gone.mp4", seconds: 2))))
             .GetProperty("id").GetGuid();
-        await minio.Client.DeleteObjectAsync(MinioFixture.Bucket, $"uploads/{videoId:N}/source");
+        await minio.Client.DeleteObjectAsync(minio.Bucket, $"uploads/{videoId:N}/source");
 
         Assert.True(await ConvertNext(factory));
 
@@ -181,13 +180,6 @@ public sealed class R2VideoConversionApiTests : IDisposable
         return library.EnumerateArray()
             .Select(item => item.GetProperty("video"))
             .Single(video => video.GetProperty("id").GetGuid() == videoId);
-    }
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
     }
 
     private async Task<string> GenerateVideo(string name, int seconds, string size = "1280x720")

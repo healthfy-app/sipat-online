@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Security;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -17,8 +16,8 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task Initialization_creates_one_data_protection_key()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -30,9 +29,9 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task Initializing_twice_concurrently_keeps_one_active_key()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var first = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        await using var second = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var first = new SipatOnlineApiFactory(postgres.ConnectionString);
+        await using var second = new SipatOnlineApiFactory(postgres.ConnectionString);
         // Both hosts start before the table exists: a host that starts with the table there and no key in it
         // makes a key of its own, outside the lock, and the count would be of that key instead of the race below.
         _ = second.Services;
@@ -53,10 +52,10 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task A_login_cookie_from_one_instance_is_accepted_by_another()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var instanceA = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(instanceA);
-        await using var instanceB = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var instanceB = new SipatOnlineApiFactory(postgres.ConnectionString);
 
         using var clientA = CreateClient(instanceA);
         var cookie = await SignInOperatorAsync(clientA);
@@ -72,10 +71,10 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task An_antiforgery_token_from_one_instance_is_accepted_by_another()
     {
-        await using var postgres = await StartPostgresAsync();
-        await using var instanceA = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(instanceA);
-        await using var instanceB = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var instanceB = new SipatOnlineApiFactory(postgres.ConnectionString);
 
         using var clientA = CreateClient(instanceA);
         using var tokenResponse = await clientA.GetAsync("/api/identity/antiforgery");
@@ -98,29 +97,22 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task A_cookie_survives_a_restart()
     {
-        await using var postgres = await StartPostgresAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         string cookie;
-        await using (var instanceA = new SipatOnlineApiFactory(postgres.GetConnectionString()))
+        await using (var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString))
         {
             await InitializeDatabaseAsync(instanceA);
             using var clientA = CreateClient(instanceA);
             cookie = await SignInOperatorAsync(clientA);
         }
 
-        await using var restarted = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var restarted = new SipatOnlineApiFactory(postgres.ConnectionString);
         using var client = CreateClient(restarted);
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/platform/identity/session");
         request.Headers.Add("Cookie", cookie);
         using var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    private static async Task<PostgreSqlContainer> StartPostgresAsync()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
     }
 
     private static HttpClient CreateClient(SipatOnlineApiFactory factory) =>

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -11,9 +10,8 @@ public sealed class AfterCommitTests
     [DockerFact]
     public async Task It_runs_once_after_the_commit_whoever_opened_the_transaction_and_never_when_taken_back()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var scope = factory.Services.CreateAsyncScope();
         var afterCommit = scope.ServiceProvider.GetRequiredService<AfterCommit>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IApplicationUnitOfWork>();

@@ -70,7 +70,7 @@ public sealed class R2DirectVideoUploadStoreTests
 
         var hd = R2PlatformCourseVideoStorage.KeyFor(id, VideoRendition.Hd720);
         Assert.Equal(Mp4, await minio.ReadAsync(hd));
-        Assert.Equal("video/mp4", (await minio.Client.GetObjectMetadataAsync(MinioFixture.Bucket, hd)).Headers.ContentType);
+        Assert.Equal("video/mp4", (await minio.Client.GetObjectMetadataAsync(minio.Bucket, hd)).Headers.ContentType);
         Assert.False(await minio.ExistsAsync(R2VideoSourceStore.KeyFor(id)));
 
         await store.DeleteAsync(id, default);

@@ -13,7 +13,6 @@ using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Videos;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -24,8 +23,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Records_a_report_once_and_keeps_the_last_values()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -49,8 +48,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Ignores_tenant_and_participant_sent_in_the_body()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -76,8 +75,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_a_lesson_that_is_not_assigned()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -99,8 +98,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_an_id_already_used_by_someone_else()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory, "second-participant");
         try
         {
@@ -123,8 +122,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_without_antiforgery()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -149,8 +148,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Keeps_the_way_the_file_came_and_why_the_server_was_needed()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -196,8 +195,8 @@ public sealed class PlaybackQualityApiTests
     [DockerFact]
     public async Task Refuses_invalid_values()
     {
-        await using var postgres = await StartPostgres();
-        await using var factory = Factory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = Factory(postgres.ConnectionString);
         var seed = await Seed(factory);
         try
         {
@@ -272,13 +271,6 @@ public sealed class PlaybackQualityApiTests
             AssignedAt = DateTimeOffset.UtcNow
         });
         await db.SaveChangesAsync();
-    }
-
-    private static async Task<PostgreSqlContainer> StartPostgres()
-    {
-        var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        return postgres;
     }
 
     private static WebApplicationFactory<Program> Factory(string connectionString) =>

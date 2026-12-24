@@ -11,7 +11,6 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -20,9 +19,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task UserManagement_RequiresAuthorizationAndAntiforgery_AndIsTenantScoped()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         await AddUserInOtherTenantAsync(factory);
 
@@ -60,9 +58,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task UserManagement_ProvisionsAndDisablesParticipantAccount()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         using var adminClient = CreateClient(factory);
@@ -117,9 +114,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task TenantPortal_ResolvesBrandingBySubdomainAndRejectsUnknownOrInactiveTenants()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         await AddTenantAsync(factory, "second-tenant", isActive: true);
         await AddTenantAsync(factory, "inactive-tenant", isActive: false);
@@ -148,9 +144,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task AuthenticatedCookie_CannotBeReusedForAnotherTenantHost()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
         await AddTenantAsync(factory, "second-tenant", isActive: true);
 
@@ -181,9 +176,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task IdentitySession_ReturnsTheCurrentUserTheirLevelAndWhatTheyMayDo()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         using var client = CreateClient(factory);
@@ -203,10 +197,9 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task Login_LimitsAttemptsPerAccount_NotPerAddress()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         var clock = new StoppableClock();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, clock: clock);
         await InitializeDatabaseAsync(factory);
 
         // a whole factory behind one NAT address: 40 different people in the same minute are never refused
@@ -241,9 +234,8 @@ public sealed class IdentityApiTests
     [DockerFact]
     public async Task PasswordReset_UnlocksALockedOutCollaborator()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
         using var adminClient = CreateClient(factory);

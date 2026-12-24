@@ -17,7 +17,6 @@ using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Provisioning;
 using SipatOnline.Tenancy.Endpoints.Appearance;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -26,9 +25,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task Passwords_OnlyNeedSixCharacters_AndCanBeUsedToSignIn()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var owner = Client(factory, "ops.localhost");
         await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);
@@ -50,9 +48,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task Operator_CreatesAnotherOperator_WhoSignsInAndReachesThePlatform()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var owner = Client(factory, "ops.localhost");
         await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);
@@ -81,9 +78,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task PortalBanner_IsStoredServedAndRemovedPerCompany_AndColorsAreNotContrastChecked()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var root = Client(factory, "localhost");
         await LoginAsync(root, "platform-operator", "PlatformPassword123", true);
@@ -142,9 +138,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task BaseHost_IsNeutralAndAppearancePersistsWithTenantIsolation()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var root = Client(factory, "localhost");
         using var tenant = Client(factory, "integration-test.localhost");
@@ -239,9 +234,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task OwnerCompanyContext_RequiresSelectionAndScopesChangesAndAudit()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var owner = Client(factory, "ops.localhost");
         await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);
@@ -355,9 +349,8 @@ public sealed class CompanyAccessApiTests
     [DockerFact]
     public async Task Coordinator_ReadsTheReportsOfTheirUnitButReachesNeitherTheCompanyNorAnother()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await using var postgres = await TestDatabase.CreateAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, true);
         await InitializeAsync(factory);
         using var owner = Client(factory, "ops.localhost");
         await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);

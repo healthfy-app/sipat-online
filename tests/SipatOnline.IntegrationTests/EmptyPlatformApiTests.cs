@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -14,9 +13,8 @@ public sealed class EmptyPlatformApiTests
     [DockerFact]
     public async Task PlatformStartsEmpty_WithOnlyItsOwner_AndTheOwnerRegistersTheFirstCompany()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), startEmpty: true);
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString, startEmpty: true);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);

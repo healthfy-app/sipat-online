@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
-using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -19,10 +18,9 @@ public sealed class LearningProgressConcurrencyTests
     [DockerFact]
     public async Task SimultaneousFirstSaves_AllSucceedAndKeepOneProgressRow()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
+        await using var postgres = await TestDatabase.CreateAsync();
         await using var factory = new SipatOnlineApiFactory(
-            postgres.GetConnectionString(),
+            postgres.ConnectionString,
             developmentSampleEnabled: true);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
