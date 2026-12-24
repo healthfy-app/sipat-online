@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
-import { subjectColor, type Subject } from './model';
+import type { Subject } from './model';
+import { subjectColor } from './subjectColors';
 import { leadingInitials } from '@/lib/initials';
 
 /** The picture of an assunto, or its initials on its color. */

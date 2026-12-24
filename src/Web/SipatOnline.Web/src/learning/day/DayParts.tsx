@@ -63,7 +63,7 @@ export function DayClosed({ back, word, position, date, title, opens, action }: 
       <DayHeading date={date} position={position} subtitle={null} title={title} word={word} />
     </header>
     <section className="day-stage justify-items-center gap-3! px-6! py-14! text-center max-[640px]:py-10!" role="status">
-      <span aria-hidden="true" className="grid size-16 place-items-center rounded-full bg-[var(--learner-progress-accent)] text-[var(--learner-forest)]"><Lock className="size-7" strokeWidth={2.4} /></span>
+      <span aria-hidden="true" className="grid size-16 place-items-center rounded-full bg-signal text-forest"><Lock className="size-7" strokeWidth={2.4} /></span>
       <h2 className="m-0! text-[clamp(1.375rem,2.4vw,1.875rem)]! leading-tight! font-extrabold! tracking-[-0.02em] text-balance text-white!">Este {word.toLocaleLowerCase('pt-BR')} abre {opens}</h2>
       <p className="m-0! max-w-[34rem] text-base! leading-normal! font-medium text-white/80!">Até lá, os dias que já abriram continuam disponíveis para você assistir.</p>
       <div className="mt-3">{action}</div>
@@ -88,7 +88,7 @@ export function DayDone({ word, position, action, closeKey, note, live }: {
   });
   if (closed) return null;
   return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className={cn('day-done relative', live && 'is-live', stored && 'pr-12!')} role="status">
-    {stored && <button aria-label="Fechar o aviso" className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]"
+    {stored && <button aria-label="Fechar o aviso" className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal"
       onClick={() => {
         setClosed(true);
         try { localStorage.setItem(stored, '1'); } catch { /* closed for now only */ }
@@ -138,7 +138,7 @@ export function DayControls({ lesson, canGoBack, canGoForward, closed = null, bu
       </span>}
     {closed && !canGoForward
       ? <p className="m-0! inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/10 px-4 text-[0.9375rem]! leading-tight! font-bold text-white! max-[640px]:min-h-10 max-[640px]:rounded-full max-[640px]:px-3.5">
-        <Lock aria-hidden="true" className="size-4 shrink-0 text-[var(--learner-progress-accent)]" strokeWidth={2.5} />{closed}
+        <Lock aria-hidden="true" className="size-4 shrink-0 text-signal" strokeWidth={2.5} />{closed}
       </p>
       : <button className="day-control is-next" disabled={!canGoForward || busy} onClick={onForward} type="button">
         <span>Próximo</span> <ArrowRight aria-hidden="true" />
@@ -188,7 +188,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
         onClick={() => onStartGame?.(game.id)}
         type="button"
       >
-        <span aria-hidden="true" className={game.outcome === 'completed' ? 'day-item-mark' : 'day-item-mark bg-[#fff1cc]! text-[#7a5600]!'}>
+        <span aria-hidden="true" className={game.outcome === 'completed' ? 'day-item-mark' : 'day-item-mark bg-gold-40! text-gold-521!'}>
           {game.outcome === 'completed' ? <Check /> : <Gamepad2 className="stroke-[2.25]!" />}
         </span>
         <span className="day-item-copy">

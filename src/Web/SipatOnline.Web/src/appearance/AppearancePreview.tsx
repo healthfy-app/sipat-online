@@ -22,13 +22,13 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
           <div className={cn('grid h-44', previewBanner ? 'grid-cols-[11rem_1fr]' : 'grid-cols-[1.1fr_1fr]')}>
             {previewBanner ? (
               // the cover shows whole, as it was sent: no blur, nothing written over it
-              <div className="grid place-items-center overflow-hidden bg-[#0b241f]" style={bannerBackdrop}>
+              <div className="grid place-items-center overflow-hidden bg-forest-deep" style={bannerBackdrop}>
                 <img alt="" className="size-full object-contain" data-testid="login-preview-banner" src={previewBanner} />
               </div>
             ) : (
               <div
                 className="flex flex-col justify-between gap-4 overflow-hidden p-4 text-white"
-                style={{ background: 'linear-gradient(145deg, color-mix(in srgb, var(--brand-primary) 22%, #0b241f), #0b241f)' }}
+                style={{ background: 'linear-gradient(145deg, color-mix(in srgb, var(--brand-primary) 22%, var(--color-forest-deep)), var(--color-forest-deep))' }}
               >
                 <span className="flex items-center gap-2 text-xs font-semibold">
                   <img alt="" className="size-6 object-contain" src={previewLogo ?? '/favicon.svg'} />

@@ -1,13 +1,14 @@
 import { Check, ChevronDown, Minus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { getPlanSubjects, listPlatformCompanies, setPlanSubjects, setSubjectCompany, type CompanyPlan, type PlanSubjects, type PlatformCompany } from '@/api';
-import { planOptions } from '@/companies/PlanSelect';
+import { planOptions } from '@/plans/planCatalog';
 import { Input } from '@/components/ui/input';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { useCourseCategories } from './useCourseCategories';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { planOf } from '@/plans/offers';
 
 /** Plan columns on a wide screen: the treinamento takes what is left, and the whole grid stays narrow enough to read across. */
 const rowGrid = 'md:grid md:grid-cols-[minmax(0,1fr)_repeat(4,6rem)] md:items-center';
@@ -176,7 +177,7 @@ export default function PlanSubjectsPanel() {
 
                 {course.companyId
                   ? <p className="m-0 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground md:col-span-4 md:text-center">
-                    Só {owner ? owner.name : 'a empresa escolhida'}, no plano <strong className="text-foreground">Diamante</strong>
+                    Só {owner ? owner.name : 'a empresa escolhida'}, no plano <strong className="text-foreground">{planOf('videos')}</strong>
                   </p>
                   : <div className="grid grid-cols-4 gap-1.5 md:contents">
                     {planOptions.map(option => {
@@ -205,7 +206,7 @@ export default function PlanSubjectsPanel() {
     </div>
 
     <p className="m-0 text-xs text-muted-foreground">
-      Um treinamento com os vídeos internos de uma empresa fica só para ela, e só no plano Diamante: escolha a empresa no lugar de “Para todas as empresas”.
+      {`Um treinamento com os vídeos internos de uma empresa fica só para ela, e só no plano ${planOf('videos')}: escolha a empresa no lugar de “Para todas as empresas”.`}
     </p>
   </section>;
 }

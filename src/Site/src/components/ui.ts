@@ -31,7 +31,7 @@ export const lead = 'text-lg leading-relaxed text-pretty text-muted';
  * second colour written after the first does not win, the style sheet's order does.
  */
 export const eyebrowLight = 'text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300';
-export const leadLight = 'text-lg leading-relaxed text-pretty text-[#c9dbd2]';
+export const leadLight = 'text-lg leading-relaxed text-pretty text-moss-125';
 
 /** The heading of a checkout step. It takes the focus when the step changes, so it draws no outline. */
 export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';

@@ -6,6 +6,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { openPartnerDemo } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { topPlan } from '@/plans/planCatalog';
 
 const keyOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -42,7 +43,7 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><Presentation aria-hidden="true" className="size-6" /></span>
       <div className="grid min-w-0 flex-[1_1_18rem] gap-1">
         <h2 className="m-0 text-lg font-semibold tracking-tight">Mostre a plataforma antes de vender</h2>
-        <p className="m-0 text-sm text-muted-foreground">Abra a sua empresa de demonstração: sem custo, no plano Diamante, com espaço para 20 pessoas. Você entra nela como em qualquer empresa sua.</p>
+        <p className="m-0 text-sm text-muted-foreground">Abra a sua empresa de demonstração: sem custo, no plano {topPlan}, com espaço para 20 pessoas. Você entra nela como em qualquer empresa sua.</p>
       </div>
       <Button className="max-sm:w-full" onClick={() => setOpen(true)}>Abrir empresa de demonstração</Button>
       {open && (

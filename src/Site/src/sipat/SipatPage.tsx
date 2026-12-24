@@ -47,10 +47,10 @@ export default function SipatPage() {
             <h1 className="max-w-[880px] font-display text-[clamp(2.5rem,6vw,4.25rem)] font-extrabold leading-none tracking-[-0.035em] text-balance">
               O que é a SIPAT e <span className="text-signal">o que diz a lei</span>
             </h1>
-            <p className="max-w-[680px] text-lg leading-relaxed text-pretty text-[#c9dbd2] sm:text-[19px]">
+            <p className="max-w-[680px] text-lg leading-relaxed text-pretty text-moss-125 sm:text-[19px]">
               A Semana Interna de Prevenção de Acidentes do Trabalho é uma obrigação anual da CIPA, prevista na NR-5 desde, pelo menos, 1983. Veja o que a norma pede, quais empresas precisam fazer e como organizar a da sua.
             </p>
-            <p className="text-sm font-semibold text-[#9fbcae]">Revisado em dezembro de 2026, a partir do texto oficial das normas.</p>
+            <p className="text-sm font-semibold text-moss-231">Revisado em dezembro de 2026, a partir do texto oficial das normas.</p>
           </div>
         </div>
         <div className={cn(container, 'grid gap-12 py-16 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-16 lg:py-24')}>
@@ -89,7 +89,7 @@ function Invitation() {
       <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.375rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance">
         A SIPAT da sua empresa, <span className="text-signal">no celular de cada pessoa.</span>
       </h2>
-      <p className="max-w-[580px] text-lg leading-relaxed text-[#c9dbd2]">
+      <p className="max-w-[580px] text-lg leading-relaxed text-moss-125">
         A CIPA monta a programação com a biblioteca de conteúdos e os vídeos da empresa. Cada pessoa assiste no celular, e você vê quem assistiu, dia por dia, com o certificado de cada um.
       </p>
       <div className="flex flex-wrap gap-3">

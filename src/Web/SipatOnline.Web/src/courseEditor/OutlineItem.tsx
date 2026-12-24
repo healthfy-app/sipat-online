@@ -36,7 +36,7 @@ export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, 
         )}
         onClick={() => actions.onSelect(item.key)}
       >
-        <span aria-hidden="true" className={cn('grid place-items-center text-xs tabular-nums', item.kind === 'activity' ? 'text-[#b07d00]' : 'text-muted-foreground')}>
+        <span aria-hidden="true" className={cn('grid place-items-center text-xs tabular-nums', item.kind === 'activity' ? 'text-gold-375' : 'text-muted-foreground')}>
           {item.kind === 'video' ? item.videoIndex + 1 : <Gamepad2 className="size-3.5" />}
         </span>
         {item.kind === 'video' ? <>

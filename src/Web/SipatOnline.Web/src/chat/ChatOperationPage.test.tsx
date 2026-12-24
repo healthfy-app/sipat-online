@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { leftInPortuguese } from '@/test/spanish';
 import ChatOperationPage from './ChatOperationPage';
 
 vi.mock('@/api', async importOriginal => {
@@ -39,6 +40,14 @@ beforeEach(() => {
   vi.mocked(api.getFaqDesk).mockResolvedValue({ items: [], demand: [], days: 90 });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); });
+
+describe('the companies in the chat of the operation', () => {
+  it('says which plan has the groups, in Spanish too', async () => {
+    show();
+    await userEvent.setup().click(await screen.findByRole('tab', { name: /^Empresas/ }));
+    expect(leftInPortuguese(await screen.findByText(/^Os grupos do chat fazem parte do plano/))).toEqual([]);
+  });
+});
 
 describe('the support in the chat of the operation', () => {
   it('answers a company, and makes a frequent question out of what it asked', async () => {

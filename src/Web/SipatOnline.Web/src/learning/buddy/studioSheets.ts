@@ -1,7 +1,9 @@
 // The canvases and palettes the studio draws its passes with.
 
 import { CanvasTexture, NearestFilter, NoColorSpace, SRGBColorSpace } from 'three';
+import { colors } from '@/ui/colors';
 import { pixelsOf } from './picture';
+import { trialLogoColors } from './studioColors';
 
 export function sheet(wide: number, tall = wide) {
   const canvas = document.createElement('canvas');
@@ -38,7 +40,7 @@ export function without(palette: HTMLImageElement, left: Cell[]) {
 }
 
 /** A palette with one cell alone, in one flat colour; with no cell, a palette with nothing at all. */
-export function only(cell: Cell | null, fill = '#000') {
+export function only(cell: Cell | null, fill: string = colors.black) {
   const { canvas, context } = sheet(8, 4);
   if (cell) { context.fillStyle = fill; context.fillRect(cell[0], cell[1], 1, 1); }
   return canvas;
@@ -88,13 +90,13 @@ export function changing(palettes: HTMLImageElement[], company: Cell[]): Cell[] 
 /** A logo to try the patches with: letters and shapes with clear margins around, as a company would send. */
 export async function trialLogo() {
   const { canvas, context } = sheet(520, 260);
-  context.fillStyle = '#d7263d';
+  context.fillStyle = trialLogoColors.circle;
   context.beginPath();
   context.arc(150, 130, 70, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = '#1b998b';
+  context.fillStyle = trialLogoColors.bar;
   context.fillRect(240, 70, 60, 120);
-  context.fillStyle = '#2e294e';
+  context.fillStyle = trialLogoColors.letters;
   context.font = 'bold 96px sans-serif';
   context.textBaseline = 'middle';
   context.fillText('AB', 310, 134);

@@ -7,11 +7,11 @@ import { PartLink } from './PartLink';
 import { guideAddress } from './SiteHeader';
 import { container } from './ui';
 
-const link = 'text-[#d6e6de] underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal';
+const link = 'text-moss-89 underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal';
 
 export function SiteFooter() {
   return (
-    <footer className="bg-forest-950 py-12 text-[#b9cfc4]">
+    <footer className="bg-forest-950 py-12 text-moss-165">
       <div className={cn(container, 'flex flex-col gap-8 md:flex-row md:items-start md:justify-between')}>
         <div className="flex flex-col gap-3">
           <Logo light />

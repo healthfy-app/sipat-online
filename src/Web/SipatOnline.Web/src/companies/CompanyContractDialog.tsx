@@ -18,13 +18,13 @@ export default function CompanyContractDialog({ company, onClose, onChanged }: {
   const limit = company.maxPeople ?? null;
   const used = company.employeeCount;
   // what is on the server: the plan may be saved and the limit refused, and the plan is then not sent again
-  const [savedPlan, setSavedPlan] = useState<CompanyPlan>(company.plan ?? 'Diamante');
+  const [savedPlan, setSavedPlan] = useState(company.plan);
   const [plan, setPlan] = useState(savedPlan);
   const [text, setText] = useState(limit === null ? '' : String(limit));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const next = text.trim() ? Number(text) : null;
-  const close = () => onClose(savedPlan !== (company.plan ?? 'Diamante'));
+  const close = () => onClose(savedPlan !== company.plan);
 
   async function save(event: FormEvent) {
     event.preventDefault();

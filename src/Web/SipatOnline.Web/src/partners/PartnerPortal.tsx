@@ -48,7 +48,7 @@ export default function PartnerPortal({ tenant, session, onSignOut, children }: 
             </div>
             <div className="contents max-[861px]:hidden"><PartnerNav /></div>
             <button aria-expanded={menu} aria-label="Abrir menu"
-              className="ml-auto hidden size-11 shrink-0 cursor-pointer place-items-center rounded-[0.625rem] border-0 bg-transparent p-0 text-[#12332c] transition-colors active:bg-[#eef3f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[861px]:inline-grid"
+              className="ml-auto hidden size-11 shrink-0 cursor-pointer place-items-center rounded-[0.625rem] border-0 bg-transparent p-0 text-forest transition-colors active:bg-mist-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[861px]:inline-grid"
               onClick={() => setMenu(true)} type="button">
               <Menu aria-hidden="true" className="size-[1.375rem]" />
             </button>

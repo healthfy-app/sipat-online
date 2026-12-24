@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { likeVideoComment, type VideoComment } from '@/api';
 import { cn } from '@/lib/utils';
-import { pressable } from './commentStyles';
+import { heartRed, pressable } from './commentStyles';
 
 /** The heart of a comment: a tap likes it (with a small pop), another takes the like back. The number says how many liked it. */
 export function CommentHeart({ item }: { item: VideoComment }) {
@@ -23,10 +23,10 @@ export function CommentHeart({ item }: { item: VideoComment }) {
   return <button aria-label={state.liked ? `Você curtiu. Tocar desfaz a curtida${state.likes > 1 ? ` (${state.likes} curtidas)` : ''}` : `Curtir o comentário${state.likes ? ` (${state.likes} curtidas)` : ''}`}
     aria-pressed={state.liked} onClick={() => void toggle()} type="button"
     className={cn(pressable, 'min-h-10! gap-1.5 rounded-full border-transparent px-2.5 text-sm!',
-      state.liked ? 'bg-[#ff4d6d]/10 text-[#d6284a] hover:not-disabled:bg-[#ff4d6d]/16' : 'bg-transparent text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground')}>
+      state.liked ? 'bg-heart/10 text-heart-deep hover:not-disabled:bg-heart/16' : 'bg-transparent text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground')}>
     <motion.span animate={popped && state.liked && !reduced ? { scale: [1, 1.4, 0.9, 1] } : { scale: 1 }} className="grid place-items-center" key={popped}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
-      <Heart aria-hidden="true" className="size-4" fill={state.liked ? '#ff4d6d' : 'none'} stroke={state.liked ? '#ff4d6d' : 'currentColor'} strokeWidth={2.25} />
+      <Heart aria-hidden="true" className="size-4" fill={state.liked ? heartRed : 'none'} stroke={state.liked ? heartRed : 'currentColor'} strokeWidth={2.25} />
     </motion.span>
     {state.likes > 0 ? <span className="tabular-nums">{state.likes.toLocaleString('pt-BR')}</span> : <span>Curtir</span>}
   </button>;

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { videoLinkExample } from '@/addresses';
 import { createCompanyExternalVideo, createExternalPlatformVideo, type PlatformCourseVideo } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -59,7 +60,7 @@ export default function ExternalVideoForm({ provider, busy, onBusyChange, onErro
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
       <Field error={linkError} htmlFor="external-video-url" label="Link do vídeo">
         <Input aria-invalid={linkError ? true : undefined} id="external-video-url" onChange={(event) => { setUrl(event.target.value); setLinkError(''); setReadMs(null); }}
-          placeholder={provider === 'YouTube' ? 'https://www.youtube.com/watch?v=…' : 'https://vimeo.com/…'} value={url} />
+          placeholder={videoLinkExample[provider]} value={url} />
       </Field>
       {externalId && (
         <ExternalVideoPreview key={externalId} onDuration={(seconds) => setReadMs(Math.round(seconds * 1000))}

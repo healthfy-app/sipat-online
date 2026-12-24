@@ -44,7 +44,7 @@ export function Moderation({ audits = true, onChanged }: { /** The audit trail i
         {tab === 'reports' && (reports === null ? empty('Carregando…') : reports.length === 0 ? empty('Nenhuma denúncia para analisar.') : (
           <ul className="m-0 grid list-none gap-2.5 p-3">
             {reports.map(report => (
-              <li className="grid gap-2 rounded-xl bg-[#f3f5f4] p-3" key={report.id}>
+              <li className="grid gap-2 rounded-xl bg-canvas p-3" key={report.id}>
                 <p className="m-0 text-xs text-muted-foreground"><strong className="text-foreground">{report.author}</strong> em {report.group} · {brasiliaShortMoment(report.createdAt)}</p>
                 <p className="m-0 wrap-anywhere whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm">{report.body}</p>
                 <p className="m-0 text-xs text-muted-foreground">{kindName(report.category)}{report.removed ? ' · já apagada' : report.hidden ? ' · oculta do grupo até a decisão' : ''}{report.mine ? ' · é uma mensagem sua: outra pessoa decide' : ''}</p>

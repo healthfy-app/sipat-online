@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -13,4 +14,6 @@ export default defineConfig({
     proxy: { '/api/site': { target: { protocol: 'http:', host: 'localhost', port: 8088 } } },
   },
   preview: { port: 5191, strictPort: true },
+  // a test holds the colours of the quote's PDF against the theme
+  test: { css: true },
 });

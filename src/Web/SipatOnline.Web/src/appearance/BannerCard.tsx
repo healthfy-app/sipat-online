@@ -21,7 +21,7 @@ export default function BannerCard({ draft, previewBanner, bannerBackdrop, banne
       </CardHeader>
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-[14rem_minmax(0,1fr)]">
-          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-[#0b241f]" style={bannerBackdrop}>
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-border bg-forest-deep" style={bannerBackdrop}>
             {previewBanner
               ? <img alt="Prévia da capa da entrada" className="absolute inset-0 size-full object-contain"
                 onLoad={(event) => onEdge(imageEdgeColor(event.currentTarget))} src={previewBanner} />

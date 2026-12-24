@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { steelShade } from './cardColors';
 
 /*
  * What the signup is made of: the checker plate of a factory floor on the green, the woven fabric and the steel of a
@@ -11,12 +12,12 @@ const svg = (width: number, height: number, inside: string) =>
 
 /** Checker plate: raised lozenges, each one across the next, with the light on their upper edge. */
 const lozenge = (x: number, y: number, turn: number) =>
-  `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-8 0Q0 -3.6 8 0Q0 3.6 -8 0Z" fill="#fff" fill-opacity=".5"/><path d="M-8 0Q0 -3.6 8 0" fill="none" stroke="#fff" stroke-width=".9"/><path d="M-8 0Q0 3.6 8 0" fill="none" stroke="#000" stroke-opacity=".8" stroke-width=".9"/></g>`;
+  `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-8 0Q0 -3.6 8 0Q0 3.6 -8 0Z" fill="white" fill-opacity=".5"/><path d="M-8 0Q0 -3.6 8 0" fill="none" stroke="white" stroke-width=".9"/><path d="M-8 0Q0 3.6 8 0" fill="none" stroke="black" stroke-opacity=".8" stroke-width=".9"/></g>`;
 const plateTile = svg(40, 40, [lozenge(10, 10, -45), lozenge(30, 10, 45), lozenge(10, 30, 45), lozenge(30, 30, -45)].join(''));
 /** Barely there, and gone before the text: the light falls on it from above. */
 export const plate: CSSProperties = {
   backgroundImage: image(plateTile), backgroundSize: '40px 40px',
-  maskImage: 'linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 55%) 38%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 55%) 38%, transparent 92%)',
+  maskImage: 'linear-gradient(to bottom, black 0%, rgb(0 0 0 / 55%) 38%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to bottom, black 0%, rgb(0 0 0 / 55%) 38%, transparent 92%)',
 };
 
 /** A braid of fine waves, as on a banknote or an identity card: each line a little flatter than the one before. */
@@ -31,12 +32,12 @@ function braid(color: string, lines: number, height: number, rows: number, width
   const all = Array.from({ length: rows + 2 }, (_, index) => row((index - 1) * height, index % 2 === 0 ? 0 : 15)).join('');
   return svg(60, tall, `<g fill="none" stroke="${color}" stroke-width="${width}">${all}</g>`);
 }
-export const guillocheOnColor: CSSProperties = { backgroundImage: image(braid('#ffffff', 11, 26, 2, 0.55)), backgroundSize: '60px 52px' };
+export const guillocheOnColor: CSSProperties = { backgroundImage: image(braid('white', 11, 26, 2, 0.55)), backgroundSize: '60px 52px' };
 /** On the white of the badge the lines are of the company's colour: the drawing is the stencil, and the colour comes through it. */
-const lines = image(braid('#000000', 9, 30, 2, 0.5));
+const lines = image(braid('black', 9, 30, 2, 0.5));
 export const guillocheOnWhite: CSSProperties = { backgroundColor: 'var(--company)', maskImage: lines, maskSize: '60px 60px', WebkitMaskImage: lines, WebkitMaskSize: '60px 60px' };
 /** The same lines for the printed poster, which is a page of its own. */
-export const guillocheForPrint = (): string => image(braid('#ffffff', 11, 26, 2, 0.55)).replace(/"/g, "'");
+export const guillocheForPrint = (): string => image(braid('white', 11, 26, 2, 0.55)).replace(/"/g, "'");
 export const plateForPrint = (): string => image(plateTile).replace(/"/g, "'");
 
 /** Woven ribbon: the twill of the threads, a seam along each edge, and the roundness of the fabric in the light. */
@@ -47,7 +48,7 @@ export const ribbon: CSSProperties = {
     'repeating-linear-gradient(0deg, rgb(120 72 0 / 42%) 0 2px, transparent 2px 5px) calc(100% - 3px) 0 / 1px 100% no-repeat',
     'repeating-linear-gradient(45deg, rgb(140 86 0 / 13%) 0 1px, transparent 1px 3px)',
     'repeating-linear-gradient(-45deg, rgb(255 255 255 / 20%) 0 1px, transparent 1px 3px)',
-    'linear-gradient(90deg, rgb(255 255 255 / 32%), transparent 40%, rgb(120 72 0 / 20%)) #ffd166',
+    'linear-gradient(90deg, rgb(255 255 255 / 32%), transparent 40%, rgb(120 72 0 / 20%)) var(--color-signal)',
   ].join(', '),
 };
 
@@ -55,7 +56,7 @@ export const ribbon: CSSProperties = {
 export const steel: CSSProperties = {
   backgroundImage: [
     'repeating-linear-gradient(90deg, rgb(255 255 255 / 10%) 0 1px, transparent 1px 2px)',
-    'linear-gradient(180deg, #fafcfc 0%, #c3ccd0 32%, #8b979d 54%, #b4bfc4 74%, #eef2f3 100%)',
+    steelShade,
   ].join(', '),
 };
 

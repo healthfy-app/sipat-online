@@ -9,7 +9,7 @@ import { countOf, playOnArrival, trainingWords, type Training, type TrainingStat
 const pillLook: Record<TrainingState, string> = {
   progress: 'bg-signal text-forest-deep',
   todo: 'bg-white text-forest',
-  done: 'bg-[#0f7a3d] text-white',
+  done: 'bg-action text-white',
   soon: 'bg-forest-deep/85 text-white ring-1 ring-inset ring-white/20',
   ended: 'bg-forest-deep/85 text-white ring-1 ring-inset ring-white/20',
 };
@@ -29,12 +29,12 @@ export function StatePill({ state, className }: { state: TrainingState; classNam
  */
 function Ball({ state, title, percentage, to, className }: { state: TrainingState; title: string; percentage: number; to: string | null; className?: string }) {
   const done = state === 'done';
-  const look = cn('z-20 grid size-14 place-items-center rounded-full text-white shadow-[0_0_0_4px_#fff,0_14px_28px_-10px_rgb(11_36_31/55%)]',
-    done ? 'bg-[#0f7a3d]' : 'bg-forest-deep', className);
+  const look = cn('z-20 grid size-14 place-items-center rounded-full text-white shadow-[0_0_0_4px_var(--color-white),0_14px_28px_-10px_rgb(11_36_31/55%)]',
+    done ? 'bg-action' : 'bg-forest-deep', className);
   const face = <>
     <svg aria-hidden="true" className="col-start-1 row-start-1 size-full -rotate-90" fill="none" strokeWidth="5" viewBox="0 0 72 72">
-      <circle cx="36" cy="36" r="29" stroke="#fff" strokeOpacity="0.16" />
-      {percentage > 0 && <circle className="motion-safe:animate-ring-draw" cx="36" cy="36" pathLength="100" r="29" stroke={done ? '#7fe0a6' : '#ffd166'}
+      <circle cx="36" cy="36" r="29" stroke="var(--color-white)" strokeOpacity="0.16" />
+      {percentage > 0 && <circle className="motion-safe:animate-ring-draw" cx="36" cy="36" pathLength="100" r="29" stroke={done ? 'var(--color-mint)' : 'var(--color-signal)'}
         strokeDasharray="100" strokeDashoffset={100 - percentage} strokeLinecap="round" />}
     </svg>
     <span aria-hidden="true" className="col-start-1 row-start-1 grid place-items-center">
@@ -45,15 +45,15 @@ function Ball({ state, title, percentage, to, className }: { state: TrainingStat
   </>;
   // over the link that is the whole box (the lock lets the tap through to it)
   return to === null ? <span aria-hidden="true" className={cn(look, 'pointer-events-none')}>{face}</span>
-    : <Link aria-label={`${done ? 'Assistir de novo' : 'Assistir agora'}: ${title}`} className={cn(look, 'no-underline transition-[scale] duration-200 ease-out-soft active:scale-95 motion-safe:hover:scale-110 focus-visible:outline-3! focus-visible:outline-offset-5! focus-visible:outline-[#0f7a3d]!')}
+    : <Link aria-label={`${done ? 'Assistir de novo' : 'Assistir agora'}: ${title}`} className={cn(look, 'no-underline transition-[scale] duration-200 ease-out-soft active:scale-95 motion-safe:hover:scale-110 focus-visible:outline-3! focus-visible:outline-offset-5! focus-visible:outline-action!')}
       state={playOnArrival} to={to}>{face}</Link>;
 }
 
 /** The days of the training, a piece each, filled with what was watched of it: the line above the way in. */
 function Steps({ steps, className }: { steps: number[]; className?: string }) {
   return <span aria-hidden="true" className={cn('flex gap-1 *:h-1', className)}>
-    {steps.map((step, index) => <span className="relative flex-1 overflow-hidden rounded-full bg-[#e1e8e5]" key={index}>
-      <span className={cn('absolute inset-y-0 left-0 rounded-full', step === 100 ? 'bg-[#0f7a3d]' : 'bg-[#ffc43d]')} style={{ width: `${step}%` }} />
+    {steps.map((step, index) => <span className="relative flex-1 overflow-hidden rounded-full bg-moss-75" key={index}>
+      <span className={cn('absolute inset-y-0 left-0 rounded-full', step === 100 ? 'bg-action' : 'bg-gold-148')} style={{ width: `${step}%` }} />
     </span>)}
   </span>;
 }
@@ -80,7 +80,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
     'shadow-[0_0_0_1px_rgb(11_36_31/6%),0_2px_4px_rgb(11_36_31/5%),0_22px_44px_-26px_rgb(11_36_31/45%)]',
     'transition-[translate,scale,box-shadow] duration-300 ease-out-soft active:scale-[0.99] motion-safe:hover:-translate-y-1.5',
     'hover:shadow-[0_0_0_1px_rgb(11_36_31/10%),0_4px_8px_rgb(11_36_31/6%),0_36px_60px_-30px_rgb(11_36_31/60%)]',
-    'has-[h2_a:focus-visible]:outline-3 has-[h2_a:focus-visible]:outline-offset-3 has-[h2_a:focus-visible]:outline-[#0f7a3d]',
+    'has-[h2_a:focus-visible]:outline-3 has-[h2_a:focus-visible]:outline-offset-3 has-[h2_a:focus-visible]:outline-action',
     alone && '@min-[56rem]:flex-row',
   )}>
     <div className={cn('relative aspect-video shrink-0 overflow-hidden rounded-t-[inherit] bg-forest after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_1px_0_rgb(255_255_255/22%)] after:content-[\'\']',
@@ -103,9 +103,9 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
           <Link aria-label={`${action}: ${title}`} className="line-clamp-3 text-inherit no-underline outline-none! after:absolute after:inset-0 after:z-10 after:rounded-[1.5rem] after:content-['']"
             onClick={onOpen} title={title.length > 60 ? title : undefined} to={to}>{title}</Link>
         </h2>
-        <div className={cn('grid gap-1 text-[0.875rem] leading-snug font-semibold text-[#3d514b] tabular-nums', alone && '@min-[56rem]:text-base')}>
-          {training.period && <p className="m-0 flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-[#0f7a3d]" strokeWidth={2.25} />{training.period}</p>}
-          <p className="m-0 flex items-center gap-2"><Film aria-hidden="true" className="size-4 shrink-0 text-[#0f7a3d]" strokeWidth={2.25} />{training.stats}</p>
+        <div className={cn('grid gap-1 text-[0.875rem] leading-snug font-semibold text-ink-soft tabular-nums', alone && '@min-[56rem]:text-base')}>
+          {training.period && <p className="m-0 flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-action" strokeWidth={2.25} />{training.period}</p>}
+          <p className="m-0 flex items-center gap-2"><Film aria-hidden="true" className="size-4 shrink-0 text-action" strokeWidth={2.25} />{training.stats}</p>
         </div>
       </div>
 
@@ -116,13 +116,13 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
       <div className={cn('mx-5 flex items-center justify-between gap-3 py-4', alone && '@min-[56rem]:mx-14 @min-[56rem]:py-6')}>
         <span aria-hidden="true" className={cn('inline-flex min-h-9.5 items-center gap-1.5 rounded-full px-4 text-[0.875rem] font-extrabold whitespace-nowrap transition-colors duration-200',
           alone && '@min-[56rem]:min-h-11 @min-[56rem]:px-5 @min-[56rem]:text-base',
-          ongoing ? 'bg-signal text-forest-deep group-hover:bg-[#ffc43d]'
-            : state === 'todo' ? 'bg-forest text-white group-hover:bg-[#0f7a3d]'
-              : 'bg-[#eef3f1] text-forest group-hover:bg-forest group-hover:text-white')}>
+          ongoing ? 'bg-signal text-forest-deep group-hover:bg-gold-148'
+            : state === 'todo' ? 'bg-forest text-white group-hover:bg-action'
+              : 'bg-mist-40 text-forest group-hover:bg-forest group-hover:text-white')}>
           {action}
           <ArrowRight className="size-4 transition-[translate] duration-200 ease-out-soft motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </span>
-        <span className={cn('min-w-0 text-right text-[0.875rem] leading-tight font-bold text-[#3d514b] tabular-nums', alone && '@min-[56rem]:text-base')}>{training.standing}</span>
+        <span className={cn('min-w-0 text-right text-[0.875rem] leading-tight font-bold text-ink-soft tabular-nums', alone && '@min-[56rem]:text-base')}>{training.standing}</span>
       </div>
     </div>
   </article>;

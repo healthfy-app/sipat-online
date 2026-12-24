@@ -195,7 +195,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal text-forest-900"><Handshake aria-hidden="true" className="size-[22px]" /></span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[15px] font-extrabold">O orçamento é para um cliente seu?</span>
-              <span className="text-[13px] leading-relaxed text-[#c9dbd2]">Seja parceiro revendedor: tabela de revenda e portal com a sua marca, sem custo. A SIPAT Online aprova cada parceiro.</span>
+              <span className="text-[13px] leading-relaxed text-moss-125">Seja parceiro revendedor: tabela de revenda e portal com a sua marca, sem custo. A SIPAT Online aprova cada parceiro.</span>
             </span>
             <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-signal transition-[translate] duration-200 group-hover:translate-x-0.5" />
           </button>

@@ -85,18 +85,18 @@ export default function WaitingScreen({ sent, draft, tenant, password, atLogin, 
   useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, [standing]);
 
   return (
-    <div className={cn('relative isolate z-[21] -mt-1 flex min-h-dvh flex-col overflow-clip bg-forest text-white lg:bg-[radial-gradient(80%_110%_at_50%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)]', typeface)} id="app-content" tabIndex={-1}>
+    <div className={cn('relative isolate z-[21] -mt-1 flex min-h-dvh flex-col overflow-clip bg-forest text-white lg:bg-[radial-gradient(80%_110%_at_50%_0%,var(--color-fern-627)_0%,var(--color-forest)_48%,var(--color-forest-deep)_100%)]', typeface)} id="app-content" tabIndex={-1}>
       <Floor />
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5">
         <Cracha className="origin-top motion-safe:animate-hang" sways={standing === 'pending'} company={tenant.tenantName} login={standing === 'refused' ? null : login || null} logo={tenant.logoReference} name={name}
           picture={draft.picture} place={place} state={standing} />
         <div aria-live="polite" className="grid gap-2.5 pt-7 text-center motion-safe:*:animate-arrive *:[animation-delay:500ms] *:nth-2:[animation-delay:580ms] *:nth-3:[animation-delay:660ms]" key={standing}>
           <h1 className={cn(heading, 'text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-white outline-none!')} ref={head} tabIndex={-1}>{title}</h1>
-          <p className="m-0 text-[1.0625rem] leading-relaxed text-balance text-[#cfe3d8]">{text}</p>
-          {standing === 'pending' && login && <p className="m-0 text-base leading-relaxed text-balance text-[#cfe3d8]">Pode fechar se quiser: depois é só entrar com o login <strong className="wrap-anywhere text-white">{login}</strong> e a sua senha.</p>}
+          <p className="m-0 text-[1.0625rem] leading-relaxed text-balance text-moss-102">{text}</p>
+          {standing === 'pending' && login && <p className="m-0 text-base leading-relaxed text-balance text-moss-102">Pode fechar se quiser: depois é só entrar com o login <strong className="wrap-anywhere text-white">{login}</strong> e a sua senha.</p>}
         </div>
         {/* on a short screen the badge goes by under the button, which stays in sight */}
-        <div className="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,#12332c_calc(100%-1.5rem),rgb(18_51_44/0))] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:bg-none">
+        <div className="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,var(--color-forest)_calc(100%-1.5rem),rgb(18_51_44/0))] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:bg-none">
           {note && <p className="m-0 text-center text-base leading-snug font-semibold text-signal" role="status">{note}</p>}
           {standing === 'refused'
             ? <button className={yellowButton} onClick={onStartOver} type="button">Fazer outro cadastro</button>
@@ -106,7 +106,7 @@ export default function WaitingScreen({ sent, draft, tenant, password, atLogin, 
               {standing === 'approved' ? <><LogIn aria-hidden="true" />{busy ? 'Entrando…' : password ? 'Entrar agora' : 'Ir para o login'}</> : busy ? 'Conferindo…' : 'Entrar quando liberar'}
             </button>}
           <button className={quietOnGreen} onClick={onAnother} type="button">Cadastrar outra pessoa neste aparelho</button>
-          {shared && left <= 20 && <p className="m-0 text-center text-base text-[#cfe3d8]" role="status">Esta tela volta ao início em {Math.max(0, left)} s.</p>}
+          {shared && left <= 20 && <p className="m-0 text-center text-base text-moss-102" role="status">Esta tela volta ao início em {Math.max(0, left)} s.</p>}
         </div>
       </div>
     </div>

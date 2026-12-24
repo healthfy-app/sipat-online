@@ -4,7 +4,7 @@ namespace SipatOnline.ArchitectureTests.Scoreboard;
 
 /// <summary>
 /// The text rules of the scoreboard. Production code is C# outside Migrations and TypeScript outside tests, type
-/// declarations, translations and release notes.
+/// declarations, translations and release notes. What a comment says is not counted.
 /// </summary>
 internal static class CodeHygieneRules
 {
@@ -16,13 +16,23 @@ internal static class CodeHygieneRules
         RegexOptions.Multiline);
 
     private static readonly Regex TimeSpanLiteral = new(@"TimeSpan\.From(?:Milliseconds|Seconds|Minutes|Hours|Days)\(\s*[0-9][0-9_.]*\s*\)");
+    // An address has // too, after its colon.
+    private static readonly Regex Comment = new(@"/\*.*?\*/|(?<!:)//[^\n]*", RegexOptions.Singleline);
     // The namespaces of XML (a spreadsheet's, an SVG's) are names written as addresses: nobody opens them.
-    private static readonly Regex Url = new(@"[""'`]https?://(?!schemas\.openxmlformats\.org/|www\.w3\.org/)");
-    private static readonly Regex PlanName = new(@"[""'`](?:Bronze|Prata|Ouro|Diamante)[""'`]", RegexOptions.IgnoreCase);
-    private static readonly Regex Color = new(@"\[#[0-9a-fA-F]{3,8}\]|[""'`]#[0-9a-fA-F]{3,8}[""'`]");
+    private static readonly Regex Url = new(@"https?://(?!schemas\.openxmlformats\.org/|www\.w3\.org/)");
+    private static readonly Regex AddressFile = new(@"Address(?:es)?\.cs$|^src/Web/(?:SipatOnline\.Web/src|SipatVideoPlayer/src/core)/addresses\.ts$");
+    private static readonly Regex DevelopmentOnly = new(@"/vite[\w.-]*\.config\.ts$|/developmentEntry\.ts$|/playground/");
+    private static readonly Regex PlanFile = new(@"^src/(?:Site/src/plans|Web/SipatOnline\.Web/src/(?:api/plans|plans/(?:planCatalog|offers)))\.ts$");
+    // In a text or on the page. A property (metal.Ouro) or a key ({ Ouro: … }) is not a text: the compiler knows them.
+    private static readonly Regex PlanName = new(
+        @"[""'`](?i:Bronze|Prata|Ouro|Diamante)[""'`]|(?<![.\w])(?:Bronze|Prata|Ouro|Diamante)\b(?!:\s*[\[{'""`])");
+    // The # of a link to a part of the page is not of a colour.
+    private static readonly Regex Color = new(@"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b");
+    private static readonly Regex ColorFile = new(@"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$");
+    private static readonly Regex Literal = new(@"""[^""\n]*""");
     private static readonly Regex AccentedText = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
-    // A comment, a line of the log and an expression that reads what people wrote are not texts said to anybody.
-    private static readonly Regex NotSaid = new(@"^\s*//.*$|\s// .*$|\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]", RegexOptions.Multiline);
+    // A line of the log and an expression that reads what people wrote are not texts said to anybody.
+    private static readonly Regex NotSaid = new(@"\[(?:LoggerMessage|GeneratedRegex)\([\s\S]*?\)\]");
     private static readonly Regex TextFile = new(@"(?:Errors|Words|Names|Letter|Pdf|PdfRenderer|Sheets?|Options|/Portuguese)\.cs$");
     private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
 
@@ -38,13 +48,24 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> Timespans() =>
         Count(CSharpOutsideOptions(), text => TimeSpanLiteral.Count(text), above: 0);
 
-    /// <summary>Addresses written in the code: C# outside the Options classes, and TypeScript.</summary>
+    /// <summary>
+    /// Addresses written in the code. They have their places: the Options classes and the *Addresses.cs files in C#, and one
+    /// addresses.ts for each app in TypeScript. What only a developer's machine runs is left out.
+    /// </summary>
     public static IReadOnlyDictionary<string, int> Urls() =>
-        Count(CSharpOutsideOptions().Concat(TypeScript()), text => Url.Count(text), above: 0);
+        Count(CSharpOutsideOptions().Concat(TypeScript()).Where(path => !AddressFile.IsMatch(path) && !DevelopmentOnly.IsMatch(path)),
+            UrlsIn, above: 0);
 
     /// <summary>Plan names written by hand in C#; they have one place now, the plan catalog.</summary>
     public static IReadOnlyDictionary<string, int> PlanNamesInCSharp() =>
-        Count(CSharp(), text => PlanName.Count(text), above: 0);
+        Count(CSharp(), PlanTextsIn, above: 0);
+
+    /// <summary>
+    /// Plan names written by hand in TypeScript. They have their place: the type the API answers with and the portal's catalog
+    /// and offers, and the site's plans. A screen says what it locks, and the plan comes from there.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> PlanNamesInTypeScript() =>
+        Count(TypeScript().Where(path => !PlanFile.IsMatch(path)), PlanNamesIn, above: 0);
 
     /// <summary>Company filters written by hand in a Where; the global company filter covers them now (phase 2).</summary>
     public static IReadOnlyDictionary<string, int> TenantFilters() =>
@@ -57,18 +78,27 @@ internal static class CodeHygieneRules
     /// </summary>
     public static IReadOnlyDictionary<string, int> Texts() =>
         Count(CSharp().Where(path => !TextFile.IsMatch(path) && !path.Contains("/SipatOnline.DevelopmentData/", StringComparison.Ordinal)),
-            text => AccentedText.Count(NotSaid.Replace(text, string.Empty)), above: 0);
+            TextsIn, above: 0);
 
-    /// <summary>Rule → file → occurrences, only files with at least one.</summary>
-    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
-    {
-        var typescript = TypeScript().ToList();
-        return new Dictionary<string, IReadOnlyDictionary<string, int>>
-        {
-            ["plan-names-ts"] = Count(typescript, text => PlanName.Count(text), above: 0),
-            ["colors"] = Count(typescript, text => Color.Count(text), above: 0),
-        };
-    }
+    /// <summary>
+    /// Colours written in the code. A screen asks the theme for them (ui/palette.css); what is drawn away from the page (a
+    /// canvas, a printed document, a chart in a spreadsheet) has them in a file of colours.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> Colors() =>
+        Count(TypeScript().Where(path => !ColorFile.IsMatch(path)), ColorsIn, above: 0);
+
+    public static int UrlsIn(string text) => Url.Count(Code(text));
+
+    public static int ColorsIn(string text) => Color.Count(Code(text));
+
+    public static int PlanNamesIn(string text) => PlanName.Count(Code(text));
+
+    /// <summary>In C# the names of the plans are also the members of CompanyPlan: only what is inside a text counts.</summary>
+    public static int PlanTextsIn(string text) => Literal.Matches(Code(text)).Sum(literal => PlanName.Count(literal.Value));
+
+    public static int TextsIn(string text) => AccentedText.Count(NotSaid.Replace(Code(text), ""));
+
+    private static string Code(string text) => Comment.Replace(text, "");
 
     private static IEnumerable<string> CSharp() =>
         RepositoryFiles.Source(".cs").Where(path => !path.Contains("/Migrations/", StringComparison.Ordinal));
@@ -79,6 +109,7 @@ internal static class CodeHygieneRules
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>
             !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
+            && !path.Contains("/src/test/", StringComparison.Ordinal)
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));

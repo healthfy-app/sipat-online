@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import VideoLibraryPage from './VideoLibraryPage';
 import * as api from '@/api';
+import { PlanProvider } from '@/plans/PlanContext';
+import { leftInPortuguese } from '@/test/spanish';
 import { enqueueUploads } from '@/videoUploads/uploadQueue';
 
 vi.mock('@/api', async (importOriginal) => {
@@ -61,6 +63,14 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe('Video library page (a company that left the plan)', () => {
+  it('says its videos are still here and which plan brings them back, in Spanish too', async () => {
+    const silver: api.CompanyCapabilities = { plan: 'Prata', customizeGrid: true, customBranding: false, customCertificate: false, quizzes: false, internalVideos: false };
+    render(<MemoryRouter initialEntries={['/admin/videos']}><PlanProvider capabilities={silver} companyName="Acme" settled><VideoLibraryPage company /></PlanProvider></MemoryRouter>);
+    expect(leftInPortuguese(await screen.findByText(/^Os vídeos que a sua empresa já enviou/))).toEqual([]);
+  });
 });
 
 describe('Video library page (the operation)', () => {

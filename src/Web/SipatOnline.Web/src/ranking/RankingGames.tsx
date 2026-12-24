@@ -44,7 +44,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
               {gameTypeOptions.find(option => option.value === game.gameType)?.label ?? 'Jogo'} · {plural(game.players, 'pessoa jogou', 'pessoas jogaram')}
             </span>
           </span>
-          <Figure label="Estrelas"><Star aria-hidden="true" className="size-4 text-[#f5b301]" fill="currentColor" />{game.averageStars.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Figure>
+          <Figure label="Estrelas"><Star aria-hidden="true" className="size-4 text-gold-193" fill="currentColor" />{game.averageStars.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Figure>
           <Figure label="Pontos">{whole(game.averagePoints)}</Figure>
           <Figure label="Acertos">{right === null ? '—' : `${right}%`}</Figure>
           <Figure label={voted ? `${plural(voted, 'opinião', 'opiniões')}` : 'Sem opiniões'}>

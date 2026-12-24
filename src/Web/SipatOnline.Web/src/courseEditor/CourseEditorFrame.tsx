@@ -129,7 +129,7 @@ export default function CourseEditorFrame({
             aria-live="polite"
             className={cn(
               "inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground before:size-2 before:rounded-full before:bg-primary before:content-[''] max-[860px]:hidden",
-              dirty && !busy && 'text-warning before:bg-[#d9a900]',
+              dirty && !busy && 'text-warning before:bg-gold-242',
               busy && 'before:animate-pulse',
             )}
           >

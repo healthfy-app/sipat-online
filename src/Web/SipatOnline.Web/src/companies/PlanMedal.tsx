@@ -3,7 +3,8 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import type { CompanyPlan } from '@/api';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { planFeatures, planIncludes, planInfo, planOptions } from './PlanSelect';
+import { planInfo, topPlan } from '@/plans/planCatalog';
+import { planFeatures, planIncludes } from '@/plans/planFeatures';
 
 const narrowShell = '(max-width: 860px)';
 
@@ -31,7 +32,7 @@ export default function PlanMedal({ plan, className, upgrade = true }: { plan: C
   const narrow = useNarrowShell();
   const [open, setOpen] = useState(false);
   const included = planFeatures.filter(feature => planIncludes(info.id, feature)).length;
-  const isTop = info.id === planOptions[planOptions.length - 1].id;
+  const isTop = info.id === topPlan;
 
   // a tap (touch has no hover) opens it too; a click keeps it open instead of the default of closing it
   const keepOpen = (event: MouseEvent) => { event.preventDefault(); setOpen(true); };

@@ -3,9 +3,10 @@ import { company } from '../lib/company';
 import { contactEmail, whatsappNumber } from '../lib/contact';
 import { plans } from '../plans';
 import { comparison } from './compare';
-import { badge, bottom, check, color, disc, label, left, lineHeightFactor, lineOf, metalOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
+import { badge, bottom, check, disc, label, left, lineHeightFactor, lineOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
 import logoUrl from './logo-sipat-online.png';
 import { buyAddress, clientLines, conditions, dateText, included, issuer, money, peopleText, type Quote } from './quote';
+import { metalColors, quoteColors as color } from './quoteColors';
 import { inWords } from './words';
 
 /** Loads jsPDF ahead of the click. */
@@ -103,7 +104,7 @@ function item(doc: jsPDF, quote: Quote, y: number): number {
   label(doc, 'Pessoas', people, y + 4.9, 'right');
   label(doc, 'Valor', price, y + 4.9, 'right');
   const base = y + 14.5;
-  const { fill, edge } = metalOf(quote.plan);
+  const { fill, edge } = metalColors[quote.plan];
   disc(doc, left + 5.6, base - 1.4, 1.6, fill, edge);
   write(doc, `Plano ${quote.plan}`, left + 9.5, base, { size: 11, bold: true });
   write(doc, `até ${quote.top.toLocaleString('pt-BR')}`, people, base, { size: 10 }, 'right');

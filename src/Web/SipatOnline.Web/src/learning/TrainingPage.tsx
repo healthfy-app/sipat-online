@@ -33,7 +33,7 @@ import { useLearningHome } from './useLearningHome';
 import WeekVideos from './WeekVideos';
 
 /** The trophy of the first three of the ranking: gold is the yellow of the ranking badge. */
-const podiumColor = { 1: 'text-signal', 2: 'text-[#d7dee4]', 3: 'text-[#d9925a]' } as const;
+const podiumColor = { 1: 'text-signal', 2: 'text-steel-103', 3: 'text-copper-280' } as const;
 
 const readSession = (key: string) => { try { return sessionStorage.getItem(key); } catch { return null; } };
 const writeSession = (key: string) => { try { sessionStorage.setItem(key, 'shown'); } catch { /* private mode: it is simply said again */ } };
@@ -87,10 +87,10 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
         </div>
         <div className="h-24 w-full max-w-[34rem] animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
       </div>
-      <div aria-hidden="true" className="grid gap-4 rounded-[1.25rem] border border-[#dfe6e3] bg-white p-5">
-        <div className="h-10 w-2/3 animate-pulse rounded-lg bg-[#e3e9e6] motion-reduce:animate-none" />
+      <div aria-hidden="true" className="grid gap-4 rounded-[1.25rem] border border-edge bg-white p-5">
+        <div className="h-10 w-2/3 animate-pulse rounded-lg bg-mist-71 motion-reduce:animate-none" />
         <div className="grid grid-cols-5 gap-3 max-[1100px]:grid-cols-2">
-          {[0, 1, 2, 3, 4].map(item => <div className="aspect-[4/3] animate-pulse rounded-xl bg-[#e3e9e6] motion-reduce:animate-none max-[1100px]:nth-[n+3]:hidden" key={item} />)}
+          {[0, 1, 2, 3, 4].map(item => <div className="aspect-[4/3] animate-pulse rounded-xl bg-mist-71 motion-reduce:animate-none max-[1100px]:nth-[n+3]:hidden" key={item} />)}
         </div>
       </div>
     </div>}
@@ -203,7 +203,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
       {/* the way in, and beside it what it opens */}
       {nextTrack && <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 min-[561px]:flex-nowrap">
         <Link className={cn('group inline-flex shrink-0 min-h-12 items-center gap-2.5 rounded-full bg-signal px-6 text-base font-extrabold text-forest-deep no-underline shadow-[0_14px_28px_-14px_rgb(255_209_102/60%)]',
-          'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-[#ffc43d] active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
+          'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-gold-148 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
           {resuming ? 'Continuar vídeo' : started ? `Começar o ${word.toLocaleLowerCase('pt-BR')}` : 'Começar agora'}
           <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out-soft motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </Link>
@@ -251,7 +251,7 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
             <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
             <path d="M48 39H32v11c0 14 8 22 21 23M92 39h16v11c0 14-8 22-21 23" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
             <path d="M70 84v17M51 108h38" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
-            <path d="m70 42 3.5 7 7.5 1-5.5 5.2 1.3 7.3-6.8-3.6-6.8 3.6 1.3-7.3-5.5-5.2 7.5-1L70 42Z" fill="var(--learner-deep)" />
+            <path d="m70 42 3.5 7 7.5 1-5.5 5.2 1.3 7.3-6.8-3.6-6.8 3.6 1.3-7.3-5.5-5.2 7.5-1L70 42Z" fill="var(--color-forest-deep)" />
           </svg>
           {podium && <span className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/55 to-transparent motion-safe:block motion-safe:animate-shine" />}
         </span>

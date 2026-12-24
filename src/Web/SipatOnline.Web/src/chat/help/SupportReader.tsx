@@ -87,7 +87,7 @@ export function SupportReader() {
               <button aria-pressed={view === id} className={cn('m-0 flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 text-left text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                 view === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => choose(id)} type="button">
                 {label}
-                {count > 0 && <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] leading-none font-bold tabular-nums', id === 'waiting' ? 'bg-signal text-[#3d2c00]' : 'bg-muted text-muted-foreground')}>{count > 99 ? '99+' : count}</span>}
+                {count > 0 && <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] leading-none font-bold tabular-nums', id === 'waiting' ? 'bg-signal text-on-signal' : 'bg-muted text-muted-foreground')}>{count > 99 ? '99+' : count}</span>}
               </button>
             );
           })}
@@ -127,7 +127,7 @@ export function SupportReader() {
               {(thread, act, busy) => <Strip busy={busy} notice={notice} onBack={() => setOpen(null)} onClose={() => void act(operationTalk.close)} onFaq={() => setDraft(draftOf(thread))} thread={thread} />}
             </HelpConversation>
           : <div className="m-auto grid max-w-72 justify-items-center gap-3 px-4 text-center">
-              <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-[#12332c] text-signal"><Headset className="size-6" /></span>
+              <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-forest text-signal"><Headset className="size-6" /></span>
               <p className="m-0 text-sm leading-relaxed text-muted-foreground">Escolha um pedido para ler a conversa. Você responde como Equipe SIPAT Online.</p>
             </div>}
       </div>

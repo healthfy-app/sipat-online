@@ -7,8 +7,9 @@ import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { participantProgressStatuses, type ParticipantProgressFilter } from '../participantProgress';
-import { formatDuration, formatShortDate, statusColors, statusShortLabels, type ParticipantRow } from './companyDashboardData';
+import { formatDuration, formatShortDate, statusShortLabels, type ParticipantRow } from './companyDashboardData';
 import { PersonCertificates } from './PersonCertificates';
+import { statusColors } from './statusColors';
 
 type Column = 'name' | 'status' | 'days' | 'progress' | 'watched' | 'access' | 'certificate';
 

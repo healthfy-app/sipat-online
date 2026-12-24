@@ -88,7 +88,7 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
           <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
             <span className="grid justify-items-center gap-1 text-xs font-semibold"><Camera aria-hidden="true" className="size-5" />{prize.photo ? 'Trocar foto' : 'Pôr foto'}</span>
           </span>
-          <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-[#0b241f] shadow">{index + 1}º</span>
+          <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-forest-deep shadow">{index + 1}º</span>
         </label>
         <div className="grid min-w-0 gap-1.5">
           <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={80} onChange={event => change(index, { name: event.target.value })}

@@ -43,7 +43,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
   const length = isExtra(video) && video.durationMilliseconds <= 0 ? videoProvider(video) : formatDuration(video.durationMilliseconds);
   const facts = [isExternal(video) && video.durationMilliseconds > 0 ? videoProvider(video) : '', length, !isExternal(video) && video.sizeBytes > 0 ? formatBytes(video.sizeBytes) : ''].filter(Boolean);
   return <article className={cn('group/card flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,border-color,translate] duration-200 ease-out-soft hover:shadow-[0_14px_30px_-18px_rgb(18_51_44/0.45)] motion-safe:hover:-translate-y-0.5',
-    checked ? 'border-primary ring-1 ring-primary' : 'border-[#dfe6e3] hover:border-[#12332c]/40')}>
+    checked ? 'border-primary ring-1 ring-primary' : 'border-edge hover:border-forest/40')}>
     <div className={cn(tile, 'rounded-none')}>
       {!ready
         ? <p className={cn('m-0 px-4 text-center text-sm font-medium', video.status === 'Failed' && 'text-destructive')} role="status">
@@ -55,7 +55,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
             <VideoThumbnail video={video} />
             {/* a soft shade at the foot keeps the length readable on any picture */}
             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
-            <span className="relative grid size-14 place-items-center rounded-full bg-[#0f7a3d] shadow-[0_6px_18px_rgb(0_0_0/0.3)] transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"><Play aria-hidden="true" className="size-6 translate-x-0.5 fill-current" /></span>
+            <span className="relative grid size-14 place-items-center rounded-full bg-action shadow-[0_6px_18px_rgb(0_0_0/0.3)] transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"><Play aria-hidden="true" className="size-6 translate-x-0.5 fill-current" /></span>
             <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs tabular-nums">{length}</span>
           </button>}
       {!playing && <span className="absolute top-3 left-3 z-10">
@@ -67,7 +67,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-2 px-4 pt-3.5 pb-3">
       <div className="flex items-start gap-1">
         <div className="-ml-1.5 min-w-0 flex-1" data-write ref={nameField}>
-          <InlineText className="text-[1.0625rem] font-extrabold tracking-[-0.01em] text-[#12332c]" label={`Nome do vídeo ${video.title}`} onCommit={onRename} value={video.title} />
+          <InlineText className="text-[1.0625rem] font-extrabold tracking-[-0.01em] text-forest" label={`Nome do vídeo ${video.title}`} onCommit={onRename} value={video.title} />
         </div>
         <input accept="image/png,image/jpeg,image/webp" aria-label={`Miniatura de ${video.title}`} data-write className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onThumbnail(file); }} ref={picker} tabIndex={-1} type="file" />
         {onUploadCaptions && <input accept=".vtt,text/vtt" aria-label={`Legenda em espanhol de ${video.title}`} className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void onUploadCaptions(file).then(state => { if (state) setCaptionState(state); }); }} ref={captionPicker} tabIndex={-1} type="file" />}
@@ -101,7 +101,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
       </button>}
     </div>
 
-    <footer className="flex items-center justify-between gap-2 border-t border-[#dfe6e3] px-4 py-2.5">
+    <footer className="flex items-center justify-between gap-2 border-t border-edge px-4 py-2.5">
       <span className={cn('min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-semibold', uses > 0 ? 'bg-accent text-primary' : 'bg-warning-soft text-warning')}>
         {trainings.length === 1 ? `Usado em ${trainings[0]}` : uses > 0 ? `Usado em ${pluralize(uses, 'treinamento', 'treinamentos')}` : 'Ainda não usado em treinamentos'}
       </span>

@@ -22,7 +22,7 @@ export default function RankingQuestion({ question }: { question: GameMetric['qu
           </span>
           <span className="tabular-nums text-muted-foreground">{whole(option.count)} · {share}%</span>
           <span aria-hidden="true" className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <span className={cn('block h-full rounded-full transition-[width] duration-700 ease-out-soft', option.correct ? 'bg-success' : 'bg-[#b8c5c0]')} style={{ width: `${share}%` }} />
+            <span className={cn('block h-full rounded-full transition-[width] duration-700 ease-out-soft', option.correct ? 'bg-success' : 'bg-moss-188')} style={{ width: `${share}%` }} />
           </span>
         </li>;
       })}

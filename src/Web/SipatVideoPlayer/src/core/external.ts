@@ -1,3 +1,5 @@
+import { vimeo, youTube } from './addresses';
+
 export type ExternalProvider = 'YouTube' | 'Vimeo';
 
 const idPattern: Record<ExternalProvider, RegExp> = {
@@ -22,14 +24,14 @@ export function externalEmbedUrl(provider: ExternalProvider, externalId: string,
   const id = checkedId(provider, externalId);
   const start = options.api && options.startS && options.startS >= 1 ? Math.floor(options.startS) : 0;
   if (provider === 'YouTube') {
-    if (!options.api) return `https://www.youtube-nocookie.com/embed/${id}`;
+    if (!options.api) return youTube.embed(id);
     const origin = typeof location === 'undefined' ? '' : `&origin=${encodeURIComponent(location.origin)}`;
-    return `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&rel=0&playsinline=1${start ? `&start=${start}` : ''}${origin}`;
+    return `${youTube.embed(id)}?enablejsapi=1&rel=0&playsinline=1${start ? `&start=${start}` : ''}${origin}`;
   }
-  return `https://player.vimeo.com/video/${id}?dnt=1${start ? `#t=${start}s` : ''}`;
+  return `${vimeo.embed(id)}${start ? `#t=${start}s` : ''}`;
 }
 
 export function externalWatchUrl(provider: ExternalProvider, externalId: string): string {
   const id = checkedId(provider, externalId);
-  return provider === 'YouTube' ? `https://youtu.be/${id}` : `https://vimeo.com/${id}`;
+  return (provider === 'YouTube' ? youTube : vimeo).watch(id);
 }

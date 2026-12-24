@@ -190,7 +190,7 @@ export default function EntriesPage() {
 function Group({ title, count, urgent = false, children }: { title: string; count: number; urgent?: boolean; children: ReactNode }) {
   return <section aria-label={title} className="grid min-w-0 gap-4">
     <h2 className="m-0 flex items-center gap-2 text-[0.9375rem] leading-snug font-semibold">
-      {title} <span className={cn('min-w-6 rounded-full px-1.5 py-px text-center text-xs tabular-nums', urgent ? 'bg-signal font-bold text-[#3d2c00]' : 'bg-muted font-medium text-muted-foreground')}>{whole(count)}</span>
+      {title} <span className={cn('min-w-6 rounded-full px-1.5 py-px text-center text-xs tabular-nums', urgent ? 'bg-signal font-bold text-on-signal' : 'bg-muted font-medium text-muted-foreground')}>{whole(count)}</span>
     </h2>
     {children}
   </section>;

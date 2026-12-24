@@ -58,8 +58,8 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                 </div>
               </TableCell>
               <TableCell className="max-lg:hidden">{/* what was sold is changed where it is read: the plan and the count open the same window */}
-                <button aria-label={`Plano da ${company.name}: ${company.plan ?? 'Diamante'}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-full border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={(event) => { event.stopPropagation(); actions.contract(company); }} title="Mudar plano e limite" type="button">
-                  <PlanBadge plan={company.plan ?? 'Diamante'} />
+                <button aria-label={`Plano da ${company.name}: ${company.plan}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-full border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={(event) => { event.stopPropagation(); actions.contract(company); }} title="Mudar plano e limite" type="button">
+                  <PlanBadge plan={company.plan} />
                 </button>
               </TableCell>
               <TableCell className={cn('text-right max-md:hidden', !company.isActive && 'text-muted-foreground')}

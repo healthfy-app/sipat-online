@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { LearningParticipantProgress } from '../api';
 import type { TrainingOption } from '../trainings/useTrainingFilter';
 import { dayLabel, periodLabel } from '../trainings/trainingFormat';
-import { statusColors } from './companyDashboardData';
+import { statusColors } from './statusColors';
 import { trainingSplit, type Step } from './whereAreThey';
 
 const SHOWN = 8;

@@ -46,7 +46,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
             {/* who and when on one line, the way a conversation is read */}
             <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)}>{item.author}</strong>
-              {item.fromCompany && <span className="inline-flex items-center gap-1 self-center rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
+              {item.fromCompany && <span className="inline-flex items-center gap-1 self-center rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-on-signal"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
               <time className={itemMeta} dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </p>
           </div>

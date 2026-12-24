@@ -6,7 +6,7 @@ import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { digitsOf } from '../lib/forms';
 import { Reveal } from '../lib/motion';
-import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
+import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, topPlan, type Plan, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import { Heading } from './parts';
 
@@ -51,7 +51,7 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <Reveal key={plan.name} delay={index * 90} className="h-full">
-              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
+              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? topPlan) ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
                 onQuote={() => setQuote({ plan: plan.name, open: true })} />
             </Reveal>
           ))}
@@ -105,7 +105,7 @@ function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: nu
     <div className="relative h-full">
       <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
       <div className="relative isolate h-full overflow-clip rounded-[28px] p-[2px]">
-        <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,#ffd166,#e0a100_18%,#fff5d9_34%,#ffd166_50%,#e0a100_68%,#fff5d9_84%,#ffd166)] motion-safe:animate-turn" />
+        <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,var(--color-signal),var(--color-signal-deep)_18%,var(--color-signal-soft)_34%,var(--color-signal)_50%,var(--color-signal-deep)_68%,var(--color-signal-soft)_84%,var(--color-signal))] motion-safe:animate-turn" />
         {card}
       </div>
     </div>

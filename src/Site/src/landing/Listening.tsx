@@ -32,7 +32,7 @@ export function Listening() {
             <Point icon={ShieldCheck} title="Moderação">A empresa remove, analisa denúncias e silencia quem desrespeita, nos comentários e no chat.</Point>
             <Point icon={ChartColumn} title="Análise de curtidas pela equipe SIPAT Online">Os mais curtidos, a taxa de curtida e os muito vistos e pouco curtidos.</Point>
           </Reveal>
-          <Reveal delay={260}><FromPlan plan="Diamante" /></Reveal>
+          <Reveal delay={260}><FromPlan having="chat" /></Reveal>
         </div>
         <Reveal delay={120}>
           <Dashboard />

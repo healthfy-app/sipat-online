@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { youTubePicture } from '@/addresses';
 import { isExternal, videoProvider, type PlatformCourseVideo } from '@/api';
 
 /** The picture of a video: the one chosen for it, the provider's for YouTube, or a frame of the video itself. */
@@ -8,7 +9,7 @@ export default function VideoThumbnail({ video }: { video: PlatformCourseVideo }
   if (broken) return null;
   if (video.thumbnailUrl) return <img alt="" className={cover} decoding="async" loading="lazy" onError={() => setBroken(true)} src={video.thumbnailUrl} />;
   if (isExternal(video) && videoProvider(video) === 'YouTube' && video.externalId)
-    return <img alt="" className={cover} decoding="async" loading="lazy" onError={() => setBroken(true)} src={`https://i.ytimg.com/vi/${video.externalId}/hqdefault.jpg`} />;
+    return <img alt="" className={cover} decoding="async" loading="lazy" onError={() => setBroken(true)} src={youTubePicture(video.externalId)} />;
   // a frame a second in: the video's own image, without a picture made for it
   if (!isExternal(video) && video.fileUrl) return <VideoFrame className={cover} onError={() => setBroken(true)} src={video.fileUrl} />;
   return null;

@@ -107,7 +107,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
 function Column({ label, count, urgent = false, ref, children }: { label: string; count: number; urgent?: boolean; ref?: Ref<HTMLElement>; children: ReactNode }) {
   return <section aria-label={label} className="flex min-w-0 scroll-mt-6 flex-col xl:min-h-0" ref={ref}>
     <h2 className="m-0 flex shrink-0 items-center gap-2 border-b border-border pb-2.5 text-[0.9375rem] leading-snug font-semibold">
-      {label} <span className={cn('min-w-6 rounded-full px-1.5 py-px text-center text-xs tabular-nums', urgent ? 'bg-signal font-bold text-[#3d2c00]' : 'bg-muted font-medium text-muted-foreground')}>{whole(count)}</span>
+      {label} <span className={cn('min-w-6 rounded-full px-1.5 py-px text-center text-xs tabular-nums', urgent ? 'bg-signal font-bold text-on-signal' : 'bg-muted font-medium text-muted-foreground')}>{whole(count)}</span>
     </h2>
     {/* the room around it is for the shadow of the cards, that the scroll would cut */}
     <div className="-mx-1 grid flex-1 grid-cols-[minmax(0,1fr)] px-1 pt-4 pb-2 xl:min-h-0 xl:overflow-y-auto xl:[scrollbar-width:thin]">{children}</div>

@@ -72,11 +72,11 @@ export function AnswerClock({ left, total }: { left: number | null; total: numbe
   if (left === null) return null;
   const low = left <= 5;
   return <div className="flex items-center gap-2.5" role="timer">
-    <span className={cn('inline-flex items-center gap-1.5 font-display text-sm font-bold tabular-nums', low ? 'text-[#ffb4ab]' : 'text-white')}>
+    <span className={cn('inline-flex items-center gap-1.5 font-display text-sm font-bold tabular-nums', low ? 'text-coral-162' : 'text-white')}>
       <Timer aria-hidden="true" className="size-4" />{left} s
     </span>
     <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/15">
-      <span className={cn('block h-full rounded-full transition-[width] duration-300 ease-linear', low ? 'bg-[#ffb4ab]' : 'bg-signal')} style={{ width: `${left / total * 100}%` }} />
+      <span className={cn('block h-full rounded-full transition-[width] duration-300 ease-linear', low ? 'bg-coral-162' : 'bg-signal')} style={{ width: `${left / total * 100}%` }} />
     </span>
   </div>;
 }

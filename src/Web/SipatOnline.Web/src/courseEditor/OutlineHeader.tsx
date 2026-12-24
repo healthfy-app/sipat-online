@@ -43,7 +43,7 @@ function CourseThumb({ coverUrl, title }: { coverUrl: string | null; title: stri
   if (coverUrl) return <img alt="" className="size-11 shrink-0 rounded-sm object-cover" src={coverUrl} />;
   const initials = leadingInitials(title);
   return (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-sm bg-[linear-gradient(140deg,var(--brand-primary),var(--learner-forest,#12332c))] text-sm font-bold text-white">
+    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-sm bg-[linear-gradient(140deg,var(--brand-primary),var(--color-forest))] text-sm font-bold text-white">
       {initials || 'S'}
     </span>
   );

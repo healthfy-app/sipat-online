@@ -1,5 +1,6 @@
 import { Film, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { youTubePicture } from '@/addresses';
 import { isExternal, listSubjects, listVideoSubjects, type PlatformLibraryVideo } from '@/api';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { plain } from '@/lib/search';
@@ -19,9 +20,9 @@ function Thumb({ item }: { item: PlatformLibraryVideo }) {
   }, []);
   const { video } = item;
   const youtube = video.provider === 'YouTube' && video.externalId;
-  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-[#0b1f19] text-white/60" ref={ref}>
+  return <div className="relative grid aspect-video place-items-center overflow-hidden bg-moss-780 text-white/60" ref={ref}>
     {visible && (youtube
-      ? <img alt="" className="size-full object-cover" loading="lazy" src={`https://i.ytimg.com/vi/${video.externalId}/mqdefault.jpg`} />
+      ? <img alt="" className="size-full object-cover" loading="lazy" src={youTubePicture(youtube, 'mq')} />
       : !isExternal(video) && video.fileUrl
         ? <video className="pointer-events-none size-full object-cover" muted playsInline preload="metadata" src={`${video.fileUrl}#t=1`} />
         : <Film aria-hidden="true" className="size-6" />)}

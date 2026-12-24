@@ -1,12 +1,11 @@
-import { cardColors } from '@/signup/cardColors';
+import { cardColors, ringColor, steelStops } from '@/signup/cardColors';
 import { qrMatrix } from '@/signup/qr';
+import { colors } from '@/ui/colors';
 import { angled, balanced, fitted, font, rounded, written } from './cardCanvas';
 import { CARD_HEIGHT, CARD_WIDTH, cardSteps, cardTitle, footer, shownAddress, type PromotedCompany } from './cardContent';
 import { guilloche, plate } from './cardPatterns';
 
-const ink = '#0e2a22';
-const codeInk = '#0b241f';
-const signal = '#ffd166';
+const { ink, forestDeep: codeInk, signal } = colors;
 
 /** Paints the whole card. Every measure is of the 1080 × 1527 page; `scale` only makes it sharper. */
 export function paint(context: CanvasRenderingContext2D, company: PromotedCompany, logo: HTMLImageElement | null, scale: number) {
@@ -14,7 +13,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   const { solid, light, deep, soft } = cardColors(company.color);
 
   // the floor: SIPAT's green, a light from the corner and the plate, barely there
-  context.fillStyle = '#12332c';
+  context.fillStyle = colors.forest;
   context.fillRect(0, 0, width, height);
   const glow = context.createRadialGradient(width * 0.12, -height * 0.08, 0, width * 0.12, -height * 0.08, width * 1.05);
   glow.addColorStop(0, 'rgba(127,224,166,0.22)');
@@ -65,7 +64,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   context.shadowColor = 'rgba(0,0,0,0.28)';
   context.shadowBlur = 40;
   context.shadowOffsetY = 16;
-  context.fillStyle = '#ffffff';
+  context.fillStyle = colors.white;
   context.fill();
   context.restore();
   context.save();
@@ -92,13 +91,13 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   y += 22 + 20;
   if (logo && logoBox) {
     const plateWidth = Math.max(logoBox.width + 48, logoBox.height + 28);
-    context.fillStyle = '#ffffff';
+    context.fillStyle = colors.white;
     rounded(context, centre - plateWidth / 2, y, plateWidth, logoBox.height + 28, 26);
     context.fill();
     context.drawImage(logo, centre - logoBox.width / 2, y + 14, logoBox.width, logoBox.height);
     y += logoBox.height + 28 + 18;
   }
-  context.fillStyle = '#ffffff';
+  context.fillStyle = colors.white;
   context.font = font(700, name.size);
   written(context, name.lines, centre, y, nameLine);
 
@@ -117,7 +116,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   }
   context.restore();
   const ring = { width: 40, height: 58, top: strap.height - 6, border: 7 };
-  context.fillStyle = '#aab5ba';
+  context.fillStyle = ringColor;
   context.beginPath();
   context.moveTo(centre - ring.width / 2, ring.top);
   context.lineTo(centre - ring.width / 2, ring.top + ring.height - ring.width / 2);
@@ -130,8 +129,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   context.closePath();
   context.fill();
   const clasp = { width: 74, height: 36 };
-  context.fillStyle = angled(context, centre - clasp.width / 2, strap.height - clasp.height, clasp.width, clasp.height, 180,
-    [[0, '#fafcfc'], [0.32, '#c3ccd0'], [0.54, '#8b979d'], [0.74, '#b4bfc4'], [1, '#eef2f3']]);
+  context.fillStyle = angled(context, centre - clasp.width / 2, strap.height - clasp.height, clasp.width, clasp.height, 180, steelStops);
   rounded(context, centre - clasp.width / 2, strap.height - clasp.height, clasp.width, clasp.height, 8);
   context.fill();
 
@@ -148,7 +146,7 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
   context.fillStyle = signal;
   rounded(context, centre - code / 2, y, code, code, 36);
   context.fill();
-  context.fillStyle = '#ffffff';
+  context.fillStyle = colors.white;
   rounded(context, centre - code / 2 + 10, y + 10, code - 20, code - 20, 28);
   context.fill();
   const matrix = qrMatrix(company.address);
@@ -179,14 +177,14 @@ export function paint(context: CanvasRenderingContext2D, company: PromotedCompan
 
   // for who has no camera: the address to type
   y = cardBottom - typedHeight + 26;
-  context.fillStyle = '#30453d';
+  context.fillStyle = colors.moss630;
   context.font = font(500, 27);
   written(context, ['Sem câmera? Digite no navegador:'], centre, y, 36);
   context.fillStyle = ink;
   context.font = font(800, typedFit.size);
   written(context, typedFit.lines, centre, y + 36 + 6, typedFit.size * 1.3);
 
-  context.fillStyle = '#cfe3d8';
+  context.fillStyle = colors.moss102;
   context.font = font(600, 22);
   written(context, [footer], centre, height - 70, 30);
 }

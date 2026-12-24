@@ -53,7 +53,7 @@ function PartnerNotice({ link, onRetry }: { link: Link; onRetry: () => void }) {
     return (
       <p role="status" className="flex items-center gap-3 rounded-[18px] bg-forest-900 p-4 text-sm leading-relaxed text-white motion-safe:animate-caption">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-signal text-forest-900"><Handshake aria-hidden="true" className="size-5" /></span>
-        <span><strong className="block text-[15px]">Compra do parceiro {link.partner}</strong><span className="text-[#c9dbd2]">Preços da tabela de revenda. Preencha os dados do seu cliente: a empresa nasce no seu painel.</span></span>
+        <span><strong className="block text-[15px]">Compra do parceiro {link.partner}</strong><span className="text-moss-125">Preços da tabela de revenda. Preencha os dados do seu cliente: a empresa nasce no seu painel.</span></span>
       </p>
     );
   }

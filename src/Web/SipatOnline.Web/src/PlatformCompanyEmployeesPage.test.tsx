@@ -28,6 +28,7 @@ beforeEach(() => {
     id: 'company-1',
     key: 'acme',
     name: 'Acme',
+    plan: 'Diamante',
     createdAt: '2026-10-21T12:00:00Z',
     isActive: true,
     employeeCount: 1,

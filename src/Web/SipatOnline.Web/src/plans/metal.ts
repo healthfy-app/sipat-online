@@ -5,10 +5,10 @@ import type { CompanyPlan } from '@/api';
  * is made of it. Prata is silver, Ouro is gold and Diamante is diamond, everywhere.
  */
 export const metal: Record<CompanyPlan, string> = {
-  Bronze: 'bg-linear-to-br from-[#f7dcc0] via-[#e0a672] to-[#c38450] text-[#3d1f08]',
-  Prata: 'bg-linear-to-br from-[#fafbfc] via-[#d6dde3] to-[#aab6c0] text-[#1b2733]',
-  Ouro: 'bg-linear-to-br from-[#ffedbd] via-[#ffd166] to-[#eab02a] text-[#3d2c00]',
-  Diamante: 'bg-linear-to-br from-[#effaff] via-[#a6e1fb] to-[#4fb9ea] text-[#06364f]',
+  Bronze: 'bg-linear-to-br from-bronze-light via-bronze to-bronze-deep text-on-bronze',
+  Prata: 'bg-linear-to-br from-silver-light via-silver to-silver-deep text-on-silver',
+  Ouro: 'bg-linear-to-br from-gold-light via-signal to-gold-deep text-on-signal',
+  Diamante: 'bg-linear-to-br from-diamond-light via-diamond to-diamond-deep text-on-diamond',
 };
 
 /** The metal as something to press: a thin light edge, and a little more light under the pointer. */

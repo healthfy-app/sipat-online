@@ -14,6 +14,7 @@ import UnplacedNotice from '@/collaborators/UnplacedNotice';
 import AdministrationPanel from '@/coordination/AdministrationPanel';
 import DelegateDialog, { type DelegatePerson } from '@/coordination/DelegateDialog';
 import { unplacedName, useUnitScope } from '@/trainings/unitScope';
+import { planHas } from '@/plans/offers';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyEmployeesTable from './CompanyEmployeesTable';
 import CompanyHeader from './CompanyHeader';
@@ -112,7 +113,7 @@ export default function CompanyPage() {
     return <Navigate replace to={`/platform/companies/${companyId}/${section === 'administradores' ? 'administracao' : 'colaboradores'}${location.search}`} />;
 
   const companyName = page?.companyName ?? overview?.name ?? '';
-  const canSetCertificateLogo = overview?.plan === undefined || overview.plan === 'Ouro' || overview.plan === 'Diamante';
+  const canSetCertificateLogo = !overview || planHas(overview.plan, 'certificate');
   const missingAdministrator = overview !== null && overview.administratorCount === 0;
   const participantCount = page?.totalCount ?? overview?.employeeCount ?? 0;
   // whose number it is, when it is not the whole company's

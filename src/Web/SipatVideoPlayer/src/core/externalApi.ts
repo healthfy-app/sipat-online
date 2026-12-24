@@ -1,3 +1,4 @@
+import { vimeo, youTube } from './addresses';
 import type { ExternalProvider } from './external';
 
 /** What the page hears from a YouTube or Vimeo player. Times in seconds. */
@@ -43,7 +44,7 @@ function loadScript(src: string, ready: () => boolean, hook?: (done: () => void)
 
 function loadYouTube(): Promise<any> {
   const win = window as Win;
-  return loadScript('https://www.youtube.com/iframe_api', () => !!win.YT?.Player, done => {
+  return loadScript(youTube.playerApi, () => !!win.YT?.Player, done => {
     const previous = win.onYouTubeIframeAPIReady;
     win.onYouTubeIframeAPIReady = () => { previous?.(); done(); };
   }).then(() => win.YT);
@@ -51,7 +52,7 @@ function loadYouTube(): Promise<any> {
 
 function loadVimeo(): Promise<any> {
   const win = window as Win;
-  return loadScript('https://player.vimeo.com/api/player.js', () => !!win.Vimeo?.Player).then(() => win.Vimeo);
+  return loadScript(vimeo.playerApi, () => !!win.Vimeo?.Player).then(() => win.Vimeo);
 }
 
 const POLL_MS = 400;

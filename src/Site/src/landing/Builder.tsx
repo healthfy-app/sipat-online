@@ -32,7 +32,7 @@ export function Builder() {
             <Point icon={Users} title="Um treinamento para cada unidade e setor">E duplique um treinamento inteiro para começar o próximo.</Point>
             <Point icon={Eye} title="Veja como o participante vai ver">Antes de publicar, do jeito que vai chegar no celular.</Point>
           </Reveal>
-          <Reveal delay={260}><FromPlan plan="Prata" /></Reveal>
+          <Reveal delay={260}><FromPlan having="ownWeek" /></Reveal>
         </div>
         <Reveal delay={120}><Board /></Reveal>
       </div>

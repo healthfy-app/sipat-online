@@ -1,4 +1,4 @@
-import type { CompanyPlan } from './companies';
+import type { CompanyPlan } from './plans';
 
 export class ApiError extends Error {
   constructor(

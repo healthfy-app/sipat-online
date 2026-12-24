@@ -1,9 +1,9 @@
 import type { Workbook } from 'exceljs';
-import { statusColors } from './companyDashboardData';
 import type { CompanyExcelReportInput } from './companyExcelReport';
 import { emptyRow, headerRow, printSetup } from './excelRows';
 import { font, hairlineBottom, hex, INK, mix, MUTED, PAPER, thin } from './excelStyle';
 import { byTrainingAndDay, columnLetter, hasSeveralTrainings } from './excelValues';
+import { statusColors } from './statusColors';
 
 export function addHeatmapSheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string) {
   const sheet = workbook.addWorksheet('Mapa de progresso', {

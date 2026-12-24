@@ -54,7 +54,7 @@ export default function TrainingPreview({ name, days, catalog, word, games, open
   }
 
   return createPortal(<div aria-labelledby={titleId} aria-modal="true"
-    className="portal-layout-learner fixed inset-0 z-50 flex flex-col bg-[var(--learner-canvas)] text-[var(--learner-forest)] outline-none animate-overlay-in"
+    className="portal-layout-learner fixed inset-0 z-50 flex flex-col bg-paper text-forest outline-none animate-overlay-in"
     onKeyDown={onKeyDown} ref={panel} role="dialog" style={theme} tabIndex={-1}>
     <PreviewBar days={previewDays} name={name} onClose={onClose} onDay={session.openDay} openDay={session.day?.key ?? null} opensByDay={opensByDay} titleId={titleId} word={word} />
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -75,10 +75,10 @@ function PreviewBar({ days, openDay, word, name, titleId, opensByDay, onDay, onC
 }) {
   const today = brasiliaToday();
   const isClosed = (day: PreviewDay) => opensByDay && day.date !== null && day.date > today;
-  return <header className="shrink-0 bg-[var(--learner-deep)] text-white shadow-[0_1px_0_rgb(255_255_255/0.08)]">
+  return <header className="shrink-0 bg-forest-deep text-white shadow-[0_1px_0_rgb(255_255_255/0.08)]">
     <div className="flex items-center gap-x-4 gap-y-2.5 px-5 py-3 max-md:flex-wrap max-md:px-3 max-md:py-2.5">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:max-w-[24rem] md:flex-none">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--learner-progress-accent)] px-2.5 py-1 text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--learner-forest)]">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-signal px-2.5 py-1 text-xs font-extrabold uppercase tracking-[0.06em] text-forest">
           <Eye aria-hidden="true" className="size-3.5" />Prévia
         </span>
         <div className="grid min-w-0 leading-tight">
@@ -94,29 +94,29 @@ function PreviewBar({ days, openDay, word, name, titleId, opensByDay, onDay, onC
           const closed = isClosed(day);
           return <button aria-pressed={open} className={cn(
             'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-sm font-semibold transition-colors duration-150',
-            'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]',
-            open ? 'bg-white text-[var(--learner-forest)] shadow-sm' : 'bg-transparent text-white/80 hover:bg-white/10 hover:text-white',
+            'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
+            open ? 'bg-white text-forest shadow-sm' : 'bg-transparent text-white/80 hover:bg-white/10 hover:text-white',
           )} data-autofocus={open ? true : undefined} key={day.key} onClick={() => onDay(day.key)}
             title={empty ? `${day.title}: ainda sem vídeos` : closed ? `${day.title}: abre para os participantes ${opensWhen(day.date!)}` : day.title} type="button">
-            {closed && <Lock aria-hidden="true" className={cn('size-3.5 shrink-0', open ? 'text-[var(--learner-text-secondary)]' : 'text-[var(--learner-progress-accent)]')} strokeWidth={2.4} />}
+            {closed && <Lock aria-hidden="true" className={cn('size-3.5 shrink-0', open ? 'text-ink-soft' : 'text-signal')} strokeWidth={2.4} />}
             {word} {day.position}
             {closed && <span className="sr-only">, ainda não abriu para os participantes</span>}
-            {day.date && <span className={cn('text-xs font-medium tabular-nums', open ? 'text-[var(--learner-text-secondary)]' : 'text-white/55')}>
+            {day.date && <span className={cn('text-xs font-medium tabular-nums', open ? 'text-ink-soft' : 'text-white/55')}>
               {day.date.slice(8, 10)}/{day.date.slice(5, 7)}
             </span>}
-            {empty && <span aria-hidden="true" className={cn('size-1.5 rounded-full', open ? 'bg-[var(--learner-text-secondary)]' : 'bg-white/40')} />}
+            {empty && <span aria-hidden="true" className={cn('size-1.5 rounded-full', open ? 'bg-ink-soft' : 'bg-white/40')} />}
           </button>;
         })}
       </nav>
 
-      <button className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-transparent px-3.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/50 hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]"
+      <button className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-transparent px-3.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/50 hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal"
         onClick={onClose} type="button">
         <X aria-hidden="true" className="size-4" />Fechar
         <kbd className="rounded bg-white/10 px-1.5 font-sans text-[0.6875rem] font-semibold text-white/70 max-md:hidden">Esc</kbd>
       </button>
     </div>
     <p className="m-0 flex items-center justify-center gap-2 border-t border-white/10 bg-white/[0.04] px-4 py-1.5 text-center text-[0.8125rem] text-white/75 max-md:justify-start max-md:text-left max-md:text-xs">
-      <Info aria-hidden="true" className="size-3.5 shrink-0 text-[var(--learner-progress-accent)]" />
+      <Info aria-hidden="true" className="size-3.5 shrink-0 text-signal" />
       <span>A grade como está agora, mesmo antes de salvar. Nada aqui é registrado, e na prévia o vídeo pode ser adiantado.
         {days.some(isClosed) && ' Os dias com cadeado ainda não abriram para os participantes.'}</span>
     </p>

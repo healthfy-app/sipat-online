@@ -108,7 +108,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
           <h2 ref={title} id={`${id}-title`} tabIndex={-1} className="mt-2 pr-10 outline-none font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
             {sent ? 'Pedido enviado' : 'Revenda a SIPAT Online'}
           </h2>
-          <p className="mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#c9dbd2]">
+          <p className="mt-2 max-w-[440px] text-[15px] leading-relaxed text-moss-125">
             {sent ? 'Agora é com a gente.' : 'Sem custo para se cadastrar. Você ganha um portal com a sua marca, a tabela de revenda e uma empresa de demonstração.'}
           </p>
         </div>

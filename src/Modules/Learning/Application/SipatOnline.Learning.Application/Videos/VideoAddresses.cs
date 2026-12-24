@@ -9,4 +9,7 @@ public static class VideoAddresses
 
     /// <summary>The address changes with the picture, so the browser can keep it.</summary>
     public static string Picture(Guid videoId, DateTimeOffset changedAt) => $"{Of(videoId)}/thumbnail?v={changedAt.ToUnixTimeMilliseconds()}";
+
+    /// <summary>The picture YouTube keeps of its own videos.</summary>
+    public static string YouTubePicture(string externalId) => $"https://i.ytimg.com/vi/{externalId}/hqdefault.jpg";
 }
