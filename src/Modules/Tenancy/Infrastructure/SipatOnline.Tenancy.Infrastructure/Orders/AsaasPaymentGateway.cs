@@ -108,7 +108,7 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
     private async Task<AsaasPayment> MakeAsync(PaymentAccount account, SiteOrder order)
     {
         var type = AsaasPayment.TypeOf(order.Method);
-        var today = Today();
+        var today = Brasilia.Today(clock);
         var dueOn = DueOn(account, order.Method, today);
         var open = await OpenAsync(account, order.Id);
         foreach (var payment in open.Where(payment => IsInTheWay(payment, order))) await DeleteAsync(account, payment.Id!, CancellationToken.None);
@@ -236,9 +236,7 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
     }
 
     /// <summary>The end of a day in Brasília.</summary>
-    private static DateTimeOffset EndOf(DateOnly day) => new DateTimeOffset(day.AddDays(1).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime();
-
-    private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Brasilia.Offset).DateTime);
+    private static DateTimeOffset EndOf(DateOnly day) => Brasilia.StartOf(day.AddDays(1));
 
     private static string Reference(Guid order) => order.ToString("D");
 

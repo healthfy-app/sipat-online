@@ -28,9 +28,6 @@ public sealed class QuoteMailOptions
     /// <summary>How long one attempt waits for the server.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>The hour written in the e-mail is Brasília's (no daylight saving since 2019).</summary>
-    public TimeSpan ClockOffset { get; set; } = TimeSpan.FromHours(-3);
-
     public bool IsOn => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(To) &&
         !string.IsNullOrWhiteSpace(string.IsNullOrWhiteSpace(From) ? User : From);
 

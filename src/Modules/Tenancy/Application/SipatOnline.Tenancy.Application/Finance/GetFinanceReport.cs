@@ -15,7 +15,7 @@ public sealed class GetFinanceReport(ICurrentActor actor, ITenantContext tenantC
     {
         if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<FinanceReport>.Failure(FinanceErrors.Forbidden);
 
-        var today = FinanceCalendar.Today(clock);
+        var today = Brasilia.Today(clock);
         var year = FinanceReportBuilder.YearOf(query.Year, today);
         var span = SalesSpan.Of(year, today);
         var everyone = await finance.CompaniesAsync(cancellationToken);

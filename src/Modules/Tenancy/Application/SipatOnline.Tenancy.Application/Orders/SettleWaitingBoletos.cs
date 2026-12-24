@@ -39,7 +39,7 @@ public sealed class SettleWaitingBoletos(IWaitingOrders waiting, IBoletoGateway 
     {
         try
         {
-            var paid = await boletos.PaidSinceAsync(DateOnly.FromDateTime(since.ToOffset(Brasilia.Offset).DateTime), cancellationToken);
+            var paid = await boletos.PaidSinceAsync(Brasilia.DateOf(since), cancellationToken);
             return await waiting.UnsettledAsync(paid, cancellationToken);
         }
         catch (PaymentGatewayException)

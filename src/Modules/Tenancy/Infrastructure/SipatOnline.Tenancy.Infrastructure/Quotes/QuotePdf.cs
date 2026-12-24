@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
 using PdfSharp.Drawing;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
@@ -21,7 +22,7 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
 
     public byte[] Render(QuoteRequest request, PaymentsState ways)
     {
-        var sheet = new QuoteSheet(request, request.RequestedAt.ToOffset(desk.ClockOffset), OrderWords.Listed(ways), desk.Site, desk.Answers,
+        var sheet = new QuoteSheet(request, request.RequestedAt.ToOffset(Brasilia.Offset), OrderWords.Listed(ways), desk.Site, desk.Answers,
             options.Value.WhatsappNumber, plan => desk.BuyPage(plan.ToString(), request.People));
         using var paper = new QuotePaper($"Orçamento SIPAT Online {request.Number}", $"Plano {request.Plan}, {sheet.People}");
         var y = Letterhead(paper, sheet);

@@ -63,10 +63,8 @@ public sealed record SiteOrder(
     /// The day its money is expected, none once it was paid: the boleto's or, of a company that came in and then left the
     /// boleto for another way to pay, the day it bought.
     /// </summary>
-    public DateOnly? DueOn => Payment != OrderPaymentStatus.Pending ? null : Charge?.Boleto?.DueOn ?? (IsOwed ? DayOf(CreatedAt) : null);
+    public DateOnly? DueOn => Payment != OrderPaymentStatus.Pending ? null : Charge?.Boleto?.DueOn ?? (IsOwed ? Brasilia.DateOf(CreatedAt) : null);
 
     /// <summary>Whether that day passed without the payment. A boleto can still be paid after it, until its charge ends.</summary>
-    public bool IsOverdueAt(DateTimeOffset now) => DueOn < DayOf(now);
-
-    private static DateOnly DayOf(DateTimeOffset moment) => DateOnly.FromDateTime(moment.ToOffset(Brasilia.Offset).DateTime);
+    public bool IsOverdueAt(DateTimeOffset now) => DueOn < Brasilia.DateOf(now);
 }

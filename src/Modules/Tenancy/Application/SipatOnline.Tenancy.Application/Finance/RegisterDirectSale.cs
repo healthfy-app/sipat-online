@@ -10,12 +10,12 @@ public sealed class RegisterDirectSale(OperationDesk operation, IDirectSaleStore
     public async Task<Result<Guid>> HandleAsync(RegisterDirectSaleCommand command, CancellationToken cancellationToken)
     {
         if (!operation.IsAsking) return FinanceErrors.Forbidden;
-        if (DirectSaleRules.Refusal(command.Terms, FinanceCalendar.Today(clock)) is { } refusal) return refusal;
+        if (DirectSaleRules.Refusal(command.Terms, Brasilia.Today(clock)) is { } refusal) return refusal;
         if (await finance.CompanyAsync(command.CompanyId, cancellationToken) is not { } company)
             return FinanceErrors.CompanyNotFound;
 
         var sale = new DirectSale(Guid.NewGuid(), company.Id, company.Name, command.Terms.Value, command.Terms.People, command.Terms.Day,
-            command.Terms.Received, DirectSaleRules.Note(command.Terms.Note), clock.GetUtcNow());
+            command.Terms.Received, PlaceText.Clean(command.Terms.Note), clock.GetUtcNow());
         var kept = await operation.KeepAsync(
             token => sales.AddAsync(sale, token),
             lines => lines.In(null, FinanceAuditActions.SaleRegistered, FinanceAuditActions.Subject, sale.Id), cancellationToken);

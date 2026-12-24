@@ -12,7 +12,7 @@ public sealed class ChangeDirectSale(OperationDesk operation, IDirectSaleStore s
     public async Task<Result<Done>> HandleAsync(ChangeDirectSaleCommand command, CancellationToken cancellationToken)
     {
         if (!operation.IsAsking) return FinanceErrors.Forbidden;
-        if (DirectSaleRules.Refusal(command.Terms, FinanceCalendar.Today(clock)) is { } refusal) return refusal;
+        if (DirectSaleRules.Refusal(command.Terms, Brasilia.Today(clock)) is { } refusal) return refusal;
         if (await sales.FindAsync(command.Id, cancellationToken) is not { } sale) return FinanceErrors.SaleNotFound;
 
         var changed = sale with
@@ -21,7 +21,7 @@ public sealed class ChangeDirectSale(OperationDesk operation, IDirectSaleStore s
             People = command.Terms.People,
             Day = command.Terms.Day,
             Received = command.Terms.Received,
-            Note = DirectSaleRules.Note(command.Terms.Note),
+            Note = PlaceText.Clean(command.Terms.Note),
         };
         if (changed == sale) return Done.Success;
         return await operation.KeepAsync(

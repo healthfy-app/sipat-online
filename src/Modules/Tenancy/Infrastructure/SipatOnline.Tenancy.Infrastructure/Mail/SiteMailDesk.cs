@@ -13,8 +13,6 @@ public sealed class SiteMailDesk(IOptions<QuoteMailOptions> server, IOptions<Sit
 
     public string Answers => server.Value.To.Split(',')[0].Trim();
 
-    public TimeSpan ClockOffset => server.Value.ClockOffset;
-
     public TimeSpan WelcomeAfter => site.Value.WelcomeAfter;
 
     public string ChatAddress => site.Value.ChatAddress;
