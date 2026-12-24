@@ -9,6 +9,7 @@ import LoadingState from './LoadingState';
 import { reloadForNewVersion } from './lib/newVersion';
 import TrainingsPage from './learning/TrainingsPage';
 import type { LearningSummary } from './learning/learningHelpers';
+import { loadingPanel } from './learning/pageStyles';
 
 export type { LearningSummary } from './learning/learningHelpers';
 
@@ -33,7 +34,7 @@ export default function LearningPage({
   const setSummary = useOutletContext<((summary: LearningSummary | null) => void) | undefined>();
   useEffect(() => whenIdle(() => { void loadTrainingPage().then(loadTrackPage).catch(() => undefined); }), []);
   if (trackId) {
-    return <Suspense fallback={<LoadingState className="learning-state">Carregando o dia...</LoadingState>}>
+    return <Suspense fallback={<LoadingState className={loadingPanel}>Carregando o dia...</LoadingState>}>
       <LearningTrackPage participantId={participantId} resumeLessonId={searchParams.get('lesson')} setSummary={setSummary} trackId={trackId} />
     </Suspense>;
   }

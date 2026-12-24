@@ -31,6 +31,8 @@ import TrainingCover from './TrainingCover';
 import { countOf, findTraining, groupTrainings, type Training } from './trainings';
 import { useLearningHome } from './useLearningHome';
 import WeekVideos from './WeekVideos';
+import LearnerButton from './LearnerButton';
+import { errorPanel, errorText, learningPage } from './pageStyles';
 
 /** The trophy of the first three of the ranking: gold is the yellow of the ranking badge. */
 const podiumColor = { 1: 'text-signal', 2: 'text-steel-103', 3: 'text-copper-280' } as const;
@@ -72,7 +74,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
     completed: getTrackProgress(track) === 100 ? 1 : 0, total: 1, percentage: getTrackProgress(track),
   }));
 
-  return <main className="learning-page">
+  return <main className={learningPage}>
     {/* the first visit on a device: the shape of the page while the answer comes */}
     {!training && !failure && <div aria-busy="true" className="grid gap-6" role="status">
       <span className="sr-only">Carregando o seu treinamento...</span>
@@ -95,9 +97,9 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
       </div>
     </div>}
 
-    {!training && failure && <div className="learning-state learning-error" role="alert">
-      <p>{failure}</p>
-      <button className="button button-secondary" onClick={retry} type="button">Tentar novamente</button>
+    {!training && failure && <div className={errorPanel} role="alert">
+      <p className={errorText}>{failure}</p>
+      <LearnerButton onClick={retry}>Tentar novamente</LearnerButton>
     </div>}
 
     {training && <>

@@ -34,6 +34,7 @@ import { useDayLoad } from './day/useDayLoad';
 import { useDayTraining } from './day/useDayTraining';
 import { useLeaveGuard } from './day/useLeaveGuard';
 import { usePlaybackSaves } from './day/usePlaybackSaves';
+import { loadingPanel } from './pageStyles';
 
 export default function LearningTrackPage({
   participantId,
@@ -119,7 +120,7 @@ export default function LearningTrackPage({
   }
 
   if (isLoading) {
-    return <LoadingState className="learning-state">Carregando o dia...</LoadingState>;
+    return <LoadingState className={loadingPanel}>Carregando o dia...</LoadingState>;
   }
 
   if (error || !experience) {
