@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning;
 

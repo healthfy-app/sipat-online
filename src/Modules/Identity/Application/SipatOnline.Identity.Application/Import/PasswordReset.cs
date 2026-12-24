@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Import;
+
 namespace SipatOnline.Identity.Application.Import;
 
 /// <summary>

@@ -4,6 +4,7 @@ using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 

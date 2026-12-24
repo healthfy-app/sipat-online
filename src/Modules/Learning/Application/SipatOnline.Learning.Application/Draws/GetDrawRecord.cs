@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -23,7 +24,7 @@ public sealed class GetDrawRecord(DrawAccess access, DrawReading reading, IDrawD
             .Select(by => Guid.TryParse(by, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty);
         var people = await directory.PeopleAsync(tenantId, draw.Entries.Select(entry => entry.PersonId).Concat(actors).Distinct().ToArray(), cancellationToken);
         string name(Guid? id) => id is { } person && people.TryGetValue(person, out var found) ? found.Name : DrawWords.Gone;
-        string actor(string? by) => by == DrawRules.Automatic ? DrawWords.Automatic
+        string actor(string? by) => by == PrizeDraw.Automatic ? DrawWords.Automatic
             : Guid.TryParse(by, out var id) && people.TryGetValue(id, out var found) ? found.Name : DrawWords.Operation;
 
         var urn = draw.Entries.OrderBy(entry => entry.PersonId).Select(entry => people.TryGetValue(entry.PersonId, out var person)

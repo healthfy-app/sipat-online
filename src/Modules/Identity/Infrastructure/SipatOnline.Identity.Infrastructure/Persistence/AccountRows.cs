@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Persistence.Identity;
 

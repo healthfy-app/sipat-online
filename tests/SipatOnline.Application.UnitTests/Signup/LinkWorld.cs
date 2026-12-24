@@ -7,6 +7,7 @@ using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 

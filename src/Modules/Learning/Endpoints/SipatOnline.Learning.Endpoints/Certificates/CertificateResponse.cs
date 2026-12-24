@@ -1,4 +1,4 @@
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Endpoints.Certificates;
 

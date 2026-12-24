@@ -1,7 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Reach;
 using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -30,7 +30,7 @@ public sealed class DrawUrn(IReachedTrainings reached, IParticipationReads parti
     {
         // only the rows of this training leave the database, not the whole company's
         var rows = await participation.OfTrainingAsync(company, sipatEventId, scope, cancellationToken);
-        var days = rows.Where(row => row.SipatEventId == sipatEventId && DrawRules.Counts(row.DayPosition, upToDay))
+        var days = rows.Where(row => row.SipatEventId == sipatEventId && DrawDay.Counts(row.DayPosition, upToDay))
             .GroupBy(row => row.ParticipantId)
             .ToDictionary(group => group.Key, group => (Done: group.Count(row => row.IsCompleted), Total: group.Count()));
         var people = await directory.PeopleAsync(company.Value, days.Keys.ToArray(), cancellationToken);

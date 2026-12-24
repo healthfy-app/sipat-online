@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Participants;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Participants;

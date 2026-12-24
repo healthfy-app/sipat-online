@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>A draw in the list of a training; a draw set ahead with its name, its day (position from 1) and the moment it is drawn.</summary>

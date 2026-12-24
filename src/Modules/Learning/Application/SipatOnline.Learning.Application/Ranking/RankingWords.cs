@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Ranking;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>What the history says of the ranking of a company.</summary>

@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Distribution;
+
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>The days a company already has: read to work out what changes in them, and changed, in the transaction of who calls and holds them (<see cref="IDayTracks.HoldAsync"/>).</summary>

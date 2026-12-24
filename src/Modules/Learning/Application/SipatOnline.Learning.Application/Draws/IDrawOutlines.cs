@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Draws;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>The draws of a company as the lists need them: how many are in each urn and who was drawn, not the urns themselves.</summary>

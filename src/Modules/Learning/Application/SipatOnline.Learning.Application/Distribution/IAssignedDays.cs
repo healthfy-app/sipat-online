@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Distribution;
+
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>The days people of a company hold, and where those people are.</summary>

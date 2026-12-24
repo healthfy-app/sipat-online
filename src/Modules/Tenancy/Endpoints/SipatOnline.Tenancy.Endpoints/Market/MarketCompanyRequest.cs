@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Market;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Endpoints.Market;
 

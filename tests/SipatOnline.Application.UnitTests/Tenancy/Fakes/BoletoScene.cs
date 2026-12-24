@@ -5,6 +5,7 @@ using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 

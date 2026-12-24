@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Ranking;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>A person of the ranking as who administrates the company sees them.</summary>

@@ -8,6 +8,7 @@ using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Draws;

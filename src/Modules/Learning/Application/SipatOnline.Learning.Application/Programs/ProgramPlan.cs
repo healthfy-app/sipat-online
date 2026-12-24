@@ -1,7 +1,9 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.PlanSubjects;
+using SipatOnline.Learning.Domain.PlanSubjects;
 
 namespace SipatOnline.Learning.Application.Programs;
 

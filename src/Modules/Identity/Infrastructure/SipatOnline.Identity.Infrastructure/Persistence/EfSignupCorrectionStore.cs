@@ -25,14 +25,6 @@ public sealed class EfSignupCorrectionStore(PlatformDbContext db) : ISignupCorre
     public async Task<bool> SaveAsync(TenantId tenant, SignupDeskRequest request, CancellationToken cancellationToken)
     {
         SignupRequestRows.Correct(request, await db.SignupRequests.OfCompany(tenant.Value).SingleAsync(item => item.Id == request.Id, cancellationToken));
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            return false;
-        }
+        return await db.TrySaveAsync(cancellationToken);
     }
 }

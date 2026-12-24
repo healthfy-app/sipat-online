@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
@@ -9,7 +10,7 @@ public sealed class ChangeMarketEmployees(OperationDesk operation, IMarketCompan
     public async Task<Result<Done>> HandleAsync(ChangeMarketEmployeesCommand command, CancellationToken cancellationToken)
     {
         if (!operation.IsAsking) return TenancyErrors.MarketForbidden;
-        if (command.Employees is < 1 or > MarketCompanyRules.MostEmployees) return TenancyErrors.MarketFiguresInvalid;
+        if (command.Employees is < 1 or > MarketCompanyRules.MostEmployees) return MarketCompanyErrors.FiguresInvalid;
         if (await store.FindAsync(command.Id, cancellationToken) is not { } company) return TenancyErrors.MarketNotFound;
 
         return await operation.KeepAsync(

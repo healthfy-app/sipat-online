@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Activities;
 
 namespace SipatOnline.Learning.Endpoints.Activities;
 

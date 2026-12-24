@@ -1,5 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Domain.Import;
 
 namespace SipatOnline.Identity.Application.Import;
 
@@ -27,29 +28,10 @@ public sealed class ImportLineUpdate(IPasswordRules passwords)
         return new LineUpdated(Change(person, facts, sheet), person, password) { SheetKey = facts.SheetKey };
     }
 
-    /// <summary>Puts in the person what the line informs, a blank keeping what is there; whether anything was different.</summary>
+    /// <summary>Puts in the person what the line informs; whether anything was different.</summary>
     private static bool Change(ImportPerson person, LineFacts facts, ImportSheet sheet)
     {
-        var (line, place) = (facts.Line, facts.Place);
-        var before = RecordOf(person);
-        if (line.Name is { } name && !person.DisplayNameLocked) person.DisplayName = name;
-        if (line.Registration is { } registration && person.RegistrationNumber != registration) Renumber(person, registration, facts.Row.Row, sheet);
-        person.Email = line.Email ?? person.Email;
-        person.Phone = line.Phone ?? person.Phone;
-        person.UnitId = place.UnitId ?? person.UnitId;
-        person.SectorId = place.SectorId ?? person.SectorId;
-        return RecordOf(person) != before;
-    }
-
-    private static (string Name, string? Registration, string? Email, string? Phone, Guid? Unit, Guid? Sector) RecordOf(ImportPerson person) =>
-        (person.DisplayName, person.RegistrationNumber, person.Email, person.Phone, person.UnitId, person.SectorId);
-
-    private static void Renumber(ImportPerson person, string registration, int row, ImportSheet sheet)
-    {
-        // the number it leaves is free again for a later line of the sheet
-        if (person.RegistrationNumber is { } previous && sheet.Registrations.TryGetValue(previous, out var holder) && holder.Person?.Id == person.Id)
-            sheet.Registrations.Remove(previous);
-        person.RegistrationNumber = registration;
-        sheet.Registrations[registration] = new RegistrationOwner(person, row);
+        if (facts.Line.Registration is { } registration && person.RegistrationNumber != registration) sheet.Renumber(person, registration, facts.Row.Row);
+        return person.Take(facts.Line, facts.Place);
     }
 }

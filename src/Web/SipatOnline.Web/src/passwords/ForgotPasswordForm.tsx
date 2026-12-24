@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { RecoveryCard } from './RecoveryCard';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 const quiet = 'rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline';
 
@@ -18,19 +18,15 @@ const quiet = 'rounded-sm text-sm font-medium text-muted-foreground underline-of
 export function ForgotPasswordForm({ company }: { company: string }) {
   const arrived = useLocation().state as { login?: string } | null;
   const [login, setLogin] = useState(arrived?.login ?? '');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
+  const { busy: sending, error, send } = useSending();
   const [asked, setAsked] = useState(false);
 
-  async function ask(event: FormEvent<HTMLFormElement>) {
+  function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(''); setSending(true);
-    try {
+    void send(async () => {
       await forgotPassword(login.trim());
       setAsked(true);
-    } catch (failure) {
-      setError(getErrorMessage(failure, 'Não foi possível pedir agora. Tente de novo.'));
-    } finally { setSending(false); }
+    }, 'Não foi possível pedir agora. Tente de novo.');
   }
 
   if (asked) return <RecoveryCard icon={MailCheck} title="Pedido recebido" titleId="forgot-password" tone="done">
@@ -42,7 +38,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
   </RecoveryCard>;
 
   return <RecoveryCard icon={KeyRound} title="Esqueceu a senha?" titleId="forgot-password">
-    <form className="grid gap-4" onSubmit={event => void ask(event)}>
+    <form className="grid gap-4" onSubmit={ask}>
       <p className="m-0 text-center text-sm leading-relaxed text-muted-foreground">Escreva o seu login da <span data-no-translate>{company}</span>. A gente mostra como criar uma senha nova.</p>
       <label className="grid gap-1.5 text-sm font-medium">Login
         <Input autoComplete="username" autoFocus className="h-11" onChange={event => setLogin(event.target.value)} placeholder="Digite seu login" required value={login} />

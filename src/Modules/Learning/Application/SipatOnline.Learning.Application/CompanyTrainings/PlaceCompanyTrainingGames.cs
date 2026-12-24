@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.CompanyGames;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.CompanyTrainings;
 
 namespace SipatOnline.Learning.Application.CompanyTrainings;
 

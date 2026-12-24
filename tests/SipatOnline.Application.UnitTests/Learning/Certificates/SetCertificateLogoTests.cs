@@ -1,7 +1,7 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Reach;

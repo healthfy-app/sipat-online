@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -30,6 +31,15 @@ public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, 
     {
         var draw = await DrawAsync(manager, drawId, cancellationToken);
         return !draw.IsSuccess || draw.Value.Status == DrawStatus.Running ? draw : Result<PrizeDraw>.Failure(DrawErrors.Closed);
+    }
+
+    /// <summary>The draw with what happened in one of its rounds, once that is kept; refused when someone else was faster.</summary>
+    public async Task<Result<PrizeDraw>> KeepAsync(PrizeDraw draw, Result<DrawPick> pick, CancellationToken cancellationToken)
+    {
+        if (!pick.IsSuccess) return Result<PrizeDraw>.Failure(pick.Error);
+        return await store.TryAddPickAsync(draw.TenantId, draw.Id, pick.Value, cancellationToken)
+            ? Result<PrizeDraw>.Success(draw.With(pick.Value))
+            : Result<PrizeDraw>.Failure(DrawErrors.Busy);
     }
 
     public DateTimeOffset Now => clock.GetUtcNow();

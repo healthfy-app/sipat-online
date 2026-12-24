@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -41,6 +42,6 @@ public sealed class GetMyDrawLive(LearningActor actor, IParticipationReads parti
 
     private async Task<DrawViewer?> ViewerAsync(TenantId tenant, Guid me, CancellationToken cancellationToken) =>
         (await directory.PeopleAsync(tenant.Value, [me], cancellationToken)).GetValueOrDefault(me) is { } person
-            ? DrawViewer.Of(person, await participation.OfPersonAsync(tenant, me, cancellationToken))
+            ? DrawReading.ViewerOf(person, await participation.OfPersonAsync(tenant, me, cancellationToken))
             : null;
 }

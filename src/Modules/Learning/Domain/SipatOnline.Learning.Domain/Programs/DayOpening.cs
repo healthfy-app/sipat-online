@@ -1,0 +1,20 @@
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Learning.Domain.Programs;
+
+/// <summary>
+/// When a day opens to the participants, in a training whose days open each on its own date: at midnight of the date, in
+/// Brasília. It does not close again, so what is behind is always there: only what has not come yet is out of reach.
+/// </summary>
+public static class DayOpening
+{
+    /// <summary>The date it is now where the participants are.</summary>
+    public static DateOnly Today(TimeProvider clock) => Brasilia.Today(clock);
+
+    /// <param name="opensOn">The date the day opens on; null when it is open since it was delivered.</param>
+    public static bool IsClosed(DateOnly? opensOn, TimeProvider clock) => opensOn is { } date && date > Today(clock);
+
+    /// <summary>The answer to whoever asks for something of a day that has not opened yet; null when it has.</summary>
+    public static DomainError? Refusal(DateOnly? opensOn, TimeProvider clock) =>
+        IsClosed(opensOn, clock) ? ProgramDayErrors.Closed(opensOn!.Value) : null;
+}

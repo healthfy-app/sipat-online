@@ -1,5 +1,6 @@
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Likes;
+using SipatOnline.Engagement.Domain.Comments.Likes;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Learning.Contracts;
 
@@ -17,14 +18,14 @@ public sealed class VideoLikeReportViewTests
     public void A_period_is_whole_days_of_Brasilia_and_what_is_not_a_period_is_all_the_time()
     {
         var options = new CommentOptions();
-        var week = VideoLikePeriod.Of(7, options, Today);
+        var week = VideoLikePeriod.Of(7, options.LikeReportLongestPeriod, options.LikeReportChartDays, Today);
 
         Assert.Equal(new DateTimeOffset(2026, 12, 18, 3, 0, 0, TimeSpan.Zero), week.Since);
         Assert.Equal(new DateTimeOffset(2026, 12, 11, 3, 0, 0, TimeSpan.Zero), week.Before);
         Assert.Equal((7, new DateOnly(2026, 12, 18), Today), (week.Chart.Count(), week.Chart.First(), week.Chart.Last()));
         foreach (var asked in new int?[] { null, 0, -5, 367 })
         {
-            var always = VideoLikePeriod.Of(asked, options, Today);
+            var always = VideoLikePeriod.Of(asked, options.LikeReportLongestPeriod, options.LikeReportChartDays, Today);
             Assert.Equal((null, null, 90), (always.Since, always.Before, always.Chart.Count()));
         }
     }
@@ -44,7 +45,7 @@ public sealed class VideoLikeReportViewTests
         var view = new VideoLikeReportView(figures, new Dictionary<string, int> { ["luvas"] = 24, ["parado"] = 10 }, new CommentOptions());
 
         Assert.Equal(["luvas", "botas", "parado"], view.Videos);
-        var report = view.Of(VideoLikePeriod.Of(2, new CommentOptions(), Today), view.Videos.ToDictionary(video => video, video => new VideoCard(video == "botas" ? null : video, "Sipat", null, null)));
+        var report = view.Of(VideoLikePeriod.Of(2, longest: 366, chart: 90, Today), view.Videos.ToDictionary(video => video, video => new VideoCard(video == "botas" ? null : video, "Sipat", null, null)));
 
         Assert.Equal((6, 8, 2, 5, 4, 1, 2, 1), (report.Likes, report.PreviousLikes, report.Videos, report.People, report.Comments, report.Replies, report.CommentLikes, report.Feedbacks));
         Assert.Equal([0, 6], report.Days.Select(day => day.Likes));

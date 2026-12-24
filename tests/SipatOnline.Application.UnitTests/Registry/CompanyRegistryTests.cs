@@ -1,6 +1,7 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Team;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Application.UnitTests.Registry;
 

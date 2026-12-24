@@ -1,7 +1,6 @@
+using SipatOnline.Tenancy.Domain.Market;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Companies;
-using SipatOnline.Tenancy.Domain.Letters;
 
 namespace SipatOnline.Tenancy.Application;
 
@@ -64,22 +63,12 @@ public static class TenancyErrors
     public static DomainError CityForbidden { get; } =
         new("tenant.city.forbidden", "Somente a operação pode dizer em que cidade uma empresa fica.", ErrorKind.Forbidden);
 
-    public static DomainError CityInvalid { get; } = new("tenant.city.invalid", "Escolha uma cidade da lista.", ErrorKind.Validation);
-
     public static DomainError CityNotFound { get; } = new("tenant.city.not_found", CompanyNotFound, ErrorKind.NotFound);
 
     public static DomainError StatusForbidden { get; } =
         new("tenant.status.forbidden", "Somente a operação pode inativar ou reativar uma empresa.", ErrorKind.Forbidden);
 
     public static DomainError StatusNotFound { get; } = new("tenant.status.not_found", CompanyNotFound, ErrorKind.NotFound);
-
-    /// <summary>The company has no room for the people being added.</summary>
-    /// <param name="told">Whether who is adding may know the numbers: they are the company's, not a unit's.</param>
-    public static DomainError PeopleLimitReached(int limit, int room, bool told = true) => new(CompanyPeopleLimit.ErrorCode,
-        !told ? "A empresa chegou ao limite de acessos. Fale com o administrador."
-        : room == 0 ? $"A empresa chegou ao limite de {Number(limit)} acessos contratados. Inative alguém ou fale com a SIPAT Online para aumentar."
-        : $"Só {(room == 1 ? "resta 1 acesso" : $"restam {Number(room)} acessos")} dos {Number(limit)} contratados. Inative alguém ou fale com a SIPAT Online para aumentar.",
-        ErrorKind.Conflict);
 
     /// <summary>A refusal of the request's own checks, under the code and message the check gave it.</summary>
     public static DomainError Invalid(string code, string message) => new(code, message);
@@ -103,29 +92,10 @@ public static class TenancyErrors
 
     public static DomainError MarketNotFound { get; } = new("market.not_found", "Empresa do mercado não encontrada.", ErrorKind.NotFound);
 
-    public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
-
     public static DomainError LetterForbidden { get; } = new("letter.forbidden", "Só a operação escreve para as empresas.", ErrorKind.Forbidden);
     public static DomainError LetterCompanyNotFound { get; } = new("letter.company.not_found", CompanyNotFound, ErrorKind.NotFound);
-    public static DomainError LetterInvalid { get; } = new("letter.invalid", $"Escreva a mensagem, com até {CompanyLetterLengths.Text} letras.", ErrorKind.Validation);
-    public static DomainError LetterEmailInvalid { get; } = new("letter.email.invalid", "Confira o e-mail: falta algo nele.", ErrorKind.Validation);
-    public static DomainError LetterPhoneInvalid { get; } = new("letter.phone.invalid", "Confira o número do WhatsApp, com o DDD.", ErrorKind.Validation);
-    public static DomainError LetterSubjectInvalid { get; } = new("letter.subject.invalid", $"Escreva o assunto, com até {CompanyLetterLengths.Subject} letras.", ErrorKind.Validation);
     public static DomainError LetterMailOff { get; } = new("letter.mail.off", "Este ambiente não tem o envio de e-mail ligado. A mensagem não saiu.", ErrorKind.Validation);
-    public static DomainError MarketBatchInvalid { get; } = new("market.batch.invalid", $"Envie de 1 a {Market.MarketCompanyRules.Batch} empresas de cada vez.", ErrorKind.Validation);
-    public static DomainError MarketFiguresInvalid { get; } =
-        new("market.figures.invalid", "Confira os números da empresa: atividade, capital social, ano de abertura e funcionários.", ErrorKind.Validation);
-
-    public static DomainError MarketSizeInvalid { get; } = new("market.size.invalid", "Diga se a empresa é pequena, média ou de porte a confirmar.", ErrorKind.Validation);
-
-    public static DomainError MarketSourceInvalid { get; } =
-        new("market.source.invalid", "Escreva a referência: de onde veio a informação, com até 500 letras.", ErrorKind.Validation);
-
-    public static DomainError MarketSourceUrlInvalid { get; } =
-        new("market.source_url.invalid", "O endereço da referência precisa começar com http ou https.", ErrorKind.Validation);
-
-    public static DomainError MarketTextTooLong { get; } =
-        new("market.text.too_long", "O contato tem até 200 letras e a observação, até 500.", ErrorKind.Validation);
+    public static DomainError MarketBatchInvalid { get; } = new("market.batch.invalid", $"Envie de 1 a {MarketCompanyRules.Batch} empresas de cada vez.", ErrorKind.Validation);
 
     /// <summary>A list asked for by pages.</summary>
     public static DomainError PageInvalid { get; } =
@@ -133,6 +103,4 @@ public static class TenancyErrors
 
     public static DomainError QuotesForbidden { get; } =
         new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);
-
-    private static string Number(int value) => value.ToString("N0", Portuguese.Culture);
 }
