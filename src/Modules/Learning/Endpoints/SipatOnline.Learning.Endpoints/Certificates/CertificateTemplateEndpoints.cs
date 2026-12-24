@@ -15,7 +15,7 @@ public static class CertificateTemplateEndpoints
 
     public static IEndpointRouteBuilder MapCertificateTemplateEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/tenant/certificate-template").RequireAuthorization("ManageCompany");
+        var group = endpoints.MapGroup("/api/tenant/certificate-template").WithTags("Certificates").RequireAuthorization("ManageCompany");
 
         group.MapGet("", async (IUseCase<CertificateTemplateQuery, CertificateTemplateView> get, CancellationToken token) =>
             (await get.HandleAsync(new CertificateTemplateQuery(), token)).ToHttp(view => Results.Ok(Response(view))));

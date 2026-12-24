@@ -20,6 +20,7 @@ public static class TenantAppearanceEndpoints
                 IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse> changeAppearance,
                 CancellationToken cancellationToken) =>
             (await changeAppearance.HandleAsync(request.Command(), cancellationToken)).ToHttp(branding => Results.Ok(branding)))
+            .WithTags("Tenant")
             .RequireAuthorization("ManageCompany")
             .RequirePlan(PlanFeature.Branding)
             .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
