@@ -54,7 +54,7 @@ export function SuccessMessage({ floating, children }: { floating?: boolean; chi
   return (
     <p className={cn(
       'mx-0 mt-0 mb-[1.125rem] rounded-[0.5625rem] border border-(--green-line) bg-accent px-[0.9375rem] py-3 text-[0.85rem] text-(--green) motion-safe:animate-feedback-arrive',
-      floating && 'fixed bottom-5 left-1/2 z-30 m-0 max-w-[min(32rem,calc(100%-2rem))] rounded-lg border-0 bg-foreground px-4 py-2.5 text-[0.875rem] text-white shadow-[0_12px_28px_-12px_rgb(14_42_34/50%)] [transform:translateX(-50%)]',
+      floating && 'fixed bottom-5 left-1/2 z-30 m-0 max-w-[min(32rem,calc(100%-2rem))] rounded-[0.5rem] border-0 bg-foreground px-4 py-2.5 text-[0.875rem] text-white shadow-[0_12px_28px_-12px_rgb(14_42_34/50%)] [transform:translateX(-50%)]',
     )} role="status">{children}</p>
   );
 }

@@ -39,10 +39,13 @@ export function HeroToolbar({ className, ...props }: ComponentProps<'div'>) {
 }
 
 /* The buttons of a hero are pills. These go on a `Button`, over its variant. */
-const pill = 'rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary/45 hover:not-disabled:border-forest';
+const pill = 'rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[color-mix(in_srgb,var(--color-primary)_45%,transparent)] hover:not-disabled:border-forest';
 
 export const heroAction = cn(pill, 'border-edge-strong bg-white text-forest hover:border-edge-strong hover:bg-white hover:text-forest');
-/** The main action takes the same primary colour as every other main button of the system. */
-export const heroActionPrimary = cn(pill, 'border-primary bg-primary px-5 font-extrabold text-primary-foreground hover:border-primary hover:bg-primary hover:not-disabled:bg-[color-mix(in_srgb,var(--color-primary)_88%,black)] hover:text-primary-foreground');
+/**
+ * The main action. `--color-primary` is read by name, as it was: that variable is resolved at the root, so it stays the
+ * system's green whatever the company's brand colour is.
+ */
+export const heroActionPrimary = cn(pill, 'border-(--color-primary) bg-(--color-primary) px-5 font-extrabold text-primary-foreground hover:border-(--color-primary) hover:bg-(--color-primary) hover:not-disabled:bg-[color-mix(in_srgb,var(--color-primary)_88%,black)] hover:text-primary-foreground');
 /** An action that stands out from the white ones without being the main one: soft green. */
 export const heroActionTonal = cn(pill, 'border-primary/35 bg-primary/10 font-bold text-primary hover:border-primary/35 hover:bg-primary/10 hover:text-primary');
