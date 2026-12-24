@@ -63,6 +63,35 @@ function describePeriod(startsAt: string, endsAt: string, now: Date): string | n
   return year === now.getUTCFullYear() || period.includes(String(year)) ? period : `${period} de ${year}`;
 }
 
+/** The next day to open, when nothing open is left to watch. */
+function waitingFor(tracks: LearningTrackCard[]): LearningTrackCard | null {
+  const unfinished = tracks.filter(track => getTrackProgress(track) < 100);
+  return unfinished.some(track => !isClosed(track)) ? null
+    : [...unfinished].sort((a, b) => (a.opensOn ?? '').localeCompare(b.opensOn ?? ''))[0] ?? null;
+}
+
+function stateOf({ tracks, percentage, started, startsAt, endsAt, now }: {
+  tracks: LearningTrackCard[]; percentage: number; started: boolean;
+  startsAt: string | null | undefined; endsAt: string | null | undefined; now: Date;
+}): TrainingState {
+  if (percentage >= 100) return 'done';
+  if (at(endsAt) <= now.getTime()) return 'ended';
+  if (started) return 'progress';
+  return at(startsAt) > now.getTime() || tracks.every(isClosed) ? 'soon' : 'todo';
+}
+
+/** How far the person is, in a few words. */
+function standingOf({ state, waiting, word, watched, videos, started, startsAt, now }: {
+  state: TrainingState; waiting: LearningTrackCard | null; word: Training['word'];
+  watched: number; videos: number; started: boolean; startsAt: string; now: Date;
+}): string {
+  if (state === 'done') return 'Tudo assistido';
+  if (state === 'soon') return `Começa em ${dayLabel(startsAt)}`;
+  if (waiting) return opensLine(waiting, word, now);
+  if (watched > 0) return `${watched} de ${countOf(videos, 'vídeo')}`;
+  return started ? 'Começou agora' : 'Não iniciado';
+}
+
 function describe(id: string, tracks: LearningTrackCard[], now: Date): Training {
   const { sipatTitle, sipatStartsAt, sipatEndsAt, sipatStatus } = tracks[0];
   const percentage = getOverallProgress(tracks);
@@ -76,13 +105,8 @@ function describe(id: string, tracks: LearningTrackCard[], now: Date): Training 
   const endsAt = sipatEndsAt ?? startsAt;
   const watched = tracks.reduce((total, track) => total + Math.min(track.lessonCount, track.completedLessonCount), 0);
   const started = tracks.some(track => getTrackProgress(track) > 0);
-  const unfinished = tracks.filter(track => getTrackProgress(track) < 100);
-  const waiting = unfinished.some(track => !isClosed(track)) ? null
-    : [...unfinished].sort((a, b) => (a.opensOn ?? '').localeCompare(b.opensOn ?? ''))[0] ?? null;
-  const state: TrainingState = percentage >= 100 ? 'done'
-    : at(sipatEndsAt) <= now.getTime() ? 'ended'
-      : started ? 'progress'
-        : at(sipatStartsAt) > now.getTime() || tracks.every(isClosed) ? 'soon' : 'todo';
+  const waiting = waitingFor(tracks);
+  const state = stateOf({ tracks, percentage, started, startsAt: sipatStartsAt, endsAt: sipatEndsAt, now });
   return {
     id, title: sipatTitle ?? 'Treinamento', tracks, waiting, percentage, videos, watched, word, startsAt, endsAt, state,
     status: sipatStatus ?? 'Published',
@@ -93,11 +117,7 @@ function describe(id: string, tracks: LearningTrackCard[], now: Date): Training 
     partsDone: steps.filter(step => step === 100).length,
     period: describePeriod(startsAt, endsAt, now),
     stats: [countOf(days.length, word), countOf(videos, 'vídeo'), milliseconds > 0 && runtime(milliseconds)].filter(Boolean).join(' · '),
-    standing: state === 'done' ? 'Tudo assistido'
-      : state === 'soon' ? `Começa em ${dayLabel(startsAt)}`
-        : waiting ? opensLine(waiting, word, now)
-        : watched > 0 ? `${watched} de ${countOf(videos, 'vídeo')}`
-          : started ? 'Começou agora' : 'Não iniciado',
+    standing: standingOf({ state, waiting, word, watched, videos, started, startsAt, now }),
   };
 }
 
