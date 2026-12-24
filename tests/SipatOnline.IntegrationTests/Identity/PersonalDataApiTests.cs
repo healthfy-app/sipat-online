@@ -21,7 +21,7 @@ public sealed class PersonalDataApiTests
         await QueryAsync(company, db =>
         {
             db.UserAvatars.Add(new UserAvatarEntity { UserId = ana, TenantId = company.TenantId, Look = "capacete", UpdatedAt = Moment });
-            db.ChatMutes.Add(new ChatMuteEntity { TenantId = company.TenantId, UserId = ana, MutedBy = beto, MutedAt = Moment, Reason = "Denúncia" });
+            db.ChatMutes.Add(new ChatMuteEntity { TenantId = company.TenantId, UserId = ana, MutedBy = beto, MutedAt = Moment, Reason = "sigiloso" });
             db.GameQuestionAnswers.AddRange(Answer(ana, 0), Answer(ana, 1), Answer(ana, 2), Answer(beto, 0));
             db.PrizeDrawEntries.AddRange(Entry(ana), Entry(ana), Entry(beto));
             db.PlaybackQualitySessions.AddRange(Measured(ana), Measured(beto));
@@ -34,7 +34,7 @@ public sealed class PersonalDataApiTests
         var trainings = hers.GetProperty("treinamentos");
         Assert.True(hers.GetProperty("avatar").GetBoolean());
         Assert.Equal(Moment, hers.GetProperty("silenciadoNoChatEm").GetDateTimeOffset());
-        Assert.DoesNotContain("Denúncia", hers.GetRawText());
+        Assert.DoesNotContain("sigiloso", hers.GetRawText());
         Assert.Equal((3, 2, 1), (trainings.GetProperty("respostasNosJogos").GetInt32(), trainings.GetProperty("sorteios").GetInt32(),
             trainings.GetProperty("medicoesDeVideo").GetInt32()));
 
