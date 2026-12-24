@@ -162,7 +162,7 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
     {over && <div className="pointer-events-none absolute z-10 w-max max-w-64 rounded-lg border border-border bg-card shadow-lg transition-opacity duration-150 ease-out starting:opacity-0" key={over.key}
       style={{ left: `${left}%`, top: `${top}%`, transform: `translate(${-Math.min(100, Math.max(0, left))}%, ${top > 45 ? 'calc(-100% - 32px)' : '28px'})` }}>
       {over.group.spots.length === 1 ? card(over.group.at) : <div className="grid gap-0.5 p-3 text-left">
-        <p className="m-0 text-sm font-semibold">{over.group.at.name}, {over.group.at.uf} e mais {others(over.group)}</p>
+        <p className="m-0 text-sm font-semibold">{`${over.group.at.name}, ${over.group.at.uf} e mais ${others(over.group)}`}</p>
         <p className="m-0 text-sm">{companies(over.group.count)} {over.key.startsWith('p') ? 'para prospectar' : 'clientes'}</p>
         <p className="m-0 text-xs text-muted-foreground">Clique para aproximar</p>
       </div>}

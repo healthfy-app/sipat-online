@@ -5,9 +5,9 @@ import { Panel, Place } from './RankingParts';
 import { percent } from './companyRankingText';
 import { whole } from '@/lib/format';
 
-export default function Groups({ groups, kind, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; showWithin?: boolean; highlight?: string | null }) {
+export default function Groups({ groups, kind, empty, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null }) {
   const best = Math.max(1, ...groups.map(group => group.average));
-  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={`Nenhum ${kind.toLowerCase()} com pessoas`} />;
+  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={empty} />;
   return <>
     <Panel>
       <table className="m-0 w-full min-w-[38rem] border-collapse text-sm">
@@ -19,8 +19,8 @@ export default function Groups({ groups, kind, showWithin = false, highlight }: 
         <tbody>
           {groups.map(group => <tr className={cn('border-t border-border [&>td]:px-4 [&>td]:py-2.5', highlight && group.unitId === highlight && 'bg-accent')} key={`${group.unitId}-${group.sectorId}`}>
             <td><Place position={group.position} /></td>
-            <td className="font-semibold">{group.name}</td>
-            {showWithin && <td className="text-muted-foreground">{group.within ?? '—'}</td>}
+            <td className="font-semibold" data-no-translate>{group.name}</td>
+            {showWithin && <td className="text-muted-foreground" data-no-translate>{group.within ?? '—'}</td>}
             <td className="text-right tabular-nums">{whole(group.members)}</td>
             <td className="text-right tabular-nums">{whole(group.players)} <span className="text-muted-foreground">({percent(group.players, group.members)}%)</span></td>
             <td className="text-right tabular-nums">{whole(group.points)}</td>

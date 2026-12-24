@@ -129,7 +129,7 @@ export default function PlaybackQualityComparisonPage() {
                   {sorted.map(({ companyId, name, indicators }) => (
                     <TableRow className="cursor-pointer" key={companyId} onClick={() => navigate(`/platform/companies/${companyId}/qualidade`)}>
                       <TableCell>
-                        <Link className="font-semibold text-foreground no-underline hover:underline" onClick={event => event.stopPropagation()} to={`/platform/companies/${companyId}/qualidade`}>{name}</Link>
+                        <Link className="font-semibold text-foreground no-underline hover:underline" data-no-translate onClick={event => event.stopPropagation()} to={`/platform/companies/${companyId}/qualidade`}>{name}</Link>
                       </TableCell>
                       <TableCell className="tabular-nums">{indicators.startedSessions}</TableCell>
                       <TableCell><Measure indicator={indicators.neverStartedPercent} text={formatPercent(indicators.neverStartedPercent.value ?? 0)} /></TableCell>

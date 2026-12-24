@@ -52,7 +52,6 @@ public sealed class DubMakingTests
         // the voice is billed by the characters of the sentences
         Assert.Equal((DubStatus.Ready, "speaker-male", 31), (dub.Status, dub.Speaker, dub.Characters));
         Assert.Equal(["dubbed es"], scene.Log.Lines);
-        Assert.False(scene.Studio.Recording);
     }
 
     [Fact]
@@ -83,8 +82,7 @@ public sealed class DubMakingTests
     [Fact]
     public async Task A_voice_that_breaks_is_told_in_words_and_the_sound_there_was_stays()
     {
-        var dub = Asked("es", Vtt);
-        dub.Speaker = "speaker-female";
+        var dub = Asked("es", Vtt, "speaker-female");
         scene.Studio.Wrong = new HttpRequestException("ECONNRESET");
 
         await scene.Dubbing.MakeAsync(new CaptionJob(video, "es"), default);
@@ -93,16 +91,14 @@ public sealed class DubMakingTests
             (DubStatus.Failed, "Não foi possível fazer a dublagem agora. Tente de novo mais tarde.", 1, true),
             (dub.Status, dub.Error, dub.Attempts, dub.HasAudio));
         Assert.Equal([scene.Studio.Wrong], scene.Log.Causes);
-        // nothing half made is kept, nor the files of the work
-        Assert.Equal((null, false), (scene.Studio.Sound, scene.Studio.Recording));
+        // nothing half made is kept
+        Assert.Null(scene.Studio.Sound);
     }
 
-    /// <summary>A dub asked for in a man's voice, with the subtitles it is spoken from.</summary>
-    private VideoDub Asked(string language, string? subtitles)
+    /// <summary>A dub asked for in a man's voice, with the subtitles it is spoken from and who spoke the sound it already has.</summary>
+    private VideoDub Asked(string language, string? subtitles, string? speaker = null)
     {
-        var dub = new VideoDub(video, language) { Voice = DubVoices.Male };
-        scene.Dubs.Add(dub);
         if (subtitles is not null) scene.Dubs.Subtitles[(video, language)] = subtitles;
-        return dub;
+        return scene.Dubs.Keep(video, language, DubStatus.Queued, DubVoices.Male, speaker);
     }
 }

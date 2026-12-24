@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { whole } from '@/test/whole';
 import { linkOf } from './NewPasswordForm';
 import PasswordRecoveryPage from './PasswordRecoveryPage';
 
@@ -31,7 +32,7 @@ describe('forgot password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('heading', { name: 'Pedido recebido' })).toBeVisible();
     expect(screen.getByText(/Ele vale por 30 minutos/)).toBeVisible();
-    expect(screen.getByText(/O administrador da Aurora foi avisado/)).toBeVisible();
+    expect(screen.getByText(whole(/O administrador da Aurora foi avisado/))).toBeVisible();
     expect(sent).toEqual([{ url: '/api/identity/password/forgot', body: { loginIdentifier: 'Mat-001' } }]);
     expect(screen.getByRole('link', { name: 'Voltar para o login' })).toHaveAttribute('href', '/login');
   });

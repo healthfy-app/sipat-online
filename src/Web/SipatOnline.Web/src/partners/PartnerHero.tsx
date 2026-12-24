@@ -28,7 +28,7 @@ export default function PartnerHero({ panel, logo, manager }: { panel: PartnerPa
         {logo && <span className="grid size-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-2xl bg-white p-2.5 shadow-[0_18px_40px_-18px_rgb(0_0_0/55%)] ring-1 ring-white/60"><img alt="" className="max-h-full max-w-full object-contain" src={logo} /></span>}
         <div className="grid min-w-0 flex-[1_1_12rem] gap-1.5">
           <p className="m-0 text-sm font-medium text-white/80">{first ? `Olá, ${first}. Este é o painel da` : 'Painel do parceiro'}</p>
-          <h1 className="m-0 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.025em] text-balance">{panel.name}</h1>
+          <h1 className="m-0 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.025em] text-balance" data-no-translate>{panel.name}</h1>
         </div>
         <p className="m-0 inline-flex items-center gap-2.5 rounded-full bg-white/[0.12] py-2 pr-4 pl-2.5 text-sm ring-1 ring-white/25 backdrop-blur-sm">
           <span className="grid size-7 place-items-center rounded-full bg-white text-[color:var(--rank-deep)]"><BadgeCheck aria-hidden="true" className="size-[1.125rem]" /></span>

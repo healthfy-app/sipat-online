@@ -72,7 +72,7 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
       {!target.company && <Field error={checked ? wrong.company : ''} htmlFor="sale-company" label="Empresa">
         <NativeSelect data-autofocus id="sale-company" onChange={event => setCompanyId(event.target.value)} value={companyId}>
           <option value="">Escolha a empresa</option>
-          {choices.map(item => <option key={item.id} value={item.id ?? ''}>{item.name}{item.isActive ? '' : ' (inativa)'}</option>)}
+          {choices.map(item => <option data-no-translate={item.isActive || undefined} key={item.id} value={item.id ?? ''}>{item.name}{item.isActive ? '' : ' (inativa)'}</option>)}
         </NativeSelect>
       </Field>}
       <div className="grid gap-4 sm:grid-cols-2">

@@ -63,7 +63,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
         <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
-            <Eyebrow icon={Trophy}>{tenantName}</Eyebrow>
+            <Eyebrow icon={Trophy} named>{tenantName}</Eyebrow>
             <h1 className="m-0 font-display text-[clamp(2rem,7vw,2.875rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Ranking dos jogos</h1>
             <p className="m-0 max-w-prose text-[1.0625rem] leading-snug text-white/75 max-sm:text-base">
               Cada jogo concluído soma pontos para você{head?.showGroups && head.hasSectors ? ', para o seu setor' : ''}{head?.showGroups && head.hasUnits ? ' e para a sua unidade' : ''}.
@@ -80,7 +80,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           </motion.div>}
 
           {head?.prize && <motion.p className="m-0 flex items-start gap-3 rounded-2xl bg-white/8 p-4 text-[0.9375rem] text-white/90 ring-1 ring-white/12 ring-inset max-lg:order-6" variants={rise}>
-            <Gift aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" />{head.prize}
+            <Gift aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" /><span data-no-translate>{head.prize}</span>
           </motion.p>}
 
           {shown && <motion.ul className="m-0 grid list-none gap-2 p-0 text-sm text-white/65 max-lg:order-7" variants={rise}>

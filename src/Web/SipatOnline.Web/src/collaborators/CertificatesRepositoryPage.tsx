@@ -43,7 +43,7 @@ function Actions({ certificate, name }: { certificate: PersonCertificate; name: 
 
 function Training({ certificate }: { certificate: PersonCertificate }) {
   return <span className="flex min-w-0 items-center gap-2"><Award aria-hidden="true" className="size-4 shrink-0 text-primary" />
-    <span className="truncate">{certificate.eventTitle}</span>
+    <span className="truncate" data-no-translate>{certificate.eventTitle}</span>
     {certificate.isDemonstration && <Badge variant="neutral">Demonstrativo</Badge>}</span>;
 }
 
@@ -182,11 +182,11 @@ export default function CertificatesRepositoryPage() {
                       <TableRow className={cn(expanded && 'border-b-0 bg-accent/40')} key={person.participantId}>
                         <TableCell>
                           <span className="grid min-w-0">
-                            <span className="flex items-center gap-2 font-semibold">{person.participantName}{!person.isActive && <Badge variant="neutral">Inativo</Badge>}</span>
+                            <span className="flex items-center gap-2 font-semibold"><span data-no-translate>{person.participantName}</span>{!person.isActive && <Badge variant="neutral">Inativo</Badge>}</span>
                             <span className="text-xs text-muted-foreground">{person.registrationNumber ? `Matrícula ${person.registrationNumber}` : person.login}</span>
                           </span>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{[person.unitName, person.sectorName].filter(Boolean).join(' · ') || '—'}</TableCell>
+                        <TableCell className="text-muted-foreground" data-no-translate>{[person.unitName, person.sectorName].filter(Boolean).join(' · ') || '—'}</TableCell>
                         <TableCell>{many
                           ? <span className="font-semibold tabular-nums">{pluralize(person.count, 'certificado', 'certificados')}</span>
                           : <Training certificate={person.latest} />}</TableCell>

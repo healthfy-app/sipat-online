@@ -56,7 +56,7 @@ export function CityDialog({ company, unit: asked, units, cities, onClose, onSav
       </Field>}
       <CityPicker key={unit?.id ?? 'company'} cities={cities} id="company-city" onPick={setPicked} picked={picked} placeholder={current ? `${current.name}, ${current.uf}` : undefined} />
       {picked && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm" role="status">
-        {picked.code === current?.code ? `Hoje ${unit ? 'a unidade' : 'a empresa'} está em ` : `${unit ? 'A unidade' : 'A empresa'} vai para `}<strong className="font-semibold">{picked.name}, {picked.uf}</strong>.
+        {picked.code === current?.code ? `Hoje ${unit ? 'a unidade' : 'a empresa'} está em ` : `${unit ? 'A unidade' : 'A empresa'} vai para `}<strong className="font-semibold" data-no-translate>{picked.name}, {picked.uf}</strong>.
       </p>}
       <Field hint="E-mail, telefone ou os dois, separados por vírgula." htmlFor="company-city-contact" label="Contato">
         <Input autoComplete="off" id="company-city-contact" maxLength={limits.contact} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br, (19) 3000-0000" value={contact} />

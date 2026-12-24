@@ -101,7 +101,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
         <h2 className={cn('m-0 text-[1.3125rem] leading-[1.2] font-extrabold tracking-[-0.02em] text-pretty wrap-anywhere', alone && '@min-[56rem]:text-[clamp(1.75rem,3cqi,2.5rem)] @min-[56rem]:tracking-[-0.035em]')}>
           {/* the link is the whole box: it stretches over everything in it */}
           <Link aria-label={`${action}: ${title}`} className="line-clamp-3 text-inherit no-underline outline-none! after:absolute after:inset-0 after:z-10 after:rounded-[1.5rem] after:content-['']"
-            onClick={onOpen} title={title.length > 60 ? title : undefined} to={to}>{title}</Link>
+            onClick={onOpen} title={title.length > 60 ? title : undefined} to={to}><span data-no-translate>{title}</span></Link>
         </h2>
         <div className={cn('grid gap-1 text-[0.875rem] leading-snug font-semibold text-ink-soft tabular-nums', alone && '@min-[56rem]:text-base')}>
           {training.period && <p className="m-0 flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-action" strokeWidth={2.25} />{training.period}</p>}

@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Engagement.Application.Comments.Threads;
 
+/// <summary>The answers of a comment, the oldest first, after the one given.</summary>
 public sealed class ListCommentReplies(CommentAccess access, ICommentQueries queries) : IUseCase<CommentRepliesQuery, IReadOnlyList<VideoComment>>
 {
     public async Task<Result<IReadOnlyList<VideoComment>>> HandleAsync(CommentRepliesQuery query, CancellationToken cancellationToken)

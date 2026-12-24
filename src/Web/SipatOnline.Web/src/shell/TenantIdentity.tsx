@@ -36,6 +36,7 @@ export default function TenantIdentity({
           // standing alone, the logo is what says whose portal this is
           alt={alone ? tenant.tenantName : ''}
           className={look.logo}
+          data-no-translate
           onLoad={(event) => {
             const image = event.currentTarget;
             setIsWideLogo(image.naturalHeight > 0 && image.naturalWidth / image.naturalHeight >= wideFrom);
@@ -45,7 +46,7 @@ export default function TenantIdentity({
       ) : (
         <img alt="SIPAT Online" className={look.gear} height={48} src="/favicon.svg" width={48} />
       )}
-      {!alone && <span className={look.name} title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
+      {!alone && <span className={look.name} data-no-translate title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
     </div>
   );
 }

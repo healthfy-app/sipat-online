@@ -23,7 +23,7 @@ public static class UserAccountEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
-        MapParticipants(endpoints);
+        MapParticipants(group);
         MapAccounts(group);
         MapAdministrators(group);
         MapDeletion(group);
@@ -31,8 +31,8 @@ public static class UserAccountEndpoints
     }
 
     /// <summary>The people of the company, a page at a time.</summary>
-    private static void MapParticipants(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/api/admin/users/participants", async (
+    private static void MapParticipants(RouteGroupBuilder group) =>
+        group.MapGet("/participants", async (
                 int? offset,
                 int? limit,
                 Guid? unitId,
@@ -47,7 +47,6 @@ public static class UserAccountEndpoints
                     page.Limit,
                     page.TotalCount,
                     page.Items.Select(item => ToResponse(item.User) with { Level = item.Level, Power = item.Power }).ToArray()))))
-            .RequireAuthorization("ManageUnits")
             .WithName("ListParticipants");
 
     /// <summary>A new account, and what is changed in one: its name, its access, its login and its password.</summary>

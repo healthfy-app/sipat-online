@@ -74,13 +74,13 @@ export default function CoursesPanel({
                 onShare={owner?.status === 'Published' ? () => actions.onShare(course, owner) : undefined}
                 // the card opens the days: a company's training in that company, a template on the same board without dates
                 openTo={owner ? `/platform/companies/${owner.tenantId}/treinamentos/${owner.sipatEventId}` : `/platform/courses/${course.id}`}
-                owner={owner?.companyName ?? 'Template'}
+                owner={owner ? <span data-no-translate>{owner.companyName}</span> : 'Template'}
                 period={owner?.startsAt && owner.endsAt ? periodLabel(owner.startsAt, owner.endsAt) : null}
                 phase={phaseLabel[phase]}
                 stats={days > 0 ? `${pluralize(days, 'dia', 'dias')} · ${videos}` : videos}
                 title={course.title}
               >
-                {category && <span className="text-[0.75rem] font-bold uppercase tracking-[0.06em] text-ink-soft">{category}</span>}
+                {category && <span className="text-[0.75rem] font-bold uppercase tracking-[0.06em] text-ink-soft" data-no-translate>{category}</span>}
               </TrainingCard>
             </li>;
           })}

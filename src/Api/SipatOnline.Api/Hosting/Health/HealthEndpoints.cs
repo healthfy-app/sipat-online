@@ -33,6 +33,8 @@ internal static class HealthEndpoints
         endpoints.MapHealthChecks($"{Root}/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(Ready) });
         // Anonymous like /health: the Cloudflare Worker keeps the converter awake while this says busy.
         endpoints.MapGet($"{Root}/conversion", (VideoConversionActivity activity) => Results.Ok(new { busy = activity.IsBusy }))
+            .WithTags("Health")
+            .WithDescription("Whether a video is being converted now.")
             .WithName("GetConversionHealth");
     }
 }

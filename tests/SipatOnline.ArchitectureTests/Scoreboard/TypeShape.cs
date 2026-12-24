@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace SipatOnline.ArchitectureTests.Scoreboard;
 
@@ -29,6 +30,15 @@ internal static class TypeShape
             .Select(type => (Name: type.FullName!, Dependencies: DependenciesOf(type)))
             .Where(item => item.Dependencies > MaxConstructorDependencies)
             .ToDictionary(item => item.Name, item => item.Dependencies);
+
+    /// <summary>What anybody may change in an object of a domain after it was made; an <c>init</c> is part of making it.</summary>
+    public static IReadOnlyList<string> OpenProperties(IEnumerable<Type> domain) =>
+        domain
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(property => property.SetMethod is { IsPublic: true } set && !set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit)))
+            .Select(property => $"{property.DeclaringType!.FullName}.{property.Name}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>
     /// The parameters of the longest public constructor of a service, and none for anything else. A service is a class
