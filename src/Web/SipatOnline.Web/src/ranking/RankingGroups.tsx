@@ -5,9 +5,9 @@ import { Panel, Place } from './RankingParts';
 import { percent } from './companyRankingText';
 import { whole } from '@/lib/format';
 
-export default function Groups({ groups, kind, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; showWithin?: boolean; highlight?: string | null }) {
+export default function Groups({ groups, kind, empty, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null }) {
   const best = Math.max(1, ...groups.map(group => group.average));
-  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={`Nenhum ${kind.toLowerCase()} com pessoas`} />;
+  if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={empty} />;
   return <>
     <Panel>
       <table className="m-0 w-full min-w-[38rem] border-collapse text-sm">

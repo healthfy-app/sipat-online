@@ -148,10 +148,10 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
           </TabsContent>
 
           <TabsContent value="sectors">
-            <Groups groups={sectorId ? data.sectors.filter(group => group.sectorId === sectorId) : data.sectors} kind="Setor" showWithin={!unitId} />
+            <Groups empty="Nenhum setor com pessoas" groups={sectorId ? data.sectors.filter(group => group.sectorId === sectorId) : data.sectors} kind="Setor" showWithin={!unitId} />
           </TabsContent>
           <TabsContent value="units">
-            <Groups groups={data.units} highlight={unitId} kind="Unidade" />
+            <Groups empty="Nenhuma unidade com pessoas" groups={data.units} highlight={unitId} kind="Unidade" />
           </TabsContent>
           <TabsContent value="games">
             {view === 'games' && <Games place={place} sectorId={sectorId || null} />}
