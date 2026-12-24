@@ -9,7 +9,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { companyAddress } from './CompanyAddress';
 import PlanSelect from './PlanSelect';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
 const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: 'Bronze', accessUntil: addDays(brasiliaToday(), 30) });

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import type { DrawSummary } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { drawWhen, plural, untilText } from './drawWords';
+import { drawWhen, untilText } from './drawWords';
+import { plural, brasiliaZone } from '@/lib/format';
 
-const BRASILIA = 'America/Sao_Paulo';
 const tile = 'grid size-12 shrink-0 place-items-center rounded-xl';
 
 /** What stands before a draw: the leaf of the calendar of its day, or where it stands (no day yet, live, drawn). */
@@ -16,8 +16,8 @@ function Tile({ draw }: { draw: DrawSummary }) {
   if (!draw.scheduledAt) return <span aria-hidden="true" className={`${tile} border border-dashed border-input text-muted-foreground`}><Gift className="size-5" /></span>;
   const at = new Date(draw.scheduledAt);
   return <span aria-hidden="true" className="grid size-12 shrink-0 grid-rows-[auto_1fr] overflow-hidden rounded-xl border border-border bg-card text-center">
-    <span className="bg-primary py-0.5 text-[0.625rem] leading-tight font-bold tracking-[0.08em] text-primary-foreground uppercase">{at.toLocaleDateString('pt-BR', { month: 'short', timeZone: BRASILIA }).replace('.', '')}</span>
-    <span className="grid place-items-center text-lg leading-none font-bold tabular-nums">{at.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: BRASILIA })}</span>
+    <span className="bg-primary py-0.5 text-[0.625rem] leading-tight font-bold tracking-[0.08em] text-primary-foreground uppercase">{at.toLocaleDateString('pt-BR', { month: 'short', timeZone: brasiliaZone }).replace('.', '')}</span>
+    <span className="grid place-items-center text-lg leading-none font-bold tabular-nums">{at.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: brasiliaZone })}</span>
   </span>;
 }
 

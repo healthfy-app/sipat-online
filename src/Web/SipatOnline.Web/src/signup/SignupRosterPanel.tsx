@@ -8,7 +8,8 @@ import { EmptyState } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { counts, SignupRosterDialog } from './SignupRosterDialog';
-import { say, signupChanged, whole } from './signupText';
+import { say, signupChanged } from './signupText';
+import { whole } from '@/lib/format';
 
 const pageSize = 100;
 

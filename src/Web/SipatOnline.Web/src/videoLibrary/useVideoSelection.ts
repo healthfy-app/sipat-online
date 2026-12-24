@@ -1,14 +1,15 @@
-import { useState } from 'react';
 import { deleteCompanyVideo, deletePlatformVideo } from '@/api';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
+import { useShownSelection } from '@/lib/useShownSelection';
 import type { LibraryItem } from './libraryItem';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The videos picked on the page, and deleting them: one from its card, or all the picked ones. */
-export function useVideoSelection({ all, company, load, setError, setNotice, setBusy }: {
-  all: LibraryItem[]; company: boolean; load: () => Promise<void>;
+export function useVideoSelection({ all, shownIds, listKeys, company, load, setError, setNotice, setBusy }: {
+  all: LibraryItem[]; shownIds: string[]; listKeys: readonly unknown[]; company: boolean; load: () => Promise<void>;
   setError: (error: string) => void; setNotice: (notice: string) => void; setBusy: (busy: boolean) => void;
 }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { selected, setSelected } = useShownSelection(shownIds, listKeys);
 
   const removeOne = (videoId: string) => (company ? deleteCompanyVideo(videoId) : deletePlatformVideo(videoId));
 

@@ -45,9 +45,12 @@ export function usePlaybackSaves({
   const activeSession = playbackSession && playbackSession.lessonId === selectedLesson?.id ? playbackSession : null;
   playbackIdentityRef.current = `${apiTrackId}/${selectedLessonId}/${activeSession?.sessionId}`;
 
+  // the session is of the video, not of its numbers: what a save changes in the lesson does not start another one
+  const lessonId = selectedLesson?.id;
+  const isExtra = selectedLesson?.isBonus;
   useEffect(() => {
     // an extra plays in the provider's player: no session, no resume, nothing to save
-    if (!selectedLesson || !apiTrackId || selectedLesson.isBonus) {
+    if (!lessonId || !apiTrackId || isExtra) {
       setPlaybackSession(null);
       setPlaybackError('');
       setIsStartingPlayback(false);
@@ -60,10 +63,9 @@ export function usePlaybackSaves({
     setPlaybackSession(null);
     setPlaybackError('');
     setSaveMessage('');
-    lastSavePositionRef.current = selectedLesson.lastPlaybackPositionMilliseconds;
+    lastSavePositionRef.current = selectedLessonRef.current?.lastPlaybackPositionMilliseconds ?? 0;
     endedSaveRef.current = null;
 
-    const lessonId = selectedLesson.id;
     startLearningPlayback(apiTrackId, lessonId)
       .then((session) => {
         if (active) {
@@ -84,7 +86,7 @@ export function usePlaybackSaves({
     return () => {
       active = false;
     };
-  }, [apiTrackId, selectedLesson?.id, playbackRetry]);
+  }, [apiTrackId, lessonId, isExtra, playbackRetry, selectedLessonRef]);
 
   const applyProgress = useCallback((progress: LearningProgress) => {
     if (progress.isCompleted) {
@@ -125,6 +127,12 @@ export function usePlaybackSaves({
       advanceAfterCompletionRef.current = true;
       endedSaveRef.current = null;
     }
+    const advanceToNextLessonIfCompleted = (progress: LearningProgress) => {
+      if (!progress.isCompleted || !advanceAfterCompletionRef.current) return;
+      advanceAfterCompletionRef.current = false;
+      endedSaveRef.current = 'moved';
+      goOnAfter(lesson.id);
+    };
     saveInFlightRef.current = true;
     setIsSaving(true);
     const work = (async () => { try {
@@ -162,16 +170,7 @@ export function usePlaybackSaves({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, selectedLesson]);
-
-  function advanceToNextLessonIfCompleted(progress: LearningProgress) {
-    if (!progress.isCompleted || !advanceAfterCompletionRef.current || !selectedLesson) {
-      return;
-    }
-    advanceAfterCompletionRef.current = false;
-    endedSaveRef.current = 'moved';
-    goOnAfter(selectedLesson.id);
-  }
+  }, [activeSession, apiTrackId, applyProgress, goOnAfter, selectedLesson]);
 
   /** The player saved the end of the video before this: advance only if that save worked and did not advance already. */
   function handleVideoEnded() {
@@ -193,12 +192,7 @@ export function usePlaybackSaves({
     const sessionId = activeSession?.sessionId;
     if (!apiTrackId || !lessonId || !sessionId) return;
     // the measurement never disturbs the video: a failed report is dropped
-    try {
-      void Promise.resolve(sendPlaybackQuality(apiTrackId, { ...summary, lessonId, playbackSessionId: sessionId }))
-        .catch(() => undefined);
-    } catch {
-      // ignore
-    }
+    void sendPlaybackQuality(apiTrackId, { ...summary, lessonId, playbackSessionId: sessionId }).catch(() => undefined);
   }
 
   return {

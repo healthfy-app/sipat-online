@@ -2,8 +2,9 @@ import { CalendarX2, Lock, LockOpen } from 'lucide-react';
 import { useId } from 'react';
 import { SegmentedControl } from '@/courseCatalog/SegmentedControl';
 import { cn } from '@/lib/utils';
-import { dayAndMonth, opensWhen, todayInBrasilia } from '@/trainings/dayOpening';
+import { dayAndMonth, opensWhen } from '@/trainings/dayOpening';
 import { addDays, isValidDate } from './model';
+import { brasiliaToday } from '@/access/dates';
 
 /*
  * When the days of a training open to the participants: all of them since it is published, or each on its own date.
@@ -30,7 +31,7 @@ export function OpeningSwitch({ byDay, onChange, disabled }: { byDay: boolean; o
 
 /** Under the date of a day that opens on it: what the participants find there now. */
 export function OpeningMark({ date, className }: { date: string; className?: string }) {
-  const today = todayInBrasilia();
+  const today = brasiliaToday();
   const dated = isValidDate(date);
   const open = dated && date <= today;
   const Icon = !dated ? CalendarX2 : open ? LockOpen : Lock;

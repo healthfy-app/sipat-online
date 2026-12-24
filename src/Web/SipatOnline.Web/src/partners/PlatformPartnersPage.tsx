@@ -6,7 +6,6 @@ import CompanyAvatar from '@/companies/CompanyAvatar';
 import { companyAddress } from '@/companies/CompanyAddress';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cnpjText } from '@/finance/format';
 import LoadingState from '@/LoadingState';
 import AddManagerDialog from './AddManagerDialog';
@@ -14,6 +13,7 @@ import { decidePartner, linkCompanyToPartner, listPartners, type PartnerOverview
 import PartnerRequests from './PartnerRequests';
 import CreatePartnerDialog from './CreatePartnerDialog';
 import LinkCompanyDialog from './LinkCompanyDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Action = { kind: 'create' } | { kind: 'manager' | 'link'; partner: PartnerOverview };
 

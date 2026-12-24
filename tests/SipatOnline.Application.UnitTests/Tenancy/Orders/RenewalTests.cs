@@ -285,7 +285,7 @@ public sealed class RenewalTests
         var contacts = new FakeRenewalContacts(new() { ["admin-1"] = ("Bia Souza", "bia@aurora.test") });
         var issued = await new IssueRenewalTicket(new FakeTenantContext(scene.CompanyId), FakeCurrentActor.Administrator, contacts, scene.RenewalTickets,
             new FakeMailDesk()).HandleAsync(new IssueRenewalTicketCommand(), CancellationToken.None);
-        const string page = "https://sipat.test/contratar?renovar=";
+        const string page = "https://sipat.test/contratar#renovar=";
         Assert.StartsWith(page, issued.Value, StringComparison.Ordinal);
         var ticket = issued.Value[page.Length..];
 

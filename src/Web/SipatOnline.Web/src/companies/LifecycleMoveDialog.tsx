@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { EntryChangeDialog } from '@/entries/EntryChangeDialog';
 import { entriesChanged } from '@/entries/entryStatus';
 import { askingOf, doneOf, type Asking, type EntryChange } from '@/entries/entryWords';
@@ -13,6 +12,7 @@ import CompanyAccessDialog, { reasonLength } from './CompanyAccessDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
 import type { LifeCompany } from './lifecycleLook';
 import type { Move } from './lifecycleMoves';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The days a company is given when it gets a date or is opened again: the field starts there, and the operator may change it. */
 const openingDays = 30;

@@ -6,8 +6,8 @@ import { requestJson } from './http';
 export interface QuoteRequestRow {
   id: string; requestedAt: string; name: string; email: string; company: string | null; cnpj: string | null;
   plan: string; people: number; value: number; number: string;
-  /** "pdf": baixou o PDF; "email": pediu para enviar por e-mail. */
-  delivery: 'pdf' | 'email';
+  /** `pdf`: downloaded; `email`: asked by e-mail; `email-held`: asked by e-mail, and the site's limit held the e-mail back. */
+  delivery: 'pdf' | 'email' | 'email-held';
   /** "planos": nos planos da página inicial; "compra": na tela de compra. */
   origin: 'planos' | 'compra';
 }

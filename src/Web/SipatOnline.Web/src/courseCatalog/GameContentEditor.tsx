@@ -4,9 +4,9 @@ import { uploadGameImage, type GameContent, type GamificationGameType } from '@/
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import SafeCardsEditor from './SafeCardsEditor';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export const emptyGameContent: GameContent = {
   imageUrl: '', items: [], pairs: [], risks: [], columns: 2,

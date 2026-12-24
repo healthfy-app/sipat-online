@@ -7,7 +7,7 @@ import { company } from '../lib/company';
 import { contactEmail, mailTo } from '../lib/contact';
 
 /** The date the text below was last changed; change both together. */
-const updated = '13/12/2026';
+const updated = '23/12/2026';
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,17 +45,18 @@ export default function PrivacyPage() {
               <ul>
                 <li><strong>Orçamento:</strong> nome, e-mail, empresa, CNPJ, plano, número de pessoas e valor, para gerar o orçamento, enviá-lo a você e entrar em contato.</li>
                 <li><strong>Compra:</strong> CNPJ e nome da empresa, o endereço do portal, e o nome, e-mail e celular de quem vai administrar, para criar o portal, cobrar e dar o acesso.</li>
+                <li><strong>Pedido de parceria:</strong> CNPJ e nome da sua empresa, o endereço do portal, o seu nome, e-mail e celular, e a senha que você cria, para analisar o pedido, criar o portal e falar com você. A senha é guardada de um jeito que não permite lê-la.</li>
                 <li><strong>Pagamento:</strong> o Asaas, que processa os pagamentos, recebe o nome da empresa, o CNPJ e o e-mail de quem compra, para fazer a cobrança.</li>
                 <li><strong>Cartão:</strong> os dados do cartão e do titular são digitados na página do Asaas. Eles não passam pelos nossos servidores nem ficam guardados com a gente.</li>
-                <li><strong>Consulta do CNPJ:</strong> na compra, o seu navegador consulta o CNPJ na BrasilAPI para preencher o nome da empresa.</li>
+                <li><strong>Consulta do CNPJ:</strong> no orçamento, na compra e no pedido de parceria, o seu navegador consulta o CNPJ na BrasilAPI para preencher o nome da empresa.</li>
               </ul>
               <p>Não vendemos os seus dados.</p>
             </Part>
             <Part title="No seu navegador">
-              <p>O site guarda no próprio aparelho o tema escolhido (claro ou escuro) e a identificação do seu pedido, para você voltar a ele. As fontes das letras são carregadas do Google Fonts.</p>
+              <p>O site guarda no próprio aparelho o tema escolhido (claro ou escuro) e a identificação do seu pedido, para você voltar a ele. As fontes das letras são carregadas do próprio site.</p>
             </Part>
             <Part title="Por quanto tempo">
-              <p>Pedidos de orçamento e de compra ficam guardados até você pedir a exclusão, salvo o que a lei obriga a guardar, como os registros de venda.</p>
+              <p>Pedidos de orçamento, de compra e de parceria ficam guardados até você pedir a exclusão, salvo o que a lei obriga a guardar, como os registros de venda.</p>
             </Part>
             <Part title="Seus direitos">
               <p>Você pode pedir para confirmar, ver, corrigir ou excluir os seus dados e saber com quem eles foram compartilhados. Escreva para <a href={mailTo('Privacidade: SIPAT Online')} className="font-bold text-brand underline underline-offset-4">{contactEmail}</a>, aos cuidados do encarregado de dados, {company.privacyOfficer}. Se não for atendido, você pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>

@@ -3,9 +3,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { getChatMessages, readsChatOnly, removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted, type ChatGroup, type ChatState } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Bubble, Composer, DayMark, ground, sameDay, sayError as message } from './parts';
+import { Bubble, Composer, DayMark, ground, sameDay } from './parts';
 import { hidesAtOnce, reportKinds } from './reportKinds';
 import { useGroupMessages } from './useGroupMessages';
+import { sayError as message } from '@/lib/errorMessage';
 
 const MAXIMUM = 2000;
 

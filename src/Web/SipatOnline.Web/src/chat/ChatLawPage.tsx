@@ -2,11 +2,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { exportChat, listChatExports, releaseChatPreservation, type ChatCompanySwitch, type ChatExportLine } from '@/api';
 import { Button } from '@/components/ui/button';
 import { saveFile } from '@/lib/saveFile';
+import { sayError } from '@/lib/errorMessage';
+import { brasiliaExact } from '@/lib/format';
+import { dayLabel } from '@/access/dates';
 
 const field = 'h-10 w-full rounded-lg border border-border bg-card px-3 font-sans text-sm text-foreground outline-none focus:border-primary';
-const day = (value: string): string => value.split('-').reverse().join('/');
-const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="grid gap-1 text-[0.8125rem] font-semibold">{label}{children}</label>;
@@ -29,14 +29,14 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
   useEffect(() => {
     let alive = true;
     setHistory([]);
-    if (companyId) listChatExports(companyId).then(lines => { if (alive) setHistory(lines); }, failure => { if (alive) setNote(say(failure)); });
+    if (companyId) listChatExports(companyId).then(lines => { if (alive) setHistory(lines); }, failure => { if (alive) setNote(sayError(failure)); });
     return () => { alive = false; };
   }, [companyId]);
 
   const run = async (action: () => Promise<string>) => {
     setBusy(true);
     setNote('');
-    try { setNote(await action()); setHistory(await listChatExports(companyId)); } catch (failure) { setNote(say(failure)); } finally { setBusy(false); }
+    try { setNote(await action()); setHistory(await listChatExports(companyId)); } catch (failure) { setNote(sayError(failure)); } finally { setBusy(false); }
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -67,7 +67,7 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
         <div className="col-span-full flex flex-wrap gap-2">
           <Button disabled={busy || !companyId} type="submit">{busy ? 'Aguarde…' : 'Exportar Excel'}</Button>
           <Button disabled={busy || !from || !to || !companyId} onClick={() => {
-            if (window.confirm(`Encerrar a preservação de ${day(from)} a ${day(to)}, em todos os grupos? As mensagens com mais de 180 dias serão apagadas de vez.`))
+            if (window.confirm(`Encerrar a preservação de ${dayLabel(from)} a ${dayLabel(to)}, em todos os grupos? As mensagens com mais de 180 dias serão apagadas de vez.`))
               void run(async () => { await releaseChatPreservation(companyId, from, to); return 'Preservação encerrada nesse período.'; });
           }} variant="outline">Encerrar preservação do período</Button>
         </div>
@@ -75,8 +75,8 @@ export function ChatExports({ companies }: { companies: ChatCompanySwitch[] }) {
       {note && <p className="m-0 wrap-anywhere rounded-lg bg-secondary px-4 py-3 text-sm" role="status">{note}</p>}
       {history.length > 0 && <ul className="m-0 grid list-none gap-2 p-0">{history.map(line => (
         <li className="grid gap-0.5 rounded-lg border border-border p-3 text-sm" key={line.sha256}>
-          <strong>{day(line.from)} a {day(line.to)} · {line.messages} mensagens</strong>
-          <span className="text-muted-foreground">{new Date(line.exportedAt).toLocaleString('pt-BR')} por {line.exportedBy}. Pedido por {line.requestedBy}: {line.reason}</span>
+          <strong>{dayLabel(line.from)} a {dayLabel(line.to)} · {line.messages} mensagens</strong>
+          <span className="text-muted-foreground">{brasiliaExact(line.exportedAt)} por {line.exportedBy}. Pedido por {line.requestedBy}: {line.reason}</span>
           <code className="wrap-anywhere text-xs text-muted-foreground">SHA-256 {line.sha256}</code>
         </li>))}</ul>}
     </section>

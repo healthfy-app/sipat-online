@@ -5,11 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
-import { when } from '../format';
 import { bestPhone, contactsOf, whatsappNumber } from './contacts';
 import { firstWords } from './firstWords';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { brasiliaMoment } from '@/lib/format';
 
 /** Who is written to: a client, or a company the operation wants as one. */
 export interface LetterTarget { id: string; name: string; isClient: boolean; contact: string | null }
@@ -73,7 +73,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   }
 
   return <Dialog busy={busy} className={cn(byEmail && 'w-[min(64rem,calc(100vw-2rem))]')} onClose={onClose} title={`Escrever para a ${target.name}`}
-    description={last ? `Última mensagem: ${last.channel === 'email' ? 'e-mail' : 'WhatsApp'} em ${when.format(new Date(last.writtenAt))}, para ${last.to}.` : 'Ninguém escreveu para esta empresa por aqui ainda.'}>
+    description={last ? `Última mensagem: ${last.channel === 'email' ? 'e-mail' : 'WhatsApp'} em ${brasiliaMoment(last.writtenAt)}, para ${last.to}.` : 'Ninguém escreveu para esta empresa por aqui ainda.'}>
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <div aria-label="Por onde" className={group} role="group">

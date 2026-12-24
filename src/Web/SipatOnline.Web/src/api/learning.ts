@@ -37,55 +37,6 @@ export function saveLearningActivityReaction(trackId: string, activityId: string
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked, ...(gameId ? { gameId } : {}) }) });
 }
 
-export interface LearningTrackSummary {
-  id: string;
-  sipatEventId: string;
-  title: string;
-  description: string | null;
-  revisionNumber: number;
-  lessonCount: number;
-  isPublished: boolean;
-}
-
-export interface LearningTrackDraft {
-  trackId: string;
-  sipatEventId: string;
-  title: string;
-  description: string | null;
-  revisionId: string;
-  revisionNumber: number;
-  lessons: LearningDraftLesson[];
-}
-
-export interface LearningDraftLesson {
-  id: string;
-  title: string;
-  description: string | null;
-  providerAssetReference: string;
-  position: number;
-  durationMilliseconds: number;
-}
-
-export interface LearningLessonCreated {
-  id: string;
-  title: string;
-  description: string | null;
-  position: number;
-  durationMilliseconds: number;
-}
-
-export interface LearningTrackData {
-  title: string;
-  description: string | null;
-}
-
-export interface LearningLessonData {
-  title: string;
-  description: string | null;
-  providerAssetReference: string;
-  durationMilliseconds: number;
-}
-
 export interface LearningTrackCard {
   id: string;
   sipatEventId: string;
@@ -154,53 +105,8 @@ export interface LearningProgress {
   completedAt: string | null;
 }
 
-export function listTenantLearningTracks(): Promise<LearningTrackSummary[]> {
-  return requestJson<LearningTrackSummary[]>('/api/admin/learning/tracks');
-}
-
 export function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
   return requestJson<LearningParticipantProgress[]>(`/api/admin/learning/participation${placeQuery(place, true)}`);
-}
-
-export function getLearningTrackDraft(trackId: string): Promise<LearningTrackDraft> {
-  return requestJson<LearningTrackDraft>(`/api/admin/learning/tracks/${trackId}/draft`);
-}
-
-export function createLearningTrack(
-  sipatEventId: string,
-  data: LearningTrackData,
-): Promise<{ id: string }> {
-  return requestJson<{ id: string }>(`/api/admin/sipats/${sipatEventId}/tracks`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export function addLearningLesson(
-  trackId: string,
-  data: LearningLessonData,
-): Promise<LearningLessonCreated> {
-  return requestJson<LearningLessonCreated>(`/api/admin/learning/tracks/${trackId}/lessons`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export function publishLearningTrack(trackId: string): Promise<void> {
-  return requestJson<void>(`/api/admin/learning/tracks/${trackId}/publish`, {
-    method: 'POST',
-    body: JSON.stringify({}),
-  });
-}
-
-export function assignLearningTrack(
-  trackId: string,
-  participantId: string,
-): Promise<void> {
-  return requestJson<void>(`/api/admin/learning/tracks/${trackId}/assignments`, {
-    method: 'POST',
-    body: JSON.stringify({ participantId }),
-  });
 }
 
 export function listAssignedLearningTracks(): Promise<LearningTrackCard[]> {

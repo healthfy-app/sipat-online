@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { whole } from '@/lib/format';
 
-export const whole = (value: number) => value.toLocaleString('pt-BR');
 
 /** The limit in words: "limite de 600 pessoas", "sem limite de pessoas". */
 export const limitText = (limit: number | null) => (limit === null ? 'sem limite de pessoas' : `limite de ${whole(limit)} ${limit === 1 ? 'pessoa' : 'pessoas'}`);

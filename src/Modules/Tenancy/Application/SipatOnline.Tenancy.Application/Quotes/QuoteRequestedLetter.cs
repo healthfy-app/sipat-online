@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
@@ -35,7 +36,12 @@ public sealed class QuoteRequestedLetter(IQuoteRequestStore quotes, ISiteMailDes
                 new("Plano", $"{request.Plan}, até {people} pessoas"),
                 new("Valor", request.Value.ToString("C", Portuguese.Culture)),
                 new("Número", request.Number),
-                new("Como saiu", request.Delivery == "email" ? "pediu para enviar por e-mail" : "baixou o PDF"),
+                new("Como saiu", request.Delivery switch
+                {
+                    "email" => "pediu para enviar por e-mail",
+                    QuoteRequestRules.HeldDelivery => "pediu por e-mail, mas o e-mail não saiu (limite de envios): envie o orçamento a essa pessoa",
+                    _ => "baixou o PDF",
+                }),
                 new("Onde", request.Origin == "compra" ? "na tela de compra" : "nos planos da página inicial"),
             ],
             Closing = ["Para responder, é só responder a este e-mail: a resposta vai para quem pediu."],

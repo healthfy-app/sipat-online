@@ -1,10 +1,10 @@
 import { getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, type Place } from '@/api';
 import { adminCompany } from '@/api/http';
 import { written } from '@/api/written';
-import { registryChangedEvent } from '@/trainings/unitScope';
+import { registryChangedEvent } from '@/api/registry';
 
 /**
- * The heavy reads about the people of a company, shared by Colaboradores and Visão geral:
+ * The heavy reads about the people of a company, shared by the screens that need them:
  * going from one to the other asks the server once. What is kept is of one company and
  * one place, lasts little (someone else may be changing it), and any write from this tab throws it all away.
  */
@@ -16,8 +16,8 @@ export const forgetCompanyPeople = () => kept.clear();
 window.addEventListener(written, forgetCompanyPeople);
 window.addEventListener(registryChangedEvent, forgetCompanyPeople);
 
-function shared<T>(what: string, place: Place, read: () => Promise<T>): Promise<T> {
-  const key = `${adminCompany() ?? ''}|${what}|${place ?? ''}`;
+function shared<T>(what: string, place: Place, read: () => Promise<T>, companyId?: string): Promise<T> {
+  const key = `${companyId ?? adminCompany() ?? ''}|${what}|${place ?? ''}`;
   const found = kept.get(key);
   if (found && Date.now() - found.at < freshFor) return found.value as Promise<T>;
   const entry = { at: Date.now(), value: Promise.resolve(read()) };
@@ -30,4 +30,5 @@ function shared<T>(what: string, place: Place, read: () => Promise<T>): Promise<
 export const companyParticipants = (place: Place) => shared('people', place, () => (place ? listAllParticipants(place) : listAllParticipants()));
 export const companyParticipation = (place: Place) => shared('participation', place, () => (place ? listLearningParticipation(place) : listLearningParticipation()));
 export const companyProfiles = (place: Place) => shared('profiles', place, () => (place ? listParticipantProfiles(place) : listParticipantProfiles()));
-export const companyRegistry = () => shared('registry', null, () => getCompanyRegistry());
+/** The units and sectors: the company the screen is in, or the one the operation is looking at (`companyId`). */
+export const companyRegistry = (companyId?: string) => shared('registry', null, () => (companyId ? getCompanyRegistry(companyId) : getCompanyRegistry()), companyId);

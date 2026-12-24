@@ -3,7 +3,8 @@ import type { DrawDay } from '@/api';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Options } from './drawForm';
-import { dayShort, plural } from './drawWords';
+import { dayShort } from './drawWords';
+import { plural } from '@/lib/format';
 
 /** When a draw happens: now, by hand; or at an hour, on a day of the training (or on none yet). */
 export interface When { now: boolean; dayId: string | null; time: string }

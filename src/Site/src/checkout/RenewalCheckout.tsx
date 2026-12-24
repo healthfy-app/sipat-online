@@ -9,7 +9,7 @@ const unavailableLink = 'Não foi possível abrir a renovação agora. Tente de 
 export type RenewalState = { state: 'loading' } | { state: 'ready'; data: Renewal } | { state: 'refused'; message: string; retry: boolean } | null;
 
 /**
- * Another SIPAT of a company that exists: the link of the company's panel carries a ticket (`?renovar=`), and the server tells
+ * Another SIPAT of a company that exists: the link of the company's panel carries a ticket (`#renovar=`), and the server tells
  * what it points to. `onReady` gets what the server said once; `retry` reads it again after a failure on the way.
  */
 export function useRenewal(ticket: string | null, onReady: (data: Renewal) => void) {
@@ -37,7 +37,9 @@ export function useRenewal(ticket: string | null, onReady: (data: Renewal) => vo
   }, [ticket, attempt]);
 
   const retry = () => { setRenewal({ state: 'loading' }); setAttempt(attempt + 1); };
-  return { renewal, fixed: renewal?.state === 'ready' ? renewal.data : null, retry };
+  // without a ticket there is no renewal, whatever was read before: "Contratar uma nova SIPAT" leaves it on the same page
+  const shown = ticket ? renewal : null;
+  return { renewal: shown, fixed: shown?.state === 'ready' ? shown.data : null, retry };
 }
 
 /** The company and the address of a renewal: fixed, shown instead of the fields that would change them. */

@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { listAllParticipants, listParticipantProfiles, getCompanyRegistry } from '@/api';
+import { listAllParticipants, listParticipantProfiles } from '@/api';
 import { Input } from '@/components/ui/input';
 import { plain } from '@/lib/search';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /** Someone who can be chosen, with where they work. */
 export interface PickablePerson { id: string; name: string; login: string; unitId: string | null; unitName: string | null }
 
 /** The people of the company with access who are not of its administration: who can be given a level. */
 export async function readPickable(): Promise<PickablePerson[]> {
-  const [people, profiles, registry] = await Promise.all([listAllParticipants(), listParticipantProfiles(), getCompanyRegistry()]);
+  const [people, profiles, registry] = await Promise.all([listAllParticipants(), listParticipantProfiles(), companyRegistry()]);
   const unitOf = new Map(profiles.map(profile => [profile.id, profile.unitId]));
   const names = new Map(registry.units.map(unit => [unit.id, unit.name]));
   return people.filter(person => person.isActive && person.level !== 'Administrator').map(person => {

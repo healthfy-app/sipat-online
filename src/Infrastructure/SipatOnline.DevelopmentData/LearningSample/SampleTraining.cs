@@ -1,6 +1,5 @@
 using SipatOnline.Infrastructure.Persistence;
 
-
 namespace SipatOnline.DevelopmentData.LearningSample;
 
 /// <summary>The training of the learning sample, whole or not at all. A lesson that changed in the code is published again.</summary>

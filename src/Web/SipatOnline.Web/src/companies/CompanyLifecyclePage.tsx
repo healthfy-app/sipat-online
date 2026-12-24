@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import CompanyLifecycle from './CompanyLifecycle';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** "Ciclo de vida" in the company's menu, in the operation: the lifecycle of the company alone, read again after each move. */
 export default function CompanyLifecyclePage() {

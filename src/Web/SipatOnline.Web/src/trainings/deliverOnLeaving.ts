@@ -1,5 +1,5 @@
 import type { ProgramApplication } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * What the training's page says to the editor it opens: something saved there has not got to the participants yet, so the

@@ -36,6 +36,12 @@ internal sealed class SiteCeiling(TimeProvider clock)
         }
     }
 
+    /// <summary>How many were taken in the stretch of the last try.</summary>
+    public int Taken
+    {
+        get { lock (door) return all; }
+    }
+
     /// <summary>
     /// Gives back one taken for the address, when what it was taken for was refused. Taken in a stretch that has ended, it
     /// frees one of the new stretch instead: one more try, never one less.

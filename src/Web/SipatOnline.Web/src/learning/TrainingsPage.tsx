@@ -65,7 +65,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   useEffect(() => () => setSummary?.(null), [setSummary]);
 
   const standing = useRankingStanding(participantId, ready && trainings.length > 0);
-  const draws = useMyDraws(ready && trainings.length > 0);
+  const draws = useMyDraws(participantId, ready && trainings.length > 0);
   const firstName = participantName?.trim().split(' ')[0];
   // what is on the way is one tap from the video where it stopped, without going through its page (while there is one
   // to watch: in a training that waits for its next day there is not)

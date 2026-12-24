@@ -17,7 +17,7 @@ const link: api.SignupLink = {
   expiresAt: '2026-12-30T23:59:59Z', isOpen: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', createdAt: '2026-11-30T12:00:00Z', misses: 0, guarded: false, instant: false, direct: false,
 };
 const door: api.SignupDoor = { id: 'd-1', isOpen: true, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', waiting: 0, usedCount: 0, full: false, direct: false };
-const desk: api.SignupDesk = { companyKey: 'acme', primaryColor: '#0067C0', links: [link], waiting: 2, rosterTotal: 0, rosterClaimed: 0, people: 40, maxPeople: 600, door };
+const desk: api.SignupDesk = { companyKey: 'acme', companyName: 'Acme Alimentos', logoReference: null, primaryColor: '#0067C0', links: [link], waiting: 2, rosterTotal: 0, rosterClaimed: 0, people: 40, maxPeople: 600, door };
 const person = (id: string, name: string, alerts: api.SignupAlert[] = []): api.SignupWaiting => ({
   id, name, registration: `1${id}`, email: null, phone: null, unitId: null, unit: 'Matriz', sectorId: null, sector: 'Produção', login: `1${id}`, link: link.name, createdAt: '2026-11-30T12:00:00Z', picture: null, alerts, listName: null, atLogin: false,
 });

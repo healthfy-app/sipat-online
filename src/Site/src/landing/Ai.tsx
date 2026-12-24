@@ -56,7 +56,7 @@ function Player() {
             who asked for less motion gets one sign of it, still. */}
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcSet={signerStill} />
-          <img src={signer} alt="" width={320} height={320} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
+          <img src={signer} alt="" width={240} height={240} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
         </picture>
         {/* the caption keeps to the left of the Libras window, as the player does */}
         <p key={track.id} className="absolute right-[31%] bottom-12 left-6 text-center text-[clamp(0.8rem,2.2vw,1.35rem)] max-sm:right-28 max-sm:bottom-10 font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.6)] motion-safe:animate-caption">
@@ -76,11 +76,13 @@ function Player() {
         <div role="radiogroup" aria-labelledby="faixa-de-audio" className="relative flex flex-col">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-12 rounded-2xl bg-mint-50 ring-1 ring-mint-100 transition-[translate] duration-500 ease-in-out" style={{ translate: `0 ${current * 100}%` }} />
           {tracks.map((option, index) => (
-            <button key={option.id} type="button" role="radio" aria-checked={index === current} onClick={() => setPicked(index)}
-              className="relative flex h-12 items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand">
+            <label key={option.id}
+              className="relative flex h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 text-left has-focus-visible:outline-2 has-focus-visible:outline-offset-[-2px] has-focus-visible:outline-brand">
+              {/* the click on the track already on, which changes nothing, also stops the languages from taking turns */}
+              <input type="radio" name="faixa-de-audio" checked={index === current} onChange={() => setPicked(index)} onClick={() => setPicked(index)} className="sr-only" />
               <span className="flex-1 text-sm font-bold">{option.label} <span className="font-medium text-muted">({option.note})</span></span>
               <Check aria-hidden="true" className={cn('size-4 text-brand transition-[opacity,scale] duration-300 ease-out', index === current ? 'scale-100 opacity-100' : 'scale-50 opacity-0')} />
-            </button>
+            </label>
           ))}
         </div>
       </div>

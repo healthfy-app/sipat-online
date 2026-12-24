@@ -9,7 +9,7 @@ namespace SipatOnline.BuildingBlocks.Endpoints;
 /// <summary>
 /// The door of a company whose last open day has passed. Its administrators come in only to read, and everybody else only
 /// for their own certificates; the operation never reaches this rule. A route that answers otherwise says so where it is
-/// mapped (<see cref="WhenCompanyCloses"/>), so a new one is closed until somebody decides it is not.
+/// mapped (<see cref="WhenCompanyCloses"/>): one that says nothing still lets the administrators read, and nobody else.
 /// </summary>
 public static class ClosedCompany
 {

@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { RankingAvatar } from './RankingAvatar';
 import type { Entry } from './rankingEntry';
-import { whole } from './rankingText';
+import { whole } from '@/lib/format';
 
 /** The dots where the list skips some positions: tapping them shows the ones hidden there. */
 export function MoreDots({ onClick }: { onClick?: () => void }) {

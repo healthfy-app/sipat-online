@@ -1,9 +1,8 @@
 import { History } from 'lucide-react';
 import type { CompanyRenewals } from '@/api';
-import { dayLabel } from '@/access/dates';
 import { cn } from '@/lib/utils';
 import LifecycleCard from './LifecycleCard';
-import { dayOf } from './termFigure';
+import { brasiliaDateOf, dayLabel } from '@/access/dates';
 
 /** A day of the record ("2027-01-15") as the operator reads it; other words ("sem prazo") as they are. */
 const dayText = (text: string) => text.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
@@ -26,7 +25,7 @@ export default function LifecycleChanges({ history, failed }: { history: Company
         return <li className={cn('relative grid gap-0.5 pl-6', !last && 'pb-4')} key={`${record.at}-${record.detail}`}>
           {!last && <span aria-hidden="true" className="absolute top-3 bottom-0 left-[4.5px] w-px bg-border" />}
           <span aria-hidden="true" className={cn('absolute top-1 left-0 size-2.5 rounded-full ring-4 ring-card', index === 0 ? 'bg-primary' : 'bg-zinc-300')} />
-          <span className="text-xs text-muted-foreground tabular-nums">{dayLabel(dayOf(record.at))}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{dayLabel(brasiliaDateOf(record.at))}</span>
           <span className="text-sm font-medium tabular-nums [overflow-wrap:anywhere]">{change}</span>
           {origin && <span className="text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">{origin}</span>}
         </li>;

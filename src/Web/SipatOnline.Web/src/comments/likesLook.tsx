@@ -4,8 +4,6 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 export const heartRed = '#ff4d6d';
-export const whole = (value: number) => value.toLocaleString('pt-BR');
-export const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 
 /**
  * The scroll of the lists inside the squares: a thin rounded bar in the green of the platform, stronger under the

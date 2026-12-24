@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
 import { Attention, DaysChart, Hero, LatestFeedback, TopComments } from './LikesSummary';
 import { Row, TopCard } from './LikesVideos';
-import { ManyCompanies, whole } from './likesLook';
+import { ManyCompanies } from './likesLook';
+import { whole } from '@/lib/format';
 
 const periods = [{ value: '', label: 'Todo o período' }, { value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }];
 type Order = 'likes' | 'rate' | 'feedbacks';

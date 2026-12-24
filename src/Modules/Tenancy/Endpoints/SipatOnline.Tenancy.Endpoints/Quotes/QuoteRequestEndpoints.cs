@@ -23,9 +23,9 @@ public static class QuoteRequestEndpoints
     {
         endpoints.MapPost(SitePath, async (
                 RegisterQuoteRequestCommand command,
-                IUseCase<RegisterQuoteRequestCommand, Guid> register,
+                IUseCase<RegisterQuoteRequestCommand, RegisteredQuote> register,
                 CancellationToken cancellationToken) =>
-            (await register.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new IdAnswer(id))))
+            (await register.HandleAsync(command, cancellationToken)).ToHttp(quote => Results.Ok(quote)))
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))

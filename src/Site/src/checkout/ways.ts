@@ -16,7 +16,7 @@ export function inWords(ways: Way[]): string {
   return said.length < 2 ? said.join('') : `${said.slice(0, -1).join(', ')} ou ${said.at(-1)}`;
 }
 
-/** Asked once for the whole visit: the home page names the ways to pay in more than one place. */
+/** Asked once for the whole visit, unless it fails: the home page names the ways to pay in more than one place. */
 let asked: Promise<PaymentsState> | null = null;
 
 /**
@@ -28,7 +28,10 @@ export function useBoleto(): boolean {
   useEffect(() => {
     let current = true;
     asked ??= paymentsState();
-    void asked.then(state => { if (current) setTaken(state.on && state.boleto); });
+    asked.then(
+      state => { if (current) setTaken(state.on && state.boleto); },
+      // the next page that needs it asks again
+      () => { asked = null; });
     return () => { current = false; };
   }, []);
   return taken;

@@ -1,4 +1,4 @@
-import { forCompany, json, request, requestJson } from './http';
+import { adminCompany, forCompany, json, request, requestJson } from './http';
 import type { LearningExperience } from './learning';
 import { NO_UNIT, type TeamUnit, registryChanged } from './registry';
 import type { AccountPower, CompanyLevel, CoordinatedUnit } from './session';
@@ -18,13 +18,6 @@ export interface ParticipantAccountPage {
   limit: number;
   totalCount: number;
   items: ParticipantAccount[];
-}
-
-export interface CreateParticipantData {
-  loginIdentifier: string;
-  displayName: string;
-  initialPassword: string;
-  role: 'Participant';
 }
 
 export interface ParticipantOutcomes {
@@ -73,9 +66,10 @@ export const placeQuery = (place: Place | undefined, first: boolean) => {
   return text ? `${first ? '?' : '&'}${text}` : '';
 };
 
-export function listParticipants(offset = 0, limit = 100, place?: Place): Promise<ParticipantAccountPage> {
+export function listParticipants(offset = 0, limit = 100, place?: Place, companyId?: string): Promise<ParticipantAccountPage> {
   return requestJson<ParticipantAccountPage>(
     `/api/admin/users/participants?offset=${offset}&limit=${limit}${placeQuery(place, false)}`,
+    companyId ? { headers: forCompany(companyId) } : undefined,
   );
 }
 
@@ -83,10 +77,12 @@ export async function listAllParticipants(place?: Place): Promise<ParticipantAcc
   const participants: ParticipantAccount[] = [];
   let offset = 0;
   let totalCount = 1;
+  // every page of the company the list was asked for, even if the operation moves to another meanwhile
+  const company = adminCompany() ?? undefined;
 
   // 1000 a page: a company of 5000 is 5 calls, not 50 in a row
   while (offset < totalCount) {
-    const page = await (place ? listParticipants(offset, 1000, place) : listParticipants(offset, 1000));
+    const page = await listParticipants(offset, 1000, place, company);
     participants.push(...page.items);
     totalCount = page.totalCount;
     if (page.items.length === 0) break;
@@ -112,13 +108,6 @@ export async function setCoordination(userId: string, unitIds: string[]): Promis
 /** Units given to many at once, on top of what each already coordinates; with `own`, each one the unit they are of. Who cannot is left out, with the reason. */
 export async function delegateCoordination(data: { userIds: string[]; unitIds?: string[]; own?: boolean }): Promise<{ delegated: number; kept: { id: string; name: string; reason: string }[] }> {
   return registryChanged(await requestJson<{ delegated: number; kept: { id: string; name: string; reason: string }[] }>('/api/admin/users/coordination', { method: 'POST', body: JSON.stringify(data) }));
-}
-
-export function createParticipant(data: CreateParticipantData): Promise<ParticipantAccount> {
-  return requestJson<ParticipantAccount>('/api/admin/users', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
 }
 
 export interface LearningParticipantReport {
