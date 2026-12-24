@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -25,9 +26,6 @@ export const inWords = (names: string[]): string =>
 const afterwards = 'Se a pessoa já estiver com a plataforma aberta, a gestão aparece ao atualizar a página ou em até 5 minutos.';
 const peopleOf = (unit: TeamUnit) => pluralize(unit.people, 'pessoa', 'pessoas');
 const toggled = (set: ReadonlySet<string>, id: string) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; };
-
-const ErrorNote = ({ children }: { children: ReactNode }) =>
-  <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{children}</p>;
 
 /** What the coordination gives, and what it does not. */
 function WhatItGives() {
@@ -150,7 +148,7 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
   return <Dialog busy={busy} onClose={onClose} title={had.length > 0 ? 'Mudar coordenação' : 'Delegar coordenação'}
     description={single ? `${single.name} · ${nameOf(single.unitId) ? `trabalha em ${nameOf(single.unitId)}` : 'sem unidade'}` : pluralize(people.length, 'colaborador', 'colaboradores')}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       {units.length === 0 && <FirstUnit onCreated={create} />}
       {units.length > 0 && single && <div className="grid gap-2">
         <p className="m-0 text-sm font-semibold">Quais unidades esta pessoa vai coordenar?</p>
@@ -171,7 +169,7 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
         {!own && boxes}
       </fieldset>}
       {left.length > 0
-        ? <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="note">A pessoa deixa de ver {inWords(left.map(id => nameOf(id) ?? ''))} agora. O que ela montou continua da unidade.</p>
+        ? <WarningNote className="font-normal" role="note">A pessoa deixa de ver {inWords(left.map(id => nameOf(id) ?? ''))} agora. O que ela montou continua da unidade.</WarningNote>
         : <WhatItGives />}
       <DialogActions>
         {onBack && <Button disabled={busy} onClick={onBack} type="button" variant="ghost">Voltar</Button>}
@@ -205,10 +203,10 @@ function PeopleOfUnit({ unit, team, people, onClose, onDone }: Outcome & { unit:
 
   return <Dialog busy={busy} description={`Quem coordena ${unit.name}.`} onClose={onClose} title={now.length > 0 ? 'Mudar coordenação' : 'Delegar coordenação'}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       <PeoplePicker first={person => now.some(item => item.id === person.id) || person.unitId === unit.id} label={`Quem coordena ${unit.name}`} onToggle={id => setChosen(current => toggled(current, id))} people={people} selected={chosen} />
       {removed.length > 0
-        ? <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="note">{inWords(removed.map(person => person.name))} {removed.length === 1 ? 'deixa' : 'deixam'} de ver {unit.name} agora. O que {removed.length === 1 ? 'montou' : 'montaram'} continua da unidade.</p>
+        ? <WarningNote className="font-normal" role="note">{inWords(removed.map(person => person.name))} {removed.length === 1 ? 'deixa' : 'deixam'} de ver {unit.name} agora. O que {removed.length === 1 ? 'montou' : 'montaram'} continua da unidade.</WarningNote>
         : <WhatItGives />}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>

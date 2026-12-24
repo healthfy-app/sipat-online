@@ -3,7 +3,7 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
-import { ErrorNote } from './components/ui/error-note';
+import { ErrorNote } from './components/ui/note';
 import LoadingState from './LoadingState';
 
 const fileInput = 'min-h-9 w-full rounded-md border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';

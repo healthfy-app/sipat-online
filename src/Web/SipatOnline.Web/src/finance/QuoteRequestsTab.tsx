@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { money } from './format';
 import { brasiliaMoment } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
@@ -46,7 +47,7 @@ export function QuoteRequestsTab() {
       {!nobody && <Field className="sm:max-w-md" htmlFor="quotes-search" label="Buscar">
         <Input id="quotes-search" onChange={event => setQuery(event.target.value)} placeholder="Nome, e-mail, empresa ou CNPJ" type="search" value={query} />
       </Field>}
-      {down && behind && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{down}</p>}
+      {down && behind && <ErrorNote>{down}</ErrorNote>}
       {rows.length === 0
         ? answer.search
           ? <EmptyState action={<Button onClick={() => setQuery('')} variant="outline">Limpar a busca</Button>} title="Nenhum pedido com essa busca" />

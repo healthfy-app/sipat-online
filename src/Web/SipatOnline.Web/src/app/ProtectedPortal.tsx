@@ -16,7 +16,7 @@ import { forgetMyPhoto } from '../learning/MyPhoto';
 import LoadingState from '../LoadingState';
 import { PartnerCompanyBanner, partnerActing } from '../partners/partnerPages';
 import { PlanProvider } from '../plans/PlanContext';
-import { ErrorNote } from '../components/ui/error-note';
+import { ErrorNote } from '../components/ui/note';
 import { CompanyStrip, companyStripButton } from '../shell/CompanyStrip';
 import { learner, management } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';

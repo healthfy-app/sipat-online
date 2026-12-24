@@ -23,6 +23,7 @@ import BuilderToasts from './BuilderToasts';
 import CopyDialog from './CopyDialog';
 import EndTrainingDialog from './EndTrainingDialog';
 import { Hero } from '@/components/ui/hero';
+import { ErrorNote } from '@/components/ui/note';
 import HeroActions from './HeroActions';
 import HeroSummary from './HeroSummary';
 import LeaveDialog from './LeaveDialog';
@@ -148,7 +149,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   if (loading || adrift || looking) return <LoadingState>Carregando o treinamento...</LoadingState>;
   if (!catalog) {
     return <Page><div className="grid justify-items-start gap-3">
-      <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error || 'Não foi possível carregar o catálogo.'}</p>
+      <ErrorNote>{error || 'Não foi possível carregar o catálogo.'}</ErrorNote>
       <Button onClick={() => void load()} variant="outline">Tentar novamente</Button>
     </div></Page>;
   }

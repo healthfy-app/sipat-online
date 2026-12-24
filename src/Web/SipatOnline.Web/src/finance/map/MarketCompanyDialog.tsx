@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import type { City } from './cities';
 import { CityPicker } from './CityPicker';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -41,7 +42,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
 
   return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela aparece no mapa como uma bola amarela." onClose={onClose} title="Empresa para prospectar">
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="market-name" label="Nome da empresa">
         <Input autoComplete="off" data-autofocus id="market-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
       </Field>

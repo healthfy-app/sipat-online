@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
 import { gameTypeOptions } from '@/gamificationGames';
 import GameContentEditor, { emptyGameContent } from './GameContentEditor';
@@ -153,7 +154,7 @@ export default function GameModuleForm({
 
   return (
     <form className="grid gap-4" onSubmit={handleSubmit}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
         <GameTypeIcon type={gameType} />
         <span className="grid min-w-0 flex-1">

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import type { PlatformCompanyOverview } from '@/api';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import CompanyLifecycle from './CompanyLifecycle';
 import { readCompany } from './oneCompany';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -29,7 +30,7 @@ export default function CompanyLifecyclePage() {
   return <PageContent>
     <Page>
       <PageHeader description="Onde a empresa está no caminho dela, quantas vezes renovou e o que dá para fazer a partir daqui." title="Ciclo de vida" />
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!company && !error && <LoadingState>Carregando a empresa...</LoadingState>}
       {company && <CompanyLifecycle company={company} onChanged={again} />}
     </Page>

@@ -19,6 +19,7 @@ import ShareDialog from './ShareLinkDialog';
 import { signupAddress } from './signupKey';
 import { say, stateText } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { whole } from '@/lib/format';
 import { brasiliaDay } from '@/lib/format';
 
@@ -68,8 +69,8 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   };
 
   return <div className="grid content-start gap-4">
-    <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote standing>{notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
 
     {desk.links.length === 0
       ? <EmptyState action={<Button data-write onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}

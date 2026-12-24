@@ -11,6 +11,7 @@ import { money } from '@/finance/format';
 import { useDebounced } from '@/lib/useDebounced';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { say } from '@/signup/signupText';
 import { EntryCard, statusId } from './EntryCard';
 import { EntryChangeDialog } from './EntryChangeDialog';
@@ -133,16 +134,13 @@ export default function EntriesPage() {
     <PageHeader description="Quem comprou por boleto e não esperou o banco. A entrada e o pagamento são separados: mude cada um quando quiser." eyebrow="OPERAÇÃO" title="Empresas pendentes" />
     {/* there before there is anything to tell, so that it is read aloud when there is */}
     <div className={notice || refusal ? 'sticky top-3 z-20 grid gap-2 max-[860px]:top-[4.5rem]' : 'sr-only'}>
-      <p className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success shadow-card', !notice && 'sr-only')} role="status">{notice}</p>
+      <DoneNote className="shadow-card" standing>{notice}</DoneNote>
       {refusal && <div className="flex items-start gap-2 rounded-md bg-destructive-soft py-1 pr-1 pl-3 shadow-card" role="alert">
         <p className="m-0 min-w-0 flex-1 py-1.5 text-sm font-medium text-destructive">{refusal}</p>
         <Button aria-label="Fechar o aviso" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRefusal('')} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
       </div>}
     </div>
-    {down && (!book || behind) && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-      <p className="m-0 text-sm font-medium text-destructive">{down}</p>
-      <Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
-    </div>}
+    {down && (!book || behind) && <ErrorNote retry={load}>{down}</ErrorNote>}
     {!book && !down && <LoadingState>Carregando as empresas pendentes...</LoadingState>}
     {nobody && <NoEntries />}
 

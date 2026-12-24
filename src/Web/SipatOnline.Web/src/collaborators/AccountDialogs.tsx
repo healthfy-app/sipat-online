@@ -1,9 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { deleteUsers, promoteToAdministrator, removeAdministrator, resetEmployeePassword, type DeletedUsers } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -20,9 +21,6 @@ interface AccountDialogProps {
 
 const named = (people: AccountTarget[], singular: string, plural: string) =>
   (people.length === 1 && people[0].displayName) || pluralize(people.length, singular, plural);
-
-const ErrorNote = ({ children }: { children: ReactNode }) =>
-  <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{children}</p>;
 
 /** A collaborator (or several) starts administrating the company, with the account they already have. */
 export function PromoteDialog({ people, onClose, onDone }: AccountDialogProps) {
@@ -51,7 +49,7 @@ export function PromoteDialog({ people, onClose, onDone }: AccountDialogProps) {
 
   return <Dialog busy={busy} description={named(people, 'colaborador', 'colaboradores')} onClose={close} title="Tornar administrador">
     <div className="grid gap-4">
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
         <li>Passa a cuidar da empresa: colaboradores, treinamentos e certificados.</li>
         <li>Continua com o mesmo login, a mesma senha e o mesmo andamento, e ainda faz os treinamentos.</li>
@@ -83,7 +81,7 @@ export function DemoteDialog({ person, onClose, onDone }: { person: AccountTarge
 
   return <Dialog busy={busy} description={person.displayName} onClose={onClose} title="Remover da administração">
     <div className="grid gap-4">
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
         <li>Deixa de ver a gestão da empresa e continua como colaborador. Pode passar a coordenar uma unidade.</li>
         <li>Continua com o mesmo login, a mesma senha e o mesmo andamento.</li>
@@ -150,7 +148,7 @@ export function ResetPasswordsDialog({ people, onClose, onDone, companyId }: Acc
 
   return <Dialog busy={busy} description={named(people, 'pessoa', 'pessoas')} onClose={onClose} title="Redefinir senha">
     <form className="grid gap-4" onSubmit={event => void reset(event)}>
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       <p className="m-0 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm" role="note">
         {people.length === 1 ? 'A pessoa passa' : `As ${people.length.toLocaleString('pt-BR')} pessoas passam`} a entrar com esta senha, e quem estiver com a plataforma aberta precisa entrar de novo. Avise a nova senha.
       </p>
@@ -203,7 +201,7 @@ export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogP
 
   return <Dialog busy={busy} description={named(people, 'pessoa', 'pessoas')} onClose={onClose} title="Excluir">
     <form className="grid gap-4" onSubmit={event => void remove(event)}>
-      {error && <ErrorNote>{error}</ErrorNote>}
+      <ErrorNote>{error}</ErrorNote>
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
         <li>Perde o acesso e sai da lista, e a vaga fica livre. Se coordena uma unidade, deixa de coordenar.</li>
         <li>O andamento e os certificados ficam guardados.</li>

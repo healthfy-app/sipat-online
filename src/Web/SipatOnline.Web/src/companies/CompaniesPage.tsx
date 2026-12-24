@@ -13,6 +13,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { finder } from '@/lib/search';
 import { CountUp } from '@/components/ui/count-up';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAccessDialog from './CompanyAccessDialog';
 import CompanyContractDialog from './CompanyContractDialog';
@@ -145,8 +146,8 @@ export default function CompaniesPage() {
           </HeroToolbar>
         </Hero>
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <DoneNote>{notice}</DoneNote>
+        <ErrorNote>{error}</ErrorNote>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-sm">

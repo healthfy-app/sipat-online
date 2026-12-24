@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { generateInitialPassword } from '@/participantCsv';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -96,7 +97,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
 
   return <Dialog busy={busy} description={account ? undefined : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title={`Editar ${who}`}>
     <form className="grid gap-3" onSubmit={save}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field htmlFor="edit-name" label="Nome">
         <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
       </Field>

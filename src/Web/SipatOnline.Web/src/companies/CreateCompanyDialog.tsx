@@ -8,6 +8,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { companyAddress } from '@/addresses';
+import { ErrorNote } from '@/components/ui/note';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { firstPlan } from '@/plans/planCatalog';
@@ -70,7 +71,7 @@ export default function CreateCompanyDialog({
   return (
     <Dialog busy={isSaving} description="A empresa já nasce com o administrador que vai cuidar dos treinamentos dela." onClose={onClose} size="lg" title="Nova empresa">
       <form className="grid gap-5" onSubmit={handleSubmit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
           <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Empresa</legend>
           <Field htmlFor="company-name" label="Nome da empresa">

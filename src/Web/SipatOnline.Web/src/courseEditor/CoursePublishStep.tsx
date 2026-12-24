@@ -4,6 +4,7 @@ import type { PlatformCourse, PlatformCourseStatus } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { extrasSuffix, houseVideos, pluralize } from './courseFormat';
 import CourseStepHeading, { StepPage } from './CourseStepHeading';
@@ -114,9 +115,9 @@ export default function CoursePublishStep({
               })}
             </ul>
             {!hasVideos && (
-              <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">
+              <ErrorNote>
                 Adicione ao menos um vídeo antes de publicar.
-              </p>
+              </ErrorNote>
             )}
           </CardContent>
           <CardFooter>

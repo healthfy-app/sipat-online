@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listEntries, type EntryRow, type PlatformCompanyOverview } from '@/api';
 import { brasiliaToday } from '@/access/dates';
 import { Button } from '@/components/ui/button';
+import { DoneNote } from '@/components/ui/note';
 import LifecycleHistory from './LifecycleHistory';
 import { RenewalWaitingMark, StageBadge } from './LifecycleMarks';
 import { companyChanged, moveNames, type LifeCompany } from './lifecycleLook';
@@ -65,7 +66,7 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
         </div>
         {!entries ? <p className="m-0 text-sm text-muted-foreground">Carregando...</p> : <LifecycleTerm life={life} start={start} />}
         {entriesDown && <p className="m-0 text-xs text-warning" role="status">Não foi possível ler Pendentes: uma compra esperando liberação pode aparecer como Inativa.</p>}
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+        <DoneNote>{notice}</DoneNote>
       </div>
 
       {entries && <div className="border-t border-border bg-muted/30 px-7 py-7 max-sm:px-2 max-sm:py-5">

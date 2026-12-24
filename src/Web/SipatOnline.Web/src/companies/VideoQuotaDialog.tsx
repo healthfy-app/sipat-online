@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { formatBytes } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -41,7 +42,7 @@ export default function VideoQuotaDialog({ companyId, room, onClose, onChanged }
 
   return <Dialog busy={busy} description="Quanto a empresa pode guardar dos vídeos que ela mesma envia." onClose={onClose} title="Espaço de vídeos">
     <form className="grid gap-4" onSubmit={submit}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <Field hint={`Em uso agora: ${formatBytes(room.usedBytes)}. De 1 a 2000 GB.`} htmlFor="video-quota" label="Espaço em GB">
         <Input className="max-w-40" data-autofocus id="video-quota" inputMode="numeric" max={maximumGigabytes} min={minimumGigabytes} onChange={event => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>

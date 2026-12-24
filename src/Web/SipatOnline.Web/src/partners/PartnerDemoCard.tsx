@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { openPartnerDemo } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { topPlan } from '@/plans/planCatalog';
@@ -49,7 +50,7 @@ export default function PartnerDemoCard({ partner, onOpened }: { partner: string
       {open && (
         <Dialog busy={busy} description="Ela aparece no seu painel, marcada como demonstração, pronta para montar um treinamento de exemplo." onClose={() => setOpen(false)} title="Empresa de demonstração">
           <form className="grid gap-4" onSubmit={submit}>
-            {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+            <ErrorNote>{error}</ErrorNote>
             <Field htmlFor="demo-name" label="Nome da empresa">
               <Input data-autofocus id="demo-name" maxLength={150} onChange={event => setName(event.target.value)} required value={name} />
             </Field>

@@ -7,6 +7,7 @@ import { slots } from './certificate/certificateSlots';
 import { useCertificateDraft } from './certificate/useCertificateDraft';
 import LoadingState from './LoadingState';
 import { Button } from '@/components/ui/button';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -34,7 +35,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
 
   const content = <>
         {saved === null && !error && <LoadingState>Carregando certificado...</LoadingState>}
-        {saved === null && error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        {saved === null && error && <ErrorNote>{error}</ErrorNote>}
 
         {saved !== null && (
           <form data-write className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" onSubmit={(event) => void save(event)}>
@@ -42,8 +43,8 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
               {slots.map((definition) => <CertificateSlotCard certificate={certificate} definition={definition} key={definition.slot} />)}
 
               <div className="grid gap-3">
-                {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-                {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+                <ErrorNote>{error}</ErrorNote>
+                <DoneNote>{notice}</DoneNote>
                 <p className={cn('m-0 inline-flex items-center gap-2 text-sm text-muted-foreground', changed && 'text-warning')} role="status">
                   <span aria-hidden="true">{changed ? '●' : '✓'}</span>
                   {changed ? 'Alterações não publicadas' : 'Certificado publicado'}

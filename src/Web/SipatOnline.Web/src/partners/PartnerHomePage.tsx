@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorNote } from '@/components/ui/error-note';
+import { ErrorNote } from '@/components/ui/note';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';

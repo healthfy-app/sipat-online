@@ -9,6 +9,7 @@ import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page'
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { exportRanking } from './exportRanking';
 import Games from './RankingGames';
@@ -113,10 +114,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       </div>
 
       {notice && <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{notice}</p>}
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
       {!data && loading && <LoadingState>Carregando o ranking...</LoadingState>}
 
       {data && <>

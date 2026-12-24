@@ -4,6 +4,7 @@ import { createCourseCategory, deleteCourseCategory, renameCourseCategory, type 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -57,7 +58,7 @@ export default function ManageCategoriesDialog({
         <p className="m-0 text-sm text-muted-foreground">
           Agrupam os treinamentos da biblioteca (Alimentação, Postura...). Excluir uma categoria não apaga os treinamentos.
         </p>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
 
         <ul aria-label="Categorias" className="m-0 grid list-none gap-2 p-0">
           {categories.map((category) => (

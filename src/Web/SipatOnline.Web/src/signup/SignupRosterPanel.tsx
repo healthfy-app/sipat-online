@@ -5,8 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
-import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { counts, SignupRosterDialog } from './SignupRosterDialog';
 import { say, signupChanged } from './signupText';
 import { whole } from '@/lib/format';
@@ -51,8 +51,8 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
   const left = page ? page.total - page.claimed : 0;
 
   return <div className="grid content-start gap-4">
-    <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote standing>{notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
     {!page && !error && <LoadingState>Carregando a lista...</LoadingState>}
     {page && page.total === 0 && <EmptyState action={<Button data-write onClick={() => onAdding(true)}><UserPlus aria-hidden="true" />Adicionar a lista do RH</Button>}
       description="O login (matrícula) e o nome de quem trabalha na empresa. Com a lista, cada cadastro é conferido sozinho: quem bate é liberado de uma vez, e quem não bate aparece com o motivo."

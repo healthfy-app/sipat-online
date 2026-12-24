@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { gameTypeOptions } from '@/gamificationGames';
@@ -93,7 +94,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
       onClose={onClose} size="lg" title="Adicionar jogo"
     >
       <div className="grid gap-4">
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
 
         {target.kind === 'during' && (
           <div className="grid gap-2 rounded-lg bg-muted/60 px-3.5 py-3">

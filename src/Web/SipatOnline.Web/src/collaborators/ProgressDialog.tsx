@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { formatReportDate, formatWatchTime, participantReportCsv, reportFileName } from '@/participantReports';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
+import { ErrorNote } from '@/components/ui/note';
 import { downloadCsv } from './csvFile';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -29,7 +30,7 @@ export default function ProgressDialog({ person, onClose, trainingId = null }: {
 
   return <Dialog description={`Login ${person.loginIdentifier}`} onClose={onClose} size="lg" title={`Andamento de ${person.displayName}`}>
     <div className="grid gap-4">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!report && !error && <p className="m-0 text-sm text-muted-foreground" role="status">Carregando o andamento...</p>}
       {report && tracks.length === 0 && <p className="m-0 text-sm text-muted-foreground">{trainingId === null
         ? 'Este colaborador ainda não recebeu nenhum dia de treinamento.'

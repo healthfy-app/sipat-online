@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { addPartnerManager, type PartnerOverview } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -31,7 +32,7 @@ export default function AddManagerDialog({ partner, onClose, onAdded }: { partne
   return (
     <Dialog busy={busy} description={`Quem entra no painel da ${partner.name} e nas empresas dela.`} onClose={onClose} title="Adicionar gestor">
       <form className="grid gap-4" onSubmit={submit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="manager-name" label="Nome">
           <Input autoComplete="name" data-autofocus id="manager-name" maxLength={150} onChange={event => setName(event.target.value)} required value={name} />
         </Field>

@@ -14,6 +14,7 @@ import {
   type ParticipantRow,
 } from './dashboard/companyDashboardData';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import UnplacedNotice from './collaborators/UnplacedNotice';
@@ -197,15 +198,12 @@ export default function TenantLearningDashboardPage({
           </p>}
         </TrainingSelect>
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+        <DoneNote>{notice}</DoneNote>
         {exportState.message && (
           <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{exportState.message}</p>
         )}
         {error && (
-          <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-            <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-            <Button onClick={() => void refresh()} size="sm" variant="outline">Tentar novamente</Button>
-          </div>
+          <ErrorNote retry={refresh}>{error}</ErrorNote>
         )}
 
         {personId && <FirstCoordinationCard personId={personId} />}

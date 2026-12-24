@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { saveTrainingAudience, type AudienceTarget, type CompanyRegistry, type ParticipantProfile, type TrainingAudience } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import AudiencePicker from './AudiencePicker';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -34,7 +35,7 @@ export default function AudienceDialog({ sipatId, audience, registry: givenRegis
 
   return <Dialog busy={busy} description="Quem recebe este treinamento. Quem entrar depois na unidade ou no setor recebe sozinho." onClose={onClose} size="lg" title="Para quem">
     <div className="grid gap-4">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <AudiencePicker canCreate={whole} disabled={busy} onBusy={setCreating} onChange={setTargets} onRegistryChanged={next => { setRegistry(next); onRegistryChanged?.(next); }}
         profiles={profiles} registry={registry} value={audience.targets} whole={whole} />
       <DialogActions>

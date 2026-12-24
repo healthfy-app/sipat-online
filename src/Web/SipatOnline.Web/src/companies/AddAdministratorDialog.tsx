@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Cria um administrador para a empresa, sem sair da tela onde a pessoa está. */
@@ -48,7 +49,7 @@ export default function AddAdministratorDialog({
   return (
     <Dialog busy={isSaving} description={`Quem vai administrar os treinamentos da ${companyName}.`} onClose={onClose} title="Adicionar administrador">
       <form className="grid gap-4" onSubmit={handleSubmit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="admin-name" label="Nome">
           <Input autoComplete="name" data-autofocus id="admin-name" maxLength={150} required value={displayName}
             onChange={(event) => setDisplayName(event.target.value)} />

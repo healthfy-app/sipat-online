@@ -11,6 +11,7 @@ import LoadingState from '@/LoadingState';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import UnplacedNotice from '@/collaborators/UnplacedNotice';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AdministrationPanel from '@/coordination/AdministrationPanel';
 import DelegateDialog, { type DelegatePerson } from '@/coordination/DelegateDialog';
 import { unplacedName, useUnitScope } from '@/trainings/unitScope';
@@ -133,8 +134,8 @@ export default function CompanyPage() {
         />
         {canSetCertificateLogo && <CompanyCertificateLogoPanel companyId={companyId} openRequest={certificateLogoRequest} />}
 
-        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-        {summaryError && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{summaryError}</p>}
+        <DoneNote>{notice}</DoneNote>
+        <ErrorNote>{summaryError}</ErrorNote>
 
         {/* without an administrator nobody in the company can run its SIPAT: the most urgent thing on the page */}
         {missingAdministrator && !showingAdministration && (
@@ -157,7 +158,7 @@ export default function CompanyPage() {
                 <Button onClick={() => setImporting(true)} size="sm" variant="outline"><UserPlus /> Adicionar colaboradores</Button>
               </div>
             </div>
-            {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+            <ErrorNote>{error}</ErrorNote>
             <div aria-label="Filtros de colaboradores" className="flex flex-wrap items-center justify-between gap-3" role="group">
               <label className="relative flex min-w-0 flex-[1_1_20rem] items-center text-muted-foreground sm:max-w-sm">
                 <Search className="pointer-events-none absolute left-3 size-4" />

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/page';
 import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import RankingQuestion from './RankingQuestion';
 import { percent } from './companyRankingText';
@@ -24,7 +25,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
     return () => { current = false; };
   }, [place, sectorId]);
 
-  if (error) return <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!games) return <LoadingState>Carregando os jogos...</LoadingState>;
   if (games.length === 0) return <EmptyState description="Quando os participantes concluírem jogos, aparece aqui como cada jogo e cada pergunta foi." title="Nenhum jogo concluído ainda" />;
   return <ul className="m-0 grid list-none gap-3 p-0">

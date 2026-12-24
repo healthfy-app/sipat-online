@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -121,7 +122,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
 
   return <Dialog busy={busy} description={`Vale para ${pluralize(people.length, 'colaborador escolhido', 'colaboradores escolhidos')}. Só muda o que você marcar.`} onClose={onClose} title="Unidade e setor">
     <div className="grid gap-3">
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">
         {tabButton('unit', Building2)}
         {tabButton('sector', Network)}

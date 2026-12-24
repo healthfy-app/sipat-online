@@ -18,6 +18,7 @@ import { filterSales, historyStatusNames, salesHistory, sortSales, type HistoryF
 import { useResetOn } from '@/lib/useResetOn';
 import { useSaleOrders } from './useSaleOrders';
 import { dayLabel } from '@/access/dates';
+import { ErrorNote } from '@/components/ui/note';
 import { plural } from '@/lib/format';
 
 const everything: HistoryFilter = { text: '', origin: '', status: '' };
@@ -42,10 +43,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
   const change = (part: Partial<HistoryFilter>) => setFilter(now => ({ ...now, ...part }));
 
   return <>
-    {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-      <p className="m-0 text-sm font-medium text-destructive">Não foi possível carregar as compras do site: faltam os dados de quem comprou e as que ainda não foram pagas. {error}</p>
-      <Button onClick={reload} size="sm" variant="outline">Tentar novamente</Button>
-    </div>}
+    {error && <ErrorNote retry={reload}>Não foi possível carregar as compras do site: faltam os dados de quem comprou e as que ainda não foram pagas. {error}</ErrorNote>}
     {noAccess.length > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span>{plural(noAccess.length, 'compra paga ainda sem o acesso criado', 'compras pagas ainda sem o acesso criado')}: {noAccess.join(', ')}. O link foi por e-mail para quem comprou; vale um contato.</span>

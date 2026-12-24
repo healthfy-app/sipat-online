@@ -14,6 +14,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import { brasiliaExact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { Avatar } from '@/profile/Avatar';
 import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
@@ -156,8 +157,8 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       Sem a lista do RH não há com o que conferir: olhe cada pessoa antes de liberar.
     </p>}
 
-    <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && !working && 'sr-only')} role="status">{working || notice}</p>
-    {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <DoneNote standing>{working || notice}</DoneNote>
+    <ErrorNote>{error}</ErrorNote>
 
     {chosen.length > 0 && <div aria-label="Ações para os selecionados" className="flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2" role="group">
       <strong className="text-sm">{pluralize(chosen.length, 'selecionada', 'selecionadas')}</strong>

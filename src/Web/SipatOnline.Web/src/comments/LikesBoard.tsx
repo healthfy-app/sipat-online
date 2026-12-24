@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { getVideoLikeReport, type LikesScope, type VideoLikeCompany, type VideoLikeReport } from '@/api';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
 import { Attention, DaysChart, Hero, LatestFeedback, TopComments } from './LikesSummary';
@@ -61,10 +61,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
 
   return (
     <ManyCompanies value={companyId === 'all'}>
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
-      </div>}
+      <ErrorNote retry={load}>{error}</ErrorNote>
       {!report && !error && <LoadingState>Carregando as curtidas...</LoadingState>}
 
       {report && <>

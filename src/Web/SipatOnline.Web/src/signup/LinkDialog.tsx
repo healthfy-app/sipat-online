@@ -7,6 +7,7 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { addDays, brasiliaEndOfDay, brasiliaToday } from '@/access/dates';
+import { ErrorNote } from '@/components/ui/note';
 import { useUnitScope } from '@/trainings/unitScope';
 import { AskedFieldset, Choice } from './formPieces';
 import { changeOf } from './linkText';
@@ -41,7 +42,7 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
 
   return <Dialog busy={busy} description="Um link serve para muita gente, até o prazo ou as vagas acabarem." onClose={onClose} size="lg" title={link ? 'Editar link' : 'Novo link de cadastro'}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2">
       <div className="grid gap-4">
       <Field hint="Só a empresa vê, e sai no cartaz." htmlFor="link-name" label="Nome do link">

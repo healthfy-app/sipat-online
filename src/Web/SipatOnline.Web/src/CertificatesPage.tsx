@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { issueCertificate, listCertificates, type CertificateEligibility } from './api';
 import AchievementMark from './AchievementMark';
-import { ErrorNote } from './components/ui/error-note';
+import { ErrorNote } from './components/ui/note';
 import { DeadEnd } from './components/ui/page';
 import { getErrorMessage } from './lib/errorMessage';
 import { brasiliaDay, calendarDay, lastCalendarDay } from './lib/format';

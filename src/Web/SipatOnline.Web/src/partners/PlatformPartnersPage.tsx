@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cnpjText } from '@/finance/format';
 import LoadingState from '@/LoadingState';
+import { DoneNote, ErrorNote } from '@/components/ui/note';
 import AddManagerDialog from './AddManagerDialog';
 import { decidePartner, linkCompanyToPartner, listPartners, type PartnerOverview } from './api';
 import PartnerRequests from './PartnerRequests';
@@ -54,8 +55,8 @@ export default function PlatformPartnersPage() {
     <Page>
       <PageHeader actions={<Button onClick={() => setAction({ kind: 'create' })}><Plus aria-hidden="true" />Novo parceiro</Button>}
         description="Revendedores da SIPAT Online: cada um com endereço e marca próprios, cuidando das empresas dele." eyebrow="Empresas" title="Parceiros" />
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <DoneNote>{notice}</DoneNote>
+      <ErrorNote>{error}</ErrorNote>
       {!partners && !error && <LoadingState>Carregando os parceiros...</LoadingState>}
       {waiting.length > 0 && <PartnerRequests onDecide={decide} waiting={waiting} />}
       {partners?.length === 0 && waiting.length === 0 && <EmptyState action={<Button onClick={() => setAction({ kind: 'create' })}><Plus aria-hidden="true" />Novo parceiro</Button>}

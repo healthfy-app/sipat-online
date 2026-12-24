@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
-import { ErrorNote } from '@/components/ui/error-note';
+import { ErrorNote } from '@/components/ui/note';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { cn } from '@/lib/utils';

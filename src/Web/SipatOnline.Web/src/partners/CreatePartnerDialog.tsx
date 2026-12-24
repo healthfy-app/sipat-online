@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { createPartner } from './api';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -39,7 +40,7 @@ export default function CreatePartnerDialog({ onClose, onCreated }: { onClose: (
   return (
     <Dialog busy={busy} description="O revendedor ganha um endereço próprio, com a marca dele, e um painel com as empresas que cuida." onClose={onClose} title="Novo parceiro">
       <form className="grid gap-4" onSubmit={submit}>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="partner-name" label="Nome do parceiro">
           <Input data-autofocus id="partner-name" maxLength={150} onChange={event => setName(event.target.value)} required value={name} />
         </Field>

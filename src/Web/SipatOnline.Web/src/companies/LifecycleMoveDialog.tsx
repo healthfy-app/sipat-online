@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { EntryChangeDialog } from '@/entries/EntryChangeDialog';
 import { entriesChanged } from '@/entries/entryStatus';
 import { askingOf, doneOf, type Asking, type EntryChange } from '@/entries/entryWords';
@@ -89,7 +90,7 @@ function TermDialog({ company, closing, today, onDone, onClose }: {
       <Field hint={closing ? 'Obrigatório. Fica na história da empresa.' : 'Fica na história da empresa. Pode ficar em branco.'} htmlFor="lifecycle-reason" label="Motivo">
         <Input aria-required={closing || undefined} data-autofocus id="lifecycle-reason" maxLength={reasonLength} onChange={event => setReason(event.target.value)} value={reason} />
       </Field>
-      {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
         <Button disabled={busy} type="submit" variant={closing ? 'danger' : 'default'}>{busy ? 'Salvando...' : closing ? 'Encerrar hoje' : 'Deixar sem prazo'}</Button>

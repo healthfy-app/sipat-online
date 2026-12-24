@@ -12,6 +12,7 @@ import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
 import { say } from './signupText';
 import { companyRegistry } from '@/collaborators/companyPeople';
+import { ErrorNote } from '@/components/ui/note';
 import { whole } from '@/lib/format';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
@@ -37,7 +38,6 @@ export const counts = (result: SignupRosterResult) => ([
   [result.alreadyIn, 'já tem acesso', 'já têm acesso'], [result.refused.length, 'recusada', 'recusadas'],
 ] as [number, string, string][]).filter(([count]) => count > 0).map(([count, one, many]): [number, string] => [count, count === 1 ? one : many]);
 const columnText = { name: 'Nome', registration: 'Login (matrícula)', unit: 'Unidade', sector: 'Setor' };
-const alarm = 'm-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive';
 
 /**
  * People for the HR list: each in their own fields, one line per person, so a name of many words is never taken apart.
@@ -129,7 +129,7 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
 
   return <Dialog busy={busyNow} className="sm:w-[min(56rem,calc(100vw-2rem))]" description="Uma linha por pessoa. Copiou do Excel? Cole em qualquer campo e as linhas se preenchem sozinhas." onClose={onClose} size="lg" title="Adicionar à lista do RH">
     <div className="grid gap-4">
-      {error && <p className={alarm} role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
       {!preview && <>
         <div className="grid gap-1.5" onPaste={paste}>
           <div aria-hidden="true" className={cn('hidden gap-2 px-1 text-xs font-semibold text-muted-foreground sm:grid', columns)}>

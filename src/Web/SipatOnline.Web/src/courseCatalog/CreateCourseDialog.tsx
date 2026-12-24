@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { ErrorNote } from '@/components/ui/note';
 import { maxCoverBytes } from '@/courseEditor/courseFormat';
 import CategorySelect from './CategorySelect';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -98,7 +99,7 @@ export default function CreateCourseDialog({
             type="file"
           />
         </label>
-        {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <Field htmlFor="platform-course-category" label="Categoria">
           <CategorySelect categories={categories} disabled={locked} id="platform-course-category"
             onChange={setCategoryId} onCreate={onCreateCategory} value={categoryId} />

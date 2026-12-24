@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameModule, PlatformCourse, PlatformLibraryVideo } from '../api';
 import { Dialog } from '@/components/ui/dialog';
+import { ErrorNote } from '@/components/ui/note';
 import GamePickerDialog from './GamePickerDialog';
 import AddVideoDialog from './AddVideoDialog';
 import CourseConfigureStep from './CourseConfigureStep';
@@ -68,7 +69,7 @@ export default function CourseEditor({
       // the structure (títulos, videos, activities) saves as it changes; the week button saves the rest and goes back
       onSave={() => void (week ? (dirty ? saveCourse() : Promise.resolve(true)).then((ok) => { if (ok) void leave(true); }) : saveCourse())}>
       {error && !activeDialog && !gameTarget && (
-        <p className="fixed left-1/2 top-[4.75rem] z-[25] m-0 max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 rounded-md bg-destructive-soft px-4 py-2.5 text-sm font-medium text-destructive shadow-overlay" role="alert">{error}</p>
+        <ErrorNote className="fixed left-1/2 top-[4.75rem] z-[25] max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 px-4 py-2.5 shadow-overlay">{error}</ErrorNote>
       )}
 
       {step === 'edit' && (
