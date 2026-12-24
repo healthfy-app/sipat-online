@@ -2,7 +2,7 @@
 
 Gerado em 2026-12-09 a partir da `origin/dev` (`01c45636`) pelas regras do fim deste arquivo. É a lista de conferência do [roteiro de refatoração](2026-12-09-refatoracao-solid-design.md): cada linha diz onde o tipo está, para onde vai e o que muda nele. O destino é proposta gerada por regra; cada fase confere a sua parte antes de mover, e corrige este mapa quando a regra errar.
 
-As fases terminaram na `dev` em 24/12/2026 (`0d8cf769`). As tabelas ficam como foram geradas, com o destino proposto. Onde a execução decidiu outra coisa, vale a seção "O que a Fase X decidiu diferente da tabela", no fim de cada fase. Nessas seções:
+As fases terminaram na `dev` em 24/12/2026 (`2bc39efc`). As tabelas ficam como foram geradas, com o destino proposto. Onde a execução decidiu outra coisa, vale a seção "O que a Fase X decidiu diferente da tabela", no fim de cada fase. Nessas seções:
 
 - as das fases 1 a 3b têm os nomes do dia em que cada uma terminou. O que mudou de nome depois está na tabela "Nomes das fases 1 a 3b que mudaram depois", no roteiro;
 - as da Fase 3c em diante têm os nomes de 24/12/2026;
@@ -1062,7 +1062,7 @@ A fase saiu em duas levas: seis PRs por área ([258](https://github.com/healthfy
 | --- | --- | --- |
 | `LearningService`, `LearningEngagementService`, `PlatformCourseCatalogService`, `GameModuleService`, `LearningDistributionService`, `SipatPlanService`, `TrainingAudienceService`, `LessonMediaAccessService`, `PlaybackQualityService` e `PlaybackQualityDashboardService` | deixaram de existir: viraram casos de uso, em 28 pastas de `Learning.Application` | a regra foi para casos de uso, como a tabela pedia |
 | o que um treinamento é (`PlatformCourse`, `GameModule`, `ProgramDay`, `VideoCheckpoint`, `LessonReference` e outros) | `Learning.Domain/Catalog`, `Games` e `Programs`, não o `Learning.Application/Catalog` | é o modelo do módulo, com as regras que não precisam de banco ([PR 439](https://github.com/healthfy-app/sipat-online/pull/439)) |
-| `CaptionCues`, `CaptionSentences`, `CaptionSentence`, `SpeechSegment`, `SpeechWord` e `DubTiming` | `Learning.Domain/Captions/`, com `DubTiming` em `Learning.Domain/Dubs/`, não o `Learning.Infrastructure` | são regras de texto e de tempo. `WebVtt`, `CaptionNoise` e `CaptionLanguages` ficaram junto das legendas ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)). A dublagem ganhou pasta própria em cada camada no [PR 473](https://github.com/healthfy-app/sipat-online/pull/473) |
+| `CaptionCues`, `CaptionSentences`, `CaptionSentence`, `SpeechSegment`, `SpeechWord` e `DubTiming` | `Learning.Domain/Captions/`, com `DubTiming` em `Learning.Domain/Dubs/`, não o `Learning.Infrastructure` | são regras de texto e de tempo. `WebVtt`, `CaptionNoise` e `CaptionLanguages` ficaram junto das legendas ([PR 446](https://github.com/healthfy-app/sipat-online/pull/446)). A dublagem ganhou pasta própria em cada camada no [PR 473](https://github.com/healthfy-app/sipat-online/pull/473). Quem fala em cada trecho (`SpeakingTurn`, `HeardPeople`) e com que voz (`IDubCast`: `OneVoice` ou `VideoCast`) está em `Learning.Domain/Dubs/` ([PR 475](https://github.com/healthfy-app/sipat-online/pull/475)) |
 | as rotas (`PlatformCourseCatalogEndpoints`, `LearningEngagementEndpoints`, `TrainingEditorEndpoints`, `GameRankingEndpoints`, `CourseCategoryEndpoints` e `PlaybackQualityDashboardEndpoints`) | deixaram de existir: as rotas estão em 22 pastas de `Learning.Endpoints`. O que várias usam está em `Shared/` (`MediaFiles`, `PictureForm` e `VideoRelay`) | a tabela criava uma pasta para cada arquivo antigo, e esses arquivos juntavam assuntos diferentes |
 | os adaptadores (`Ef*`, R2, ffmpeg, Workers AI e PDF) | `Learning.Infrastructure/<Assunto>/`, não `Persistence/` nem `Adapters/` | cada pasta registra o que usa (`CatalogServices`, `DistributionServices` e outros), e o `LearningModule` é a lista das áreas ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
 | `ILearningStore` | `Participation` (`IDeliveredDays` e `ILessonProgressStore`), `Reports` (`IParticipationReads`) e `Playback` (`IPlayableVideos` e `IPlaybackGrants`) | uma porta por assunto, com até 8 métodos. A antiga chegou a 23 ([PR 442](https://github.com/healthfy-app/sipat-online/pull/442)) |
@@ -1203,7 +1203,7 @@ Três casos não esperam por uma linha:
 
 ### Rotas aposentadas
 
-Em relação ao que está em produção em 24/12/2026, saíram 20 rotas e entrou uma. Nenhuma tela da `dev` chama as que saíram. O que vale é o contrato, em `tests/SipatOnline.IntegrationTests/Baselines/route-contract.txt`.
+Em relação ao que estava em produção antes da 1.71.0, saíram 20 rotas e entraram três assuntos. Nenhuma tela da `dev` chama as que saíram. O que vale é o contrato, em `tests/SipatOnline.IntegrationTests/Baselines/route-contract.txt`.
 
 | Rota | Para que servia | PR |
 | --- | --- | --- |
@@ -1216,7 +1216,7 @@ Em relação ao que está em produção em 24/12/2026, saíram 20 rotas e entrou
 | `GET /api/admin/users` e `PUT /api/admin/registry/rules` | a lista antiga de pessoas e as regras do cadastro | [PR 462](https://github.com/healthfy-app/sipat-online/pull/462) |
 | `POST /api/admin/sipats/{id}/publish` | publicar sem entregar os dias. Quem publica é `POST /api/admin/sipats/{id}/plan/launch` | [PR 466](https://github.com/healthfy-app/sipat-online/pull/466) |
 
-A que entrou é `GET /api/platform/companies/{id}`, que responde uma empresa sem baixar a lista de todas ([PR 466](https://github.com/healthfy-app/sipat-online/pull/466)).
+Entraram `GET /api/platform/companies/{id}`, que responde uma empresa sem baixar a lista de todas ([PR 466](https://github.com/healthfy-app/sipat-online/pull/466)); `PUT /api/platform/catalog/videos/{id}/dubs/{idioma}/people/{pessoa}`, que troca a voz de uma pessoa da dublagem ([PR 475](https://github.com/healthfy-app/sipat-online/pull/475)); e os endereços da página da API, em `/api/platform/docs` ([PR 478](https://github.com/healthfy-app/sipat-online/pull/478)).
 
 ## Front: arquivo a arquivo (trilha F1 a F5)
 
@@ -1548,17 +1548,17 @@ No front os componentes são funções, então o mapa é por arquivo: 321 arquiv
 
 ### O que o Front decidiu diferente da tabela
 
-Dos 321 arquivos da tabela, 284 não precisavam mudar de lugar e estão onde estavam, 2 foram para o destino previsto, 2 foram divididos (`api.ts` e `App.tsx`), 30 continuam na raiz de `src` e 3 deixaram de existir. Hoje o portal, o player e o site têm 980 arquivos de produção, contados como o placar conta (sem os testes, as traduções e as notas de versão), e nenhum passa de 300 linhas.
+Dos 321 arquivos da tabela, 284 não precisavam mudar de lugar e estão onde estavam, 2 foram para o destino previsto, 2 foram divididos (`api.ts` e `App.tsx`), 30 foram depois para a pasta do assunto ([PR 514](https://github.com/healthfy-app/sipat-online/pull/514)) e 3 deixaram de existir. Hoje o portal, o player e o site têm 1.429 arquivos de produção, contados como o placar conta (sem os testes, as traduções e as notas de versão), e nenhum passa de 300 linhas.
 
 | Arquivo | Ficou em | Por quê |
 | --- | --- | --- |
 | `api.ts` (2.865 linhas) | `src/api/`, com 35 arquivos, um por assunto. O `index.ts` reexporta os outros. As chamadas do painel do parceiro estão em `partners/api.ts`, que usa o mesmo `api/http.ts` | as telas continuam importando de `@/api`, como antes ([PR 267](https://github.com/healthfy-app/sipat-online/pull/267)) |
 | `App.tsx` (1.085 linhas) | continua na raiz, com 114 linhas. As rotas, a moldura do portal e os ganchos estão em `src/app/`, e a tela de entrada em `login/LoginPage.tsx` | o arquivo só junta as peças ([PR 448](https://github.com/healthfy-app/sipat-online/pull/448)) |
-| 30 arquivos que iam para a pasta da área, como `BrandingPage.tsx`, `LearningPage.tsx`, `GamePlayer.tsx` e `telemetry.ts` | continuam na raiz de `src`. O que era grande foi dividido para a pasta da área: `TenantLearningDashboardPage.tsx` tinha 828 linhas e tem 289, `TenantAppearancePage.tsx` tinha 408 e tem 92, e `CertificateTemplatePage.tsx` tinha 333 e tem 106 | as pastas novas são `dashboard/`, `appearance/` e `certificate/` ([PR 447](https://github.com/healthfy-app/sipat-online/pull/447)). Mudar os 30 de pasta ficou por fazer |
+| 30 arquivos que iam para a pasta da área, como `BrandingPage.tsx`, `LearningPage.tsx`, `GamePlayer.tsx` e `telemetry.ts` | na pasta do assunto, com os testes ao lado. O que era grande já tinha sido dividido: `TenantLearningDashboardPage.tsx`, `TenantAppearancePage.tsx` e `CertificateTemplatePage.tsx` | as pastas novas são `dashboard/`, `appearance/` e `certificate/` ([PR 447](https://github.com/healthfy-app/sipat-online/pull/447)). Na raiz ficaram cinco, fora os testes do `App` ([PR 514](https://github.com/healthfy-app/sipat-online/pull/514)) |
 | as telas com mais de 300 linhas | no mesmo lugar, com os ganchos e os componentes ao lado: `SipatBuilderPage.tsx` tinha 983 linhas e tem 251, `LearningTrackPage.tsx` tinha 837 e tem 297, `uploadQueue.ts` tinha 762 e tem 163, e `VideoLibraryPage.tsx` tinha 683 e tem 219 | [PR 445](https://github.com/healthfy-app/sipat-online/pull/445), [PR 447](https://github.com/healthfy-app/sipat-online/pull/447) e [PR 448](https://github.com/healthfy-app/sipat-online/pull/448) |
 | `sipatBuilder/ThemeCards.tsx` | dividido em `ThemeTray.tsx`, `DayBox.tsx` e `DragPreview.tsx`, na mesma pasta | um arquivo por cartão ([PR 445](https://github.com/healthfy-app/sipat-online/pull/445)) |
 | `AdminComponents.tsx` e `sipatBuilder/ImportDialog.tsx` | saíram | nenhuma tela usava ([PR 428](https://github.com/healthfy-app/sipat-online/pull/428)) |
-| um componente exportado por arquivo | cerca de 65 arquivos ainda exportam mais de um | quase sempre são peças da mesma família, como as de `components/ui/card.tsx` |
+| um componente exportado por arquivo | vale para peças sem relação. 64 arquivos têm uma família de peças pequenas, como as de `components/ui/card.tsx` | separar uma família em cinco arquivos de dez linhas não ajuda ninguém a achar nada |
 | chamar a API só por `src/api/` | `telemetry.ts` e `vitals.ts` ainda chamam direto | mandam o aviso de erro e a medida da página, e não esperam resposta |
 
 Peças do front que não estavam no mapa:
@@ -1576,6 +1576,7 @@ Peças do front que não estavam no mapa:
 | tela que falha | `components/ErrorBoundary.tsx`, no portal e no site | um aviso, com um botão que recarrega, no lugar da página em branco ([PR 456](https://github.com/healthfy-app/sipat-online/pull/456) no site e [PR 469](https://github.com/healthfy-app/sipat-online/pull/469) no portal) |
 | limites dos campos | `lib/limits.ts`, no portal e no site | um nome para cada limite, que estava escrito à mão em 59 arquivos ([PR 470](https://github.com/healthfy-app/sipat-online/pull/470)) |
 | contas iguais dos dois lados | `tests/shared/day-progress.json` e `tests/shared/game-points.json` | a porcentagem do dia e os pontos de um jogo, conferidos pela tela e pelo servidor com os mesmos exemplos ([PR 452](https://github.com/healthfy-app/sipat-online/pull/452)) |
+| envio, busca, releitura e aviso | `lib/useSending.ts`, `lib/useDebounced.ts`, `lib/useLoaded.ts`, `lib/useWhileSeen.ts` e `lib/useBriefly.ts` | travar o botão e dizer a recusa, esperar a pessoa parar de digitar, ler ao abrir, reler enquanto a aba está na tela e o aviso que some ([PR 482](https://github.com/healthfy-app/sipat-online/pull/482)) |
 | recusas em espanhol | `i18n/es.ts` | o servidor responde em português, e o portal traduz pelo dicionário. O [PR 467](https://github.com/healthfy-app/sipat-online/pull/467) acrescentou 655 frases de recusa |
 
 ### Travas novas
@@ -1596,6 +1597,15 @@ As que entraram desde o fim da Fase 3b. Todas rodam no CI, e uma violação repr
 | `StyleVariableTests` | variável de estilo que ninguém define ou que ninguém lê | [PR 468](https://github.com/healthfy-app/sipat-online/pull/468) |
 | `LimitsOnBothSidesTests` | limite do portal ou do site diferente do servidor | [PR 470](https://github.com/healthfy-app/sipat-online/pull/470) |
 | `exports`, no placar | exportação do front que nenhum outro arquivo pede | [PR 471](https://github.com/healthfy-app/sipat-online/pull/471) |
+| `file-lines` e `file-types` nos testes, e `ModulePatternTests` nos cinco módulos | teste com mais de 300 linhas ou dois tipos no arquivo, e módulo fora do padrão | [PR 477](https://github.com/healthfy-app/sipat-online/pull/477) |
+| `i18n/screens.test.ts` | texto de tela que não está no dicionário de espanhol | [PR 479](https://github.com/healthfy-app/sipat-online/pull/479) |
+| `TypeShapeTests` | objeto do domínio que alguém de fora muda por um `set` aberto | [PR 481](https://github.com/healthfy-app/sipat-online/pull/481) |
+| `ApiDocsTests` | rota sem explicação, sem dizer o que responde ou sem lugar no menu da página da API, e dois tipos com o mesmo nome | [PR 478](https://github.com/healthfy-app/sipat-online/pull/478) e [PR 486](https://github.com/healthfy-app/sipat-online/pull/486) |
+| `method-lines`, `method-parameters`, `method-decisions` e `method-depth`, no placar | método grande demais | [PR 487](https://github.com/healthfy-app/sipat-online/pull/487) |
+| `folder-files`, no placar | pasta com mais de 45 arquivos | [PR 494](https://github.com/healthfy-app/sipat-online/pull/494) e [PR 514](https://github.com/healthfy-app/sipat-online/pull/514) |
+| `DomainRuleTests` | regra no Application que só precisa do Domain (P12) | [PR 492](https://github.com/healthfy-app/sipat-online/pull/492) |
+| ESLint do portal, do player e do site | função grande demais e gancho do React com dependência esquecida | [PR 514](https://github.com/healthfy-app/sipat-online/pull/514) |
+| `PasswordHashingTests` | senhas de uma planilha criptografadas uma de cada vez | [PR 483](https://github.com/healthfy-app/sipat-online/pull/483) |
 
 ## Regras usadas para o destino
 
