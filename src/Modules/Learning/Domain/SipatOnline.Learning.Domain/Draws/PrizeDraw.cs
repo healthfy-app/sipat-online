@@ -70,6 +70,9 @@ public sealed record PrizeDraw(
     /// <summary>Whether its urn is of someone in this unit: the whole company's is of everyone, even of who is in no unit.</summary>
     public bool IsFor(Guid? unitId) => UnitIds.Count == 0 || (unitId is { } unit && UnitIds.Contains(unit));
 
+    /// <summary>Someone's place in the urn; none when they are not in it, or while there is no urn yet.</summary>
+    public DrawEntry? EntryOf(Guid personId) => Entries.FirstOrDefault(entry => entry.PersonId == personId);
+
     /// <summary>Whether somebody could be in the urns of both.</summary>
     public bool SharesPeopleWith(PrizeDraw other) =>
         UnitIds.Count == 0 || other.UnitIds.Count == 0 || UnitIds.Intersect(other.UnitIds).Any();
@@ -132,7 +135,7 @@ public sealed record PrizeDraw(
     public Result<DrawPick> Draw(int round, DateTimeOffset at, string by)
     {
         if (Turn(round) is not { } turn) return PrizeDrawErrors.RoundInvalid;
-        return Winner(turn, at, by) is { } winner ? Result<DrawPick>.Success(winner) : PrizeDrawErrors.EmptyPool;
+        return Winner(turn, at, by) is { } winner ? Result<DrawPick>.Success(winner) : PrizeDrawErrors.NobodyLeft;
     }
 
     /// <summary>The end of a round without a winner: only the one of the turn, and only when its urn has nobody left.</summary>
@@ -142,10 +145,16 @@ public sealed record PrizeDraw(
         return Urn(turn).Count > 0 ? PrizeDrawErrors.RoundNotEmpty : Result<DrawPick>.Success(Skipped(turn, at, by));
     }
 
-    /// <summary>The winner who was not there, so someone else is drawn: only of the last round drawn, before anything else happened after it.</summary>
-    public Result<DrawPick> Miss(int round, DateTimeOffset at, string by) =>
-        Outcome(round) is { Kind: DrawPickKind.Winner, PersonId: { } absent } && !Picks.Any(pick => pick.Round > round)
-            ? Result<DrawPick>.Success(new DrawPick(Picks.Count, round, absent, DrawPickKind.Absent, at, By: by))
+    /// <summary>Whether this person is the winner of the round now: whoever asks may still have an earlier one on their screen.</summary>
+    public bool IsWonBy(int round, Guid personId) => Outcome(round) is { Kind: DrawPickKind.Winner } won && won.PersonId == personId;
+
+    /// <summary>
+    /// The winner who was not there, so someone else is drawn: said of this person, and only while the round is theirs. Only of
+    /// the last round drawn, before anything else happened after it.
+    /// </summary>
+    public Result<DrawPick> Miss(int round, Guid personId, DateTimeOffset at, string by) =>
+        IsWonBy(round, personId) && !Picks.Any(pick => pick.Round > round)
+            ? Result<DrawPick>.Success(new DrawPick(Picks.Count, round, personId, DrawPickKind.Absent, at, By: by))
             : PrizeDrawErrors.RoundInvalid;
 
     /// <summary>How the round ends when nobody runs the draw: with its winner, or skipped when its urn has nobody left.</summary>

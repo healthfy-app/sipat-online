@@ -19,6 +19,20 @@ public sealed class CompanyRankingTests
     }
 
     [Fact]
+    public async Task Who_got_every_question_wrong_has_played_and_has_no_place()
+    {
+        var pointless = RankingScene.Davi with { UnitId = RankingScene.South, Games = 2, Stars = 1 };
+        var scene = new RankingScene { Boards = new(RankingScene.Board([RankingScene.Ana, RankingScene.Bia, pointless])) };
+
+        var ranking = await scene.OfCompany(new(PeopleScope.Everyone));
+
+        Assert.Equal((3, 3, 4, 7, 150), (ranking.Participants, ranking.Players, ranking.Games, ranking.Stars, ranking.Points));
+        Assert.Equal((2, 2), (ranking.Ranked, ranking.Found));
+        // the number at the top is the sum of the column of the units
+        Assert.Equal(ranking.Players, ranking.Units.Sum(unit => unit.Players));
+    }
+
+    [Fact]
     public async Task A_sector_narrows_the_people_and_not_the_sectors_to_compare_it_with()
     {
         var ranking = await new RankingScene().OfCompany(new(PeopleScope.Everyone, RankingScene.Welding, "today"));

@@ -34,11 +34,12 @@ internal sealed class MyDrawCards(
     {
         var draw = outline.Draw;
         var day = days is not null && draw.DayId is { } dayId ? days.GetValueOrDefault(dayId) : null;
-        var place = viewer.PlaceIn(draw, day?.Number, entries.GetValueOrDefault(draw.Id));
-        var winners = company.Winners.TryGetValue(draw.Id, out var byRound) ? DrawReading.WinnersOf(byRound, viewer.UnitId) : [];
+        var entry = entries.GetValueOrDefault(draw.Id);
+        var place = viewer.PlaceIn(draw, day?.Number, entry);
+        var winners = company.Winners.TryGetValue(draw.Id, out var byRound) ? DrawReading.WinnersOf(byRound, DrawEntry.UnitOf(entry, viewer.UnitId)) : [];
         var won = winners.FirstOrDefault(winner => winner.PersonId == viewer.PersonId);
         return new MyDraw(training.Id, training.Title, training.EndsAt, place.DaysDone, place.DaysTotal, StageOf(draw.Status), place.InUrn, place.Chances,
-            viewer.UnitIn(draw), won is not null, won?.Prize, won?.PrizeName, draw.PublishedAt, winners,
+            viewer.UnitIn(draw, entry, company.UnitNames), won is not null, won?.Prize, won?.PrizeName, draw.PublishedAt, winners,
             draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, outline.UrnPeople, DrawPrizeView.Of(draw, DrawAddresses.Participants),
             draw.Id, draw.Name, day?.Number, scheduledAt);
     }

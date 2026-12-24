@@ -1,10 +1,10 @@
 import {
-  ApiError, completeUploadedVideo, finishChunkedUpload, listChunkedUploadParts, startChunkedVideoUpload, uploadPlatformVideo,
+  completeUploadedVideo, finishChunkedUpload, listChunkedUploadParts, startChunkedVideoUpload, uploadPlatformVideo,
   type PlatformCourseVideo,
 } from '@/api';
 import { forgetUpload } from './interruptedUploads';
 import { readSaved, saveUpload } from './savedUploads';
-import { failureMessage, isUploadGone, StoppedError } from './uploadErrors';
+import { failureMessage, isAlreadyCompleted, isUploadGone, StoppedError } from './uploadErrors';
 import { jobs, newJob, partSize, type Job } from './uploadJobs';
 import { sendMissingParts } from './uploadParts';
 import { isMoving } from './uploadStatus';
@@ -90,8 +90,7 @@ async function sendOnce(id: string, job: Job, item: UploadItem, signal: AbortSig
   try {
     return await withRetry(id, signal, () => completeUploadedVideo(chunk.videoId, item.title, job.durationMs!, item.courseId));
   } catch (error) {
-    // the answer of a complete that worked was lost: the video is already in the catalog
-    if (!(error instanceof ApiError && error.status === 409)) throw error;
+    if (!isAlreadyCompleted(error)) throw error;
     return undefined;
   }
 }

@@ -4,7 +4,7 @@ using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>Copies a training with everything it holds. The copy is a draft, and says in its name that it is one.</summary>
+/// <summary>Copies a model with everything it holds. The copy is a draft, and says in its name that it is one.</summary>
 public sealed class DuplicateCourse(CatalogAccess access, ICourseReads courses, CourseCopying copying, AuditedChange changes)
     : IUseCase<DuplicateCourseCommand, PlatformCourse>
 {
@@ -13,6 +13,7 @@ public sealed class DuplicateCourse(CatalogAccess access, ICourseReads courses, 
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
         if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } source) return CatalogErrors.CourseNotFound;
+        if (!source.IsOfTheOperation) return CatalogErrors.OnlyAModelIsCopied;
 
         var copy = source with
         {

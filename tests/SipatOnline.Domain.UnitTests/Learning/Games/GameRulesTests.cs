@@ -28,10 +28,12 @@ public sealed class GameRulesTests
     }
 
     [Fact]
-    public void A_copy_is_named_after_the_game_up_to_the_limit()
+    public void A_copy_is_named_after_the_game_and_says_so_however_long_the_name_is()
     {
         Assert.Equal("Capacetes (cópia)", GameRules.CopyTitle("Capacetes"));
-        Assert.Equal(GameLimits.MaximumTitleLength, GameRules.CopyTitle(new string('a', GameLimits.MaximumTitleLength)).Length);
+        var longest = GameRules.CopyTitle(new string('a', GameLimits.MaximumTitleLength));
+        Assert.Equal(GameLimits.MaximumTitleLength, longest.Length);
+        Assert.EndsWith("a (cópia)", longest, StringComparison.Ordinal);
     }
 
     [Fact]
