@@ -18,13 +18,13 @@ public sealed class VideoDub(Guid videoId, string language)
 
     public int Attempts { get; set; }
 
-    /// <summary>The voice that spoke it.</summary>
+    /// <summary>The voices that spoke it, as the engine calls them; null while there is no sound.</summary>
     public string? Speaker { get; set; }
 
-    /// <summary>The voice asked for: "female" or "male" (null: the one of every dub so far, a woman's).</summary>
+    /// <summary>What it was asked in, one of <see cref="DubVoices"/> (null: from before there was a choice).</summary>
     public string? Voice { get; set; }
 
-    /// <summary>How many characters were spoken: what the voice is billed by.</summary>
+    /// <summary>How many characters it speaks: what the voices are billed by.</summary>
     public int Characters { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }
@@ -35,11 +35,11 @@ public sealed class VideoDub(Guid videoId, string language)
     /// <summary>There is sound to play (an old one counts while a new one is made).</summary>
     public bool HasAudio => Speaker is not null;
 
-    /// <summary>To the queue (again) in the voice asked for, with every try back.</summary>
+    /// <summary>To the queue (again) in what is asked for, with every try back.</summary>
     public void Request(string? asked, DateTimeOffset now)
     {
         Status = DubStatus.Queued;
-        Voice = DubVoices.VoiceOf(asked);
+        Voice = DubVoices.Asked(asked);
         Error = null;
         Attempts = 0;
         UpdatedAt = now;
@@ -49,20 +49,18 @@ public sealed class VideoDub(Guid videoId, string language)
     public void PutInFront(DateTimeOffset now) => PrioritizedAt = now;
 
     /// <summary>
-    /// What a try gave. A failed one spends one attempt and keeps the sound it had; a made one keeps the characters
-    /// spoken and the voice that spoke them.
+    /// What a try gave. A failed one spends one attempt and keeps the sound there was. Asked for again during the try, the dub
+    /// goes on waiting for the newer request, and what was just made plays until then.
     /// </summary>
-    public void Record(string status, string? error, int? characters, string? speaker, DateTimeOffset now)
+    public void Record(DubOutcome outcome, AskedDub answered, DateTimeOffset now)
     {
-        Status = status;
-        Error = error is null ? null : error[..Math.Min(error.Length, MaximumErrorLength)];
-        Attempts = status == DubStatus.Failed ? Attempts + 1 : Attempts;
-        if (characters is { } spoken)
-        {
-            Characters = spoken;
-            Speaker = speaker;
-        }
+        var made = outcome.Speaker is not null;
+        if (made) (Speaker, Characters) = (outcome.Speaker, outcome.Characters);
+        if (UpdatedAt != answered.At) return;
 
+        Status = made ? DubStatus.Ready : DubStatus.Failed;
+        Error = outcome.Error is { } error ? error[..Math.Min(error.Length, MaximumErrorLength)] : null;
+        Attempts = made ? Attempts : Attempts + 1;
         UpdatedAt = now;
     }
 }

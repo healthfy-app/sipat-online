@@ -12,7 +12,7 @@ public sealed class PlatformVideoDubEntityConfiguration : IEntityTypeConfigurati
         builder.Property(dub => dub.Language).HasMaxLength(16).IsRequired();
         builder.Property(dub => dub.Status).HasMaxLength(16).IsRequired();
         builder.Property(dub => dub.Error).HasMaxLength(500);
-        builder.Property(dub => dub.Speaker).HasMaxLength(40);
+        builder.Property(dub => dub.Speaker).HasMaxLength(200);
         builder.Property(dub => dub.Voice).HasMaxLength(16);
         builder.HasOne<PlatformCourseVideoEntity>()
             .WithMany()

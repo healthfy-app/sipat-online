@@ -8,6 +8,8 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.IntegrationTests.Support;
+using SipatOnline.Learning.Application.Dubs;
+using SipatOnline.Learning.Domain.Dubs;
 
 namespace SipatOnline.IntegrationTests.Learning.CompanyVideos;
 
@@ -114,9 +116,23 @@ public sealed class VideoDetailsApiTests
         Assert.True(Translation(await UploadAsync(operation, video, "es", Vtt), "es").GetProperty("revised").GetBoolean());
         Assert.Equal("Queued", StatusOf(Translation(await Post($"{video}/captions/es/translate", new { }), "es")));
         var dubbed = Assert.Single((await Post($"{video}/dubs/es", new { voice = "male" })).GetProperty("dubs").EnumerateArray());
-        Assert.Equal(("Queued", "male"), (StatusOf(dubbed), dubbed.GetProperty("voice").GetString()));
+        Assert.Equal(("Queued", "male", 0), (StatusOf(dubbed), dubbed.GetProperty("voice").GetString(), dubbed.GetProperty("people").GetArrayLength()));
         await Post($"{video}/queue/front", new { language = "es", dub = true });
         Assert.Equal(HttpStatusCode.NotFound, await StatusOf(operation, $"{Library}/{video}/dubs/es"));
+
+        // a voice for each person: the cast is of the video, and one voice is changed without touching the other
+        dubbed = Assert.Single((await Post($"{video}/dubs/es", new { voice = "each" })).GetProperty("dubs").EnumerateArray());
+        Assert.Equal(("each", 0), (dubbed.GetProperty("voice").GetString(), dubbed.GetProperty("people").GetArrayLength()));
+        Task<JsonElement> Recast(int person, string voice, HttpStatusCode expected = HttpStatusCode.OK) =>
+            TrainingAudienceScenario.SendAs(operation, HttpMethod.Put, $"{Library}/{video}/dubs/es/people/{person}", new { voice }, expected);
+        Assert.Equal("dubs.person_not_found", CodeOf(await Recast(2, "male", HttpStatusCode.NotFound)));
+        await KeepTwoWomenAsync(scenario, video);
+        dubbed = Assert.Single((await Recast(2, "male")).GetProperty("dubs").EnumerateArray());
+        Assert.Equal(("Queued", "each"), (StatusOf(dubbed), dubbed.GetProperty("voice").GetString()));
+        Assert.Equal(
+            [(1, "female", 1.0), (2, "male", 12.0)],
+            dubbed.GetProperty("people").EnumerateArray()
+                .Select(person => (person.GetProperty("number").GetInt32(), person.GetProperty("voice").GetString()!, person.GetProperty("speaksAt").GetDouble())));
 
         // off, the file stays; what was never made cannot be turned off
         Assert.Equal("Disabled", StatusOf(await DisableAsync(operation, video, true)));
@@ -169,6 +185,15 @@ public sealed class VideoDetailsApiTests
         if (owner is { } company) db.CompanyVideos.Add(new CompanyVideoEntity { VideoId = video.Id, TenantId = company });
         await db.SaveChangesAsync();
         return video.Id;
+    }
+
+    /// <summary>What hearing the video would give: two women, one after the other.</summary>
+    private static async Task KeepTwoWomenAsync(TrainingAudienceScenario scenario, Guid videoId)
+    {
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var heard = new HeardPeople(
+            [new SpeakingTurn(1, 9, 0), new SpeakingTurn(12, 20, 1)], new Dictionary<int, double> { [0] = 210, [1] = 225 });
+        await scope.ServiceProvider.GetRequiredService<IVideoCasts>().KeepAsync(VideoCast.Of(videoId, heard), default);
     }
 
     private static async Task<JsonElement> UploadAsync(HttpClient client, Guid videoId, string language, string vtt)

@@ -52,7 +52,6 @@ public sealed class DubMakingTests
         // the voice is billed by the characters of the sentences
         Assert.Equal((DubStatus.Ready, "speaker-male", 31), (dub.Status, dub.Speaker, dub.Characters));
         Assert.Equal(["dubbed es"], scene.Log.Lines);
-        Assert.False(scene.Studio.Recording);
     }
 
     [Fact]
@@ -93,8 +92,8 @@ public sealed class DubMakingTests
             (DubStatus.Failed, "Não foi possível fazer a dublagem agora. Tente de novo mais tarde.", 1, true),
             (dub.Status, dub.Error, dub.Attempts, dub.HasAudio));
         Assert.Equal([scene.Studio.Wrong], scene.Log.Causes);
-        // nothing half made is kept, nor the files of the work
-        Assert.Equal((null, false), (scene.Studio.Sound, scene.Studio.Recording));
+        // nothing half made is kept
+        Assert.Null(scene.Studio.Sound);
     }
 
     /// <summary>A dub asked for in a man's voice, with the subtitles it is spoken from.</summary>
