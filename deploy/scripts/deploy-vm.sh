@@ -114,20 +114,26 @@ put() {
   case "$2" in *$'\n'*|*$'\r'*) echo "$1 has a line break" >&2; exit 1;; esac
   printf '%s=%s\n' "$1" "$2" >> "$env_file"
 }
+# A value that may hold any character goes in single quotes: compose reads a $ in it as a variable otherwise, cuts the
+# value short and writes the piece it took for a name in the log of the deploy. What the quotes cannot hold is refused.
+put_secret() {
+  case "$2" in *"'"*|*\\) echo "$1 cannot have a single quote (') nor end in a backslash." >&2; exit 1;; esac
+  put "$1" "'$2'"
+}
 put POSTGRES_DB sipat_online
 put POSTGRES_USER sipat_online
-put POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
+put_secret POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
 put TENANT_BASE_DOMAIN "$TENANT_BASE_DOMAIN"
 put PLATFORM_HOST "$PLATFORM_HOST"
 put PLATFORM_OPERATOR_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_LOGIN_IDENTIFIER"
 put PLATFORM_OPERATOR_DISPLAY_NAME "${PLATFORM_OPERATOR_DISPLAY_NAME:-$PLATFORM_OPERATOR_LOGIN_IDENTIFIER}"
 # only read while the account does not exist (first deploy)
-put PLATFORM_OPERATOR_PASSWORD "${PLATFORM_OPERATOR_PASSWORD:-}"
+put_secret PLATFORM_OPERATOR_PASSWORD "${PLATFORM_OPERATOR_PASSWORD:-}"
 if [ -n "${PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER:-}" ]; then
   # a second owner of the platform, created like the first one
   put PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER"
   put PLATFORM_OPERATOR_2_DISPLAY_NAME "${PLATFORM_OPERATOR_2_DISPLAY_NAME:-$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER}"
-  put PLATFORM_OPERATOR_2_PASSWORD "${PLATFORM_OPERATOR_2_PASSWORD:-}"
+  put_secret PLATFORM_OPERATOR_2_PASSWORD "${PLATFORM_OPERATOR_2_PASSWORD:-}"
 fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
@@ -185,8 +191,7 @@ if [ -n "${QUOTE_MAIL_HOST:-}" ] && [ -n "${QUOTE_MAIL_TO:-}" ]; then
   put QUOTE_MAIL_HOST "$QUOTE_MAIL_HOST"
   put QUOTE_MAIL_PORT "${QUOTE_MAIL_PORT:-587}"
   put QUOTE_MAIL_USER "${QUOTE_MAIL_USER:-}"
-  # in single quotes, as the Aspire token: compose reads a $ in the value as a variable otherwise
-  put QUOTE_MAIL_PASSWORD "'${QUOTE_MAIL_PASSWORD:-}'"
+  put_secret QUOTE_MAIL_PASSWORD "${QUOTE_MAIL_PASSWORD:-}"
   put QUOTE_MAIL_FROM "${QUOTE_MAIL_FROM:-}"
   put QUOTE_MAIL_TO "$QUOTE_MAIL_TO"
 fi
@@ -222,14 +227,12 @@ if [ "${ASPIRE_DASHBOARD:-}" = "true" ]; then
   put OTEL_SERVICE_NAME "sipat-online-api-$environment"
   # the public page (https://aspire.<TENANT_BASE_DOMAIN>) only with a token: without one, SSH tunnel only
   if [ -n "${ASPIRE_BROWSER_TOKEN:-}" ]; then
-    case "$ASPIRE_BROWSER_TOKEN" in *"'"*) echo "ASPIRE_BROWSER_TOKEN cannot have a single quote (')." >&2; exit 1;; esac
-    # in single quotes: Compose would read a $ in it as a variable and change the token
-    put ASPIRE_BROWSER_TOKEN "'$ASPIRE_BROWSER_TOKEN'"
+    put_secret ASPIRE_BROWSER_TOKEN "$ASPIRE_BROWSER_TOKEN"
     put ASPIRE_HOST "${ASPIRE_HOST:-aspire.$TENANT_BASE_DOMAIN}"
   fi
 elif [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
   put OTEL_EXPORTER_OTLP_ENDPOINT "$OTEL_EXPORTER_OTLP_ENDPOINT"
-  put OTEL_EXPORTER_OTLP_HEADERS "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+  put_secret OTEL_EXPORTER_OTLP_HEADERS "${OTEL_EXPORTER_OTLP_HEADERS:-}"
   put OTEL_SERVICE_NAME "sipat-online-api-$environment"
 fi
 echo "$(wc -l < "$env_file") settings; video storage: $provider; images: $tag"
