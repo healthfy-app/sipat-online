@@ -54,7 +54,7 @@ export function CitiesByMarket({ state, city, cities, onChoose }: {
   state: string; city: { name: string; small: number; medium: number } | null; cities: CitySpot[]; onChoose: (code: number) => void;
 }) {
   if (city) return <section aria-labelledby="map-city-market" className={cn('grid content-start gap-1', box)}>
-    <h2 className={heading} id="map-city-market">Mercado de {city.name}</h2>
+    <h2 className={heading} id="map-city-market">Mercado de <span data-no-translate>{city.name}</span></h2>
     <p className="m-0 text-sm">Cerca de <strong className="font-semibold">{whole(city.small + city.medium)}</strong> empresas precisam fazer SIPAT: {whole(city.small)} pequenas e {whole(city.medium)} médias.</p>
     <p className="m-0 text-xs text-muted-foreground">Estimativa com dados do IBGE.</p>
   </section>;
@@ -63,7 +63,7 @@ export function CitiesByMarket({ state, city, cities, onChoose }: {
     <ul className="m-0 grid list-none p-0">
       {cities.map(item => <li key={item.code}>
         <button className={line} onClick={() => onChoose(item.code)} type="button">
-          <span className="w-36 truncate font-medium">{item.name}</span>
+          <span className="w-36 truncate font-medium" data-no-translate>{item.name}</span>
           <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (item.count / cities[0].count) * 100)}%` }} /></span>
           <span className="w-12 text-right font-semibold tabular-nums">{whole(item.count)}</span>
         </button>

@@ -13,7 +13,7 @@ export function Standing({ ranking }: { ranking: Shown }) {
       Peça à sua empresa para colocar você {head.by === 'unit' ? 'na sua unidade' : 'no seu setor'} e entre nesta disputa.
     </Aside>;
     return <Card position={mine.position}>
-      <strong className="font-display text-lg leading-tight font-bold">{head.by === 'unit' ? 'Sua' : 'Seu'} {kind}: {mine.name}</strong>
+      <strong className="font-display text-lg leading-tight font-bold">{head.by === 'unit' ? 'Sua' : 'Seu'} {kind}: <span data-no-translate>{mine.name}</span></strong>
       <span className="text-[0.9375rem] leading-snug text-(--rank-ink)/80">
         <span className="font-bold tabular-nums">{whole(mine.average)}</span> pontos por pessoa. {mine.players} de {plural(mine.members, 'pessoa já jogou', 'pessoas já jogaram')}.
       </span>

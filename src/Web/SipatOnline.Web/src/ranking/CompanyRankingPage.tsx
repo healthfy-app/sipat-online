@@ -103,7 +103,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         {sectors.length > 0 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-sector" label="Setor">
           <NativeSelect id="ranking-sector" onChange={event => setSectorId(event.target.value)} value={sectorId}>
             <option value="">Todos os setores</option>
-            {sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
+            {sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
           </NativeSelect>
         </Field>}
         <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="ranking-period" label="Período">

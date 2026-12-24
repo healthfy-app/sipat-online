@@ -5579,6 +5579,7 @@ const es: Dictionary = {
   "Taxa de curtida": "Tasa de me gusta",
   "tela {}×{}": "pantalla {}×{}",
   "Tela cheia": "Pantalla completa",
+  "Tela de login": "Pantalla de inicio de sesión",
   "Telão": "Pantalla grande",
   "Telefone": "Teléfono",
   "têm": "tienen",

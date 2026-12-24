@@ -56,8 +56,8 @@ export default function PartnerTrainingsPage() {
               <TableHead scope="col"><span className="sr-only">Abrir</span></TableHead>
             </TableRow></TableHeader>
             <TableBody>{shown.slice(page * size, (page + 1) * size).map(line => <TableRow key={line.trainingId}>
-              <TableCell><strong className="font-medium wrap-anywhere">{line.title}</strong>
-                <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{line.companyName}</span></TableCell>
+              <TableCell><strong className="font-medium wrap-anywhere" data-no-translate>{line.title}</strong>
+                <span className="mt-0.5 block text-xs text-muted-foreground md:hidden" data-no-translate>{line.companyName}</span></TableCell>
               <TableCell className="max-md:hidden"><CompanyName logo={line.logoReference} name={line.companyName} /></TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums max-lg:hidden">{`${calendarDay(line.startsAt)} a ${lastCalendarDay(line.endsAt)}`}</TableCell>
               <TableCell><Progress line={line} /></TableCell>

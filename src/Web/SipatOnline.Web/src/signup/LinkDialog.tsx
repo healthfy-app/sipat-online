@@ -60,12 +60,12 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
       {units.length > 0 && <div className="grid grid-cols-2 gap-4">
         <Field hint="Fixa para todos deste link." htmlFor="link-unit" label="Unidade">
           <NativeSelect id="link-unit" onChange={event => change({ unitId: event.target.value || null, sectorId: null })} required={mine} value={form.unitId ?? ''}>
-            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option data-no-translate key={unit.id} value={unit.id}>{unit.name}</option>)}
           </NativeSelect>
         </Field>
         <Field htmlFor="link-sector" label="Setor">
           <NativeSelect disabled={sectors.length === 0} id="link-sector" onChange={event => change({ sectorId: event.target.value || null })} value={form.sectorId ?? ''}>
-            <option value="">A pessoa escolhe</option>{sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
+            <option value="">A pessoa escolhe</option>{sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
           </NativeSelect>
         </Field>
       </div>}

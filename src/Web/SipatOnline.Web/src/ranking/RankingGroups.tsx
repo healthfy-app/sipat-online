@@ -19,8 +19,8 @@ export default function Groups({ groups, kind, empty, showWithin = false, highli
         <tbody>
           {groups.map(group => <tr className={cn('border-t border-border [&>td]:px-4 [&>td]:py-2.5', highlight && group.unitId === highlight && 'bg-accent')} key={`${group.unitId}-${group.sectorId}`}>
             <td><Place position={group.position} /></td>
-            <td className="font-semibold">{group.name}</td>
-            {showWithin && <td className="text-muted-foreground">{group.within ?? '—'}</td>}
+            <td className="font-semibold" data-no-translate>{group.name}</td>
+            {showWithin && <td className="text-muted-foreground" data-no-translate>{group.within ?? '—'}</td>}
             <td className="text-right tabular-nums">{whole(group.members)}</td>
             <td className="text-right tabular-nums">{whole(group.players)} <span className="text-muted-foreground">({percent(group.players, group.members)}%)</span></td>
             <td className="text-right tabular-nums">{whole(group.points)}</td>

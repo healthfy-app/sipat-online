@@ -68,7 +68,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
     .map(item => inUnit ? { ...item, peopleCount: links.find(link => link.sectorId === item.id)?.peopleCount ?? 0 } : item);
   const placeOf = (id: string) => (tab === 'unit' ? profiles.get(id)?.unitId : profiles.get(id)?.sectorId) ?? none;
   const choices: Choice[] = [
-    ...(mine && tab === 'unit' ? [] : [{ id: none, title: text.without }]),
+    ...(mine && tab === 'unit' ? [] : [{ id: none, title: text.without, ours: true }]),
     ...items.filter(item => item.isActive).map(item => ({ id: item.id, title: item.name, hint: pluralize(item.peopleCount, 'pessoa', 'pessoas') })),
   ];
   const marks = new Map(choices.map(choice => {

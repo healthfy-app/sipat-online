@@ -57,13 +57,13 @@ export default function CollaboratorsTable({ rows, total, page, size, onPage, on
             <TableCell className="min-w-52">
               <div className="flex min-w-0 items-center gap-3">
                 <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{initials(person.displayName)}</span>
-                <div className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm">{person.displayName}</strong><LevelBadge level={person.level} /></span><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
+                <div className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm" data-no-translate>{person.displayName}</strong><LevelBadge level={person.level} /></span><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
               </div>
             </TableCell>
             {placement && <TableCell className="max-md:hidden text-sm">
-              {placement.flagUnplaced && person.isActive && !profile?.unitId ? <Badge variant="warning">{unplacedName}</Badge> : nameOf(placement.registry.units, profile?.unitId)}
+              {placement.flagUnplaced && person.isActive && !profile?.unitId ? <Badge variant="warning">{unplacedName}</Badge> : <span data-no-translate>{nameOf(placement.registry.units, profile?.unitId)}</span>}
             </TableCell>}
-            {placement && <TableCell className="max-md:hidden text-sm">{nameOf(placement.registry.sectors, profile?.sectorId)}</TableCell>}
+            {placement && <TableCell className="max-md:hidden text-sm" data-no-translate>{nameOf(placement.registry.sectors, profile?.sectorId)}</TableCell>}
             <TableCell className="max-sm:hidden"><Badge variant={person.isActive ? (summary.status === 'completed' ? 'success' : 'default') : 'neutral'}>{statusText[summary.status]}</Badge></TableCell>
             <TableCell>
               <div aria-label={`${summary.overallProgressPercentage}% concluído`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={summary.overallProgressPercentage} className="flex min-w-28 items-center gap-2" role="progressbar">

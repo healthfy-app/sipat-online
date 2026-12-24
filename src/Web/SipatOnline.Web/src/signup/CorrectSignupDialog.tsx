@@ -37,12 +37,12 @@ export default function CorrectDialog({ person, onClose, onSaved }: { person: Si
       <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={limits.registration} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
       {units.length > (mine ? 1 : 0) && <Field htmlFor="signup-unit" label="Unidade">
         <NativeSelect id="signup-unit" onChange={event => setForm({ ...form, unitId: event.target.value, sectorId: '' })} value={form.unitId}>
-          {!mine && <option value="">Sem unidade</option>}{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+          {!mine && <option value="">Sem unidade</option>}{units.map(unit => <option data-no-translate key={unit.id} value={unit.id}>{unit.name}</option>)}
         </NativeSelect>
       </Field>}
       {sectors.length > 0 && <Field htmlFor="signup-sector" label="Setor">
         <NativeSelect id="signup-sector" onChange={event => setForm({ ...form, sectorId: event.target.value })} value={form.sectorId}>
-          <option value="">Sem setor</option>{sectors.map(sector => <option key={sector.id} value={sector.id}>{sector.name}</option>)}
+          <option value="">Sem setor</option>{sectors.map(sector => <option data-no-translate key={sector.id} value={sector.id}>{sector.name}</option>)}
         </NativeSelect>
       </Field>}
       <DialogActions>
