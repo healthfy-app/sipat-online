@@ -23,7 +23,7 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
                               join message in moderation.Of(viewer, db.ChatMessages.AsNoTracking()) on report.MessageId equals message.Id
                               where report.ResolvedAt == null
                               orderby report.CreatedAt
-                              select new ReportedMessage(report.Id, report.Category, report.Reason, report.CreatedAt, message.Id, message.UnitId, message.AuthorId,
+                              select new ReportedMessage(report.Id, report.Category, report.CreatedAt, message.Id, message.UnitId, message.AuthorId,
                                   message.FromOperation, message.Body, message.RemovedAt != null, message.HiddenAt != null))
             .Take(ChatLimits.ReportsShown).ToListAsync(cancellationToken);
         var authors = reported.Select(message => message.AuthorId).Distinct().ToArray();
@@ -40,7 +40,7 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
         await (from mute in db.ChatMutes.AsNoTracking()
                join user in db.Users.AsNoTracking().Within(viewer.Reach.Narrow(PeopleScope.Everyone)) on mute.UserId equals user.Id
                orderby user.DisplayName
-               select new ChatMuted(user.Id, user.DisplayName, mute.Reason, mute.MutedAt)).ToListAsync(cancellationToken);
+               select new ChatMuted(user.Id, user.DisplayName, mute.MutedAt)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ChatAuditLine>> AuditAsync(Guid tenant, CancellationToken cancellationToken)
     {
