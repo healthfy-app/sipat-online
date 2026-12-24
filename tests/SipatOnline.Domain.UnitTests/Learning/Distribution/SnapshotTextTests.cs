@@ -1,7 +1,8 @@
 using System.Text.Json;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Tests.Learning;
 
-namespace SipatOnline.Application.UnitTests.Learning.Distribution;
+namespace SipatOnline.Domain.UnitTests.Learning.Distribution;
 
 /// <summary>
 /// What is frozen with a day is compared, word for word, with what would be frozen now: another field in it would make every

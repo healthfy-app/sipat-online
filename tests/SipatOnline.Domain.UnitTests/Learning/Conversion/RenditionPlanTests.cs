@@ -1,7 +1,7 @@
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Conversion;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Conversion;
 
 public sealed class RenditionPlanTests
 {

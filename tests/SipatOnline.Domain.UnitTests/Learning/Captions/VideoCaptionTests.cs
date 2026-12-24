@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Captions;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Captions;
 
 public sealed class VideoCaptionTests
 {

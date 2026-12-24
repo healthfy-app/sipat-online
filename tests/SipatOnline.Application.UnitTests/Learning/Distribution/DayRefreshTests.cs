@@ -3,6 +3,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
@@ -60,24 +61,18 @@ public sealed class DayRefreshTests
     }
 
     [Fact]
-    public async Task A_day_that_was_never_published_or_has_a_game_that_is_gone_stays_as_it_is()
+    public async Task A_day_that_was_never_published_stays_as_it_is()
     {
-        var days = new FakePublishedDays(Kept(opening));
+        var days = new FakePublishedDays(null);
 
-        Assert.False(await RefreshAsync(new FakePublishedDays(null), [opening]));
-        Assert.False(await RefreshAsync(days, [DayScene.House("Altura", Guid.NewGuid())]));
+        Assert.False(await RefreshAsync(days, [opening]));
         Assert.Empty(days.Changes);
     }
 
     /// <summary>The day delivered with these videos, its games frozen as the library has them.</summary>
-    private static PublishedDay Kept(params PlatformCourseVideo[] videos)
-    {
-        var content = new CourseSnapshots(DayScene.Games()).CreateSnapshotAsync(DayScene.Course(videos), default).Result.Value;
-        return DayScene.Delivered(videos) with { Content = content };
-    }
-
-    private static DayRefresh On(FakePublishedDays days) => new(days, new CourseSnapshots(DayScene.Games()), new FixedClock(DayScene.Now));
+    private static PublishedDay Kept(params PlatformCourseVideo[] videos) =>
+        DayScene.Delivered(videos) with { Content = SceneLibrary.Prepared(DayScene.Course(videos)).Content };
 
     private static Task<bool> RefreshAsync(FakePublishedDays days, PlatformCourseVideo[] videos, bool over = false) =>
-        On(days).RefreshAsync(Company, Guid.NewGuid(), DayScene.Course(videos), over, default);
+        new DayRefresh(days, new FixedClock(DayScene.Now)).RefreshAsync(Company, Guid.NewGuid(), SceneLibrary.Prepared(DayScene.Course(videos)), over, default);
 }

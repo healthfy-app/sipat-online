@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Certificates;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Certificates;
 
 public sealed class CertificateRulesTests
 {

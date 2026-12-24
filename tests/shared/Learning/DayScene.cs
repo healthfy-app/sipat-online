@@ -1,11 +1,9 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
-using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Tracks;
 
-namespace SipatOnline.Application.UnitTests.Learning.Distribution;
+namespace SipatOnline.Tests.Learning;
 
 /// <summary>A course on its way to a day, and the day a company already has of it.</summary>
 internal static class DayScene
@@ -44,13 +42,4 @@ internal static class DayScene
         content.Content, HoldsContent: false);
 
     public static PublishedDay Delivered(PlatformCourseVideo[] videos, params CourseModulePlacement[] games) => Delivered(Content(videos, games));
-
-    /// <summary>The games of the scene, in the library.</summary>
-    public static FakeGames Games()
-    {
-        var games = new FakeGames([]);
-        foreach (var id in new[] { Quiz, Puzzle })
-            games.Kept[id] = new GameModule(id, "Capacetes", GamificationGameType.Quiz, [new GameQuestion("Qual capacete?", ["Azul", "Amarelo"], 1)], Now);
-        return games;
-    }
 }

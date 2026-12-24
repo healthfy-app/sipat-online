@@ -1,5 +1,5 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
+using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -9,6 +9,7 @@ using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Programs;
 using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
@@ -123,11 +124,11 @@ public sealed class DayDeliveryTests
 
     private Task<Result<ProgramApplication>> DeliverAsync(ProgramTraining delivered, params ProgramDay[] days)
     {
-        var (snapshots, clock) = (new CourseSnapshots(DayScene.Games()), new FixedClock(DayScene.Now));
-        var creation = new TrackCreation(snapshots, made, new FakeDistributionPeople(), new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
+        var clock = new FixedClock(DayScene.Now);
+        var creation = new TrackCreation(made, new FakeDistributionPeople(), new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)),
             new AuditLines(FakeCurrentActor.Administrator, new FakeTenantContext(training.TenantId), clock), clock);
-        var preparation = new DayPreparation(new FakeGrids([]), stops, new FakeVideoLibrary([], opening, heights, stretching), snapshots, clock);
-        return new DayDelivery(preparation, new DayPublishing(tracks, creation, new DayRefresh(published, snapshots, clock)), tracks, tracks, clock)
+        var preparation = new DayPreparation(new FakeGrids([]), stops, new FakeVideoLibrary([], opening, heights, stretching), new CourseSnapshots(SceneLibrary.Games()), clock);
+        return new DayDelivery(preparation, new DayPublishing(tracks, creation, new DayRefresh(published, clock)), tracks, tracks, clock)
             .DeliverAsync(delivered, days, default);
     }
 }
