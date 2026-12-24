@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Mail;
 using System.Net.Mime;
 using System.Text;
@@ -46,5 +47,19 @@ public sealed class SiteMailEnvelopeTests
         Assert.Contains("&lt;script&gt;", page, StringComparison.Ordinal);
         Assert.DoesNotContain("<script", page, StringComparison.Ordinal);
         Assert.DoesNotContain("<img", page, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Enviado porque alguém pediu uma senha nova.")]
+    public void The_page_and_the_plain_text_give_the_same_reason_for_the_e_mail(string? why)
+    {
+        var options = Options.Create(new SiteMailOptions());
+        var content = new MailContent("", "", "", "", []);
+        if (why is not null) content = content with { Why = why };
+
+        var said = why ?? SiteMailWords.Automatic;
+        Assert.Contains(said, WebUtility.HtmlDecode(new MailPage(options).Render("Senha nova", content)), StringComparison.Ordinal);
+        Assert.Contains(said, new MailPlainText(options).Render(content), StringComparison.Ordinal);
     }
 }

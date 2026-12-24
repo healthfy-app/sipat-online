@@ -10,6 +10,7 @@ import {
 } from '../api';
 import { partnerPortalTenant, restorePartnerCompany } from '../partners/partnerPages';
 import { companyContextKey } from './companyAccess';
+import { bringPortal } from './portals';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 export type AppState =
@@ -47,6 +48,7 @@ export function usePortalBoot() {
             sessionStorage.setItem(companyContextKey, companyId);
           }
         }
+        if (session) await bringPortal(session);
         if (active) {
           setState({ status: 'ready', tenant, session, platformPortal });
         }

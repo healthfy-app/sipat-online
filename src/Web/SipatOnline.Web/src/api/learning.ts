@@ -1,5 +1,6 @@
 import type { GameModule } from './games';
 import { okJson, requestJson, takeBoot } from './http';
+import { participationRows, type ParticipationTable } from './participationTable';
 import { type LearningParticipantProgress, type Place, placeQuery } from './people';
 import type { LearningPlaybackSession } from './session';
 
@@ -105,8 +106,8 @@ export interface LearningProgress {
   completedAt: string | null;
 }
 
-export function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
-  return requestJson<LearningParticipantProgress[]>(`/api/admin/learning/participation${placeQuery(place, true)}`);
+export async function listLearningParticipation(place?: Place): Promise<LearningParticipantProgress[]> {
+  return participationRows(await requestJson<ParticipationTable>(`/api/admin/learning/participation?table=true${placeQuery(place, false)}`));
 }
 
 export function listAssignedLearningTracks(): Promise<LearningTrackCard[]> {

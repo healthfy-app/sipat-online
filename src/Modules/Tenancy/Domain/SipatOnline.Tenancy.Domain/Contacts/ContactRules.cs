@@ -1,4 +1,4 @@
-using System.Net.Mail;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Domain.Contacts;
 
@@ -18,10 +18,7 @@ public static class ContactRules
     /// <summary>The e-mail in small letters, as it is kept, or null when it is none.</summary>
     public static string? Email(string? value) => value?.Trim().ToLowerInvariant() is { } email && IsEmail(email) ? email : null;
 
-    /// <summary>Whether a text is one e-mail and nothing else: no spaces, no name beside it, and a domain with a dot.</summary>
-    public static bool IsEmail(string email) =>
-        email.Length <= EmailLength && !email.Any(char.IsWhiteSpace) && MailAddress.TryCreate(email, out var address) &&
-        address.Address == email && address.Host.Contains('.', StringComparison.Ordinal);
+    public static bool IsEmail(string email) => email.Length <= EmailLength && EmailAddress.IsOne(email);
 
     /// <summary>The digits of a Brazilian phone with its area code, or null.</summary>
     public static string? Phone(string? value)

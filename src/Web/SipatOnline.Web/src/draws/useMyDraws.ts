@@ -1,21 +1,32 @@
 import { useEffect, useState } from 'react';
 import { listMyDraws, type MyDraw } from '@/api';
+import { deviceCopy } from '@/lib/deviceCopy';
 import { keptAnswer } from '@/lib/keptAnswer';
 
 // the welcome card and a training's page both ask; one answer serves both while the person moves between them. It is
 // kept by person: a shared phone signs one out and another in without reloading the page
 const kept = keptAnswer(() => Promise.resolve().then(() => listMyDraws()));
 
-/** The draws of the participant's trainings; empty where the company has the draw off or nothing was drawn yet. */
-export function useMyDraws(participantId?: string, enabled = true): MyDraw[] {
-  const [draws, setDraws] = useState<MyDraw[]>([]);
+/** What was last seen on this device, for the badge to be there at once. The names of who won only come with the answer. */
+const lastSeen = deviceCopy<MyDraw[]>('sipat:my-draws:', Array.isArray);
+const none: MyDraw[] = [];
+
+/**
+ * The draws of the participant's trainings; empty where the company has the draw off or nothing was drawn yet. They are
+ * asked for right away and given once there is something on screen to show them in (`shown`), as the place in the ranking.
+ */
+export function useMyDraws(participantId?: string, shown = true): MyDraw[] {
+  const [draws, setDraws] = useState<MyDraw[]>(() => lastSeen.read(participantId) ?? none);
   useEffect(() => {
-    if (!enabled) return;
     let current = true;
-    kept.ask(participantId).then(answer => { if (current) setDraws(answer); }, () => { if (current) setDraws([]); });
+    kept.ask(participantId).then(answer => {
+      if (!current) return;
+      setDraws(answer);
+      lastSeen.write(participantId, answer.map(draw => ({ ...draw, winners: [], prizeList: [] })));
+    }, () => undefined);
     return () => { current = false; };
-  }, [participantId, enabled]);
-  return draws;
+  }, [participantId]);
+  return shown ? draws : none;
 }
 
 const recent = (draw: MyDraw) => draw.stage === 'Published' && !!draw.publishedAt && Date.now() - new Date(draw.publishedAt).getTime() < 3 * 86_400_000;

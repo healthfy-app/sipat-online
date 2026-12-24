@@ -36,7 +36,7 @@ body {
 }
 
 h1, h2, h3, p { margin-top: 0; }
-h1, h2, h3 { font-family: 'Schibsted Grotesk', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; }
+h1, h2, h3 { font-family: 'Schibsted Grotesk', 'Schibsted Roboto', 'Schibsted Arial', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; }
 
 a { color: inherit; text-decoration: none; }
 button, input, textarea, select { font: inherit; }
@@ -71,7 +71,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   min-height: 100vh;
   color: var(--ink);
   background: var(--canvas);
-  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Jakarta Roboto', 'Jakarta Arial', Inter, Arial, sans-serif;
 }
 [data-portal='learner'] :is(button, input, select, textarea) { font: inherit; }
 /* heavier than a class of the component, whatever it asks for: a thumb has to find it */

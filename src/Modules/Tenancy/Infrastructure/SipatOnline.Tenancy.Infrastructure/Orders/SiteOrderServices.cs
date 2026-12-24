@@ -68,7 +68,7 @@ internal static class SiteOrderServices
         services.AddScoped<PaidOrder>();
         services.AddScoped<SiteKeys>();
         services.AddScoped<SiteCompanyOpener>();
-        services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();
+        services.AddSingleton<IPaymentAlarm, LoggedPaymentAlarm>();
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
     }

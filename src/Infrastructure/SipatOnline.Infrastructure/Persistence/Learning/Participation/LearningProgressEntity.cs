@@ -22,6 +22,9 @@ public sealed class LearningProgressEntity
 
     public string WatchedRangesJson { get; set; } = "[]";
 
+    /// <summary>How long the stretches watched are together: the database works it out whenever they change.</summary>
+    public long WatchedMilliseconds { get; private set; }
+
     public DateTimeOffset FirstStartedAt { get; set; }
 
     public DateTimeOffset LastAccessedAt { get; set; }
