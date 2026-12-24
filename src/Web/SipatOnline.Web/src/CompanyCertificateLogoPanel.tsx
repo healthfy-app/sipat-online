@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
+import { classicButton } from './components/ui/button';
+
+const fileInput = 'min-h-9 w-full rounded-lg border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';
 
 /**
  * The company's logo for its certificates. By default it brings its own button; when `openRequest` is given the
@@ -41,7 +44,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
   }, [openRequest]);
 
   return <>
-    {openRequest === undefined && <button className="button button-secondary" onClick={() => void load()} type="button">Logo do certificado</button>}
+    {openRequest === undefined && <button className={classicButton({ variant: 'secondary' })} onClick={() => void load()} type="button">Logo do certificado</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title="Logo da empresa no certificado">
       <p>Envie a logo oficial da empresa contratante. Ela será incorporada ao PDF, sem depender de links externos.</p>
       {configured && <figure className="certificate-company-logo"><img
@@ -49,12 +52,12 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
         src={`/api/platform/companies/${companyId}/learning/certificate-logo/image?v=${version}`}
         onError={() => setError('Não foi possível exibir a logo cadastrada. Tente recarregar ou enviar o arquivo novamente.')} /></figure>}
       {busy && <LoadingState compact>Processando logo...</LoadingState>}
-      {error && <div className="form-error" role="alert"><p>{error}</p>
-        <button className="button button-quiet" onClick={() => void load()} disabled={busy} type="button">Recarregar logo</button></div>}
+      {error && <div className="m-0 rounded-[0.5625rem] border border-(--danger-line) bg-destructive-soft px-3.5 py-3 text-[0.84rem] leading-[1.5] text-destructive" role="alert"><p>{error}</p>
+        <button className={classicButton({ variant: 'quiet' })} onClick={() => void load()} disabled={busy} type="button">Recarregar logo</button></div>}
       {notice && <p role="status">{notice}</p>}
-      <form className="event-form event-form-single" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <div className="field"><label htmlFor="certificate-company-logo">Arquivo da logo (PNG)</label>
-          <input accept=".png,image/png" disabled={busy} id="certificate-company-logo" key={version}
+      <form className="mt-[1.4375rem] grid grid-cols-[1fr] gap-x-[1.125rem] gap-y-[0.9375rem]" onSubmit={event => { event.preventDefault(); void save(); }}>
+        <div className="grid content-start gap-1.5 max-[681px]:col-start-1"><label className="m-0 text-[0.8125rem] font-semibold text-foreground" htmlFor="certificate-company-logo">Arquivo da logo (PNG)</label>
+          <input accept=".png,image/png" className={fileInput} disabled={busy} id="certificate-company-logo" key={version}
             onChange={event => {
               const selected = event.target.files?.[0] ?? null;
               setNotice(''); setError(''); setFile(null);
@@ -64,9 +67,9 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
               }
               setFile(selected);
             }} type="file" aria-describedby="certificate-logo-hint" />
-          <p className="field-hint" id="certificate-logo-hint">Até 256 KB e 2000 × 2000 pixels. Prefira fundo transparente e espaço livre ao redor da marca.</p>
+          <p className="text-[0.75rem] leading-[1.4] text-muted-foreground" id="certificate-logo-hint">Até 256 KB e 2000 × 2000 pixels. Prefira fundo transparente e espaço livre ao redor da marca.</p>
         </div>
-        <button className="button button-primary" disabled={busy || !file} type="submit">Salvar logo do certificado</button>
+        <button className={classicButton({ variant: 'primary' })} disabled={busy || !file} type="submit">Salvar logo do certificado</button>
       </form>
     </CourseDialog>}
   </>;

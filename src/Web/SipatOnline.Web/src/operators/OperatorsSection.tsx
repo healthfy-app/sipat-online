@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listPlatformOperators, type PlatformOperator } from '@/api';
 import { Button } from '@/components/ui/button';
+import { SettingsSection, settingsNote } from '@/components/ui/settings';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { brasiliaDay } from '@/lib/format';
 import AddOperatorDialog from './AddOperatorDialog';
@@ -29,18 +30,11 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
   }
 
   return (
-    <section aria-labelledby="platform-settings-operators" className="settings-section">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">ACESSO TOTAL</p>
-          <h2 id="platform-settings-operators">Superusuários</h2>
-        </div>
-        <Button onClick={() => setIsAdding(true)}>Novo superusuário</Button>
-      </div>
-      <p className="muted-copy">Entram por este endereço e cuidam de todas as empresas.</p>
+    <SettingsSection action={<Button onClick={() => setIsAdding(true)}>Novo superusuário</Button>} eyebrow="ACESSO TOTAL" title="Superusuários" titleId="platform-settings-operators">
+      <p className={settingsNote}>Entram por este endereço e cuidam de todas as empresas.</p>
       {notice && <p className="my-3 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status">{notice}</p>}
       {error && <p className="my-3 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-      {!operators && !error && <p className="muted-copy" role="status">Carregando...</p>}
+      {!operators && !error && <p className={settingsNote} role="status">Carregando...</p>}
       {operators && (
         <Table>
           <TableHeader>
@@ -62,6 +56,6 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
         </Table>
       )}
       {isAdding && <AddOperatorDialog onClose={() => setIsAdding(false)} onCreated={handleCreated} />}
-    </section>
+    </SettingsSection>
   );
 }
