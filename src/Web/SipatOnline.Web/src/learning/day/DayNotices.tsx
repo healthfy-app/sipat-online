@@ -2,13 +2,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 
 /** Quiet while it saves by itself: only someone waiting on a save, or a save that failed, is told. */
-export function DaySaveNotice({ saving, waiting, failed, message, onRetry }: {
-  saving: boolean; waiting: boolean; failed: boolean; message: string; onRetry: () => void;
+export function DaySaveNotice({ saving, waiting, failed, message, changed, onRetry }: {
+  saving: boolean; waiting: boolean; failed: boolean; message: string;
+  /** The day changed and was read again: said here, with nothing to try again. */
+  changed: string; onRetry: () => void;
 }) {
   return (
     <div className="day-notices">
       <span className="day-save" role="status">
-        {saving && (waiting || failed) ? 'Salvando seu progresso...' : failed ? message : ''}
+        {saving && (waiting || failed) ? 'Salvando seu progresso...' : failed ? message : changed}
       </span>
       {failed && <button className="button button-secondary" disabled={saving}
         onClick={onRetry} type="button">Tentar salvar progresso</button>}

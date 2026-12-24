@@ -44,6 +44,8 @@ export interface CourseLessonDraft {
 export interface CourseModulePlacement {
   moduleId: string;
   afterVideoCount: number;
+  /** The título whose first video this game comes before; empty, it stays with the video before it. */
+  opensLessonId?: string | null;
 }
 export async function deletePlatformCourse(courseId: string): Promise<void> {
   await request(`/api/platform/catalog/courses/${courseId}`, { method: 'DELETE' });

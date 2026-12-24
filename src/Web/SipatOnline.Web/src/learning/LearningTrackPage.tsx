@@ -63,13 +63,14 @@ export default function LearningTrackPage({
   } = useCountdown(selectedLessonId, selectedLessonRef);
   const {
     activeSession, isStartingPlayback, playbackError, isSaving, saveFailed, saveMessage, saveInFlightRef,
-    savePlayback, handleVideoEnded, sendQuality, dropSession, retryPlayback,
-  } = usePlaybackSaves({ apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter });
+    savePlayback, handleVideoEnded, sendQuality, dropSession, retryPlayback, dayChangedMessage, dismissDayChanged,
+  } = usePlaybackSaves({ trackId, apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter, reload });
   const {
     switchingLesson, startingDay, leaveTo, selectLesson, unsavedExit, retryUnsavedExit, stay, leaveUnsaved,
   } = useLeaveGuard({ playerRef, videoRef, saveInFlightRef, saveFailed, selectedLessonId, setSelectedLessonId, setOpenedGames });
   const { startActivity, goForward } = useDayAdvance({
     experience, selectedLesson, activities, sessionId: activeSession?.sessionId, startingDay, playerRef, videoRef, setGoingOn,
+    dayChanged: dayChangedMessage,
   });
   const trainingPath = useDayTraining(assignedTracks, experience, setSummary);
 
@@ -86,6 +87,7 @@ export default function LearningTrackPage({
         return savePlayback(event.reason, event.positionMs, event.range);
       case 'playing':
         setIsPlaying(true);
+        dismissDayChanged();
         // watching the finished video again cancels the countdown
         setGoingOn(false);
         if (activeSession?.expiresAt && Date.parse(activeSession.expiresAt) <= Date.now()) {
@@ -242,7 +244,7 @@ export default function LearningTrackPage({
             </div>
           )}
 
-          <DaySaveNotice failed={saveFailed} message={saveMessage}
+          <DaySaveNotice changed={dayChangedMessage} failed={saveFailed} message={saveMessage}
             onRetry={() => void playerRef.current?.requestSave('pause')} saving={isSaving} waiting={switchingLesson} />
 
           {unsavedExit && (

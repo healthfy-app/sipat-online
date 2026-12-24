@@ -3,7 +3,8 @@ import type { PlatformCourse } from '../api';
 import type { CourseSettingsValues } from './CourseConfigureStep';
 import type { OutlineActions } from './outlineContract';
 import { addLesson, moveLesson, moveVideoInStructure, removeLesson, removeVideo, renameLesson, retitleVideo } from './courseStructure';
-import { lessonAt, moveActivity, placementsAfterMove, removeActivity, type groupTrackByLesson } from './courseTrack';
+import { moveActivity, placementsAfterMove, removeActivity } from './activityMoves';
+import { lessonAt, type groupTrackByLesson } from './courseTrack';
 import { maxGameRows } from '@/sipatBuilder/model';
 import type { useCourseChanges } from './useCourseChanges';
 
@@ -69,9 +70,9 @@ export function outlineActionsOf({ course, groups, week, dirty, changes, setSele
       if (!placements || !after || !from) return;
       const at = after(placementIndex);
       // as on the board of days: a game sits on a título once, and a título takes so many games
-      const target = lessonAt(course, placements[at].afterVideoCount);
-      if (target && target.id !== lessonAt(course, from.afterVideoCount)?.id) {
-        const there = placements.filter((item, index) => index !== at && lessonAt(course, item.afterVideoCount)?.id === target.id);
+      const target = lessonAt(course, placements[at]);
+      if (target && target.id !== lessonAt(course, from)?.id) {
+        const there = placements.filter((item, index) => index !== at && lessonAt(course, item)?.id === target.id);
         if (there.some((item) => item.moduleId === from.moduleId)) {
           onError(`Este jogo já está em “${target.title}”. Um jogo entra uma vez só em cada ${place}.`);
           return;

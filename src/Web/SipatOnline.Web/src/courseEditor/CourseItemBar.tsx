@@ -37,7 +37,8 @@ export default function CourseItemBar({ item, busy, actions, locks = noLocks }: 
   if (item.kind === 'activity') {
     const details = [
       item.module.questions.length > 0 ? pluralize(item.module.questions.length, 'pergunta', 'perguntas') : '',
-      item.afterVideoCount === 0 ? 'antes do 1º vídeo' : `depois do ${item.afterVideoCount}º vídeo`,
+      item.opensLessonId ? `abre “${item.opensLessonTitle}”`
+        : item.afterVideoCount === 0 ? 'antes do 1º vídeo' : `depois do ${item.afterVideoCount}º vídeo`,
     ].filter(Boolean).join(' · ');
     return (
       <p className="m-0 flex min-w-0 items-center gap-2 text-sm motion-safe:animate-arrive" key={item.key}>

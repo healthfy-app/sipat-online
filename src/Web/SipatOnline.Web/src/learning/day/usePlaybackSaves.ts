@@ -13,11 +13,13 @@ import type { PlayerQualitySummary, SaveReason, WatchedRange } from '@sipat/vide
 import { getLearningErrorMessage } from '../learningHelpers';
 import { isExternalLesson } from './dayLessons';
 import { withProgress } from './dayProgress';
+import { useDayChanged } from './useDayChanged';
 
 /** The playback session of the video on stage and the saves of what is watched in it. */
 export function usePlaybackSaves({
-  apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter,
+  trackId, apiTrackId, selectedLessonId, selectedLesson, selectedLessonRef, setExperience, goOnAfter, reload,
 }: {
+  trackId: string;
   apiTrackId: string | null;
   selectedLessonId: string | null;
   selectedLesson: LearningLessonProgress | null;
@@ -25,6 +27,8 @@ export function usePlaybackSaves({
   setExperience: Dispatch<SetStateAction<LearningExperience | null>>;
   /** Called once a video counts, by the save of its end or by the end itself. */
   goOnAfter: (lessonId: string) => void;
+  /** Reads the day again. */
+  reload: () => void;
 }) {
   // the session remembers its lesson, so a player never mounts with one lesson's session under another lesson
   const [playbackSession, setPlaybackSession] = useState<(LearningPlaybackSession & { lessonId: string }) | null>(null);
@@ -42,6 +46,9 @@ export function usePlaybackSaves({
   // what the save of the end of the video did: the 'ended' event that follows only advances when neither happened
   const endedSaveRef = useRef<'failed' | 'moved' | null>(null);
   const completedLessonIdsRef = useRef(new Set<string>());
+  // a session of a video that left the day: what the player still asks to save of it has nowhere to go
+  const goneSessionRef = useRef('');
+  const dayChanged = useDayChanged(trackId, reload);
   const activeSession = playbackSession && playbackSession.lessonId === selectedLesson?.id ? playbackSession : null;
   playbackIdentityRef.current = `${apiTrackId}/${selectedLessonId}/${activeSession?.sessionId}`;
 
@@ -67,11 +74,12 @@ export function usePlaybackSaves({
     startLearningPlayback(apiTrackId, lessonId)
       .then((session) => {
         if (active) {
+          dayChanged.started();
           setPlaybackSession({ ...session, lessonId });
         }
       })
       .catch((playbackErrorValue: unknown) => {
-        if (active) {
+        if (active && !dayChanged.take(playbackErrorValue)) {
           setPlaybackError(getLearningErrorMessage(playbackErrorValue));
         }
       })
@@ -107,7 +115,7 @@ export function usePlaybackSaves({
     while (pendingSaveRef.current) {
       await pendingSaveRef.current;
     }
-    if (playbackIdentityRef.current !== identity) return true;
+    if (playbackIdentityRef.current !== identity || goneSessionRef.current === session.sessionId) return true;
 
     const clamp = (value: number) => Math.min(lesson.durationMilliseconds, Math.max(0, value));
     const positionMilliseconds = clamp(positionMs);
@@ -152,6 +160,14 @@ export function usePlaybackSaves({
         advanceAfterCompletionRef.current = false;
         endedSaveRef.current = 'failed';
       }
+      // nothing left to save: whoever waits for this save to leave the video goes on
+      if (dayChanged.take(saveError)) {
+        goneSessionRef.current = session.sessionId;
+        setPlaybackSession(null);
+        setSaveMessage('');
+        setSaveFailed(false);
+        return true;
+      }
       setSaveMessage(getLearningErrorMessage(saveError));
       setSaveFailed(true);
       return false;
@@ -162,7 +178,7 @@ export function usePlaybackSaves({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, selectedLesson]);
+  }, [activeSession, apiTrackId, applyProgress, selectedLesson, trackId]);
 
   function advanceToNextLessonIfCompleted(progress: LearningProgress) {
     if (!progress.isCompleted || !advanceAfterCompletionRef.current || !selectedLesson) {
@@ -204,6 +220,9 @@ export function usePlaybackSaves({
   return {
     activeSession, isStartingPlayback, playbackError, isSaving, saveFailed, saveMessage, saveInFlightRef,
     savePlayback, handleVideoEnded, sendQuality,
+    /** What the server said when the day changed, until a video plays. */
+    dayChangedMessage: dayChanged.message,
+    dismissDayChanged: dayChanged.dismiss,
     /** The session in use no longer serves: says why, and waits for the person to ask for another. */
     dropSession: (message: string) => { setPlaybackSession(null); setPlaybackError(message); },
     retryPlayback: () => setPlaybackRetry((value) => value + 1),
