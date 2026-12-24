@@ -29,8 +29,7 @@ const team = (over: Partial<api.CompanyTeam> = {}): api.CompanyTeam => ({
   ],
   appoints: false, ...over,
 });
-const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
-const registry: api.CompanyRegistry = { units: [{ id: 'vila', name: 'Vila Velha', isActive: true, peopleCount: 2 }, { id: 'serra', name: 'Serra', isActive: true, peopleCount: 1 }], sectors: [], rules, people: 3, unplaced: 0 };
+const registry: api.CompanyRegistry = { units: [{ id: 'vila', name: 'Vila Velha', isActive: true, peopleCount: 2 }, { id: 'serra', name: 'Serra', isActive: true, peopleCount: 1 }], sectors: [], people: 3, unplaced: 0 };
 
 beforeEach(() => {
   localStorage.clear();

@@ -25,7 +25,7 @@ public sealed class IdentityApiTests
         await AddUserInOtherTenantAsync(factory);
 
         using var anonymousClient = CreateClient(factory);
-        var anonymousResponse = await anonymousClient.GetAsync("/api/admin/users");
+        var anonymousResponse = await anonymousClient.GetAsync("/api/admin/users/participants");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
 
         using var adminClient = CreateClient(factory);
@@ -44,14 +44,14 @@ public sealed class IdentityApiTests
         var csrfResponse = await adminClient.SendAsync(createWithoutToken);
         Assert.Equal(HttpStatusCode.BadRequest, csrfResponse.StatusCode);
 
-        var listResponse = await adminClient.GetAsync("/api/admin/users?offset=0&limit=20");
+        var listResponse = await adminClient.GetAsync("/api/admin/users/participants?offset=0&limit=20");
         Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
         var page = await listResponse.Content.ReadFromJsonAsync<UserListResponse>();
         Assert.NotNull(page);
         Assert.Equal(1, page.TotalCount);
         Assert.Equal("admin-root", Assert.Single(page.Items).LoginIdentifier);
 
-        var invalidPageResponse = await adminClient.GetAsync("/api/admin/users?limit=101");
+        var invalidPageResponse = await adminClient.GetAsync("/api/admin/users/participants?limit=1001");
         Assert.Equal(HttpStatusCode.BadRequest, invalidPageResponse.StatusCode);
     }
 
@@ -165,7 +165,7 @@ public sealed class IdentityApiTests
             .Split(';', 2)[0];
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            "https://second-tenant.localhost/api/admin/users");
+            "https://second-tenant.localhost/api/admin/users/participants");
         request.Headers.Add("Cookie", authCookie);
 
         using var response = await client.SendAsync(request);

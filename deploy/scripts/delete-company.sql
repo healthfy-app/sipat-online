@@ -40,6 +40,7 @@ declare
     'delete from learning."CertificateTemplates" where "TenantId" = $1',
     'delete from tenancy."CompanySubjects" where "TenantId" = $1',
     'delete from tenancy."CompanyVideos" where "TenantId" = $1',
+    'delete from tenancy."CompanyVideoUploads" where "TenantId" = $1',
     -- the chat (the reports go with their messages)
     'delete from chat."Messages" where "TenantId" = $1',
     'delete from chat."Exports" where "TenantId" = $1',
@@ -67,6 +68,7 @@ declare
     'delete from identity."CompanySectors" where "TenantId" = $1',
     'delete from identity."CompanyUnits" where "TenantId" = $1',
     'delete from audit."AuditEntries" where "TenantId" = $1',
+    'delete from tenancy."CompanyAccessChanges" where "TenantId" = $1',
     'delete from tenancy."Tenants" where "Id" = $1'
   ];
 begin

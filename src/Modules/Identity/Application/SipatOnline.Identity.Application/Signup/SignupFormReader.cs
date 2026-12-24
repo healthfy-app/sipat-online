@@ -8,8 +8,6 @@ namespace SipatOnline.Identity.Application.Signup;
 /// <summary>The form as the server understands it; nothing the page checked is taken for granted.</summary>
 public sealed class SignupFormReader(ISignupDirectory directory)
 {
-    private const int MaximumEmailLength = 256;
-
     public async Task<Result<SignupPerson>> ReadAsync(RegisterSignupCommand form, SignupLinkState link, CancellationToken cancellationToken)
     {
         static Result<SignupPerson> Wrong(DomainError error) => Result<SignupPerson>.Failure(error);
@@ -21,7 +19,7 @@ public sealed class SignupFormReader(ISignupDirectory directory)
         if (number.Value.Value is null && link.Registration == SignupField.Required) return Wrong(SignupErrors.LoginMissing);
 
         var email = ProfileText.Email(link.Email == SignupField.None ? null : form.Email);
-        if (!email.IsSuccess || email.Value.Value is { Length: > MaximumEmailLength }) return Wrong(SignupErrors.EmailInvalid);
+        if (!email.IsSuccess) return Wrong(SignupErrors.EmailInvalid);
         if (email.Value.Value is null && link.Email == SignupField.Required) return Wrong(SignupErrors.EmailMissing);
 
         var phone = ProfileText.Phone(link.Phone == SignupField.None ? null : form.Phone);

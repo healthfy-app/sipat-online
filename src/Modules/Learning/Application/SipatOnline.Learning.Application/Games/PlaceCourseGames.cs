@@ -19,9 +19,14 @@ public sealed class PlaceCourseGames(CatalogAccess access, IGameReads games, Cou
         return await changes.OfGridAsync(command.CourseId, "learning.platform_course.modules_changed",
             async (course, token) =>
             {
-                if (placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count)) return GameErrors.PlacementInvalid;
+                if (placements.Any(item => !Fits(item, course))) return GameErrors.PlacementInvalid;
                 return await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), token) ? null : GameErrors.ModuleNotFound;
             },
             grid => grid.WithGames(placements), cancellationToken);
     }
+
+    /// <summary>The place exists in the training as it is now: after one of its videos, or at the start of one of its days.</summary>
+    private static bool Fits(CourseModulePlacement item, PlatformCourse course) =>
+        item.AfterVideoCount >= 0 && item.AfterVideoCount <= course.Videos.Count &&
+        (item.OpensLessonId is not { } opened || course.Lessons?.Any(lesson => lesson.Id == opened) == true);
 }

@@ -10,8 +10,7 @@ import SipatsPage from './SipatsPage';
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), createSipatEvent: vi.fn(), copySipatPlan: vi.fn(), launchSipat: vi.fn(), countAudience: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-const noRules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
-const minas = { units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 300 }], sectors: [], rules: noRules };
+const minas = { units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 300 }], sectors: [] };
 const Address = () => { const { pathname, search } = useLocation(); return <p>{pathname}{search}</p>; };
 
 const event = (id: string, title: string, startsAt: string, status: 'Draft' | 'Published' | 'Cancelled') =>
@@ -63,7 +62,6 @@ describe('SIPATs of a company', () => {
     vi.mocked(api.getCompanyRegistry).mockResolvedValue({
       units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 3 }, { id: 'sp', name: 'São Paulo', isActive: true, peopleCount: 2 }],
       sectors: [{ id: 'hr', name: 'RH', isActive: true, peopleCount: 1 }, { id: 'it', name: 'TI', isActive: true, peopleCount: 1 }],
-      rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false },
     });
     render(<MemoryRouter><SipatsPage basePath="/admin/treinamentos" /></MemoryRouter>);
 
@@ -75,7 +73,7 @@ describe('SIPATs of a company', () => {
     duringTheWeek();
     vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('b', 'SIPAT geral', '2026-11-09T00:00:00Z', 'Published')] });
     vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'b', days: 1, videos: 2, targets: [] }]);
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: noRules });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
     render(<MemoryRouter><SipatsPage basePath="/admin/treinamentos" /></MemoryRouter>);
     expect(await screen.findByRole('link', { name: 'Abrir SIPAT geral' })).toBeVisible();
     expect(screen.queryByText('Empresa inteira')).not.toBeInTheDocument();
@@ -134,7 +132,6 @@ describe('SIPATs of a company', () => {
     vi.mocked(api.getCompanyRegistry).mockResolvedValue({
       units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 3 }, { id: 'sp', name: 'São Paulo', isActive: true, peopleCount: 2 }],
       sectors: [{ id: 'it', name: 'TI', isActive: true, peopleCount: 1 }],
-      rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false },
     });
     render(<MemoryRouter><UnitScopeProvider enabled scopeKey="acme"><SipatsPage basePath="/admin/treinamentos" /></UnitScopeProvider></MemoryRouter>);
 

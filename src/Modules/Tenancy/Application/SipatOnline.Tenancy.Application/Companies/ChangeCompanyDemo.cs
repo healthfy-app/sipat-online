@@ -7,23 +7,10 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// The operator says whether a company is a demonstration. Nothing changes for its people; the operation stops counting
 /// it as a client.
 /// </summary>
-public sealed class ChangeCompanyDemo(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyDemoCommand, Done>
+public sealed class ChangeCompanyDemo(CompanyDesk desk) : IUseCase<ChangeCompanyDemoCommand, Done>
 {
-    public async Task<Result<Done>> HandleAsync(ChangeCompanyDemoCommand command, CancellationToken cancellationToken)
-    {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.DemoForbidden;
-        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return TenancyErrors.DemoNotFound;
-
-        if (company.IsDemo != command.IsDemo)
-        {
-            await audit.WriteCompanyChangeAsync(actor, company.Id, command.IsDemo ? "tenant.demo.marked" : "tenant.demo.unmarked", clock, cancellationToken);
-            // a second demonstration of the same partner: refused by the database, answered as a conflict
-            var saved = await companies.TrySaveAsync(company with { IsDemo = command.IsDemo }, cancellationToken);
-            if (!saved.IsSuccess) return saved;
-        }
-
-        return Done.Success;
-    }
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyDemoCommand command, CancellationToken cancellationToken) =>
+        (await desk.ChangeAsync(command.CompanyId, new CompanyChange(TenancyErrors.DemoForbidden, TenancyErrors.DemoNotFound,
+            company => company with { IsDemo = command.IsDemo },
+            command.IsDemo ? CompanyAuditActions.DemoMarked : CompanyAuditActions.DemoUnmarked), cancellationToken)).AsDone();
 }

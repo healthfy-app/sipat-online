@@ -8,28 +8,26 @@ using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The participants' records of a company, changed in the request's context and saved by <see cref="SaveAsync"/>.</summary>
 public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<PlatformIdentityUser> users) : IParticipantRecordStore
 {
-    private readonly Dictionary<Guid, PlatformIdentityUser> kept = [];
+    public Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
+        db.People(tenantId.Value).Where(user => user.Id == userId)
+            .Select(user => new ParticipantProfile(user.Id, user.RegistrationNumber, user.Email, user.Phone, user.UnitId, user.SectorId, null))
+            .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<ParticipantProfile?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
-    {
-        var user = await db.People(tenantId.Value).SingleOrDefaultAsync(item => item.Id == userId, cancellationToken);
-        if (user is null) return null;
-        kept[user.Id] = user;
-        return new ParticipantProfile(user.Id, user.RegistrationNumber, user.Email, user.Phone, user.UnitId, user.SectorId);
-    }
-
-    public async Task<IReadOnlyList<PlacedPerson>> PlacedAsync(
+    public async Task<IReadOnlyList<PlacedPerson>> HoldAsync(
         TenantId tenantId,
         PeopleScope scope,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken)
     {
-        var found = await db.People(tenantId.Value).Within(scope).Where(user => userIds.Contains(user.Id)).ToListAsync(cancellationToken);
+        var (company, chosen) = (tenantId.Value, userIds.ToArray());
+        // always in the same order, so that two moves of the same people never wait for each other
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM identity."Users" WHERE "TenantId" = {company} AND "Id" = ANY({chosen}) ORDER BY "Id" FOR NO KEY UPDATE""", cancellationToken);
+        var found = await db.People(tenantId.Value).Within(scope).Where(user => userIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.UnitId, user.SectorId }).ToListAsync(cancellationToken);
         var levels = await CompanyLevels.OfAsync(db, tenantId.Value, userIds, cancellationToken);
-        foreach (var user in found) kept[user.Id] = user;
         return found.Select(user => new PlacedPerson(user.Id, levels.GetValueOrDefault(user.Id), user.UnitId, user.SectorId)).ToArray();
     }
 
@@ -51,9 +49,9 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
         return sectors.AnyAsync(item => db.CompanyUnitSectors.Any(link => link.SectorId == item.Id && within.Contains(link.UnitId)), cancellationToken);
     }
 
-    public void Change(ParticipantProfile record)
+    public async Task ChangeAsync(TenantId tenantId, ParticipantProfile record, CancellationToken cancellationToken)
     {
-        var user = kept[record.Id];
+        var user = await db.People(tenantId.Value).SingleAsync(item => item.Id == record.Id, cancellationToken);
         user.RegistrationNumber = record.RegistrationNumber;
         user.Email = record.Email;
         user.NormalizedEmail = record.Email is null ? null : users.NormalizeEmail(record.Email);
@@ -61,22 +59,19 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
         user.UnitId = record.UnitId;
         user.SectorId = record.SectorId;
         user.ConcurrencyStamp = Guid.NewGuid().ToString();
-    }
-
-    public void Place(IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId)
-    {
-        foreach (var user in userIds.Select(id => kept[id]))
-        {
-            if (field == PlacementField.Unit) user.UnitId = valueId;
-            else user.SectorId = valueId;
-            user.ConcurrencyStamp = Guid.NewGuid().ToString();
-        }
-    }
-
-    public async Task SaveAsync(TenantId tenantId, CancellationToken cancellationToken)
-    {
         await db.SaveChangesAsync(cancellationToken);
-        // where a person is in a unit and a sector, that sector is one of that unit
+        await PlacedSectorLinks.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
+    }
+
+    public async Task PlaceAsync(
+        TenantId tenantId, IReadOnlyCollection<Guid> userIds, PlacementField field, Guid? valueId, CancellationToken cancellationToken)
+    {
+        var people = db.People(tenantId.Value).Where(user => userIds.Contains(user.Id));
+        // whoever read them before (a sheet being imported) sees them changed
+        var version = Guid.NewGuid().ToString();
+        await (field == PlacementField.Unit
+            ? people.ExecuteUpdateAsync(set => set.SetProperty(user => user.UnitId, valueId).SetProperty(user => user.ConcurrencyStamp, version), cancellationToken)
+            : people.ExecuteUpdateAsync(set => set.SetProperty(user => user.SectorId, valueId).SetProperty(user => user.ConcurrencyStamp, version), cancellationToken));
         await PlacedSectorLinks.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
     }
 }

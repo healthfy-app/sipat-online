@@ -44,14 +44,26 @@ public sealed class CompanyTrainingTests
     public async Task The_company_writes_the_name_and_the_description_and_the_rest_stays()
     {
         scene.Catalog.Courses.Kept[scene.Course.Id] = scene.Course with { GamificationEnabled = true, GameType = GamificationGameType.Memory };
-        var update = new UpdateCompanyTraining(scene.Door, scene.Catalog.Courses,
-            new UpdateCourseDetails(scene.Catalog.Access, scene.Catalog.Courses, scene.Catalog.Courses, scene.Catalog.CourseChanges));
 
-        var changed = await update.HandleAsync(new UpdateCompanyTrainingCommand(scene.Course.Id, "SIPAT 2027", "Texto"), default);
+        var changed = await Rename("SIPAT 2027");
 
         Assert.Equal(("SIPAT 2027", "Texto", PlatformCourseStatus.Published, true, GamificationGameType.Memory),
             (changed.Value.Title, changed.Value.Description, changed.Value.Status, changed.Value.GamificationEnabled, changed.Value.GameType));
         Assert.Equal("SIPAT 2027", scene.Catalog.Courses.Followed[scene.Course.Id]);
+        Assert.Equal(CatalogErrors.TitleInvalid, (await Rename(" ")).Error);
+    }
+
+    [Fact]
+    public async Task What_the_operation_changed_while_the_company_wrote_the_name_stays_changed()
+    {
+        var kept = scene.Catalog.Courses.Kept;
+        scene.Catalog.Grids.WhileWaiting = () =>
+            kept[scene.Course.Id] = kept[scene.Course.Id] with { Status = PlatformCourseStatus.Draft, GamificationEnabled = !scene.Course.GamificationEnabled };
+
+        var changed = await Rename("SIPAT 2027");
+
+        Assert.Equal(("SIPAT 2027", PlatformCourseStatus.Draft, !scene.Course.GamificationEnabled),
+            (changed.Value.Title, changed.Value.Status, changed.Value.GamificationEnabled));
     }
 
     [Fact]
@@ -137,6 +149,9 @@ public sealed class CompanyTrainingTests
 
     private GetCompanyTraining Open() => new(scene.Door, scene.Catalog.Courses, scene.Blocked);
 
+    private Task<Result<PlatformCourse>> Rename(string title) => new UpdateCompanyTraining(scene.Door, scene.Catalog.DetailsChange)
+        .HandleAsync(new UpdateCompanyTrainingCommand(scene.Course.Id, title, "Texto"), default);
+
     /// <summary>A model of the operation with a game in the middle of this video.</summary>
     private void Model(Guid video) =>
         scene.Catalog.Stops.Models.Add(new ModelCheckpoint(video, Guid.NewGuid(), DateTimeOffset.UnixEpoch, new VideoCheckpoint(5, Guid.NewGuid())));
@@ -164,7 +179,7 @@ public sealed class CompanyTrainingTests
 
         public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

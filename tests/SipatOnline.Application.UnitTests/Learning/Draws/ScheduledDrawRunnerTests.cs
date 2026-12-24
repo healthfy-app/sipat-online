@@ -17,6 +17,7 @@ public sealed class ScheduledDrawRunnerTests
     private static readonly Guid Company = Guid.NewGuid(), Training = Guid.NewGuid(), Today = Guid.NewGuid();
     private static readonly DateTimeOffset AtThree = new(2026, 12, 10, 15, 0, 0, Brasilia.Offset);
     private readonly List<string> journal = [];
+    private readonly OneTraining trainings = new(AtThree.AddDays(5));
     private readonly DrawPerson finished = new(Guid.NewGuid(), "Ana", null, null, null);
     private readonly DrawPerson started = new(Guid.NewGuid(), "Beto", null, null, null);
 
@@ -57,6 +58,22 @@ public sealed class ScheduledDrawRunnerTests
     }
 
     [Fact]
+    public async Task A_training_that_cannot_be_read_or_is_gone_holds_back_no_other()
+    {
+        var (broken, gone, other) = (Waiting() with { SipatEventId = Guid.NewGuid() }, Waiting() with { SipatEventId = Guid.NewGuid() }, Waiting());
+        trainings.Broken.Add(broken.SipatEventId);
+        trainings.Gone.Add(gone.SipatEventId);
+        var store = new FakeScheduledDraws(journal, broken, gone, other);
+
+        var (drawn, _, failed) = await Runner(store).RunDueAsync(default);
+
+        Assert.Equal(1, drawn);
+        Assert.Contains(broken.SipatEventId.ToString("D"), Assert.Single(failed).Message);
+        Assert.Equal((DrawStatus.Scheduled, DrawStatus.Scheduled, DrawStatus.Published),
+            (store.Kept[broken.Id].Status, store.Kept[gone.Id].Status, store.Kept[other.Id].Status));
+    }
+
+    [Fact]
     public async Task One_taken_out_or_put_on_a_later_hour_at_the_same_moment_is_not_drawn()
     {
         var (gone, later) = (Waiting(), Waiting());
@@ -92,10 +109,9 @@ public sealed class ScheduledDrawRunnerTests
 
     private ScheduledDrawRunner Runner(FakeScheduledDraws store)
     {
-        var training = new OneTraining(AtThree.AddDays(5));
         var grids = new FakeGrids([]);
-        grids.Kept[training.CourseId] = TrainingGrid.Empty.WithDays([new ProgramDay(Today, "Quinta", new DateOnly(2026, 12, 10), null, [], [])]);
-        var schedule = new DrawSchedule(training, new DayBoard(grids, new ModelCheckpoints(new FakeCheckpoints([]))));
+        grids.Kept[trainings.CourseId] = TrainingGrid.Empty.WithDays([new ProgramDay(Today, "Quinta", new DateOnly(2026, 12, 10), null, [], [])]);
+        var schedule = new DrawSchedule(trainings, new DayBoard(grids, new ModelCheckpoints(new FakeCheckpoints([]))));
         var reads = new FakeParticipationReads(Row(finished, done: true), Row(started, done: false));
         var urn = new DrawUrn(new FakeReachedTrainings(), reads, new FakeDrawDirectory(finished, started));
         return new ScheduledDrawRunner(store, urn, schedule, new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)), new FixedClock(AtThree));

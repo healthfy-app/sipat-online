@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
@@ -80,7 +79,8 @@ public static class CommentEndpoints
         // the company's administrator reads the likes of their own company: no company is asked for, it is the session's
         var companyLikes = endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes");
         companyLikes.MapGet("", async (string? days, HttpContext context, IUseCase<CompanyVideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
-            EngagementHttp.Fresh(context, await report.HandleAsync(new CompanyVideoLikeReportQuery(int.TryParse(days, out var length) ? length : null), token)));
+            EngagementHttp.Fresh(context, (await report.HandleAsync(new CompanyVideoLikeReportQuery(int.TryParse(days, out var length) ? length : null), token))
+                .Map(found => found.WithCompanyAddresses())));
         companyLikes.MapGet("/conversation", async (string? reference, HttpContext context,
             IUseCase<CompanyVideoLikeConversationQuery, VideoLikeConversation> conversation, CancellationToken token) =>
             EngagementHttp.Fresh(context, await conversation.HandleAsync(new CompanyVideoLikeConversationQuery(reference ?? string.Empty), token)));

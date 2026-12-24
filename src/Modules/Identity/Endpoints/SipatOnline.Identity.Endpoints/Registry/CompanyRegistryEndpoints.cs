@@ -7,7 +7,7 @@ using SipatOnline.Identity.Application.Registry;
 
 namespace SipatOnline.Identity.Endpoints.Registry;
 
-/// <summary>The units and sectors of a company, and the profile fields it once marked as required.</summary>
+/// <summary>The units and sectors of a company, and the sectors inside each unit.</summary>
 public static class CompanyRegistryEndpoints
 {
     public static IEndpointRouteBuilder MapCompanyRegistryEndpoints(this IEndpointRouteBuilder endpoints)
@@ -35,9 +35,6 @@ public static class CompanyRegistryEndpoints
         group.MapDelete("/units/{id:guid}/sectors/{sectorId:guid}", async (Guid id, Guid sectorId, IUseCase<RemoveUnitSectorCommand, CompanyRegistry> remove, CancellationToken cancellationToken) =>
                 (await remove.HandleAsync(new RemoveUnitSectorCommand(id, sectorId), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("ManageUnits").WithName("RemoveUnitSector");
-        group.MapPut("/rules", async (ProfileRules rules, IUseCase<SaveProfileRulesCommand, ProfileRules> save, CancellationToken cancellationToken) =>
-                (await save.HandleAsync(new SaveProfileRulesCommand(rules), cancellationToken)).ToHttp(value => Results.Ok(value)))
-            .RequireAuthorization("ManageCompany").WithName("SaveProfileRules");
         return endpoints;
     }
 }

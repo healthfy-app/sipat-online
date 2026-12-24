@@ -16,6 +16,4 @@ public interface IChatArchive
 
     /// <summary>Gives back to the normal time what was kept of the company in the stretch. Gives how many.</summary>
     Task<int> ReleaseAsync(Guid companyId, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken);
-
-    Task SaveAsync(CancellationToken cancellationToken);
 }

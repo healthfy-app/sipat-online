@@ -3,8 +3,8 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Sipats.Application.Sipats;
 
-/// <summary>The checks every training use case starts with: whoever asks manages trainings, in which company, and who they are.</summary>
-public sealed class SipatEventAccess(ICompanyReach companyReach, ITenantContext tenantContext, ICurrentActor actor)
+/// <summary>The checks every training use case starts with: whoever asks manages trainings, and in which company.</summary>
+public sealed class SipatEventAccess(ICompanyReach companyReach, ITenantContext tenantContext)
 {
     /// <summary>An administrator manages every training of the company; a coordinator, the ones of their units.</summary>
     public async Task<Result<Done>> ManagesAsync(CancellationToken cancellationToken) =>
@@ -20,10 +20,4 @@ public sealed class SipatEventAccess(ICompanyReach companyReach, ITenantContext 
         tenantContext.CurrentTenantId is { IsEmpty: false } company
             ? Result<TenantId>.Success(company)
             : Result<TenantId>.Failure(SipatsErrors.CompanyRequired);
-
-    /// <summary>Who signs the record in the audit.</summary>
-    public Result<string> Actor() =>
-        !string.IsNullOrWhiteSpace(actor.UserId)
-            ? Result<string>.Success(actor.UserId)
-            : Result<string>.Failure(SipatsErrors.ActorRequired);
 }

@@ -40,8 +40,6 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.PreservedAt, (DateTimeOffset?)null).SetProperty(item => item.PreservedReason, (string?)null),
                 cancellationToken);
 
-    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
-
     private IQueryable<ChatMessageEntity> Of(ChatArchiveScope scope) =>
         db.ChatMessages.OfCompany(scope.CompanyId).Where(item => item.SentAt >= scope.Since && item.SentAt < scope.Until && (scope.AllGroups || item.UnitId == scope.Unit));
 }

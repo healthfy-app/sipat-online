@@ -33,10 +33,10 @@ internal sealed class QuoteComparison(QuotePaper paper, QuoteSheet sheet)
     {
         const double top = 14, x = QuotePaper.Left + 15;
         paper.Logo(QuotePaper.Left, top, 12);
-        paper.Write("SIPAT Online", x, top + 5.3, new QuoteType(11, QuoteInk.Ink, true));
-        paper.Write("Plataforma on-line para a SIPAT da sua empresa", x, top + 9.7, new QuoteType(7.5, QuoteInk.Muted));
-        paper.Write($"Orçamento nº {sheet.Request.Number}", QuotePaper.Right, top + 5.3, new QuoteType(8.5, QuoteInk.Soft, true), XStringFormats.BaseLineRight);
-        paper.PairRight("Válido até", sheet.ValidUntil, top + 9.7, new QuoteType(7.5, QuoteInk.Brand, true));
+        paper.Write(QuoteSheet.Issuer, x, top + 5.3, new QuoteType(11, QuoteInk.Ink, true));
+        paper.Write(QuoteSheet.Offer, x, top + 9.7, new QuoteType(7.5, QuoteInk.Muted));
+        paper.Write(sheet.Title, QuotePaper.Right, top + 5.3, new QuoteType(8.5, QuoteInk.Soft, true), XStringFormats.BaseLineRight);
+        paper.PairRight(QuoteSheet.ValidLabel, sheet.ValidUntil, top + 9.7, new QuoteType(7.5, QuoteInk.Brand, true));
         paper.Rule(top + 17);
         return top + 30;
     }

@@ -23,6 +23,7 @@ public sealed partial class SiteMailWorker(IServiceScopeFactory scopes, IOptions
                 var round = await scope.ServiceProvider.GetRequiredService<IUseCase<DeliverSiteMailsCommand, SiteMailRound>>().HandleAsync(command, stoppingToken);
                 if (round.Value.Sent > 0) LogSent(logger, round.Value.Sent);
                 if (round.Value.Failed > 0) LogFailed(logger, round.Value.Failed);
+                foreach (var broken in round.Value.Broken) LogBroken(logger, broken.Kind, broken.Mail, broken.Error);
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {
@@ -37,6 +38,9 @@ public sealed partial class SiteMailWorker(IServiceScopeFactory scopes, IOptions
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} e-mails do site falharam nesta rodada e esperam outra tentativa; o motivo de cada um fica em tenancy.SiteMails.LastError.")]
     private static partial void LogFailed(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "O e-mail {Kind} ({Mail}) do site não pôde ser escrito e espera outra tentativa.")]
+    private static partial void LogBroken(ILogger logger, SiteMailKind kind, Guid mail, Exception error);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A rodada de e-mails do site falhou; o servidor tenta de novo.")]
     private static partial void LogRoundFailed(ILogger logger, Exception error);

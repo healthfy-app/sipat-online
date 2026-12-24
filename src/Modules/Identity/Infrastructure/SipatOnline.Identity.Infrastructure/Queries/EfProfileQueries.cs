@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
@@ -30,12 +30,12 @@ public sealed class EfProfileQueries(PlatformDbContext db) : IProfileQueries
                                Coordinates = db.UnitCoordinators.Where(item => item.UserId == user.Id)
                                    .Join(db.CompanyUnits, item => item.UnitId, unit => unit.Id, (_, unit) => unit.Name).OrderBy(name => name).ToList()
                            }).SingleOrDefaultAsync(cancellationToken);
-        return found is null ? null : new MyProfile(found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email,
-            found.Phone, found.Unit, found.Sector, found.Company, found.Picture is null ? null : PictureAddress.Of(userId, found.Picture),
+        return found is null ? null : new MyProfile(userId, found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email,
+            found.Phone, found.Unit, found.Sector, found.Company, found.Picture,
             found.Coordinates, found.Avatar);
     }
 
-    public Task<byte[]?> PictureAsync(Guid userId, Guid? companyId, CancellationToken cancellationToken) =>
-        db.UserPictures.AsNoTracking().InScope(CompanyScope.Every.Narrow(companyId)).Where(item => item.UserId == userId)
+    public Task<byte[]?> PictureAsync(Guid userId, TenantId? company, CancellationToken cancellationToken) =>
+        db.UserPictures.AsNoTracking().InScope(CompanyScope.Every.Narrow(company?.Value)).Where(item => item.UserId == userId)
             .Select(item => item.Data).SingleOrDefaultAsync(cancellationToken);
 }

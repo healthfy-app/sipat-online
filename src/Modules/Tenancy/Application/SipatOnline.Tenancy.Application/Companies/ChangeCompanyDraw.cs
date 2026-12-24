@@ -7,22 +7,10 @@ namespace SipatOnline.Tenancy.Application.Companies;
 /// The operation turns the prize draw at the end of each training on or off for a company. It starts off: no company has
 /// to have one. Off, the draws already made stay kept, and nobody of the company sees them.
 /// </summary>
-public sealed class ChangeCompanyDraw(ICurrentActor actor, ITenantContext tenantContext, ICompanySettingsStore companies, IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyDrawCommand, Done>
+public sealed class ChangeCompanyDraw(CompanyDesk desk) : IUseCase<ChangeCompanyDrawCommand, Done>
 {
-    public async Task<Result<Done>> HandleAsync(ChangeCompanyDrawCommand command, CancellationToken cancellationToken)
-    {
-        if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.DrawForbidden;
-        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
-            return TenancyErrors.DrawNotFound;
-
-        if (company.DrawEnabled != command.Enabled)
-        {
-            await audit.WriteCompanyChangeAsync(actor, company.Id, command.Enabled ? "tenant.draw.enabled" : "tenant.draw.disabled", clock,
-                cancellationToken);
-            await companies.SaveAsync(company with { DrawEnabled = command.Enabled }, cancellationToken);
-        }
-
-        return Done.Success;
-    }
+    public async Task<Result<Done>> HandleAsync(ChangeCompanyDrawCommand command, CancellationToken cancellationToken) =>
+        (await desk.ChangeAsync(command.CompanyId, new CompanyChange(TenancyErrors.DrawForbidden, TenancyErrors.DrawNotFound,
+            company => company with { DrawEnabled = command.Enabled },
+            command.Enabled ? CompanyAuditActions.DrawEnabled : CompanyAuditActions.DrawDisabled), cancellationToken)).AsDone();
 }

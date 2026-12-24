@@ -77,8 +77,9 @@ public sealed class TenantScopedIdentityTests
         Assert.DoesNotContain("EMPLOYEE-007", firstUserEntity.UserName, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Who takes care of a company is kept alone: a company turned off after it was read is not turned on again.</summary>
     [DockerFact]
-    public async Task TenantBranding_PersistsThroughTenantStore()
+    public async Task Partner_of_a_company_is_kept_without_undoing_another_change()
     {
         await using var postgres = await TestDatabase.CreateAsync();
 
@@ -90,22 +91,21 @@ public sealed class TenantScopedIdentityTests
 
         var tenantStore = services.GetRequiredService<ITenantStore>();
         var tenantId = new TenantId(SipatOnlineApiFactory.DefaultTenantId);
-        var tenant = await tenantStore.FindAsync(tenantId, cancellationToken);
-        Assert.NotNull(tenant);
+        var partner = Tenant.CreatePartner("revenda-teste", "Revenda Teste", "11.222.333/0001-81", DateTimeOffset.UtcNow).Value;
+        Assert.True((await tenantStore.AddAsync(partner, cancellationToken)).IsSuccess);
+        var company = await tenantStore.FindAsync(tenantId, cancellationToken);
+        Assert.NotNull(company);
+        Assert.True(company.IsActive);
 
-        var brandingResult = tenant.UpdateBranding(
-            "https://cdn.example.com/logo.svg",
-            "#123456",
-            "#FFFFFF",
-            null);
-        Assert.True(brandingResult.IsSuccess);
-
-        await tenantStore.SaveAsync(tenant, cancellationToken);
+        await services.GetRequiredService<PlatformDbContext>().Tenants.Where(tenant => tenant.Id == tenantId.Value)
+            .ExecuteUpdateAsync(set => set.SetProperty(tenant => tenant.IsActive, false), cancellationToken);
+        Assert.True(company.LinkToPartner(partner).IsSuccess);
+        Assert.True((await tenantStore.SavePartnerAsync(company, cancellationToken)).IsSuccess);
 
         var reloaded = await tenantStore.FindAsync(tenantId, cancellationToken);
         Assert.NotNull(reloaded);
-        Assert.Equal("#123456", reloaded.Branding.PrimaryColor.Value);
-        Assert.Equal("https://cdn.example.com/logo.svg", reloaded.Branding.LogoReference);
+        Assert.Equal(partner.Id, reloaded.PartnerId);
+        Assert.False(reloaded.IsActive);
     }
 
     private static User CreateUser(TenantId tenantId, string identifier, string displayName)

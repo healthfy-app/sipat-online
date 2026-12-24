@@ -6,7 +6,6 @@ using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Application.Quotes;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
 
 namespace SipatOnline.Tenancy.Infrastructure.Mail;
 
@@ -16,22 +15,26 @@ namespace SipatOnline.Tenancy.Infrastructure.Mail;
 /// </summary>
 internal static class SiteMailServices
 {
+    /// <summary>What a wrong value is said to be under: the right name and the one the environments still have.</summary>
+    private const string Mail = $"{MailServerOptions.SectionName} (or {MailServerOptions.FormerSectionName})";
+    private const string Site = $"{SiteMailOptions.SectionName} (or {SiteMailOptions.FormerSectionName})";
+
     public static IServiceCollection AddSiteMail(this IServiceCollection services)
     {
-        services.AddOptions<QuoteMailOptions>().BindConfiguration(QuoteMailOptions.SectionName)
+        services.AddOptions<MailServerOptions>().BindConfiguration(MailServerOptions.FormerSectionName).BindConfiguration(MailServerOptions.SectionName)
             .Validate(options => options.IsValid,
-                $"{QuoteMailOptions.SectionName}: {nameof(QuoteMailOptions.Port)} must be a port, and {nameof(QuoteMailOptions.Timeout)} greater than zero.")
+                $"{Mail}: {nameof(MailServerOptions.Port)} must be a port, and {nameof(MailServerOptions.Timeout)} greater than zero.")
             .ValidateOnStart();
-        services.AddOptions<SiteMailOptions>().BindConfiguration(SiteMailOptions.SectionName)
+        services.AddOptions<SiteMailOptions>().BindConfiguration(SiteMailOptions.FormerSectionName).BindConfiguration(SiteMailOptions.SectionName)
             .Validate(options => options.HasPace,
-                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)}, {nameof(SiteMailOptions.Batch)}, {nameof(SiteMailOptions.Hold)}, " +
+                $"{Site}: {nameof(SiteMailOptions.Interval)}, {nameof(SiteMailOptions.Batch)}, {nameof(SiteMailOptions.Hold)}, " +
                 $"{nameof(SiteMailOptions.FirstRetry)}, {nameof(SiteMailOptions.Attempts)} and {nameof(SiteMailOptions.Shelf)} must be greater than zero, " +
                 $"and {nameof(SiteMailOptions.LongestRetry)} not less than the first.")
             .Validate(options => options.HasTimes,
-                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero, and " +
+                $"{Site}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero, and " +
                 $"{nameof(SiteMailOptions.WelcomeAfter)} not less.")
             .Validate(options => options.HasAddresses,
-                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Whatsapp)} and {nameof(SiteMailOptions.ChatAddress)} must be whole addresses, " +
+                $"{Site}: {nameof(SiteMailOptions.Whatsapp)} and {nameof(SiteMailOptions.ChatAddress)} must be whole addresses, " +
                 $"and so must {nameof(SiteMailOptions.SiteUrl)} when there is one.")
             .ValidateOnStart();
         services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();

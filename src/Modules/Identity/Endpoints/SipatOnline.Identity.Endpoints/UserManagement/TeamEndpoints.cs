@@ -23,7 +23,7 @@ public static class TeamEndpoints
                 CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
-                return (await getTeam.HandleAsync(new GetCompanyTeamQuery(), cancellationToken)).ToHttp(team => Results.Ok(team));
+                return (await getTeam.HandleAsync(new GetCompanyTeamQuery(), cancellationToken)).ToHttp(team => Results.Ok(CompanyTeamResponse.Of(team)));
             })
             .WithTags("User management")
             .RequireAuthorization("ManageCompany")

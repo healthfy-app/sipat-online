@@ -1,11 +1,10 @@
-using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Identity.Domain.Registry;
 
 namespace SipatOnline.Identity.Application.Import;
 
 /// <summary>The units (or sectors) of the company. A name it does not have is added; one that was deactivated comes back.</summary>
 public sealed class ImportCatalog(IReadOnlyList<CatalogEntry> entries)
 {
-    public const int MaximumNameLength = 100;
     private readonly Dictionary<string, CatalogEntry> byKey = entries.ToDictionary(entry => entry.NameKey, StringComparer.Ordinal);
     private readonly List<CatalogAddition> added = [];
 
@@ -19,9 +18,9 @@ public sealed class ImportCatalog(IReadOnlyList<CatalogEntry> entries)
     /// <param name="creates">False: only what is already there and in use is found.</param>
     public Guid? Resolve(string raw, bool creates = true)
     {
-        var name = string.Join(' ', raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (name.Length > MaximumNameLength) return null;
-        var key = ProfileText.CatalogKey(name);
+        var read = RegistryName.Create(raw);
+        if (!read.IsSuccess) return null;
+        var (name, key) = (read.Value.Value, read.Value.Key);
         if (byKey.TryGetValue(key, out var known))
         {
             if (known.IsActive) return known.Id;

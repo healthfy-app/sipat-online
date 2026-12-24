@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
@@ -112,7 +113,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?limit=100&search={new string('a', 128)}");
         Assert.Equal(HttpStatusCode.OK, maximumEmployeePageResponse.StatusCode);
         var maximumEmployeePage =
-            await maximumEmployeePageResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+            await maximumEmployeePageResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(maximumEmployeePage);
         Assert.Empty(maximumEmployeePage.Items);
 
@@ -157,7 +158,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/users?offset=0&limit=1&tenantId={company.Id:D}");
         Assert.Equal(HttpStatusCode.OK, filteredUsersResponse.StatusCode);
         var filteredUsersPage =
-            await filteredUsersResponse.Content.ReadFromJsonAsync<PlatformUserDirectoryPage>();
+            await filteredUsersResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
         Assert.NotNull(filteredUsersPage);
         Assert.Equal(3, filteredUsersPage.TotalCount);
         Assert.Equal("acme-admin", Assert.Single(filteredUsersPage.Items).LoginIdentifier);
@@ -166,7 +167,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/users?offset=1&limit=1&tenantId={company.Id:D}");
         Assert.Equal(HttpStatusCode.OK, filteredUsersBeyondPageResponse.StatusCode);
         var filteredUsersBeyondPage =
-            await filteredUsersBeyondPageResponse.Content.ReadFromJsonAsync<PlatformUserDirectoryPage>();
+            await filteredUsersBeyondPageResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
         Assert.NotNull(filteredUsersBeyondPage);
         Assert.Equal(3, filteredUsersBeyondPage.TotalCount);
         Assert.Equal(
@@ -177,7 +178,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/users?offset=0&limit=50&tenantId={company.Id:D}&search=acme-participant&role=participant");
         Assert.Equal(HttpStatusCode.OK, filteredUsersBySearchAndRoleResponse.StatusCode);
         var filteredUsersBySearchAndRolePage =
-            await filteredUsersBySearchAndRoleResponse.Content.ReadFromJsonAsync<PlatformUserDirectoryPage>();
+            await filteredUsersBySearchAndRoleResponse.Content.ReadFromJsonAsync<Page<PlatformUserSummary>>();
         Assert.NotNull(filteredUsersBySearchAndRolePage);
         Assert.Equal(1, filteredUsersBySearchAndRolePage.TotalCount);
         Assert.Equal("acme-participant", Assert.Single(filteredUsersBySearchAndRolePage.Items).LoginIdentifier);
@@ -343,7 +344,7 @@ public sealed class PlatformApiTests
             // the administrator comes first, by name: a collaborator of the company like any other
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?offset=1&limit=1");
         Assert.Equal(HttpStatusCode.OK, employeesResponse.StatusCode);
-        var employeesPage = await employeesResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+        var employeesPage = await employeesResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(employeesPage);
         Assert.Equal("Acme Health", employeesPage.CompanyName);
         Assert.Equal(3, employeesPage.TotalCount);
@@ -357,7 +358,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?offset=2&limit=1");
         Assert.Equal(HttpStatusCode.OK, secondEmployeePageResponse.StatusCode);
         var secondEmployeePage =
-            await secondEmployeePageResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+            await secondEmployeePageResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(secondEmployeePage);
         var unassignedEmployee = Assert.Single(secondEmployeePage.Items);
         Assert.Equal("acme-unassigned", unassignedEmployee.LoginIdentifier);
@@ -367,7 +368,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=Sem%20trilhas");
         Assert.Equal(HttpStatusCode.OK, employeeNameSearchResponse.StatusCode);
         var employeeNameSearchPage =
-            await employeeNameSearchResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+            await employeeNameSearchResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(employeeNameSearchPage);
         Assert.Equal(
             "acme-unassigned",
@@ -388,12 +389,12 @@ public sealed class PlatformApiTests
 
         using var activeOnlyResponse = await client.GetAsync(
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees");
-        var activeOnly = await activeOnlyResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+        var activeOnly = await activeOnlyResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(activeOnly);
         Assert.Equal(2, activeOnly.TotalCount);
         using var withInactiveResponse = await client.GetAsync(
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?includeInactive=true");
-        var withInactive = await withInactiveResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+        var withInactive = await withInactiveResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(withInactive);
         Assert.Equal(3, withInactive.TotalCount);
 
@@ -497,7 +498,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees");
         Assert.Equal(HttpStatusCode.OK, employeesDefaultFilterResponse.StatusCode);
         var activeEmployeesPage =
-            await employeesDefaultFilterResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+            await employeesDefaultFilterResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(activeEmployeesPage);
         var remainingActiveEmployee = Assert.Single(activeEmployeesPage.Items, item => item.LoginIdentifier != "acme-admin");
         Assert.Equal("acme-unassigned", remainingActiveEmployee.LoginIdentifier);
@@ -509,7 +510,7 @@ public sealed class PlatformApiTests
             $"https://ops.localhost/api/platform/companies/{company.Id:D}/employees?search=ACME-PARTICIPANT&includeInactive=true&offset=0&limit=1");
         Assert.Equal(HttpStatusCode.OK, employeesWithInactiveResponse.StatusCode);
         var employeesWithInactivePage =
-            await employeesWithInactiveResponse.Content.ReadFromJsonAsync<PlatformCompanyEmployeePage>();
+            await employeesWithInactiveResponse.Content.ReadFromJsonAsync<CompanyEmployeesResponse>();
         Assert.NotNull(employeesWithInactivePage);
         var inactiveEmployee = Assert.Single(employeesWithInactivePage.Items);
         Assert.False(inactiveEmployee.IsActive);

@@ -4,7 +4,6 @@ using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 
@@ -52,7 +51,7 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
                 user.IsActive,
                 user.UnitId,
                 user.UnitId is { } unit ? names.GetValueOrDefault(unit) : null,
-                user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture)));
+                user.Picture));
 
         IReadOnlyList<TeamMember> Named(IEnumerable<Guid> ids) => ids.Where(members.ContainsKey).Select(id => members[id])
             .OrderBy(member => member.Name, Portuguese.ByName).ToArray();

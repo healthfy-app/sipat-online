@@ -4,6 +4,7 @@ using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
@@ -35,7 +36,7 @@ public sealed class CompanyAccountUseCaseTests
 
         var result = await world.Promote.HandleAsync(new PromoteToAdministratorCommand(person), CancellationToken.None);
 
-        Assert.Equal("user.inactive", result.Error.Code);
+        Assert.Equal("identity.admin.inactive", result.Error.Code);
         Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
         Assert.Empty(world.Accounts.Given);
     }
@@ -45,13 +46,16 @@ public sealed class CompanyAccountUseCaseTests
     {
         var world = new World(CompanyReach.Operation);
         var person = world.Add(CompanyLevel.Coordinator);
+        world.Coordination.Links.Add(new CoordinationLink(person, Unit));
 
         var result = await world.Promote.HandleAsync(new PromoteToAdministratorCommand(person), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal([person], world.Accounts.Revoked);
+        Assert.Equal([new CoordinationLink(person, Unit)], world.Coordination.Taken);
         Assert.Equal([person], world.Accounts.Given);
-        Assert.Equal(UserAuditActions.LevelGiven, Assert.Single(world.Audit).Action);
+        Assert.Equal(
+            [(UserAuditActions.LevelGiven, $"{person:D}"), (UserAuditActions.CoordinationRemoved, $"{person:D}:{Unit:D}")],
+            world.Audit.Select(record => (record.Action, record.SubjectId)));
         Assert.True(world.Committed);
     }
 
@@ -144,6 +148,8 @@ public sealed class CompanyAccountUseCaseTests
 
         Assert.Equal("identity.login_identifier.duplicate", result.Error.Code);
         Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
+        Assert.Empty(world.Audit);
+        Assert.False(world.Committed);
     }
 
     [Fact]
@@ -157,6 +163,21 @@ public sealed class CompanyAccountUseCaseTests
         Assert.True(result.IsSuccess);
         Assert.Equal([person], world.Credentials.Unlocked);
         Assert.Equal(UserAuditActions.PasswordReset, Assert.Single(world.Audit).Action);
+        Assert.True(world.Committed);
+    }
+
+    [Fact]
+    public async Task A_new_password_is_not_kept_when_the_old_sessions_could_not_be_ended()
+    {
+        var world = new World(CompanyReach.Administrator);
+        var person = world.Add(CompanyLevel.Collaborator);
+        world.Credentials.SessionsRefusal = IdentityErrors.UpdateFailed;
+
+        var result = await world.ResetPassword.HandleAsync(new ResetEmployeePasswordCommand(person, "Nova-Senha-1"), CancellationToken.None);
+
+        Assert.Equal(IdentityErrors.UpdateFailed, result.Error);
+        Assert.Empty(world.Audit);
+        Assert.False(world.Committed);
     }
 
     [Fact]
@@ -167,7 +188,7 @@ public sealed class CompanyAccountUseCaseTests
 
         var result = await world.ChangeLogin.HandleAsync(new ChangeEmployeeLoginCommand(other, "Mat-009"), CancellationToken.None);
 
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.account.administrator", result.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
         Assert.Empty(world.Credentials.Logins);
     }
@@ -182,12 +203,12 @@ public sealed class CompanyAccountUseCaseTests
         public World(CompanyReach reach)
         {
             var access = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
-            var journal = new UserJournal(this, this, this, this, TimeProvider.System);
-            Promote = new PromoteToAdministrator(access, this, Accounts, journal);
-            Remove = new RemoveAdministrator(access, this, Accounts, journal);
-            Delete = new DeleteUsers(access, this, new AccountAccess(this), journal);
-            ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
-            ResetPassword = new ResetEmployeePassword(access, Credentials, journal);
+            var (audited, lines) = (new AuditedChange(this, this), new AuditLines(this, this, TimeProvider.System));
+            Promote = new PromoteToAdministrator(access, this, Accounts, Coordination, audited, lines);
+            Remove = new RemoveAdministrator(access, this, Accounts, audited, lines);
+            Delete = new DeleteUsers(access, this, new AccountAccess(this, Coordination, new FakeArrival()), audited, lines);
+            ChangeLogin = new ChangeEmployeeLogin(access, Credentials, audited, lines);
+            ResetPassword = new ResetEmployeePassword(access, Credentials, audited, lines);
         }
 
         public Guid Me { get; } = Guid.NewGuid();
@@ -196,6 +217,7 @@ public sealed class CompanyAccountUseCaseTests
         public bool Locked { get; private set; }
         public IReadOnlyList<AuditRecord> Audit => audit;
         public FakeAccounts Accounts { get; } = new();
+        public FakeCoordination Coordination { get; } = new();
         public FakeCredentials Credentials { get; } = new();
         public PromoteToAdministrator Promote { get; }
         public RemoveAdministrator Remove { get; }
@@ -250,9 +272,6 @@ public sealed class CompanyAccountUseCaseTests
             return Task.CompletedTask;
         }
 
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
         public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IApplicationTransaction>(this);
 
@@ -274,19 +293,12 @@ public sealed class CompanyAccountUseCaseTests
     private sealed class FakeAccounts : ICompanyAccountStore
     {
         public HashSet<Guid> Administrators { get; } = [];
-        public List<Guid> Revoked { get; } = [];
         public List<Guid> Given { get; } = [];
         public List<Guid> Taken { get; } = [];
         public List<Guid> Deactivated { get; } = [];
 
         public Task<bool> IsAdministratorAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(Administrators.Contains(userId));
-
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
-        {
-            Revoked.AddRange(userIds);
-            return Task.CompletedTask;
-        }
 
         public Task<Result<Done>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
@@ -306,6 +318,7 @@ public sealed class CompanyAccountUseCaseTests
         public bool Taken { get; set; }
         public List<string> Logins { get; } = [];
         public List<Guid> Unlocked { get; } = [];
+        public DomainError? SessionsRefusal { get; set; }
 
         public Task<Result<Done>> ChangeLoginAsync(TenantId tenantId, Guid userId, LoginIdentifier login, CancellationToken cancellationToken)
         {
@@ -316,10 +329,10 @@ public sealed class CompanyAccountUseCaseTests
         public Task<Result<Done>> ResetPasswordAsync(TenantId tenantId, Guid userId, string newPassword, CancellationToken cancellationToken) =>
             Task.FromResult(Done.Success);
 
-        public Task EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
+        public Task<Result<Done>> EndSessionsAndUnlockAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
             Unlocked.Add(userId);
-            return Task.CompletedTask;
+            return Task.FromResult(SessionsRefusal is { } refusal ? refusal : Done.Success);
         }
     }
 }

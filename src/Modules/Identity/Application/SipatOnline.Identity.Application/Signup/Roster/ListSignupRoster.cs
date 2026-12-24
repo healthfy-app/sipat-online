@@ -16,7 +16,7 @@ public sealed class ListSignupRoster(CompanyPeopleAccess people, ISignupRosterSt
     {
         var administrator = await people.AdministratorAsync(cancellationToken);
         return administrator.IsSuccess
-            ? Result<SignupRosterPage>.Success(await store.PageAsync(administrator.Value.Tenant.Value, query.Search, query.MissingOnly, query.Offset, PageSize, cancellationToken))
+            ? Result<SignupRosterPage>.Success(await store.PageAsync(administrator.Value.Tenant, query.Search, query.MissingOnly, query.Offset, PageSize, cancellationToken))
             : Result<SignupRosterPage>.Failure(administrator.Error);
     }
 }

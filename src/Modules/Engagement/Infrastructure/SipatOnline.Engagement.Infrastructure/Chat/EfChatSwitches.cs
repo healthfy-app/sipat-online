@@ -23,7 +23,7 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
             .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(cancellationToken)).ToLookup(item => item.TenantId);
         return companies.Select(company =>
         {
-            var plan = Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? (CompanyPlan)company.Plan : CompanyPlan.Bronze;
+            var plan = CompanyCapabilities.PlanOf(company.Plan);
             return new ChatCompanySwitch(company.Id, company.Name, plan.ToString(), CompanyCapabilities.For(plan).Chat, company.ChatEnabled, !company.HelpDisabled,
                 units[company.Id].Select(unit => new ChatUnitSwitch(unit.Id, unit.Name, !unit.ChatDisabled)).ToArray());
         }).ToArray();
@@ -32,19 +32,20 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
     public async Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         await db.Tenants.Where(item => item.Id == companyId).Select(item => new { item.IsActive, item.Plan, item.ChatEnabled, item.HelpDisabled })
             .SingleOrDefaultAsync(cancellationToken) is { } company
-            ? new ChatCompany(company.IsActive, EfChatDirectory.InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled) : null;
+            ? new ChatCompany(company.IsActive, CompanyCapabilities.Of(company.Plan).Chat, company.ChatEnabled, company.HelpDisabled) : null;
 
-    public async Task SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
-        (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).ChatEnabled = enabled;
+    public Task<bool> HasUnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
+        db.CompanyUnits.OfCompany(companyId).AnyAsync(item => item.Id == unitId, cancellationToken);
 
-    public async Task SetHelpAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
-        (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).HelpDisabled = !enabled;
+    public async Task<bool> SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
+        await db.Tenants.Where(item => item.Id == companyId && item.ChatEnabled != enabled)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.ChatEnabled, enabled), cancellationToken) > 0;
 
-    public async Task<bool?> UnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
-        await db.CompanyUnits.OfCompany(companyId).SingleOrDefaultAsync(item => item.Id == unitId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
+    public async Task<bool> SetHelpAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
+        await db.Tenants.Where(item => item.Id == companyId && item.HelpDisabled == enabled)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.HelpDisabled, !enabled), cancellationToken) > 0;
 
-    public async Task SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken) =>
-        (await db.CompanyUnits.OfCompany(companyId).SingleAsync(item => item.Id == unitId, cancellationToken)).ChatDisabled = !enabled;
-
-    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+    public async Task<bool> SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken) =>
+        await db.CompanyUnits.OfCompany(companyId).Where(item => item.Id == unitId && item.ChatDisabled == enabled)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.ChatDisabled, !enabled), cancellationToken) > 0;
 }

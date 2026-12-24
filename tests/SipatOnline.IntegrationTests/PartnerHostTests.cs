@@ -26,7 +26,7 @@ public sealed class PartnerHostTests
         await using var scenario = await PartnerScenario.StartAsync();
         using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
 
-        foreach (var path in new[] { "/api/admin/learning/certificates", "/api/learning/ranking", "/api/chat/state", "/api/signup/available", "/api/admin/users" })
+        foreach (var path in new[] { "/api/admin/learning/certificates", "/api/learning/ranking", "/api/chat/state", "/api/signup/available", "/api/admin/users/participants" })
             Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path));
     }
 

@@ -15,7 +15,7 @@ public static class ChatWords
         return body.Length > ChatLimits.MaximumLength ? Result<string>.Failure(ChatErrors.TooLong) : Result<string>.Success(body);
     }
 
-    public static DomainError? Refusal(string body) => TextGuard.Refusal(body) is { } refusal ? ChatErrors.Unsafe(refusal) : null;
+    public static DomainError? Refusal(string body) => TextGuard.Refusal(body) is { } why ? ChatErrors.Unsafe(why) : null;
 
     /// <summary>A reason cleaned and cut to its size; nothing when nothing was said.</summary>
     public static string? Short(string? text, int length)

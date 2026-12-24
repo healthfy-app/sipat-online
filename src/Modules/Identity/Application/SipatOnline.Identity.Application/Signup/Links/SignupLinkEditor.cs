@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
@@ -16,7 +17,7 @@ public sealed class SignupLinkEditor(ISignupPlaceChecks places, SignupLimitOptio
             if (change.Instant || change.RosterOnly || change.Direct) return Fail(SignupLinkErrors.AdministratorOnly);
         }
 
-        var name = string.Join(' ', (change.Name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var name = ProfileText.Tidy(change.Name);
         if (name.Length is 0 or > SignupLinkLimits.MaximumNameLength) return Fail(SignupLinkErrors.Name);
         if (change.MaxPeople < 1 || change.MaxPeople > limits.PlacesOfLink) return Fail(SignupLinkErrors.Places(limits.PlacesOfLink));
         var now = clock.GetUtcNow();

@@ -2,7 +2,7 @@ using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help;
 
-/// <summary>The frequent questions, found and kept. What is found is changed and handed back with <see cref="Put"/>, then saved.</summary>
+/// <summary>The frequent questions, found and kept. Once a change of them is kept, the published ones are read again.</summary>
 public interface IFaqStore
 {
     /// <summary>The ones published, in their order. Everyone reads the same ones, so they may come from a moment ago.</summary>
@@ -18,11 +18,12 @@ public interface IFaqStore
     /// <summary>The place after the last one.</summary>
     Task<int> NextPositionAsync(CancellationToken cancellationToken);
 
-    /// <summary>A new question, or what changed in one found, for the next save.</summary>
-    void Put(FaqEntry entry);
+    /// <summary>Keeps a new question, or one found as it is now.</summary>
+    Task KeepAsync(FaqEntry entry, CancellationToken cancellationToken);
 
-    void Remove(FaqEntry entry);
+    /// <summary>False when there was none.</summary>
+    Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Saves everything pending, and the published ones are read again.</summary>
-    Task SaveAsync(CancellationToken cancellationToken);
+    /// <summary>Puts them in this order, from the first on. False when they already were in it.</summary>
+    Task<bool> OrderAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
 }

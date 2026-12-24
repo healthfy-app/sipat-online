@@ -17,7 +17,7 @@ public sealed class SaveLikeFeedback(VideoLikePlace places, IVideoLikeStore like
         var (viewer, place) = found.Value;
         var body = CommentWords.Of(command.Text, CommentErrors.EmptyFeedback);
         if (!body.IsSuccess) return Result<VideoLike>.Failure(body.Error);
-        if (CommentWords.Refusal(body.Value, "o comentário não aceita") is { } refusal) return Result<VideoLike>.Failure(refusal);
+        if (CommentWords.Refusal(body.Value, CommentErrors.UnsafeFeedback) is { } refusal) return Result<VideoLike>.Failure(refusal);
         if (!await likes.FeedbackAsync(viewer, place, body.Value, clock.GetUtcNow(), cancellationToken)) return Result<VideoLike>.Failure(CommentErrors.LikeFirst);
         return Result<VideoLike>.Success(await likes.StateAsync(viewer, place, cancellationToken));
     }

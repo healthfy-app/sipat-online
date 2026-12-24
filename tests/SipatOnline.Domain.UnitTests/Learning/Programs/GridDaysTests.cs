@@ -77,6 +77,36 @@ public sealed class GridDaysTests
     }
 
     [Fact]
+    public void A_game_before_the_first_video_of_a_day_opens_that_day_and_not_the_end_of_the_day_before()
+    {
+        ProgramDay monday = new(Monday.Id, "Segunda", null, null, [First.VideoId, Second.VideoId], [Puzzle], [new ProgramGamePlace(Puzzle, 2)]);
+        ProgramDay tuesday = new(Tuesday.Id, "Terça", null, null, [Third.VideoId], [Quiz], [new ProgramGamePlace(Quiz, 0)]);
+
+        var week = Week().WithDays([monday, tuesday]);
+
+        Assert.Equal([new GridGame(Puzzle, 2, 0), new GridGame(Quiz, 2, 0, Tuesday.Id)], week.Games);
+        Assert.Equal([Puzzle], week.Days()[0].GameIds);
+        Assert.Equal([new ProgramGamePlace(Quiz, 0)], week.Days()[1].GamePlaces);
+        Assert.Equal(week.Games, week.WithDays(week.Days()).Games);
+        // and that is how the day is delivered
+        Assert.Equal([new CourseModulePlacement(Quiz, 0)], week.PlacesOf(tuesday, first: false));
+        // the day comes first now: its games open the training
+        Assert.Equal([new GridGame(Quiz, 0, 0), new GridGame(Puzzle, 3, 0)], week.WithDays([.. week.Days().Reverse()]).Games);
+    }
+
+    [Fact]
+    public void A_day_with_no_videos_yet_keeps_its_games()
+    {
+        ProgramDay monday = new(Monday.Id, "Segunda", null, null, [First.VideoId], []);
+        ProgramDay tuesday = new(Tuesday.Id, "Terça", null, null, [], [Quiz]);
+        ProgramDay wednesday = new(Guid.NewGuid(), "Quarta", null, null, [Third.VideoId], [Puzzle], [new ProgramGamePlace(Puzzle, 0)]);
+
+        var days = Week().WithDays([monday, tuesday, wednesday]).Days();
+
+        Assert.Equal([[], [Quiz], [Puzzle]], days.Select(day => day.GameIds));
+    }
+
+    [Fact]
     public void One_the_board_gives_no_place_stays_as_far_from_the_first_video_as_it_was()
     {
         var before = Week(new GridGame(Quiz, 1, 0), new GridGame(Puzzle, 2, 1));
@@ -125,6 +155,8 @@ public sealed class GridDaysTests
         Assert.Equal([new CourseModulePlacement(Puzzle, 0), new CourseModulePlacement(Quiz, 1)], grid.PlacesOf(day, first: true));
         // only the first day opens with a game that comes before every video: elsewhere, after the last
         Assert.Equal([new CourseModulePlacement(Puzzle, 2), new CourseModulePlacement(Quiz, 1)], grid.PlacesOf(day, first: false));
+        // past the last video, as an old training may have it
+        Assert.Equal([new CourseModulePlacement(Quiz, 2)], Week(new GridGame(Quiz, 9, 0)).PlacesOf(day with { GameIds = [Quiz] }, first: true));
         // after a video of another day, or in no training at all
         Assert.Equal([new CourseModulePlacement(Quiz, 1)], grid.PlacesOf(day with { VideoIds = [Third.VideoId], GameIds = [Quiz] }, first: true));
         Assert.Equal([new CourseModulePlacement(Quiz, 2)], TrainingGrid.Empty.PlacesOf(day with { GameIds = [Quiz] }, first: true));

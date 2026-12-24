@@ -1,18 +1,19 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
-using SipatOnline.Identity.Application.Signup.Desk;
 
 namespace SipatOnline.Identity.Application.Signup.Roster;
 
-public sealed class RemoveSignupRosterLine(CompanyPeopleAccess people, ISignupRosterStore store, SignupDeskHistory history) : IUseCase<RemoveSignupRosterLineCommand, Done>
+public sealed class RemoveSignupRosterLine(CompanyPeopleAccess people, ISignupRosterStore store, AuditedChange audited, AuditLines lines)
+    : IUseCase<RemoveSignupRosterLineCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(RemoveSignupRosterLineCommand command, CancellationToken cancellationToken)
     {
         var administrator = await people.AdministratorAsync(cancellationToken);
         if (!administrator.IsSuccess) return administrator.Error;
-        if (!await store.RemoveLineAsync(administrator.Value.Tenant.Value, command.Id, cancellationToken)) return SignupRosterErrors.NotFound;
-        await history.RosterAsync("signup.roster.line_removed", command.Id.ToString("D"), cancellationToken);
-        return await store.SaveAsync(cancellationToken) ? Done.Success : SignupRosterErrors.Failed;
+        return await audited.RunAsync(
+            async token => await store.RemoveLineAsync(administrator.Value.Tenant, command.Id, token) ? Done.Success : SignupRosterErrors.NotFound,
+            _ => lines.SignupRoster(SignupAuditActions.RosterLineRemoved, command.Id.ToString("D")),
+            cancellationToken);
     }
 }

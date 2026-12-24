@@ -16,7 +16,7 @@ public sealed class QuoteRequestedLetter(IQuoteRequestStore quotes, ISiteMailDes
     {
         if (await quotes.FindAsync(reference, cancellationToken) is not { } request) return null;
 
-        var at = request.RequestedAt.ToOffset(desk.ClockOffset);
+        var at = request.RequestedAt.ToOffset(Brasilia.Offset);
         var people = request.People.ToString("N0", Portuguese.Culture);
         var from = request.Company is { } company ? $"{request.Name}, da empresa {company}," : request.Name;
         var content = new MailContent(

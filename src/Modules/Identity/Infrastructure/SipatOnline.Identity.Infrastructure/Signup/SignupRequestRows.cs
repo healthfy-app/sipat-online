@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Query;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
@@ -39,20 +40,18 @@ internal static class SignupRequestRows
         row.SectorId = request.SectorId;
     }
 
-    /// <summary>Takes what identifies the person out of the request.</summary>
-    public static void Forget(SignupRequestEntity row)
-    {
-        row.Name = string.Empty;
-        row.NameKey = string.Empty;
-        row.RegistrationNumber = null;
-        row.Email = null;
-        row.Phone = null;
-        row.UnitId = null;
-        row.SectorId = null;
-        row.Login = string.Empty;
-        row.NormalizedLogin = string.Empty;
-        row.PasswordHash = null;
-        row.Picture = null;
-        row.PictureVersion = null;
-    }
+    /// <summary>Takes what identifies the person out of the requests.</summary>
+    public static void Forget(UpdateSettersBuilder<SignupRequestEntity> set) => set
+        .SetProperty(row => row.Name, string.Empty)
+        .SetProperty(row => row.NameKey, string.Empty)
+        .SetProperty(row => row.RegistrationNumber, (string?)null)
+        .SetProperty(row => row.Email, (string?)null)
+        .SetProperty(row => row.Phone, (string?)null)
+        .SetProperty(row => row.UnitId, (Guid?)null)
+        .SetProperty(row => row.SectorId, (Guid?)null)
+        .SetProperty(row => row.Login, string.Empty)
+        .SetProperty(row => row.NormalizedLogin, string.Empty)
+        .SetProperty(row => row.PasswordHash, (string?)null)
+        .SetProperty(row => row.Picture, (byte[]?)null)
+        .SetProperty(row => row.PictureVersion, (string?)null);
 }

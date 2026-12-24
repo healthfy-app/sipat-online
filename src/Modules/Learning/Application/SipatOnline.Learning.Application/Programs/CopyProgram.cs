@@ -24,13 +24,13 @@ public sealed class CopyProgram(
         if (!source.IsSuccess) return source;
         if (source.Value.Count == 0) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.EmptyToCopy);
         var copy = source.Value.Select(day => day with { Id = Guid.NewGuid(), Date = null }).ToArray();
-        var from = await trainings.CourseOfAsync(command.SourceId, cancellationToken);
+        if (await trainings.CourseOfAsync(command.SourceId, cancellationToken) is not { } from) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         var opensByDay = (await contents.ScheduleAsync(from, cancellationToken)).OpensByDay;
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var saved = await saving.SaveAsync(command.SipatId, copy, endsOn: null, keepLimit: true, opensByDay, cancellationToken);
         if (!saved.IsSuccess) return saved;
 
-        var to = await trainings.CourseOfAsync(command.SipatId, cancellationToken);
+        if (await trainings.CourseOfAsync(command.SipatId, cancellationToken) is not { } to) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         // in place of the ones the models gave them, even for a video that has none there
         var stops = await checkpoints.InAsync(from, cancellationToken);
         await checkpoints.SetAsync(to, saved.Value.SelectMany(day => day.VideoIds).Distinct()

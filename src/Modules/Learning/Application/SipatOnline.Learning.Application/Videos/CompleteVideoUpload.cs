@@ -29,11 +29,17 @@ public sealed class CompleteVideoUpload(
             return refused;
         }
 
-        var registered = false;
+        var (promoted, registered) = (false, false);
         try
         {
             // with conversion on, the upload already sits where the conversion reads the original from
-            if (!newVideos.Converts) await bucket.PromoteAsync(command.VideoId, uploaded.ContentType, cancellationToken);
+            if (!newVideos.Converts)
+            {
+                await bucket.PromoteAsync(command.VideoId, uploaded.ContentType, cancellationToken);
+                promoted = true;
+                await bucket.DeleteAsync(command.VideoId, cancellationToken);
+            }
+
             var video = await newVideos.RegisterAsync(
                 command.VideoId, accepted.Value, new StoredPlatformVideo(uploaded.ContentType, uploaded.SizeBytes), opened is not null, cancellationToken);
             registered = video.IsSuccess;
@@ -41,16 +47,19 @@ public sealed class CompleteVideoUpload(
         }
         finally
         {
-            if (!registered) await DiscardAsync(command.VideoId);
+            if (!registered) await DiscardAsync(command.VideoId, promoted);
         }
     }
 
-    /// <summary>The files of a video that did not reach the library. A concurrent complete of the same id may have registered it meanwhile: its files stay.</summary>
-    private async Task DiscardAsync(Guid videoId)
+    /// <summary>
+    /// The files of a video that did not reach the library. A concurrent complete of the same id may have registered it
+    /// meanwhile, or be about to: the video it registered keeps its files, and the one it moved is not this one's to delete.
+    /// </summary>
+    private async Task DiscardAsync(Guid videoId, bool promoted)
     {
         if (await IsRegisteredAsync(videoId)) return;
         await bucket.DeleteAsync(videoId, CancellationToken.None);
-        if (!newVideos.Converts) await storage.DeleteAsync(videoId, CancellationToken.None);
+        if (promoted) await storage.DeleteAsync(videoId, CancellationToken.None);
     }
 
     private async Task<bool> IsRegisteredAsync(Guid videoId)

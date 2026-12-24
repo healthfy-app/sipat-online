@@ -6,5 +6,5 @@ namespace SipatOnline.Identity.Application.Signup.Desk;
 public interface ISignupSeats
 {
     /// <param name="told">Whether who lets them in may know the numbers: they are the company's, not a unit's.</param>
-    Task<DomainError?> RefusalAsync(Guid tenant, int adding, bool told, CancellationToken cancellationToken);
+    Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken);
 }

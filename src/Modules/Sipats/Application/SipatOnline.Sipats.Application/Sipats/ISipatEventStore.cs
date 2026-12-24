@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -22,7 +23,7 @@ public interface ISipatEventStore
     Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The trainings whoever asks sees.</summary>
-    Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken);
+    Task<Page<SipatEvent>> ListAsync(PageRequest page, CancellationToken cancellationToken);
 
     /// <summary>Writes the training, held since it was read, in the transaction of who asks.</summary>
     Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken);

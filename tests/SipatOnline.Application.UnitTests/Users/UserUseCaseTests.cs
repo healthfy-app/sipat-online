@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
+using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
@@ -45,7 +46,7 @@ public sealed class UserUseCaseTests
             new ProvisionUserRequest("Mat-002", "Bia Lima", "password", PlatformRoles.ClientAdmin),
             CancellationToken.None);
 
-        Assert.Equal(created.Value.Id, Assert.Single(arrival.Arrived));
+        Assert.Equal([created.Value.Id], Assert.Single(arrival.Told));
         Assert.Equal("identity.role.assignment_forbidden", refused.Error.Code);
         Assert.Equal(ErrorKind.Forbidden, refused.Error.Kind);
     }
@@ -91,21 +92,24 @@ public sealed class UserUseCaseTests
             CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("identity.users.create_forbidden", result.Error.Code);
         Assert.Null(store.LastCreatedUser);
     }
 
-    [Fact]
-    public async Task ProvisionAsync_InvalidRequestDoesNotCallStore()
+    [Theory]
+    [InlineData("", "Ana Silva", "password", PlatformRoles.Participant, "O login é obrigatório.")]
+    [InlineData("Mat-001", " ", "password", PlatformRoles.Participant, "O nome de exibição é obrigatório.")]
+    [InlineData("Mat-001", "Ana Silva", " ", PlatformRoles.Participant, "Informe a senha inicial.")]
+    [InlineData("Mat-001", "Ana Silva", "password", "Diretor", "O perfil informado não é válido.")]
+    public async Task ProvisionAsync_WhatIsMissingIsToldInPortugueseBeforeTheStore(
+        string login, string name, string password, string role, string message)
     {
         var store = new FakeUserAccountStore();
         var service = CreateService(TenantId.New(), PlatformRoles.ClientAdmin, store);
 
-        var result = await service.ProvisionAsync(
-            new ProvisionUserRequest("", "Ana Silva", "password", PlatformRoles.Participant),
-            CancellationToken.None);
+        var result = await service.ProvisionAsync(new ProvisionUserRequest(login, name, password, role), CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
+        Assert.Equal(message, result.Error.Message);
         Assert.Null(store.LastCreatedUser);
     }
 
@@ -138,8 +142,8 @@ public sealed class UserUseCaseTests
         var result = await service.ChangeActiveStatusAsync(other.Id, false, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal("identity.forbidden", result.Error.Code);
-        Assert.True(other.IsActive);
+        Assert.Equal("identity.account.administrator", result.Error.Code);
+        Assert.True(store.IsActive(other));
         Assert.Empty(auditTrail.Records);
     }
 
@@ -155,7 +159,27 @@ public sealed class UserUseCaseTests
         var result = await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.False(person.IsActive);
+        Assert.False(store.IsActive(person));
+    }
+
+    [Fact]
+    public async Task WhoComesBackReachesTheTrainingsAlreadyLiveOnce_AndANewNameDoesNot()
+    {
+        var (tenantId, store, arrival) = (TenantId.New(), new FakeUserAccountStore(), new FakeArrival());
+        var person = CreateUser(tenantId, "mat-1", "Ana Silva", isActive: false);
+        store.AddExisting(person);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, arrival: arrival);
+
+        var back = await service.ChangeActiveStatusAsync(person.Id, true, CancellationToken.None);
+
+        Assert.True(back.Value.IsActive);
+        Assert.Equal([person.Id], Assert.Single(arrival.Told));
+
+        // already back, renamed, taken out: none of it is an arrival
+        Assert.True((await service.ChangeActiveStatusAsync(person.Id, true, CancellationToken.None)).IsSuccess);
+        Assert.True((await service.RenameAsync(person.Id, "Ana Souza", CancellationToken.None)).IsSuccess);
+        Assert.True((await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).IsSuccess);
+        Assert.Single(arrival.Told);
     }
 
     [Fact]
@@ -172,7 +196,7 @@ public sealed class UserUseCaseTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("identity.self", result.Error.Code);
-        Assert.True(me.IsActive);
+        Assert.True(store.IsActive(me));
     }
 
     [Fact]
@@ -182,9 +206,7 @@ public sealed class UserUseCaseTests
         var store = new FakeUserAccountStore();
         var last = CreateUser(tenantId, "admin-1", "Ana Silva");
         store.AddAdministrator(last);
-        var resting = CreateUser(tenantId, "admin-2", "Bruno Lima");
-        resting.Deactivate();
-        store.AddAdministrator(resting);
+        store.AddAdministrator(CreateUser(tenantId, "admin-2", "Bruno Lima", isActive: false));
         store.AddExisting(CreateUser(tenantId, "mat-1", "Carla Dias"));
         var service = CreateService(tenantId, PlatformRoles.PlatformOperator, store);
 
@@ -192,7 +214,7 @@ public sealed class UserUseCaseTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("identity.admin.last", result.Error.Code);
-        Assert.True(last.IsActive);
+        Assert.True(store.IsActive(last));
     }
 
     [Fact]
@@ -208,7 +230,7 @@ public sealed class UserUseCaseTests
         var result = await service.ChangeActiveStatusAsync(leaving.Id, false, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.False(leaving.IsActive);
+        Assert.False(store.IsActive(leaving));
     }
 
     [Fact]
@@ -236,7 +258,7 @@ public sealed class UserUseCaseTests
 
         Assert.True((await service.RenameAsync(person.Id, "Ana Souza", CancellationToken.None)).IsSuccess);
         Assert.True((await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).IsSuccess);
-        Assert.False(person.IsActive);
+        Assert.False(store.IsActive(person));
     }
 
     [Fact]
@@ -253,7 +275,7 @@ public sealed class UserUseCaseTests
         {
             Assert.Equal("user.not_found", (await service.RenameAsync(person.Id, "Outro Nome", CancellationToken.None)).Error.Code);
             Assert.Equal("user.not_found", (await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).Error.Code);
-            Assert.True(person.IsActive);
+            Assert.True(store.IsActive(person));
         }
     }
 
@@ -267,22 +289,12 @@ public sealed class UserUseCaseTests
         store.AddCoordinator(peer, unit);
         var service = CreateCoordinated(tenantId, store, unit);
 
-        foreach (var person in new[] { admin, peer })
+        foreach (var (person, code) in new[] { (admin, "identity.account.administrator"), (peer, "identity.account.coordinator") })
         {
-            Assert.Equal("identity.forbidden", (await service.RenameAsync(person.Id, "Outro Nome", CancellationToken.None)).Error.Code);
-            Assert.Equal("identity.forbidden", (await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).Error.Code);
-            Assert.True(person.IsActive);
+            Assert.Equal(code, (await service.RenameAsync(person.Id, "Outro Nome", CancellationToken.None)).Error.Code);
+            Assert.Equal(code, (await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None)).Error.Code);
+            Assert.True(store.IsActive(person));
         }
-    }
-
-    [Fact]
-    public async Task EveryAccountOfTheCompanyIsListedOnlyForWhoReachesAllOfIt()
-    {
-        var (tenantId, unit, store) = (TenantId.New(), Guid.NewGuid(), new FakeUserAccountStore());
-
-        var result = await CreateCoordinated(tenantId, store, unit).ListAsync(new ListUsersRequest(), CancellationToken.None);
-
-        Assert.Equal("identity.forbidden", result.Error.Code);
     }
 
     [Fact]
@@ -313,49 +325,24 @@ public sealed class UserUseCaseTests
     }
 
     [Fact]
-    public async Task ListAsync_ReturnsOnlyUsersFromCurrentTenant()
+    public async Task WhoManagesNobodyIsNotGivenTheList()
     {
-        var tenantId = TenantId.New();
-        var store = new FakeUserAccountStore();
-        var tenantUser = CreateUser(tenantId, "Mat-001", "Ana Silva");
-        store.AddExisting(tenantUser);
-        store.AddExisting(CreateUser(TenantId.New(), "Mat-001", "Other Tenant User"));
-        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store);
+        var service = CreateService(TenantId.New(), PlatformRoles.Participant, new FakeUserAccountStore());
 
-        var result = await service.ListAsync(new ListUsersRequest(), CancellationToken.None);
+        var result = await service.ListParticipantsAsync(new ListParticipantsRequest(), CancellationToken.None);
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.Value.TotalCount);
-        Assert.Equal(tenantUser.Id, Assert.Single(result.Value.Items).Id);
+        Assert.Equal("identity.participants.forbidden", result.Error.Code);
     }
 
     [Fact]
-    public async Task ListAsync_RejectsUnauthorizedActor()
+    public async Task APageLargerThanTheListGivesIsRefused()
     {
-        var service = CreateService(
-            TenantId.New(),
-            PlatformRoles.Participant,
-            new FakeUserAccountStore());
+        var service = CreateService(TenantId.New(), PlatformRoles.ClientAdmin, new FakeUserAccountStore());
 
-        var result = await service.ListAsync(new ListUsersRequest(), CancellationToken.None);
+        var result = await service.ListParticipantsAsync(
+            new ListParticipantsRequest(Limit: ListParticipants.MaximumLimit + 1), CancellationToken.None);
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal("identity.forbidden", result.Error.Code);
-    }
-
-    [Fact]
-    public async Task ListAsync_RejectsInvalidPageSize()
-    {
-        var service = CreateService(
-            TenantId.New(),
-            PlatformRoles.ClientAdmin,
-            new FakeUserAccountStore());
-
-        var result = await service.ListAsync(
-            new ListUsersRequest(Limit: ListUsersRequestValidator.MaximumLimit + 1),
-            CancellationToken.None);
-
-        Assert.False(result.IsSuccess);
+        Assert.Equal("identity.invalid_page", result.Error.Code);
     }
 
     private static UserUseCases CreateService(
@@ -371,14 +358,15 @@ public sealed class UserUseCaseTests
         var actor = new FakeCurrentActor(role, actorId);
         var clock = new FakeTimeProvider(CurrentTime);
         var access = new UserAccess(tenantContext, actor, reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach));
-        var journal = new UserJournal(new FakeUnitOfWork(), auditTrail ?? new FakeAuditTrail(), tenantContext, actor, clock);
-        var users = new ManagedUsers(access, store, journal);
+        auditTrail ??= new FakeAuditTrail();
+        arrival ??= new FakeArrival();
+        var people = new CompanyPeopleAccess(access, store);
+        var (audited, lines) = (new AuditedChange(new FakeUnitOfWork(), auditTrail), new AuditLines(actor, tenantContext, clock));
         return new UserUseCases(
-            new ListUsers(access, new ListUsersRequestValidator(), store),
-            new ListParticipants(access, new ListParticipantsRequestValidator(), store),
-            new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
-            new RenameUser(users, journal),
-            new ChangeUserStatus(users, access, new AccountAccess(store), journal));
+            new ListParticipants(access, store),
+            new ProvisionUser(access, new AccountProvisioning(store, arrival, audited, lines, clock)),
+            new RenameUser(people, store, audited, lines),
+            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination(), arrival), audited, lines));
     }
 
     private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
@@ -386,16 +374,12 @@ public sealed class UserUseCaseTests
 
     /// <summary>The user use cases over the same fakes, called the way these tests read.</summary>
     private sealed class UserUseCases(
-        ListUsers list,
         ListParticipants participants,
         ProvisionUser provision,
         RenameUser rename,
         ChangeUserStatus status)
     {
-        public Task<Result<UserAccountPage>> ListAsync(ListUsersRequest request, CancellationToken cancellationToken) =>
-            list.HandleAsync(request, cancellationToken);
-
-        public Task<Result<ParticipantPage>> ListParticipantsAsync(ListParticipantsRequest request, CancellationToken cancellationToken) =>
+        public Task<Result<Page<Participant>>> ListParticipantsAsync(ListParticipantsRequest request, CancellationToken cancellationToken) =>
             participants.HandleAsync(request, cancellationToken);
 
         public Task<Result<User>> ProvisionAsync(ProvisionUserRequest request, CancellationToken cancellationToken) =>
@@ -408,26 +392,9 @@ public sealed class UserUseCaseTests
             status.HandleAsync(new ChangeUserStatusCommand(userId.Value, isActive), cancellationToken);
     }
 
-    private sealed class FakeArrival : IParticipantArrival
+    private static User CreateUser(TenantId tenantId, string loginIdentifier, string displayName, bool isActive = true)
     {
-        public List<UserId> Arrived { get; } = [];
-
-        public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
-        {
-            Arrived.Add(userId);
-            return Task.CompletedTask;
-        }
-
-        public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
-        {
-            Arrived.AddRange(userIds);
-            return Task.CompletedTask;
-        }
-    }
-
-    private static User CreateUser(TenantId tenantId, string loginIdentifier, string displayName)
-    {
-        var result = User.Create(tenantId, loginIdentifier, displayName, CurrentTime);
+        var result = User.Reconstitute(UserId.New(), tenantId, loginIdentifier, displayName, CurrentTime, isActive);
         Assert.True(result.IsSuccess);
         return result.Value;
     }
@@ -474,7 +441,7 @@ public sealed class UserUseCaseTests
         public override DateTimeOffset GetUtcNow() => currentTime;
     }
 
-    private sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore
+    private sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore, ICompanyPeopleStore
     {
         private readonly List<User> users = [];
         private readonly Dictionary<UserId, AccountStanding> standings = [];
@@ -506,33 +473,21 @@ public sealed class UserUseCaseTests
             CancellationToken cancellationToken) =>
             Task.FromResult(users.SingleOrDefault(user => user.TenantId == tenantId && user.Id == userId));
 
-        public Task<UserAccountPage> ListAsync(
+        public Task<Page<ListedAccount>> ListParticipantsAsync(
             TenantId tenantId,
-            int offset,
-            int limit,
+            PageRequest page,
+            PeopleScope scope,
             CancellationToken cancellationToken)
         {
+            LastScope = scope;
             var matchingUsers = users
                 .Where(user => user.TenantId == tenantId)
                 .OrderBy(user => user.DisplayName.Value, StringComparer.Ordinal)
                 .ThenBy(user => user.Id.Value)
                 .ToArray();
-            var page = matchingUsers
-                .Skip(offset)
-                .Take(limit)
-                .ToArray();
-            return Task.FromResult(new UserAccountPage(page, offset, limit, matchingUsers.Length));
-        }
-
-        public Task<UserAccountPage> ListParticipantsAsync(
-            TenantId tenantId,
-            int offset,
-            int limit,
-            PeopleScope scope,
-            CancellationToken cancellationToken)
-        {
-            LastScope = scope;
-            return ListAsync(tenantId, offset, limit, cancellationToken);
+            return Task.FromResult(page.Of(
+                matchingUsers.Skip(page.Offset).Take(page.Limit).Select(user => new ListedAccount(user, standings[user.Id])).ToArray(),
+                matchingUsers.Length));
         }
 
         public Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken) =>
@@ -544,8 +499,17 @@ public sealed class UserUseCaseTests
 
         public void AddCoordinator(User user, Guid? unit = null) => Add(user, CompanyLevel.Coordinator, unit);
 
-        public Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
-            Task.FromResult(users.Any(user => user.Id == userId && user.TenantId == tenantId) ? standings.GetValueOrDefault(userId) : null);
+        public bool IsActive(User user) => users.Single(kept => kept.Id == user.Id).IsActive;
+
+        public async Task<PersonStanding?> FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
+            (await FindManyAsync(tenantId, [userId], cancellationToken)).SingleOrDefault();
+
+        public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PersonStanding>>(users
+                .Where(user => user.TenantId == tenantId && userIds.Contains(user.Id.Value))
+                .Select(user => new PersonStanding(tenantId, user.Id.Value, user.DisplayName.Value, standings[user.Id].UnitId, standings[user.Id].Level,
+                    user.IsActive, user.LoginIdentifier.Value, user.LoginIdentifier.NormalizedValue))
+                .ToArray());
 
         public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -565,12 +529,16 @@ public sealed class UserUseCaseTests
         public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) =>
             Task.FromResult<DomainError?>(null);
 
-        // the use case changes the account it returns; the store only writes it
-        public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+        public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
+        {
+            for (var i = 0; i < users.Count; i++)
+            {
+                if (!userIds.Contains(users[i].Id.Value)) continue;
+                users[i] = User.Reconstitute(users[i].Id, tenantId, users[i].LoginIdentifier.Value, users[i].DisplayName.Value, users[i].CreatedAt, isActive).Value;
+            }
 
-        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+            return Task.CompletedTask;
+        }
 
         private bool Administers(User user) => standings.GetValueOrDefault(user.Id)?.Level == CompanyLevel.Administrator;
 

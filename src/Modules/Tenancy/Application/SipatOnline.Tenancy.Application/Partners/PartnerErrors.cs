@@ -15,7 +15,7 @@ public static class PartnerErrors
         new("partner.forbidden", "Somente a operação cuida dos parceiros.", ErrorKind.Forbidden);
 
     public static DomainError ApplicationInvalid { get; } =
-        new("partner.application.invalid", "Confira o nome, o e-mail, o celular e a senha de pelo menos 8 caracteres.");
+        new("partner.application.invalid", $"Confira o nome, o e-mail, o celular e a senha de pelo menos {ApplyAsPartner.PasswordLength} caracteres.");
 
     public static DomainError ApplicationsCrowded { get; } =
         new("partner.application.crowded", "Recebemos muitos pedidos de parceria agora. Tente de novo daqui a pouco.", ErrorKind.TooManyRequests);
@@ -25,7 +25,4 @@ public static class PartnerErrors
 
     public static DomainError DemoExists { get; } =
         new("partner.demo.exists", "O parceiro já tem uma empresa de demonstração.", ErrorKind.Conflict);
-
-    public static DomainError ManagerInvalid { get; } =
-        new("partner.manager.invalid", "Informe nome, login e uma senha de pelo menos 8 caracteres para o gestor.");
 }

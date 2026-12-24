@@ -11,8 +11,6 @@ public static class TenantErrors
 
     public static DomainError BrandingRequired { get; } = new("tenant.branding.required", "A configuração visual da empresa é obrigatória.");
 
-    public static DomainError Inactive { get; } = new("tenant.inactive", "Não é possível alterar uma empresa inativa.");
-
     public static DomainError KeyRequired { get; } = new("tenant.key.required", "O identificador da empresa é obrigatório.");
 
     public static DomainError KeyMalformed { get; } = new(
@@ -31,11 +29,7 @@ public static class TenantErrors
 
     public static DomainError LogoReferenceInvalid { get; } = new(
         "tenant.logo_reference.invalid",
-        "A referência do logo deve ser uma URL HTTPS válida.");
-
-    public static DomainError CustomDomainInvalid { get; } = new(
-        "tenant.custom_domain.invalid",
-        "O domínio personalizado deve ser um nome de host válido, sem protocolo ou caminho.");
+        "A logo deve ser uma imagem enviada ao portal.");
 
     public static DomainError CnpjInvalid { get; } = new("tenant.cnpj.invalid", "O CNPJ não é válido.");
 

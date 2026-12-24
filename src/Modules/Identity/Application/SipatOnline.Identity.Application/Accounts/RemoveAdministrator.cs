@@ -10,7 +10,8 @@ public sealed class RemoveAdministrator(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
     ICompanyAccountStore accounts,
-    UserJournal journal) : IUseCase<RemoveAdministratorCommand, Done>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<RemoveAdministratorCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(RemoveAdministratorCommand command, CancellationToken cancellationToken)
     {
@@ -18,17 +19,17 @@ public sealed class RemoveAdministrator(
         if (!appointer.IsSuccess) return appointer.Error;
         var tenant = appointer.Value.Tenant;
 
-        await using var transaction = await journal.BeginAsync(cancellationToken);
-        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
-        if (!await accounts.IsAdministratorAsync(tenant, command.UserId, cancellationToken))
-            return IdentityErrors.AdministratorNotFound;
-        if (!await peopleStore.OthersAdministerAsync(tenant, [command.UserId], cancellationToken))
-            return IdentityErrors.LastAdministrator;
+        return await audited.RunAsync(
+            token => RemoveAsync(tenant, command.UserId, token),
+            _ => lines.Account(tenant, UserAuditActions.AdministratorRemoved, command.UserId),
+            cancellationToken);
+    }
 
-        await journal.WriteAsync(UserAuditActions.AdministratorRemoved, command.UserId, cancellationToken);
-        var taken = await accounts.TakeAdministrationAsync(tenant, command.UserId, cancellationToken);
-        if (!taken.IsSuccess) return taken;
-        await transaction.CommitAsync(cancellationToken);
-        return Done.Success;
+    private async Task<Result<Done>> RemoveAsync(TenantId tenant, Guid userId, CancellationToken cancellationToken)
+    {
+        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
+        if (!await accounts.IsAdministratorAsync(tenant, userId, cancellationToken)) return IdentityErrors.AdministratorNotFound;
+        if (!await peopleStore.OthersAdministerAsync(tenant, [userId], cancellationToken)) return IdentityErrors.LastAdministrator;
+        return await accounts.TakeAdministrationAsync(tenant, userId, cancellationToken);
     }
 }

@@ -59,15 +59,18 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
     /// <summary>
     /// The order with the charge the gateway has just made for it, kept even if the buyer has left. An order that moved on
     /// meanwhile, as one whose last Pix was paid, stays as it is: the new charge is taken back, so that nobody pays twice.
-    /// It comes back as it was kept, since more than the charge may have changed: a boleto puts its company at the door.
+    /// The one the order has by then may be a boleto that reached it late, and was deleted to make this charge: it is settled,
+    /// so the buyer's page does not go on offering a line that no bank takes. The order comes back as it was kept, since more
+    /// than the charge may have changed: a boleto puts its company at the door.
     /// </summary>
     public async Task<SiteOrder> KeepAsync(SiteOrder order, PaymentMethod method, PaymentCharge charge)
     {
         var whatever = CancellationToken.None;
         var isKept = await orders.SetChargeAsync(order.Id, order.Charge?.Id, method, charge, whatever);
         var now = await orders.FindAsync(order.Id, whatever) ?? order;
-        if (!isKept && now.Charge?.Id != charge.Id) await TakeBackAsync(charge.Id, whatever);
-        return now;
+        if (isKept || now.Charge?.Id == charge.Id) return now;
+        await TakeBackAsync(charge.Id, whatever);
+        return await SettleAsync(now, whatever) is { IsSuccess: true } settled ? settled.Value : now;
     }
 
     /// <summary>

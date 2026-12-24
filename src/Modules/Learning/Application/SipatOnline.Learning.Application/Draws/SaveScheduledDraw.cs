@@ -42,6 +42,9 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
     private async Task<Result<PrizeDraw>> SaveAsync(DrawManager manager, PrizeDraw draw, SaveScheduledDrawCommand command, CancellationToken cancellationToken)
     {
         await store.HoldTrainingAsync(draw.SipatEventId, cancellationToken);
+        // found again now that nobody deletes it: whoever was may have just done it, and a draw is never left without its training
+        var training = await programs.FindAsync(draw.SipatEventId, changes: true, cancellationToken);
+        if (!training.IsSuccess) return training.Error;
         var waiting = await WaitingAsync(manager, draw, command.Id, cancellationToken);
         if (!waiting.IsSuccess) return waiting.Error;
         var before = waiting.Value.Draw;

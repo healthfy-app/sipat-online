@@ -216,31 +216,6 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("AuditEntries", "audit");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyProfileRulesEntity", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("RequireEmail")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequirePhone")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireRegistration")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireSector")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireUnit")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("TenantId");
-
-                    b.ToTable("CompanyProfileRules", "identity");
-                });
-
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1230,12 +1205,17 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("ModuleId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("OpensLessonId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
+
+                    b.HasIndex("OpensLessonId");
 
                     b.HasIndex("CourseId", "Order");
 
@@ -1998,6 +1978,45 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("DirectSales", "tenancy");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyAccessChangeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsReopening")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("NewUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PreviousUntil")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ChangedAt");
+
+                    b.ToTable("CompanyAccessChanges", "tenancy");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyLetterEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2371,7 +2390,15 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ChargeId");
+
+                    b.HasIndex("Cnpj");
+
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OpenedCompanyId");
+
+                    b.HasIndex("RenewsCompanyId");
 
                     b.ToTable("SiteOrders", "tenancy");
                 });
@@ -2648,6 +2675,11 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("HiddenAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsQuestion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasComputedColumnSql("\"ParentId\" IS NULL AND NOT \"FromCompany\" AND NOT \"FromOperation\" AND strpos(\"Body\", '?') > 0", true);
+
                     b.Property<long?>("ParentId")
                         .HasColumnType("bigint");
 
@@ -2692,6 +2724,9 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "SipatEventId", "VideoReference", "Id")
                         .HasFilter("\"ParentId\" IS NULL");
+
+                    b.HasIndex(new[] { "TenantId", "Id" }, "IX_Comments_Questions")
+                        .HasFilter("\"IsQuestion\"");
 
                     b.ToTable("Comments", "comments");
                 });
@@ -3350,6 +3385,12 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<byte[]>("PortalBannerData")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("PortalBannerVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasComputedColumnSql("left(encode(sha256(\"PortalBannerData\"), 'hex'), 16)", true);
+
                     b.Property<byte[]>("PortalLogoData")
                         .HasColumnType("bytea");
 
@@ -3516,15 +3557,6 @@ namespace SipatOnline.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyProfileRulesEntity", b =>
-                {
-                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>
                 {
                     b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
@@ -3663,6 +3695,11 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SipatOnline.Infrastructure.Persistence.Learning.Catalog.PlatformCourseLessonEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OpensLessonId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Course");
 

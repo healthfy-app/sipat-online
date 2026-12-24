@@ -42,7 +42,8 @@ public sealed class PartnerPurchaseTests
     public async Task Partner_turned_off_does_not_buy()
     {
         var ticket = scene.PartnerTickets.Issue(partner.Id.Value);
-        partner.Deactivate();
+        scene.Tenants.Tenants[scene.Tenants.Tenants.IndexOf(partner)] = Tenant.Reconstitute(partner.Id, partner.Key.Value, partner.Name.Value,
+            partner.Branding, partner.CreatedAt, isActive: false, TenantKind.Partner, cnpj: partner.Cnpj?.Value).Value;
 
         Assert.Equal(SiteOrderErrors.PartnerInvalid, (await scene.PlaceAsync(BoletoScene.Good with { Value = 981m, PartnerTicket = ticket })).Error);
     }

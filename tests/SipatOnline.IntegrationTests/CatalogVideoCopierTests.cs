@@ -37,7 +37,6 @@ public sealed class CatalogVideoCopierTests
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.AddRange(
                 Video(heavyId, "Pesado", 1_000_000, 1_000),
                 Video(lightId, "Leve", 100_000, 10_000),
@@ -107,7 +106,6 @@ public sealed class CatalogVideoCopierTests
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.AddRange(
                 Video(okId, "Ok", 1_000, 10_000),
                 Video(mismatchId, "Tamanho errado", 2_000, 10_000),
@@ -159,7 +157,6 @@ public sealed class CatalogVideoCopierTests
                     npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
                 .Options;
             await using var db = new PlatformDbContext(options);
-            await db.Database.MigrateAsync();
             db.PlatformCourseVideos.Add(Video(convertedId, "Convertido no lugar", 2_000_000, 10_000));
             await db.SaveChangesAsync();
 

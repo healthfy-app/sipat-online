@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help.Faq;
 

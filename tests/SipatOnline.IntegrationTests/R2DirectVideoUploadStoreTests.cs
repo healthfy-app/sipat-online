@@ -55,7 +55,7 @@ public sealed class R2DirectVideoUploadStoreTests
     }
 
     [DockerFact]
-    public async Task Promote_moves_the_upload_to_the_720p_key()
+    public async Task Promote_copies_the_upload_to_the_720p_key_and_the_copy_outlives_it()
     {
         await using var minio = await MinioFixture.StartAsync();
         var store = Store(minio);
@@ -71,9 +71,10 @@ public sealed class R2DirectVideoUploadStoreTests
         var hd = R2PlatformCourseVideoStorage.KeyFor(id, VideoRendition.Hd720);
         Assert.Equal(Mp4, await minio.ReadAsync(hd));
         Assert.Equal("video/mp4", (await minio.Client.GetObjectMetadataAsync(minio.Bucket, hd)).Headers.ContentType);
-        Assert.False(await minio.ExistsAsync(R2VideoSourceStore.KeyFor(id)));
+        Assert.True(await minio.ExistsAsync(R2VideoSourceStore.KeyFor(id)));
 
         await store.DeleteAsync(id, default);
+        Assert.False(await minio.ExistsAsync(R2VideoSourceStore.KeyFor(id)));
         Assert.True(await minio.ExistsAsync(hd));
     }
 

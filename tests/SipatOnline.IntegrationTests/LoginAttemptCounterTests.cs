@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
@@ -93,7 +94,7 @@ public sealed class LoginAttemptCounterTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         var problem = await refused.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.Equal("Muitas tentativas.", problem.GetProperty("title").GetString());
+        Assert.Equal(IdentityErrors.TooManySignIns.Code, problem.GetProperty("code").GetString());
     }
 
     private static async Task<HttpResponseMessage> WrongLoginAsync(HttpClient client)

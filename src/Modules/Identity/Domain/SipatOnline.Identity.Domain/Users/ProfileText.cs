@@ -8,7 +8,8 @@ namespace SipatOnline.Identity.Domain.Users;
 /// <summary>How what a person's record says is written, whether it was typed or came in a spreadsheet.</summary>
 public static class ProfileText
 {
-    private const int MaximumRegistrationLength = 64;
+    public const int MaximumRegistrationLength = 64;
+    public const int MaximumEmailLength = 256;
 
     public const string ScientificNotationMessage =
         "A matrícula veio em notação científica (ex.: 1,23E+10). No Excel, formate a coluna como Texto e exporte de novo.";
@@ -21,13 +22,16 @@ public static class ProfileText
     public static bool IsScientificNotation(string? value) =>
         !string.IsNullOrWhiteSpace(value) && ScientificNotation.IsMatch(value.Trim());
 
+    /// <summary>A text with one space between its words, and none around them.</summary>
+    public static string Tidy(string? value) => string.Join(' ', Words(value));
+
     /// <summary>
     /// A name that came all in capitals or all in small letters (a spreadsheet export) gets its capitals. One typed with
     /// both was written with care ("E2E Participante", "McDonald"): only its spaces are tidied.
     /// </summary>
     public static string PersonName(string value)
     {
-        var words = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var words = Words(value);
         if (value.Any(char.IsUpper) && value.Any(char.IsLower)) return string.Join(' ', words);
         for (var i = 0; i < words.Length; i++)
         {
@@ -92,7 +96,8 @@ public static class ProfileText
 
         var email = value.Trim().ToLowerInvariant();
         var at = email.IndexOf('@');
-        var valid = at > 0
+        var valid = email.Length <= MaximumEmailLength
+            && at > 0
             && at == email.LastIndexOf('@')
             && !email.Any(char.IsWhiteSpace);
         if (valid)
@@ -108,8 +113,7 @@ public static class ProfileText
                 UserErrors.EmailInvalid);
     }
 
-    public static string CatalogKey(string value) =>
-        string.Join(' ', RemoveAccents(value).ToUpperInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    public static string CatalogKey(string value) => Tidy(RemoveAccents(value).ToUpperInvariant());
 
     public static string LoginCandidate(string personName)
     {
@@ -127,6 +131,8 @@ public static class ProfileText
 
         return string.Join('.', parts.Where(p => p.Length > 0));
     }
+
+    private static string[] Words(string? value) => (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     private static string Slug(string word) =>
         new(RemoveAccents(word).ToLowerInvariant().Where(c => char.IsAsciiLetterOrDigit(c)).ToArray());

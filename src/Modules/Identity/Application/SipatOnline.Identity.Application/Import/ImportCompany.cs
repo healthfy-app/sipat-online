@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Domain.Users;
 
@@ -10,8 +11,9 @@ public sealed class ImportCompany
     private readonly IReadOnlyList<PlacementMove> placedBefore;
 
     /// <param name="defaultUnit">Where whoever comes without a unit goes, when there is such a unit.</param>
-    public ImportCompany(ImportRoster roster, CompanyReach reach, Guid? me, Guid? defaultUnit)
+    public ImportCompany(TenantId tenant, ImportRoster roster, CompanyReach reach, Guid? me, Guid? defaultUnit)
     {
+        Tenant = tenant;
         People = roster.People.ToDictionary(person => person.NormalizedLogin, StringComparer.Ordinal);
         // the names of the people reached: a coordinator is not told that someone of another unit has a name
         ParticipantNameKeys = roster.People.Where(person => reach.Covers(person.UnitId))
@@ -22,7 +24,6 @@ public sealed class ImportCompany
             .ToDictionary(group => group.Key, group => new RegistrationOwner(group.Count() == 1 ? group.Single() : null, null), StringComparer.Ordinal);
         Units = new ImportCatalog(roster.Units);
         Sectors = new ImportCatalog(roster.Sectors);
-        Rules = roster.Rules;
         Seats = roster.Seats;
         ParticipantRoleId = roster.ParticipantRoleId;
         Reach = reach;
@@ -31,6 +32,8 @@ public sealed class ImportCompany
         // where each person was before the sheet: someone it moves gets the trainings of where they go
         placedBefore = roster.People.Select(person => new PlacementMove(person.Id, person.UnitId, person.SectorId)).ToArray();
     }
+
+    public TenantId Tenant { get; }
 
     /// <summary>Everyone of the company, by the login as logins are compared.</summary>
     public IReadOnlyDictionary<string, ImportPerson> People { get; }
@@ -43,8 +46,6 @@ public sealed class ImportCompany
     public ImportCatalog Units { get; }
 
     public ImportCatalog Sectors { get; }
-
-    public RequiredProfileFields Rules { get; }
 
     public CompanySeats? Seats { get; }
 

@@ -513,7 +513,7 @@ public sealed class LearningApiTests
         var c = await scenario.SeedHouseVideoAsync("Vídeo C");
         var courseId = await scenario.CreateCourseAsync();
         var path = $"/api/platform/catalog/courses/{courseId}";
-        var first = await SaveAsync(null, null, [a], [b]);
+        var first = await SaveAsync((null, [a]), (null, [b]));
         var days = first.GetProperty("lessons").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToArray();
         var gameA = await scenario.CreateQuizAsync("Jogo do dia 1");
         var gameB = await scenario.CreateQuizAsync("Jogo do dia 2");
@@ -522,25 +522,35 @@ public sealed class LearningApiTests
             items = new[] { new { moduleId = gameA, afterVideoCount = 1 }, new { moduleId = gameB, afterVideoCount = 2 } }
         });
 
-        Assert.Equal([(gameA, 2), (gameB, 3)], Places(await SaveAsync(days[0], days[1], [c, a], [b])));
-        // without its video the game stays on its day; a day without videos loses it
-        Assert.Equal([(gameA, 1), (gameB, 2)], Places(await SaveAsync(days[0], days[1], [c], [b])));
-        Assert.Equal([(gameA, 1)], Places(await SaveAsync(days[0], days[1], [c], [])));
+        Assert.Equal([(gameA, 2), (gameB, 3)], Places(await SaveAsync((days[0], [c, a]), (days[1], [b]))));
+        // without its video the game stays on its day
+        Assert.Equal([(gameA, 1), (gameB, 2)], Places(await SaveAsync((days[0], [c]), (days[1], [b]))));
+        // a day left without videos keeps its game, which now opens it, also when a video comes back
+        Assert.Equal([(gameA, 1, null), (gameB, 1, days[1])], Openings(await SaveAsync((days[0], [c]), (days[1], []))));
+        Assert.Equal([(gameA, 1, null), (gameB, 1, days[1])], Openings(await SaveAsync((days[0], [c]), (days[1], [b]))));
+        // the days trade places, and each game goes with its own; a game leaves the training only with its day
+        Assert.Equal([(gameB, 0, null), (gameA, 2, null)], Openings(await SaveAsync((days[1], [b]), (days[0], [c]))));
+        Assert.Equal([(gameA, 1, null)], Openings(await SaveAsync((days[0], [c]))));
 
-        Task<JsonElement> SaveAsync(Guid? day1, Guid? day2, Guid[] videos1, Guid[] videos2) =>
+        Task<JsonElement> SaveAsync(params (Guid? Id, Guid[] Videos)[] lessons) =>
             scenario.Call(scenario.Platform, $"{path}/structure", HttpMethod.Put, new
             {
-                lessons = new[] { (Id: day1, Title: "Dia 1", Videos: videos1), (Id: day2, Title: "Dia 2", Videos: videos2) }.Select(day => new
+                lessons = lessons.Select((day, index) => new
                 {
                     id = day.Id,
-                    title = day.Title,
+                    title = $"Dia {index + 1}",
                     description = (string?)null,
                     videos = day.Videos.Select(video => new { videoId = video, title = (string?)null })
                 })
             });
 
-        static (Guid, int)[] Places(JsonElement course) => course.GetProperty("modules").EnumerateArray()
-            .Select(item => (item.GetProperty("moduleId").GetGuid(), item.GetProperty("afterVideoCount").GetInt32())).ToArray();
+        static (Guid, int)[] Places(JsonElement course) => [.. Openings(course).Select(game => (game.Game, game.After))];
+
+        // by place: the list comes in the order the games were put in
+        static (Guid Game, int After, Guid? Opens)[] Openings(JsonElement course) => [.. course.GetProperty("modules").EnumerateArray()
+            .Select(item => (Game: item.GetProperty("moduleId").GetGuid(), After: item.GetProperty("afterVideoCount").GetInt32(),
+                Opens: item.GetProperty("opensLessonId") is { ValueKind: JsonValueKind.String } opens ? opens.GetGuid() : (Guid?)null))
+            .OrderBy(game => game.After)];
     }
 
     [DockerFact]

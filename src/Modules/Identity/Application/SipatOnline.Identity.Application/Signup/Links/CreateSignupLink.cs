@@ -13,10 +13,10 @@ public sealed class CreateSignupLink(SignupLinkAccess access, SignupLinkEditor e
         if (!maker.IsSuccess) return maker.Error;
         var (tenant, reach, me) = maker.Value;
 
-        var blank = new SignupLinkRecord { Id = Guid.NewGuid(), TenantId = tenant.Value, CreatedAt = clock.GetUtcNow(), CreatedBy = me ?? Guid.Empty };
+        var blank = new SignupLinkRecord { Id = Guid.NewGuid(), TenantId = tenant, CreatedAt = clock.GetUtcNow(), CreatedBy = me ?? Guid.Empty };
         var applied = await editor.ApplyAsync(blank, command.Settings, reach, cancellationToken);
         return applied.IsSuccess
-            ? await saver.SaveAsync(keys.WithKey(applied.Value), "signup.link.created", cancellationToken)
+            ? await saver.AddAsync(keys.WithKey(applied.Value), cancellationToken)
             : applied.Error;
     }
 }

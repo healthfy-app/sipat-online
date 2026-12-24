@@ -76,6 +76,8 @@ Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num proje
 | `ICompanySeats` | Tenancy | Identity | se cabe mais gente na empresa, dentro da transação de quem acrescenta |
 | `IPersonWritings` | Engagement | Identity | o que a pessoa escreveu, para a cópia dos dados dela |
 | `ICompanyAccounts`, `ISignedInPassword` | Identity | Tenancy | abrir a conta de quem cuida da empresa ou do parceiro e conferir de novo a senha de quem está na tela |
+| `ICompanyPeople`, `IAccountContacts` | Identity | Tenancy | quantas pessoas cada empresa tem, quem são elas e quem está por trás de uma conta |
+| `IAccountPasswords` | Identity | Tenancy | se uma senha serve e a chave para escolher uma nova, que vai no e-mail |
 
 O que fica fora dos contratos, de propósito:
 

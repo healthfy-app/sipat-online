@@ -28,7 +28,8 @@ public sealed class CourseSnapshots(IGameReads library)
         }
         return Result<LearningContentSnapshot>.Success(new(
             // ter atividades no curso basta: o interruptor antigo não pode esconder o que o editor mostra
-            course.GamificationEnabled || games.Count > 0, games, course.Modules,
+            course.GamificationEnabled || games.Count > 0, games,
+            course.Modules.Select(item => new SnapshotGame(item.ModuleId, item.AfterVideoCount)).ToArray(),
             course.Videos.Select(item => new SnapshotVideo(item.Id, item.Checkpoints)).ToArray()));
     }
 

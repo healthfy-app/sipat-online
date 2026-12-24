@@ -1,7 +1,7 @@
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Appearance;
@@ -15,8 +15,8 @@ public sealed class ChangeCompanyAppearance(
     ICurrentActor actor,
     ICompanyAppearanceStore companies,
     ILogoValidator logos,
-    IAuditTrail audit,
-    TimeProvider clock) : IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse>
 {
     public async Task<Result<TenantBrandingResponse>> HandleAsync(ChangeCompanyAppearanceCommand command, CancellationToken cancellationToken)
     {
@@ -33,25 +33,24 @@ public sealed class ChangeCompanyAppearance(
 
         var company = await companies.FindAsync(companyId.Value, cancellationToken);
         if (company is null) return Result<TenantBrandingResponse>.Failure(AppearanceErrors.NotFound);
-        var logoReference = command.RemoveLogo ? null : logo is null ? company.LogoReference : LogoAddress(company.Key, logo);
-        var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor, company.CustomDomain);
+        var logoReference = command.RemoveLogo ? null : logo is null ? TenantBranding.OwnLogo(company.LogoReference) : TenantImageAddress.Logo(company.Key, TenantImageAddress.VersionOf(logo));
+        var branding = TenantBranding.Create(logoReference, command.PrimaryColor, command.SecondaryColor);
         if (!branding.IsSuccess) return Result<TenantBrandingResponse>.Failure(branding.Error);
 
         var look = branding.Value;
-        // the audit first: the store saves it together with the change
-        await audit.WriteAsync(new AuditRecord(actor.UserId, companyId, "tenant.appearance.updated",
-            "tenant", company.Id.ToString("D"), clock.GetUtcNow()), cancellationToken);
-        await companies.SaveAsync(new CompanyAppearanceChange(company.Id, look.LogoReference, look.PrimaryColor.Value, look.SecondaryColor.Value,
-            command.RemoveLogo || logo is not null, logo, command.RemoveBanner || banner is not null, banner, bannerContentType), cancellationToken);
+        await audited.RunAsync(
+            async token =>
+            {
+                await companies.SaveAsync(new CompanyAppearanceChange(company.Id, look.LogoReference, look.PrimaryColor.Value, look.SecondaryColor.Value,
+                    command.RemoveLogo || logo is not null, logo, command.RemoveBanner || banner is not null, banner, bannerContentType), token);
+                return Done.Success;
+            },
+            _ => lines.In(companyId, CompanyAuditActions.AppearanceUpdated, CompanyAuditActions.Subject, company.Id), cancellationToken);
 
-        var bannerLength = command.RemoveBanner ? null : banner?.Length ?? company.BannerLength;
+        var bannerVersion = command.RemoveBanner ? null : banner is null ? company.BannerVersion : TenantImageAddress.VersionOf(banner);
         return Result<TenantBrandingResponse>.Success(new TenantBrandingResponse(company.Key, company.Name, look.LogoReference,
-            look.PrimaryColor.Value, look.SecondaryColor.Value, company.CustomDomain,
-            bannerLength is { } length ? TenantBannerReference.For(company.Key, length) : null,
+            look.PrimaryColor.Value, look.SecondaryColor.Value,
+            bannerVersion is null ? null : TenantImageAddress.Banner(company.Key, bannerVersion),
             Avatar3d: !company.Avatar3dDisabled));
     }
-
-    // the version is the hash of the picture: a new logo comes with a new address
-    private static string LogoAddress(string companyKey, byte[] logo) =>
-        $"/api/tenant/logo/{companyKey}?v={Convert.ToHexString(SHA256.HashData(logo)).ToLowerInvariant()[..16]}";
 }

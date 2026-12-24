@@ -8,11 +8,9 @@ namespace SipatOnline.Tenancy.Infrastructure.Adapters;
 /// <summary>The visits of the last hours, in this instance's memory: after a restart, or in another instance, the first one counts again.</summary>
 public sealed class MemoryRecentVisits(IMemoryCache memory, IOptions<TenancyOptions> options, TimeProvider clock) : IRecentVisits
 {
-    public bool IsFirst(string visitor, TenantId company)
-    {
-        var key = $"company-entry:{visitor}:{company.Value:N}";
-        if (memory.TryGetValue(key, out _)) return false;
-        memory.Set(key, true, clock.GetUtcNow() + options.Value.VisitWindow);
-        return true;
-    }
+    public bool IsKnown(string visitor, TenantId company) => memory.TryGetValue(Key(visitor, company), out _);
+
+    public void Remember(string visitor, TenantId company) => memory.Set(Key(visitor, company), true, clock.GetUtcNow() + options.Value.VisitWindow);
+
+    private static string Key(string visitor, TenantId company) => $"company-entry:{visitor}:{company.Value:N}";
 }

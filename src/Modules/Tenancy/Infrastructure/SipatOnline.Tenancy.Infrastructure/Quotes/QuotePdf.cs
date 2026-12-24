@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
 using PdfSharp.Drawing;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
@@ -21,9 +22,9 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
 
     public byte[] Render(QuoteRequest request, PaymentsState ways)
     {
-        var sheet = new QuoteSheet(request, request.RequestedAt.ToOffset(desk.ClockOffset), OrderWords.Listed(ways), desk.Site, desk.Answers,
+        var sheet = new QuoteSheet(request, request.RequestedAt.ToOffset(Brasilia.Offset), OrderWords.Listed(ways), desk.Site, desk.Answers,
             options.Value.WhatsappNumber, plan => desk.BuyPage(plan.ToString(), request.People));
-        using var paper = new QuotePaper($"Orçamento SIPAT Online {request.Number}", $"Plano {request.Plan}, {sheet.People}");
+        using var paper = new QuotePaper($"Orçamento {QuoteSheet.Issuer} {request.Number}", $"Plano {request.Plan}, {sheet.People}");
         var y = Letterhead(paper, sheet);
         y = Recipient(paper, request, y);
         y = Item(paper, sheet, y);
@@ -45,15 +46,15 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
     {
         const double top = 16, size = 22, x = Left + size + 5;
         paper.Logo(Left, top, size);
-        paper.Write("SIPAT Online", x, top + 6.5, new QuoteType(15, QuoteInk.Ink, true));
-        paper.Write("Plataforma on-line para a SIPAT da sua empresa", x, top + 11.5, new QuoteType(8.5, QuoteInk.Soft));
+        paper.Write(QuoteSheet.Issuer, x, top + 6.5, new QuoteType(15, QuoteInk.Ink, true));
+        paper.Write(QuoteSheet.Offer, x, top + 11.5, new QuoteType(8.5, QuoteInk.Soft));
         var line = top + 16;
         string[] issuer = [.. options.Value.LegalLine.Split(" · "), $"{sheet.Mail} · WhatsApp {sheet.Whatsapp}", sheet.Host];
         foreach (var text in issuer) line = paper.Paragraph(text, x, line, 80, new QuoteType(8, QuoteInk.Muted));
         paper.Write("Orçamento", Right, top + 7.5, new QuoteType(22, QuoteInk.Ink, true), XStringFormats.BaseLineRight);
         paper.Write($"Nº {sheet.Request.Number}", Right, top + 13.5, new QuoteType(9, QuoteInk.Soft, true), XStringFormats.BaseLineRight);
         paper.PairRight("Emitido em", sheet.IssuedOn, top + 18.5, new QuoteType(8.5, QuoteInk.Ink, true));
-        paper.PairRight("Válido até", sheet.ValidUntil, top + 22.5, new QuoteType(8.5, QuoteInk.Brand, true));
+        paper.PairRight(QuoteSheet.ValidLabel, sheet.ValidUntil, top + 22.5, new QuoteType(8.5, QuoteInk.Brand, true));
         var end = Math.Max(top + 29, line + 1.5);
         paper.Rule(end);
         return end + 8;
@@ -178,7 +179,7 @@ public sealed class QuotePdf(ISiteMailDesk desk, IOptions<SiteMailOptions> optio
         {
             paper.Turn(page);
             paper.Rule(QuotePaper.Height - 15);
-            paper.Write($"Orçamento nº {sheet.Request.Number} · gerado em {sheet.Host} em {sheet.IssuedOn}, às {time}", Left, QuotePaper.Height - 10, small);
+            paper.Write($"{sheet.Title} · gerado em {sheet.Host} em {sheet.IssuedOn}, às {time}", Left, QuotePaper.Height - 10, small);
             paper.Write($"{options.Value.LegalLine} · {options.Value.CompanyAddress}", Left, QuotePaper.Height - 6.5, new QuoteType(6.5, QuoteInk.Muted));
             paper.Write($"Página {page} de {paper.Pages}", Right, QuotePaper.Height - 10, small, XStringFormats.BaseLineRight);
         }

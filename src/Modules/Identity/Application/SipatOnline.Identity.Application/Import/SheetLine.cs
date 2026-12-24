@@ -6,8 +6,6 @@ namespace SipatOnline.Identity.Application.Import;
 /// <summary>What a line says, standardized: the registration, phone and e-mail as they are kept, and the name as it is written.</summary>
 public sealed record SheetLine(string? Registration, string? Phone, string? Email, string? Name)
 {
-    private const int MaximumEmailLength = 256;
-
     /// <summary>U+FFFD, what a decoder leaves where a byte did not make sense (a Windows-1252 "í" read as UTF-8).</summary>
     private const char ReplacementCharacter = (char)0xFFFD;
 
@@ -24,7 +22,6 @@ public sealed record SheetLine(string? Registration, string? Phone, string? Emai
         if (!phone.IsSuccess) return Result<SheetLine>.Failure(phone.Error);
         var email = ProfileText.Email(row.Email);
         if (!email.IsSuccess) return Result<SheetLine>.Failure(email.Error);
-        if (email.Value.Value is { Length: > MaximumEmailLength }) return Result<SheetLine>.Failure(ImportLineErrors.InvalidEmail);
         var name = SheetText.IsBlank(row.Name) ? null : ProfileText.PersonName(row.Name!);
         if (name is { Length: > DisplayName.MaximumLength }) return Result<SheetLine>.Failure(ImportLineErrors.NameTooLong);
         return Result<SheetLine>.Success(new SheetLine(registration.Value.Value, phone.Value.Value, email.Value.Value, name));

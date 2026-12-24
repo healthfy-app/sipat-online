@@ -16,7 +16,7 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task Initialization_creates_one_data_protection_key()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         await using var factory = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(factory);
 
@@ -29,7 +29,7 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task Initializing_twice_concurrently_keeps_one_active_key()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         await using var first = new SipatOnlineApiFactory(postgres.ConnectionString);
         await using var second = new SipatOnlineApiFactory(postgres.ConnectionString);
         // Both hosts start before the table exists: a host that starts with the table there and no key in it
@@ -52,7 +52,7 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task A_login_cookie_from_one_instance_is_accepted_by_another()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         await using var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(instanceA);
         await using var instanceB = new SipatOnlineApiFactory(postgres.ConnectionString);
@@ -71,7 +71,7 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task An_antiforgery_token_from_one_instance_is_accepted_by_another()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         await using var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString);
         await InitializeDatabaseAsync(instanceA);
         await using var instanceB = new SipatOnlineApiFactory(postgres.ConnectionString);
@@ -97,7 +97,7 @@ public sealed class DataProtectionKeysTests
     [DockerFact]
     public async Task A_cookie_survives_a_restart()
     {
-        await using var postgres = await TestDatabase.CreateAsync();
+        await using var postgres = await TestDatabase.CreateEmptyAsync();
         string cookie;
         await using (var instanceA = new SipatOnlineApiFactory(postgres.ConnectionString))
         {

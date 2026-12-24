@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
 
@@ -14,7 +15,8 @@ public sealed class ChangeParticipantsPlacement(
     IParticipantRecordStore store,
     IParticipantProfileQueries queries,
     IPlacementSync placement,
-    UserJournal journal) : IUseCase<ChangeParticipantsPlacementCommand, PlacementResult>
+    AuditedChange audited,
+    AuditLines lines) : IUseCase<ChangeParticipantsPlacementCommand, PlacementResult>
 {
     public const int MaximumPeople = 2000;
     private const string UnitField = "unit";
@@ -33,26 +35,34 @@ public sealed class ChangeParticipantsPlacement(
         if (await PlaceRefusalAsync(tenant, reach, isUnit, command.ValueId, cancellationToken) is { } refusal)
             return Result<PlacementResult>.Failure(refusal);
 
-        var found = await store.PlacedAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
-        // who is not theirs to change stays where they are, and who is already there does not move
-        var moved = found
-            .Where(person => reach.Over(person.Level, person.UnitId, person.Id == me) >= AccountPower.Record)
-            .Where(person => (isUnit ? person.UnitId : person.SectorId) != command.ValueId)
-            .Select(person => new PlacementMove(person.Id, person.UnitId, person.SectorId))
-            .ToArray();
-        if (moved.Length == 0) return Result<PlacementResult>.Success(new PlacementResult(0, 0, 0, []));
-
-        var movedIds = moved.Select(move => move.ParticipantId).ToArray();
-        PlacementTrainings trainings;
+        PlacementMove[] moved = [];
+        Guid[] movedIds = [];
         // the places and the trainings in one transaction: a delivery that fails leaves everyone where they were
-        await using (var transaction = await journal.BeginAsync(cancellationToken))
-        {
-            store.Place(movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId);
-            await journal.WriteAsync(UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}", cancellationToken);
-            await store.SaveAsync(tenant, cancellationToken);
-            trainings = await placement.ChangedAsync(tenant, moved, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
+        var placed = await audited.RunAsync(
+            async token =>
+            {
+                // held, and read where each one is now: a sheet, or somebody else moving the same people, comes before or after this
+                // and never in the middle, so what is taken back is of the place each one really leaves
+                var found = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, token);
+                // who is not theirs to change stays where they are, and who is already there does not move
+                moved = found
+                    .Where(person => reach.Over(person.Level, person.UnitId, person.Id == me) >= AccountPower.Record)
+                    .Where(person => (isUnit ? person.UnitId : person.SectorId) != command.ValueId)
+                    .Select(person => new PlacementMove(person.Id, person.UnitId, person.SectorId))
+                    .ToArray();
+                if (moved.Length == 0) return Result<PlacementTrainings>.Success(new PlacementTrainings(0, 0, []));
+
+                movedIds = [.. moved.Select(move => move.ParticipantId)];
+                await store.PlaceAsync(tenant, movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId, token);
+                return Result<PlacementTrainings>.Success(await placement.ChangedAsync(tenant, moved, token));
+            },
+            _ => moved.Length == 0
+                ? []
+                : [lines.Accounts(tenant, UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}")],
+            cancellationToken);
+        if (!placed.IsSuccess) return Result<PlacementResult>.Failure(placed.Error);
+        if (moved.Length == 0) return Result<PlacementResult>.Success(new PlacementResult(0, 0, 0, []));
+        var trainings = placed.Value;
 
         return Result<PlacementResult>.Success(new PlacementResult(
             moved.Length,

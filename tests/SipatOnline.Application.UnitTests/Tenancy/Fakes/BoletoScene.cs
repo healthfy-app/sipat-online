@@ -1,7 +1,11 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -28,10 +32,13 @@ internal sealed class BoletoScene
         Companies = new BoughtCompanies(Journal);
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
-        Work = new FakeUnitOfWork(Journal);
-        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
-        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Desk = new EntryDesk(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn), Audit, Clock);
+        Work = new JoiningUnitOfWork(Journal);
+        Audited = new AuditedChange(Work, Audit);
+        Dates = new AccessDates(Companies, History, Audited, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Dates, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Dates, Audited, Clock), Mails, desk, Renewals, Clock);
+        var (asking, context) = (actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn));
+        Desk = new EntryDesk(new OperationDesk(asking, context, Audited, new AuditLines(asking, context, Clock)), Clock);
     }
 
     public List<string> Journal { get; } = [];
@@ -64,7 +71,14 @@ internal sealed class BoletoScene
 
     public string Ticket => tickets.Issue(Order.Id);
 
-    private FakeUnitOfWork Work { get; }
+    /// <summary>What was written of the companies' last open days.</summary>
+    public FakeAccessHistory History { get; } = new();
+
+    private JoiningUnitOfWork Work { get; }
+
+    private AuditedChange Audited { get; }
+
+    private AccessDates Dates { get; }
 
     private RenewalAccess Renewals { get; }
 
@@ -107,7 +121,8 @@ internal sealed class BoletoScene
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
-            new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)
+            new SiteCompanyOpener(Tenants, new NewAddress(Tenants, Companies, new FakePortalAddresses()), new FakeAdministrators(Journal), Dates, Audited, Clock),
+            Mails, desk)
         .HandleAsync(new ActivateSiteOrderCommand(Ticket, "senha-da-ana", null), CancellationToken.None);
 
     public Task<Result<bool>> SettleAsync(string? charge = null) =>
@@ -124,12 +139,15 @@ internal sealed class BoletoScene
         new GetBoletoFile(Orders, tickets, boletos).HandleAsync(new GetBoletoFileQuery(Ticket), CancellationToken.None);
 
     public Task<Result<EntryLine>> MoveAsync(string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
     public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Lines).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
+
+    public Task<Result<EntryPage>> PageAsync(EntryFilter filter, int offset = 0, int limit = PageRequest.MaximumLimit) =>
+        new ReadEntryPage(Desk, Entries, desk, Lines).HandleAsync(new ReadEntryPageQuery(filter, new PageRequest(offset, limit)), CancellationToken.None);
 
     public Task<Result<int>> CountAsync() => new CountWaitingEntries(Desk, Entries).HandleAsync(new CountWaitingEntriesQuery(), CancellationToken.None);
 }

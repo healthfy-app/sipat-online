@@ -86,9 +86,8 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
         }
     }
 
-    public async Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct)
-    {
-        await s3.CopyObjectAsync(new CopyObjectRequest
+    public Task PromoteAsync(Guid videoId, string contentType, CancellationToken ct) =>
+        s3.CopyObjectAsync(new CopyObjectRequest
         {
             SourceBucket = options.Bucket,
             SourceKey = R2VideoSourceStore.KeyFor(videoId),
@@ -97,8 +96,6 @@ public sealed class R2DirectVideoUploadStore(IAmazonS3 s3, R2StorageOptions opti
             ContentType = contentType,
             MetadataDirective = S3MetadataDirective.REPLACE
         }, ct);
-        await DeleteAsync(videoId, ct);
-    }
 
     public async Task DeleteAsync(Guid videoId, CancellationToken ct) =>
         await s3.DeleteObjectAsync(options.Bucket, R2VideoSourceStore.KeyFor(videoId), ct);

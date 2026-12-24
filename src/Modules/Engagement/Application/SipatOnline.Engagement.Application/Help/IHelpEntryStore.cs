@@ -9,9 +9,6 @@ public interface IHelpEntryStore
 
     Task<int> CountAsync(long requestId, CancellationToken cancellationToken);
 
-    /// <summary>A message for the next save of the requests.</summary>
-    void Add(HelpEntry entry);
-
-    /// <summary>Keeps a message right away, with everything else pending, and gives its number.</summary>
-    Task<long> KeepAsync(HelpEntry entry, CancellationToken cancellationToken);
+    /// <summary>Keeps a message right away, and gives its number.</summary>
+    Task<long> AddAsync(HelpEntry entry, CancellationToken cancellationToken);
 }

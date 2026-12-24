@@ -11,8 +11,7 @@ namespace SipatOnline.Tenancy.Application.Entries;
 /// since anybody with the CNPJ could reopen another's company and change its plan. A renewal, an order whose money went back,
 /// and a company that is not there or is off are refused.
 /// </summary>
-public sealed class JoinOrderToCompany(EntryDesk desk, ISiteOrderStore orders, ICompanySettingsStore companies, CompanyJoin join,
-    IApplicationUnitOfWork unitOfWork, EntryLines lines)
+public sealed class JoinOrderToCompany(EntryDesk desk, ISiteOrderStore orders, ICompanySettingsStore companies, CompanyJoin join, EntryLines lines)
     : IUseCase<JoinOrderToCompanyCommand, EntryLine>
 {
     public async Task<Result<EntryLine>> HandleAsync(JoinOrderToCompanyCommand command, CancellationToken cancellationToken)
@@ -23,12 +22,10 @@ public sealed class JoinOrderToCompany(EntryDesk desk, ISiteOrderStore orders, I
             return Result<EntryLine>.Failure(EntryErrors.JoinCompanyNotFound);
         if (Refusal(order, company) is { } refusal) return Result<EntryLine>.Failure(refusal);
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (await join.JoinAsync(order, company, desk.Actor, cancellationToken) is not { } joined)
-            return Result<EntryLine>.Failure(EntryErrors.Moved);
-        await desk.WriteAsync(joined, "order.joined", cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<EntryLine>.Success(await lines.OfAsync(joined, cancellationToken));
+        var joined = await desk.KeepAsync(
+            async token => await join.JoinAsync(order, company, desk.Actor, token) is { } now ? Result<SiteOrder>.Success(now) : EntryErrors.Moved,
+            EntryAuditActions.Joined, cancellationToken);
+        return joined.IsSuccess ? Result<EntryLine>.Success(await lines.OfAsync(joined.Value, cancellationToken)) : joined.Error;
     }
 
     private static DomainError? Refusal(SiteOrder order, CompanySettings company) => order switch
