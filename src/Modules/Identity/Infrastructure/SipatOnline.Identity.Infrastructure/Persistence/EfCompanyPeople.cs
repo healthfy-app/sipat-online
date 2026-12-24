@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Contracts;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+
+namespace SipatOnline.Identity.Infrastructure.Persistence;
+
+/// <summary>The people of the companies asked for, and of no other. The accounts have no company filter; the units do, and it is off for them here.</summary>
+public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
+{
+    private static readonly string Participant = PlatformRoles.Participant.ToUpperInvariant();
+    private static readonly string Administrator = PlatformRoles.ClientAdmin.ToUpperInvariant();
+    private static readonly string Manager = PlatformRoles.PartnerManager.ToUpperInvariant();
+
+    public async Task<IReadOnlyDictionary<Guid, PeopleCount>> CountAsync(IReadOnlyCollection<Guid> companies, CancellationToken cancellationToken)
+    {
+        if (companies.Count == 0) return new Dictionary<Guid, PeopleCount>();
+        var roles = db.Roles.Where(role => role.NormalizedName == Participant || role.NormalizedName == Manager);
+        var counted = await db.Users.AsNoTracking().InScope(CompanyScope.Of(companies)).Where(user => user.IsActive)
+            .Join(db.UserRoles, user => user.Id, link => link.UserId, (user, link) => new { Company = user.TenantId, link.RoleId })
+            .Join(roles, of => of.RoleId, role => role.Id, (of, role) => new { of.Company, IsManager = role.NormalizedName == Manager })
+            .GroupBy(of => of.Company)
+            .Select(group => new { Company = group.Key, Participants = group.Count(of => !of.IsManager), Managers = group.Count(of => of.IsManager) })
+            .ToListAsync(cancellationToken);
+        return counted.ToDictionary(row => row.Company!.Value, row => new PeopleCount(row.Participants, row.Managers));
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, AccountContact>> FirstAsync(IReadOnlyCollection<Guid> companies, CancellationToken cancellationToken)
+    {
+        if (companies.Count == 0) return new Dictionary<Guid, AccountContact>();
+        var first = await db.Users.AsNoTracking().InScope(CompanyScope.Of(companies))
+            .GroupBy(user => user.TenantId)
+            .Select(group => group.OrderBy(user => user.CreatedAt)
+                .Select(user => new { Company = user.TenantId, user.DisplayName, user.EmployeeIdentifier, user.Email }).First())
+            .ToListAsync(cancellationToken);
+        return first.ToDictionary(row => row.Company!.Value, row => new AccountContact(row.DisplayName, row.EmployeeIdentifier, row.Email));
+    }
+
+    public async Task<PeopleFound> FindAsync(PeopleSearch search, CancellationToken cancellationToken)
+    {
+        var people = db.Users.AsNoTracking().InScope(CompanyScope.Of(search.Companies))
+            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant)));
+        if (search.Words is { } typed)
+        {
+            var words = typed.ToLower();
+            people = people.Where(user => user.DisplayName.ToLower().Contains(words) || user.EmployeeIdentifier.ToLower().Contains(words));
+        }
+
+        var total = await people.CountAsync(cancellationToken);
+        var found = await people.OrderBy(user => user.DisplayName).ThenBy(user => user.EmployeeIdentifier).ThenBy(user => user.Id)
+            .Skip(search.Skip).Take(search.Take)
+            .Select(user => new
+            {
+                user.Id,
+                user.DisplayName,
+                user.EmployeeIdentifier,
+                Company = user.TenantId!.Value,
+                user.UnitId,
+                user.IsActive,
+                IsAdministrator = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Administrator)),
+            })
+            .ToListAsync(cancellationToken);
+        var unitIds = found.Where(person => person.UnitId != null).Select(person => person.UnitId!.Value).Distinct().ToArray();
+        var units = await db.CompanyUnits.AcrossCompanies().Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
+
+        return new PeopleFound(total, [.. found.Select(person => new CompanyPerson(person.Id, person.DisplayName, person.EmployeeIdentifier, person.Company,
+            person.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, person.IsAdministrator, person.IsActive))]);
+    }
+}

@@ -75,7 +75,7 @@ internal static class SiteOrderServices
         // the ticket that takes the checkout to the company, and what the purchase does to it
         services.AddSingleton<IRenewalTickets, ProtectedRenewalTickets>();
         services.AddSingleton<IPartnerTickets, ProtectedPartnerTickets>();
-        services.AddScoped<IRenewalContacts, EfRenewalContacts>();
+        services.AddScoped<IRenewalContacts, IdentityRenewalContacts>();
         services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
         services.AddScoped<RenewalAccess>();
         // the checkout warns whoever is a customer already, and the operation joins the order to its company

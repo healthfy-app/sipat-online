@@ -25,11 +25,9 @@ public sealed class OpenPartnerDemo(
     {
         if (await acting.ManagedAsync(cancellationToken) is not { } partner) return Result<Guid>.Failure(PartnerErrors.PanelNotFound);
 
-        var now = clock.GetUtcNow();
-        if ((await partners.CompaniesAsync(partner.Id.Value, now, cancellationToken)).Any(card => card.IsDemo))
-            return Result<Guid>.Failure(PartnerErrors.DemoExists);
+        if (await partners.HasDemoAsync(partner.Id.Value, cancellationToken)) return Result<Guid>.Failure(PartnerErrors.DemoExists);
 
-        var created = Tenant.Create(command.Key, command.Name, now);
+        var created = Tenant.Create(command.Key, command.Name, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var demo = created.Value;
         var linked = demo.LinkToPartner(partner);

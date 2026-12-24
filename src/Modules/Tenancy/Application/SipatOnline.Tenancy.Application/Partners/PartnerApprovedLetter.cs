@@ -10,11 +10,7 @@ public sealed class PartnerApprovedLetter(IPartnerQueries partners, ISiteMailDes
 
     public async Task<MailLetter?> WriteAsync(Guid reference, CancellationToken cancellationToken)
     {
-        if ((await partners.ListAsync(cancellationToken)).FirstOrDefault(item => item.Id == reference) is not { IsActive: true, AwaitingApproval: false } partner ||
-            partner.ManagerLogin is not { } email)
-        {
-            return null;
-        }
+        if (await partners.FindAsync(reference, cancellationToken) is not { IsActive: true, AwaitingApproval: false } partner) return null;
 
         var portal = addresses.Of(partner.Key);
         var content = new MailContent(
@@ -23,12 +19,12 @@ public sealed class PartnerApprovedLetter(IPartnerQueries partners, ISiteMailDes
             $"A {partner.Name} agora é",
             "parceira da SIPAT Online.",
             [
-                $"Olá, {(partner.ManagerName ?? "tudo bem").Split(' ')[0]}.",
+                $"Olá, {partner.ManagerName.Split(' ')[0]}.",
                 "O seu pedido foi aprovado. O portal de parceiro tem endereço próprio: é nele que você acompanha as empresas que atende e entra em cada uma para montar os treinamentos.",
             ])
         {
             Action = new MailAction("Entrar no portal de parceiro", portal,
-                $"Entre com o seu e-mail ({email}) e a senha que você criou no pedido. Vale guardar o endereço nos favoritos."),
+                $"Entre com o seu e-mail ({partner.ManagerEmail}) e a senha que você criou no pedido. Vale guardar o endereço nos favoritos."),
             StepsTitle = "Por onde começar",
             Steps =
             [
@@ -38,6 +34,6 @@ public sealed class PartnerApprovedLetter(IPartnerQueries partners, ISiteMailDes
             ],
             Closing = ["Precisa de ajuda para começar? É só responder a este e-mail."],
         };
-        return new MailLetter(email, desk.Answers, null, $"Parceria aprovada: o portal da {partner.Name} está no ar", content);
+        return new MailLetter(partner.ManagerEmail, desk.Answers, null, $"Parceria aprovada: o portal da {partner.Name} está no ar", content);
     }
 }

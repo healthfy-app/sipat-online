@@ -32,6 +32,7 @@ public static class IdentityModule
         services.AddProfiles();
         services.AddPlatformDirectory();
         services.AddSignup();
+        services.AddContracts();
         services.AddUseCases(typeof(ProvisionUser).Assembly);
         return services;
     }
