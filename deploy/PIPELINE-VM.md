@@ -87,7 +87,7 @@ O workflow `deploy-dev.yml` também precisa da variável `DEPLOY_PLATFORM=linux/
 *Actions → Deploy production* (ou *Deploy dev*) *→ Run workflow → rollback*. Leva segundos: antes de cada deploy a VM guarda a versão que estava no ar (a pasta `deploy` em `releases/previous` e as imagens dela), e o rollback só troca de volta e sobe essas mesmas imagens, sem construir nada. Rodar de novo desfaz a volta.
 
 - O banco não é tocado. As migrações só acrescentam (tabela ou coluna nova), então o código anterior roda no banco mais novo. Uma migração que apague ou renomeie algo quebra isso: ela precisa ir em duas versões (primeiro o código deixa de usar, depois a coluna sai).
-- Se a versão nova não responder em `/health/ready` depois de um deploy, a VM volta sozinha para a anterior e o deploy fica vermelho.
+- Se a API da versão nova não ligar em 5 minutos, ou não responder em `/health/ready` depois de ligada, a VM volta sozinha para a anterior e o deploy fica vermelho. O que falha depois disso (o certificado, por exemplo) também deixa o deploy vermelho, mas a versão nova fica: ela está de pé.
 - A VM guarda uma versão só: a imediatamente anterior. Para ir mais longe, reverta o merge na `main` (deploy normal).
 - Pela linha de comando: `gh workflow run deploy-production.yml -f rollback=true`.
 

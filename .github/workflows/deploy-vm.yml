@@ -45,6 +45,8 @@ jobs:
   deploy:
     name: Deploy ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    # one takes about 5 minutes; one that hangs would hold the next, and going back waits in the same line
+    timeout-minutes: 60
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url || steps.rollback.outputs.url }}
