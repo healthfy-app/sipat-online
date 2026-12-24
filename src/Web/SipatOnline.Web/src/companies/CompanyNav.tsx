@@ -7,7 +7,7 @@ import { PromoteButton } from '@/promote/PromoteDialog';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
 import { planHas, type PlanLock } from '@/plans/offers';
-import { UnitMenu } from '@/trainings/unitScope';
+import { UnitMenu } from '@/trainings/UnitMenu';
 import { SideLink } from '@/shell/SideLink';
 import { MenuPlace } from '@/shell/menuPlace';
 import { sideLinkLook } from '@/shell/sideLinkLook';

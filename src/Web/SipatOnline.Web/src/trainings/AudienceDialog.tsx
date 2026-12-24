@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import AudiencePicker from './AudiencePicker';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** Changes who a training is for. */
 export default function AudienceDialog({ sipatId, audience, registry: givenRegistry, profiles, whole = true, onClose, onSaved, onRegistryChanged, onLocked }: {
@@ -21,16 +21,13 @@ export default function AudienceDialog({ sipatId, audience, registry: givenRegis
   const [registry, setRegistry] = useState(givenRegistry);
   const [targets, setTargets] = useState<AudienceTarget[] | null>(audience.targets);
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
   const changed = JSON.stringify(targets) !== JSON.stringify(audience.targets);
 
   async function save() {
     if (onLocked) { onLocked(); return; }
     if (!targets) return;
-    setBusy(true); setError('');
-    try { await onSaved(await saveTrainingAudience(sipatId, { targets })); }
-    catch (failure) { setError(getErrorMessage(failure)); setBusy(false); }
+    await send(async () => onSaved(await saveTrainingAudience(sipatId, { targets })));
   }
 
   return <Dialog busy={busy} description="Quem recebe este treinamento. Quem entrar depois na unidade ou no setor recebe sozinho." onClose={onClose} size="lg" title="Para quem">
