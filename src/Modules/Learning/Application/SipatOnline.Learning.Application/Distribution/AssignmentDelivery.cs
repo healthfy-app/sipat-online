@@ -31,13 +31,15 @@ public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays 
         var tracks = await placed.LiveTracksAsync(tenantId, null, token);
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
+        // taken before given, here and below: what is taken waits for the days' turn, and nobody waits for a turn holding
+        // the rows of a day just given, which the deletion of its training would be waiting for
         var ids = people.Select(person => person.ParticipantId).Distinct().ToArray();
-        var added = await missing.GiveAsync(tenantId, ids, null, token);
         var audiences = await placed.AudiencesAsync(tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
         var current = (await days.PlacesAsync(tenantId, ids, token)).ToDictionary(person => person.Id);
         var leaving = AudienceLeaving.AfterMoves(
             people.Select(person => (person.ParticipantId, person.UnitId, person.SectorId)), current, audiences);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
+        var added = await missing.GiveAsync(tenantId, ids, null, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
 
@@ -50,11 +52,11 @@ public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays 
         var tracks = await placed.LiveTracksAsync(tenantId, sipatId, token);
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
-        var added = await missing.GiveAsync(tenantId, null, sipatId, token);
         var audience = (await placed.AudiencesAsync(tenantId, [sipatId], token))[sipatId];
         var people = await days.PlacesAsync(tenantId, null, token);
         var leaving = AudienceLeaving.AfterAudienceChange(people, sipatId, before, audience);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
+        var added = await missing.GiveAsync(tenantId, null, sipatId, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
 

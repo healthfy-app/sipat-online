@@ -52,7 +52,20 @@ public sealed class DirectVideoUploadTests
 
         Assert.Equal((opened.Id, PlatformVideoStatus.Ready), (completed.Value.Id, completed.Value.Status));
         Assert.Equal(
-            ["bucket:promote", "begin", "library:delete-uploading", "library:add", "audit:learning.platform_course.video_uploaded", "commit"], scene.Journal);
+            ["bucket:promote", "bucket:delete", "begin", "library:delete-uploading", "library:add", "audit:learning.platform_course.video_uploaded", "commit"],
+            scene.Journal);
+    }
+
+    [Fact]
+    public async Task A_copy_is_not_left_behind_when_the_upload_it_came_from_cannot_be_deleted()
+    {
+        var scene = new VideoScene();
+        scene.Bucket.Arrived = Good;
+        scene.Bucket.DeleteFails = true;
+
+        await Assert.ThrowsAsync<IOException>(() => CompleteAsync(scene, Guid.NewGuid()));
+
+        Assert.Equal(["bucket:promote", "bucket:delete", "storage:delete"], scene.Journal);
     }
 
     [Fact]

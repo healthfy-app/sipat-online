@@ -409,6 +409,24 @@ describe('learning experience', () => {
     expect(screen.queryByText(said)).not.toBeInTheDocument();
   });
 
+  it('goes to the next video that is missing after reading the day again, not back to the one the address asked for', async () => {
+    const [done, second, third] = [{ ...lesson, isCompleted: true, watchedPercentage: 100 }, { ...lesson, id: 'lesson-2', title: 'Segunda aula', position: 2 },
+      { ...lesson, id: 'lesson-3', title: 'Terceira aula', position: 3 }];
+    listAssignedTracks.mockResolvedValue([trackCard]);
+    getAssignedTrack.mockResolvedValue({ track: trackCard, lessons: [done, second, third] });
+    const changed = await dayHasChanged();
+    startPlayback.mockReset().mockImplementation((_track: string, id: string) => id === 'lesson-2' ? Promise.reject(changed) : Promise.resolve({
+      url: `https://media.example.test/${id}.mp4`, sessionId: `session-${id}`, expiresAt: '2099-01-01T00:00:00Z', isDevelopmentDemo: false,
+    }));
+    const { container } = renderAt('/learning/tracks/track-1?video=lesson-1');
+    await waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', 'https://media.example.test/lesson-1.mp4'));
+    readingAgain([done, third]);
+    await userEvent.click(screen.getAllByRole('button', { name: /Segunda aula/ })[0]);
+
+    await waitFor(() => expect(getAssignedTrack).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', 'https://media.example.test/lesson-3.mp4'));
+  });
+
   it('does not read the day twice in a row: a start refused after it is an ordinary error', async () => {
     const { video } = await playableCourse();
     const changed = await dayHasChanged();
