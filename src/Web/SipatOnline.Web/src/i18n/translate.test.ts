@@ -28,6 +28,10 @@ const translate = createTranslator({
   'Empresa inteira': 'Empresa entera',
   '{} nova': '{} nueva',
   'Médio': 'Medio',
+  'Bom': 'Bueno',
+  '{} dia': '{} día',
+  'Tirar {}': 'Quitar {}',
+  'Limite da empresa {}': 'Límite de la empresa {}',
 });
 
 describe('the dictionary of the site', () => {
@@ -89,6 +93,9 @@ describe('the dictionary of the site', () => {
     expect(translate('Vendo, e agora?')).toBe('Vendo, e agora?');
     expect(translate('Linha 4')).toBe('Línea 4');
     expect(translate('Linha de montagem')).toBe('Linha de montagem');
+    expect(translate('Capa de chuva')).toBe('Capa de chuva');
+    expect(translate('Tirar o capacete no intervalo')).toBe('Tirar o capacete no intervalo');
+    expect(translate('Bom dia')).toBe('Bom dia');
     expect(translate('"Reunião a pedido de Ana · Turno A" foi publicado.')).toBe('"Reunião a pedido de Ana · Turno A" fue publicada.');
   });
 
@@ -105,6 +112,9 @@ describe('the dictionary of the site', () => {
     expect(translate('Abrir nova unidade')).toBe('Abrir nueva unidad');
     expect(translate('Abrir para quem')).toBe('Abrir para quién');
     expect(translate('Abrir sipat encerrada')).toBe('Abrir SIPAT finalizada');
+    // a title with a name, all in lower case, and a name written so
+    expect(translate('Tirar limite da empresa acme')).toBe('Quitar límite de la empresa acme');
+    expect(translate('Tirar ana lima')).toBe('Quitar ana lima');
     // what is no name, but a phrase with a value of its own
     expect(translate('Prazo: aberta até 17/01/2027.')).toBe('Plazo: abierta hasta el 17/01/2027.');
     // a second sentence the screen adds, with its space

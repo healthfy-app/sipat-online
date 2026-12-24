@@ -20,17 +20,23 @@ const numbers = /\d+(?:[.,]\d+)*/g;
 const hasLetters = /\p{L}/u;
 // "07/12", and not the `{}` that stands for a name in the texts of the code
 const onlyNumbers = /^[^\p{L}{]*$/u;
-// "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos")
+// "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos", "Bom dia")
 const count = /^\{\} \p{L}+[.,:;!?]?$/u;
-// "Linha {}": a word and its number or name, and not a name that starts with that word ("Linha de montagem"). After a
-// verb ("Abrir {}") anything goes.
-const word = /^\p{L}*(?!r)\p{L} \{\}$/u;
-const restOfName = /^(d[aeo]s?|com|sem|para|e) /;
+// "Linha {}", "Capa de {}": a word of ours and a number, a login or a name, which has a capital. Other words after it are
+// the rest of what somebody wrote ("Linha de montagem", "Capa de chuva"); after a verb, those no name starts with ("Tirar o
+// capacete", and not "Fechar ana lima").
+const word = /^\p{L}+( \p{L}{1,4})? \{\}$/u;
+const verb = /^\p{L}+r \{\}$/u;
+const restOfName = /^\p{Ll}+(?![\p{L}\d._@-])/u;
+const restOfDeed = /^([oa]s?|uma?|[dn][aeo]s?|em|com|sem|para|e) /;
 // "aberta até 17/01/2027", "3 dias · 2 vídeos", "O dia 2 está vazio.": a phrase of ours, where a name starts with a capital
 const phrase = /^[\p{Ll}\d]|[.?!]$/u;
 
-/** `ours`: how much of it is not a name. `isClosed`: that is so on both sides, and whatever is between them is the name. */
-interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isWord: boolean; isClosed: boolean }
+/**
+ * `ours`: how much of it is not a name. `isClosed`: that is so on both sides, and whatever is between them is the name.
+ * `rest`: what in the place of the name shows there is no name there.
+ */
+interface Pattern { start: string; test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean; rest?: RegExp }
 interface Sentence { text: string; ours: number }
 /** The sentences a text can be: `plain` with nothing side by side in its names, `closed` and `open` with it. */
 interface Sentences { plain?: Sentence; closed?: Sentence; open?: Sentence }
@@ -51,8 +57,8 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
       translation: dictionary[source],
       ours: source.replaceAll(slot, '').length,
       isCount: count.test(source),
-      isWord: word.test(source),
       isClosed: !source.startsWith(slot) && !source.endsWith(slot),
+      rest: verb.test(source) ? restOfDeed : word.test(source) ? restOfName : undefined,
     }));
 
   // thousands of patterns, and a phone to try them on: only those that start as the text does, or with a name
@@ -75,8 +81,11 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     return bare === undefined ? undefined : fill(bare, values);
   }
 
-  /** "Fechar nova unidade", "Nível médio": a title the screen wrote without its capitals. */
-  const lowered = (text: string) => titles.get(text)?.replace(/^\P{L}*\p{L}(?!\p{Lu})/u, start => start.toLowerCase());
+  /** "Fechar nova unidade", "Fechar plano da acme", "Nível médio": a title the screen wrote without its capitals. */
+  function lowered(text: string): string | undefined {
+    const title = titles.get(text) ?? (/^\p{Ll}/u.test(text) ? lookup(text[0].toUpperCase() + text.slice(1)) : undefined);
+    return title?.replace(/^\P{L}*\p{L}(?!\p{Lu})/u, start => start.toLowerCase());
+  }
 
   /**
    * What goes inside a sentence is itself translated when the dictionary has it; the space around it is kept. A name is
@@ -92,12 +101,12 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     const found: Sentences = {};
     for (const pattern of startingLike(text)) {
       const match = pattern.test.exec(text);
-      if (!match || (pattern.isWord && restOfName.test(match[1]))) continue;
+      if (!match || (pattern.isCount && !/\d/.test(match[1]))) continue;
       const kind = match.slice(1).every(value => piecesOf(value).length === 1) ? 'plain' : pattern.isClosed ? 'closed' : 'open';
       if (found[kind] !== undefined) continue;
       // a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})", a second sentence in "Excluir o vídeo?{}"
       const values = match.slice(1).map(value => ({ value, translation: inside(value) }));
-      if (pattern.isCount && values.some(({ translation }) => translation === undefined)) continue;
+      if (values[0].translation === undefined && (pattern.isCount || pattern.rest?.test(values[0].value))) continue;
       found[kind] = { text: fill(pattern.translation, values.map(({ value, translation }) => translation ?? value)), ours: pattern.ours };
       if (kind === 'plain') break;
     }
