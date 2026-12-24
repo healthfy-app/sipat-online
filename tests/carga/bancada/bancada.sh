@@ -36,6 +36,7 @@ if [ "$acao" = descer ]; then compor --profile tools down --volumes --timeout 5;
 # a mesma para todos, inventada em cada máquina
 if [ -z "${SENHA:-}" ]; then
   SENHA="Aa1!$(openssl rand -hex 16)"
+  echo "::add-mask::$SENHA"
   echo "SENHA=$SENHA" >> "$GITHUB_ENV"
 fi
 if ! grep -q bancada.test /etc/hosts; then
@@ -82,7 +83,13 @@ compor run --rm \
   -e SipatOnline__Learning__DevelopmentSampleParticipant__Password="$SENHA" \
   db-init > "$aqui/db-init-$versao.log" 2>&1 || { tail -60 "$aqui/db-init-$versao.log"; exit 1; }
 time sql < "$aqui/semear.sql"
-compor up --detach --wait aspire-dashboard api web || { compor logs --tail 80 api web; exit 1; }
+for vez in 1 2 3; do
+  compor up --detach --wait aspire-dashboard api web && break
+  # a porta 443 às vezes está ocupada por um instante na máquina que acabou de nascer
+  sudo ss -ltnp '( sport = :443 or sport = :80 )'; compor logs --tail 40 api web
+  if [ "$vez" = 3 ]; then exit 1; fi
+  sleep 5
+done
 # ao subir, a API desenha o PDF de cada certificado que ainda não foi guardado: numa produção que já roda isso está feito
 for _ in $(seq 1 100); do
   faltam="$(sql -At -c 'SELECT count(*) FROM learning."ParticipationCertificates" WHERE "ArchiveKey" IS NULL')"
