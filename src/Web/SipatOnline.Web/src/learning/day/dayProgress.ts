@@ -3,6 +3,8 @@ import { houseLessons } from '../learningHelpers';
 
 /** The day with what a save answered: the video it was about and the numbers of the day. */
 export function withProgress(day: LearningExperience, progress: LearningProgress): LearningExperience {
+  // the last save of a video can answer with another day on screen
+  if (!day.lessons.some((lesson) => lesson.id === progress.lessonId)) return day;
   const lessons = day.lessons.map((lesson) =>
     lesson.id === progress.lessonId
       ? {

@@ -149,12 +149,13 @@ public sealed class CourseTests
     }
 
     [Fact]
-    public async Task A_companys_training_is_neither_deleted_nor_offered_from_the_catalog()
+    public async Task A_companys_training_is_neither_deleted_nor_offered_nor_copied_from_the_catalog()
     {
         var training = scene.Course(company: Guid.NewGuid());
 
         Assert.Equal(CatalogErrors.OfACompany, (await Delete(scene).HandleAsync(new DeleteCourseCommand(training.Id), default)).Error);
         Assert.Equal(CatalogErrors.OnlyAModelIsOffered, (await Offer(scene).HandleAsync(new OfferReadySipatCommand(training.Id, true), default)).Error);
+        Assert.Equal(CatalogErrors.OnlyAModelIsCopied, (await Duplicate(scene).HandleAsync(new DuplicateCourseCommand(training.Id), default)).Error);
         Assert.Empty(scene.Journal);
     }
 

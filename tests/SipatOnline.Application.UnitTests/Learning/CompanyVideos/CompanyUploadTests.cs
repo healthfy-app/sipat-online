@@ -91,7 +91,7 @@ public sealed class CompanyUploadTests
     private static Task<Result<PlatformCourseVideo>> CompleteAsync(CompanyVideoScene scene, Guid videoId)
     {
         var library = scene.Library;
-        var complete = new CompleteVideoUpload(library.Acceptance, library.NewVideos, library.Library, library.Bucket, library.Storage);
+        var complete = new CompleteVideoUpload(library.Acceptance, library.NewVideos, library.Library, library.Library, library.Bucket, library.Storage);
         return new CompleteCompanyVideoUpload(scene.Sending, complete)
             .HandleAsync(new CompleteCompanyVideoUploadCommand(videoId, "Ergonomia", 60_000), default);
     }

@@ -16,8 +16,8 @@ public sealed class UploadCaptions(
     {
         if (command.Language != CaptionLanguages.Portuguese && !CaptionLanguages.IsTranslation(command.Language)) return CaptionErrors.LanguageUnknown;
         using var reader = new StreamReader(command.Content);
-        if (WebVtt.Normalize(await reader.ReadToEndAsync(cancellationToken)) is not { } vtt || !await jobs.IsOwnVideoAsync(command.VideoId, cancellationToken))
-            return CaptionErrors.FileInvalid;
+        if (WebVtt.Normalize(await reader.ReadToEndAsync(cancellationToken)) is not { } vtt) return CaptionErrors.FileInvalid;
+        if (!await jobs.IsOwnVideoAsync(command.VideoId, cancellationToken)) return CaptionErrors.VideoNotReady;
 
         var caption = await jobs.FindOrAddAsync(command.VideoId, command.Language, cancellationToken);
         caption.ReplaceByHand(vtt, clock.GetUtcNow());

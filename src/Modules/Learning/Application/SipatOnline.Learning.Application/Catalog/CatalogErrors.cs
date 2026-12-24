@@ -52,6 +52,11 @@ public static class CatalogErrors
     public static DomainError OnlyAModelIsOffered { get; } =
         new("learning.platform_course.company_training", "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.", ErrorKind.Conflict);
 
+    /// <summary>Copied from the catalog, it would be a content of the company with no training around it: no list would show it.</summary>
+    public static DomainError OnlyAModelIsCopied { get; } =
+        new("learning.platform_course.company_training",
+            "Este treinamento é de uma empresa. Duplique-o na tela de treinamentos da empresa.", ErrorKind.Conflict);
+
     public static DomainError VideoNotReady(string video) =>
         new("learning.platform_course.video_not_ready", $"O vídeo \"{video}\" ainda não está pronto e não pode entrar num treinamento.");
 }

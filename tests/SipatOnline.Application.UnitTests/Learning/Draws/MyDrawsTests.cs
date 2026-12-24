@@ -27,7 +27,8 @@ public sealed class MyDrawsTests
 
     /// <summary>Ana finished the first two days of three.</summary>
     private readonly List<LearningParticipantProgress> rows = [Row(1, done: true), Row(2, done: true), Row(3, done: false)];
-    private readonly Draws draws = new();
+    private readonly FakeDraws draws = new();
+    private DrawPerson ana = Ana;
 
     [Fact]
     public async Task Each_draw_of_their_urn_is_a_card_with_whether_they_won()
@@ -110,6 +111,26 @@ public sealed class MyDrawsTests
         Assert.Equal(DrawErrors.NotFound, (await Live(Draw(DrawStatus.Running))).Error);
     }
 
+    [Fact]
+    public async Task Moved_to_another_unit_they_still_see_the_prize_won_in_the_urn_of_the_one_they_were_of()
+    {
+        var won = Draw(DrawStatus.Published) with
+        {
+            Mode = DrawMode.Unit,
+            UnitIds = [Matriz],
+            Entries = [new(Ana.PersonId, Matriz, 2, 2)],
+            Picks = [new(0, 0, Ana.PersonId, DrawPickKind.Winner, Now, 0, 2, "admin")],
+        };
+        draws.Kept.Add(won);
+        ana = Ana with { UnitId = Filial, UnitName = "Filial" };
+
+        var card = Assert.Single((await List()).Value);
+
+        Assert.Equal((won.Id, true, "Matriz", 1), (card.DrawId, card.Won, card.UnitName, card.Winners.Count));
+        Assert.Equal(new DrawLiveMine(2, 3, true, 2, 1, null, "Matriz"), (await Live(won)).Value.Mine);
+        Assert.True((await new GetMyDrawPhoto(Actor, Directory, draws).HandleAsync(new MyDrawPhotoQuery(won.Id, 1), CancellationToken.None)).IsSuccess);
+    }
+
     private static PrizeDraw Draw(DrawStatus status) => new(
         Guid.NewGuid(), Company, Training, DrawMode.Company, DrawRule.Completed, DrawChances.One, 1, [], status, Now.AddDays(-1),
         "admin", status == DrawStatus.Published ? Now : null, [], [], [], "CODE", [], Time: status == DrawStatus.Scheduled ? new TimeOnly(15, 0) : null);
@@ -128,7 +149,11 @@ public sealed class MyDrawsTests
 
     private static LearningActor Actor => new(new FakeTenantContext(Company), new FakeCurrentActor(PlatformRoles.Participant, Ana.PersonId.ToString()));
 
-    private static FakeDrawDirectory Directory => new(Ana) { Trainings = [new(Training, "SIPAT 2026", Now.AddDays(-5), Now.AddDays(5))] };
+    private FakeDrawDirectory Directory => new(ana)
+    {
+        Trainings = [new(Training, "SIPAT 2026", Now.AddDays(-5), Now.AddDays(5))],
+        Units = [new(Filial, "Filial"), new(Matriz, "Matriz")],
+    };
 
     private FakeParticipationReads Reads => new([.. rows]);
 
@@ -145,32 +170,6 @@ public sealed class MyDrawsTests
         }
     }
 
-    /// <summary>The draws of the company, for the lists and for the screens.</summary>
-    private sealed class Draws : IDrawOutlines, IDrawStore
-    {
-        public List<PrizeDraw> Kept { get; } = [];
-
-        public Task<IReadOnlyList<DrawOutline>> OfCompanyAsync(Guid tenantId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<DrawOutline>>([.. Kept.Select(draw => new DrawOutline(draw, draw.Entries.Count))]);
-
-        public Task<IReadOnlyDictionary<Guid, DrawEntry>> EntriesOfAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, DrawEntry>>(
-                Kept.SelectMany(draw => draw.Entries.Where(entry => entry.PersonId == personId).Select(entry => (draw.Id, entry))).ToDictionary());
-
-        public Task<PrizeDraw?> FindAsync(Guid tenantId, Guid drawId, CancellationToken cancellationToken) => Task.FromResult(Kept.Find(draw => draw.Id == drawId));
-
-        public Task HoldTrainingAsync(Guid sipatEventId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<PrizeDraw>> ListAsync(Guid tenantId, Guid sipatEventId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task AddAsync(PrizeDraw draw, IReadOnlyList<DrawPhoto> photos, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<DrawPhoto?> PhotoAsync(Guid tenantId, Guid drawId, int prize, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> TryAddPickAsync(Guid tenantId, Guid drawId, DrawPick pick, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> TryEndAsync(Guid tenantId, Guid drawId, DrawStatus end, DateTimeOffset? publishedAt, CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
 
     /// <summary>Nobody else is looking: each one reads.</summary>
     private sealed class NoMemory : IShortMemory

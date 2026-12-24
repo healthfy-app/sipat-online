@@ -26,7 +26,7 @@ export function useDrawRun(id: string) {
       return true;
     } catch (failure) { setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível concluir.') }); load(); return false; }
   };
-  const pick = async (round: number, absent = false) => {
+  const pick = async (round: number, absent?: string) => {
     if (!draw) return;
     setRolling(true); setShown(round);
     const started = Date.now();
