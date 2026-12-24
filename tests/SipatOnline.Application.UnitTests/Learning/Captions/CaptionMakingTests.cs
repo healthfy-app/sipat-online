@@ -101,6 +101,44 @@ public sealed class CaptionMakingTests
     }
 
     [Fact]
+    public async Task Subtitles_of_a_video_deleted_meanwhile_send_nothing_to_be_translated()
+    {
+        scene.Captions.Keep(video, Portuguese, CaptionStatus.Queued, vtt: null);
+        scene.Engines.Meanwhile = () => scene.Captions.Delete(video);
+
+        await CaptionAsync(Portuguese);
+
+        foreach (var language in new[] { Portuguese, "es", CaptionLanguages.SignLanguage })
+            Assert.Null(await scene.Captions.FindAsync(video, language, default));
+        Assert.Empty(scene.Log.Lines);
+    }
+
+    [Fact]
+    public async Task The_sound_of_a_video_deleted_while_it_was_dubbed_goes_with_it()
+    {
+        Asked("es", Vtt);
+        scene.Studio.Meanwhile = () => scene.Dubs.Delete(video);
+
+        await scene.Dubbing.MakeAsync(new CaptionJob(video, "es"), default);
+
+        Assert.NotNull(scene.Studio.Sound);
+        Assert.Equal(["storage:delete"], scene.Files);
+        Assert.Empty(scene.Log.Lines);
+    }
+
+    [Fact]
+    public async Task The_files_of_a_video_that_is_still_there_are_never_deleted()
+    {
+        Asked("es", Vtt);
+        // the line of the dub is gone, and the video is not
+        scene.Studio.Meanwhile = () => scene.Dubs.Kept.Clear();
+
+        await scene.Dubbing.MakeAsync(new CaptionJob(video, "es"), default);
+
+        Assert.Empty(scene.Files);
+    }
+
+    [Fact]
     public async Task A_dub_speaks_each_sentence_in_the_voice_asked_for_at_the_time_of_the_original()
     {
         var dub = Asked("es", Vtt);

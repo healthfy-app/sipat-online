@@ -163,12 +163,13 @@ public sealed class CaptionUseCaseTests
     {
         var waiting = captions.Keep(video, CaptionLanguages.Portuguese, CaptionStatus.Queued);
         captions.Keep(video, "es");
-        var put = new PutInQueueFront(captions, new FakeDubs(), captions.States, clock);
+        var put = new PutInQueueFront(captions, new FakeDubs(), Changes, clock);
 
         Assert.True((await put.HandleAsync(new PutInQueueFrontCommand(video, language, Dub: false), default)).IsSuccess);
         Assert.Equal(Now, waiting.PrioritizedAt);
         Assert.Equal(CaptionErrors.NotWaiting, (await put.HandleAsync(new PutInQueueFrontCommand(video, "es", Dub: false), default)).Error);
         Assert.Equal(CaptionErrors.NotWaiting, (await put.HandleAsync(new PutInQueueFrontCommand(video, "es", Dub: true), default)).Error);
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.put_in_front", "commit"], scene.Journal);
     }
 
     [Fact]

@@ -65,6 +65,19 @@ public sealed class CaptionPanelTests
         Assert.Equal((boots, "Sem áudio", 1, CaptionScene.Now), (library[2].VideoId, library[2].Error, library[2].Attempts, library[2].UpdatedAt));
     }
 
+    [Theory]
+    [InlineData(Portuguese, "Running")]
+    [InlineData("es", "Ready")]
+    [InlineData("dub:es", "Ready")]
+    public async Task In_the_library_only_the_subtitles_being_made_show_as_being_made(string doing, string shown)
+    {
+        scene.Captions.Titles[video] = "Botas";
+        scene.Captions.Keep(video, Portuguese);
+        Make(video, doing);
+
+        Assert.Equal(shown, Assert.Single(await scene.States.LibraryAsync(default)).Status);
+    }
+
     [Fact]
     public async Task The_progress_counts_what_is_made_and_what_still_waits_for_the_queue()
     {

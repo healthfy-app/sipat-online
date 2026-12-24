@@ -12,6 +12,9 @@ internal sealed class FakeDubStudio : IDubStudio, IDubRecording
     /// <summary>What goes wrong instead of the voice.</summary>
     public Exception? Wrong { get; set; }
 
+    /// <summary>What happens while the sound is made.</summary>
+    public Action? Meanwhile { get; set; }
+
     public List<(string Text, string Language, string Speaker)> Spoken { get; } = [];
 
     /// <summary>The sound that was kept: of which video, as which file, and where each sentence went.</summary>
@@ -39,6 +42,7 @@ internal sealed class FakeDubStudio : IDubStudio, IDubRecording
 
     public Task KeepAsync(IReadOnlyList<DubPlace> places, VideoRendition rendition, CancellationToken cancellationToken)
     {
+        Meanwhile?.Invoke();
         Sound = (Video, rendition, places);
         return Task.CompletedTask;
     }

@@ -52,14 +52,15 @@ public sealed class DubUseCaseTests
     [Fact]
     public async Task A_dub_that_waits_goes_to_the_front()
     {
-        var dubs = new FakeDubs();
+        var dubs = new FakeDubs(scene.Journal);
         dubs.Add(new VideoDub(video, "es"));
 
-        var put = await new PutInQueueFront(new FakeCaptions(), dubs, new FakeCaptions().States, clock)
+        var put = await new PutInQueueFront(new FakeCaptions(), dubs, Changes, clock)
             .HandleAsync(new PutInQueueFrontCommand(video, "es", Dub: true), default);
 
         Assert.True(put.IsSuccess);
         Assert.Equal(Now, dubs.Kept[(video, "es")].PrioritizedAt);
+        Assert.Equal(["begin", "dubs:save", "audit:learning.video_dub.put_in_front", "commit"], scene.Journal);
     }
 
     [Fact]

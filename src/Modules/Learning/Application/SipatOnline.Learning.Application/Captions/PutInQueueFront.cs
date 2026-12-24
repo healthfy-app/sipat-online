@@ -8,33 +8,29 @@ namespace SipatOnline.Learning.Application.Captions;
 /// "Passar na frente": the subtitles, a translation or the dub of one video, already waiting in the queue, goes before
 /// everything else.
 /// </summary>
-public sealed class PutInQueueFront(ICaptionJobs captionJobs, IDubJobs dubJobs, CaptionStates states, TimeProvider clock)
+public sealed class PutInQueueFront(ICaptionJobs captionJobs, IDubJobs dubJobs, CaptionChanges changes, TimeProvider clock)
     : IUseCase<PutInQueueFrontCommand, VideoCaptionState>
 {
-    public async Task<Result<VideoCaptionState>> HandleAsync(PutInQueueFrontCommand command, CancellationToken cancellationToken)
+    public Task<Result<VideoCaptionState>> HandleAsync(PutInQueueFrontCommand command, CancellationToken cancellationToken)
     {
         var language = string.IsNullOrWhiteSpace(command.Language) ? CaptionLanguages.Portuguese : command.Language.Trim();
-        var moved = command.Dub
-            ? await MoveDubAsync(command.VideoId, language, cancellationToken)
-            : await MoveCaptionsAsync(command.VideoId, language, cancellationToken);
-        return moved
-            ? Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken))
-            : CaptionErrors.NotWaiting;
+        return command.Dub
+            ? MoveDubAsync(command.VideoId, language, cancellationToken)
+            : MoveCaptionsAsync(command.VideoId, language, cancellationToken);
     }
 
-    private async Task<bool> MoveCaptionsAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    private async Task<Result<VideoCaptionState>> MoveCaptionsAsync(Guid videoId, string language, CancellationToken cancellationToken)
     {
-        if (await captionJobs.FindAsync(videoId, language, cancellationToken) is not { Status: CaptionStatus.Queued } caption) return false;
+        if (await captionJobs.FindAsync(videoId, language, cancellationToken) is not { Status: CaptionStatus.Queued } caption)
+            return CaptionErrors.NotWaiting;
         caption.PutInFront(clock.GetUtcNow());
-        await captionJobs.SaveAsync(cancellationToken);
-        return true;
+        return await changes.SaveAsync(videoId, language, "learning.video_captions.put_in_front", captionJobs.SaveAsync, cancellationToken);
     }
 
-    private async Task<bool> MoveDubAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    private async Task<Result<VideoCaptionState>> MoveDubAsync(Guid videoId, string language, CancellationToken cancellationToken)
     {
-        if (await dubJobs.FindAsync(videoId, language, cancellationToken) is not { Status: DubStatus.Queued } dub) return false;
+        if (await dubJobs.FindAsync(videoId, language, cancellationToken) is not { Status: DubStatus.Queued } dub) return CaptionErrors.NotWaiting;
         dub.PutInFront(clock.GetUtcNow());
-        await dubJobs.SaveAsync(cancellationToken);
-        return true;
+        return await changes.SaveAsync(videoId, language, "learning.video_dub.put_in_front", dubJobs.SaveAsync, cancellationToken);
     }
 }

@@ -28,6 +28,18 @@ internal sealed class FakeDubs(List<string>? journal = null) : IDubJobs, IDubQue
     /// <summary>What a failed try needs to be made again, as the queue asked: to have failed before this, and fewer times than this.</summary>
     public (DateTimeOffset FailedBefore, int Tries) Retry { get; private set; }
 
+    /// <summary>The videos deleted, with every dub they had.</summary>
+    public HashSet<Guid> Deleted { get; } = [];
+
+    /// <summary>The video leaves the library, with its dubs.</summary>
+    public void Delete(Guid videoId)
+    {
+        Deleted.Add(videoId);
+        foreach (var key in Kept.Keys.Where(key => key.Video == videoId).ToArray()) Kept.Remove(key);
+    }
+
+    public Task<bool> VideoExistsAsync(Guid videoId, CancellationToken cancellationToken) => Task.FromResult(!Deleted.Contains(videoId));
+
     public Task<bool> HasAudioAsync(Guid videoId, string language, CancellationToken cancellationToken) => Task.FromResult(WithSound.Contains(videoId));
 
     public Task<bool> HasSubtitlesAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
