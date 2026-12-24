@@ -38,7 +38,7 @@ public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserMan
                     : IdentityErrors.CreateFailed);
             }
         }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation("UX_PlatformOperators_LoginIdentifier"))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(PlatformIdentityUserConfiguration.OperatorLoginIndex))
         {
             return Result<PlatformOperator>.Failure(PlatformOperatorErrors.DuplicateLogin);
         }

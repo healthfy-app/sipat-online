@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
@@ -53,12 +52,7 @@ public sealed class EfUserAccountStore(
                     IdentityErrors.RoleNotGiven);
             }
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: "UX_Users_Tenant_LoginIdentifier"
-            })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(PlatformIdentityUserConfiguration.CompanyLoginIndex))
         {
             dbContext.Entry(identityUser).State = EntityState.Detached;
             return Result<User>.Failure(

@@ -7,6 +7,10 @@ namespace SipatOnline.Infrastructure.Persistence.Identity;
 
 public sealed class PlatformIdentityUserConfiguration : IEntityTypeConfiguration<PlatformIdentityUser>
 {
+    /// <summary>One account for each login of a company, and one for each login of the operation.</summary>
+    public const string CompanyLoginIndex = "UX_Users_Tenant_LoginIdentifier";
+    public const string OperatorLoginIndex = "UX_PlatformOperators_LoginIdentifier";
+
     public void Configure(EntityTypeBuilder<PlatformIdentityUser> builder)
     {
         builder.ToTable("Users", "identity");
@@ -39,10 +43,10 @@ public sealed class PlatformIdentityUserConfiguration : IEntityTypeConfiguration
         builder.HasIndex(user => new { user.TenantId, user.NormalizedEmployeeIdentifier })
             .IsUnique()
             .HasFilter("\"TenantId\" IS NOT NULL")
-            .HasDatabaseName("UX_Users_Tenant_LoginIdentifier");
+            .HasDatabaseName(CompanyLoginIndex);
         builder.HasIndex(user => user.NormalizedEmployeeIdentifier)
             .IsUnique()
             .HasFilter("\"TenantId\" IS NULL")
-            .HasDatabaseName("UX_PlatformOperators_LoginIdentifier");
+            .HasDatabaseName(OperatorLoginIndex);
     }
 }
