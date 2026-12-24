@@ -127,7 +127,7 @@ export function MapTab() {
     <p className="m-0 text-sm font-medium text-destructive">{error}</p>
     <Button onClick={() => { setError(''); setTurn(value => value + 1); }} size="sm" variant="outline">Tentar novamente</Button>
   </div>;
-  if (!companies || !cities) return <LoadingState className="list-state">Carregando o mapa...</LoadingState>;
+  if (!companies || !cities) return <LoadingState>Carregando o mapa...</LoadingState>;
 
   const state = focus ? states.find(item => item.uf === focus) ?? null : null;
   const ranked = states.map(item => ({ ...item, count: perState.get(item.uf) ?? 0 })).filter(item => item.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'));

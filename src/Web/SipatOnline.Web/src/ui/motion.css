@@ -23,4 +23,10 @@
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */
+
+  /* the gear of a wait: it turns, or only breathes for who asked for less movement */
+  --animate-loading-gear: loading-orbit 2400ms linear infinite;
+  --animate-loading-pulse: loading-pulse 1600ms ease-in-out infinite alternate;
+  @keyframes loading-orbit { to { transform: rotate(360deg); } }
+  @keyframes loading-pulse { to { opacity: 0.45; } }
 }

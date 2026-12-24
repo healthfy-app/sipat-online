@@ -24,7 +24,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
   }, [place, sectorId]);
 
   if (error) return <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>;
-  if (!games) return <LoadingState className="list-state">Carregando os jogos...</LoadingState>;
+  if (!games) return <LoadingState>Carregando os jogos...</LoadingState>;
   if (games.length === 0) return <EmptyState description="Quando os participantes concluírem jogos, aparece aqui como cada jogo e cada pergunta foi." title="Nenhum jogo concluído ainda" />;
   return <ul className="m-0 grid list-none gap-3 p-0">
     {games.map(game => {

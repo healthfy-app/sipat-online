@@ -48,7 +48,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
         alt="Logo da empresa cadastrada para os certificados"
         src={`/api/platform/companies/${companyId}/learning/certificate-logo/image?v=${version}`}
         onError={() => setError('Não foi possível exibir a logo cadastrada. Tente recarregar ou enviar o arquivo novamente.')} /></figure>}
-      {busy && <LoadingState className="loading-state-compact">Processando logo...</LoadingState>}
+      {busy && <LoadingState compact>Processando logo...</LoadingState>}
       {error && <div className="form-error" role="alert"><p>{error}</p>
         <button className="button button-quiet" onClick={() => void load()} disabled={busy} type="button">Recarregar logo</button></div>}
       {notice && <p role="status">{notice}</p>}

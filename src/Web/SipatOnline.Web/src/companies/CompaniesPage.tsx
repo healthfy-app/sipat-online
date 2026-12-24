@@ -164,7 +164,7 @@ export default function CompaniesPage() {
         </div>
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando empresas...</LoadingState>
+          <LoadingState>Carregando empresas...</LoadingState>
         ) : sorted.length === 0 ? (
           <EmptyState description="Tente outro nome ou identificador, ou limpe os filtros." title="Nenhuma empresa encontrada." />
         ) : (

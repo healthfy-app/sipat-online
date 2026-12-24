@@ -213,7 +213,7 @@ export default function TenantLearningDashboardPage({
         <PlanStrip />
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando o progresso...</LoadingState>
+          <LoadingState>Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
             <IndicatorCards countOf={countOf} oneTraining={!!training.current} onPending={() => toggleFilter('group:behind')}

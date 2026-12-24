@@ -107,7 +107,7 @@ export default function CourseCatalog({
   if (requestedTab === 'videos') return <Navigate replace to="/platform/videos" />;
 
   const body = isLoading ? (
-    <LoadingState className="list-state">Carregando catálogo...</LoadingState>
+    <LoadingState>Carregando catálogo...</LoadingState>
   ) : null;
 
   return (

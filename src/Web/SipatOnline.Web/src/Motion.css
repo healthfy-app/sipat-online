@@ -3,13 +3,6 @@
   --motion-state: 240ms;
   --motion-arrive: cubic-bezier(0.16, 1, 0.3, 1);
 }
-.loading-state { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 7rem; padding: 1.5rem; color: var(--muted, #52635b); text-align: left; }
-.app-loading .loading-state { flex-direction: column; min-height: 12rem; text-align: center; }
-.loading-state-mark { position: relative; display: grid; place-items: center; flex: 0 0 3rem; width: 3rem; height: 3rem; color: var(--green, #176b52); }
-.loading-brand-gear { display: block; width: 3rem; height: 3rem; transform-origin: center; }
-.loading-state-compact { justify-content: flex-start; min-height: 0; padding: 0.75rem 0; }
-.loading-state-compact .loading-state-mark { flex-basis: 2rem; width: 2rem; height: 2rem; }
-.loading-state-compact .loading-brand-gear { width: 2rem; height: 2rem; }
 .button[aria-busy="true"]::before { content: ''; width: 0.9rem; height: 0.9rem; flex-shrink: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
 .achievement-mark { display: block; flex-shrink: 0; width: 3rem; height: 3rem; color: var(--green); overflow: visible; }
 .achievement-ring { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 1; }
@@ -20,12 +13,8 @@
 .certificate-availability > [role="status"] { color: var(--green); font-weight: 650; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .loading-brand-gear { animation: loading-orbit 2400ms linear infinite; }
   .button[aria-busy="true"]::before { animation: loading-orbit 900ms linear infinite; }
-  .loading-state[data-motion-paused="true"] .loading-brand-gear { animation-play-state: paused; }
-  /* the portal and the learner page only show the spinning gear when the wait is real: a fast load never flashes it */
-  :is(.app-loading, .learning-page) .loading-state { animation: loading-appear 200ms 300ms var(--motion-arrive) backwards; }
-  .page-content:not(.learning-page), .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
+  .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
   .course-dialog-backdrop { animation: surface-arrive 150ms ease-out; }
   .course-dialog { animation: dialog-arrive 260ms var(--motion-arrive); transform-origin: 50% 70%; }
   .success-message { animation: feedback-arrive 220ms var(--motion-arrive); }
@@ -44,7 +33,6 @@
   .button:active:not(:disabled) { transform: translateY(1px); }
 }
 @keyframes loading-orbit { to { transform: rotate(360deg); } }
-@keyframes loading-appear { from { opacity: 0; } }
 @keyframes surface-arrive { from { opacity: 0.65; } }
 @keyframes dialog-arrive { from { opacity: 0.7; transform: translateY(14px) scale(0.985); } }
 @keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
@@ -52,13 +40,11 @@
 @keyframes achievement-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes progress-arrive { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .loading-brand-gear, .achievement-mark,
-  .achievement-mark *, .course-dialog, .course-dialog-backdrop, .page-content {
+  .achievement-mark,
+  .achievement-mark *, .course-dialog, .course-dialog-backdrop {
     animation: none !important;
   }
-  .loading-brand-gear { animation: loading-pulse 1600ms ease-in-out infinite alternate !important; }
 }
-@keyframes loading-pulse { to { opacity: 0.45; } }
 
 .certificate-availability.is-new { padding: 1.1rem 1.25rem 1.25rem; border-radius: 16px; color: #fff; background: linear-gradient(120deg, var(--learner-forest, #12332c), var(--learner-deep, #0b241f)); }
 .certificate-availability.is-new > .achievement-mark { margin-block: 0 0.25rem; color: var(--learner-highlight, #7fe0a6); }

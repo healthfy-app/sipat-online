@@ -181,7 +181,7 @@ export default function CompanyPage() {
             />}
 
             {isLoading ? (
-              <LoadingState className="list-state">Carregando colaboradores...</LoadingState>
+              <LoadingState>Carregando colaboradores...</LoadingState>
             ) : page && page.items.length > 0 ? (
               <>
                 <CompanyEmployeesTable

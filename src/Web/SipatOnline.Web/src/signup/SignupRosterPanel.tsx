@@ -53,7 +53,7 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
   return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {!page && !error && <LoadingState className="list-state">Carregando a lista...</LoadingState>}
+    {!page && !error && <LoadingState>Carregando a lista...</LoadingState>}
     {page && page.total === 0 && <EmptyState action={<Button data-write onClick={() => onAdding(true)}><UserPlus aria-hidden="true" />Adicionar a lista do RH</Button>}
       description="O login (matrícula) e o nome de quem trabalha na empresa. Com a lista, cada cadastro é conferido sozinho: quem bate é liberado de uma vez, e quem não bate aparece com o motivo."
       title="A lista do RH está vazia" />}

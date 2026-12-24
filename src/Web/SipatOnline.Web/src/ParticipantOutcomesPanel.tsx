@@ -28,7 +28,7 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
       : <button className="button button-quiet participant-outcomes-trigger" disabled={!participantId}
         onClick={() => void load()} type="button">Ver histórico</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title={participantName ? `Histórico de ${participantName}` : 'Atividades e certificados'}>
-      {busy && <LoadingState className="loading-state-compact">Carregando resultados...</LoadingState>}
+      {busy && <LoadingState compact>Carregando resultados...</LoadingState>}
       {error && <div role="alert"><p>{error}</p><button className="button button-secondary" onClick={() => void load()} type="button">Tentar novamente</button></div>}
       {data && <>
         <p>{data.completedActivities} {data.completedActivities === 1 ? 'atividade concluída' : 'atividades concluídas'} · {data.skippedActivities} {data.skippedActivities === 1 ? 'pulada' : 'puladas'}</p>

@@ -116,7 +116,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         <p className="m-0 text-sm font-medium text-destructive">{error}</p>
         <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
-      {!data && loading && <LoadingState className="list-state">Carregando o ranking...</LoadingState>}
+      {!data && loading && <LoadingState>Carregando o ranking...</LoadingState>}
 
       {data && <>
         <section aria-label="Números do ranking" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
