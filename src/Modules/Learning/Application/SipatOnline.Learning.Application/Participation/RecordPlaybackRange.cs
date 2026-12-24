@@ -5,6 +5,7 @@ using SipatOnline.Learning.Domain.Progress;
 
 namespace SipatOnline.Learning.Application.Participation;
 
+/// <summary>Counts a stretch of a video as watched, when the playback session says it can be true.</summary>
 public sealed class RecordPlaybackRange(AssignedLessons lessons, IPlaybackEvidenceVerifier evidence, ProgressSaving saving)
     : IUseCase<RecordPlaybackRangeCommand, LearningProgress>
 {

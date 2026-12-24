@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Engagement.Application.Chat.Conversation;
 
+/// <summary>Keeps where the person read up to in a group: only forward.</summary>
 public sealed class MarkChatRead(ChatAccess access, IChatPresence presence) : IUseCase<MarkChatReadCommand, Done>
 {
     public async Task<Result<Done>> HandleAsync(MarkChatReadCommand command, CancellationToken cancellationToken)
