@@ -32,7 +32,7 @@ function standing(order: EntryRow, today: string): { day: string; status: Histor
 
 /**
  * Every sale of the report's year, the newest first. Those of the site come from its orders, which also tell who bought; the
- * orders are only the latest, so a paid one that is not among them comes from the report, without the buyer.
+ * one that is not among them comes from the report, without the buyer.
  */
 export function salesHistory(report: FinanceReport, orders: EntryRow[]): HistorySale[] {
   const known = new Set(orders.map(order => order.id));
@@ -58,4 +58,12 @@ export function filterSales(sales: HistorySale[], { text, origin, status }: Hist
   const isFound = finder(text);
   return sales.filter(sale => (!origin || sale.origin === origin) && (!status || sale.status === status) &&
     isFound([sale.company, sale.number, sale.note, sale.buyer?.name, sale.buyer?.email, sale.buyer?.cnpj], [sale.buyer?.cnpj]));
+}
+
+export type SaleColumn = 'day' | 'company' | 'people' | 'value';
+
+/** The sales in the order of a column; the ones that tie stay as they were, the newest first. */
+export function sortSales(sales: HistorySale[], key: SaleColumn, direction: 'ascending' | 'descending'): HistorySale[] {
+  const sign = direction === 'ascending' ? 1 : -1;
+  return [...sales].sort((a, b) => sign * (key === 'people' || key === 'value' ? a[key] - b[key] : a[key].localeCompare(b[key], 'pt-BR')));
 }

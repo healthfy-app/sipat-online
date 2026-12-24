@@ -2858,6 +2858,7 @@ const es: Dictionary = {
   "Paginação de empresas": "Paginación de empresas",
   "Paginação dos colaboradores": "Paginación de los colaboradores",
   "Páginas das pendentes": "Páginas de las pendientes",
+  "Páginas das vendas": "Páginas de las ventas",
   "Palavras bloqueadas": "Palabras bloqueadas",
   "Palavras para bloquear": "Palabras para bloquear",
   "Papel": "Rol",

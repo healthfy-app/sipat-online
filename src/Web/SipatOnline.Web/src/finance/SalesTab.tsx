@@ -1,19 +1,22 @@
 import { Download, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listSiteOrders, type FinanceReport, type EntryRow } from '@/api';
+import { useMemo, useState } from 'react';
+import type { FinanceReport } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { SortHead, useSort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import { JoinToCompany, OrderMarks } from '@/entries/JoinToCompany';
 import { downloadSales } from './exportSheet';
 import { money, perPerson } from './format';
 import { PendingLink, StatusBadge, type SaleActions } from './SaleLines';
-import { filterSales, historyStatusNames, salesHistory, type HistoryFilter, type HistorySale, type HistoryStatus } from './salesHistory';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { filterSales, historyStatusNames, salesHistory, sortSales, type HistoryFilter, type HistorySale, type HistoryStatus, type SaleColumn } from './salesHistory';
+import { useResetOn } from '@/lib/useResetOn';
+import { useSaleOrders } from './useSaleOrders';
 import { dayLabel } from '@/access/dates';
 import { plural } from '@/lib/format';
 
@@ -21,32 +24,27 @@ const everything: HistoryFilter = { text: '', origin: '', status: '' };
 
 /** The history: every sale of the year in one list, the ones paid on the site and the ones written by hand, to find, change and export. */
 export function SalesTab({ report, actions }: { report: FinanceReport; actions: Pick<SaleActions, 'onEdit' | 'onRemove'> }) {
-  const [orders, setOrders] = useState<EntryRow[] | null>(null);
-  const [error, setError] = useState('');
+  const { orders, paid, error, reload } = useSaleOrders(report.year);
   const [filter, setFilter] = useState(everything);
-
-  const load = useCallback(() => {
-    let current = true;
-    setError('');
-    listSiteOrders().then(
-      loaded => { if (current) setOrders(loaded); },
-      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
-    return () => { current = false; };
-  }, []);
-  useEffect(() => load(), [load]);
+  const order = useSort<SaleColumn>('day', 'descending', key => (key === 'company' ? 'ascending' : 'descending'));
+  const [size, setSize] = usePageSize();
+  const [page, setPage] = useState(0);
+  useResetOn([filter, report.year, order.key, order.direction], () => setPage(0));
 
   const sales = useMemo(() => salesHistory(report, orders ?? []), [report, orders]);
   if (!orders && !error) return <LoadingState>Carregando as vendas...</LoadingState>;
 
-  const shown = filterSales(sales, filter);
+  const shown = sortSales(filterSales(sales, filter), order.key, order.direction);
+  // a sale taken away may leave the last page with nothing
+  const at = Math.max(0, Math.min(page, Math.ceil(shown.length / size) - 1));
   // of any year: who paid on the last day of one is still waiting on the first of the next
-  const noAccess = (orders ?? []).filter(order => order.status === 'Paid' && !order.keptOut).map(order => order.company);
+  const noAccess = paid.filter(order => !order.keptOut).map(order => order.company);
   const change = (part: Partial<HistoryFilter>) => setFilter(now => ({ ...now, ...part }));
 
   return <>
     {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
       <p className="m-0 text-sm font-medium text-destructive">Não foi possível carregar as compras do site: faltam os dados de quem comprou e as que ainda não foram pagas. {error}</p>
-      <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
+      <Button onClick={reload} size="sm" variant="outline">Tentar novamente</Button>
     </div>}
     {noAccess.length > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -79,16 +77,17 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
           </p>
           <div><Table panel aria-label={`Vendas de ${report.year}`}>
             <TableHeader><TableRow>
-              <TableHead scope="col">Data</TableHead>
-              <TableHead scope="col">Empresa</TableHead>
+              <SortHead column="day" sort={order}>Data</SortHead>
+              <SortHead column="company" sort={order}>Empresa</SortHead>
               <TableHead className="max-lg:hidden" scope="col">Quem comprou</TableHead>
-              <TableHead className="max-md:hidden" scope="col">Pessoas</TableHead>
-              <TableHead className="text-right" scope="col">Valor</TableHead>
+              <SortHead className="max-md:hidden" column="people" sort={order}>Pessoas</SortHead>
+              <SortHead className="text-right" column="value" sort={order}>Valor</SortHead>
               <TableHead scope="col">Situação</TableHead>
               <TableHead scope="col"><span className="sr-only">Ações</span></TableHead>
             </TableRow></TableHeader>
-            <TableBody>{shown.map(sale => <SaleRow actions={actions} key={sale.key} onJoined={load} sale={sale} />)}</TableBody>
+            <TableBody>{shown.slice(at * size, (at + 1) * size).map(sale => <SaleRow actions={actions} key={sale.key} onJoined={reload} sale={sale} />)}</TableBody>
           </Table></div>
+          <Pagination label="Páginas das vendas" onPage={setPage} onSize={setSize} page={at} size={size} total={shown.length} />
         </>}
   </>;
 }
