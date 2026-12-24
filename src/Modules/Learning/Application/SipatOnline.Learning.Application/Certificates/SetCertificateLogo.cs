@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Learning.Application.Certificates;
 

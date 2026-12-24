@@ -3,7 +3,7 @@ using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
-public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertificateTemplateStore
+public sealed class EfCertificateTemplateStore(PlatformDbContext db, TimeProvider clock) : ICertificateTemplateStore
 {
     public async Task<StoredCertificateTemplate?> CurrentAsync(Guid companyId, CancellationToken cancellationToken)
     {
@@ -29,26 +29,36 @@ public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertific
         return new CertificateCompany(company.Name, Picture(company.CertificateLogoData, company.CertificateLogoContentType));
     }
 
-    public Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.Tenants.AnyAsync(item => item.Id == companyId && item.IsActive, cancellationToken);
+    /// <summary>The gentle lock of the company's row: whoever only refers to the company, as everything it does, does not wait.</summary>
+    public async Task<bool> HoldAsync(Guid companyId, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<Guid>(
+            $"""SELECT "Id" AS "Value" FROM tenancy."Tenants" WHERE "Id" = {companyId} AND "IsActive" FOR NO KEY UPDATE""")
+            .ToListAsync(cancellationToken)).Count > 0;
 
-    public async Task ReplaceAsync(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt, CancellationToken cancellationToken)
+    public async Task<StoredCertificateTemplate?> ReplaceAsync(Guid companyId, CertificateTemplate next, CancellationToken cancellationToken)
     {
-        var company = await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken);
-        if (next is not null)
+        var made = next == CertificateTemplate.Empty ? null : new StoredCertificateTemplate(Guid.CreateVersion7(), next);
+        if (made is not null)
+        {
             db.CertificateTemplates.Add(new CertificateTemplateEntity
             {
-                Id = next.Id,
+                Id = made.Id,
                 TenantId = companyId,
-                CreatedAt = createdAt,
-                CoverData = next.Pictures.Cover?.Data,
-                CoverContentType = next.Pictures.Cover?.ContentType,
-                EmblemData = next.Pictures.Emblem?.Data,
-                EmblemContentType = next.Pictures.Emblem?.ContentType,
-                FooterData = next.Pictures.Footer?.Data,
-                FooterContentType = next.Pictures.Footer?.ContentType,
+                CreatedAt = clock.GetUtcNow(),
+                CoverData = next.Cover?.Data,
+                CoverContentType = next.Cover?.ContentType,
+                EmblemData = next.Emblem?.Data,
+                EmblemContentType = next.Emblem?.ContentType,
+                FooterData = next.Footer?.Data,
+                FooterContentType = next.Footer?.ContentType,
             });
-        company.CertificateTemplateId = next?.Id;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        Guid? id = made?.Id;
+        await db.Tenants.Where(item => item.Id == companyId)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.CertificateTemplateId, id), cancellationToken);
+        return made;
     }
 
     private static CertificateLogo? Picture(byte[]? data, string? contentType) =>

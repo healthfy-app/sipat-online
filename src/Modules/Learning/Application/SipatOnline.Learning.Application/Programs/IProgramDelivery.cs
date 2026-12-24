@@ -1,12 +1,11 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Programs;
 
-/// <summary>Delivers the days of a training to its participants.</summary>
+/// <summary>Delivers the days of a training to its participants, in the transaction of who calls.</summary>
 public interface IProgramDelivery
 {
-    Task<Result<ProgramApplication>> ApplyDaysAsync(
-        Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken);
+    /// <param name="training">The training, held by the caller.</param>
+    Task<Result<ProgramApplication>> DeliverAsync(ProgramTraining training, IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken);
 }

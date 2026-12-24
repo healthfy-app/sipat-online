@@ -36,36 +36,39 @@ public sealed class ProgramSaving(
         if (await rules.RepeatedAsync(cleaned.Value, cancellationToken) is { } repeated)
             return Result<IReadOnlyList<ProgramDay>>.Failure(repeated);
 
-        var written = await change.OnTrainingAsync("sipat.plan.saved", sipat,
+        var written = await change.OnTrainingAsync(sipat,
             async token =>
             {
                 // asked for once the training is held: what this save says nothing of stays as the last person left it
                 var held = await access.FindAsync(sipatId, changes: true, token);
                 if (!held.IsSuccess) return held.Error;
-                var schedule = await contents.ScheduleAsync(sipat.CourseId, token);
-                return await WriteAsync(
-                    held.Value, cleaned.Value, new TrainingSchedule(keepLimit ? schedule.EndsOn : endsOn, opensByDay ?? schedule.OpensByDay), token);
-            }, cancellationToken);
+                var before = await contents.ScheduleAsync(sipat.CourseId, token);
+                var schedule = new TrainingSchedule(keepLimit ? before.EndsOn : endsOn, opensByDay ?? before.OpensByDay);
+                return (await WriteAsync(held.Value, cleaned.Value, schedule, token)).Map(saved => saved with { Changed = saved.Changed || schedule != before });
+            },
+            saved => saved.Changed ? new ProgramAct("sipat.plan.saved", ProgramWords.Of(saved.Days)) : null, cancellationToken);
         if (!written.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
 
-    private async Task<Result<Done>> WriteAsync(
+    /// <summary>The days as they were kept, and whether they, or the period they give the training, are others than before.</summary>
+    private async Task<Result<(IReadOnlyList<ProgramDay> Days, bool Changed)>> WriteAsync(
         ProgramTraining sipat, IReadOnlyList<ProgramDay> days, TrainingSchedule schedule, CancellationToken cancellationToken)
     {
         var limit = ProgramRules.Limit(days, schedule.EndsOn);
         if (!limit.IsSuccess) return limit.Error;
         // the period the days give it, weighed before anything is written: none ends after the company's last day. Only a
         // new end is weighed: the same end, after the term was shortened, is not the company's doing
-        var period = PeriodOf(days, schedule.EndsOn);
-        if (period is { } asked && asked.EndsAt != sipat.EndsAt && await access.RefuseEndAsync(asked.EndsAt, cancellationToken) is { } late)
-            return late;
+        var (startsAt, endsAt) = PeriodOf(days, schedule.EndsOn) ?? (sipat.StartsAt, sipat.EndsAt);
+        if (endsAt != sipat.EndsAt && await access.RefuseEndAsync(endsAt, cancellationToken) is { } late) return late;
 
         await contents.SetScheduleAsync(sipat.CourseId, schedule.EndsOn, schedule.OpensByDay, cancellationToken);
         var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
-        await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(days, before, cancellationToken), cancellationToken);
-        return period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, cancellationToken) is { } refused
-            ? refused : Done.Success;
+        var kept = await rules.KeepGamesAsync(days, before, cancellationToken);
+        var changed = await board.WriteAsync(sipat.CourseId, kept, cancellationToken);
+        if ((startsAt, endsAt) == (sipat.StartsAt, sipat.EndsAt)) return Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, changed));
+        return await trainings.SetPeriodAsync(sipat.Id, startsAt, endsAt, cancellationToken) is { } refused
+            ? refused : Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, true));
     }
 
     /// <summary>From its first day to the end of its last one, or of its limit date when that is further ahead; null while no day has a date.</summary>

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Reach;
@@ -18,7 +19,7 @@ public sealed class SetSubjectCompany(
         var permission = access.Operation();
         if (!permission.IsSuccess) return permission.Error;
         if (!await courses.ExistsAsync(command.CourseId, cancellationToken)) return PlanSubjectErrors.SubjectNotFound;
-        if (command.CompanyId is { } company && !await companies.AllExistAsync([company], cancellationToken)) return PlanSubjectErrors.CompanyNotFound;
+        if (command.CompanyId is { } company && !await companies.AllExistAsync([company], cancellationToken)) return PlanErrors.CompanyNotFound;
 
         return await changes.RunAsync(
             async token =>

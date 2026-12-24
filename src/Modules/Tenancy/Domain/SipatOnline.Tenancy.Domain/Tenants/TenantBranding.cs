@@ -1,10 +1,9 @@
-using System.Text.RegularExpressions;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Domain.Tenants;
 
 /// <summary>The look of a company: its two colors, and its logo, which is always a picture kept by the portal.</summary>
-public sealed partial record TenantBranding
+public sealed record TenantBranding
 {
     public const string DefaultPrimaryColor = "#1F2937";
     public const string DefaultSecondaryColor = "#FFFFFF";
@@ -40,8 +39,5 @@ public sealed partial record TenantBranding
 
     /// <summary>The address of a logo when it is of a picture kept by the portal; any other is none.</summary>
     public static string? OwnLogo(string? logoReference) =>
-        logoReference is not null && LogoAddress().IsMatch(logoReference) ? logoReference : null;
-
-    [GeneratedRegex(@"^/api/tenant/logo/[a-z0-9-]+\?v=[a-f0-9]{16}\z", RegexOptions.CultureInvariant)]
-    private static partial Regex LogoAddress();
+        LogoAddress.IsOurs(logoReference) ? logoReference : null;
 }

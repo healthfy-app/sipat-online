@@ -45,7 +45,7 @@ public sealed class ExtrasPlanTests
 
         var change = ExtrasPlan.Of(day, next, DayScene.NoWork)!;
 
-        Assert.False(next.Lessons[1].Lesson.IsBonus);
+        Assert.False(next.Lessons[1].IsBonus);
         Assert.Equal(new LessonPlace(day.Lessons[1].Id, next.Lessons[1]), change.Lessons!.Places[1]);
         Assert.Empty(change.Answers);
     }

@@ -32,7 +32,7 @@ internal sealed class RankingScene
 
     public Guid Company { get; } = Guid.NewGuid();
 
-    public FakeRankingSettings Settings { get; init; } = new();
+    public FakeRankingSettings Settings { get => field ??= new FakeRankingSettings(Journal); init; }
 
     public FakeRankingBoards Boards { get; init; } = new(Board([.. Enumerable.Range(1, 12).Select(number => Player($"Colega {number:00}", 1_000 + number)), Ana, Caio, Bia, Davi]));
 

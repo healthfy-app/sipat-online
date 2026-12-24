@@ -18,7 +18,7 @@ internal sealed class FakeCertificateLogos(List<string> journal, bool takesPictu
         return Task.CompletedTask;
     }
 
-    public PictureCheck Check(byte[] data, int maximumBytes) => throw new NotSupportedException("The logo is checked by TakesLogo.");
+    public PictureCheck Check(byte[] data, int maximumBytes) => takesPictures ? new("image/png", null) : new(null, "não é uma imagem.");
 
     public bool TakesLogo(Guid companyId, byte[] data, string? contentType) => takesPictures;
 }

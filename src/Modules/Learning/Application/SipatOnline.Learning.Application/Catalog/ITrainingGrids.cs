@@ -18,8 +18,8 @@ public interface ITrainingGrids
     Task HoldAsync(Guid courseId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Holds it (<see cref="HoldAsync"/>), writes what the change makes of it (not saved yet) and says which videos are new in it. A video taken out takes its
-    /// games in the middle with it: put back, it starts without them.
+    /// Holds it (<see cref="HoldAsync"/>), writes what the change makes of it (not saved yet) and says what that was. A video
+    /// taken out takes its games in the middle with it: put back, it starts without them.
     /// </summary>
-    Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken);
+    Task<GridChange> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken);
 }

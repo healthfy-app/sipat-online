@@ -1,44 +1,46 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
-public sealed class TrackCreation(CourseSnapshots snapshots, IDistributedTracks tracks, ITrackAssignments assignments,
-    IDistributionPeople people, DistributionAudit audit, IApplicationUnitOfWork unitOfWork)
+/// <summary>A day the company did not have yet: made, published and given to the people its training is for.</summary>
+public sealed class TrackCreation(CourseSnapshots snapshots, IDistributedTracks tracks, IDistributionPeople people,
+    AuditedChange change, AuditLines lines, TimeProvider clock)
 {
-    /// <summary>Creates the company's track from a course, whether it comes from the catalog or was built for a program day.</summary>
     public async Task<Result<Guid>> CreateAsync(Guid tenantId, Guid sipatId, PlatformCourse course, CancellationToken token)
     {
         var snapshot = await snapshots.CreateSnapshotAsync(course, token);
         if (!snapshot.IsSuccess) return snapshot.Error;
-        var now = audit.Now;
-        var tenant = new TenantId(tenantId);
-        var track = LearningTrack.Create(tenant, sipatId, course.Title, course.Description, now);
+
+        var now = clock.GetUtcNow();
+        var company = new TenantId(tenantId);
+        var track = LearningTrack.Create(company, sipatId, course.Title, course.Description, now);
         if (!track.IsSuccess) return track.Error;
-        var revision = LearningTrackRevision.CreateDraft(track.Value.Id, tenant, 1, now).Value;
+        var revision = LearningTrackRevision.CreateDraft(track.Value.Id, company, 1, now).Value;
         var day = DayContent.In(revision, course, snapshot.Value);
         if (day.Refused is { } refused) return refused;
         var published = revision.Publish(now);
         if (!published.IsSuccess) return published.Error;
-        var trackPublished = track.Value.PublishRevision(revision);
-        if (!trackPublished.IsSuccess) return trackPublished.Error;
-        // a SIPAT delivered day by day holds one transaction for all its days: this track joins it
-        await using var transaction = await unitOfWork.BeginTransactionAsync(token);
-        await tracks.AddAsync(track.Value, revision, day, token);
+        var shown = track.Value.PublishRevision(revision);
+        if (!shown.IsSuccess) return shown.Error;
+
         // only the people the training is for: the units and sectors marked on it, or the whole company
         var audience = (await people.AudiencesAsync(tenantId, [sipatId], token))[sipatId];
-        foreach (var person in await people.ActiveAsync(tenantId, null, token))
-        {
-            if (audience.Includes(person.UnitId, person.SectorId))
-                assignments.Add(LearningAssignment.Create(tenant, track.Value.Id, person.Id, now).Value);
-        }
-        await audit.WriteAsync(new AuditRecord(audit.UserId!, tenant, "learning.course.distributed",
-            "learning_track", track.Value.Id.ToString("D"), now), token);
-        await transaction.CommitAsync(token);
-        return Result<Guid>.Success(track.Value.Id);
+        LearningAssignment[] given = [.. (await people.ActiveAsync(tenantId, null, token))
+            .Where(person => audience.Includes(person.UnitId, person.SectorId))
+            .Select(person => LearningAssignment.Create(company, track.Value.Id, person.Id, now).Value)];
+
+        // a training delivered day by day holds one transaction for all its days: this one joins it
+        return await change.RunAsync(
+            async held =>
+            {
+                await tracks.AddAsync(track.Value, revision, day, given, held);
+                return Result<Guid>.Success(track.Value.Id);
+            },
+            id => lines.In(company, "learning.course.distributed", "learning_track", id),
+            token);
     }
 }

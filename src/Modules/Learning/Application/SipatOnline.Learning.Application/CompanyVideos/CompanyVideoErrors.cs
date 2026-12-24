@@ -29,8 +29,6 @@ public static class CompanyVideoErrors
     public static DomainError QuotaInvalid { get; } =
         new("company_videos.quota_invalid", $"O espaço deve ficar entre {CompanyVideoQuota.MinimumGigabytes} e {CompanyVideoQuota.MaximumGigabytes} GB.");
 
-    public static DomainError CompanyNotFound { get; } =
-        new("company_videos.company_not_found", "A empresa não foi encontrada.", ErrorKind.NotFound);
 
     /// <summary>One of the companies chosen for the videos is not there.</summary>
     public static DomainError CompanyNotListed { get; } = new("catalog.company_not_found", "Uma das empresas não foi encontrada.");

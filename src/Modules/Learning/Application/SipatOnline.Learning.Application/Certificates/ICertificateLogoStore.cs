@@ -9,6 +9,6 @@ public interface ICertificateLogoStore
     /// <summary>Its size, which versions its address; null without one.</summary>
     Task<int?> SizeAsync(Guid companyId, CancellationToken cancellationToken);
 
-    /// <summary>Puts this PNG in the place of the one there is; not saved yet.</summary>
+    /// <summary>Puts this PNG in the place of the one there is, kept by the commit of the caller's transaction.</summary>
     Task SetAsync(Guid companyId, byte[] png, CancellationToken cancellationToken);
 }

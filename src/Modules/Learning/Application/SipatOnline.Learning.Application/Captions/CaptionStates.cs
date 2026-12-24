@@ -27,7 +27,8 @@ public sealed class CaptionStates(IVideoCaptionRows rows, CaptionQueueSettings s
     public async Task<IReadOnlyList<VideoCaptionItem>> LibraryAsync(CancellationToken cancellationToken)
     {
         var library = await rows.LibraryAsync(cancellationToken);
-        var making = activity.Current?.VideoId;
+        // its translation or its dub being made does not make its subtitles again
+        var making = activity.Current is { Doing: CaptionLanguages.Portuguese } run ? run.VideoId : (Guid?)null;
         return library
             .Select(row => new VideoCaptionItem(
                 row.VideoId, row.Title, row.DurationMilliseconds, ShownStatus.Of(row.Status, row.VideoId == making), row.Error, row.Attempts, row.UpdatedAt))

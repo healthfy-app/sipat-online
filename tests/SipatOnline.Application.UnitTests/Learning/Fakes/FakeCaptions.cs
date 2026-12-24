@@ -6,9 +6,10 @@ namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>
 /// The subtitles of the library in memory: the jobs, the queue and the rows the panels read. Every video of the test is
-/// one of ours; the ones in <see cref="Ready"/> may be played.
+/// one of ours; the ones in <see cref="Ready"/> may be played. What waits in the queue is what the test puts there. What is
+/// saved goes to the journal.
 /// </summary>
-internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCaptionRows
+internal sealed class FakeCaptions(List<string>? journal = null) : ICaptionJobs, ICaptionQueueStore, IVideoCaptionRows
 {
     private static readonly CaptionQueueSettings Settings = new(true, TimeSpan.FromHours(1), 3, true, []);
 
@@ -23,8 +24,6 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
     /// <summary>The numbers of these rows, with nothing being made.</summary>
     public LibraryCaptionProgress Progress => new(this, this, Settings, idle, new FixedClock(DateTimeOffset.UnixEpoch));
 
-    public int Saves { get; private set; }
-
     /// <summary>How many times several videos were read at once.</summary>
     public int BulkReads { get; private set; }
 
@@ -32,10 +31,37 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public (Guid Video, string Language, bool IncludeDisabled)? AskedFile { get; private set; }
 
+    public Dictionary<Guid, string> Titles { get; } = [];
+
+    /// <summary>The dub of each video that has one.</summary>
+    public Dictionary<Guid, DubRow> Dubs { get; } = [];
+
+    /// <summary>What was put at the front of the queue first.</summary>
+    public FrontJob? Front { get; set; }
+
+    /// <summary>The translation waiting longest.</summary>
+    public CaptionJob? Translation { get; set; }
+
+    /// <summary>The video whose subtitles were asked for by hand first.</summary>
+    public Guid? Asked { get; set; }
+
+    /// <summary>The newest video nobody made subtitles for.</summary>
+    public Guid? Uncaptioned { get; set; }
+
+    /// <summary>What a failed try needs to be made again, as the queue asked: to have failed before this, and fewer times than this.</summary>
+    public (DateTimeOffset FailedBefore, int Tries) Retry { get; private set; }
+
     public VideoCaption Keep(Guid videoId, string language, string status = CaptionStatus.Ready, string? vtt = "WEBVTT")
     {
         Ready.Add(videoId);
         return kept[(videoId, language)] = new VideoCaption(videoId, language) { Status = status, Vtt = vtt };
+    }
+
+    /// <summary>The video leaves the library, with every subtitle it had.</summary>
+    public void Delete(Guid videoId)
+    {
+        Ready.Remove(videoId);
+        foreach (var key in kept.Keys.Where(key => key.Item1 == videoId).ToArray()) kept.Remove(key);
     }
 
     public Task<VideoCaption?> FindAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
@@ -53,7 +79,7 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public Task SaveAsync(CancellationToken cancellationToken)
     {
-        Saves++;
+        journal?.Add("captions:save");
         return Task.CompletedTask;
     }
 
@@ -70,6 +96,7 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
 
     public Task SetPausedAsync(bool paused, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        journal?.Add("captions:pause");
         Paused = paused;
         return Task.CompletedTask;
     }
@@ -90,25 +117,38 @@ internal sealed class FakeCaptions : ICaptionJobs, ICaptionQueueStore, IVideoCap
             .ToArray());
 
     public Task<IReadOnlyList<DubRow>> DubsOfVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<DubRow>>([]);
+        Task.FromResult<IReadOnlyList<DubRow>>(Dubs.TryGetValue(videoId, out var dub) ? [dub] : []);
 
-    public Task<IReadOnlyList<LibraryCaptionRow>> LibraryAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<LibraryCaptionRow>> LibraryAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<LibraryCaptionRow>>(Ready.Select(id => (Id: id, Caption: kept.GetValueOrDefault((id, CaptionLanguages.Portuguese))))
+            .Select(video => new LibraryCaptionRow(
+                video.Id, Titles[video.Id], 60_000, video.Caption?.Status, video.Caption?.Error, video.Caption?.Attempts ?? 0, video.Caption?.UpdatedAt))
+            .ToArray());
 
     public Task<CaptionCounts> CountsAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(new CaptionCounts(Ready.Count, 0, kept.Values.GroupBy(caption => (caption.Language, caption.Status))
-            .Select(group => new CaptionCount(group.Key.Language, group.Key.Status, group.Count())).ToArray()));
+        Task.FromResult(new CaptionCounts(
+            Ready.Count,
+            kept.Values.Count(caption => caption is { Language: CaptionLanguages.Portuguese, Status: CaptionStatus.Queued }),
+            kept.Values.GroupBy(caption => (caption.Language, caption.Status))
+                .Select(group => new CaptionCount(group.Key.Language, group.Key.Status, group.Count())).ToArray()));
 
-    public Task<string?> TitleAsync(Guid videoId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<string?> TitleAsync(Guid videoId, CancellationToken cancellationToken) => Task.FromResult(Titles.GetValueOrDefault(videoId));
 
-    public Task<CaptionJob?> NextTranslationAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    public Task<CaptionJob?> NextTranslationAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken)
+    {
+        Retry = (retryBefore, maximumAttempts);
+        return Task.FromResult(Translation);
+    }
 
-    public Task<Guid?> NextAskedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<Guid?> NextAskedAsync(CancellationToken cancellationToken) => Task.FromResult(Asked);
 
-    public Task<Guid?> NextUncaptionedAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    public Task<Guid?> NextUncaptionedAsync(DateTimeOffset retryBefore, int maximumAttempts, CancellationToken cancellationToken)
+    {
+        Retry = (retryBefore, maximumAttempts);
+        return Task.FromResult(Uncaptioned);
+    }
 
-    public Task<FrontJob?> FrontAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<FrontJob?> FrontAsync(CancellationToken cancellationToken) => Task.FromResult(Front);
 
     /// <summary>The videos whose Libras was signed word by word.</summary>
     public List<Guid> WordByWord { get; } = [];

@@ -11,7 +11,6 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// </summary>
 public sealed class AsaasAccountDesk(AsaasClient asaas, IPortalAddresses portals, IOptions<MailServerOptions> mail) : IPaymentAccountDesk
 {
-    private const string NoticePath = "/api/site/payments/asaas";
     private const string Webhooks = "webhooks";
     private const int ApiVersion = 3;
 
@@ -23,7 +22,7 @@ public sealed class AsaasAccountDesk(AsaasClient asaas, IPortalAddresses portals
     ];
 
     /// <summary>The operation answers at its own address in every environment, whether the site has one or not.</summary>
-    private string Address => portals.Operation + NoticePath;
+    private string Address => portals.Operation + PaymentNoticeAddress.Asaas;
 
     public async Task<PaymentStanding> PrepareAsync(PaymentAccount account, bool isNew, CancellationToken cancellationToken)
     {

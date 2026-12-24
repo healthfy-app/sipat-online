@@ -23,10 +23,13 @@ public sealed class DubUseCaseTests
     [Fact]
     public async Task A_dub_is_asked_for_in_the_voice_said_and_again_with_every_try_back()
     {
-        var dubs = new FakeDubs { WithSubtitles = [video] };
+        var dubs = new FakeDubs(scene.Journal) { WithSubtitles = [video] };
         var request = new RequestDub(dubs, Changes, clock);
 
         Assert.True((await request.HandleAsync(new RequestDubCommand(video, "es", "male"), default)).IsSuccess);
+        Assert.Equal(["begin", "dubs:save", "audit:learning.video_dub.requested", "commit"], scene.Journal);
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal(("platform_course_video", video.ToString("D"), "es"), (line.SubjectType, line.SubjectId, line.Detail));
         var dub = Assert.Single(dubs.Kept).Value;
         dub.Record(DubStatus.Failed, "out", null, null, Now);
         Assert.True((await request.HandleAsync(new RequestDubCommand(video, "es", null), default)).IsSuccess);
@@ -38,23 +41,26 @@ public sealed class DubUseCaseTests
     [Fact]
     public async Task Without_subtitles_in_that_language_there_is_nothing_to_speak()
     {
-        var request = new RequestDub(new FakeDubs { WithSubtitles = [video] }, Changes, clock);
+        var request = new RequestDub(new FakeDubs(scene.Journal) { WithSubtitles = [video] }, Changes, clock);
 
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(Guid.NewGuid(), "es", null), default)).Error);
         Assert.Equal(DubErrors.NothingToSpeak, (await request.HandleAsync(new RequestDubCommand(video, "en", null), default)).Error);
+        // nothing is saved, and nothing is said in the history
+        Assert.Empty(scene.Journal);
     }
 
     [Fact]
     public async Task A_dub_that_waits_goes_to_the_front()
     {
-        var dubs = new FakeDubs();
+        var dubs = new FakeDubs(scene.Journal);
         dubs.Add(new VideoDub(video, "es"));
 
-        var put = await new PutInQueueFront(new FakeCaptions(), dubs, new FakeCaptions().States, clock)
+        var put = await new PutInQueueFront(new FakeCaptions(), dubs, Changes, clock)
             .HandleAsync(new PutInQueueFrontCommand(video, "es", Dub: true), default);
 
         Assert.True(put.IsSuccess);
         Assert.Equal(Now, dubs.Kept[(video, "es")].PrioritizedAt);
+        Assert.Equal(["begin", "dubs:save", "audit:learning.video_dub.put_in_front", "commit"], scene.Journal);
     }
 
     [Fact]

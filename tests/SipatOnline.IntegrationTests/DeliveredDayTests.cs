@@ -36,17 +36,14 @@ public sealed class DeliveredDayTests
         var a = await scenario.SeedHouseVideoAsync("Vídeo A");
         var b = await scenario.SeedHouseVideoAsync("Vídeo B");
         var courseId = await scenario.CreateCourseAsync();
-        await VideosAsync(a, b);
+        var day = await scenario.HoldVideosAsync(courseId, null, a, b);
         await scenario.PlaceCheckpointAsync(a, courseId);
         await scenario.PlaceCheckpointAsync(b, courseId);
 
-        await VideosAsync(b);
+        await scenario.HoldVideosAsync(courseId, day, b);
 
         await using var scope = scenario.Factory.Services.CreateAsyncScope();
         Assert.Equal([b], await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().PlatformVideoCheckpoints
             .Where(stop => stop.CourseId == courseId).Select(stop => stop.VideoId).ToListAsync());
-
-        Task VideosAsync(params Guid[] videoIds) =>
-            scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put, new { videoIds });
     }
 }

@@ -98,6 +98,18 @@ public sealed class CourseTests
         Assert.Equal(["begin", "course:held", "training:title", "course:update", "audit:learning.platform_course.updated", "commit"], scene.Journal);
     }
 
+    [Fact]
+    public async Task Saving_the_details_it_already_has_leaves_no_line()
+    {
+        var course = scene.Course();
+
+        var saved = await Update(scene).HandleAsync(
+            new UpdateCourseDetailsCommand(course.Id, course.Title, course.Description, course.Status, course.GamificationEnabled), default);
+
+        Assert.True(saved.IsSuccess);
+        Assert.Empty(scene.Audit.Records);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(" ")]

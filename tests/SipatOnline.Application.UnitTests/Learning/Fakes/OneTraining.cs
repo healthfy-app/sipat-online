@@ -7,7 +7,7 @@ namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
 {
     public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
-        Task.FromResult(Result<ProgramTraining>.Success(new ProgramTraining(sipatId, tenantId, Guid.NewGuid(), false, true, endsAt)));
+        Task.FromResult(Result<ProgramTraining>.Success(new ProgramTraining(sipatId, tenantId, Guid.NewGuid(), false, true, endsAt.AddDays(-5), endsAt)));
 
     /// <summary>The content of the training.</summary>
     public Guid CourseId { get; } = Guid.NewGuid();

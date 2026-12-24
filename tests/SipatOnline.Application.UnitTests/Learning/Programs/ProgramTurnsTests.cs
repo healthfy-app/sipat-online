@@ -1,11 +1,8 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
-using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
 
@@ -23,7 +20,8 @@ public sealed class ProgramTurnsTests
 
     public ProgramTurnsTests()
     {
-        training = new ProgramTraining(Guid.NewGuid(), scene.Tenant.CurrentTenantId!.Value.Value, Guid.NewGuid(), false, false, EndOf(Monday));
+        training = new ProgramTraining(
+            Guid.NewGuid(), scene.Tenant.CurrentTenantId!.Value.Value, Guid.NewGuid(), false, false, EndOf(Monday.AddDays(-1)), EndOf(Monday));
         trainings = new JournaledTrainings(scene.Journal) { Training = training };
         delivery = new FakeProgramDelivery(scene.Journal);
         day = new ProgramDay(Guid.NewGuid(), "Segunda", Monday, null, [scene.Video().Id], []);
@@ -49,8 +47,7 @@ public sealed class ProgramTurnsTests
 
         await Launching.LaunchAsync(training.Id, default);
 
-        Assert.Equal(["begin", "hold", "deliver", "commit"], scene.Journal);
-        Assert.Empty(scene.Audit.Records);
+        Assert.Equal(["begin", "hold", "deliver", "audit:learning.sipat.launched", "commit"], scene.Journal);
     }
 
     [Fact]
@@ -100,6 +97,35 @@ public sealed class ProgramTurnsTests
     }
 
     [Fact]
+    public async Task Each_save_says_what_it_left_and_one_that_changes_nothing_says_nothing()
+    {
+        var longer = day with { VideoIds = [.. day.VideoIds, scene.Video("Altura").Id] };
+
+        await SaveAsync(day);
+        await SaveAsync(longer);
+        await SaveAsync(longer);
+        await SaveAsync(longer, Monday.AddDays(4));
+
+        Assert.Equal(
+            [("sipat.plan.saved", "1 dia, 2 vídeos, 0 jogos"), ("sipat.plan.saved", "1 dia, 2 vídeos, 0 jogos")],
+            scene.Audit.Records.Select(line => (line.Action, line.Detail)));
+
+        async Task SaveAsync(ProgramDay asked, DateOnly? endsOn = null) =>
+            Assert.True((await Saving.SaveAsync(training.Id, [asked], endsOn, keepLimit: false, opensByDay: null, default)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Where_the_plan_has_no_games_the_line_counts_the_ones_that_stayed()
+    {
+        Keep(day with { GameIds = [Guid.NewGuid()] });
+
+        Assert.True((await new ProgramScene(scene, trainings, contents) { HasGames = false }.Saving
+            .SaveAsync(training.Id, [day with { VideoIds = [.. day.VideoIds, scene.Video("Altura").Id] }], null, keepLimit: false, opensByDay: null, default)).IsSuccess);
+
+        Assert.Equal("1 dia, 2 vídeos, 1 jogo", Assert.Single(scene.Audit.Records).Detail);
+    }
+
+    [Fact]
     public async Task A_limit_before_the_last_day_leaves_the_training_as_it_was()
     {
         var added = day with { VideoIds = [scene.Video("Altura").Id] };
@@ -116,24 +142,11 @@ public sealed class ProgramTurnsTests
     private void Keep(ProgramDay kept) =>
         scene.Grids.Kept[training.CourseId] = scene.Grids.Kept.GetValueOrDefault(training.CourseId, TrainingGrid.Empty).WithDays([kept]);
 
-    private ProgramAccess Access => new(scene.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(), scene.Actor, scene.Clock));
+    private ProgramScene Days => new(scene, trainings, contents);
 
-    private DayBoard Board => new(scene.Grids, new ModelCheckpoints(scene.Stops));
+    private ProgramDeleting Deleting => new(Days.Access, trainings, [], Days.Change, scene.Clock);
 
-    private ProgramRules Rules
-    {
-        get
-        {
-            var plan = new FakeProgramPlan();
-            return new ProgramRules(plan, scene.DayRules, scene.Library, new BlockedVideos(plan, new FakeProgramQueries(), scene.Tenant));
-        }
-    }
+    private ProgramSaving Saving => Days.Saving;
 
-    private ProgramChange Change => new(scene.Changes, scene.Lines, trainings);
-
-    private ProgramDeleting Deleting => new(Access, trainings, [], Change, scene.Clock);
-
-    private ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
-
-    private ProgramLaunching Launching => new(Access, Board, Rules, contents, new ProgramRelease(trainings, Change, delivery, scene.UnitOfWork));
+    private ProgramLaunching Launching => new(Days.Access, Days.Board, Days.Rules, contents, new ProgramRelease(trainings, Days.Change, delivery));
 }

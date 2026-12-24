@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Endpoints.Shared;
 public static class MediaFiles
 {
     /// <summary>The subtitles, kept by the browser for five minutes: a correction shows soon after it is made.</summary>
-    public static IResult Answer(this Result<CaptionFile> found, HttpContext context) => found.OrNoFile(captions =>
+    public static IResult Answer(this Result<CaptionFile> found, HttpContext context) => found.ToHttp(captions =>
     {
         context.Response.Headers.CacheControl = "private, max-age=300";
         context.Response.Headers.XContentTypeOptions = "nosniff";

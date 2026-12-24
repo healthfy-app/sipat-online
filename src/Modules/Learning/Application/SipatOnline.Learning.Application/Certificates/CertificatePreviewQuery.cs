@@ -1,3 +1,4 @@
 namespace SipatOnline.Learning.Application.Certificates;
 
-public sealed record CertificatePreviewQuery(Guid CompanyId);
+/// <summary>A sample certificate of the company of the request.</summary>
+public sealed record CertificatePreviewQuery;

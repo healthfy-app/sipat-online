@@ -66,9 +66,9 @@ public sealed class CompanyVideoFormTests
         var company = Guid.NewGuid();
         var scene = new VideoScene(company);
         var used = VideoScene.Video(owner: company);
-        scene.Library = new FakeVideoLibrary(scene.Journal, used) { Usage = new VideoUsage(1, 0, 0) };
+        scene.Library = new FakeVideoLibrary(scene.Journal, used) { Usage = new VideoUsage(1, 0) };
 
-        Assert.Equal(VideoErrors.InUse("1 tema"), (await Delete(scene).HandleAsync(new DeleteCompanyVideoCommand(used.Id), default)).Error);
+        Assert.Equal(VideoErrors.InUse("1 treinamento"), (await Delete(scene).HandleAsync(new DeleteCompanyVideoCommand(used.Id), default)).Error);
         Assert.Equal(["begin", "library:hold"], scene.Journal);
     }
 

@@ -34,7 +34,6 @@ public sealed class LearningEngagementApiTests
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.False(db.Database.HasPendingModelChanges());
-        var sipatId = await db.SipatEvents.Select(item => item.Id).SingleAsync();
         await db.LearningAssignments.ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, DateTimeOffset.UtcNow));
         var videoId = Guid.NewGuid();
         byte[] videoBytes = [0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0];
@@ -63,11 +62,10 @@ public sealed class LearningEngagementApiTests
             await Call(admin, "/api/identity/login", HttpMethod.Post,
                 new LoginRequest("admin-root", "AdminPassword123"), HttpStatusCode.NoContent);
             var companyPath = $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/learning";
-            var course = await Call(platform, "/api/platform/catalog/courses", HttpMethod.Post,
-                new { title = "Curso integrado", description = "Curso do teste", gamificationEnabled = true }, HttpStatusCode.Created);
-            var courseId = course.GetProperty("id").GetGuid();
-            await Call(platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put,
-                new { videoIds = new[] { videoId } });
+            var sipatId = await LaunchedTraining.CreateAsync(admin, "Treinamento integrado");
+            await LaunchedTraining.SaveAsync(admin, sipatId, LaunchedTraining.Day("Dia 1", [videoId]));
+            var editor = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/training-editor/sipats/{sipatId}");
+            var editorPath = $"/api/admin/training-editor/courses/{editor.GetProperty("course").GetProperty("id").GetGuid()}";
             var moduleIds = new List<Guid>();
             foreach (var type in new[] { "Quiz", "Scenario", "Ordering", "Memory", "Puzzle", "RiskSpotting", "SafeOrRisky" })
             {
@@ -113,19 +111,18 @@ public sealed class LearningEngagementApiTests
                 questions = Array.Empty<object>(),
                 content = new { columns = 2, cards = new[] { new { text = "Só uma", safe = true } } }
             }, HttpStatusCode.BadRequest);
-            await Call(platform, $"/api/platform/catalog/courses/{courseId}/modules", HttpMethod.Put,
-                new { items = moduleIds.Select(id => new { moduleId = id, afterVideoCount = 0 }) });
-            await Call(platform, $"/api/platform/catalog/courses/{courseId}/videos/{videoId}/checkpoints", HttpMethod.Put,
-                new { items = new[] { new { moduleId = moduleIds[0], timeMilliseconds = 500 } } });
-            await Call(platform, $"/api/platform/catalog/courses/{courseId}", HttpMethod.Put,
-                new { title = "Curso integrado", description = "Curso do teste", status = "Published", gamificationEnabled = true });
-            var association = await Call(platform, $"{companyPath}/sipats/{sipatId}/courses/{courseId}", HttpMethod.Post, new { });
-            var trackId = association.GetProperty("trackId").GetGuid();
-            var repeated = await Call(platform, $"{companyPath}/sipats/{sipatId}/courses/{courseId}", HttpMethod.Post, new { });
-            Assert.Equal(trackId, repeated.GetProperty("trackId").GetGuid());
+            // as many as a day takes open before the video; the others come in the middle of it, and the first one again
+            await Call(admin, $"{editorPath}/modules", HttpMethod.Put,
+                new { items = moduleIds.Take(5).Select(id => new { moduleId = id, afterVideoCount = 0 }) });
+            Guid[] placed = [.. moduleIds, moduleIds[0]];
+            await Call(admin, $"{editorPath}/videos/{videoId}/checkpoints", HttpMethod.Put,
+                new { items = placed.Skip(5).Select((id, order) => new { moduleId = id, timeMilliseconds = 250 * (order + 1) }) });
+            await LaunchedTraining.LaunchAsync(admin, sipatId);
+            var trackId = Assert.Single(await LaunchedTraining.TracksAsync(factory.Services, sipatId));
+            await LaunchedTraining.LaunchAsync(admin, sipatId);
+            Assert.Equal([trackId], await LaunchedTraining.TracksAsync(factory.Services, sipatId));
             var activities = await participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{trackId}/activities");
-            Assert.Equal(8, activities.GetProperty("items").GetArrayLength());
-            Assert.Equal(moduleIds, activities.GetProperty("items").EnumerateArray().Take(7).Select(item => item.GetProperty("module").GetProperty("id").GetGuid()));
+            Assert.Equal(placed, activities.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("module").GetProperty("id").GetGuid()));
             await Call(participant, $"/api/learning/tracks/{trackId}/activities/placement-0/outcome", HttpMethod.Put, new { outcome = "completed" });
             await Call(participant, $"/api/learning/tracks/{trackId}/activities/placement-0/outcome", HttpMethod.Put, new { outcome = "skipped" });
             await Call(participant, $"/api/learning/tracks/{trackId}/activities/placement-0/outcome", HttpMethod.Put,
@@ -231,78 +228,48 @@ public sealed class LearningEngagementApiTests
             Assert.Equal(900, afterRestart.GetProperty("lessons")[0].GetProperty("lastPlaybackPositionMilliseconds").GetInt64());
             Assert.Equal(1, await db.ParticipationCertificates.CountAsync());
 
-            // programs: each day becomes its own track, so this runs after the certificate flow above
-            var program = await Call(platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "SIPAT 2026",
-                days = new[]
-                {
-                    new
-                    {
-                        id = (Guid?)null, title = "Dia 1 · Segurança no chão de fábrica", date = "2026-11-09", subject = "Segurança",
-                        videoIds = new[] { videoId }, gameIds = new[] { moduleIds[0] }
-                    }
-                }
-            }, HttpStatusCode.Created);
-            var programId = program.GetProperty("id").GetGuid();
-            var day = program.GetProperty("days")[0];
-            Assert.Equal("Dia 1 · Segurança no chão de fábrica", day.GetProperty("title").GetString());
-            Assert.Equal("2026-11-09", day.GetProperty("date").GetString());
+            // a dated day in the list of the participant; launched again, it is brought to what the training has now
+            const string dayTitle = "Dia 1 · Segurança no chão de fábrica";
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var datedId = await LaunchedTraining.CreateAsync(admin, "SIPAT com data");
+            var day = (await LaunchedTraining.SaveAsync(admin, datedId,
+                LaunchedTraining.Day(dayTitle, [videoId], date: today, subject: "Segurança", gameIds: [moduleIds[0]])))[0];
+            Assert.Equal(dayTitle, day.GetProperty("title").GetString());
+            Assert.Equal(today.ToString("O"), day.GetProperty("date").GetString());
             var dayId = day.GetProperty("id").GetGuid();
             Assert.NotEqual(Guid.Empty, dayId);
-            await Call(platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "Vídeo repetido",
-                days = new[] { new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = new[] { videoId, videoId }, gameIds = Array.Empty<Guid>() } }
-            }, HttpStatusCode.BadRequest);
-            await Call(platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "Dia sem título",
-                days = new[] { new { id = (Guid?)null, title = "  ", date = (string?)null, subject = (string?)null, videoIds = new[] { videoId }, gameIds = Array.Empty<Guid>() } }
-            }, HttpStatusCode.BadRequest);
-            await Call(platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "Dia sem vídeos",
-                days = new[] { new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = Array.Empty<Guid>(), gameIds = Array.Empty<Guid>() } }
-            }, HttpStatusCode.BadRequest);
-            await Call(platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "Vídeo que não existe",
-                days = new[] { new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = new[] { Guid.NewGuid() }, gameIds = Array.Empty<Guid>() } }
-            }, HttpStatusCode.NotFound);
-            var applied = await Call(platform, $"{companyPath}/sipats/{sipatId}/programs/{programId}", HttpMethod.Post, new { });
+            foreach (var refused in new[] { LaunchedTraining.Day("Dia 1", [videoId, videoId]), LaunchedTraining.Day("  ", [videoId]) })
+                await Call(admin, $"/api/admin/sipats/{datedId}/plan", HttpMethod.Put, new { days = new[] { refused } }, HttpStatusCode.BadRequest);
+            var applied = await LaunchedTraining.LaunchAsync(admin, datedId);
             Assert.Equal(1, applied.GetProperty("days").GetInt32());
             Assert.Equal(1, applied.GetProperty("created").GetInt32());
-            var reapplied = await Call(platform, $"{companyPath}/sipats/{sipatId}/programs/{programId}", HttpMethod.Post, new { });
+            var reapplied = await LaunchedTraining.LaunchAsync(admin, datedId);
             Assert.Equal(0, reapplied.GetProperty("created").GetInt32());
             Assert.Equal(1, reapplied.GetProperty("updated").GetInt32());
-            var cards = await participant.GetFromJsonAsync<JsonElement>("/api/learning/tracks");
-            var dayCard = cards.EnumerateArray().Single(card => card.GetProperty("dayTitle").ValueKind == JsonValueKind.String);
-            Assert.Equal("Dia 1 · Segurança no chão de fábrica", dayCard.GetProperty("title").GetString());
-            Assert.Equal("Dia 1 · Segurança no chão de fábrica", dayCard.GetProperty("dayTitle").GetString());
+            var dayCard = (await participant.GetFromJsonAsync<JsonElement>("/api/learning/tracks")).EnumerateArray()
+                .Single(card => card.GetProperty("dayTitle").GetString() == dayTitle);
+            Assert.Equal(dayTitle, dayCard.GetProperty("title").GetString());
             Assert.Equal(1, dayCard.GetProperty("dayPosition").GetInt32());
-            Assert.Equal("2026-11-09", dayCard.GetProperty("dayDate").GetString());
+            Assert.Equal(today.ToString("O"), dayCard.GetProperty("dayDate").GetString());
             Assert.Equal(1, dayCard.GetProperty("lessonCount").GetInt32());
             Assert.Equal(1000, dayCard.GetProperty("durationMilliseconds").GetInt64());
             var dayTrackId = dayCard.GetProperty("id").GetGuid();
             var dayActivities = await participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{dayTrackId}/activities");
             Assert.Equal(moduleIds[0], dayActivities.GetProperty("items")[0].GetProperty("module").GetProperty("id").GetGuid());
-            await Call(platform, $"/api/platform/catalog/programs/{programId}", HttpMethod.Put, new
+            // the day goes to yesterday, in a training that runs past it
+            await Call(admin, $"/api/admin/sipats/{datedId}/plan", HttpMethod.Put, new
             {
-                title = "SIPAT 2026 (revisado)",
-                days = new[] { new { id = (Guid?)dayId, title = "Dia 1 · Saúde", date = "2026-11-10", subject = (string?)"Saúde", videoIds = new[] { videoId }, gameIds = Array.Empty<Guid>() } }
+                days = new[] { LaunchedTraining.Day("Dia 1 · Saúde", [videoId], dayId, today.AddDays(-1), "Saúde") },
+                endsOn = today.AddDays(1),
+                setLimit = true
             });
-            await Call(platform, $"{companyPath}/sipats/{sipatId}/programs/{programId}", HttpMethod.Post, new { });
+            await LaunchedTraining.LaunchAsync(admin, datedId);
             var renamed = (await participant.GetFromJsonAsync<JsonElement>("/api/learning/tracks")).EnumerateArray()
                 .Single(card => card.GetProperty("id").GetGuid() == dayTrackId);
             Assert.Equal("Dia 1 · Saúde", renamed.GetProperty("dayTitle").GetString());
-            Assert.Equal("2026-11-10", renamed.GetProperty("dayDate").GetString());
-            await Call(platform, $"{companyPath}/sipats/{sipatId}/programs/{Guid.NewGuid()}", HttpMethod.Post, new { }, HttpStatusCode.NotFound);
-            await Call(participant, "/api/platform/catalog/programs", HttpMethod.Post, new
-            {
-                title = "Sem permissão",
-                days = new[] { new { title = "Dia 1", videoIds = new[] { videoId } } }
-            }, HttpStatusCode.NotFound);
+            Assert.Equal(today.AddDays(-1).ToString("O"), renamed.GetProperty("dayDate").GetString());
+            await LaunchedTraining.LaunchAsync(admin, Guid.NewGuid(), HttpStatusCode.NotFound);
+            await LaunchedTraining.LaunchAsync(participant, datedId, HttpStatusCode.Forbidden);
         }
         finally { await storage.DeleteAsync(videoId, CancellationToken.None); }
     }
@@ -421,8 +388,6 @@ public sealed class LearningEngagementApiTests
         // a house video without a duration cannot become a lesson, so its day fails after the day before it was saved
         var broken = await scenario.SeedHouseVideoAsync("Vídeo sem duração", 0);
 
-        var sampleTracks = 0;
-        sampleTracks = (await CountAsync()).Tracks;
         var refusedFirst = await scenario.ApplyDaysAsync("Dia 1", [a, b], [broken], HttpStatusCode.BadRequest);
 
         Assert.Equal("learning.lesson.duration_invalid", refusedFirst.GetProperty("code").GetString());
@@ -446,9 +411,8 @@ public sealed class LearningEngagementApiTests
         {
             await using var scope = scenario.Factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            // the sample company already has tracks of its own: only the ones this test delivers count
-            return (await db.LearningTracks.CountAsync(item => item.SipatEventId == scenario.SipatId) - sampleTracks,
-                await db.AuditEntries.CountAsync(item => item.Action == "learning.program.applied"));
+            return (await db.LearningTracks.CountAsync(item => item.SipatEventId == scenario.SipatId),
+                await db.AuditEntries.CountAsync(item => item.Action == "learning.sipat.launched"));
         }
     }
 
@@ -467,42 +431,15 @@ public sealed class LearningEngagementApiTests
     }
 
     [DockerFact]
-    public async Task Course_of_only_extras_is_not_delivered()
-    {
-        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
-        var extra = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        var courseId = await scenario.CreateCourseAsync();
-        await scenario.Call(scenario.Platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put,
-            new { videoIds = new[] { extra } });
-        await scenario.PublishCourseAsync(courseId);
-
-        var refused = await scenario.Call(scenario.Platform,
-            $"{BonusLessonScenario.CompanyPath}/sipats/{scenario.SipatId}/courses/{courseId}", HttpMethod.Post, new { },
-            HttpStatusCode.BadRequest);
-
-        Assert.Equal("learning.course_invalid", refused.GetProperty("code").GetString());
-        Assert.Equal("Escolha um curso publicado com vídeos.", refused.GetProperty("detail").GetString());
-    }
-
-    [DockerFact]
     public async Task Day_of_only_extras_is_not_delivered()
     {
         await using var scenario = await BonusLessonScenario.StartEmptyAsync();
         var extra = await scenario.CreateExternalAsync("Extra do YouTube", 0);
-        var program = await scenario.Call(scenario.Platform, "/api/platform/catalog/programs", HttpMethod.Post, new
-        {
-            title = "SIPAT só de extras",
-            days = new[] { new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = new[] { extra }, gameIds = Array.Empty<Guid>() } }
-        }, HttpStatusCode.Created);
 
-        var refused = await scenario.Call(scenario.Platform,
-            $"{BonusLessonScenario.CompanyPath}/sipats/{scenario.SipatId}/programs/{program.GetProperty("id").GetGuid()}",
-            HttpMethod.Post, new { }, HttpStatusCode.BadRequest);
+        var refused = await scenario.ApplyDaysAsync("Dia 1", [extra], null, HttpStatusCode.BadRequest);
 
         Assert.Equal("learning.program_day_empty", refused.GetProperty("code").GetString());
-        await using var scope = scenario.Factory.Services.CreateAsyncScope();
-        Assert.False(await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().LearningTracks
-            .AnyAsync(item => item.SipatEventId == scenario.SipatId && item.DayTitle != null));
+        Assert.Empty(await LaunchedTraining.TracksAsync(scenario.Factory.Services, scenario.SipatId));
     }
 
     [Theory]

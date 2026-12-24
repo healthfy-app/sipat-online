@@ -15,18 +15,6 @@ public sealed record TrainingGrid(IReadOnlyList<GridLesson> Lessons, IReadOnlyLi
     public TrainingGrid Holding(IReadOnlyList<GridLesson> lessons, IReadOnlyList<PlacedVideo> videos) =>
         new(lessons, videos, GamePlaces.Follow(this, lessons, videos));
 
-    /// <summary>With these videos, in this order: each stays in its Título, with its name there, and a new one goes to the last.</summary>
-    public TrainingGrid WithVideos(IReadOnlyList<Guid> videoIds)
-    {
-        if (videoIds.Count == 0) return Holding(Lessons, []);
-        var grid = WithLesson();
-        var last = grid.Lessons[^1].Id;
-        var before = grid.Videos.ToDictionary(video => video.VideoId);
-        return grid.Holding(grid.Lessons, [.. videoIds.Select(id => before.TryGetValue(id, out var video)
-            ? video with { LessonId = video.LessonId ?? last }
-            : new PlacedVideo(id, last))]);
-    }
-
     /// <summary>With one more video, after the others, in the last Título.</summary>
     public TrainingGrid Adding(Guid videoId)
     {

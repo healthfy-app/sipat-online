@@ -5,8 +5,6 @@ namespace SipatOnline.Learning.Domain.Tracks;
 /// <summary>The refusals of a day's own rules.</summary>
 public static class LearningTrackErrors
 {
-    public static DomainError IdRequired { get; } = new("learning.track.id_required", "O identificador do conteúdo é obrigatório.");
-
     public static DomainError CompanyRequired { get; } = new("learning.tenant.required", "A empresa do conteúdo é obrigatória.");
 
     public static DomainError TrainingRequired { get; } = new("learning.sipat.required", "O treinamento do conteúdo é obrigatório.");

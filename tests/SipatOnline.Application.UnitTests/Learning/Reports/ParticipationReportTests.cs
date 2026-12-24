@@ -47,7 +47,6 @@ public sealed class ParticipationReportTests
 
         Assert.Equal(LearningErrors.ReportForbidden, (await List(CompanyReach.Collaborator, reach, new(), PeopleScope.Everyone)).Error);
         Assert.Equal(LearningErrors.ReportForbidden, (await Person(CompanyReach.Collaborator, reach, new())).Error);
-        Assert.Equal(LearningErrors.ReportForbidden, (await Days(CompanyReach.Collaborator, new())).Error);
     }
 
     [Fact]
@@ -78,15 +77,6 @@ public sealed class ParticipationReportTests
         Assert.Empty(report.Tracks);
     }
 
-    [Fact]
-    public async Task Every_day_of_the_company_is_only_for_who_reaches_all_of_it()
-    {
-        var reads = new FakeParticipationReads { Days = { new(Guid.NewGuid(), Guid.NewGuid(), "Dia 1", null, 1, 3, true) } };
-
-        Assert.Equal(reads.Days, (await Days(CompanyReach.Administrator, reads)).Value);
-        Assert.Equal(LearningErrors.ReportForbidden, (await Days(Coordinator, reads)).Error);
-    }
-
     private static LearningParticipantProgress Row(Guid? training) =>
         new(Guid.NewGuid(), "123", "Ana", Guid.NewGuid(), "Dia 1", ParticipationScene.Now, 3, 1, 33, false, SipatEventId: training);
 
@@ -99,7 +89,4 @@ public sealed class ParticipationReportTests
     private Task<Result<LearningParticipantReport>> Person(CompanyReach who, FakeReach reach, FakeParticipationReads reads) =>
         new GetParticipantReport(new FakeCompanyReach(who), scene.Actor, reach, reach, reads, scene.Days)
             .HandleAsync(new(scene.Participant.Id), CancellationToken.None);
-
-    private Task<Result<IReadOnlyList<LearningTrackSummary>>> Days(CompanyReach who, FakeParticipationReads reads) =>
-        new ListCompanyTracks(new FakeCompanyReach(who), scene.Actor, reads).HandleAsync(new(), CancellationToken.None);
 }

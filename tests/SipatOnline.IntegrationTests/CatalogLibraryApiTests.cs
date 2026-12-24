@@ -1,13 +1,12 @@
 using System.Net;
-using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Domain.Games;
 using static SipatOnline.IntegrationTests.CatalogCalls;
 
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>
-/// The library as the operation keeps it (assuntos, companies of a video, categories, ready programs, games for the
-/// ranking, what each plan uses).
+/// The library as the operation keeps it (assuntos, companies of a video, categories, games for the ranking, what each plan
+/// uses).
 /// </summary>
 public sealed class CatalogLibraryApiTests
 {
@@ -71,7 +70,7 @@ public sealed class CatalogLibraryApiTests
     }
 
     [DockerFact]
-    public async Task The_operation_keeps_categories_ready_trainings_plans_programs_and_the_ranking()
+    public async Task The_operation_keeps_categories_ready_trainings_plans_and_the_ranking()
     {
         await using var scenario = await TrainingAudienceScenario.StartAsync();
         using var operation = await scenario.OperationAsync();
@@ -120,18 +119,5 @@ public sealed class CatalogLibraryApiTests
         AssertRefused(await Send(operation, HttpMethod.Put, "modules/ranking", Marked(), HttpStatusCode.BadRequest), GameErrors.SelectionInvalid.Code, GameErrors.SelectionInvalid.Message);
         AssertRefused(await Send(operation, HttpMethod.Post, "modules", new { title = "Jogo", gameType = "Xadrez" }, HttpStatusCode.BadRequest),
             "learning.platform_course.game_type_invalid", "O tipo de jogo informado é inválido.");
-
-        // the ready programs, each change with its line in the history
-        var video = await AddVideoAsync(scenario);
-        object Program(string title) => new { title, days = new[] { new { title = "Dia 1", videoIds = new[] { video }, gameIds = new[] { game } } } };
-        Assert.Equal("learning.program.title_invalid", (await Send(operation, HttpMethod.Post, "programs", Program(" "), HttpStatusCode.BadRequest)).GetProperty("code").GetString());
-        var program = Id(await Send(operation, HttpMethod.Post, "programs", Program("Semana da altura"), HttpStatusCode.Created));
-        Assert.Equal("Semana revista", (await Send(operation, HttpMethod.Put, $"programs/{program}", Program(" Semana revista "))).GetProperty("title").GetString());
-        await Send(operation, HttpMethod.Put, $"programs/{Guid.NewGuid()}", Program("Outra"), HttpStatusCode.NotFound);
-        Assert.Equal([program], (await Get(operation, $"{Catalog}/programs")).EnumerateArray().Select(Id));
-        await Send(operation, HttpMethod.Delete, $"programs/{program}", new { }, HttpStatusCode.NoContent);
-        await Send(operation, HttpMethod.Delete, $"programs/{program}", new { }, HttpStatusCode.NotFound);
-        Assert.Equal(["learning.program.created", "learning.program.deleted", "learning.program.updated"], await QueryAsync(scenario, db =>
-            db.AuditEntries.AsNoTracking().Where(entry => entry.SubjectId == program.ToString("D")).Select(entry => entry.Action).OrderBy(action => action).ToArrayAsync()));
     }
 }

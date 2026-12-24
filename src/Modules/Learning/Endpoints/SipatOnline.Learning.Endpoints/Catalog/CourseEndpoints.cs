@@ -58,12 +58,6 @@ public static class CourseEndpoints
             (await duplicate.HandleAsync(new DuplicateCourseCommand(courseId), cancellationToken)).ToHttp(Created))
             .WithName("DuplicatePlatformCourse");
 
-        catalog.MapPut("/courses/{courseId:guid}/videos", async (
-            Guid courseId, SetPlatformCourseVideosRequest request, IUseCase<SetCourseVideosCommand, PlatformCourse> set,
-            CancellationToken cancellationToken) =>
-            (await set.HandleAsync(new SetCourseVideosCommand(courseId, request.VideoIds), cancellationToken)).ToHttp(PlatformCourseResponse.Ok))
-            .WithName("SetPlatformCourseVideos");
-
         catalog.MapPut("/courses/{courseId:guid}/structure", async (
             Guid courseId, SetPlatformCourseStructureRequest request, IUseCase<SetCourseStructureCommand, PlatformCourse> set,
             CancellationToken cancellationToken) =>

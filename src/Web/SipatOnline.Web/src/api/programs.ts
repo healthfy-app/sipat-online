@@ -5,7 +5,7 @@ import type { AudienceTarget } from './registry';
 import type { PlatformLibraryVideo, VideoSubject, VideoSubjects } from './videos';
 
 /**
- * A day of a SIPAT program, as in the "Seletor de módulos" sheet: a title or slogan, an optional date,
+ * A day of a training, as in the "Seletor de módulos" sheet: a title or slogan, an optional date,
  * a main subject, the videos picked for the day (in order) and its games, quizzes or forms.
  */
 export interface ProgramDay {

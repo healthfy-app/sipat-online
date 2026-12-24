@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 using SipatOnline.Infrastructure.Persistence.Learning.Participation;
 using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Tenancy.Application.Provisioning;
@@ -183,17 +184,21 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return (track.Id, lesson.Id);
     }
 
-    /// <summary>Hands the first day of the training to one person, as the administrator can do by hand.</summary>
+    /// <summary>The first day of the training was handed to one person, as older versions let the administrator do.</summary>
     public async Task HandFirstDayAsync(string login, Guid sipatId)
     {
-        Guid trackId;
-        await using (var scope = Factory.Services.CreateAsyncScope())
+        var (trackId, _) = await FirstLessonAsync(sipatId);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        db.LearningAssignments.Add(new LearningAssignmentEntity
         {
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            trackId = await db.LearningTracks.Where(item => item.SipatEventId == sipatId).OrderBy(item => item.DayPosition).Select(item => item.Id).FirstAsync();
-        }
-
-        await Send(HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/assignments", new { participantId = people[login] }, HttpStatusCode.Created);
+            Id = Guid.NewGuid(),
+            TenantId = TenantId,
+            TrackId = trackId,
+            ParticipantId = people[login],
+            AssignedAt = DateTimeOffset.UtcNow
+        });
+        await db.SaveChangesAsync();
     }
 
     public async Task<JsonElement> Get(string path)

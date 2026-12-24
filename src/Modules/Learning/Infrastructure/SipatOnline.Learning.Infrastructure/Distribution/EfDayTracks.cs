@@ -15,9 +15,6 @@ public sealed class EfDayTracks(PlatformDbContext db) : IDayTracks
             db, await db.LearningTracks.OfCompany(tenantId).Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(token), token);
     }
 
-    public Task<bool> IsOverAsync(Guid tenantId, Guid sipatId, DateTimeOffset now, CancellationToken token) =>
-        db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenantId && item.EndsAt <= now, token);
-
     public async Task<Guid?> FindAsync(Guid tenantId, Guid sipatId, Guid courseId, CancellationToken token) =>
         (await db.LearningTracks.SingleOrDefaultAsync(
             item => item.TenantId == tenantId && item.SipatEventId == sipatId && item.SourceCourseId == courseId, token))?.Id;

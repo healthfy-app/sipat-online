@@ -17,7 +17,4 @@ public interface IParticipationReads
 
     /// <summary>The rows of one person only.</summary>
     Task<IReadOnlyList<LearningParticipantProgress>> OfPersonAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken);
-
-    /// <summary>Every day of the company, whoever it is for.</summary>
-    Task<IReadOnlyList<LearningTrackSummary>> DaysAsync(TenantId tenantId, CancellationToken cancellationToken);
 }

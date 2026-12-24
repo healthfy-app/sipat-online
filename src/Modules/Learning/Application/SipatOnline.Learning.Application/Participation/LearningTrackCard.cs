@@ -45,7 +45,7 @@ public sealed record LearningTrackCard(
             counted.Length,
             completed,
             DayProgress.Percentage(counted.Length, completed, duration, counted.Sum(lesson => lesson.WatchedMilliseconds)),
-            day.HasCover ? $"/api/learning/tracks/{day.TrackId:D}/cover?v={day.RevisionId:N}" : null,
+            day.HasCover ? DayAddresses.Cover(day.TrackId, day.RevisionId) : null,
             day.Place.Title,
             day.Place.Position,
             day.Place.CoursePosition,
@@ -55,9 +55,7 @@ public sealed record LearningTrackCard(
             training?.StartsAt,
             training?.Status,
             training?.EndsAt,
-            training is { HasCover: true }
-                ? $"/api/learning/tracks/{day.TrackId:D}/training-cover?v={training.CoverUpdatedAt?.ToUnixTimeMilliseconds() ?? 0}"
-                : null,
+            training is { HasCover: true } ? DayAddresses.TrainingCover(day.TrackId, training.CoverUpdatedAt) : null,
             day.Place.OpensOn);
     }
 }

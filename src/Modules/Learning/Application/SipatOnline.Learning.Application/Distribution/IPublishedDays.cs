@@ -1,14 +1,8 @@
 namespace SipatOnline.Learning.Application.Distribution;
 
-/// <summary>The days a company already has: read to work out what changes in them, and changed in the transaction of who calls.</summary>
+/// <summary>The days a company already has: read to work out what changes in them, and changed, in the transaction of who calls and holds them (<see cref="IDayTracks.HoldAsync"/>).</summary>
 public interface IPublishedDays
 {
-    /// <summary>
-    /// Nobody answers a game of the day, nor starts one of its videos, until the caller's transaction ends (who was doing it
-    /// finishes first): what people did in the day, read after this, is all there is.
-    /// </summary>
-    Task HoldAsync(Guid trackId, CancellationToken cancellationToken);
-
     /// <summary>The day, beside the content it would be delivered with now; null when none of it was published.</summary>
     Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken);
 

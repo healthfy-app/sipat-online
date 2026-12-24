@@ -9,8 +9,8 @@ public sealed class ChangeCompanyPlan(CompanyDesk desk) : IUseCase<ChangeCompany
     public async Task<Result<CompanyPlan>> HandleAsync(ChangeCompanyPlanCommand command, CancellationToken cancellationToken)
     {
         // the name is read before anything else, as the route always did
-        if (!PlanCatalog.TryParse(command.Plan, out var plan)) return TenancyErrors.PlanInvalid;
-        var changed = await desk.ChangeAsync(command.CompanyId, new CompanyChange(TenancyErrors.PlanForbidden, TenancyErrors.PlanNotFound,
+        if (!PlanCatalog.TryParse(command.Plan, out var plan)) return PlanErrors.Invalid;
+        var changed = await desk.ChangeAsync(command.CompanyId, new CompanyChange(TenancyErrors.PlanForbidden, PlanErrors.CompanyNotFound,
             company => company with { Plan = plan }, CompanyAuditActions.PlanChanged)
         {
             // a new company's first plan is recorded this way, even when it is the one every company is born with

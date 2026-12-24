@@ -19,7 +19,7 @@ public sealed class LibraryAuditTests
     public async Task A_category_and_the_trainings_in_it()
     {
         var food = new CourseCategory(Guid.NewGuid(), "Alimentação");
-        var categories = new FakeCategories(food);
+        var categories = new FakeCategories(food) { Journal = scene.Journal };
         var course = scene.Course();
 
         var made = await new CreateCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new CreateCourseCategoryCommand("Altura"), default);
@@ -28,6 +28,12 @@ public sealed class LibraryAuditTests
         await new RenameCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new RenameCourseCategoryCommand(food.Id, "Comida"), default);
         await new SetCourseCategory(scene.Access, scene.Courses, categories, scene.Courses, scene.Changes)
             .HandleAsync(new SetCourseCategoryCommand(course.Id, food.Id), default);
+        Assert.Equal(
+            [
+                .. Turn("category:add", "learning.course_category.created"), .. Turn("category:rename", "learning.course_category.renamed"),
+                .. Turn("course:category", "learning.platform_course.category_changed")
+            ],
+            scene.Journal);
         await new DeleteCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new DeleteCourseCategoryCommand(food.Id), default);
         await new DeleteCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new DeleteCourseCategoryCommand(food.Id), default);
 
@@ -43,7 +49,7 @@ public sealed class LibraryAuditTests
     public async Task An_assunto_and_the_videos_and_games_in_it()
     {
         var fire = new VideoSubject(Guid.NewGuid(), "Incêndio");
-        var subjects = new FakeSubjects(fire);
+        var subjects = new FakeSubjects(fire) { Journal = scene.Journal };
         var (video, game) = (scene.Video(), scene.Game());
 
         var made = await new CreateSubject(scene.Access, subjects, scene.Changes).HandleAsync(new CreateSubjectCommand("Altura"), default);
@@ -59,6 +65,12 @@ public sealed class LibraryAuditTests
                 ("learning.platform_course.video_subjects_changed", video.Id), ("learning.video_subject.deleted", fire.Id)
             ],
             Lines);
+        Assert.Equal(
+            [
+                .. Turn("subject:add", "learning.video_subject.created"), .. Turn("game:subjects", "learning.game_module.subjects_changed"),
+                .. Turn("video:subjects", "learning.platform_course.video_subjects_changed"), .. Turn("subject:delete", "learning.video_subject.deleted")
+            ],
+            scene.Journal);
     }
 
     [Fact]
@@ -92,7 +104,7 @@ public sealed class LibraryAuditTests
     public async Task A_video_a_picture_and_a_ready_sipat()
     {
         var (video, model) = (scene.Video(), scene.Course());
-        var pictures = new FakeVideoPictures();
+        var pictures = new FakeVideoPictures(scene.Journal);
         var videos = new ChangeableVideos(scene.Access, scene.Library, scene.Changes);
 
         await new RenameVideo(videos, scene.Library).HandleAsync(new RenameVideoCommand(video.Id, "Altura"), default);
@@ -111,8 +123,17 @@ public sealed class LibraryAuditTests
                 ("learning.platform_course.ready_sipat_on", model.Id), ("learning.platform_course.ready_sipat_off", model.Id)
             ],
             Lines);
-        Assert.Equal(scene.Journal.Count(step => step == "commit"), scene.Audit.Records.Count);
+        Assert.Equal(
+            [
+                .. Turn("library:rename", "learning.platform_course.video_renamed"), .. Turn("video:picture", "learning.platform_course.video_picture_set"),
+                .. Turn("video:no-picture", "learning.platform_course.video_picture_removed"), .. Turn("image:add", "learning.game_image.added"),
+                .. Turn("course:ready", "learning.platform_course.ready_sipat_on"), .. Turn("course:ready", "learning.platform_course.ready_sipat_off")
+            ],
+            scene.Journal);
     }
 
     private IEnumerable<(string Action, Guid Subject)> Lines => scene.Audit.Records.Select(line => (line.Action, Guid.Parse(line.SubjectId)));
+
+    /// <summary>One change from beginning to end: what was saved, and then its line, before the commit that keeps both.</summary>
+    private static string[] Turn(string saved, string line) => ["begin", saved, "audit:" + line, "commit"];
 }
