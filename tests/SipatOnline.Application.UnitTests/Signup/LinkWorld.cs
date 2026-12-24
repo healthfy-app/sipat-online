@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -11,12 +12,14 @@ namespace SipatOnline.Application.UnitTests.Signup;
 
 /// <summary>
 /// One company's links and the door of its login page, for whoever administers it with the reach given. A key is sealed as
-/// "sealed:" and the key; one sealed as "lost:" cannot be opened again. A save is only seen once it is saved.
+/// "sealed:" and the key; one sealed as "lost:" cannot be opened again. A change is only seen once it is committed.
 /// </summary>
-internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, ICompanyPeopleStore, ISignupLinkStore, ISignupDeskQueries, ISignupPlaceChecks, ISignupKeySeal
+internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ICompanyPeopleStore,
+    ISignupLinkStore, ISignupDeskQueries, ISignupPlaceChecks, ISignupKeySeal
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
     private readonly List<AuditRecord> written = [];
+    private readonly List<Action> staged = [];
 
     public LinkWorld(CompanyReach reach)
     {
@@ -25,17 +28,18 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         var people = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
         var keys = new SignupLinkKeys(this, clock);
         var views = new SignupLinkViews(keys, clock);
-        var history = new SignupLinkHistory(this, this, this, clock);
+        var audited = new AuditedChange(this, this);
+        var lines = new AuditLines(this, this, clock);
         var access = new SignupLinkAccess(people, this, Limits);
         var editor = new SignupLinkEditor(this, Limits, clock);
-        var saver = new SignupLinkSaver(this, history, this, views);
+        var saver = new SignupLinkSaver(this, audited, lines, this, views);
         Desk = new GetSignupDesk(people, this, views, clock);
-        Door = new ChangeSignupDoor(people, this, history, this, clock);
+        Door = new ChangeSignupDoor(people, this, audited, lines, this, clock);
         Create = new CreateSignupLink(access, editor, keys, saver, clock);
         Change = new ChangeSignupLink(people, access, editor, saver);
         Rekey = new ChangeSignupLinkKey(access, this, keys, saver);
         Trust = new TrustSignupLink(access, saver);
-        Remove = new RemoveSignupLink(access, this, history);
+        Remove = new RemoveSignupLink(access, this, audited, lines);
     }
 
     public SignupLimitOptions Limits { get; } = new();
@@ -63,7 +67,6 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public int PeopleCount { get; set; }
     public int? MaxPeople { get; set; } = 300;
     public List<AuditRecord> Audit { get; } = [];
-    public List<string> Saves { get; } = [];
 
     public SignupLinkRecord AddLink(Guid? unit = null, SignupGate gate = SignupGate.Approval, bool instant = false, int misses = 0, string key = "ABCD1234")
     {
@@ -97,10 +100,20 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.CompletedTask;
     }
 
-    private void Commit()
+    public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(this);
+
+    public Task CommitAsync(CancellationToken cancellationToken)
     {
+        foreach (var change in staged) change();
         Audit.AddRange(written);
+        return Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        staged.Clear();
         written.Clear();
+        return ValueTask.CompletedTask;
     }
 
     Task<PersonStanding?> ICompanyPeopleStore.FindAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -128,32 +141,26 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken) =>
         Task.FromResult(KeysElsewhere.Contains(keyHash) || Links.Values.Any(link => link.KeyHash == keyHash && link.Id != exceptLinkId));
 
-    public Task SaveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    public Task<Result<Done>> AddAsync(SignupLinkRecord link, CancellationToken cancellationToken)
     {
-        if (link.AtLogin) StoredDoor = link;
-        else Links[link.Id] = link;
-        Saves.Add("save:" + link.Id);
-        Commit();
-        return Task.CompletedTask;
+        staged.Add(() => Links.Add(link.Id, link));
+        return Task.FromResult(Done.Success);
     }
 
-    public async Task<bool> SaveKeyAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    public Task<Result<Done>> UpdateAsync(SignupLinkRecord link, CancellationToken cancellationToken)
     {
-        if (KeyRace)
+        if (KeyRace) return Task.FromResult<Result<Done>>(SignupLinkErrors.KeyTaken);
+        staged.Add(() =>
         {
-            written.Clear();
-            return false;
-        }
-
-        await SaveAsync(link, cancellationToken);
-        return true;
+            if (link.AtLogin) StoredDoor = link;
+            else Links[link.Id] = link;
+        });
+        return Task.FromResult(Done.Success);
     }
 
-    public Task RemoveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    public Task RemoveAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken)
     {
-        Links.Remove(link.Id);
-        Saves.Add("remove:" + link.Id);
-        Commit();
+        staged.Add(() => Links.Remove(linkId));
         return Task.CompletedTask;
     }
 
@@ -195,9 +202,4 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Picture = SignupField.Optional,
         CreatedAt = now
     };
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

@@ -2,7 +2,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
-/// <summary>The links of a company and the door of its login page, read to be changed and saved. A link found here is kept until it is saved.</summary>
+/// <summary>The links of a company and the door of its login page. Each change finds what it changes by itself.</summary>
 public interface ISignupLinkStore
 {
     /// <summary>The links of the company, without the door of the login page.</summary>
@@ -17,12 +17,15 @@ public interface ISignupLinkStore
     /// <summary>Whether another link, of any company, has this key.</summary>
     Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken);
 
-    /// <summary>Saves a new link, or what changed in one found, with whatever was written to the history.</summary>
-    Task SaveAsync(SignupLinkRecord link, CancellationToken cancellationToken);
+    /// <summary>Refused when another link took its key a moment before.</summary>
+    Task<Result<Done>> AddAsync(SignupLinkRecord link, CancellationToken cancellationToken);
 
-    /// <summary>The same, for a new key: false when another link took it a moment before, and then nothing is saved.</summary>
-    Task<bool> SaveKeyAsync(SignupLinkRecord link, CancellationToken cancellationToken);
+    /// <summary>
+    /// Saves what the company may change of a link, or of the door. Refused when it is not there any more, or when another
+    /// link took its new key a moment before.
+    /// </summary>
+    Task<Result<Done>> UpdateAsync(SignupLinkRecord link, CancellationToken cancellationToken);
 
-    /// <summary>Takes a link found away, with whatever was written to the history. Who signed up by it stays.</summary>
-    Task RemoveAsync(SignupLinkRecord link, CancellationToken cancellationToken);
+    /// <summary>Takes a link away. Who signed up by it stays.</summary>
+    Task RemoveAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken);
 }

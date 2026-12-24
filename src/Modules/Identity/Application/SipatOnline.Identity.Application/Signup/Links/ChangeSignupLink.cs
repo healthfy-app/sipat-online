@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.People;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
@@ -10,12 +10,11 @@ public sealed class ChangeSignupLink(CompanyPeopleAccess people, SignupLinkAcces
     public async Task<Result<SignupLinkView>> HandleAsync(ChangeSignupLinkCommand command, CancellationToken cancellationToken)
     {
         var manager = await people.ManagerAsync(cancellationToken);
-        if (!manager.IsSuccess) return Result<SignupLinkView>.Failure(manager.Error);
+        if (!manager.IsSuccess) return manager.Error;
         var found = await access.FindAsync(manager.Value, command.Id, cancellationToken);
-        if (!found.IsSuccess) return Result<SignupLinkView>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var applied = await editor.ApplyAsync(found.Value, command.Settings, manager.Value.Reach, cancellationToken);
-        return applied.IsSuccess
-            ? await saver.SaveAsync(applied.Value, "signup.link.changed", cancellationToken)
-            : Result<SignupLinkView>.Failure(applied.Error);
+        if (!applied.IsSuccess) return applied.Error;
+        return await saver.UpdateAsync(applied.Value, SignupAuditActions.LinkChanged, cancellationToken);
     }
 }

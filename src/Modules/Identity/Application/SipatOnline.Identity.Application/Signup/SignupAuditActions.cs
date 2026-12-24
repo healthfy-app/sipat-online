@@ -35,6 +35,8 @@ public static class SignupAuditActions
     /// <summary>Someone looked at the wrong guesses, and the HR list lets in by itself again.</summary>
     public const string LinkTrusted = "signup.link.trusted";
 
-    /// <summary>The door of the login page, changed by the operation inside the company.</summary>
+    /// <summary>The door of the login page, changed by the operation inside the company, or turned on and off in the list of companies.</summary>
     public const string DoorChanged = "signup.door.changed";
+    public const string DoorOpenedByOperation = "signup.door.opened_by_operation";
+    public const string DoorClosedByOperation = "signup.door.closed_by_operation";
 }

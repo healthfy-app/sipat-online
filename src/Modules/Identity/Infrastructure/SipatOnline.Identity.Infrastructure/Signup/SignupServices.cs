@@ -63,7 +63,6 @@ internal static class SignupServices
         services.AddScoped<SignupLinkEditor>();
         services.AddScoped<SignupLinkKeys>();
         services.AddScoped<SignupLinkViews>();
-        services.AddScoped<SignupLinkHistory>();
         services.AddScoped<SignupLinkAccess>();
         services.AddScoped<SignupLinkSaver>();
     }
@@ -79,7 +78,6 @@ internal static class SignupServices
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
         services.AddScoped<SignupAlerts>();
         services.AddScoped<SignupApproval>();
-        services.AddScoped<SignupDeskHistory>();
         services.AddScoped<IRetention, SignupRetention>();
     }
 }

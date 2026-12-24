@@ -6,11 +6,8 @@ using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The lines read for a merge stay tracked until it is saved.</summary>
 public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterStore
 {
-    private Dictionary<Guid, SignupRosterEntity> tracked = [];
-
     public async Task<SignupRosterPage> PageAsync(TenantId tenant, string? search, bool missingOnly, int offset, int pageSize, CancellationToken cancellationToken)
     {
         var lines = db.SignupRoster.AsNoTracking().OfCompany(tenant.Value);
@@ -33,32 +30,38 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
 
     public async Task<SignupRosterBook> BookAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        var known = await db.SignupRoster.OfCompany(tenant.Value).ToListAsync(cancellationToken);
-        tracked = known.ToDictionary(line => line.Id);
+        var lines = await db.SignupRoster.OfCompany(tenant.Value)
+            .Select(line => new SignupRosterEntry(line.Id, line.RegistrationNumber, line.Name, line.UnitId, line.SectorId, line.UserId, line.ClaimedAt))
+            .ToListAsync(cancellationToken);
         var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant.Value).Where(item => item.IsActive)
             .ToDictionaryAsync(item => item.NameKey, item => item.Id, StringComparer.Ordinal, cancellationToken);
         var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant.Value).Where(item => item.IsActive)
             .ToDictionaryAsync(item => item.NameKey, item => item.Id, StringComparer.Ordinal, cancellationToken);
         var people = await db.Users.AsNoTracking().OfCompany(tenant.Value)
             .Select(user => new { user.Id, user.RegistrationNumber, user.NormalizedEmployeeIdentifier }).ToListAsync(cancellationToken);
-        var byRegistration = people.Where(user => user.RegistrationNumber != null).GroupBy(user => user.RegistrationNumber!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First().Id, StringComparer.Ordinal);
-        var byLogin = people.ToDictionary(user => user.NormalizedEmployeeIdentifier, user => user.Id, StringComparer.Ordinal);
         return new SignupRosterBook(
-            known.ToDictionary(line => line.RegistrationNumber, line => new SignupRosterEntry(line.Id, line.RegistrationNumber, line.Name, line.UnitId, line.SectorId,
-                line.UserId, line.ClaimedAt), StringComparer.Ordinal),
-            units, sectors, byRegistration, byLogin);
+            lines.ToDictionary(line => line.Registration, StringComparer.Ordinal),
+            units,
+            sectors,
+            people.Where(user => user.RegistrationNumber != null).GroupBy(user => user.RegistrationNumber!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Id, StringComparer.Ordinal),
+            people.ToDictionary(user => user.NormalizedEmployeeIdentifier, user => user.Id, StringComparer.Ordinal));
     }
 
-    public void Stage(TenantId tenant, IReadOnlyList<SignupRosterEntry> changed, IReadOnlyList<SignupRosterEntry> added, DateTimeOffset now)
+    public async Task<bool> ApplyAsync(TenantId tenant, SignupRosterChanges changes, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        foreach (var entry in changed)
+        var changed = changes.Changed.ToDictionary(entry => entry.Id);
+        var ids = changed.Keys.ToArray();
+        var rows = ids.Length == 0 ? [] : await db.SignupRoster.OfCompany(tenant.Value).Where(line => ids.Contains(line.Id)).ToListAsync(cancellationToken);
+        // a line someone took out meanwhile: this sheet was read against a list that is no longer that one
+        if (rows.Count != changed.Count) return false;
+        foreach (var row in rows)
         {
-            var line = tracked[entry.Id];
-            (line.Name, line.UnitId, line.SectorId) = (entry.Name, entry.UnitId, entry.SectorId);
+            var entry = changed[row.Id];
+            (row.Name, row.UnitId, row.SectorId) = (entry.Name, entry.UnitId, entry.SectorId);
         }
 
-        db.SignupRoster.AddRange(added.Select(entry => new SignupRosterEntity
+        db.SignupRoster.AddRange(changes.Added.Select(entry => new SignupRosterEntity
         {
             Id = entry.Id,
             TenantId = tenant.Value,
@@ -70,32 +73,21 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
             UserId = entry.UserId,
             ClaimedAt = entry.UserId is null ? null : now
         }));
-    }
-
-    public async Task<bool> RemoveLineAsync(TenantId tenant, Guid lineId, CancellationToken cancellationToken)
-    {
-        var line = await db.SignupRoster.OfCompany(tenant.Value).SingleOrDefaultAsync(item => item.Id == lineId, cancellationToken);
-        if (line is null) return false;
-        db.SignupRoster.Remove(line);
-        return true;
-    }
-
-    public Task<int> ClearAsync(TenantId tenant, CancellationToken cancellationToken) =>
-        db.SignupRoster.OfCompany(tenant.Value).ExecuteDeleteAsync(cancellationToken);
-
-    public async Task<bool> SaveAsync(CancellationToken cancellationToken)
-    {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
-            || exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || exception.IsUniqueViolation())
         {
-            // someone else was saving the list: nothing of this one stays (any other failure goes up to the log)
-            db.ChangeTracker.Clear();
+            // someone else was saving the list (any other failure goes up to the log)
             return false;
         }
     }
+
+    public async Task<bool> RemoveLineAsync(TenantId tenant, Guid lineId, CancellationToken cancellationToken) =>
+        await db.SignupRoster.OfCompany(tenant.Value).Where(line => line.Id == lineId).ExecuteDeleteAsync(cancellationToken) > 0;
+
+    public Task<int> ClearAsync(TenantId tenant, CancellationToken cancellationToken) =>
+        db.SignupRoster.OfCompany(tenant.Value).ExecuteDeleteAsync(cancellationToken);
 }

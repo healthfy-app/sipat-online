@@ -44,7 +44,8 @@ internal static class SignupLinkRows
         row.IsOpen = link.IsOpen;
         row.ExpiresAt = link.ExpiresAt;
         row.MaxPeople = link.MaxPeople;
-        row.Misses = link.Misses;
+        // who signs up is who counts the wrong guesses: the company only forgets them
+        if (link.Misses == 0) row.Misses = 0;
         row.Gate = link.Gate;
         row.Instant = link.Instant;
         row.AskPlace = link.AskPlace;

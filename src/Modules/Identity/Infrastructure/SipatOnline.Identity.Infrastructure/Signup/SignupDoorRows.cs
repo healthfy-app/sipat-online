@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
@@ -40,7 +39,7 @@ internal static class SignupDoorRows
     public static async Task<SignupLinkEntity> ReadAsync(PlatformDbContext db, TenantId tenant, DateTimeOffset now, CancellationToken token) =>
         await db.SignupLinks.AsNoTracking().OfCompany(tenant.Value).SingleOrDefaultAsync(item => item.AtLogin, token) ?? Untouched(tenant, now);
 
-    /// <summary>Puts the door of a company in the table, if it is not there yet. Nothing else may be waiting to be saved.</summary>
+    /// <summary>Puts the door of a company in the table, if it is not there yet.</summary>
     public static async Task KeepAsync(PlatformDbContext db, TenantId tenant, DateTimeOffset now, CancellationToken token)
     {
         if (await db.SignupLinks.OfCompany(tenant.Value).AnyAsync(item => item.AtLogin, token)) return;
@@ -51,11 +50,13 @@ internal static class SignupDoorRows
         {
             await db.SaveChangesAsync(token);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // someone else came to it at the same moment: it is there
         }
-
-        db.ChangeTracker.Clear();
+        finally
+        {
+            db.Entry(door).State = EntityState.Detached;
+        }
     }
 }

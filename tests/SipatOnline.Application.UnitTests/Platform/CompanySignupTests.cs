@@ -42,7 +42,10 @@ public sealed class CompanySignupTests
         Assert.Null(company.StoredDoor);
     }
 
-    private static Task<Result<Done>> ChangeAsync(PlatformDirectoryWorld operation, LinkWorld company, bool enabled) =>
-        new ChangeCompanySignup(new PlatformOperatorCheck(operation, operation), operation, company, operation, new FixedClock(LinkWorld.Now))
-            .HandleAsync(new ChangeCompanySignupCommand(company.Tenant.Value, enabled), None);
+    private static Task<Result<Done>> ChangeAsync(PlatformDirectoryWorld operation, LinkWorld company, bool enabled)
+    {
+        var clock = new FixedClock(LinkWorld.Now);
+        return new ChangeCompanySignup(new PlatformOperatorCheck(operation, operation), operation, company, new AuditedChange(company, operation),
+            new AuditLines(operation, operation, clock), clock).HandleAsync(new ChangeCompanySignupCommand(company.Tenant.Value, enabled), None);
+    }
 }

@@ -22,7 +22,8 @@ public static class SignupLinkErrors
     public static DomainError KeyTaken { get; } = new("signup.key.taken", "Essa chave já está em uso. Escolha outra.");
     public static DomainError NotFound { get; } = new("signup.link.not_found", "O link não foi encontrado.", ErrorKind.NotFound);
 
-    public static DomainError Places(int most) => new("signup.link.places", $"O link pode ter de 1 a {most:N0} vagas.");
+    public static DomainError Places(int most) =>
+        new("signup.link.places", string.Create(Portuguese.Culture, $"O link pode ter de 1 a {most:N0} vagas."));
 
     public static DomainError TooMany(int most) => new("signup.link.too_many", $"A empresa pode ter até {most} links. Exclua um antigo para criar outro.");
 }

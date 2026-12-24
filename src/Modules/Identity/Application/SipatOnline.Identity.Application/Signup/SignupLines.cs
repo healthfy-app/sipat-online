@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -14,5 +15,5 @@ public static class SignupLines
     public static AuditRecord SignupRoster(this AuditLines lines, string action, string subject) => lines.Here(action, "signup_roster", subject);
 
     /// <summary>A link, or the door of the login page.</summary>
-    public static AuditRecord SignupLink(this AuditLines lines, string action, Guid linkId) => lines.Here(action, "signup_link", linkId);
+    public static AuditRecord SignupLink(this AuditLines lines, TenantId company, string action, Guid linkId) => lines.In(company, action, "signup_link", linkId);
 }
