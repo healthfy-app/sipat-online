@@ -119,7 +119,7 @@ export function UnitsChooser({ preview, mode, chances, marked, onToggle }: {
         const key = unitKey(unit.unitId);
         return <li key={key}>
           <label className="m-0 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted">
-            <input checked={marked?.has(key) ?? false} className="size-4 accent-[var(--brand-primary)]" onChange={() => onToggle(key)} type="checkbox" />
+            <input checked={marked?.has(key) ?? false} className="size-4 accent-primary" onChange={() => onToggle(key)} type="checkbox" />
             <span className="min-w-0 flex-1 font-medium">{unit.name}</span>
             <span className={cn('tabular-nums', unit.eligible === 0 ? 'text-muted-foreground' : 'text-foreground')}>
               {whole(unit.eligible)} de {whole(unit.people)} na urna{chances === 'PerDay' && unit.eligible > 0 && <span className="text-muted-foreground"> · {plural(unit.chances, 'chance', 'chances')}</span>}

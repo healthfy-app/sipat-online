@@ -4,6 +4,7 @@ import { ArrowRight, Check, ShieldAlert, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { prefersReducedMotion, shuffled, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
 import { stageButton, type HudProgress } from './GameShell';
 import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty';
@@ -91,7 +92,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
     <motion.div animate={{ opacity: 1, x: 0 }}
       className={cn('relative overflow-hidden rounded-3xl p-5 @lg:p-7',
         scenario ? 'bg-white/8 text-white ring-1 ring-white/14 ring-inset' : 'bg-white text-forest shadow-[0_24px_48px_-28px_rgb(0_0_0/85%)]')}
-      initial={reduced ? false : { opacity: 0, x: 32 }} transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}>
+      initial={reduced ? false : { opacity: 0, x: 32 }} transition={{ duration: 0.38, ease: easeOut }}>
       {/* a golden light in the corner of a situation: the moment to decide */}
       {scenario && <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-signal/20 blur-2xl" />}
       <p className={cn('relative m-0 mb-2 text-xs font-bold tracking-[0.08em] uppercase', scenario ? 'text-signal' : 'text-ink-quiet')}>
@@ -115,13 +116,13 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
         return <motion.button
           animate={reduced ? rest : state === 'wrong' ? { ...rest, x: [0, -8, 8, -5, 5, 0] } : state === 'right' && isPicked ? { ...rest, scale: [1, 1.04, 1] } : rest}
           className={cn('group relative m-0 flex min-h-16 w-full items-center gap-3 rounded-2xl border-0 px-3.5 py-3 text-left font-rank text-base leading-snug font-semibold text-forest ring-2 ring-inset',
-            'transition-[translate,box-shadow,background-color] duration-150 ease-out-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
+            'transition-[translate,box-shadow,background-color] duration-150 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
             state === 'idle' && 'cursor-pointer bg-white ring-transparent hover:-translate-y-0.5 hover:ring-signal hover:shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)]',
             state === 'right' && 'bg-moss-42 ring-action',
             state === 'wrong' && 'bg-coral-51 ring-destructive',
             state === 'dim' && 'bg-white ring-transparent')}
           disabled={answered} initial={reduced ? false : { opacity: 0, y: 14 }} key={option} onClick={() => choose(optionIndex)}
-          transition={answered ? { duration: 0.4 } : { delay: 0.1 + place * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} type="button">
+          transition={answered ? { duration: 0.4 } : { delay: 0.1 + place * 0.06, duration: 0.35, ease: easeOut }} type="button">
           <span aria-hidden="true" className={cn('relative grid size-9 shrink-0 place-items-center rounded-full font-display text-sm font-bold transition-colors duration-150',
             state === 'right' ? 'bg-action text-white' : state === 'wrong' ? 'bg-destructive text-white'
               : state === 'idle' ? 'bg-forest text-white group-hover:bg-signal group-hover:text-forest-deep' : 'bg-forest text-white')}>

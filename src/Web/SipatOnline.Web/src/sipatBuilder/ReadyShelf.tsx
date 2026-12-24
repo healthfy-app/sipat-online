@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { trainingGrid } from '@/trainings/trainingGrid';
 import { planOf } from '@/plans/offers';
 
-const card = 'group flex h-full flex-col overflow-hidden rounded-[1.25rem] border text-foreground no-underline transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0';
+const card = 'group flex h-full flex-col overflow-hidden rounded-[1.25rem] border text-foreground no-underline transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0';
 
 /**
  * The trainings the operation has ready, on a plan that takes them: each opens its grid, to be seen before it is used.
@@ -27,7 +27,7 @@ export default function ReadyShelf({ items, basePath }: { items: ReadyTraining[]
         <Link className={cn(card, 'border-border bg-card shadow-card hover:shadow-card-hover')} to={`${basePath}/nova?pronto=${courseId}`}>
           <span className="relative block aspect-video w-full overflow-hidden bg-forest">
             {coverUrl
-              ? <img alt="" className="block size-full object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" decoding="async" loading="lazy" src={coverUrl} />
+              ? <img alt="" className="block size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" decoding="async" loading="lazy" src={coverUrl} />
               : <span aria-hidden="true" className="grid size-full place-items-center px-6 text-center text-xl leading-tight font-extrabold tracking-[-0.01em] text-white/90"><span className="line-clamp-3">{title}</span></span>}
             <Badge className="absolute top-3 left-3" variant="success">Pronto</Badge>
           </span>

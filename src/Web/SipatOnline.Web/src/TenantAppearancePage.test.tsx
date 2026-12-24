@@ -48,7 +48,7 @@ describe('company identity settings', () => {
     const picker = screen.getByLabelText('Selecionar cor principal');
     fireEvent.change(picker, { target: { value: '#234567' } });
     expect(screen.getByLabelText('Cor principal (HEX)')).toHaveValue('#234567');
-    expect(screen.getByText('Continuar treinamento').closest('.appearance-preview')).toHaveStyle('--brand-primary: #234567');
+    expect(screen.getByText('Continuar treinamento').closest('[style*="--brand-primary:"]')).toHaveStyle('--brand-primary: #234567');
     expect(screen.getByText('Alterações não publicadas')).toBeVisible();
     const hex = screen.getByLabelText('Cor principal (HEX)');
     await user.clear(hex); await user.type(hex, '#345678');
@@ -148,6 +148,6 @@ describe('company identity settings', () => {
     const theme = tenantTheme('#FFFF00', '#000000') as Record<string, string>;
     expect(theme['--brand-primary']).toBe('#FFFF00');
     expect(theme['--brand-secondary']).toBe('#000000');
-    expect(colorContrast(theme['--green'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(colorContrast(theme['--brand-strong'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

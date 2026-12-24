@@ -137,7 +137,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
         </div>
       </Field>}
       {account && !administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-        <input checked={active} className="size-4 shrink-0 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
+        <input checked={active} className="size-4 shrink-0 accent-primary" onChange={event => setActive(event.target.checked)} type="checkbox" />
         <span>Acesso ativo <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span></span>
       </label>}
       <DialogActions>

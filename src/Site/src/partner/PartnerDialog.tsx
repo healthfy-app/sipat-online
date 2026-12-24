@@ -100,10 +100,10 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
 
   return (
     <dialog ref={ref} aria-labelledby={`${id}-title`} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[600px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[600px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_--alpha(var(--color-forest-950)/60%)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <div className="relative">
         <div className="relative isolate overflow-clip bg-forest-900 px-6 pt-8 pb-7 text-white sm:px-8">
-          <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.22),transparent)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-signal)/22%),transparent)]" />
           <p className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-signal">Parceiro revendedor</p>
           <h2 ref={title} id={`${id}-title`} tabIndex={-1} className="mt-2 pr-10 outline-none font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
             {sent ? 'Pedido enviado' : 'Revenda a SIPAT Online'}

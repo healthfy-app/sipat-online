@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
-import { cascade } from '@/ui/motion';
+import { cascade, easeOut } from '@/ui/motion';
 import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
 import { plural } from '@/lib/format';
@@ -81,7 +81,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
           </button>
           <AnimatePresence initial={false}>
             {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
-              initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
+              initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: easeOut }}>
               <div className="border-t border-border bg-muted/40 p-5"><SaleLines actions={actions} company={company} report={report} /></div>
             </motion.div>}
           </AnimatePresence>

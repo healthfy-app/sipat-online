@@ -56,7 +56,7 @@ export default function CourseEditorFrame({
   return (
     <div
       className={cn(
-        'course-editor fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
+        'fixed inset-x-0 bottom-0 top-[var(--shell-top,0rem)] z-[15] grid grid-rows-[4rem_minmax(0,1fr)] overflow-hidden bg-background pt-1 text-foreground motion-safe:animate-overlay-in',
         'max-[1180px]:grid-rows-[4rem_auto] max-[1180px]:overflow-y-auto max-[860px]:grid-rows-[auto_auto]',
       )}
       data-course-editor=""
@@ -113,7 +113,7 @@ export default function CourseEditorFrame({
                   className={cn(
                     'grid size-4 place-items-center rounded-full bg-border text-[0.625rem] font-bold text-transparent transition-[background-color,transform] duration-200',
                     (done || current) && 'bg-primary text-primary-foreground',
-                    current && 'scale-110 shadow-[0_0_0_4px_var(--green-soft)]',
+                    current && 'scale-110 shadow-[0_0_0_4px_var(--brand-soft)]',
                   )}
                 >
                   {index + 1}

@@ -23,7 +23,7 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
     : draw.scheduledAt ? `${brasiliaShortMoment(draw.scheduledAt)}${draw.inUrn ? ` · ${plural(draw.chances, 'chance', 'chances')}` : ''}`
     : draw.inUrn ? `${plural(draw.chances, 'chance', 'chances')} · ver` : 'Conclua os dias para entrar';
   const look = cn('group inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border-0 bg-signal py-1.5 pr-3.5 pl-1.5 text-left font-display text-forest-deep',
-      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in hover:-translate-y-0.5 active:scale-[0.97]',
+      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out motion-safe:animate-rise-in hover:-translate-y-0.5 active:scale-[0.97]',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', className);
   const inside = <>
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-forest-deep text-signal">

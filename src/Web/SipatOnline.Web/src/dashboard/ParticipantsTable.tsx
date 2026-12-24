@@ -22,6 +22,8 @@ const progressBar = cn(
   'h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-muted',
   '[&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[var(--meter)]',
   '[&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[var(--meter)]',
+  '[&::-webkit-progress-value]:origin-left motion-safe:[&::-webkit-progress-value]:animate-progress-arrive',
+  '[&::-moz-progress-bar]:origin-left motion-safe:[&::-moz-progress-bar]:animate-progress-arrive',
 );
 
 const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' });

@@ -69,12 +69,12 @@ export default function TrainingCard({
   const line = (what: Shut, action: () => void) => (isShut(what) ? () => onShut?.() : stage(action));
   const mark = (what: Shut) => (isShut(what) ? <ShutIcon className="ml-auto" /> : tag);
   const tag = onLocked && <LockTag className="ml-auto" compact lock="stage" />;
-  return <div className={cn('group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-forest hover:shadow-[0_18px_34px_-18px_rgb(18_51_44/0.5)] motion-reduce:hover:translate-y-0',
+  return <div className={cn('group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_--alpha(var(--color-forest)/5%)] transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-forest hover:shadow-[0_18px_34px_-18px_--alpha(var(--color-forest)/50%)] motion-reduce:hover:translate-y-0',
     ended ? 'border-dashed border-border bg-muted/40' : live ? 'border-primary/40' : 'border-edge')}>
     <Link aria-label={`Abrir ${title}`} className={cn('flex flex-1 flex-col text-foreground no-underline', ended && 'opacity-70 grayscale')} to={openTo}>
-      <div className="relative aspect-video overflow-hidden bg-forest after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-1/3 after:bg-gradient-to-t after:from-[rgb(11_36_31/0.45)] after:to-transparent after:content-['']">
+      <div className="relative aspect-video overflow-hidden bg-forest after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-1/3 after:bg-gradient-to-t after:from-forest-deep/45 after:to-transparent after:content-['']">
         {cover
-          ? <img alt="" className="block size-full object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" decoding="async" loading="lazy" src={cover} />
+          ? <img alt="" className="block size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" decoding="async" loading="lazy" src={cover} />
           // no photo yet: the name on the training's own color, instead of a stock picture that is the same on every card
           : <span aria-hidden="true" className="grid size-full place-items-center px-6 text-center text-xl leading-tight font-extrabold tracking-[-0.01em] text-white/90"><span className="line-clamp-3">{title}</span></span>}
         <Badge className="absolute left-3 top-3 z-10" variant={phase.variant}>{phase.text}</Badge>

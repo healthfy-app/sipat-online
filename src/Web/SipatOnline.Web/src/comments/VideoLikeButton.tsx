@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { getVideoLike, saveVideoLike, saveVideoLikeComment, type VideoLike } from '@/api';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { heartRed } from './commentStyles';
 import { MAXIMUM } from './commentText';
 import { sayError } from '@/lib/errorMessage';
@@ -82,7 +83,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
             animate={popped > 0 && state.liked && !reduced ? { scale: [1, 1.45, 0.9, 1] } : { scale: 1 }}
             className="grid place-items-center"
             key={popped}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.45, ease: easeOut }}
           >
             <Heart aria-hidden="true" className="size-5" fill={state.liked ? heartRed : 'none'} stroke={state.liked ? heartRed : 'currentColor'} strokeWidth={2.25} />
           </motion.span>
@@ -104,7 +105,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
               exit={reduced ? { opacity: 0 } : { y: state.liked ? '-100%' : '100%', opacity: 0 }}
               initial={reduced ? { opacity: 0 } : { y: state.liked ? '100%' : '-100%', opacity: 0 }}
               key={state.count}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.25, ease: easeOut }}
             >{state.count.toLocaleString('pt-BR')}</motion.span>
           </AnimatePresence>
         </span>}
@@ -197,7 +198,7 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
       onPointerEnter={() => setTouched(true)}
       ref={frame}
       role="dialog"
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.28, ease: easeOut }}
     >
       <span aria-hidden="true" className="absolute -top-1.5 right-7 size-3 rotate-45 rounded-[2px] bg-white" />
       {sent

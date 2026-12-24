@@ -103,7 +103,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         {ready && offered.length > 1 && <div aria-label="Filtrar os treinamentos" className="-mx-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] max-[640px]:col-span-full max-[640px]:mt-1" role="group">
           {[{ state: null, dot: null, text: 'Todos', count: trainings.length }, ...offered].map(({ state, dot, text, count }) => <button aria-pressed={filter === state}
             className={cn('inline-flex min-h-10! shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-[0.875rem]! leading-none! font-bold! whitespace-nowrap tabular-nums',
-              'transition-[background-color,scale] duration-200 ease-out-soft active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-1! focus-visible:outline-signal!',
+              'transition-[background-color,scale] duration-200 ease-out active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-1! focus-visible:outline-signal!',
               filter === state ? 'bg-white text-(--rank-ink,var(--color-forest-deep))' : 'bg-white/10 text-white hover:bg-white/18')}
             key={text} onClick={() => setChosen(state)} type="button">
             {dot && <span aria-hidden="true" className={cn('size-2 rounded-full', filter === state && state !== 'progress' ? 'bg-action' : dot)} />}
@@ -115,7 +115,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
       {(standing || resume || draws.length > 0) && <div className="grid justify-items-start gap-4 min-[1000px]:justify-items-end">
         {badge}
         {resume && current && <Link className={cn('group grid w-full max-w-[26rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5 rounded-[1.25rem] bg-white/8 p-2.5 pr-4 min-[480px]:grid-cols-[auto_minmax(0,1fr)_auto] text-white no-underline',
-          'shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)] transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/14 active:scale-[0.98] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
+          'shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)] transition-[background-color,scale] duration-200 ease-out hover:bg-white/14 active:scale-[0.98] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
           state={playOnArrival} to={resume.path}>
           <span className="relative block aspect-video w-28 overflow-hidden rounded-xl bg-forest-deep max-[400px]:w-24">
             <LessonPicture className="block size-full object-cover" cover={resume.track.coverUrl ?? getCourseCover(resume.track.title)} eager lesson={resume.lesson} />
@@ -130,7 +130,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
             <strong className="truncate text-[0.9375rem] leading-snug font-bold">{resume.lesson.title}</strong>
             <span className="truncate text-[0.8125rem] leading-tight font-semibold text-white/75">{current.title}</span>
           </span>
-          <span aria-hidden="true" className="hidden size-10 place-items-center rounded-full bg-signal text-forest-deep transition-[scale] duration-200 ease-out-soft min-[480px]:grid motion-safe:group-hover:scale-108">
+          <span aria-hidden="true" className="hidden size-10 place-items-center rounded-full bg-signal text-forest-deep transition-[scale] duration-200 ease-out min-[480px]:grid motion-safe:group-hover:scale-108">
             <Play className="ml-0.5 size-[1.125rem]" fill="currentColor" strokeWidth={0} />
           </span>
         </Link>}
@@ -140,7 +140,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
     <div className="@container mt-7 max-[640px]:mt-5">
       {isLoading && <div aria-busy="true" className="grid gap-6 @min-[42rem]:grid-cols-2 @min-[62rem]:grid-cols-3" role="status">
         <span className="sr-only">Carregando os seus treinamentos...</span>
-        {[0, 1, 2].map(item => <div aria-hidden="true" className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)] nth-[n+2]:max-[640px]:hidden" key={item}>
+        {[0, 1, 2].map(item => <div aria-hidden="true" className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)] nth-[n+2]:max-[640px]:hidden" key={item}>
           <div className="aspect-video animate-pulse bg-moss-85 motion-reduce:animate-none" />
           <div className="grid gap-3 px-5 pt-6 pb-8">
             <div className="h-6 w-3/5 animate-pulse rounded-lg bg-mist-62 motion-reduce:animate-none" />
@@ -150,12 +150,12 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         </div>)}
       </div>}
 
-      {error && <div className="grid justify-items-center gap-4 rounded-[1.5rem] bg-white px-6 py-12 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]" role="alert">
+      {error && <div className="grid justify-items-center gap-4 rounded-[1.5rem] bg-white px-6 py-12 text-center shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]" role="alert">
         <p className="m-0 text-base font-semibold text-forest">{error}</p>
         <LearnerButton onClick={retry} variant="primary">Tentar novamente</LearnerButton>
       </div>}
 
-      {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_rgb(11_36_31/45%)]">
+      {ready && trainings.length === 0 && <section className="grid justify-items-center gap-2 rounded-[1.5rem] bg-white px-6 py-14 text-center shadow-[0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]">
         <span aria-hidden="true" className="mb-2 grid size-16 place-items-center rounded-full bg-action-soft text-action-deep"><Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} /></span>
         <h2 className="m-0 text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] text-balance text-forest">Você ainda não tem um treinamento disponível</h2>
         <p className="m-0 max-w-[34rem] text-base leading-normal font-medium text-ink-soft">Sua empresa ainda não abriu o próximo treinamento. Assim que ele começar, ele aparece aqui. É só voltar a esta página.</p>

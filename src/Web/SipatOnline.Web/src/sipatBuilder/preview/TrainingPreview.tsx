@@ -22,7 +22,7 @@ import { buildPreviewDays, type PreviewDay } from './previewModel';
 import PreviewPlayer from './PreviewPlayer';
 import { usePreviewSession, type PreviewSession } from './previewSession';
 // the participant's own look: the preview loads on demand, and with it the styles of the participant's pages
-import '@/LearningCatalog.css';
+
 import { brasiliaToday } from '@/access/dates';
 
 /**
@@ -59,7 +59,7 @@ export default function TrainingPreview({ name, days, catalog, word, games, open
   }
 
   return createPortal(<div aria-labelledby={titleId} aria-modal="true"
-    className="portal-layout-learner fixed inset-0 z-50 flex flex-col bg-paper text-forest outline-none animate-overlay-in"
+    className="fixed inset-0 z-50 flex flex-col bg-paper text-forest outline-none animate-overlay-in" data-portal="learner"
     onKeyDown={onKeyDown} ref={panel} role="dialog" style={theme} tabIndex={-1}>
     <PreviewBar days={previewDays} name={name} onClose={onClose} onDay={session.openDay} openDay={session.day?.key ?? null} opensByDay={opensByDay} titleId={titleId} word={word} />
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

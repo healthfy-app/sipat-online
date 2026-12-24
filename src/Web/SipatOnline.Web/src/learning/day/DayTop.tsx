@@ -7,8 +7,8 @@ import { dayRing, dayStage, dayTop } from './dayStyles';
 
 /** The way back to the training; without an address (the preview) it is drawn but not followed. */
 export function DayBack({ to }: { to?: string }) {
-  const classes = cn('group/back inline-flex min-h-11 items-center gap-[0.4rem] rounded-full border border-solid border-edge bg-white py-0 pr-[0.9rem] pl-[0.7rem] text-[0.9375rem] font-bold text-forest no-underline transition-[border-color,transform] [transition-duration:160ms,200ms] [transition-timing-function:ease,var(--ease-out-soft)] hover:border-forest max-[641px]:min-h-10 max-[641px]:[justify-self:start]', dayRing);
-  const content = <><ArrowLeft aria-hidden="true" className="size-[1.1rem] transition-[transform] duration-200 ease-out-soft motion-safe:group-hover/back:[transform:translateX(-3px)]" /> Seu treinamento</>;
+  const classes = cn('group/back inline-flex min-h-11 items-center gap-[0.4rem] rounded-full border border-solid border-edge bg-white py-0 pr-[0.9rem] pl-[0.7rem] text-[0.9375rem] font-bold text-forest no-underline transition-[border-color,transform] [transition-duration:160ms,200ms] [transition-timing-function:ease,var(--ease-out)] hover:border-forest max-[641px]:min-h-10 max-[641px]:[justify-self:start]', dayRing);
+  const content = <><ArrowLeft aria-hidden="true" className="size-[1.1rem] transition-[transform] duration-200 ease-out motion-safe:group-hover/back:[transform:translateX(-3px)]" /> Seu treinamento</>;
   return to === undefined
     ? <span aria-hidden="true" className={cn(classes, 'pointer-events-none select-none')}>{content}</span>
     : <Link className={classes} to={to}>{content}</Link>;
@@ -33,7 +33,7 @@ export function DayTop({ back, word, position, date, title, subtitle, standing }
       <span className="text-right text-[0.875rem] font-bold text-ink-soft tabular-nums max-[1101px]:text-left">{standing.completed} de {standing.counted.length} vídeos · {standing.percentage}%</span>
       <div aria-label="Progresso do dia" aria-valuemax={100} aria-valuemin={0} aria-valuenow={standing.percentage} className="flex gap-[4px]" role="progressbar">
         {standing.counted.map(lesson => <span className={cn('relative h-[8px] flex-1 overflow-hidden rounded-full transition-[background-color] duration-400 ease-[ease]', lesson.isCompleted ? 'bg-action' : 'bg-edge-mid')} key={lesson.id}>
-          {!lesson.isCompleted && <i className="absolute inset-y-0 right-auto left-0 rounded-[inherit] bg-signal transition-[width] duration-600 ease-out-soft" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />}
+          {!lesson.isCompleted && <i className="absolute inset-y-0 right-auto left-0 rounded-[inherit] bg-signal transition-[width] duration-600 ease-out" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />}
         </span>)}
       </div>
     </div>

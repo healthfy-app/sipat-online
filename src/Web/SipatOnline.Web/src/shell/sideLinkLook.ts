@@ -6,9 +6,9 @@ export function sideLinkLook(place: 'bar' | 'sheet', lit: boolean, under = false
     'flex items-center px-3 font-medium',
     place === 'bar'
       ? 'min-h-[36px] rounded-[8px] text-[14px] [transition:background-color_150ms_ease,color_150ms_ease]'
-      : 'min-h-11 rounded-lg text-[15px] max-[681px]:flex-none motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_cubic-bezier(0.16,1,0.3,1)]',
+      : 'min-h-11 rounded-lg text-[15px] max-[681px]:flex-none motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_var(--ease-out)]',
     under && 'min-h-8 text-[0.8125rem]',
     lit ? 'bg-accent font-semibold text-primary'
-      : place === 'bar' ? 'text-(--admin-muted) hover:bg-(--admin-bg) hover:text-(--admin-ink)' : 'text-muted-foreground',
+      : place === 'bar' ? 'text-desk-quiet hover:bg-desk hover:text-ink' : 'text-muted-foreground',
   );
 }

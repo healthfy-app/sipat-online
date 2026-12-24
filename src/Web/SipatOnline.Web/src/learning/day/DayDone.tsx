@@ -49,7 +49,7 @@ export function DayAction({ children, className, ...to }: { children: ReactNode;
   // the "!" beats the participant's "font: inherit" on every button
   const classes = cn('group/action inline-flex min-h-11 items-center gap-[0.4rem] rounded-[12px] bg-forest px-[1.1rem] py-0 text-[0.9375rem]! font-bold! whitespace-nowrap text-white no-underline max-[641px]:col-span-full max-[641px]:justify-center',
     'group-data-live/done:bg-signal group-data-live/done:text-forest-deep', dayRing, className);
-  const content = <>{children} <ArrowRight aria-hidden="true" className="size-[1.1rem] transition-[transform] duration-200 ease-out-soft motion-safe:group-hover/action:[transform:translateX(4px)]" /></>;
+  const content = <>{children} <ArrowRight aria-hidden="true" className="size-[1.1rem] transition-[transform] duration-200 ease-out motion-safe:group-hover/action:[transform:translateX(4px)]" /></>;
   return 'to' in to
     ? <Link className={classes} to={to.to}>{content}</Link>
     : <button className={cn(classes, 'cursor-pointer border-0')} onClick={to.onClick} type="button">{content}</button>;

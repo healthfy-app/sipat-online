@@ -5,7 +5,7 @@ import { errorPanel, errorText, learningPage } from '../pageStyles';
 export function DayError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <main className={learningPage}>
-      <Link className="mb-[0.5rem] inline-flex min-h-[2.75rem] items-center text-[0.85rem] text-[var(--ink)] no-underline hover:underline" to="/learning">← Meus treinamentos</Link>
+      <Link className="mb-[0.5rem] inline-flex min-h-[2.75rem] items-center text-[0.85rem] text-foreground no-underline hover:underline" to="/learning">← Meus treinamentos</Link>
       <div className={errorPanel} role="alert">
         <p className={errorText}>{message || 'Não foi possível carregar este dia.'}</p>
         <div className="flex flex-wrap justify-center gap-[0.5rem]">

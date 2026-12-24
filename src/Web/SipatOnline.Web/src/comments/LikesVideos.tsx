@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { getVideoLikeConversation, type LikesScope, type VideoLikeConversation, type VideoLikeRow, type VideoLikeThread, type VideoLikeWords } from '@/api';
 import { cn } from '@/lib/utils';
-import { cascade, lift } from '@/ui/motion';
+import { cascade, easeOut, lift } from '@/ui/motion';
 import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
 import { From, medals, Picture, RateBar, scroll } from './likesLook';
@@ -56,7 +56,7 @@ export function Row({ row, position, expanded, companyId, onToggle }: {
     </button>
     <AnimatePresence initial={false}>
       {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
-        initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
+        initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: easeOut }}>
         <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-2">
           <Conversation companyId={companyId} reference={row.reference} />
           <p className="m-0 text-xs text-muted-foreground lg:col-span-2">Última curtida {commentTime(row.lastLikedAt)}.</p>

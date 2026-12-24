@@ -3,6 +3,9 @@
  * (`motion-safe`), showing the content as it is.
  */
 
+/** The curve of `ease-out` (see motion.css) for what React's motion moves. */
+export const easeOut: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 /** The blocks of a page arrive one after the other, a little apart. */
 export const pageArrival = [
   'motion-safe:*:animate-arrive',
@@ -19,4 +22,4 @@ export const cascade = [
 ].join(' ');
 
 /** A card that can be opened lifts a little under the pointer. */
-export const lift = 'transition-[translate,box-shadow] duration-200 ease-out-soft motion-safe:hover:-translate-y-0.5 hover:shadow-card-hover';
+export const lift = 'transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-card-hover';

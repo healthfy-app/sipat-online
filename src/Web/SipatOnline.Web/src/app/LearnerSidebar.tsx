@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import type { TenantBranding } from '../api';
 import LanguageSwitch from '../i18n/LanguageSwitch';
 import type { LearningSummary } from '../LearningPage';
+import LearnerButton from '../learning/LearnerButton';
 import TenantIdentity from '../shell/TenantIdentity';
 import { LearnerProgress } from './LearnerProgress';
 
@@ -35,7 +36,7 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
     <aside aria-label="Área do aluno" className={cn(
       'sticky top-0 flex h-[calc(100vh-0.25rem)] w-[248px] flex-col gap-5 border-r border-border bg-white px-4 py-5',
       'max-[901px]:static max-[901px]:h-auto max-[901px]:flex-row max-[901px]:flex-wrap max-[901px]:items-center max-[901px]:border-r-0 max-[901px]:border-b',
-      'max-[861px]:sticky max-[861px]:z-20 max-[861px]:grid max-[861px]:w-full max-[861px]:grid-cols-[minmax(0,1fr)_auto] max-[861px]:gap-2 max-[861px]:px-3.5 max-[861px]:py-2 max-[861px]:shadow-[0_2px_8px_rgb(18_51_44/5%)]',
+      'max-[861px]:sticky max-[861px]:z-20 max-[861px]:grid max-[861px]:w-full max-[861px]:grid-cols-[minmax(0,1fr)_auto] max-[861px]:gap-2 max-[861px]:px-3.5 max-[861px]:py-2 max-[861px]:shadow-[0_2px_8px_--alpha(var(--color-forest)/5%)]',
     )}>
       <Link aria-label={`${tenant.tenantName} - início`} className="inline-flex min-w-0" to="/learning">
         <TenantIdentity tenant={tenant} place="participant" />
@@ -43,7 +44,7 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
       <nav aria-label="Seções da área do aluno" className={cn(
         'grid gap-1 max-[901px]:flex max-[901px]:flex-wrap max-[681px]:order-3 max-[681px]:flex-nowrap max-[681px]:overflow-x-auto',
         'max-[861px]:fixed max-[861px]:inset-x-0 max-[861px]:bottom-0 max-[861px]:z-30 max-[861px]:grid max-[861px]:w-full max-[861px]:grid-cols-2 max-[860px]:grid-cols-3',
-        'max-[861px]:border-t max-[861px]:border-edge max-[861px]:bg-white max-[861px]:px-2.5 max-[861px]:pt-1.5 max-[861px]:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-[861px]:shadow-[0_-4px_16px_rgb(18_51_44/7%)]',
+        'max-[861px]:border-t max-[861px]:border-edge max-[861px]:bg-white max-[861px]:px-2.5 max-[861px]:pt-1.5 max-[861px]:pb-[max(0.375rem,env(safe-area-inset-bottom))] max-[861px]:shadow-[0_-4px_16px_--alpha(var(--color-forest)/7%)]',
       )}>
         <Link aria-current={inTrainings ? 'page' : undefined} aria-label="Meus treinamentos" className={linkClass(inTrainings)} to="/learning">
           <Label long="Meus treinamentos" short="Treinamentos" />
@@ -56,17 +57,14 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
         </NavLink>
       </nav>
       {learningSummary && <LearnerProgress summary={learningSummary} />}
-      <button
-        className={cn(
-          'button button-outline w-full max-[901px]:m-0 max-[901px]:w-auto max-[861px]:min-w-[44px] max-[861px]:px-3',
-          !learningSummary && 'mt-auto',
-        )}
+      <LearnerButton
+        className={cn('w-full max-[901px]:m-0 max-[901px]:w-auto max-[861px]:min-w-[44px] max-[861px]:px-3', !learningSummary && 'mt-auto')}
         disabled={isSigningOut}
         onClick={onSignOut}
-        type="button"
+        variant="outline"
       >
         {isSigningOut ? 'Saindo...' : 'Sair'}
-      </button>
+      </LearnerButton>
       <LanguageSwitch className="mx-auto mt-3" />
       <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
     </aside>

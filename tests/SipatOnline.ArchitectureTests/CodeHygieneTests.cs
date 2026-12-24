@@ -43,4 +43,8 @@ public sealed class CodeHygieneTests
     [Fact]
     public void Colours_have_a_name_in_the_theme_or_a_file_of_colours() =>
         ScoreboardFile.Load().Enforce("colors", CodeHygieneRules.Colors(), limit: 0);
+
+    [Fact]
+    public void The_look_of_a_screen_is_made_of_the_classes_of_the_theme() =>
+        ScoreboardFile.Load().Enforce("styled-classes", CodeHygieneRules.StyledClasses(), limit: 0);
 }

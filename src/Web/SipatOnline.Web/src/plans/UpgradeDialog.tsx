@@ -51,9 +51,9 @@ export default function UpgradeDialog({ lock, plan, companyName, onClose }: {
 
   return <DialogPrimitive.Root onOpenChange={open => { if (!open) onClose(); }} open>
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-[rgb(8_26_21/0.55)] backdrop-blur-[3px] animate-overlay-in" data-slot="dialog-overlay" style={theme} />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-scrim/55 backdrop-blur-[3px] animate-overlay-in" data-slot="dialog-overlay" style={theme} />
       <DialogPrimitive.Content
-        className="fixed top-1/2 left-1/2 z-[60] grid max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-3xl bg-card text-card-foreground shadow-overlay outline-none animate-dialog-in"
+        className="fixed top-1/2 left-1/2 z-[60] grid max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-3xl bg-card font-sans text-card-foreground shadow-overlay outline-none animate-dialog-in"
         data-slot="dialog"
         onCloseAutoFocus={event => event.preventDefault()}
         onOpenAutoFocus={event => {

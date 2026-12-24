@@ -102,7 +102,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
               <output className="rounded-md bg-card px-2 py-0.5 font-mono text-sm tabular-nums shadow-card">{clock(seconds)}</output>
             </label>
             <input
-              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-[var(--brand-primary)]" id="game-moment" max={lastSecond} min={1}
+              aria-valuetext={clock(seconds)} className="m-0 h-6 w-full cursor-pointer accent-primary" id="game-moment" max={lastSecond} min={1}
               onChange={(event) => setSeconds(Number(event.target.value))} step={1} type="range" value={seconds}
             />
             <span className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>00:01</span><span>{clock(lastSecond)}</span></span>

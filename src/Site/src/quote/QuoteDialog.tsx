@@ -133,7 +133,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
 
   return (
     <dialog ref={ref} aria-labelledby={`${id}-title`} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_--alpha(var(--color-forest-950)/60%)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <form onSubmit={event => { event.preventDefault(); void run('pdf'); }} noValidate className="relative flex flex-col gap-5 p-6 sm:p-8">
         <div className="flex flex-col gap-2 pr-10">
           <h2 id={`${id}-title`} className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Orçamento em PDF</h2>

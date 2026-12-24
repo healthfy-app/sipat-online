@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({
           className={cn(
             'm-0 h-[1.875rem] min-h-0 shrink-0 cursor-pointer whitespace-nowrap rounded-[0.4375rem] border-0 bg-transparent px-3',
             'disabled:cursor-default disabled:opacity-60 text-[0.8125rem] font-medium text-muted-foreground transition-[background-color,color,box-shadow] duration-150 hover:text-foreground',
-            'aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_1px_3px_rgb(14_42_34/0.14)]',
+            'aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_1px_3px_--alpha(var(--color-ink)/14%)]',
             'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:flex-1 max-sm:px-2',
           )}
           key={option.value}

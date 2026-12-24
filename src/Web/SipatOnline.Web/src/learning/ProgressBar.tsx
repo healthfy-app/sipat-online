@@ -16,7 +16,7 @@ export default function ProgressBar({ value, label, className, barClassName }: {
       className={cn('h-[0.4rem] overflow-hidden rounded-[0.625rem] bg-border', className)}
       role="progressbar"
     >
-      <span className={cn('block h-full w-full origin-left rounded-[inherit] bg-action transition-[transform] duration-320 ease-out-soft', barClassName)}
+      <span className={cn('block h-full w-full origin-left rounded-[inherit] bg-action transition-[transform] duration-320 ease-out', barClassName)}
         style={{ transform: `scaleX(${clampedValue / 100})` }} />
     </div>
   );

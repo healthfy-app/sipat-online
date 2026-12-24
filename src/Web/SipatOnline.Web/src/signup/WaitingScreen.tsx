@@ -96,7 +96,7 @@ export default function WaitingScreen({ sent, draft, tenant, password, atLogin, 
           {standing === 'pending' && login && <p className="m-0 text-base leading-relaxed text-balance text-moss-102">Pode fechar se quiser: depois é só entrar com o login <strong className="wrap-anywhere text-white">{login}</strong> e a sua senha.</p>}
         </div>
         {/* on a short screen the badge goes by under the button, which stays in sight */}
-        <div className="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,var(--color-forest)_calc(100%-1.5rem),rgb(18_51_44/0))] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:bg-none">
+        <div className="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 bg-[linear-gradient(to_top,var(--color-forest)_calc(100%-1.5rem),--alpha(var(--color-forest)/0%))] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:bg-none">
           {note && <p className="m-0 text-center text-base leading-snug font-semibold text-signal" role="status">{note}</p>}
           {standing === 'refused'
             ? <button className={yellowButton} onClick={onStartOver} type="button">Fazer outro cadastro</button>

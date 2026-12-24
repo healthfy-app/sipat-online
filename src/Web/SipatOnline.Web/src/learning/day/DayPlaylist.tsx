@@ -3,7 +3,7 @@ import { Fragment, type CSSProperties } from 'react';
 import type { LearningLessonProgress } from '@/api';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '../learningHelpers';
-import { extraLabel, type DayStanding } from './dayLessons';
+import { extraLabel, type DayPlaylistGame, type DayStanding } from './dayLessons';
 import { dayRing } from './dayStyles';
 
 // the rows come one after the other: `--i` is the place of each
@@ -30,8 +30,6 @@ function PlayingBars() {
 /** What a row of the list is, before its small text: a play for a video, a gamepad for a game, whatever its state. */
 const kindMark = 'size-3.5 shrink-0 self-center';
 
-/** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
-export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
 
 /**
  * "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. The games
@@ -114,7 +112,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
                     {lesson.isCompleted ? 'Concluído' : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : 'Não iniciado'}
                   </span>}
                 {!lesson.isBonus && !lesson.isCompleted && lesson.watchedPercentage > 0 && <span aria-hidden="true" className="mt-[0.2rem] h-[4px] overflow-hidden rounded-full bg-edge-mid">
-                  <span className="block h-full rounded-[inherit] bg-signal transition-[width] duration-600 ease-out-soft" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />
+                  <span className="block h-full rounded-[inherit] bg-signal transition-[width] duration-600 ease-out" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />
                 </span>}
               </span>
             </button>

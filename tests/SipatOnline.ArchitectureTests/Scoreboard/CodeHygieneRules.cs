@@ -26,9 +26,18 @@ internal static class CodeHygieneRules
     // In a text or on the page. A property (metal.Ouro) or a key ({ Ouro: … }) is not a text: the compiler knows them.
     private static readonly Regex PlanName = new(
         @"[""'`](?i:Bronze|Prata|Ouro|Diamante)[""'`]|(?<![.\w])(?:Bronze|Prata|Ouro|Diamante)\b(?!:\s*[\[{'""`])");
-    // The # of a link to a part of the page is not of a colour.
-    private static readonly Regex Color = new(@"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b");
-    private static readonly Regex ColorFile = new(@"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$");
+    // The # of a link to a part of the page is not of a colour. One written by its numbers is a colour too, but for the pure
+    // black and the pure white of a shadow or a gleam, and for one the code works out (rgb(${red} …).
+    private static readonly Regex Color = new(
+        @"(?<!\b(?:href|to)=\{?[""'`])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b"
+        + @"|(?<![a-zA-Z-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\s_]*(?!(?:0[\s,_]+0[\s,_]+0|255[\s,_]+255[\s,_]+255)\b)[\d.]");
+    private static readonly Regex ColorFile = new(
+        @"^src/Web/SipatOnline\.Web/src/(?:ui/colors|branding)\.ts$|/\w+Colors\.ts$|^src/Web/SipatOnline\.Web/src/ui/palette\.css$|^src/Site/src/site\.css$");
+    // The player is a package of its own, that brings its look to whoever uses it.
+    private static readonly Regex OwnStyles = new(@"^src/Web/SipatVideoPlayer/");
+    private static readonly Regex StyleText = new(@"""[^""\n]*""|'[^'\n]*'");
+    private static readonly Regex Selector = new(@"(?<=^|[{};])[^{};@]*(?=\{)");
+    private static readonly Regex ClassName = new(@"\.[a-zA-Z_]");
     private static readonly Regex Literal = new(@"""[^""\n]*""");
     private static readonly Regex AccentedText = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
     // A line of the log and an expression that reads what people wrote are not texts said to anybody.
@@ -85,11 +94,17 @@ internal static class CodeHygieneRules
     /// canvas, a printed document, a chart in a spreadsheet) has them in a file of colours.
     /// </summary>
     public static IReadOnlyDictionary<string, int> Colors() =>
-        Count(TypeScript().Where(path => !ColorFile.IsMatch(path)), ColorsIn, above: 0);
+        Count(TypeScript().Concat(Styles()).Where(path => !ColorFile.IsMatch(path)), ColorsIn, above: 0);
+
+    /// <summary>Classes with their look written in a stylesheet. A screen is made of the classes of the theme (Tailwind).</summary>
+    public static IReadOnlyDictionary<string, int> StyledClasses() => Count(Styles(), StyledClassesIn, above: 0);
 
     public static int UrlsIn(string text) => Url.Count(Code(text));
 
     public static int ColorsIn(string text) => Color.Count(Code(text));
+
+    public static int StyledClassesIn(string text) =>
+        Selector.Matches(StyleText.Replace(Code(text), "")).Count(selector => ClassName.IsMatch(selector.Value));
 
     public static int PlanNamesIn(string text) => PlanName.Count(Code(text));
 
@@ -113,6 +128,8 @@ internal static class CodeHygieneRules
             && !path.EndsWith(".d.ts", StringComparison.Ordinal)
             && !path.Contains("/i18n/", StringComparison.Ordinal)
             && !path.Contains("/patchNotes/", StringComparison.Ordinal));
+
+    private static IEnumerable<string> Styles() => RepositoryFiles.Source(".css").Where(path => !OwnStyles.IsMatch(path));
 
     private static Dictionary<string, int> Count(IEnumerable<string> paths, Func<string, int> measure, int above) =>
         paths.Select(path => (Path: path, Value: measure(RepositoryFiles.Read(path))))

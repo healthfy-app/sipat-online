@@ -26,7 +26,7 @@ export default function Groups({ groups, kind, showWithin = false, highlight }: 
             <td className="text-right tabular-nums">{whole(group.points)}</td>
             <td>
               <span className="flex items-center gap-2.5">
-                <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width] duration-700 ease-out-soft" style={{ width: `${Math.max(2, percent(group.average, best))}%` }} /></span>
+                <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${Math.max(2, percent(group.average, best))}%` }} /></span>
                 <strong className="w-14 text-right tabular-nums">{whole(group.average)}</strong>
               </span>
             </td>

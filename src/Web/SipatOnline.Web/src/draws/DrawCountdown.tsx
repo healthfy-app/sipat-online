@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 import type { DrawLink } from './drawClock';
 import type { TimeLeft } from './drawTimeline';
 import { brasiliaClock } from '@/lib/format';
+import { easeOut } from '@/ui/motion';
 
 const two = (value: number) => String(value).padStart(2, '0');
 const label = 'text-[0.6875rem] font-bold tracking-[0.2em] text-white/55 uppercase sm:text-xs';
-const arrival = { duration: 0.34, ease: [0.16, 1, 0.3, 1] as const };
+const arrival = { duration: 0.34, ease: easeOut };
 
 /** One figure of the countdown, in a cell of its own width: the old one leaves upwards as the new one comes from below. */
 function Figure({ value, still }: { value: string; still: boolean }) {

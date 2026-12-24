@@ -74,7 +74,7 @@ function FirstUnit({ onCreated }: { onCreated: (name: string) => Promise<void> }
 
 function UnitBox({ unit, checked, hint, onToggle }: { unit: TeamUnit; checked: boolean; hint: string; onToggle: () => void }) {
   return <label className="m-0 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug hover:bg-muted">
-    <input checked={checked} className="size-4 shrink-0 accent-[var(--brand-primary)]" onChange={onToggle} type="checkbox" />
+    <input checked={checked} className="size-4 shrink-0 accent-primary" onChange={onToggle} type="checkbox" />
     <span className="grid min-w-0 flex-1">
       <strong className="font-semibold [overflow-wrap:anywhere]">{unit.name}</strong>
       <span className="text-xs text-muted-foreground">{hint}</span>
@@ -159,13 +159,13 @@ function UnitsOfPeople({ people, team, onTeam, onBack, onClose, onDone }: Outcom
       {units.length > 0 && !single && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-semibold">O que cada pessoa vai coordenar?</legend>
         <label className="m-0 flex cursor-pointer items-start gap-2.5 text-sm">
-          <input checked={own} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name="which" onChange={() => setOwn(true)} type="radio" />
+          <input checked={own} className="mt-0.5 size-4 shrink-0 accent-primary" name="which" onChange={() => setOwn(true)} type="radio" />
           <span className="grid"><strong className="font-semibold">Cada uma coordena a própria unidade</strong>
             {own && without.length > 0 && <span className="text-xs text-muted-foreground">Ficam de fora, sem unidade: {inWords(without.slice(0, 6).map(person => person.name))}{without.length > 6 ? ` e mais ${without.length - 6}` : ''}.</span>}
           </span>
         </label>
         <label className="m-0 flex cursor-pointer items-start gap-2.5 text-sm">
-          <input checked={!own} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name="which" onChange={() => setOwn(false)} type="radio" />
+          <input checked={!own} className="mt-0.5 size-4 shrink-0 accent-primary" name="which" onChange={() => setOwn(false)} type="radio" />
           <strong className="font-semibold">Todas nestas unidades</strong>
         </label>
         {!own && boxes}

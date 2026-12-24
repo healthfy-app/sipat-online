@@ -75,7 +75,7 @@ export function DayPlayer({
           {children}
           {/* the demo notice stays over the player, clear of its bar */}
           {session.isDevelopmentDemo && (
-            <p className="pointer-events-none absolute top-3 right-3 left-3 m-0 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-[0.4375rem] border border-solid border-white/18 bg-[rgb(20_30_28/88%)] px-[0.6875rem] py-[0.4375rem] text-center text-[0.69rem] leading-[1.4] text-white opacity-92" role="note">
+            <p className="pointer-events-none absolute top-3 right-3 left-3 m-0 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-[0.4375rem] border border-solid border-white/18 bg-moss-757/88 px-[0.6875rem] py-[0.4375rem] text-center text-[0.69rem] leading-[1.4] text-white opacity-92" role="note">
               Vídeo de demonstração. O progresso registrado aqui não comprova participação oficial.
             </p>
           )}

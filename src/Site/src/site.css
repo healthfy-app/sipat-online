@@ -69,6 +69,7 @@
   --color-moss-231: #9fbcae;
   --color-moss-737: #0e2b1f;
   --color-moss-855: #020d0a;
+  --color-fern-430: #1f8c60;
 
   /* strong curves: an ease-out that answers at once, an ease-in-out for what travels across the screen */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

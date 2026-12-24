@@ -37,7 +37,7 @@ export default function MovedCoordinatorsDialog({ moved, onDone }: { moved: Move
       {moved.map(person => {
         const units = inWords(person.coordinates.map(unit => unit.name));
         const option = (value: Choice, label: string) => <label className="m-0 flex min-h-9 cursor-pointer items-center gap-2.5 text-sm">
-          <input checked={choiceOf(person.id) === value} className="size-4 shrink-0 accent-[var(--brand-primary)]" name={`moved-${person.id}`} onChange={() => setChoices(current => new Map(current).set(person.id, value))} type="radio" />
+          <input checked={choiceOf(person.id) === value} className="size-4 shrink-0 accent-primary" name={`moved-${person.id}`} onChange={() => setChoices(current => new Map(current).set(person.id, value))} type="radio" />
           {label}
         </label>;
         return <fieldset className="m-0 grid min-w-0 gap-1 rounded-lg border border-border p-3" key={person.id}>

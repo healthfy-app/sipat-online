@@ -5,7 +5,7 @@ import { type VideoLikeAttention, type VideoLikeReport, type VideoLikeTopComment
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
-import { cascade } from '@/ui/motion';
+import { cascade, easeOut } from '@/ui/motion';
 import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
 import { From, medals, Picture, RateBar, scroll } from './likesLook';
@@ -21,7 +21,7 @@ export function Hero({ report, period }: { report: VideoLikeReport; period: stri
     : Math.round((report.likes - report.previousLikes) / report.previousLikes * 100);
   const withFeedback = report.likes > 0 ? Math.round(report.feedbacks / report.likes * 100) : 0;
   return <section aria-label="Números das curtidas"
-    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
+    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,var(--color-fern-626)_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_--alpha(var(--color-forest-deep)/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
     <div className="flex items-center gap-5">
       <span aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-white/12 ring-inset">
         <Heart className="size-8" fill={heartRed} stroke={heartRed} />
@@ -86,7 +86,7 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
         {days.map((day, index) => <div className="group relative flex h-full min-w-0 flex-1 cursor-default items-end" key={day.day} onMouseEnter={() => setHover(index)}>
           <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
             className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-coral-401' : 'bg-heart') : 'bg-border')}
-            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: [0.16, 1, 0.3, 1] }} />
+            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: easeOut }} />
         </div>)}
       </div>
       {shown && hover !== null && <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"

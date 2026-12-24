@@ -13,7 +13,7 @@ function Turns({ count, turn }: { count: number; turn: number }) {
   if (count < 2) return null;
   if (count > 12) return <span className="text-sm text-white/55 tabular-nums">{turn + 1} de {count}</span>;
   return <ol aria-label={`Prêmio ${turn + 1} de ${count}`} className="m-0 flex list-none gap-1.5 p-0">
-    {Array.from({ length: count }, (_, index) => <li className={cn('h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out-soft',
+    {Array.from({ length: count }, (_, index) => <li className={cn('h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out',
       index === turn ? 'w-8 bg-white' : index < turn ? 'w-3 bg-signal' : 'w-3 bg-white/20')} key={index} />)}
   </ol>;
 }

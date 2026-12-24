@@ -16,7 +16,7 @@ export function ChatLauncher({ unread, alone, groups, aboveBottomBar, onOpen }: 
       aria-label={unread > 0 ? `Abrir o chat, ${unread} ${unread === 1 ? 'novidade' : 'novidades'}` : 'Abrir o chat'}
       className={cn(
         'fixed right-4 bottom-4 z-40 grid size-14 cursor-pointer place-items-center rounded-full border-0 bg-sipat p-0 text-white',
-        'shadow-[0_10px_28px_-8px_rgb(14_42_34/55%)] transition-[transform,background-color] duration-200 ease-out-soft',
+        'shadow-[0_10px_28px_-8px_--alpha(var(--color-ink)/55%)] transition-[transform,background-color] duration-200 ease-out',
         'hover:bg-sipat-deep motion-safe:hover:scale-105 active:scale-95 motion-safe:animate-rise-in',
         'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sipat',
         aboveBottomBar && 'max-[680px]:bottom-22',

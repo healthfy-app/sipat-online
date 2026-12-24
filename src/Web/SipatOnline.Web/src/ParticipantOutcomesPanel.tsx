@@ -2,15 +2,14 @@ import { useState } from 'react';
 import { getCompanyAdministrationId, getParticipantOutcomes, type ParticipantOutcomes } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
-import { cn } from './lib/utils';
 
 // this one sits in a design system dialog, where the old buttons kept their first measures: taller, larger letters
 const historyButton = [
   'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-transparent bg-transparent px-4 py-2',
   'text-[1rem] font-semibold text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55',
   '[transition:transform_120ms_ease,background_120ms_ease,border-color_120ms_ease]',
-  'motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_cubic-bezier(0.16,1,0.3,1)]',
-  'hover:not-disabled:border-border hover:not-disabled:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--info)',
+  'motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_var(--ease-out)]',
+  'hover:not-disabled:border-border hover:not-disabled:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ocean-531',
   'active:not-disabled:[transform:translateY(1px)] motion-safe:pointer-fine:hover:not-disabled:[transform:translateY(-1px)]',
   'motion-safe:pointer-fine:active:not-disabled:[transform:translateY(1px)]',
 ].join(' ');
@@ -34,11 +33,11 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
   }
   return <>
     {quiet
-      ? <button className="participant-outcomes-trigger inline-flex min-h-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-sm font-semibold text-primary hover:bg-accent"
+      ? <button data-outcomes-trigger="" className="inline-flex min-h-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-sm font-semibold text-primary hover:bg-accent"
         disabled={!participantId} onClick={(event) => { event.stopPropagation(); void load(); }} type="button">
         Histórico <span aria-hidden="true">→</span>
       </button>
-      : <button className={cn(historyButton, 'participant-outcomes-trigger')} disabled={!participantId}
+      : <button data-outcomes-trigger="" className={historyButton} disabled={!participantId}
         onClick={() => void load()} type="button">Ver histórico</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title={participantName ? `Histórico de ${participantName}` : 'Atividades e certificados'}>
       {busy && <LoadingState compact>Carregando resultados...</LoadingState>}

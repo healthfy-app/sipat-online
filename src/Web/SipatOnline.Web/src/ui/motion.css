@@ -3,18 +3,48 @@
  * who asked the device for less movement sees the screen still. A new one goes with the screens it is of.
  */
 @theme {
+  /* ---- the curves ---- */
+
+  /* what answers at once and settles slowly: almost everything, and `ease-out` in a class */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* the same, firmer: what is small and close to what was pressed */
+  --ease-firm: cubic-bezier(0.23, 1, 0.32, 1);
+  /* goes past the end and comes back */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* what swings, a line being drawn, and a sheet pulled up from the bottom */
+  --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);
+  --ease-draw: cubic-bezier(0.45, 0, 0.15, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
   /* ---- every screen ---- */
 
   /* a screen that arrives; and the sign that it is loading, which only shows when the wait is real */
-  --animate-surface-arrive: surface-arrive 180ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-loading-appear: loading-appear 200ms 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-surface-arrive: surface-arrive 180ms var(--ease-out);
+  --animate-loading-appear: loading-appear 200ms 300ms var(--ease-out) backwards;
   @keyframes surface-arrive { from { opacity: 0.65; } }
   @keyframes loading-appear { from { opacity: 0; } }
 
+  /* what opens over the page: its veil, a dialog, a side panel and a small card by its trigger */
+  --animate-overlay-in: overlay-in 160ms ease-out;
+  --animate-dialog-in: dialog-in 200ms var(--ease-out);
+  --animate-tooltip-in: tooltip-in 160ms var(--ease-firm);
+  --animate-sheet-in: sheet-in 240ms var(--ease-out);
+  @keyframes overlay-in { from { opacity: 0; } }
+  @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
+  @keyframes tooltip-in { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes sheet-in { from { transform: translateX(100%); } }
+
+  /* the blocks of a page, one after the other: only until each has arrived, because an animation left in place would trap the
+     fixed layers inside the block; and what rises by itself */
+  --animate-arrive: arrive 440ms var(--ease-out) backwards;
+  --animate-rise-in: rise-in 520ms var(--ease-out) both;
+  @keyframes arrive { from { opacity: 0; transform: translateY(0.625rem); } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }
+
   /* the mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,
      which leaves its cross upright, and the yellow line draws itself from the left; who uses them sets the delay */
-  --animate-brand-turn: brand-turn 950ms cubic-bezier(0.45, 0, 0.15, 1) both;
-  --animate-brand-line: brand-line 800ms cubic-bezier(0.45, 0, 0.15, 1) both;
+  --animate-brand-turn: brand-turn 950ms var(--ease-draw) both;
+  --animate-brand-line: brand-line 800ms var(--ease-draw) both;
   @keyframes brand-turn { from { opacity: 0; transform: scale(0.3) rotate(-180deg); } }
   @keyframes brand-line { from { transform: scaleX(0); } }
 
@@ -25,8 +55,8 @@
   --animate-card-shake: card-shake 420ms 280ms ease both;
   --animate-card-pop: card-pop 420ms ease;
   --animate-stage-in: stage-in 220ms ease-out;
-  --animate-stage-panel-in: stage-panel-in 360ms cubic-bezier(.16, 1, .3, 1);
-  @keyframes risk-hint { 50% { box-shadow: 0 0 0 4px var(--color-signal), 0 0 26px 6px rgb(255 209 102 / 70%); } }
+  --animate-stage-panel-in: stage-panel-in 360ms var(--ease-out);
+  @keyframes risk-hint { 50% { box-shadow: 0 0 0 4px var(--color-signal), 0 0 26px 6px --alpha(var(--color-signal) / 70%); } }
   @keyframes card-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
   @keyframes card-pop { 50% { transform: rotateY(180deg) scale(1.07); } }
   @keyframes stage-in { from { opacity: 0; } }
@@ -40,19 +70,19 @@
   @keyframes learning-bars { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
 
   /* the days of the week of videos come up one after the other */
-  --animate-week-day-rise: week-day-rise 380ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-week-day-rise: week-day-rise 380ms var(--ease-out) both;
   @keyframes week-day-rise { from { opacity: 0; transform: translateY(10px); } }
 
   /* the day of the SIPAT: its parts rise as it opens, a new video slides its name in, and finishing pops */
-  --animate-day-top: day-rise 420ms cubic-bezier(.16, 1, .3, 1) both;
-  --animate-day-stage: day-rise 520ms cubic-bezier(.16, 1, .3, 1) 60ms both;
-  --animate-day-rail: day-rise 520ms cubic-bezier(.16, 1, .3, 1) 140ms both;
-  --animate-day-item: day-rise 380ms cubic-bezier(.16, 1, .3, 1) both;
-  --animate-day-swap: day-swap 360ms cubic-bezier(.16, 1, .3, 1) both;
-  --animate-day-pop: day-pop 520ms cubic-bezier(.16, 1, .3, 1) both;
-  --animate-day-status: day-pop 420ms cubic-bezier(.34, 1.56, .64, 1) both;
-  --animate-day-trophy: day-trophy 900ms cubic-bezier(.34, 1.56, .64, 1) 200ms both;
-  --animate-day-check: day-check 380ms cubic-bezier(.34, 1.56, .64, 1) both;
+  --animate-day-top: day-rise 420ms var(--ease-out) both;
+  --animate-day-stage: day-rise 520ms var(--ease-out) 60ms both;
+  --animate-day-rail: day-rise 520ms var(--ease-out) 140ms both;
+  --animate-day-item: day-rise 380ms var(--ease-out) both;
+  --animate-day-swap: day-swap 360ms var(--ease-out) both;
+  --animate-day-pop: day-pop 520ms var(--ease-out) both;
+  --animate-day-status: day-pop 420ms var(--ease-pop) both;
+  --animate-day-trophy: day-trophy 900ms var(--ease-pop) 200ms both;
+  --animate-day-check: day-check 380ms var(--ease-pop) both;
   @keyframes day-rise { from { opacity: 0; transform: translateY(12px); } }
   @keyframes day-swap { from { opacity: 0; transform: translateX(14px); } }
   @keyframes day-pop { from { opacity: 0; transform: scale(0.96); } }
@@ -65,25 +95,74 @@
 
   /* a dialog of the trainings or of the management arriving, and the certificates sliding in */
   --animate-dialog-backdrop: surface-arrive 150ms ease-out;
-  --animate-dialog-arrive: dialog-arrive 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialog-arrive: dialog-arrive 260ms var(--ease-out);
   --animate-catalog-reveal: catalog-reveal 360ms ease-out;
   @keyframes dialog-arrive { from { opacity: 0.7; transform: translateY(14px) scale(0.985); } }
   @keyframes catalog-reveal { from { transform: translateY(8px); } to { transform: translateY(0); } }
 
   /* a certificate that arrives: the mark stamps and its ring and check draw themselves */
-  --animate-achievement-stamp: achievement-stamp 620ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-achievement-ring: achievement-draw 500ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-achievement-check: achievement-draw 550ms 120ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-achievement-stamp: achievement-stamp 620ms var(--ease-out);
+  --animate-achievement-ring: achievement-draw 500ms var(--ease-out);
+  --animate-achievement-check: achievement-draw 550ms 120ms var(--ease-out) backwards;
   @keyframes achievement-stamp { from { transform: scale(0.8) rotate(-12deg); } 55% { transform: scale(1.06) rotate(2deg); } }
   @keyframes achievement-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
+  /* the ring of a training's seal fills up to where the person is; what shines on a stage; the sheet that comes up from the foot */
+  --animate-ring-draw: ring-draw 1100ms 180ms var(--ease-out) backwards;
+  --animate-twinkle: twinkle 2.4s ease-in-out infinite;
+  --animate-shine: shine 5s ease-in-out infinite;
+  --animate-sheet-up: sheet-up 560ms var(--ease-sheet) backwards;
+  @keyframes ring-draw { from { stroke-dashoffset: 100; } }
+  @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
+  @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(2.5rem); } }
+
+  /* ---- the signup ---- */
+
+  /* the badge comes down on its strap and swings to rest, as a pendulum loses its swing */
+  --animate-hang: hang 1700ms both;
+  --animate-sway: sway 6s var(--ease-swing) 2s infinite;
+  @keyframes hang {
+    0% { transform: translateY(-105%) rotate(-6deg); animation-timing-function: var(--ease-out); }
+    38% { transform: translateY(0) rotate(4deg); animation-timing-function: var(--ease-swing); }
+    55% { transform: rotate(-2.6deg); animation-timing-function: var(--ease-swing); }
+    71% { transform: rotate(1.5deg); animation-timing-function: var(--ease-swing); }
+    86% { transform: rotate(-0.7deg); animation-timing-function: var(--ease-swing); }
+    100% { transform: none; }
+  }
+  @keyframes sway { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(0.8deg); } 75% { transform: rotate(-0.8deg); } }
+
+  /* the person is let in: the strip turns over, the seal is stamped, a ring leaves it and paper flies */
+  --animate-flap: flap 460ms 120ms var(--ease-firm) both;
+  --animate-seal: seal 360ms 380ms var(--ease-firm) both;
+  --animate-ripple: ripple 720ms 560ms var(--ease-firm) both;
+  --animate-paper: paper 1500ms both;
+  --animate-gleam: gleam 1300ms 900ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  --animate-settle: settle 320ms var(--ease-firm) backwards;
+  @keyframes flap { from { transform: rotateX(-96deg); } }
+  @keyframes seal { from { opacity: 0; transform: scale(1.9) rotate(-22deg); } }
+  @keyframes ripple { from { opacity: 0.9; transform: scale(0.75); } to { opacity: 0; transform: scale(2.2); } }
+  @keyframes paper {
+    0% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: var(--ease-out); }
+    45% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.6)); animation-timing-function: var(--ease-swing); }
+    100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 240px)) rotate(var(--turn)); }
+  }
+  @keyframes gleam { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(430%) skewX(-16deg); } }
+  @keyframes settle { from { opacity: 0; transform: scale(1.08); } }
+
+  /* the steps come from where they are: the next from the right, the one before from the left */
+  --animate-step-next: step-next 300ms var(--ease-out) backwards;
+  --animate-step-back: step-back 300ms var(--ease-out) backwards;
+  @keyframes step-next { from { opacity: 0; transform: translateX(1.75rem); } }
+  @keyframes step-back { from { opacity: 0; transform: translateX(-1.75rem); } }
+
   /* ---- the frame of the portal and the login ---- */
   /* the stripe of the brand, over every page, draws itself from the left */
-  --animate-grow-in: grow-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-grow-in: grow-in 700ms var(--ease-out) both;
   @keyframes grow-in { from { transform: scaleX(0); } }
   /* the way into the operation: the name, then the words of the panel, rise into place */
-  --animate-login-rise: login-rise 800ms cubic-bezier(0.23, 1, 0.32, 1) 800ms both;
-  --animate-login-name: login-rise 650ms cubic-bezier(0.23, 1, 0.32, 1) 380ms both;
+  --animate-login-rise: login-rise 800ms var(--ease-firm) 800ms both;
+  --animate-login-name: login-rise 650ms var(--ease-firm) 380ms both;
   @keyframes login-rise { from { opacity: 0; transform: translateY(0.8rem); } }
 
   /* ---- the management screens ---- */
@@ -94,22 +173,31 @@
   @keyframes loading-orbit { to { transform: rotate(360deg); } }
   @keyframes loading-pulse { to { opacity: 0.45; } }
 
+  /* the bar of a person's progress fills up as the table opens */
+  --animate-progress-arrive: progress-arrive 450ms var(--ease-out);
+  @keyframes progress-arrive { from { transform: scaleX(0); } }
+
   /* the header of an operations page rises into place */
-  --animate-ops-rise: ops-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-ops-rise: ops-rise 320ms var(--ease-out) both;
   @keyframes ops-rise { from { opacity: 0; transform: translateY(8px); } }
 
   /* the planner board: its columns arrive, a new day grows in, and the "day removed, undo" bar rises */
-  --animate-builder-col: builder-col-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-builder-col: builder-col-in 380ms var(--ease-out) both;
   --animate-builder-fade: builder-fade 300ms ease both;
-  --animate-builder-undo: builder-undo-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-builder-undo: builder-undo-in 220ms var(--ease-out) both;
   --animate-builder-undo-fade: builder-fade 200ms ease both;
   @keyframes builder-col-in { from { opacity: 0; transform: translateX(14px); } }
   @keyframes builder-fade { from { opacity: 0; } }
   /* the notice of what was just done */
-  --animate-feedback-arrive: feedback-arrive 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-feedback-arrive: feedback-arrive 220ms var(--ease-out);
   @keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
   @keyframes builder-undo-in { from { opacity: 0; translate: 0 0.75rem; } }
 }
+
+/* the cover of a training on its way between its box and its page (see learning/coverTravel.ts): the browser draws it, so
+   there is no element to put a class on */
+::view-transition-group(training-cover) { animation-duration: 420ms; animation-timing-function: var(--ease-sheet); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
 
 /* asked for by name only, on the phone (BuilderGrid), so it lives outside the theme: there it would be left out */
 @keyframes builder-col-up { from { opacity: 0; transform: translateY(10px); } }

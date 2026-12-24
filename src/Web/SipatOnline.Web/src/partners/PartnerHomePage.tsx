@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { ErrorNote } from '@/components/ui/error-note';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
@@ -44,7 +45,7 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
     return panelOrder(panel?.cards ?? []).filter(card => !term || plain(card.name).includes(term));
   }, [panel, search]);
 
-  if (error) return <Page><p className="form-error" role="alert">{error}</p></Page>;
+  if (error) return <Page><ErrorNote framed>{error}</ErrorNote></Page>;
   if (!panel) return <LoadingState>Carregando o painel...</LoadingState>;
 
   return (

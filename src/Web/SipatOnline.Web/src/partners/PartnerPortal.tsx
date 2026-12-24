@@ -1,7 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { IdentitySession, TenantBranding } from '@/api';
 import { CompanyDoorContext } from '@/companies/companyDoor';
-import { cn } from '@/lib/utils';
 import { SideGroup, SideLink } from '@/shell/SideLink';
 import { management } from '@/shell/portalFrame';
 import { SideFrame } from '@/shell/SideFrame';
@@ -31,11 +30,11 @@ export default function PartnerPortal({ tenant, session, onSignOut, children }: 
   const signOut = () => { setLeaving(true); void onSignOut().finally(() => setLeaving(false)); };
   return (
     <CompanyDoorContext.Provider value={partnerDoor}>
-      <div className={cn('portal-layout', management.layout)}>
+      <div className={management.layout} data-portal="management">
         <div className={management.body}>
           <SideFrame closeOnLink home="/parceiro" links={<PartnerNav />} name={session.displayName} onSignOut={signOut}
             profile={false} role="Gestor · SIPAT Online" signingOut={leaving} tenant={tenant} />
-          <section className={cn('portal-content', management.content)} id="app-content" tabIndex={-1}>{children}</section>
+          <section className={management.content} id="app-content" tabIndex={-1}>{children}</section>
         </div>
       </div>
     </CompanyDoorContext.Provider>

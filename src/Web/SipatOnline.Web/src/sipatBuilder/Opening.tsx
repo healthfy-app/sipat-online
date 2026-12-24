@@ -58,7 +58,7 @@ export function OpeningCards({ byDay, onChange, dayCount, startDate, limit }: {
     className={cn('relative m-0 grid cursor-pointer content-start gap-2.5 rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
       byDay === value ? 'border-primary bg-accent' : 'border-border hover:bg-muted')}>
     <span className="flex items-center gap-2.5">
-      <input aria-label={label} checked={byDay === value} className="m-0 size-4 shrink-0 accent-[var(--brand-primary)] outline-none" name={name} onChange={() => onChange(value)} type="radio" />
+      <input aria-label={label} checked={byDay === value} className="m-0 size-4 shrink-0 accent-primary outline-none" name={name} onChange={() => onChange(value)} type="radio" />
       <strong className="text-sm font-semibold">{label}</strong>
     </span>
     {/* the days of the training, as they are for the participants halfway through it */}

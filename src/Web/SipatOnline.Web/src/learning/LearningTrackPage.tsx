@@ -27,7 +27,7 @@ import { DayPlaylist } from './day/DayPlaylist';
 import { dayLayout, dayOutside, dayPage, dayRail, dayStage } from './day/dayStyles';
 import { DayBack, DayClosed, DayTop } from './day/DayTop';
 import { DayPlayer } from './day/DayPlayer';
-import { dayPlace, dayStanding, daySteps } from './day/dayLessons';
+import { dayPlace, dayStanding, daySteps, playlistGamesOf } from './day/dayLessons';
 import { useCountdown } from './day/useCountdown';
 import { useDayAdvance } from './day/useDayAdvance';
 import { useDayLoad } from './day/useDayLoad';
@@ -140,11 +140,7 @@ export default function LearningTrackPage({
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = partWord(assignedTracks.filter(track => track.sipatEventId === experience.track.sipatEventId).map(track => track.dayDate).concat(experience.track.dayDate));
   const dayDate = formatDayDate(experience.track.dayDate);
-  // the games between the videos and after them, each after the last video that comes before it
-  const playlistGames = activities.filter(item => item.timeMilliseconds === null).map(item => ({
-    id: item.id, title: item.module.title, outcome: item.outcome,
-    afterLessonId: experience.lessons.filter(lesson => lesson.position <= item.afterVideoCount).at(-1)?.id ?? null,
-  }));
+  const playlistGames = playlistGamesOf(experience.lessons, activities);
   // where the person is in the list of the day, and what "Próximo" leads to: the next in it, a video or a game
   const steps = daySteps(experience.lessons, playlistGames);
   const place = dayPlace(steps, selectedLesson?.id, openedGames);
@@ -186,15 +182,15 @@ export default function LearningTrackPage({
       />
 
       <DayFinish
-          action={nextDay
-            ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
-            : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
-          closeKey={trackId}
-          complete={standing.isComplete}
-          key={trackId}
-          note={opening}
-          position={dayPosition}
-          word={word}
+        action={nextDay
+          ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
+          : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
+        closeKey={trackId}
+        complete={standing.isComplete}
+        key={trackId}
+        note={opening}
+        position={dayPosition}
+        word={word}
       />
 
       <div className={cn(dayLayout, 'min-[1101px]:grid-rows-[auto_1fr]')}>
