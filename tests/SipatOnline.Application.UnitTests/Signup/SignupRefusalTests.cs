@@ -172,7 +172,7 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.Waiting.Add((Normalized("4521"), "4521", "hash:outra"));
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "Maria Souza", null, null, null);
+        world.PutOnTheList("Maria Souza");
 
         var result = await world.RegisterAsync(Form());
 
@@ -184,7 +184,7 @@ public sealed class SignupRefusalTests
     {
         var world = new SignupWorld();
         world.Link = world.Link with { Gate = SignupGate.RosterOnly };
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "João Lima", null, null, null);
+        world.PutOnTheList("João Lima");
 
         var result = await world.RegisterAsync(Form());
 
@@ -198,7 +198,7 @@ public sealed class SignupRefusalTests
     public async Task A_name_and_registration_not_together_on_the_list_is_a_miss_of_the_link()
     {
         var world = new SignupWorld();
-        world.Roster["4521"] = new SignupRosterLine(Guid.NewGuid(), "João Lima", null, null, null);
+        world.PutOnTheList("João Lima");
 
         await world.RegisterAsync(Form());
 

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Signup.Roster;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -12,8 +13,8 @@ public interface ISignupDirectory
 
     Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken);
 
-    /// <summary>The line of the HR list with this registration.</summary>
-    Task<SignupRosterLine?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken);
+    /// <summary>The line of the HR list with this registration, without a place the company put away since.</summary>
+    Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken);
 
     /// <summary>Whether the company has an HR list at all.</summary>
     Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken);

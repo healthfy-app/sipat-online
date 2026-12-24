@@ -9,6 +9,7 @@ using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Signup.Desk;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -64,7 +65,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public List<SignupDeskRequest> Waiting { get; } = [];
     public Dictionary<Guid, (SignupStatus Status, Guid? UserId, Guid? DecidedBy)> Decided { get; } = [];
     public List<Person> People { get; } = [];
-    public Dictionary<string, SignupRosterMatch> Roster { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, ListedPerson> Roster { get; } = new(StringComparer.Ordinal);
     public FakeCompanyPlaces Places { get; } = new();
     public Guid? DoorId { get; set; }
     /// <summary>What is said when there is no place for everyone; without it the company has no limit.</summary>
@@ -79,7 +80,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public List<AuditRecord> Audit { get; } = [];
 
     public SignupDeskRequest Add(string name, string? registration = null, Guid? unit = null, Guid? link = null, string? login = null, bool generated = false,
-        byte[]? picture = null, string? pictureVersion = null)
+        byte[]? picture = null, string? pictureVersion = null, Guid? sector = null)
     {
         var normalized = (login ?? registration ?? name.Replace(' ', '.')).ToUpperInvariant();
         var request = new SignupDeskRequest
@@ -89,6 +90,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
             NameKey = ProfileText.CatalogKey(name),
             Registration = registration,
             UnitId = unit,
+            SectorId = sector,
             LinkId = link,
             Login = login ?? registration ?? normalized,
             NormalizedLogin = normalized,
@@ -101,6 +103,10 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Waiting.Add(request);
         return request;
     }
+
+    /// <summary>Puts someone on the HR list.</summary>
+    public void PutOnTheList(string registration, string name, Guid? unit = null, Guid? sector = null, Guid? usedBy = null) =>
+        Roster[registration] = new ListedPerson(Guid.NewGuid(), registration, name, unit, sector, usedBy);
 
     public SignupDeskRequest Find(Guid id) => Waiting.Single(item => item.Id == id);
 
@@ -191,8 +197,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
             People.Select(person => person.Registration).OfType<string>().Where(registrations.Contains).ToHashSet(StringComparer.Ordinal)));
 
-    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<string, SignupRosterMatch>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
+    public Task<IReadOnlyDictionary<string, ListedPerson>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, ListedPerson>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
 
     // ISignupDecisionStore
     public Task<IReadOnlyList<SignupDeskRequest>> HoldAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>

@@ -6,6 +6,7 @@ using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -64,7 +65,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public SignupAvailability Offered { get; set; } = new(false, true);
     public List<SignupUnit> Units { get; } = [];
     public Dictionary<Guid, SignupPlace> Sectors { get; } = [];
-    public Dictionary<string, SignupRosterLine> Roster { get; } = [];
+    public Dictionary<string, ListedPerson> Roster { get; } = [];
     public List<(string NormalizedLogin, string Registration, string Name)> People { get; } = [];
     public List<(string NormalizedLogin, string? Registration, string PasswordHash)> Waiting { get; } = [];
     public HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
@@ -96,6 +97,10 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public static RegisterSignupCommand Form(string name = "Maria Souza", string? registration = "4521", string? password = Password, bool door = false,
         Guid? unitId = null, Guid? sectorId = null, string? key = Key, string? receipt = Receipt) =>
         new(door ? null : key, receipt, name, registration, null, null, unitId, sectorId, password, null, door, Address);
+
+    /// <summary>Puts someone on the HR list, with the registration of the form.</summary>
+    public ListedPerson PutOnTheList(string name, Guid? unit = null, Guid? sector = null) =>
+        Roster["4521"] = new ListedPerson(Guid.NewGuid(), "4521", name, unit, sector, null);
 
     public Task<Result<SignupReceipt>> RegisterAsync(RegisterSignupCommand form) => Register.HandleAsync(form, CancellationToken.None);
 
@@ -187,7 +192,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
 
     public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
 
-    public Task<SignupRosterLine?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
+    public Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(Roster.GetValueOrDefault(registration));
 
     public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);

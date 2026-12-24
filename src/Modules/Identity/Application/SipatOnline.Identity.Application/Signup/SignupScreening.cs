@@ -24,7 +24,7 @@ public sealed class SignupScreening(
 
         // the HR list speaks for who is on it: the name, the unit and the sector it has are the ones that count
         var line = person.Registration is { } number ? await directory.RosterLineAsync(tenant, number, cancellationToken) : null;
-        var known = line is not null && line.UserId is null && SignupName.IsSame(person.Name, line.Name) ? line : null;
+        var known = line?.Is(person.Name) == true ? line : null;
 
         if (await people.RefusalAsync(link, person, known is not null, cancellationToken) is { } refusal)
             return await refusals.CountedAsync(tenant, form.Address, refusal, cancellationToken);
