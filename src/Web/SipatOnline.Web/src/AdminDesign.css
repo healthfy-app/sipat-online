@@ -321,39 +321,6 @@
   font-size: 14px;
 }
 
-.course-dialog-backdrop.course-dialog-backdrop-drawer {
-  align-items: stretch;
-  justify-content: flex-end;
-  padding: 0;
-}
-
-.course-dialog.course-dialog-drawer {
-  width: min(300px, 100vw);
-  max-width: 300px;
-  height: 100%;
-  max-height: 100vh;
-  margin: 0 0 0 auto;
-  padding: var(--admin-space-5);
-  border: 0;
-  border-left: 1px solid var(--admin-border);
-  border-radius: 0;
-}
-
-.course-dialog-drawer .course-dialog-heading {
-  position: sticky;
-  top: calc(-1 * var(--admin-space-5));
-  z-index: 1;
-  margin: calc(-1 * var(--admin-space-5)) calc(-1 * var(--admin-space-5)) var(--admin-space-4);
-  padding: var(--admin-space-4) var(--admin-space-5);
-  border-bottom: 1px solid var(--admin-border);
-  background: var(--admin-surface);
-}
-
-.course-dialog-drawer .course-dialog-heading h2 {
-  color: var(--admin-ink);
-  font-size: 15px;
-}
-
 @media (max-width: 1200px) {
   .portal-layout:not(.portal-layout-learner) .portal-content {
     padding-inline: 24px;

@@ -63,6 +63,13 @@
   --animate-learner-busy: learner-busy 900ms linear infinite;
   @keyframes learner-busy { to { transform: rotate(360deg); } }
 
+  /* a dialog of the trainings or of the management arriving, and the certificates sliding in */
+  --animate-dialog-backdrop: surface-arrive 150ms ease-out;
+  --animate-dialog-arrive: dialog-arrive 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-catalog-reveal: catalog-reveal 360ms ease-out;
+  @keyframes dialog-arrive { from { opacity: 0.7; transform: translateY(14px) scale(0.985); } }
+  @keyframes catalog-reveal { from { transform: translateY(8px); } to { transform: translateY(0); } }
+
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */

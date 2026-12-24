@@ -106,7 +106,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
         onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
         allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
-      {milestone !== null && <p className="learning-milestone" role="status">{milestone}</p>}
+      {milestone !== null && <p className="m-0 mb-[1.25rem] rounded-[10px] border border-solid border-edge-strong bg-doing-soft px-[1rem] py-[0.9rem] font-bold text-doing" role="status">{milestone}</p>}
 
       {/* one per training: another training opens with its own days closed, the first one open */}
       {days.length > 0 && <WeekVideos allTracks={allTracks} days={days} key={training.id}

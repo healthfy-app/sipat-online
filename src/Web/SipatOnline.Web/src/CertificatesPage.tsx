@@ -59,7 +59,7 @@ export default function CertificatesPage() {
     {error && <div className="form-error" role="alert"><p>{error}</p>
       <button className="button button-secondary" onClick={() => setRetry(value => value + 1)} type="button">Tentar novamente</button></div>}
     {!loading && !error && !items.length && <div className="empty-state"><p>Você ainda não tem um treinamento atribuído para certificação.</p></div>}
-    <div className="learning-catalog-grid">{items.map(item => <article className="form-card" key={item.sipatEventId}>
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[1rem] motion-safe:animate-catalog-reveal max-[521px]:grid-cols-[minmax(0,1fr)]">{items.map(item => <article className="form-card" key={item.sipatEventId}>
       {period(item) && <p className="eyebrow">{period(item)}</p>}
       <h2>{item.eventTitle}</h2>
       {item.totalCourses > 0 && <p>{item.completedCourses} de {item.totalCourses} {item.totalCourses === 1 ? 'dia concluído' : 'dias concluídos'}</p>}
