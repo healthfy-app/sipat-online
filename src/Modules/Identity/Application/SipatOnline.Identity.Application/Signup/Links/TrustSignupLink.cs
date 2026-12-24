@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
@@ -9,8 +9,7 @@ public sealed class TrustSignupLink(SignupLinkAccess access, SignupLinkSaver sav
     public async Task<Result<SignupLinkView>> HandleAsync(TrustSignupLinkCommand command, CancellationToken cancellationToken)
     {
         var found = await access.FindAsync(command.Id, cancellationToken);
-        return found.IsSuccess
-            ? await saver.SaveAsync(found.Value with { Misses = 0 }, "signup.link.trusted", cancellationToken)
-            : Result<SignupLinkView>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
+        return await saver.UpdateAsync(found.Value with { Misses = 0 }, SignupAuditActions.LinkTrusted, cancellationToken);
     }
 }

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Import;
@@ -10,10 +11,6 @@ public static class ImportLineErrors
         Line("unreadable", "A linha tem caracteres ilegíveis. Salve a planilha como .xlsx ou CSV UTF-8 e envie de novo.");
 
     public static DomainError LoginInScientificNotation { get; } = Line("login", ProfileText.ScientificNotationMessage);
-
-    public static DomainError LoginTooLong { get; } = Line("login", "O login é longo demais.");
-
-    public static DomainError InvalidEmail { get; } = Line("email", "O e-mail informado não é válido.");
 
     public static DomainError NameTooLong { get; } = Line("name", $"O nome deve ter no máximo {DisplayName.MaximumLength} caracteres.");
 
@@ -32,23 +29,13 @@ public static class ImportLineErrors
 
     public static DomainError NotYourUnit { get; } = Line("unit", "A unidade não é uma das suas.");
 
-    public static DomainError UnitNameTooLong { get; } = Line("unit", $"O nome da unidade pode ter até {ImportCatalog.MaximumNameLength} caracteres.");
+    public static DomainError UnitNameTooLong { get; } = Line("unit", $"O nome da unidade pode ter até {RegistryName.MaximumLength} caracteres.");
 
     public static DomainError UnitMissing { get; } = Line("unit", "Falta a unidade.");
 
-    public static DomainError SectorNameTooLong { get; } = Line("sector", $"O nome do setor pode ter até {ImportCatalog.MaximumNameLength} caracteres.");
+    public static DomainError SectorNameTooLong { get; } = Line("sector", $"O nome do setor pode ter até {RegistryName.MaximumLength} caracteres.");
 
     public static DomainError PasswordRefused { get; } = Line("password", "A senha não atende aos requisitos.");
-
-    public static DomainError RegistrationRequired { get; } = Line("required", "Falta a matrícula, obrigatória nesta empresa.");
-
-    public static DomainError EmailRequired { get; } = Line("required", "Falta o e-mail, obrigatório nesta empresa.");
-
-    public static DomainError PhoneRequired { get; } = Line("required", "Falta o telefone, obrigatório nesta empresa.");
-
-    public static DomainError UnitRequired { get; } = Line("required", "Falta a unidade, obrigatória nesta empresa.");
-
-    public static DomainError SectorRequired { get; } = Line("required", "Falta o setor, obrigatório nesta empresa.");
 
     private static DomainError RegistrationOfAnother { get; } = Line("registration", "A matrícula pertence a outro colaborador.");
 

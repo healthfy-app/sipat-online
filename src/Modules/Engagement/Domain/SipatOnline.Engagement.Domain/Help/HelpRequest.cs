@@ -38,6 +38,9 @@ public sealed class HelpRequest
 
     public bool IsClosed => Status == HelpStatus.Closed;
 
+    /// <summary>There is an answer the side that asked has not read.</summary>
+    public bool HasUnreadAnswer => LastAnswerId > RequesterReadId;
+
     /// <summary>A new request, waiting for who answers. It has its number once it is kept (<see cref="Numbered"/>).</summary>
     public static HelpRequest Open(Guid tenant, Guid requester, bool toOperation, long? originId, string subject, string body, string? page, string? device,
         DateTimeOffset now) => new(0, tenant, requester, toOperation, originId, subject, HelpWords.ExcerptOf(body), HelpStatus.Waiting, now, now, now,
@@ -57,16 +60,15 @@ public sealed class HelpRequest
         WaitingSince ??= now;
     }
 
-    /// <summary>Who answers wrote: it is the turn of who asked. The message it answered with is told once kept (<see cref="AnswerIs"/>).</summary>
-    public void Answered(DateTimeOffset now)
+    /// <summary>Who answers wrote, in the message of this number: it is the turn of who asked, and there is something they have not read.</summary>
+    public void Answered(long messageId, DateTimeOffset now)
     {
         Reopen(now);
         Status = HelpStatus.Answered;
         WaitingSince = null;
         FirstAnsweredAt ??= now;
+        LastAnswerId = messageId;
     }
-
-    public void AnswerIs(long messageId) => LastAnswerId = messageId;
 
     /// <summary>It is over, for whichever side says so; what was said stays, and writing in it opens it again. False when it already was.</summary>
     public bool Close(Guid by, DateTimeOffset now)

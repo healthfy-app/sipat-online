@@ -10,7 +10,7 @@ public sealed class GetSignupPulse(CompanyPeopleAccess people, ISignupQueueQueri
     {
         var manager = await people.ManagerAsync(cancellationToken);
         return manager.IsSuccess
-            ? Result<SignupPulse>.Success(await queue.PulseAsync(manager.Value.Tenant.Value, manager.Value.Reach.Narrow(PeopleScope.Everyone), cancellationToken))
+            ? Result<SignupPulse>.Success(await queue.PulseAsync(manager.Value.Tenant, manager.Value.Reach.Narrow(PeopleScope.Everyone), cancellationToken))
             : Result<SignupPulse>.Failure(manager.Error);
     }
 }

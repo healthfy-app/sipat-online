@@ -9,42 +9,43 @@ namespace SipatOnline.Engagement.Application.Help.Faq;
 /// The operation writes a frequent question, often out of what was asked: the request it came from is told which
 /// question answers it.
 /// </summary>
-public sealed class SaveFaqArticle(HelpAccess access, IFaqStore store, IHelpRequestStore requests, HelpAudit audit, TimeProvider clock)
+public sealed class SaveFaqArticle(HelpAccess access, IFaqStore store, IHelpRequestStore requests, AuditedChange changes, AuditLines lines, TimeProvider clock)
     : IUseCase<SaveFaqCommand, HelpArticleRow>
 {
     public async Task<Result<HelpArticleRow>> HandleAsync(SaveFaqCommand command, CancellationToken cancellationToken)
     {
         var operation = access.Operation();
-        if (!operation.IsSuccess) return Result<HelpArticleRow>.Failure(operation.Error);
+        if (!operation.IsSuccess) return operation.Error;
         var draft = command.Draft;
         var question = HelpWords.Question(draft.Question);
         var answer = TextGuard.Clean(draft.Answer);
-        if (question.Length is 0 or > HelpLimits.QuestionLength) return Result<HelpArticleRow>.Failure(HelpErrors.QuestionInvalid);
-        if (answer.Length is 0 or > HelpLimits.AnswerLength) return Result<HelpArticleRow>.Failure(HelpErrors.AnswerInvalid);
-
+        if (question.Length is 0 or > HelpLimits.QuestionLength) return HelpErrors.QuestionInvalid;
+        if (answer.Length is 0 or > HelpLimits.AnswerLength) return HelpErrors.AnswerInvalid;
         var now = clock.GetUtcNow();
         var found = await FindOrCreateAsync(command.Id, now, cancellationToken);
-        if (!found.IsSuccess) return Result<HelpArticleRow>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
         var article = found.Value;
-        var by = operation.Value.User;
-        article.Write(question, answer, HelpSubjects.OfAny(draft.Subject), FaqEntry.AudienceOf(draft.Audience), draft.Published, by, now);
-        store.Put(article);
-        if (draft.SourceRequestId is { } source && await requests.FindAsync(HelpScope.Everything, source, cancellationToken) is { } request)
+        article.Write(question, answer, HelpSubjects.OfAny(draft.Subject), FaqEntry.AudienceOf(draft.Audience), draft.Published, operation.Value.User, now);
+        var kept = await changes.RunAsync(token => KeepAsync(article, draft.SourceRequestId, token), _ => lines.OnArticle(HelpAuditActions.FaqSaved, article.Id), cancellationToken);
+        return kept.Map(FaqReading.Row);
+    }
+
+    private async Task<Result<FaqEntry>> KeepAsync(FaqEntry article, long? sourceId, CancellationToken cancellationToken)
+    {
+        await store.KeepAsync(article, cancellationToken);
+        if (sourceId is { } source && await requests.HoldAsync(HelpScope.Everything, source, cancellationToken) is { } request)
         {
             request.Became(article.Id);
-            requests.Put(request);
+            await requests.UpdateAsync(request, cancellationToken);
         }
 
-        await audit.ArticleAsync(by, "help.faq.saved", article.Id, cancellationToken);
-        await store.SaveAsync(cancellationToken);
-        return Result<HelpArticleRow>.Success(FaqReading.Row(article));
+        return Result<FaqEntry>.Success(article);
     }
 
     private async Task<Result<FaqEntry>> FindOrCreateAsync(Guid? id, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (id is { } known)
-            return await store.FindAsync(known, cancellationToken) is { } article ? Result<FaqEntry>.Success(article) : Result<FaqEntry>.Failure(HelpErrors.ArticleNotFound);
-        if (await store.CountAsync(cancellationToken) >= HelpLimits.MaximumArticles) return Result<FaqEntry>.Failure(HelpErrors.TooManyArticles);
+        if (id is { } known) return await store.FindAsync(known, cancellationToken) is { } article ? Result<FaqEntry>.Success(article) : HelpErrors.ArticleNotFound;
+        if (await store.CountAsync(cancellationToken) >= HelpLimits.MaximumArticles) return HelpErrors.TooManyArticles;
         return Result<FaqEntry>.Success(new FaqEntry(Guid.NewGuid(), await store.NextPositionAsync(cancellationToken), now));
     }
 }

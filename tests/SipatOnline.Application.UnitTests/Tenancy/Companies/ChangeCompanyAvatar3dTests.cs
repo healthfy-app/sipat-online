@@ -48,10 +48,10 @@ public sealed class ChangeCompanyAvatar3dTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(!enabled, scene.Store.Row(CompanyScene.CompanyId).Avatar3dDisabled);
-        Assert.Equal(new[] { "audit:" + action, "save" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:" + action, "commit" }, scene.Journal);
     }
 
     private static Task<Result<Done>> Handle(CompanyScene scene, bool enabled) =>
-        new ChangeCompanyAvatar3d(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+        new ChangeCompanyAvatar3d(scene.Desk)
             .HandleAsync(new ChangeCompanyAvatar3dCommand(CompanyScene.CompanyId, enabled), CancellationToken.None);
 }

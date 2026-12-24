@@ -22,7 +22,6 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(api.getCompanyRegistry).mockResolvedValue({
     units: [{ id: 'vila', name: 'Vila Velha', isActive: true, peopleCount: 3 }], sectors: [],
-    rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false },
   });
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });

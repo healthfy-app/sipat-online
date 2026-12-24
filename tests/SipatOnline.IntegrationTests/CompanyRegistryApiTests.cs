@@ -141,31 +141,6 @@ public sealed class CompanyRegistryApiTests
     }
 
     [DockerFact]
-    public async Task Rules_StartAllOff_AndSave()
-    {
-        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        await InitializeDatabaseAsync(factory);
-        using var admin = CreateClient(factory);
-        await SignInAdminAsync(admin);
-        var token = await GetAntiforgeryTokenAsync(admin);
-
-        var initial = await admin.GetFromJsonAsync<CompanyRegistry>("/api/admin/registry");
-        Assert.NotNull(initial);
-        Assert.Equal(new ProfileRules(false, false, false, false, false), initial.Rules);
-
-        using var saved = await SendJsonWithAntiforgeryAsync(admin, HttpMethod.Put, "/api/admin/registry/rules",
-            new ProfileRules(false, false, false, false, true), token);
-        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-
-        var after = await admin.GetFromJsonAsync<CompanyRegistry>("/api/admin/registry");
-        Assert.NotNull(after);
-        // no field is required any more: what a company once marked is kept, and asks nothing of anyone
-        Assert.Equal(new ProfileRules(false, false, false, false, false), after.Rules);
-    }
-
-    [DockerFact]
     public async Task Registry_IsTenantScoped()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
@@ -242,9 +217,6 @@ public sealed class CompanyRegistryApiTests
         using var add = await SendJsonWithAntiforgeryAsync(participant, HttpMethod.Post, "/api/admin/registry/sectors",
             new AddRegistryItemsRequest(["Qualquer"]), token);
         Assert.Equal(HttpStatusCode.Forbidden, add.StatusCode);
-        using var rules = await SendJsonWithAntiforgeryAsync(participant, HttpMethod.Put, "/api/admin/registry/rules",
-            new ProfileRules(true, true, true, true, true), token);
-        Assert.Equal(HttpStatusCode.Forbidden, rules.StatusCode);
     }
 
     [DockerFact]
@@ -267,18 +239,11 @@ public sealed class CompanyRegistryApiTests
         using (var same = await SendJsonWithAntiforgeryAsync(admin, HttpMethod.Put, $"/api/admin/registry/sectors/{sector.Id:D}",
             new UpdateRegistryItemRequest("Produção Sul", true), token))
             Assert.Equal(HttpStatusCode.OK, same.StatusCode);
-        using (var rules = await SendJsonWithAntiforgeryAsync(admin, HttpMethod.Put, "/api/admin/registry/rules",
-            new ProfileRules(false, true, false, false, false), token))
-            Assert.Equal(HttpStatusCode.OK, rules.StatusCode);
-        using (var sameRules = await SendJsonWithAntiforgeryAsync(admin, HttpMethod.Put, "/api/admin/registry/rules",
-            new ProfileRules(false, true, false, false, false), token))
-            Assert.Equal(HttpStatusCode.OK, sameRules.StatusCode);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.Equal(1, await db.AuditEntries.CountAsync(entry => entry.Action == "identity.registry.sector_added"));
         Assert.Equal(1, await db.AuditEntries.CountAsync(entry => entry.Action == "identity.registry.sector_updated" && entry.SubjectId == sector.Id.ToString("D")));
-        Assert.Equal(1, await db.AuditEntries.CountAsync(entry => entry.Action == "identity.registry.rules_changed"));
     }
 
     [DockerFact]

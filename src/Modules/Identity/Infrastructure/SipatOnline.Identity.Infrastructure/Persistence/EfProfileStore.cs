@@ -8,51 +8,66 @@ using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The picture and the character of each person, changed in the request's context and saved by <see cref="SaveAsync"/>.</summary>
 public sealed class EfProfileStore(PlatformDbContext db) : IProfileStore
 {
-    public async Task<ProfileOwner?> AccountAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var owner = await db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => new { user.TenantId })
+    public Task<ProfileOwner?> AccountAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Users.Where(user => user.Id == userId)
+            .Select(user => new ProfileOwner(user.TenantId == null ? null : new TenantId(user.TenantId.Value)))
             .SingleOrDefaultAsync(cancellationToken);
-        return owner is null ? null : new ProfileOwner(owner.TenantId);
-    }
 
-    public async Task KeepPictureAsync(
+    public Task KeepPictureAsync(
         Guid userId,
-        Guid? tenantId,
+        TenantId? tenantId,
         byte[] picture,
         string version,
         DateTimeOffset changedAt,
-        CancellationToken cancellationToken)
-    {
-        var row = await db.UserPictures.SingleOrDefaultAsync(item => item.UserId == userId, cancellationToken);
-        if (row is null) db.UserPictures.Add(row = new UserPictureEntity { UserId = userId });
-        row.TenantId = tenantId;
-        row.Data = picture;
-        row.Version = version;
-        row.UpdatedAt = changedAt;
-    }
+        CancellationToken cancellationToken) =>
+        KeepAsync(
+            new UserPictureEntity { UserId = userId, TenantId = tenantId?.Value, Data = picture, Version = version, UpdatedAt = changedAt },
+            kept => db.UserPictures.Where(item => item.UserId == kept.UserId).ExecuteUpdateAsync(set => set
+                .SetProperty(item => item.TenantId, kept.TenantId)
+                .SetProperty(item => item.Data, kept.Data)
+                .SetProperty(item => item.Version, kept.Version)
+                .SetProperty(item => item.UpdatedAt, kept.UpdatedAt), cancellationToken),
+            cancellationToken);
 
-    public async Task<ProfileOwner?> FindPictureAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var row = await db.UserPictures.SingleOrDefaultAsync(item => item.UserId == userId, cancellationToken);
-        return row is null ? null : new ProfileOwner(row.TenantId);
-    }
+    public Task<ProfileOwner?> FindPictureAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.UserPictures.Where(item => item.UserId == userId)
+            .Select(item => new ProfileOwner(item.TenantId == null ? null : new TenantId(item.TenantId.Value)))
+            .SingleOrDefaultAsync(cancellationToken);
 
-    public void RemovePicture(Guid userId) => db.UserPictures.Remove(db.UserPictures.Local.Single(row => row.UserId == userId));
+    public Task RemovePictureAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.UserPictures.Where(item => item.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
     public Task<bool> ModeratesAsync(TenantId tenantId, CompanyReach reach, Guid userId, CancellationToken cancellationToken) =>
         CompanyLevels.MayModerateAsync(db, tenantId.Value, reach, userId, cancellationToken);
 
-    public async Task KeepAvatarAsync(Guid userId, Guid? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken)
-    {
-        var row = await db.UserAvatars.SingleOrDefaultAsync(item => item.UserId == userId, cancellationToken);
-        if (row is null) db.UserAvatars.Add(row = new UserAvatarEntity { UserId = userId });
-        row.TenantId = tenantId;
-        row.Look = look;
-        row.UpdatedAt = changedAt;
-    }
+    public Task KeepAvatarAsync(Guid userId, TenantId? tenantId, string look, DateTimeOffset changedAt, CancellationToken cancellationToken) =>
+        KeepAsync(
+            new UserAvatarEntity { UserId = userId, TenantId = tenantId?.Value, Look = look, UpdatedAt = changedAt },
+            kept => db.UserAvatars.Where(item => item.UserId == kept.UserId).ExecuteUpdateAsync(set => set
+                .SetProperty(item => item.TenantId, kept.TenantId)
+                .SetProperty(item => item.Look, kept.Look)
+                .SetProperty(item => item.UpdatedAt, kept.UpdatedAt), cancellationToken),
+            cancellationToken);
 
-    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Puts a row in place of the one the person had, which is not read, or makes the first one. Two sent at the same
+    /// moment may both find none: the second one then replaces the first, instead of failing.
+    /// </summary>
+    private async Task KeepAsync<TRow>(TRow row, Func<TRow, Task<int>> replaceAsync, CancellationToken cancellationToken)
+        where TRow : class
+    {
+        if (await replaceAsync(row) > 0) return;
+        db.Add(row);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            db.Entry(row).State = EntityState.Detached;
+            await replaceAsync(row);
+        }
+    }
 }

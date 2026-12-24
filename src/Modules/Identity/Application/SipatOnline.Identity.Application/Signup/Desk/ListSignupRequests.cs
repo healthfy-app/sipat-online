@@ -17,40 +17,24 @@ public sealed class ListSignupRequests(CompanyPeopleAccess people, ISignupQueueQ
     {
         var manager = await people.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<SignupQueue>.Failure(manager.Error);
-        var (tenantId, reach, _) = manager.Value;
-        var tenant = tenantId.Value;
+        var (tenant, reach, _) = manager.Value;
         var term = string.IsNullOrWhiteSpace(query.Search) ? null : ProfileText.CatalogKey(query.Search);
-        var scope = reach.Narrow(query.Scope);
-        var offset = Math.Max(0, query.Offset);
+        var search = new SignupSearch(reach.Narrow(query.Scope), query.LinkId, term);
         var listed = await queue.HasRosterAsync(tenant, cancellationToken);
-        // the pictures stay out of the list: each is asked for by its own address. With an HR list, what tells an alert is
-        // read for all of them, for how many are clean; without one nobody is clean, and only the page is read
-        IReadOnlyList<SignupQueueRow> page;
-        IReadOnlyDictionary<Guid, SignupAlert> found;
-        int total, clean;
-        if (listed)
-        {
-            var (count, all) = await queue.PendingAsync(tenant, scope, query.LinkId, term, 0, null, cancellationToken);
-            var asked = await alerts.ReadAsync(tenant, reach, listed, all.Select(SignupAsking.Of).ToArray(), cancellationToken);
-            found = asked;
-            page = all.Skip(offset).Take(PageSize).ToArray();
-            total = count;
-            clean = all.Count(item => asked[item.Id].Alerts.Count == 0);
-        }
-        else
-        {
-            (total, page) = await queue.PendingAsync(tenant, scope, query.LinkId, term, offset, PageSize, cancellationToken);
-            found = await alerts.ReadAsync(tenant, reach, listed, page.Select(SignupAsking.Of).ToArray(), cancellationToken);
-            clean = 0;
-        }
+        // the pictures stay out of the list: each is asked for by its own address
+        var (total, page) = await queue.PendingAsync(tenant, search, Math.Max(0, query.Offset), PageSize, cancellationToken);
+        if (total == 0) return Result<SignupQueue>.Success(new SignupQueue([], 0, 0, listed));
 
+        var names = await alerts.NamesAsync(tenant, reach, cancellationToken);
+        var found = await alerts.ReadAsync(tenant, reach, names, listed, page.Select(SignupAsking.Of).ToArray(), cancellationToken);
+        var clean = listed ? (await alerts.CleanAsync(tenant, names, search, cancellationToken)).Count : 0;
         var door = await queue.DoorIdAsync(tenant, cancellationToken);
         var places = await queue.PlaceNamesAsync(tenant, page.Select(item => item.UnitId).OfType<Guid>().Distinct().ToArray(),
             page.Select(item => item.SectorId).OfType<Guid>().Distinct().ToArray(), cancellationToken);
         return Result<SignupQueue>.Success(new SignupQueue(page.Select(item => new SignupWaiting(item.Id, item.Name, item.Registration, item.Email, item.Phone,
                 item.UnitId, item.UnitId is { } unit ? places.Units.GetValueOrDefault(unit) : null, item.SectorId,
                 item.SectorId is { } sector ? places.Sectors.GetValueOrDefault(sector) : null,
-                item.Login, item.LinkName, item.CreatedAt, item.PictureVersion is null ? null : $"/api/signup/pictures/{item.Id:D}?v={item.PictureVersion}",
+                item.Login, item.LinkName, item.CreatedAt, item.PictureVersion,
                 found[item.Id].Alerts, found[item.Id].ListName, item.LinkId is not null && item.LinkId == door)).ToArray(),
             total, clean, listed));
     }

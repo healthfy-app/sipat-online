@@ -1,4 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Signup;
@@ -9,8 +11,18 @@ namespace SipatOnline.Identity.Infrastructure.Signup;
 internal static class SignupRequestScope
 {
     /// <summary>Who waits in a company, of the scope.</summary>
-    public static IQueryable<SignupRequestEntity> Pending(PlatformDbContext db, Guid tenant, PeopleScope scope) =>
-        Within(db.SignupRequests.OfCompany(tenant).Where(item => item.Status == SignupStatus.Pending), scope);
+    public static IQueryable<SignupRequestEntity> Pending(PlatformDbContext db, TenantId tenant, PeopleScope scope) =>
+        Within(db.SignupRequests.OfCompany(tenant.Value).Where(item => item.Status == SignupStatus.Pending), scope);
+
+    /// <summary>The same, only whom the desk is looking for.</summary>
+    public static IQueryable<SignupRequestEntity> Matching(PlatformDbContext db, TenantId tenant, SignupSearch search)
+    {
+        var query = Pending(db, tenant, search.Scope);
+        if (search.LinkId is { } link) query = query.Where(item => item.LinkId == link);
+        if (search.Term is { } term)
+            query = query.Where(item => item.NameKey.Contains(term) || (item.RegistrationNumber != null && item.RegistrationNumber.Contains(term)));
+        return query;
+    }
 
     public static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
     {

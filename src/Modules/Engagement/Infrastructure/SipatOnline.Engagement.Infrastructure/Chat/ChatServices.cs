@@ -12,7 +12,7 @@ internal static class ChatServices
     public static IServiceCollection AddChat(this IServiceCollection services)
     {
         services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.SectionName)
-            .Validate(options => options.Kept > TimeSpan.Zero, $"{ChatOptions.SectionName}:{nameof(ChatOptions.Kept)} must be greater than zero.")
+            .Validate(options => options.IsValid, $"{ChatOptions.SectionName}: every time must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<ChatOptions>>().Value);
 
@@ -20,10 +20,8 @@ internal static class ChatServices
         services.AddScoped<IChatDirectory, EfChatDirectory>();
         services.AddScoped<IChatPosts, EfChatPosts>();
         services.AddScoped<IChatPresence, EfChatPresence>();
-        services.AddScoped<IChatPace, ChatPace>();
         services.AddScoped<ChatPageReading>();
         services.AddScoped<ChatAccess>();
-        services.AddScoped<ChatAudit>();
         services.AddScoped<ChatWriting>();
         services.AddScoped<ChatPosting>();
         services.AddScoped<IRetention, ChatRetention>();

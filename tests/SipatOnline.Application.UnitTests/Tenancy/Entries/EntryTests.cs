@@ -35,7 +35,8 @@ public sealed class EntryTests
 
         Assert.Equal((EntryStatus.Allowed, OrderPaymentStatus.Pending, (DateTimeOffset?)scene.Clock.Now), (line.Order.Entry, line.Order.Payment, line.Order.EntryAt));
         Assert.True(scene.Companies.Saved!.IsActive);
-        Assert.Equal(["begin", "audit:tenant.reactivated", "audit:tenant.access_until", "settings", "mail:PortalOpened", "audit:order.entry.allowed", "commit"], scene.Journal);
+        Assert.Equal(["begin", "settings", "audit:tenant.reactivated", "settings", "audit:tenant.access_until", "mail:PortalOpened", "audit:order.entry.allowed", "commit"],
+            scene.Journal);
         Assert.Equal(("operator-1", scene.Order.Id.ToString("D")), (scene.Audit.Records[^1].ActorId, scene.Audit.Records[^1].SubjectId));
         // the company is no longer at the door, but its line stays: it still owes the boleto
         Assert.Equal((0, 1), ((await scene.CountAsync()).Value, (await scene.ListAsync()).Value.Lines.Count));

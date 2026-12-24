@@ -4,7 +4,10 @@ using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
-/// <summary>The operation reads who asked for a quote on the site: the newest first, up to the last 500.</summary>
+/// <summary>
+/// Who asked for a quote on the site, the newest first, up to the last 500, for a screen that shows them all at once. It goes
+/// when the screen asks for a page (<see cref="ReadQuoteRequestPage"/>).
+/// </summary>
 public sealed class ListQuoteRequests(ICurrentActor actor, ITenantContext tenantContext, IQuoteRequestStore store)
     : IUseCase<ListQuoteRequestsQuery, IReadOnlyList<QuoteRequest>>
 {
@@ -15,6 +18,6 @@ public sealed class ListQuoteRequests(ICurrentActor actor, ITenantContext tenant
         if (!PlatformOperation.IsAsking(actor, tenantContext))
             return Result<IReadOnlyList<QuoteRequest>>.Failure(TenancyErrors.QuotesForbidden);
 
-        return Result<IReadOnlyList<QuoteRequest>>.Success(await store.LatestAsync(Latest, cancellationToken));
+        return Result<IReadOnlyList<QuoteRequest>>.Success((await store.PageAsync(null, new PageRequest(0, Latest), cancellationToken)).Items);
     }
 }

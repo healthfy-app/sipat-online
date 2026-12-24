@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 
@@ -6,8 +7,22 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 /// <summary>The entries of the orders kept by the other store, with the same conditions of the real one.</summary>
 internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntryStore
 {
-    public Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SiteOrder>>(
-        [.. orders.All.Where(order => order.Entry != EntryStatus.None).OrderByDescending(order => order.CreatedAt).Take(take)]);
+    /// <summary>What was asked for last. The choosing itself is of the database.</summary>
+    public EntryFilter? Asked { get; private set; }
+
+    public Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, CancellationToken cancellationToken)
+    {
+        Asked = filter;
+        var found = orders.All.Where(order => order.Entry != EntryStatus.None).OrderByDescending(order => order.CreatedAt).ToList();
+        return Task.FromResult(page.Of<SiteOrder>([.. found.Skip(page.Offset).Take(page.Limit)], found.Count));
+    }
+
+    /// <summary>One tally for each order, as if no two were alike. A search finds the companies whose name has it.</summary>
+    public Task<IReadOnlyList<EntryTally>> TallyAsync(string? search, DateOnly today, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<EntryTally>>([.. orders.All
+            .Where(order => order.Entry != EntryStatus.None && order.Buyer.Company.Contains(search ?? "", StringComparison.OrdinalIgnoreCase))
+            .Select(order => new EntryTally(order.Entry, order.Status, order.CompanyId is not null, order.IsPaidAfterBlocked,
+                order.DueOn < today, 1, order.Value))]);
 
     public Task<int> CountWaitingAsync(CancellationToken cancellationToken) => Task.FromResult(orders.All.Count(order =>
         order is { Entry: EntryStatus.Waiting, CompanyId: not null, Status: not SiteOrderStatus.Refunded } || order.IsPaidAfterBlocked));

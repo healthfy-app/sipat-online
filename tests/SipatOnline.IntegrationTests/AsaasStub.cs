@@ -31,6 +31,9 @@ internal sealed class AsaasStub : HttpMessageHandler
     /// <summary>Makes the next charge and loses the answer on the way.</summary>
     public bool LoseAnswer { get; set; }
 
+    /// <summary>What the line of a boleto waits for, as a bank that takes its time.</summary>
+    public Task BeforeLine { get; set; } = Task.CompletedTask;
+
     public string Approval { get; set; } = "APPROVED";
 
     public bool HasPixKey { get; set; } = true;
@@ -54,6 +57,7 @@ internal sealed class AsaasStub : HttpMessageHandler
         if (Forbidden is { } step && path.StartsWith(step, StringComparison.Ordinal)) return Refused("insufficient_permission", HttpStatusCode.Forbidden);
 
         var parts = path.TrimEnd('/').Split('/');
+        if (parts is [_, _, "identificationField"]) await BeforeLine;
         return (request.Method.Method, parts[0], parts.Length) switch
         {
             ("GET", "myAccount", _) => Json(new JsonObject { ["general"] = Approval }),

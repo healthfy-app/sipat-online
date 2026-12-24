@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Entries;
@@ -16,13 +18,39 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
     private IQueryable<SiteOrderEntity> Entries => db.SiteOrders.AsNoTracking().Where(item => item.Entry != (int)EntryStatus.None &&
         (item.OpenedCompanyId == null || db.Tenants.Any(company => company.Id == item.OpenedCompanyId && !company.IsDemo)));
 
-    public async Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
-        await Entries.OrderByDescending(item => item.CreatedAt).Take(take).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
+    public async Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, CancellationToken cancellationToken)
+    {
+        var found = Of(Entries.Matching(filter.Search), filter.Group);
+        if (filter.CompanyId is { } company) found = found.Where(item => item.OpenedCompanyId == company);
+        var total = await found.CountAsync(cancellationToken);
+        var orders = await Sorted(found, filter.Group).Skip(page.Offset).Take(page.Limit).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
+        return page.Of(orders, total);
+    }
+
+    public async Task<IReadOnlyList<EntryTally>> TallyAsync(string? search, DateOnly today, CancellationToken cancellationToken)
+    {
+        var start = Brasilia.StartOf(today);
+        return await Entries.Matching(search)
+            .GroupBy(item => new
+            {
+                item.Entry,
+                item.Status,
+                HasCompany = item.OpenedCompanyId != null,
+                IsPaidAfterBlocked = item.Entry == (int)EntryStatus.Blocked && item.PaidAt > item.EntryAt &&
+                    (item.Status == (int)SiteOrderStatus.Paid || item.Status == (int)SiteOrderStatus.Active),
+                // by the day of its boleto or, of a company that came in and left the boleto, by the day it bought
+                IsOverdue = item.Status == (int)SiteOrderStatus.Pending && (item.BoletoDueOn != null
+                    ? item.BoletoDueOn < today
+                    : item.Entry == (int)EntryStatus.Allowed && item.OpenedCompanyId != null && item.CreatedAt < start)
+            })
+            .Select(same => new EntryTally((EntryStatus)same.Key.Entry, (SiteOrderStatus)same.Key.Status, same.Key.HasCompany, same.Key.IsPaidAfterBlocked,
+                same.Key.IsOverdue, same.Count(), same.Sum(item => item.Value)))
+            .ToListAsync(cancellationToken);
+    }
 
     public Task<int> CountWaitingAsync(CancellationToken cancellationToken) =>
-        Entries.CountAsync(item => item.Status != (int)SiteOrderStatus.Refunded &&
-            ((item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null) ||
-                (item.Entry == (int)EntryStatus.Blocked && item.PaidAt > item.EntryAt)), cancellationToken);
+        Of(Entries, EntryGroup.Pending).CountAsync(item => item.Entry == (int)EntryStatus.Blocked ||
+            (item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null), cancellationToken);
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.SiteOrders.AsNoTracking().Where(item => item.OpenedCompanyId == companyId && item.RenewsCompanyId == null && item.Entry != (int)EntryStatus.None)
@@ -55,6 +83,30 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
                 .SetProperty(item => item.PaidAt, (DateTimeOffset?)null), cancellationToken),
         }) == 1;
     }
+
+    /// <summary>The orders of each list of the screen: what <see cref="EntryTally.Place"/> says, in the words of the database.</summary>
+    private static IQueryable<SiteOrderEntity> Of(IQueryable<SiteOrderEntity> entries, EntryGroup? group) => group switch
+    {
+        EntryGroup.Pending => entries.Where(item =>
+            (item.Entry == (int)EntryStatus.Waiting && item.Status != (int)SiteOrderStatus.Refunded) ||
+            (item.Entry == (int)EntryStatus.Allowed && item.Status == (int)SiteOrderStatus.Pending) ||
+            (item.Entry == (int)EntryStatus.Blocked && item.PaidAt > item.EntryAt &&
+                (item.Status == (int)SiteOrderStatus.Paid || item.Status == (int)SiteOrderStatus.Active))),
+        EntryGroup.Settled => entries.Where(item => item.Entry == (int)EntryStatus.Allowed &&
+            (item.Status == (int)SiteOrderStatus.Paid || item.Status == (int)SiteOrderStatus.Active)),
+        EntryGroup.Closed => entries.Where(item => item.Status == (int)SiteOrderStatus.Refunded || (item.Entry == (int)EntryStatus.Blocked &&
+            (item.Status == (int)SiteOrderStatus.Pending || item.PaidAt == null || item.EntryAt == null || item.PaidAt <= item.EntryAt))),
+        _ => entries,
+    };
+
+    private static IOrderedQueryable<SiteOrderEntity> Sorted(IQueryable<SiteOrderEntity> found, EntryGroup? group) => (group switch
+    {
+        // the ones to decide about before the ones that only owe, and the first to arrive before the others
+        EntryGroup.Pending => found.OrderBy(item => item.Entry == (int)EntryStatus.Allowed).ThenBy(item => item.EntryAt ?? item.CreatedAt),
+        EntryGroup.Settled => found.OrderByDescending(item => item.PaidAt),
+        EntryGroup.Closed => found.OrderByDescending(item => item.EntryAt ?? item.CreatedAt),
+        _ => found.OrderByDescending(item => item.CreatedAt),
+    }).ThenByDescending(item => item.Id);
 
     private IQueryable<SiteOrderEntity> One(Guid id) => db.SiteOrders.Where(item => item.Id == id);
 }

@@ -2,12 +2,13 @@ using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat;
 
-/// <summary>What was reported about the messages. Each one found keeps its row, which <see cref="Put"/> brings up to date.</summary>
+/// <summary>What was reported about the messages. It remembers nothing between one call and the next.</summary>
 public interface IChatComplaints
 {
     Task<ChatComplaint?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<bool> ReportedByAsync(long messageId, Guid reporter, CancellationToken cancellationToken);
+    /// <summary>Keeps a report. False when this person had already reported the message, even at this very moment.</summary>
+    Task<bool> TryAddAsync(ChatComplaint complaint, CancellationToken cancellationToken);
 
     /// <summary>The moderation already decided on a report of this message.</summary>
     Task<bool> ReviewedAsync(long messageId, CancellationToken cancellationToken);
@@ -15,10 +16,9 @@ public interface IChatComplaints
     /// <summary>Another report of the message still waits.</summary>
     Task<bool> OthersWaitAsync(long messageId, Guid except, CancellationToken cancellationToken);
 
-    /// <summary>Ends what waits about the message, for the next save.</summary>
-    Task ResolveAsync(long messageId, Guid by, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Keeps who decided on it and when. False when someone else had already decided.</summary>
+    Task<bool> SettleAsync(ChatComplaint complaint, CancellationToken cancellationToken);
 
-    void Add(ChatComplaint complaint);
-
-    void Put(ChatComplaint complaint);
+    /// <summary>Everything that waits about the message is over.</summary>
+    Task SettleAllAsync(long messageId, Guid by, DateTimeOffset now, CancellationToken cancellationToken);
 }

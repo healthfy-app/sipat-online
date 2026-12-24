@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Letters;
@@ -86,20 +87,8 @@ public static class TenancyErrors
 
     public static DomainError CompanyContextRequired { get; } = new("tenant.context.required", "Não foi possível identificar a empresa.");
 
-    public static DomainError BrandingForbidden { get; } =
-        new("tenant.branding.forbidden", "Você não tem permissão para alterar a marca.", ErrorKind.Forbidden);
-
     public static DomainError BrandingNotFound { get; } =
         new("tenant.not_found", "A configuração da empresa não foi encontrada.", ErrorKind.NotFound);
-
-    public static DomainError BrandingActorRequired { get; } =
-        new("tenant.branding.actor_required", "Não foi possível identificar o administrador.");
-
-    /// <summary>Logo and colors of its own are for the plans that have them.</summary>
-    public static DomainError BrandingUnavailable { get; } = new(
-        "tenant.branding.unavailable",
-        $"Logo e cores da empresa estão disponíveis a partir do plano {PlanFeatures.From(PlanFeature.Branding)}.",
-        ErrorKind.Forbidden);
 
     public static DomainError ImageNotFound { get; } = new("tenant.image.not_found", "A imagem não foi encontrada.", ErrorKind.NotFound);
 
@@ -118,6 +107,7 @@ public static class TenancyErrors
     public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
 
     public static DomainError LetterForbidden { get; } = new("letter.forbidden", "Só a operação escreve para as empresas.", ErrorKind.Forbidden);
+    public static DomainError LetterCompanyNotFound { get; } = new("letter.company.not_found", CompanyNotFound, ErrorKind.NotFound);
     public static DomainError LetterInvalid { get; } = new("letter.invalid", $"Escreva a mensagem, com até {CompanyLetterLengths.Text} letras.", ErrorKind.Validation);
     public static DomainError LetterEmailInvalid { get; } = new("letter.email.invalid", "Confira o e-mail: falta algo nele.", ErrorKind.Validation);
     public static DomainError LetterPhoneInvalid { get; } = new("letter.phone.invalid", "Confira o número do WhatsApp, com o DDD.", ErrorKind.Validation);
@@ -137,6 +127,10 @@ public static class TenancyErrors
 
     public static DomainError MarketTextTooLong { get; } =
         new("market.text.too_long", "O contato tem até 200 letras e a observação, até 500.", ErrorKind.Validation);
+
+    /// <summary>A list asked for by pages.</summary>
+    public static DomainError PageInvalid { get; } =
+        new("tenancy.page.invalid", $"Peça uma página que comece em 0 ou mais e tenha de 1 a {PageRequest.MaximumLimit} linhas.");
 
     public static DomainError QuotesForbidden { get; } =
         new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);

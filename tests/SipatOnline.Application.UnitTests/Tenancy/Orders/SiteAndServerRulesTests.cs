@@ -14,12 +14,9 @@ public sealed class SiteAndServerRulesTests
     public void The_site_reserves_the_addresses_the_server_does()
     {
         var reserved = Quoted(Regex.Match(Site("lib/address.ts"), @"reservedKeys = \[([^\]]*)\]").Groups[1].Value);
-        var server = Quoted(Regex.Match(Source("src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/Tenants/TenantKey.cs"),
-            @"ReservedValues[^{]*\{(?<names>[^}]*)\}").Groups["names"].Value, '"');
 
-        // the operation's address is refused apart from the tenant key (PortalAddresses)
-        Assert.Equal(server.Append("ops").Order(), reserved.Order());
-        Assert.All(server, name => Assert.False(TenantKey.Create(name).IsSuccess));
+        Assert.Equal(TenantKey.Reserved.Order(StringComparer.Ordinal), reserved.Order(StringComparer.Ordinal));
+        Assert.All(reserved, name => Assert.False(TenantKey.Create(name).IsSuccess));
     }
 
     [Fact]
@@ -55,8 +52,7 @@ public sealed class SiteAndServerRulesTests
         Assert.Contains($"'À vista, com {OrderWords.Listed(new PaymentsState(true, false, true, false))}.'", site, StringComparison.Ordinal);
     }
 
-    private static IReadOnlyList<string> Quoted(string list, char quote = '\'') =>
-        [.. Regex.Matches(list, $"{quote}([a-z]+){quote}").Select(match => match.Groups[1].Value)];
+    private static IReadOnlyList<string> Quoted(string list) => [.. Regex.Matches(list, "'([a-z]+)'").Select(match => match.Groups[1].Value)];
 
     private static string Site(string file) => Source($"src/Site/src/{file}");
 

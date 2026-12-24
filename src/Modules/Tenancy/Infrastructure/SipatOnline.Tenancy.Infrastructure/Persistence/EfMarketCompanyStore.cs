@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
@@ -7,6 +8,13 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider clock) : IMarketCompanyStore
 {
+    private static readonly Expression<Func<MarketCompanyEntity, MarketCompany>> Read = item => new MarketCompany(item.Id, item.RegisteredAt, item.Name,
+        item.CityCode, (MarketCompanySize)item.Size, item.Contact, item.Source, item.SourceUrl, item.Note, item.Address,
+        new MarketFigures(item.Activity, item.Capital, item.OpenedIn, item.Employees));
+
+    public Task<MarketCompany?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.MarketCompanies.AsNoTracking().Where(item => item.Id == id).Select(Read).SingleOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(IReadOnlyCollection<MarketCompany> companies, CancellationToken cancellationToken)
     {
         db.MarketCompanies.AddRange(companies.Select(company => new MarketCompanyEntity
@@ -31,13 +39,12 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
 
     public async Task<int> CompleteAsync(IReadOnlyCollection<MarketCompany> companies, CancellationToken cancellationToken)
     {
-        var cities = companies.Select(item => item.CityCode).Distinct().ToArray();
-        var there = (await db.MarketCompanies.Where(item => cities.Contains(item.CityCode)).ToListAsync(cancellationToken))
-            .ToLookup(item => (item.CityCode, item.Name.ToUpperInvariant()));
+        var there = (await Named([.. companies.Select(MarketCompanyName.Of)]).ToListAsync(cancellationToken))
+            .ToLookup(item => MarketCompanyName.Of(item.Name, item.CityCode));
         var completed = 0;
         foreach (var company in companies)
         {
-            foreach (var kept in there[(company.CityCode, company.Name.ToUpperInvariant())])
+            foreach (var kept in there[MarketCompanyName.Of(company)])
             {
                 kept.Activity ??= company.Figures?.Activity;
                 kept.Capital ??= company.Figures?.Capital;
@@ -60,9 +67,12 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
         await db.MarketCompanies.Where(item => item.Id == id).ExecuteUpdateAsync(
             company => company.SetProperty(item => item.Employees, employees).SetProperty(item => item.Size, (int)size), cancellationToken) > 0;
 
-    public async Task<IReadOnlyList<MarketCompanyName>> NamesInAsync(IReadOnlyCollection<int> cityCodes, CancellationToken cancellationToken) =>
-        await db.MarketCompanies.AsNoTracking().Where(item => cityCodes.Contains(item.CityCode))
-            .Select(item => new MarketCompanyName(item.Name, item.CityCode)).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<MarketCompanyName>> ThereAsync(IReadOnlyCollection<MarketCompanyName> names, CancellationToken cancellationToken)
+    {
+        var there = await Named(names).AsNoTracking().Select(item => new { item.Name, item.CityCode }).ToListAsync(cancellationToken);
+        // the query matches a name in any of the cities asked for; which city it is of is seen here
+        return [.. there.Select(item => MarketCompanyName.Of(item.Name, item.CityCode)).Intersect(names)];
+    }
 
     public async Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken) =>
         await db.MarketCompanies.Where(item => item.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
@@ -97,10 +107,16 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
             ? chosen.OrderByDescending(item => item.Capital ?? -1).ThenBy(item => item.Name)
             : chosen.OrderBy(item => item.Name);
         var items = await ordered.ThenBy(item => item.Id).Skip(query.Skip).Take(take)
-            .Select(item => new MarketCompany(item.Id, item.RegisteredAt, item.Name, item.CityCode, (MarketCompanySize)item.Size, item.Contact, item.Source,
-                item.SourceUrl, item.Note, item.Address, new MarketFigures(item.Activity, item.Capital, item.OpenedIn, item.Employees)))
-            .ToListAsync(cancellationToken);
+            .Select(Read).ToListAsync(cancellationToken);
         return new MarketCompanyPage(total, items);
+    }
+
+    /// <summary>The companies with one of these names in one of their cities: the index of the city finds them, and only the ones asked for are read.</summary>
+    private IQueryable<MarketCompanyEntity> Named(IReadOnlyCollection<MarketCompanyName> wanted)
+    {
+        var cities = wanted.Select(item => item.CityCode).Distinct().ToArray();
+        var names = wanted.Select(item => item.Name).Distinct().ToArray();
+        return db.MarketCompanies.Where(item => cities.Contains(item.CityCode) && names.Contains(item.Name.ToUpper()));
     }
 
     /// <summary>The companies the filter lets through, on the map and in the list alike.</summary>
@@ -115,14 +131,10 @@ public sealed class EfMarketCompanyStore(PlatformDbContext db, TimeProvider cloc
 
         if (filter.PeopleFrom is not null || filter.PeopleTo is not null)
         {
-            // who has only a size is let through when that size and the range asked for meet
-            var (from, to, unknown) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue, filter.PeopleUnknown);
-            var small = from <= 99 && to >= 20;
-            var medium = from <= 499 && to >= 100;
+            var (from, to) = (filter.PeopleFrom ?? 0, filter.PeopleTo ?? int.MaxValue);
+            var sizes = MarketCompanyRules.SizesWithin(from, to, filter.PeopleUnknown).Select(size => (int)size).ToArray();
             chosen = chosen.Where(item =>
-                (item.Employees != null && item.Employees >= from && item.Employees <= to)
-                || (item.Employees == null && ((small && item.Size == (int)MarketCompanySize.Small) || (medium && item.Size == (int)MarketCompanySize.Medium)
-                    || (unknown && item.Size == (int)MarketCompanySize.Unknown))));
+                (item.Employees != null && item.Employees >= from && item.Employees <= to) || (item.Employees == null && sizes.Contains(item.Size)));
         }
 
         if (filter.CapitalFrom is { } least) chosen = chosen.Where(item => item.Capital >= least);

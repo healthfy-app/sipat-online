@@ -15,8 +15,7 @@ public sealed class DisconnectPaymentAccount(PaymentAccountDoor door, IPaymentAc
         if (await door.RefusalAsync(command.Password, cancellationToken) is { } refusal) return Result<PaymentAccountView>.Failure(refusal);
 
         var account = await accounts.FindAsync(cancellationToken);
-        await door.WriteAsync("payment.account.disconnected", cancellationToken);
-        await accounts.RemoveAsync(cancellationToken);
+        await door.KeepAsync(accounts.RemoveAsync, PaymentAuditActions.Disconnected, cancellationToken);
         // the account is gone from here: its notices go too, even if the operation closes the page now
         if (account is not null) await desk.LeaveAsync(account, CancellationToken.None);
         return Result<PaymentAccountView>.Success(PaymentAccountView.Of(accounts.CanKeep, null));

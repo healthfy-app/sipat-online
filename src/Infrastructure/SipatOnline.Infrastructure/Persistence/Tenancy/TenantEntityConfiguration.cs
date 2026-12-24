@@ -16,9 +16,12 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.Name).HasMaxLength(TenantName.MaximumLength).IsRequired();
         builder.Property(tenant => tenant.LogoReference).HasMaxLength(2048);
         builder.Property(tenant => tenant.PortalBannerContentType).HasMaxLength(32);
+        builder.Property(tenant => tenant.PortalBannerVersion).HasMaxLength(16)
+            .HasComputedColumnSql("left(encode(sha256(\"PortalBannerData\"), 'hex'), 16)", stored: true);
         builder.Property(tenant => tenant.PrimaryColor).HasMaxLength(7).IsRequired();
         builder.Property(tenant => tenant.SecondaryColor).HasMaxLength(7).IsRequired();
-        builder.Property(tenant => tenant.CustomDomain).HasMaxLength(253);
+        // a company has no domain of its own: the column goes once no version in use reads it
+        builder.Property<string>("CustomDomain").HasMaxLength(253);
         builder.Property(tenant => tenant.RankingPrize).HasMaxLength(200);
         builder.Property(tenant => tenant.Contact).HasMaxLength(PlaceText.ContactLength);
         builder.Property(tenant => tenant.Address).HasMaxLength(PlaceText.AddressLength);
@@ -33,7 +36,7 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
             .HasFilter("\"IsDemo\" AND \"PartnerId\" IS NOT NULL");
         builder.HasOne<TenantEntity>().WithMany().HasForeignKey(tenant => tenant.PartnerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(tenant => tenant.Key).IsUnique();
-        builder.HasIndex(tenant => tenant.CustomDomain)
+        builder.HasIndex("CustomDomain")
             .IsUnique()
             .HasFilter("\"CustomDomain\" IS NOT NULL");
     }

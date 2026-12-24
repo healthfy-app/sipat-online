@@ -10,11 +10,9 @@ vi.mock('@/api', async (importOriginal) => ({
   addUnitSectors: vi.fn(), removeUnitSector: vi.fn(),
 }));
 
-const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
 const registry: api.CompanyRegistry = {
   units: [{ id: 'u-1', name: 'Minas Gerais', isActive: true, peopleCount: 3 }, { id: 'u-2', name: 'São Paulo', isActive: true, peopleCount: 0 }],
   sectors: [{ id: 's-1', name: 'RH', isActive: true, peopleCount: 2 }, { id: 's-2', name: 'TI', isActive: true, peopleCount: 0 }],
-  rules,
   unitSectors: [{ unitId: 'u-1', sectorId: 's-1', peopleCount: 2 }, { unitId: 'u-1', sectorId: 's-2', peopleCount: 0 }],
 };
 

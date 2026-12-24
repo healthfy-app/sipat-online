@@ -14,26 +14,18 @@ public sealed class SettleWaitingOrders(IWaitingOrders waiting, IUseCase<SettleP
     PaymentCheckup checkup, TimeProvider clock)
     : IUseCase<SettleWaitingOrdersCommand, int>
 {
-    /// <summary>One charge the gateway cannot read does not hold the others; this many in a row mean the gateway itself is away.</summary>
-    private const int Patience = 3;
-
     public async Task<Result<int>> HandleAsync(SettleWaitingOrdersCommand command, CancellationToken cancellationToken)
     {
         if (!await checkup.RunAsync(cancellationToken)) return Result<int>.Success(0);
         var asked = 0;
-        var failed = 0;
+        var patience = new GatewayPatience();
         foreach (var charge in await waiting.ChargesAsync(clock.GetUtcNow() - command.Window, command.Take, cancellationToken))
         {
-            if ((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess)
-            {
-                asked++;
-                failed = 0;
-            }
-            else if (++failed == Patience)
-            {
-                break;
-            }
+            var isAnswered = (await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess;
+            if (isAnswered) asked++;
+            if (!patience.GoesOnAfter(isAnswered)) break;
         }
+
         return Result<int>.Success(asked);
     }
 }

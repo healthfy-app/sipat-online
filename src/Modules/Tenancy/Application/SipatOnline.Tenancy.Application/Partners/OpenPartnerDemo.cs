@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;
@@ -14,8 +14,8 @@ public sealed class OpenPartnerDemo(
     ActingPartner acting,
     IPartnerQueries partners,
     NewAddress address,
-    PartnerDesk desk,
-    IApplicationUnitOfWork unitOfWork,
+    AuditedChange audited,
+    AuditLines lines,
     TimeProvider clock) : IUseCase<OpenPartnerDemoCommand, Guid>
 {
     /// <summary>How many people a demonstration holds: enough to show it, not to run a SIPAT on it.</summary>
@@ -25,21 +25,17 @@ public sealed class OpenPartnerDemo(
     {
         if (await acting.ManagedAsync(cancellationToken) is not { } partner) return Result<Guid>.Failure(PartnerErrors.PanelNotFound);
 
-        var now = clock.GetUtcNow();
-        if ((await partners.CompaniesAsync(partner.Id.Value, now, cancellationToken)).Any(card => card.IsDemo))
-            return Result<Guid>.Failure(PartnerErrors.DemoExists);
+        if (await partners.HasDemoAsync(partner.Id.Value, cancellationToken)) return Result<Guid>.Failure(PartnerErrors.DemoExists);
 
-        var created = Tenant.Create(command.Key, command.Name, now);
+        var created = Tenant.Create(command.Key, command.Name, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var demo = created.Value;
         var linked = demo.LinkToPartner(partner);
         if (!linked.IsSuccess) return Result<Guid>.Failure(linked.Error);
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var opened = await address.OpenAsync(demo, born => born with { Plan = CompanyPlan.Diamante, MaxPeople = People, IsDemo = true }, cancellationToken);
-        if (!opened.IsSuccess) return Result<Guid>.Failure(opened.Error);
-        await desk.WriteAsync(demo.Id, "tenant.demo.opened", "tenant", partner.Id.Value, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<Guid>.Success(demo.Id.Value);
+        var opened = await audited.RunAsync(
+            token => address.OpenAsync(demo, born => born with { Plan = CompanyPlan.Diamante, MaxPeople = People, IsDemo = true }, token),
+            _ => lines.In(demo.Id, PartnerAuditActions.DemoOpened, CompanyAuditActions.Subject, partner.Id.Value), cancellationToken);
+        return opened.Map(_ => demo.Id.Value);
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
@@ -53,6 +54,23 @@ public sealed class RenewalTests
     }
 
     [Fact]
+    public async Task Of_two_renewals_paid_at_the_same_instant_the_second_adds_its_days_to_the_first()
+    {
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync("pix");
+        scene.Companies.WhileWaiting = async companies =>
+        {
+            companies.WhileWaiting = null;
+            await companies.SaveAsync(scene.Company with { AccessUntil = Open.AddDays(30) }, CancellationToken.None);
+        };
+
+        await scene.PayAsync();
+
+        Assert.Equal(Open.AddDays(60), scene.Company.AccessUntil);
+        Assert.Equal(Open.AddDays(30), scene.Order.PreviousAccessUntil);
+    }
+
+    [Fact]
     public async Task Renewal_takes_plan_and_people_of_the_new_order()
     {
         var scene = new RenewalScene(Closed);
@@ -99,6 +117,8 @@ public sealed class RenewalTests
         Assert.Equal((Closed, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
         var undone = scene.Audit.Records.Where(record => record.Action == "tenant.access_until").Last();
         Assert.Equal(("operator-1", "2027-01-08→2026-12-01 · renovação desfeita"), (undone.ActorId, undone.Detail));
+        // a renewal of the site is counted by its order, never as a reopening of the operation
+        Assert.Equal([(AccessOrigin.Renewal, false), (AccessOrigin.RenewalUndone, false)], scene.History.Changes.Select(change => (change.Origin, change.IsReopening)));
 
         // paid while the operation keeps it out, it stays out until the operation says otherwise
         await scene.PayAsync();
@@ -169,6 +189,7 @@ public sealed class RenewalTests
         // the second's days and plan stay: thirty days from where the first started
         Assert.Equal((new DateOnly(2027, 1, 19), CompanyPlan.Diamante, (int?)300), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
         Assert.Contains(scene.Audit.Records, record => record.Detail == "2027-02-18→2027-01-19 · renovação desfeita (só os dias desta renovação)");
+        Assert.Equal(AccessOrigin.RenewalDaysTaken, scene.History.Changes[^1].Origin);
         Assert.DoesNotContain(scene.Audit.Records, record => record.Action == "tenant.plan.changed" && record.Detail!.Contains("desfeita", StringComparison.Ordinal));
     }
 

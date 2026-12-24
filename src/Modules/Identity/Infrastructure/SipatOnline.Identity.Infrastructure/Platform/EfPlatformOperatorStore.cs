@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
@@ -39,13 +38,8 @@ public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserMan
                     : IdentityErrors.CreateFailed);
             }
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(PlatformIdentityUserConfiguration.OperatorLoginIndex))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "UX_PlatformOperators_LoginIdentifier"
-        })
-        {
-            dbContext.Entry(user).State = EntityState.Detached;
             return Result<PlatformOperator>.Failure(PlatformOperatorErrors.DuplicateLogin);
         }
 

@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
@@ -11,9 +10,9 @@ namespace SipatOnline.Identity.Application.Sessions;
 public sealed class ClosedTerm(ICompanyAccessReader companies, TimeProvider clock)
 {
     /// <summary>The last open day of a closed company; null while it is open, or has no term.</summary>
-    public async Task<DateOnly?> UntilAsync(Guid company, CancellationToken cancellationToken)
+    public async Task<DateOnly?> UntilAsync(TenantId company, CancellationToken cancellationToken)
     {
-        var term = await companies.GetAsync(company, cancellationToken);
+        var term = await companies.GetAsync(company.Value, cancellationToken);
         return term.IsClosed(Brasilia.Today(clock)) ? term.Until : null;
     }
 }

@@ -81,7 +81,7 @@ public sealed class ImportLineReadingTests
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza", login: login, password: Password));
 
-        Assert.Equal(new ImportRejection(2, login, "O login é longo demais."), Assert.Single(result.Value.Rejected));
+        Assert.Equal(new ImportRejection(2, login, "O login deve ter no máximo 128 caracteres."), Assert.Single(result.Value.Rejected));
     }
 
     [Fact]

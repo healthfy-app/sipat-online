@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Engagement.Domain.Chat;
 
@@ -11,7 +12,9 @@ public static class ChatErrors
     public static DomainError NotMember { get; } = Forbidden("Você não participa do chat desta empresa.");
     public static DomainError ModeratorsOnly { get; } = Forbidden("Só a administração da empresa modera o chat.");
     public static DomainError AuthorOrModeration { get; } = Forbidden("Só quem escreveu ou a moderação remove a mensagem.");
-    public static DomainError OwnReport { get; } = Forbidden("A denúncia é sobre uma mensagem sua: outra pessoa da moderação ou a operação decide.");
+    public static DomainError OwnReport { get; } = Forbidden("A mensagem é sua: apague em vez de denunciar.");
+    public static DomainError OwnKeep { get; } = Forbidden("A denúncia é sobre uma mensagem sua: outra pessoa da moderação ou a operação decide.");
+    public static DomainError MuteSelf { get; } = Forbidden("Você não pode silenciar a si mesmo.");
     public static DomainError AuditOfAdministrator { get; } = Forbidden("A auditoria do chat é do administrador da empresa.");
     public static DomainError OperationSwitches { get; } = Forbidden("Somente a operação decide onde o chat fica ligado.");
     public static DomainError OperationExports { get; } = Forbidden("Somente a operação exporta o chat.");
@@ -47,8 +50,13 @@ public static class ChatErrors
     public static DomainError PeriodTooLong { get; } = new("chat.export.period", "Exporte até um ano por vez.");
     public static DomainError NothingToExport { get; } = new("chat.export.empty", "Não há mensagens nesse período.");
 
-    /// <summary>The text refused for what it carries (a link, a document number), saying why.</summary>
-    public static DomainError Unsafe(string refusal) => new("chat.message.unsafe", refusal);
+    /// <summary>The text refused for what it carries (endless lines, a wall of emoji, a link), saying why.</summary>
+    public static DomainError Unsafe(TextRefusal why) => new("chat.message.unsafe", why switch
+    {
+        TextRefusal.TooManyLines => $"O texto tem linhas demais (até {TextGuard.MaximumLines}).",
+        TextRefusal.TooManySymbols => $"O texto tem emojis demais (até {TextGuard.MaximumSymbols}).",
+        _ => "Por segurança, o chat não aceita links nem e-mails. Escreva sem o endereço."
+    });
 
     public static DomainError PlanRequired(string plan) =>
         new("chat.plan.required", $"O chat faz parte do plano {plan}. Mude o plano da empresa antes de ligar.", ErrorKind.Conflict);

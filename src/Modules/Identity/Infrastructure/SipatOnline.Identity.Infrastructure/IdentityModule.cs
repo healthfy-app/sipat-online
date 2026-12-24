@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Accounts;
@@ -32,6 +31,7 @@ public static class IdentityModule
         services.AddProfiles();
         services.AddPlatformDirectory();
         services.AddSignup();
+        services.AddContracts();
         services.AddUseCases(typeof(ProvisionUser).Assembly);
         return services;
     }
@@ -47,30 +47,23 @@ public static class IdentityModule
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
-        services.AddScoped<UnitCoordination>();
         services.AddScoped<UserAccess>();
-        services.AddScoped<UserJournal>();
-        services.AddScoped<ManagedUsers>();
         services.AddScoped<AccountAccess>();
+        services.AddScoped<AccountProvisioning>();
         services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
-        services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
-        services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
-        services.AddScoped<IValidator<ListParticipantsRequest>, ListParticipantsRequestValidator>();
         // the accounts and the password another module asks for
         services.AddScoped<ICompanyAccounts, CompanyAccounts>();
         services.AddScoped<ISignedInPassword, SignedInPassword>();
     }
 
-    /// <summary>The units and sectors of a company, what its people must fill in, and the sheet that brings them all at once.</summary>
+    /// <summary>The units and sectors of a company, and the sheet that brings its people all at once.</summary>
     private static void AddRegistry(this IServiceCollection services)
     {
         services.AddScoped<IRegistryQueries, EfRegistryQueries>();
         services.AddScoped<IRegistryStore, EfRegistryStore>();
         services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
-        services.AddScoped<IProfileRulesStore, EfProfileRulesStore>();
         services.AddScoped<RegistryAccess>();
-        services.AddScoped<RegistryHistory>();
         services.AddScoped<IParticipantImportStore, EfParticipantImportStore>();
         services.AddScoped<ImportLineUpdate>();
         services.AddScoped<ImportLineCreation>();

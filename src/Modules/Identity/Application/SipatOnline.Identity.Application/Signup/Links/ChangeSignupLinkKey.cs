@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
@@ -13,16 +13,17 @@ public sealed class ChangeSignupLinkKey(SignupLinkAccess access, ISignupLinkStor
     public async Task<Result<SignupLinkView>> HandleAsync(ChangeSignupLinkKeyCommand command, CancellationToken cancellationToken)
     {
         var found = await access.FindAsync(command.Id, cancellationToken);
-        if (!found.IsSuccess) return Result<SignupLinkView>.Failure(found.Error);
+        if (!found.IsSuccess) return found.Error;
+
         string? chosen = null;
         if (!string.IsNullOrWhiteSpace(command.Key))
         {
             chosen = SignupKey.Chosen(command.Key);
-            if (chosen is null) return Result<SignupLinkView>.Failure(SignupLinkErrors.KeyInvalid);
+            if (chosen is null) return SignupLinkErrors.KeyInvalid;
             var hash = SignupKey.Hash(SignupKey.Normalize(chosen)!);
-            if (await links.KeyTakenAsync(hash, command.Id, cancellationToken)) return Result<SignupLinkView>.Failure(SignupLinkErrors.KeyTaken);
+            if (await links.KeyTakenAsync(hash, command.Id, cancellationToken)) return SignupLinkErrors.KeyTaken;
         }
 
-        return await saver.SaveKeyAsync(keys.WithKey(found.Value, chosen) with { Misses = 0 }, "signup.link.key_changed", cancellationToken);
+        return await saver.UpdateAsync(keys.WithKey(found.Value, chosen) with { Misses = 0 }, SignupAuditActions.LinkKeyChanged, cancellationToken);
     }
 }

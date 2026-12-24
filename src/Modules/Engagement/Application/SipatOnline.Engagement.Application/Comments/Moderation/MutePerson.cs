@@ -1,25 +1,21 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Application.Mutes;
 using SipatOnline.Engagement.Domain.Comments;
 
 namespace SipatOnline.Engagement.Application.Comments.Moderation;
 
-/// <summary>A silenced person reads, and writes neither comments nor in the chat: it is one list for both.</summary>
-public sealed class MutePerson(CommentAccess access, ICommentDirectory directory, IMuteList mutes, ICommentStore comments, CommentAudit audit, TimeProvider clock)
-    : IUseCase<MutePersonCommand, Done>
+/// <summary>Silences a person of the company from a comment of theirs, or lets them write again: see <see cref="SetMute"/>.</summary>
+public sealed class MutePerson(CommentAccess access, SetMute mute) : IUseCase<MutePersonCommand, Done>
 {
-    private const string MutedReason = "Silenciado a partir de um comentário";
+    private const string FromComment = "Silenciado a partir de um comentário";
+    private static readonly MuteRefusals Refusals = new(CommentErrors.MuteSelf, CommentErrors.NoPerson);
 
     public async Task<Result<Done>> HandleAsync(MutePersonCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratorAsync(cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var viewer = found.Value;
-        if (command.UserId == viewer.User) return CommentErrors.MuteSelf;
-        if (!await directory.MayModerateAsync(viewer, command.UserId, cancellationToken)) return CommentErrors.NoPerson;
-        if (!await mutes.SetAsync(viewer.Tenant, command.UserId, command.Muted, viewer.User, MutedReason, clock.GetUtcNow(), cancellationToken)) return Done.Success;
-        await audit.WriteAsync(viewer, command.Muted ? "chat.person.muted" : "chat.person.unmuted", "user", command.UserId.ToString("D"), cancellationToken);
-        await comments.SaveAsync(cancellationToken);
-        return Done.Success;
+        return await mute.SetAsync(new MuteOrder(viewer.Tenant, viewer.User, viewer.Reach, command.UserId, command.Muted, FromComment), Refusals, cancellationToken);
     }
 }

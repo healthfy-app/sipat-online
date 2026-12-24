@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Domain.Finance;
@@ -24,9 +25,6 @@ public static class DirectSaleRules
         if (terms.People is < 1 or > MaximumPeople) return FinanceErrors.PeopleInvalid;
         if (terms.Day < FirstDay || terms.Day > today.AddYears(YearsAhead)) return FinanceErrors.DayInvalid;
         if (terms.Received && terms.Day > today) return FinanceErrors.ReceivedAhead;
-        return Note(terms.Note) is { Length: > DirectSaleLengths.Note } ? FinanceErrors.NoteTooLong : null;
+        return PlaceText.Clean(terms.Note) is { Length: > DirectSaleLengths.Note } ? FinanceErrors.NoteTooLong : null;
     }
-
-    /// <summary>The note as it is kept: without the spaces around it, and none at all when it says nothing.</summary>
-    public static string? Note(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

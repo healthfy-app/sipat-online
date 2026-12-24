@@ -10,16 +10,10 @@ using SipatOnline.Infrastructure.Persistence.Identity;
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 /// <summary>The administrator's profile of the accounts, through ASP.NET Identity, which saves the same context.</summary>
-public sealed class EfCompanyAccountStore(
-    PlatformDbContext db,
-    UserManager<PlatformIdentityUser> users,
-    UnitCoordination coordination) : ICompanyAccountStore
+public sealed class EfCompanyAccountStore(PlatformDbContext db, UserManager<PlatformIdentityUser> users) : ICompanyAccountStore
 {
     public Task<bool> IsAdministratorAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
         Administrators(tenantId).AnyAsync(user => user.Id == userId, cancellationToken);
-
-    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
-        coordination.RevokeAsync(tenantId.Value, userIds, cancellationToken);
 
     public async Task<Result<Done>> GiveAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
     {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Infrastructure.Persistence.Identity;
@@ -11,8 +12,8 @@ public sealed class CompanySectorEntityConfiguration : IEntityTypeConfiguration<
         builder.ToTable("CompanySectors", "identity");
         builder.HasKey(sector => sector.Id);
         builder.Property(sector => sector.Id).ValueGeneratedNever();
-        builder.Property(sector => sector.Name).HasMaxLength(100).IsRequired();
-        builder.Property(sector => sector.NameKey).HasMaxLength(100).IsRequired();
+        builder.Property(sector => sector.Name).HasMaxLength(RegistryName.MaximumLength).IsRequired();
+        builder.Property(sector => sector.NameKey).HasMaxLength(RegistryName.MaximumLength).IsRequired();
         builder.Property(sector => sector.IsActive).IsRequired();
         builder.Property(sector => sector.CreatedAt).IsRequired();
         builder.HasOne<TenantEntity>()

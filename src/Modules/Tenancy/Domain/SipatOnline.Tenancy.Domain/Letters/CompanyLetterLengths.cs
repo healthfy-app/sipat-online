@@ -1,4 +1,5 @@
-using SipatOnline.Tenancy.Domain.Quotes;
+using SipatOnline.Tenancy.Domain.Contacts;
+
 
 namespace SipatOnline.Tenancy.Domain.Letters;
 
@@ -6,7 +7,7 @@ namespace SipatOnline.Tenancy.Domain.Letters;
 public static class CompanyLetterLengths
 {
     public const int CompanyName = 200;
-    public const int To = QuoteRequestRules.EmailLength;
+    public const int To = ContactRules.EmailLength;
     public const int Subject = 150;
     public const int Text = 4_000;
     public const int Author = 100;

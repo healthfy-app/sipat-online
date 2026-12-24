@@ -8,9 +8,8 @@ import { UnitMenu, UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } f
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyRegistry: vi.fn() }));
 
-const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
 const unit = (id: string, name: string, isActive = true) => ({ id, name, isActive, peopleCount: 1 });
-const company = (...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ units, sectors: [], rules });
+const company = (...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ units, sectors: [] });
 const withUnplaced = (unplaced: number, ...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ ...company(...units), people: 700, unplaced });
 
 function Probe() {

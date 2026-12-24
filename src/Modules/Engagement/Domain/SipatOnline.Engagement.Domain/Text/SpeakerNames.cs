@@ -13,4 +13,8 @@ public static class SpeakerNames
 
     /// <summary>Someone whose account is gone.</summary>
     public const string Unknown = "Colaborador";
+
+    /// <param name="name">The person's name; null when their account is gone.</param>
+    /// <param name="operation">They wrote as the operation, which never tells who of it wrote.</param>
+    public static string Of(string? name, bool operation = false) => operation ? Operation : name ?? Unknown;
 }

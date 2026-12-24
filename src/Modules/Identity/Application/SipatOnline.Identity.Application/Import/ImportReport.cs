@@ -6,7 +6,7 @@ public sealed record ImportReport(ImportResult Result, IReadOnlyList<CatalogAddi
     public static ImportReport Of(ImportPlan plan, ImportCompany company)
     {
         // only what an accepted line uses: a refused line adds nothing to the lists
-        var placed = plan.Creates.Select(created => (created.Account.UnitId, created.Account.SectorId))
+        var placed = plan.Creates.Select(created => (created.Person.UnitId, created.Person.SectorId))
             .Concat(company.People.Values.Select(person => (person.UnitId, person.SectorId))).ToArray();
         var usedUnits = placed.Select(place => place.UnitId).OfType<Guid>().ToHashSet();
         var usedSectors = placed.Select(place => place.SectorId).OfType<Guid>().ToHashSet();
@@ -15,7 +15,7 @@ public sealed record ImportReport(ImportResult Result, IReadOnlyList<CatalogAddi
         var credentials = plan.Creates.Select(created => created.Credential)
             .Concat(plan.NewPasswords.Select(change => change.Credential)).OrderBy(credential => credential.Row).ToArray();
         var unplaced = company.Units.HasAny
-            ? plan.Creates.Select(created => created.Account.UnitId).Concat(plan.Touched.Select(person => person.UnitId)).Count(unit => unit is null)
+            ? plan.Creates.Select(created => created.Person.UnitId).Concat(plan.Touched.Select(person => person.UnitId)).Count(unit => unit is null)
             : 0;
         return new ImportReport(
             new ImportResult(plan.Creates.Count, plan.Updated, plan.Unchanged, plan.Rejected, credentials,

@@ -2,20 +2,12 @@ using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Domain.Orders;
 
-/// <summary>The sizes and the forms of what an order carries; the site's own form keeps inside them.</summary>
+/// <summary>The sizes of what an order carries besides who bought it (ContactRules); the site's own form keeps inside them.</summary>
 public static class SiteOrderRules
 {
     public const int CnpjLength = Cnpj.Length;
-    public const int PhoneLength = 20;
     public const int ChargeIdLength = 80;
     public const int AddressLength = 500;
     public const int PixCodeLength = 1_000;
     public const int BoletoLineLength = 60;
-
-    /// <summary>The digits of a Brazilian phone with its area code, or null.</summary>
-    public static string? Phone(string? value)
-    {
-        var digits = new string([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
-        return digits.Length is 10 or 11 ? digits : null;
-    }
 }

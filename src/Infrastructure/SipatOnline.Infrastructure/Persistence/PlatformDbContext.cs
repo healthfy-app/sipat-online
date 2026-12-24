@@ -71,8 +71,6 @@ public sealed class PlatformDbContext(
 
     public DbSet<UnitCoordinatorEntity> UnitCoordinators => Set<UnitCoordinatorEntity>();
 
-    public DbSet<CompanyProfileRulesEntity> CompanyProfileRules => Set<CompanyProfileRulesEntity>();
-
     public DbSet<TenantEntity> Tenants => Set<TenantEntity>();
 
     public DbSet<AuditEntryEntity> AuditEntries => Set<AuditEntryEntity>();
@@ -151,6 +149,7 @@ public sealed class PlatformDbContext(
     public DbSet<SignupRosterEntity> SignupRoster => Set<SignupRosterEntity>();
     public DbSet<QuoteRequestEntity> QuoteRequests => Set<QuoteRequestEntity>();
 
+    public DbSet<CompanyAccessChangeEntity> CompanyAccessChanges => Set<CompanyAccessChangeEntity>();
     public DbSet<CompanyLetterEntity> CompanyLetters => Set<CompanyLetterEntity>();
     public DbSet<MarketCompanyEntity> MarketCompanies => Set<MarketCompanyEntity>();
     public DbSet<SiteOrderEntity> SiteOrders => Set<SiteOrderEntity>();

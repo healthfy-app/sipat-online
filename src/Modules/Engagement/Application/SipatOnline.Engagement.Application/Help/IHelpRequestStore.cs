@@ -2,10 +2,13 @@ using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Engagement.Application.Help;
 
-/// <summary>The requests, found and kept. What is found here is changed and handed back with <see cref="Put"/>, then saved.</summary>
+/// <summary>The requests, found and kept.</summary>
 public interface IHelpRequestStore
 {
     Task<HelpRequest?> FindAsync(HelpScope scope, long id, CancellationToken cancellationToken);
+
+    /// <summary>The same, to change it: until the transaction ends nobody else does.</summary>
+    Task<HelpRequest?> HoldAsync(HelpScope scope, long id, CancellationToken cancellationToken);
 
     Task<bool> ExistsAsync(HelpScope scope, long id, CancellationToken cancellationToken);
 
@@ -21,8 +24,6 @@ public interface IHelpRequestStore
     /// <summary>Keeps a new request right away, and numbers it.</summary>
     Task AddAsync(HelpRequest request, CancellationToken cancellationToken);
 
-    /// <summary>What changed in a request found or added, for the next save.</summary>
-    void Put(HelpRequest request);
-
-    Task SaveAsync(CancellationToken cancellationToken);
+    /// <summary>Keeps what changed in a request that was held.</summary>
+    Task UpdateAsync(HelpRequest request, CancellationToken cancellationToken);
 }

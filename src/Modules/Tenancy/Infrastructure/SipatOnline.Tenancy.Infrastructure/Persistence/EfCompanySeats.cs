@@ -1,17 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-/// <summary>The places of a company, counted over its people. What the limit is and how its refusal reads is <see cref="CompanyPeopleLimit"/>.</summary>
-public sealed class EfCompanySeats(PlatformDbContext db) : ICompanySeats
+/// <summary>The places of a company, counted over its people, in the transaction of who asks. What the limit is and how its refusal reads is <see cref="CompanyPeopleLimit"/>.</summary>
+public sealed class EfCompanySeats(PlatformDbContext db, ICompanyPeople people) : ICompanySeats
 {
-    public Task<int> TakenAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.People(companyId).CountAsync(user => user.IsActive, cancellationToken);
+    public async Task<int> TakenAsync(Guid companyId, CancellationToken cancellationToken) =>
+        (await people.CountAsync([companyId], cancellationToken)).GetValueOrDefault(companyId)?.Participants ?? 0;
 
     public async Task<FreeSeats?> FreeAsync(Guid companyId, bool told, CancellationToken cancellationToken) =>
         await LimitAsync(companyId, cancellationToken) is { } limit

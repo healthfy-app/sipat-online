@@ -12,21 +12,24 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// </summary>
 public sealed class HelpReach(PlatformDbContext db)
 {
-    public IQueryable<HelpRequestEntity> Of(HelpScope scope) => scope.Kind switch
+    public IQueryable<HelpRequestEntity> Of(HelpScope scope) => Of(scope, db.HelpRequests);
+
+    /// <summary>The ones of these that are of the scope.</summary>
+    public IQueryable<HelpRequestEntity> Of(HelpScope scope, IQueryable<HelpRequestEntity> requests) => scope.Kind switch
     {
-        HelpScopeKind.Mine => db.HelpRequests.Where(item => item.RequesterId == scope.User && !item.ToOperation),
-        HelpScopeKind.ToAnswer => ToAnswer(scope),
-        HelpScopeKind.Support => db.HelpRequests.Where(item => item.ToOperation),
-        _ => db.HelpRequests
+        HelpScopeKind.Mine => requests.Where(item => item.RequesterId == scope.User && !item.ToOperation),
+        HelpScopeKind.ToAnswer => ToAnswer(scope, requests),
+        HelpScopeKind.Support => requests.Where(item => item.ToOperation),
+        _ => requests
     };
 
     /// <summary>
     /// All of it for the administration; for a coordinator, what the collaborators of their units asked. What a
     /// coordinator (or an administrator) asks only the administration sees.
     /// </summary>
-    private IQueryable<HelpRequestEntity> ToAnswer(HelpScope scope)
+    private IQueryable<HelpRequestEntity> ToAnswer(HelpScope scope, IQueryable<HelpRequestEntity> requests)
     {
-        var asked = db.HelpRequests.Where(item => !item.ToOperation);
+        var asked = requests.Where(item => !item.ToOperation);
         if (scope.Reach.WholeCompany) return asked;
         var people = db.People(scope.Tenant).Within(scope.Reach.Narrow(PeopleScope.Everyone));
         var above = people.OnlyAdministrators(db).Select(user => user.Id);

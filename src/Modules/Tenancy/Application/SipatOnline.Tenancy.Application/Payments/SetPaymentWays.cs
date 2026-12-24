@@ -17,8 +17,7 @@ public sealed class SetPaymentWays(PaymentAccountDoor door, IPaymentAccountStore
         if (PaymentAccountErrors.Of(ways) is { } wrong) return Result<PaymentAccountView>.Failure(wrong);
         if (await accounts.FindAsync(cancellationToken) is not { } account) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.NoAccount);
 
-        await door.WriteAsync("payment.account.ways", cancellationToken);
-        await accounts.SetWaysAsync(ways, cancellationToken);
+        await door.KeepAsync(token => accounts.SetWaysAsync(ways, token), PaymentAuditActions.WaysChanged, cancellationToken);
         return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account with { Ways = ways }, await pulse.ReadAsync(cancellationToken)));
     }
 }

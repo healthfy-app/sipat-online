@@ -21,7 +21,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
         var ways = await gateway.StateAsync(cancellationToken);
         var people = $"até {request.People.ToString("N0", Portuguese.Culture)} pessoas";
         var value = request.Value.ToString("C", Portuguese.Culture);
-        var validUntil = request.RequestedAt.ToOffset(desk.ClockOffset).AddDays(QuoteRequestRules.ValidDays).ToString("dd/MM/yyyy", Portuguese.Culture);
+        var validUntil = request.RequestedAt.ToOffset(Brasilia.Offset).AddDays(QuoteRequestRules.ValidDays).ToString("dd/MM/yyyy", Portuguese.Culture);
         List<MailFact> facts =
         [
             new("Plano", request.Plan.ToString()),

@@ -9,9 +9,6 @@ public interface ISiteMailDesk
     /// <summary>Where a buyer's answer goes: the first of the operation's addresses.</summary>
     string Answers { get; }
 
-    /// <summary>The hour written in an e-mail is Brasília's.</summary>
-    TimeSpan ClockOffset { get; }
-
     /// <summary>Where a WhatsApp conversation opens, before the number.</summary>
     string ChatAddress { get; }
 

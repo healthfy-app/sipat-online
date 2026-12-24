@@ -16,10 +16,8 @@ public static class TrainingLinkEndpoints
                 Guid sipatId,
                 IUseCase<GetTrainingAddressQuery, TrainingAddress> getAddress,
                 CancellationToken cancellationToken) =>
-            // nothing is said of a training that has no address to give, not even why
-            await getAddress.HandleAsync(new GetTrainingAddressQuery(sipatId), cancellationToken) is { IsSuccess: true } found
-                ? Results.Ok(found.Value)
-                : Results.NotFound())
+            // one answer for a training that is not there, is not out yet or has no address to give: nothing says which
+            (await getAddress.HandleAsync(new GetTrainingAddressQuery(sipatId), cancellationToken)).ToHttp(address => Results.Ok(address)))
             .AllowAnonymous()
             .RequireRateLimiting(OpenDoorRate.Policy)
             .WithTags("Learning");

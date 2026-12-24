@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
@@ -13,7 +14,7 @@ public sealed class SignupLinkEntityConfiguration : IEntityTypeConfiguration<Sig
         builder.ToTable("SignupLinks", "signup");
         builder.HasKey(link => link.Id);
         builder.Property(link => link.Id).ValueGeneratedNever();
-        builder.Property(link => link.Name).HasMaxLength(80).IsRequired();
+        builder.Property(link => link.Name).HasMaxLength(SignupLinkLimits.MaximumNameLength).IsRequired();
         builder.Property(link => link.KeyHash).HasMaxLength(64).IsRequired();
         builder.Property(link => link.KeySealed).HasMaxLength(1024).IsRequired();
         builder.Property(link => link.Gate).HasConversion<int>();

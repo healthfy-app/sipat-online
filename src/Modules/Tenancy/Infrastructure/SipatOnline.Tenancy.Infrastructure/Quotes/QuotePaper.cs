@@ -32,7 +32,7 @@ internal sealed class QuotePaper : IDisposable
         PdfFonts.Ensure();
         document.Info.Title = title;
         document.Info.Subject = subject;
-        document.Info.Author = "SIPAT Online";
+        document.Info.Author = QuoteSheet.Issuer;
         AddPage();
         PdfAccentGlyphs.Embed(graphics, Family);
         PdfAccentGlyphs.Embed(graphics, Family, bold: true);

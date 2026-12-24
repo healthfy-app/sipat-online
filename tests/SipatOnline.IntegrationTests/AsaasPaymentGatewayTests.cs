@@ -59,6 +59,21 @@ public sealed class AsaasPaymentGatewayTests : IDisposable
     }
 
     [Fact]
+    public async Task Nobody_waits_at_the_turn_of_the_order_for_the_line_of_a_boleto()
+    {
+        var order = Order(PaymentMethod.Boleto);
+        var line = new TaskCompletionSource();
+        asaas.BeforeLine = line.Task;
+        var charging = gateway.ChargeAsync(order, CancellationToken.None);
+
+        await gateway.TakeBackAsync(order, "pay_1").WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(charging.IsCompleted);
+        line.SetResult();
+
+        Assert.Equal("pay_1", (await charging).Id);
+    }
+
+    [Fact]
     public async Task A_lost_answer_does_not_become_a_second_charge()
     {
         var order = Order(PaymentMethod.Boleto);

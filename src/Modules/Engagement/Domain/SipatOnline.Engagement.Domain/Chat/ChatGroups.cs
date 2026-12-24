@@ -24,4 +24,8 @@ public static class ChatGroups
     }
 
     public static string Key(Guid? unit) => unit?.ToString("D") ?? General;
+
+    /// <summary>How people read the group: the general one, or its unit by name; one that is gone is still a unit.</summary>
+    public static string NameOf(Guid? unit, IReadOnlyDictionary<Guid, string> units) =>
+        unit is { } id ? units.GetValueOrDefault(id, UnitName) : GeneralName;
 }

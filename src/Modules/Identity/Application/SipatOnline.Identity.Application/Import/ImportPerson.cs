@@ -19,6 +19,10 @@ public sealed class ImportPerson(Guid id, string login, string normalizedLogin, 
 
     public Guid? PlacedAt { get; } = unitId;
 
+
+    /// <summary>The state of the person the sheet read: the save is refused when they are in another one by then.</summary>
+    public string? Version { get; init; }
+
     public bool DisplayNameLocked { get; init; }
 
     /// <summary>The password as it is kept, to tell whether the one of the sheet is already theirs.</summary>

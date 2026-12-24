@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Infrastructure.Mail;
-using SipatOnline.Tenancy.Infrastructure.Quotes;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -23,7 +22,7 @@ public sealed class SmtpSiteMailPostTests
         var greeting = GreetingAsync(server);
         var site = Options.Create(new SiteMailOptions());
         var post = new SmtpSiteMailPost(
-            Options.Create(new QuoteMailOptions { Host = "127.0.0.1", Port = ((IPEndPoint)server.LocalEndpoint).Port, User = "contato@sipat.test", To = "contato@sipat.test" }),
+            Options.Create(new MailServerOptions { Host = "127.0.0.1", Port = ((IPEndPoint)server.LocalEndpoint).Port, User = "contato@sipat.test", To = "contato@sipat.test" }),
             Options.Create(new TenantRuntimeOptions { PlatformHost = PlatformHost }),
             new MailEnvelope(new MailPage(site), new MailPlainText(site)));
         var letter = new MailLetter("ana@boasafra.test", "contato@sipat.test", null, "Orçamento", new MailContent("a", "b", "c", "d", ["e"]));

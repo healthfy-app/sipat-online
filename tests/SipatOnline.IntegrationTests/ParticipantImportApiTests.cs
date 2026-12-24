@@ -105,20 +105,18 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     }
 
     [DockerFact]
-    public async Task Import_FieldOnceRequiredMissing_HoldsNobodyBack()
+    public async Task Import_MissingUnitAndSector_HoldsNobodyBack()
     {
         await using var postgres = await StartPostgresAsync();
         await using var factory = await CreateFactoryAsync(postgres);
         var (admin, token) = await SignInAdminAsync(factory);
         await ProvisionAsync(admin, token, "Joao-Existente", "Joao Existente");
-        using (var rules = await SendJsonAsync(admin, HttpMethod.Put, "/api/admin/registry/rules", new ProfileRules(false, false, false, false, true), token))
-            Assert.Equal(HttpStatusCode.OK, rules.StatusCode);
 
         var result = await ImportOkAsync(admin, token, false,
             Row(2, "Ana Nova"),
             new ImportRow(3, null, "Joao-Existente", null, "Joao@Empresa.com.br", null, null, null, null));
 
-        // the sector was once marked as required: a person without one comes in all the same
+        // no field is required of anyone: a person without a unit and a sector comes in all the same
         Assert.Equal(1, result.Created);
         Assert.Equal(1, result.Updated);
         Assert.Empty(result.Rejected);

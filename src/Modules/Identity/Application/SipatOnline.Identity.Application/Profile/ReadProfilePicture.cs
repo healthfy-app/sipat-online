@@ -13,7 +13,7 @@ public sealed class ReadProfilePicture(ICurrentActor actor, ITenantContext tenan
     public async Task<Result<byte[]>> HandleAsync(ReadProfilePictureQuery query, CancellationToken cancellationToken)
     {
         var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
-        var tenant = tenantContext.CurrentTenantId?.Value;
+        var tenant = tenantContext.CurrentTenantId;
         if (!operation && tenant is null) return Result<byte[]>.Failure(ProfileErrors.NoPicture);
         return await queries.PictureAsync(query.UserId, operation ? null : tenant, cancellationToken) is { } picture
             ? Result<byte[]>.Success(picture)
