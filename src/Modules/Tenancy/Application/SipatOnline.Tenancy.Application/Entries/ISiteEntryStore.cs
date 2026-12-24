@@ -10,10 +10,12 @@ namespace SipatOnline.Tenancy.Application.Entries;
 public interface ISiteEntryStore
 {
     /// <summary>
-    /// The entries the filter lets through, without those of the demonstration companies. The pending ones come with the ones
-    /// to decide about first, the first to arrive before the others; the rest, the newest first.
+    /// The entries the filter lets through, without those of the demonstration companies, as the screen shows them. The pending
+    /// ones come with the ones to decide about first, and among them who is at the door before who is still to create the
+    /// password; then the ones that owe, with what was due before <paramref name="today"/> before the rest. The other lists
+    /// come with the newest first.
     /// </summary>
-    Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, CancellationToken cancellationToken);
+    Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, DateOnly today, CancellationToken cancellationToken);
 
     /// <summary>How many entries stand in each way, among the ones the search finds; late is what was due before <paramref name="today"/>.</summary>
     Task<IReadOnlyList<EntryTally>> TallyAsync(string? search, DateOnly today, CancellationToken cancellationToken);

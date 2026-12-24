@@ -15,7 +15,7 @@ public sealed class ListEntries(EntryDesk desk, ISiteEntryStore entries, ISiteMa
     public async Task<Result<EntryBook>> HandleAsync(ListEntriesQuery query, CancellationToken cancellationToken)
     {
         if (!desk.IsOperation) return EntryErrors.Forbidden;
-        var latest = await entries.PageAsync(new EntryFilter(), new PageRequest(0, Latest), cancellationToken);
+        var latest = await entries.PageAsync(new EntryFilter(), new PageRequest(0, Latest), Brasilia.DateOf(desk.Now), cancellationToken);
         return Result<EntryBook>.Success(new EntryBook(mails.ChatAddress, await lines.OfAsync(latest.Items, cancellationToken)));
     }
 }
