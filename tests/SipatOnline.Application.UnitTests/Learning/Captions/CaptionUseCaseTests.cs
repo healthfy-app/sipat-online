@@ -52,13 +52,14 @@ public sealed class CaptionUseCaseTests
     [Fact]
     public async Task Turned_off_the_file_stays_and_there_has_to_be_one()
     {
+        var waiting = Guid.NewGuid();
         captions.Keep(video, CaptionLanguages.Portuguese);
-        captions.Keep(video, "es", CaptionStatus.Queued, vtt: null);
+        captions.Keep(waiting, CaptionLanguages.Portuguese, CaptionStatus.Queued, vtt: null);
         var disable = new DisableCaptions(captions, Changes, clock);
 
         Assert.Equal(CaptionStatus.Disabled, (await disable.HandleAsync(new DisableCaptionsCommand(video, true), default)).Value.Status);
         Assert.Equal(CaptionStatus.Ready, (await disable.HandleAsync(new DisableCaptionsCommand(video, false), default)).Value.Status);
-        Assert.Equal(CaptionErrors.NotMade, (await disable.HandleAsync(new DisableCaptionsCommand(video, true, "es"), default)).Error);
+        Assert.Equal(CaptionErrors.NotMade, (await disable.HandleAsync(new DisableCaptionsCommand(waiting, true), default)).Error);
         Assert.Equal(["learning.video_captions.turned_off", "learning.video_captions.turned_on"], scene.Audit.Records.Select(line => line.Action));
         Assert.All(scene.Audit.Records, line => Assert.Equal((video.ToString("D"), CaptionLanguages.Portuguese), (line.SubjectId, line.Detail)));
     }

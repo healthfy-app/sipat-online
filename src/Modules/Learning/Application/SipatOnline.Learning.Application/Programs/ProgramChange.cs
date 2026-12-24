@@ -7,8 +7,9 @@ namespace SipatOnline.Learning.Application.Programs;
 public sealed class ProgramChange(AuditedChange change, AuditLines lines, IProgramTrainings trainings)
 {
     /// <summary>A change to a company's training, held meanwhile: two people changing it go one after the other.</summary>
-    public Task<Result<Done>> OnTrainingAsync(
-        string action, ProgramTraining training, Func<CancellationToken, Task<Result<Done>>> make, CancellationToken cancellationToken) =>
+    public Task<Result<T>> OnTrainingAsync<T>(
+        string action, ProgramTraining training, Func<CancellationToken, Task<Result<T>>> make, CancellationToken cancellationToken)
+        where T : notnull =>
         RunAsync(
             async token =>
             {
@@ -17,7 +18,7 @@ public sealed class ProgramChange(AuditedChange change, AuditLines lines, IProgr
             },
             new ProgramAct(new TenantId(training.TenantId), action, "sipat_event", training.Id), cancellationToken);
 
-    public Task<Result<Done>> RunAsync(
-        Func<CancellationToken, Task<Result<Done>>> make, ProgramAct act, CancellationToken cancellationToken) =>
+    public Task<Result<T>> RunAsync<T>(Func<CancellationToken, Task<Result<T>>> make, ProgramAct act, CancellationToken cancellationToken)
+        where T : notnull =>
         change.RunAsync(make, _ => lines.In(act.Company, act.Action, act.SubjectType, act.SubjectId), cancellationToken);
 }

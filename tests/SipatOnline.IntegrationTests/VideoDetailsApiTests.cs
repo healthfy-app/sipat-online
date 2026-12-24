@@ -118,10 +118,10 @@ public sealed class VideoDetailsApiTests
         Assert.Equal(HttpStatusCode.NotFound, await StatusOf(operation, $"{Library}/{video}/dubs/es"));
 
         // off, the file stays; what was never made cannot be turned off
-        Assert.Equal("Disabled", StatusOf(await DisableAsync(operation, video, "captions/disabled", true)));
+        Assert.Equal("Disabled", StatusOf(await DisableAsync(operation, video, true)));
         Assert.Equal(HttpStatusCode.OK, await StatusOf(operation, $"{Library}/{video}/captions/pt-BR"));
-        Assert.Equal("Ready", StatusOf(await DisableAsync(operation, video, "captions/disabled", false)));
-        await DisableAsync(operation, video, "captions/en/disabled", true, HttpStatusCode.NotFound);
+        Assert.Equal("Ready", StatusOf(await DisableAsync(operation, video, false)));
+        await DisableAsync(operation, await AddVideoAsync(scenario, null), true, HttpStatusCode.NotFound);
     }
 
     [DockerFact]
@@ -178,8 +178,8 @@ public sealed class VideoDetailsApiTests
     }
 
     private static Task<JsonElement> DisableAsync(
-        HttpClient client, Guid videoId, string path, bool disabled, HttpStatusCode expected = HttpStatusCode.OK) =>
-        TrainingAudienceScenario.SendAs(client, HttpMethod.Put, $"{Library}/{videoId}/{path}", new { disabled }, expected);
+        HttpClient client, Guid videoId, bool disabled, HttpStatusCode expected = HttpStatusCode.OK) =>
+        TrainingAudienceScenario.SendAs(client, HttpMethod.Put, $"{Library}/{videoId}/captions/disabled", new { disabled }, expected);
 
     private static JsonElement Translation(JsonElement state, string language) =>
         state.GetProperty("translations").EnumerateArray().Single(item => item.GetProperty("language").GetString() == language);

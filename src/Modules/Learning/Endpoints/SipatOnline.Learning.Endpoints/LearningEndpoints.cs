@@ -9,7 +9,6 @@ using SipatOnline.Learning.Endpoints.CompanyGames;
 using SipatOnline.Learning.Endpoints.CompanyTrainings;
 using SipatOnline.Learning.Endpoints.CompanyVideos;
 using SipatOnline.Learning.Endpoints.Covers;
-using SipatOnline.Learning.Endpoints.Distribution;
 using SipatOnline.Learning.Endpoints.Draws;
 using SipatOnline.Learning.Endpoints.GameMetrics;
 using SipatOnline.Learning.Endpoints.Games;
@@ -20,9 +19,7 @@ using SipatOnline.Learning.Endpoints.Programs;
 using SipatOnline.Learning.Endpoints.Quality;
 using SipatOnline.Learning.Endpoints.Ranking;
 using SipatOnline.Learning.Endpoints.Reports;
-using SipatOnline.Learning.Endpoints.SipatPrograms;
 using SipatOnline.Learning.Endpoints.Subjects;
-using SipatOnline.Learning.Endpoints.Tracks;
 using SipatOnline.Learning.Endpoints.Videos;
 
 namespace SipatOnline.Learning.Endpoints;
@@ -35,7 +32,6 @@ public static class LearningEndpoints
         .MapCourseCoverEndpoints()
         .MapCompanyCatalogEndpoints()
         .MapPlanSubjectEndpoints()
-        .MapSipatProgramEndpoints()
         .MapGameLibraryEndpoints()
         .MapGamePlacementEndpoints()
         .MapRankingEndpoints()
@@ -54,7 +50,6 @@ public static class LearningEndpoints
         .MapCompanyVideoEndpoints()
         .MapCompanyUploadEndpoints()
         .MapUsableVideoEndpoints()
-        .MapTrackEndpoints()
         .MapSipatPlanEndpoints()
         .MapTemplateDaysEndpoints()
         .MapTrainingAudienceEndpoints()
@@ -62,7 +57,6 @@ public static class LearningEndpoints
         .MapCoverEndpoints()
         .MapActivityEndpoints()
         .MapLessonMediaEndpoints()
-        .MapDistributionEndpoints()
         .MapLearningReportEndpoints()
         .MapParticipantOutcomeEndpoints()
         .MapPlaybackQualityEndpoints()

@@ -65,20 +65,13 @@ public sealed class PlatformCourseCatalogApiTests
         using var linkResponse = await SendAsync(
             client,
             HttpMethod.Put,
-            $"/api/platform/catalog/courses/{courseId}/videos",
-            new SetPlatformCourseVideosRequest([secondVideo, firstVideo]));
+            $"/api/platform/catalog/courses/{courseId}/structure",
+            OneLesson(secondVideo, firstVideo));
         Assert.Equal(HttpStatusCode.OK, linkResponse.StatusCode);
         var linked = await ReadAsync(linkResponse);
         Assert.Equal(
             ["Encerramento", "Abertura"],
             linked.GetProperty("videos").EnumerateArray().Select(video => video.GetProperty("title").GetString()));
-
-        using var missingVideo = await SendAsync(
-            client,
-            HttpMethod.Put,
-            $"/api/platform/catalog/courses/{courseId}/videos",
-            new SetPlatformCourseVideosRequest([Guid.NewGuid()]));
-        Assert.Equal(HttpStatusCode.NotFound, missingVideo.StatusCode);
 
         using var publishResponse = await SendAsync(
             client,
@@ -241,17 +234,12 @@ public sealed class PlatformCourseCatalogApiTests
             new CreatePlatformCourseRequest("Ergonomia", "Postura", false));
         var courseId = (await ReadAsync(created)).GetProperty("id").GetGuid();
 
-        // vincular vídeos pelo modo antigo cria a "Aula 1" automaticamente
-        using var linked = await SendAsync(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos",
-            new SetPlatformCourseVideosRequest([a, b]));
-        var first = await ReadAsync(linked);
-        var lessons = first.GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Single(lessons);
-        Assert.Equal("Aula 1", lessons[0].GetProperty("title").GetString());
-        Assert.Equal(2, lessons[0].GetProperty("videoIds").GetArrayLength());
+        using var linked = await SendAsync(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", OneLesson(a, b));
+        var only = Assert.Single((await ReadAsync(linked)).GetProperty("lessons").EnumerateArray());
+        Assert.Equal(2, only.GetProperty("videoIds").GetArrayLength());
 
         // estrutura: duas aulas, um vídeo movido, título só neste curso
-        var lessonId = lessons[0].GetProperty("id").GetGuid();
+        var lessonId = only.GetProperty("id").GetGuid();
         using var structure = await SendAsync(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure",
             new SetPlatformCourseStructureRequest(
             [
@@ -290,20 +278,17 @@ public sealed class PlatformCourseCatalogApiTests
             new SetPlatformCourseStructureRequest([new CourseLessonRequest(null, "A", null, [new CourseLessonVideoRequest(Guid.NewGuid(), null)])])))
             Assert.Equal(HttpStatusCode.NotFound, unknownVideo.StatusCode);
 
-        // um vídeo novo vinculado depois cai na última aula, e a cópia leva aulas e títulos
-        var d = await SeedVideoAsync(factory, "Extra");
-        using var extra = await SendAsync(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos",
-            new SetPlatformCourseVideosRequest([a, b, c, d]));
-        var withExtra = (await ReadAsync(extra)).GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Equal(1, withExtra[0].GetProperty("videoIds").GetArrayLength());
-        Assert.Equal(3, withExtra[1].GetProperty("videoIds").GetArrayLength());
-
+        // a cópia leva aulas e títulos
         using var copy = await SendAsync<object>(client, HttpMethod.Post, $"/api/platform/catalog/courses/{courseId}/duplicate", null);
         var copied = await ReadAsync(copy);
         Assert.Equal(["Introdução", "Prática"], copied.GetProperty("lessons").EnumerateArray().Select(item => item.GetProperty("title").GetString()));
         Assert.Equal("Boas-vindas à ergonomia", copied.GetProperty("videos")[0].GetProperty("title").GetString());
         Assert.NotEqual(lessonId, copied.GetProperty("lessons")[0].GetProperty("id").GetGuid());
     }
+
+    /// <summary>Everything of the training in one lesson, in this order.</summary>
+    private static SetPlatformCourseStructureRequest OneLesson(params Guid[] videoIds) =>
+        new([new CourseLessonRequest(null, "Aula 1", null, [.. videoIds.Select(videoId => new CourseLessonVideoRequest(videoId, null))])]);
 
     private const string YouTubeLink = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
@@ -384,8 +369,7 @@ public sealed class PlatformCourseCatalogApiTests
         using var created = await SendAsync(env.Operator, HttpMethod.Post, "/api/platform/catalog/courses",
             new CreatePlatformCourseRequest("Com extra", null, false));
         var courseId = (await ReadAsync(created)).GetProperty("id").GetGuid();
-        using var placed = await SendAsync(env.Operator, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos",
-            new SetPlatformCourseVideosRequest([id]));
+        using var placed = await SendAsync(env.Operator, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", OneLesson(id));
         Assert.Equal(HttpStatusCode.OK, placed.StatusCode);
 
         using var response = await SendAsync(

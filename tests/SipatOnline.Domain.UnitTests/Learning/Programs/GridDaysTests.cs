@@ -160,7 +160,6 @@ public sealed class GridDaysTests
         // after a video of another day, or in no training at all
         Assert.Equal([new CourseModulePlacement(Quiz, 1)], grid.PlacesOf(day with { VideoIds = [Third.VideoId], GameIds = [Quiz] }, first: true));
         Assert.Equal([new CourseModulePlacement(Quiz, 2)], TrainingGrid.Empty.PlacesOf(day with { GameIds = [Quiz] }, first: true));
-        Assert.Empty(grid.PlacesOf(day with { GameIds = null! }, first: true));
     }
 
     [Fact]

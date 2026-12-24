@@ -36,7 +36,7 @@ public sealed class PartnerDoorsTests
         // the comments are of the plan, for the manager as for the company's administrator
         Assert.True((int)await PartnerScenario.StatusOf(scenario.Operator, HttpMethod.Put, $"/api/platform/companies/{company:D}/plan", new { plan = "Diamante" }) < 300);
 
-        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/learning/tracks", company: company));
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/learning/participation", company: company));
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/comments", company: company));
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/video-likes", company: company));
         Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/comments/1/replies",
@@ -107,7 +107,7 @@ public sealed class PartnerDoorsTests
 
         async Task<HttpStatusCode> ByCookie(HttpMethod method, Guid company)
         {
-            using var request = new HttpRequestMessage(method, "/api/admin/learning/tracks");
+            using var request = new HttpRequestMessage(method, "/api/admin/learning/participation");
             request.Headers.Add("Cookie", $"{PartnerDoors.CompanyCookie}={company:D}");
             using var response = await manager.SendAsync(request);
             return response.StatusCode;

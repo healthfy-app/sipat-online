@@ -15,17 +15,8 @@ internal sealed class FakePublishedDays(PublishedDay? day) : IPublishedDays
 
     public List<DayChange> Changes { get; } = [];
 
-    /// <summary>The day was held before anything of it was read.</summary>
-    public bool Held { get; private set; }
-
-    public Task HoldAsync(Guid trackId, CancellationToken cancellationToken)
-    {
-        Held = true;
-        return Task.CompletedTask;
-    }
-
     public Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken) =>
-        !Held ? throw new InvalidOperationException("The day is read only after it is held.") : Task.FromResult(day is null ? null : day with { HoldsContent = JsonSerializer.Serialize(day.Content) == JsonSerializer.Serialize(now) });
+        Task.FromResult(day is null ? null : day with { HoldsContent = JsonSerializer.Serialize(day.Content) == JsonSerializer.Serialize(now) });
 
     public Task<bool> StartedAsync(Guid companyId, PublishedDay day, CancellationToken cancellationToken) => Task.FromResult(Started);
 

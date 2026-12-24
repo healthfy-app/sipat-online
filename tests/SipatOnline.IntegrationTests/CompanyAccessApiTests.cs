@@ -305,11 +305,9 @@ public sealed class CompanyAccessApiTests
         var sipat = await eventResponse.Content.ReadFromJsonAsync<SipatEventResponse>();
         Assert.NotNull(sipat);
         Assert.Equal(company.Id, sipat.TenantId);
-        using var trackResponse = await MutateAsync(owner, HttpMethod.Post, $"/api/admin/sipats/{sipat.Id}/tracks",
-            new { title = "Owner Track", description = (string?)null });
-        Assert.Equal(HttpStatusCode.Created, trackResponse.StatusCode);
-        var track = await trackResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var trackId = track.GetProperty("id").GetGuid();
+        using var planResponse = await MutateAsync(owner, HttpMethod.Put, $"/api/admin/sipats/{sipat.Id}/plan",
+            new { days = new[] { LaunchedTraining.Day("Owner Day", []) } });
+        Assert.Equal(HttpStatusCode.OK, planResponse.StatusCode);
         using var brandingUpdate = await MutateAsync(owner, HttpMethod.Put, "/api/tenant/branding/appearance",
             new TenantAppearanceRequest("#123456", "#FFFFFF"));
         Assert.Equal(HttpStatusCode.OK, brandingUpdate.StatusCode);
@@ -325,7 +323,7 @@ public sealed class CompanyAccessApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             var audit = await db.AuditEntries.Where(item => item.TenantId == company.Id &&
-                item.Action == "learning.track.created").SingleAsync();
+                item.Action == "sipat.plan.saved").SingleAsync();
             Assert.Equal(actorId, audit.ActorId);
             var person = await db.Users.AsNoTracking().SingleAsync(user => user.NormalizedEmployeeIdentifier == "BIA.IMPORT");
             Assert.Equal(company.Id, person.TenantId);
@@ -333,21 +331,20 @@ public sealed class CompanyAccessApiTests
 
         owner.DefaultRequestHeaders.Remove(PlatformCompanyContextMiddleware.HeaderName);
         owner.DefaultRequestHeaders.Add(PlatformCompanyContextMiddleware.HeaderName, SipatOnlineApiFactory.DefaultTenantId.ToString());
-        using var foreignDraft = await owner.GetAsync($"/api/admin/learning/tracks/{trackId}/draft");
-        Assert.Equal(HttpStatusCode.Conflict, foreignDraft.StatusCode);
-        Assert.Contains("learning.draft_not_found", await foreignDraft.Content.ReadAsStringAsync());
-        var otherTracks = await owner.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/tracks");
-        Assert.NotNull(otherTracks);
-        Assert.DoesNotContain(otherTracks, item => item.GetProperty("id").GetGuid() == trackId);
-        using var foreignMutation = await MutateAsync(owner, HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/publish", new { });
+        using var foreignPlan = await owner.GetAsync($"/api/admin/sipats/{sipat.Id}/plan");
+        Assert.Equal(HttpStatusCode.NotFound, foreignPlan.StatusCode);
+        var otherTrainings = (await owner.GetFromJsonAsync<JsonElement>("/api/admin/sipats")).GetProperty("items").EnumerateArray().ToArray();
+        Assert.NotEmpty(otherTrainings);
+        Assert.DoesNotContain(otherTrainings, item => item.GetProperty("id").GetGuid() == sipat.Id);
+        using var foreignMutation = await MutateAsync(owner, HttpMethod.Post, $"/api/admin/sipats/{sipat.Id}/plan/launch", new { });
         Assert.Equal(HttpStatusCode.NotFound, foreignMutation.StatusCode);
 
         owner.DefaultRequestHeaders.Remove(PlatformCompanyContextMiddleware.HeaderName);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/platform/companies")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/admin/learning/tracks")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/admin/learning/participation")).StatusCode);
 
         using var anonymous = Client(factory, "ops.localhost");
-        await AssertContextStatusAsync(anonymous, company.Id.ToString(), "/api/admin/learning/tracks", HttpStatusCode.Forbidden);
+        await AssertContextStatusAsync(anonymous, company.Id.ToString(), "/api/admin/learning/participation", HttpStatusCode.Forbidden);
     }
 
     [DockerFact]
@@ -374,9 +371,6 @@ public sealed class CompanyAccessApiTests
         owner.DefaultRequestHeaders.Add(PlatformCompanyContextMiddleware.HeaderName, SipatOnlineApiFactory.DefaultTenantId.ToString());
         var everyone = await owner.GetFromJsonAsync<UserListResponse>("/api/admin/users/participants?limit=100");
         var participant = Assert.Single(everyone!.Items, item => item.LoginIdentifier == "participant-demo");
-        var tracks = await owner.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/tracks");
-        Assert.NotNull(tracks);
-        Assert.NotEmpty(tracks);
         using var unitResponse = await MutateAsync(owner, HttpMethod.Post, "/api/admin/registry/units", new { names = new[] { "Vila Velha" } });
         var unit = (await unitResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("units")[0].GetProperty("id").GetGuid();
         Guid[] people = [participant.Id, coordinatorId];
@@ -403,7 +397,6 @@ public sealed class CompanyAccessApiTests
         Assert.Equal(HttpStatusCode.OK, (await coordinator.GetAsync($"/api/admin/learning/participants/{participant.Id}/outcomes")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await coordinator.GetAsync(
             $"/api/admin/learning/participants/{otherParticipant.GetProperty("id").GetGuid()}/outcomes")).StatusCode);
-        var trackId = tracks[0].GetProperty("id").GetGuid();
         var ownCertificate = Guid.NewGuid();
         var foreignCertificate = Guid.NewGuid();
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -434,10 +427,7 @@ public sealed class CompanyAccessApiTests
         Assert.Equal("application/pdf", certificatePdf.Content.Headers.ContentType?.MediaType);
         Assert.Equal(HttpStatusCode.NotFound, (await coordinator.GetAsync(
             $"/api/learning/certificates/{foreignCertificate}/pdf")).StatusCode);
-        foreach (var path in new[] { "/api/admin/team", $"/api/admin/learning/tracks/{trackId}/draft", "/api/admin/learning/tracks" })
-        {
-            Assert.Equal(HttpStatusCode.Forbidden, (await coordinator.GetAsync(path)).StatusCode);
-        }
+        Assert.Equal(HttpStatusCode.Forbidden, (await coordinator.GetAsync("/api/admin/team")).StatusCode);
         // they take the trainings like anyone
         Assert.Equal(HttpStatusCode.OK, (await coordinator.GetAsync("/api/learning/tracks")).StatusCode);
         foreach (var (method, path, body) in new (HttpMethod, string, object)[]
@@ -447,9 +437,7 @@ public sealed class CompanyAccessApiTests
             (HttpMethod.Put, $"/api/admin/users/{participant.Id}/coordination", new { unitIds = new[] { unit } }),
             (HttpMethod.Post, "/api/admin/registry/units", new { names = new[] { "Outra" } }),
             (HttpMethod.Put, "/api/tenant/branding/appearance", new TenantAppearanceRequest("#123456", "#FFFFFF")),
-            (HttpMethod.Post, "/api/admin/sipats", new SipatEventDataRequest("Blocked", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), [])),
-            (HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/assignments", new { participantId = participant.Id }),
-            (HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/publish", new { })
+            (HttpMethod.Post, "/api/admin/sipats", new SipatEventDataRequest("Blocked", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), []))
         })
         {
             using var response = await MutateAsync(coordinator, method, path, body);

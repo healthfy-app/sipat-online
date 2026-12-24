@@ -49,8 +49,7 @@ public sealed class ProgramTurnsTests
 
         await Launching.LaunchAsync(training.Id, default);
 
-        Assert.Equal(["begin", "hold", "deliver", "commit"], scene.Journal);
-        Assert.Empty(scene.Audit.Records);
+        Assert.Equal(["begin", "hold", "deliver", "audit:learning.sipat.launched", "commit"], scene.Journal);
     }
 
     [Fact]
@@ -135,5 +134,5 @@ public sealed class ProgramTurnsTests
 
     private ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
 
-    private ProgramLaunching Launching => new(Access, Board, Rules, contents, new ProgramRelease(trainings, Change, delivery, scene.UnitOfWork));
+    private ProgramLaunching Launching => new(Access, Board, Rules, contents, new ProgramRelease(trainings, Change, delivery));
 }

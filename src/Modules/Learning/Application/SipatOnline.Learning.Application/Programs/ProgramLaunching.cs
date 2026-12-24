@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Application.Programs;
 
@@ -18,7 +17,7 @@ public sealed class ProgramLaunching(
     {
         // who may not change the training does not hold it either
         var theirs = await access.FindAsync(sipatId, changes: true, cancellationToken);
-        return theirs.IsSuccess ? await release.ReleaseAsync(sipatId, token => ReadAsync(sipatId, token), cancellationToken) : theirs.Error;
+        return theirs.IsSuccess ? await release.ReleaseAsync(theirs.Value, token => ReadAsync(sipatId, token), cancellationToken) : theirs.Error;
     }
 
     private async Task<Result<ProgramLaunch>> ReadAsync(Guid sipatId, CancellationToken cancellationToken)

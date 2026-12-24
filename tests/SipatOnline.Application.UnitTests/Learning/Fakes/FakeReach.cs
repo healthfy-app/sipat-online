@@ -1,5 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
@@ -12,7 +12,7 @@ internal sealed class FakeReach(IReadOnlySet<Guid> people, IReadOnlySet<Guid>? t
     public Task<IReadOnlySet<Guid>?> VisibleIdsAsync(Guid tenantId, CancellationToken token) => Task.FromResult(trainings);
 
     public Task<DomainError?> RefuseSeeingAsync(Guid tenantId, Guid sipatId, CancellationToken token) =>
-        Task.FromResult(trainings is null || trainings.Contains(sipatId) ? null : LearningErrors.SipatNotFound);
+        Task.FromResult(trainings is null || trainings.Contains(sipatId) ? null : ProgramErrors.NotFound);
 
     public Task<DomainError?> RefuseChangingAsync(Guid tenantId, Guid sipatId, CancellationToken token) => RefuseSeeingAsync(tenantId, sipatId, token);
 }

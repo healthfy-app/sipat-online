@@ -41,12 +41,6 @@ public static class PartnerAllowList
         "GET /api/admin/learning/ranking/settings",
 
         // trainings
-        "GET /api/admin/learning/tracks",
-        "GET /api/admin/learning/tracks/{trackId:guid}/draft",
-        "POST /api/admin/learning/tracks/{trackId:guid}/assignments",
-        "POST /api/admin/learning/tracks/{trackId:guid}/lessons",
-        "POST /api/admin/learning/tracks/{trackId:guid}/publish",
-        "POST /api/admin/learning/tracks/{trackId:guid}/revisions",
         "GET /api/admin/sipat-catalog",
         "GET /api/admin/sipat-catalog/courses/{courseId:guid}/cover",
         "GET /api/admin/sipat-plans",
@@ -60,7 +54,6 @@ public static class PartnerAllowList
         "POST /api/admin/sipats/{sipatEventId:guid}/cancel",
         "POST /api/admin/sipats/{sipatEventId:guid}/publish",
         "POST /api/admin/sipats/{sipatEventId:guid}/reactivate",
-        "POST /api/admin/sipats/{sipatEventId:guid}/tracks",
         "POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid}",
         "POST /api/admin/sipats/{sipatId:guid}/plan/launch",
         "POST /api/admin/sipats/{sipatId:guid}/week",

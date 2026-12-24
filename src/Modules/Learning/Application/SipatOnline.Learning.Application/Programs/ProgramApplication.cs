@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Application.Catalog;
+namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>What delivering the days of a training did.</summary>
 /// <param name="Over">The training is over: the days somebody started stayed as they were.</param>

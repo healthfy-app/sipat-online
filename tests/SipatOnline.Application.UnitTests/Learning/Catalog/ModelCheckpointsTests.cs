@@ -20,9 +20,9 @@ public sealed class ModelCheckpointsTests
         var (first, second) = (new Guid("00000000-0000-0000-0000-000000000001"), new Guid("00000000-0000-0000-0000-000000000002"));
         stops.Models.AddRange([Stop(Guid.Empty, days: 1, 5), Stop(second, days: 0, 7), Stop(first, days: 0, 30), Stop(first, days: 0, 20)]);
 
-        var found = await new ModelCheckpoints(stops).OfAsync([Video, Guid.NewGuid()], default);
+        await new ModelCheckpoints(stops).BringAsync(Course, [Video, Guid.NewGuid()], default);
 
-        Assert.Equal([20, 30], Assert.Single(found).Value.Select(stop => stop.TimeMilliseconds));
+        Assert.Equal([20, 30], Assert.Single(stops.Of(Course)).Value.Select(stop => stop.TimeMilliseconds));
     }
 
     [Fact]

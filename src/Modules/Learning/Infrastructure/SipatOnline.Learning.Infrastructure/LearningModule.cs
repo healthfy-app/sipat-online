@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Learning.Infrastructure.Catalog;
 using SipatOnline.Learning.Infrastructure.Certificates;
@@ -15,8 +14,6 @@ using SipatOnline.Learning.Infrastructure.Quality;
 using SipatOnline.Learning.Infrastructure.Ranking;
 using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Learning.Infrastructure.Reports;
-using SipatOnline.Learning.Infrastructure.SipatPrograms;
-using SipatOnline.Learning.Infrastructure.Tracks;
 
 namespace SipatOnline.Learning.Infrastructure;
 
@@ -33,9 +30,7 @@ public static class LearningModule
         services.AddGameLibrary();
         services.AddVideoLibrary();
         services.AddTrainingPrograms();
-        services.AddReadySipats();
         services.AddDayDistribution();
-        services.AddTracks();
         services.AddParticipation();
         services.AddVideoPlayback();
         services.AddPlaybackQuality();
@@ -43,7 +38,7 @@ public static class LearningModule
         services.AddGameRanking();
         services.AddDraws();
         services.AddCertificates();
-        services.AddUseCases(typeof(CreateTrack).Assembly);
+        services.AddUseCases(typeof(LearningActor).Assembly);
         return services;
     }
 }

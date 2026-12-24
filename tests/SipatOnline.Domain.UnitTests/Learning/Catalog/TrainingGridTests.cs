@@ -16,12 +16,10 @@ public sealed class TrainingGridTests
     private static readonly TrainingGrid Week = new([Monday, Tuesday], [First, Second, Third], [new GridGame(Quiz, 0, 0), new GridGame(Quiz, 2, 1)]);
 
     [Fact]
-    public void A_list_of_videos_keeps_each_in_its_titulo_with_its_name_and_puts_a_new_one_in_the_last()
+    public void A_game_stays_in_its_titulo_when_its_video_leaves()
     {
-        var changed = Week.WithVideos([New, Third.VideoId, First.VideoId]);
+        var changed = Week.Holding(Week.Lessons, [new PlacedVideo(New, Tuesday.Id), Third, First]);
 
-        Assert.Equal([new PlacedVideo(New, Tuesday.Id), Third, First], changed.Videos);
-        Assert.Equal(Week.Lessons, changed.Lessons);
         // the game after the second video, which left, stays in its Título: after the first one
         Assert.Equal([(0, 0), (3, 1)], changed.Games.Select(game => (game.AfterVideoCount, game.Order)));
     }
@@ -29,12 +27,11 @@ public sealed class TrainingGridTests
     [Fact]
     public void With_no_video_the_titulos_and_their_games_are_what_is_left()
     {
-        var emptied = Week.WithVideos([]);
+        var emptied = Week.Holding(Week.Lessons, []);
 
         Assert.Equal(Week.Lessons, emptied.Lessons);
         Assert.Empty(emptied.Videos);
         Assert.Equal([new GridGame(Quiz, 0, 0), new GridGame(Quiz, 0, 1)], emptied.Games);
-        Assert.Empty(TrainingGrid.Empty.WithVideos([]).Lessons);
     }
 
     [Fact]
@@ -42,24 +39,19 @@ public sealed class TrainingGridTests
     {
         var old = new TrainingGrid([], [First with { LessonId = null }], [new GridGame(Quiz, 1, 0)]);
 
-        var listed = old.WithVideos([New, First.VideoId]);
         var added = old.Adding(New);
 
-        var aula = Assert.Single(listed.Lessons);
+        var aula = Assert.Single(added.Lessons);
         Assert.Equal((TrainingGrid.FirstLesson, null, null), (aula.Title, aula.Description, aula.Date));
-        Assert.Equal([new PlacedVideo(New, aula.Id), First with { LessonId = aula.Id }], listed.Videos);
-        Assert.Equal([2], listed.Games.Select(game => game.AfterVideoCount));
-        Assert.Equal([First with { LessonId = added.Lessons[0].Id }, new PlacedVideo(New, added.Lessons[0].Id)], added.Videos);
+        Assert.Equal([First with { LessonId = aula.Id }, new PlacedVideo(New, aula.Id)], added.Videos);
         Assert.Equal(old.Games, added.Games);
     }
 
     [Fact]
-    public void An_old_video_with_no_titulo_in_a_training_that_has_them_goes_to_the_last_when_the_list_is_written()
+    public void An_old_video_with_no_titulo_in_a_training_that_has_them_stays_where_it_is_when_another_comes()
     {
         var old = Week with { Videos = [First, Second with { LessonId = null }] };
 
-        Assert.Equal([Tuesday.Id, Monday.Id], old.WithVideos([Second.VideoId, First.VideoId]).Videos.Select(video => video.LessonId));
-        // one more video leaves it where it is
         Assert.Equal([First, Second with { LessonId = null }, new PlacedVideo(New, Tuesday.Id)], old.Adding(New).Videos);
     }
 

@@ -2,7 +2,6 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
@@ -19,7 +18,7 @@ public sealed class ProgramReleaseTests
         var result = await ReleaseAsync(Training());
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(["begin", "hold", "begin", "hold", "publish", "audit:sipat.published", "commit", "deliver", "commit"], journal);
+        Assert.Equal(["begin", "hold", "begin", "hold", "publish", "audit:sipat.published", "commit", "deliver", "audit:learning.sipat.launched", "commit"], journal);
     }
 
     [Fact]
@@ -27,7 +26,7 @@ public sealed class ProgramReleaseTests
     {
         await ReleaseAsync(Training(published: true));
 
-        Assert.Equal(["begin", "hold", "deliver", "commit"], journal);
+        Assert.Equal(["begin", "hold", "deliver", "audit:learning.sipat.launched", "commit"], journal);
     }
 
     [Fact]
@@ -52,11 +51,11 @@ public sealed class ProgramReleaseTests
 
     private Task<Result<ProgramApplication>> ReleaseAsync(ProgramTraining training, DomainError? publication = null, DomainError? delivery = null)
     {
-        var (trainings, unitOfWork) = (new JournaledTrainings(journal) { Refused = publication }, new FakeUnitOfWork(journal));
+        var trainings = new JournaledTrainings(journal) { Refused = publication };
         var lines = new AuditLines(new FakeCurrentActor(PlatformRoles.ClientAdmin, Guid.NewGuid().ToString()), new FakeTenantContext(training.TenantId), TimeProvider.System);
-        var change = new ProgramChange(new AuditedChange(unitOfWork, new FakeAuditTrail(journal)), lines, trainings);
-        return new ProgramRelease(trainings, change, new FakeProgramDelivery(journal, delivery), unitOfWork)
-            .ReleaseAsync(training.Id, _ => Task.FromResult(Result<ProgramLaunch>.Success(new ProgramLaunch(training, []))), default);
+        var change = new ProgramChange(new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)), lines, trainings);
+        return new ProgramRelease(trainings, change, new FakeProgramDelivery(journal, delivery))
+            .ReleaseAsync(training, _ => Task.FromResult(Result<ProgramLaunch>.Success(new ProgramLaunch(training, []))), default);
     }
 
     private static ProgramTraining Training(bool published = false) =>

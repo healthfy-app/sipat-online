@@ -13,6 +13,7 @@ internal static class ReachServices
         services.AddScoped<ITrainingReach>(provider => provider.GetRequiredService<TrainingReach>());
         services.AddScoped<IReachedTrainings, ReachedTrainings>();
         services.AddScoped<IReachedPeople, ReachedPeople>();
+        services.AddScoped<CompanyLearningAccess>();
         return services;
     }
 }

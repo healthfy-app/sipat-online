@@ -26,26 +26,6 @@ public sealed class EfParticipationReads(PlatformDbContext db) : IParticipationR
     public Task<IReadOnlyList<LearningParticipantProgress>> OfPersonAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken) =>
         RowsAsync(tenantId.Value, Given(tenantId.Value).Where(assignment => assignment.ParticipantId == participantId), everyone: false, cancellationToken);
 
-    public async Task<IReadOnlyList<LearningTrackSummary>> DaysAsync(TenantId tenantId, CancellationToken cancellationToken)
-    {
-        var company = tenantId.Value;
-        return await db.LearningTracks.AsNoTracking().OfCompany(company)
-            .OrderBy(track => track.Title)
-            .ThenBy(track => track.Id)
-            .Select(track => new LearningTrackSummary(
-                track.Id,
-                track.SipatEventId,
-                track.Title,
-                track.Description,
-                db.LearningTrackRevisions
-                    .Where(revision => revision.TrackId == track.Id && revision.Id == track.CurrentRevisionId)
-                    .Select(revision => revision.RevisionNumber)
-                    .FirstOrDefault(),
-                db.LearningLessons.Count(lesson => lesson.TrackId == track.Id && lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus),
-                track.CurrentRevisionId != null))
-            .ToListAsync(cancellationToken);
-    }
-
     private IQueryable<LearningAssignmentEntity> Given(Guid company) =>
         db.LearningAssignments.AsNoTracking().OfCompany(company).Where(assignment => assignment.RevokedAt == null);
 

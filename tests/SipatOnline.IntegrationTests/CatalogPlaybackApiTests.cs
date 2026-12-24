@@ -697,7 +697,6 @@ public sealed class CatalogPlaybackApiTests
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var sipatId = await db.SipatEvents.Select(item => item.Id).SingleAsync();
         await db.LearningAssignments.ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, DateTimeOffset.UtcNow));
         if (secondParticipant is not null)
         {
@@ -758,19 +757,9 @@ public sealed class CatalogPlaybackApiTests
         });
         await db.SaveChangesAsync();
 
-        using var platform = Client(factory, "ops.localhost");
-        await Call(platform, "/api/platform/identity/login", HttpMethod.Post,
-            new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
-        var course = await Call(platform, "/api/platform/catalog/courses", HttpMethod.Post,
-            new { title = "Curso de produção", description = "Curso do teste", gamificationEnabled = false }, HttpStatusCode.Created);
-        var courseId = course.GetProperty("id").GetGuid();
-        await Call(platform, $"/api/platform/catalog/courses/{courseId}/videos", HttpMethod.Put, new { videoIds = new[] { videoId } });
-        await Call(platform, $"/api/platform/catalog/courses/{courseId}", HttpMethod.Put,
-            new { title = "Curso de produção", description = "Curso do teste", status = "Published", gamificationEnabled = false });
-        var association = await Call(platform,
-            $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/learning/sipats/{sipatId}/courses/{courseId}",
-            HttpMethod.Post, new { });
-        var trackId = association.GetProperty("trackId").GetGuid();
+        using var admin = Client(factory);
+        await Call(admin, "/api/identity/login", HttpMethod.Post, new LoginRequest("admin-root", "AdminPassword123"), HttpStatusCode.NoContent);
+        var trackId = await LaunchedTraining.OfOneDayAsync(factory.Services, admin, videoId);
         using var participant = Client(factory);
         await Login(participant, "participant-demo");
         var experience = await participant.GetFromJsonAsync<JsonElement>($"/api/learning/tracks/{trackId}");

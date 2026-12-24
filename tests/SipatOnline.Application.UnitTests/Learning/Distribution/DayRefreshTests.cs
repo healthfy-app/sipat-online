@@ -5,7 +5,7 @@ using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
-/// <summary>What a day the company already has takes of what its training, or its course, has now.</summary>
+/// <summary>What a day the company already has takes of what its training has now.</summary>
 public sealed class DayRefreshTests
 {
     private static readonly Guid Company = Guid.NewGuid();
@@ -59,25 +59,12 @@ public sealed class DayRefreshTests
     }
 
     [Fact]
-    public async Task A_course_given_before_brings_only_its_extras()
-    {
-        var days = new FakePublishedDays(Kept(opening));
-
-        Assert.False(await ExtrasAsync(days, opening));
-        Assert.Null(days.Leaving);
-        Assert.False(await ExtrasAsync(days, opening, heights));
-        Assert.True(await ExtrasAsync(days, opening, extra));
-        Assert.Single(days.Changes);
-    }
-
-    [Fact]
     public async Task A_day_that_was_never_published_or_has_a_game_that_is_gone_stays_as_it_is()
     {
         var days = new FakePublishedDays(Kept(opening));
 
         Assert.False(await RefreshAsync(new FakePublishedDays(null), [opening]));
         Assert.False(await RefreshAsync(days, [DayScene.House("Altura", Guid.NewGuid())]));
-        Assert.False(await ExtrasAsync(days, DayScene.House("Altura", Guid.NewGuid()), extra));
         Assert.Empty(days.Changes);
     }
 
@@ -92,7 +79,4 @@ public sealed class DayRefreshTests
 
     private static Task<bool> RefreshAsync(FakePublishedDays days, PlatformCourseVideo[] videos, bool over = false) =>
         On(days).RefreshAsync(Company, Guid.NewGuid(), DayScene.Course(videos), over, default);
-
-    private static Task<bool> ExtrasAsync(FakePublishedDays days, params PlatformCourseVideo[] videos) =>
-        On(days).BringExtrasAsync(Company, Guid.NewGuid(), DayScene.Course(videos), default);
 }
