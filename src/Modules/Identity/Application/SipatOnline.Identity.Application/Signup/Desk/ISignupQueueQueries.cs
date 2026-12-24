@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
 
-/// <summary>What the desk reads about who waits, and what it checks them against.</summary>
+/// <summary>What the desk reads about who waits.</summary>
 public interface ISignupQueueQueries
 {
     Task<SignupPulse> PulseAsync(TenantId tenant, PeopleScope scope, CancellationToken cancellationToken);
@@ -25,9 +25,4 @@ public interface ISignupQueueQueries
 
     /// <summary>The picture of someone waiting, of the scope; of any company when <paramref name="tenant"/> is null (the operation).</summary>
     Task<byte[]?> PictureAsync(Guid requestId, TenantId? tenant, PeopleScope scope, CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken);
-
-    /// <summary>The lines of the HR list with these registrations.</summary>
-    Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken);
 }

@@ -72,7 +72,7 @@ public sealed class SignupDeskTests
         Assert.Equal(["hash:Ana Lima", "hash:Bia Reis"], world.Accounts.Select(account => account.PasswordHash));
         Assert.Equal([[1, 2, 3], [4]], world.Accounts.Select(account => account.Picture!));
         Assert.All(world.Decided.Values, decided => Assert.Equal((SignupStatus.Approved, world.Me), (decided.Status, decided.DecidedBy!.Value)));
-        Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), world.Admitted.Order());
+        Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), Assert.Single(world.Arrival.Told).Select(userId => userId.Value).Order());
         Assert.Equal(["signup.request.approved", "signup.request.approved"], world.Audit.Select(record => record.Action));
         Assert.Equal((true, "signup_request"), (world.SeatsToldTheNumbers!.Value, world.Audit[0].SubjectType));
     }
@@ -102,7 +102,8 @@ public sealed class SignupDeskTests
         var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id, bia.Id, caio.Id], false), None);
 
         Assert.Equal(1, result.Value.Done);
-        Assert.Equal([(ana.Id, SignupDeskErrors.RegistrationLeftOut), (caio.Id, SignupDeskErrors.RegistrationLeftOut)], result.Value.Left.Select(left => (left.Id, left.Reason)));
+        Assert.Equal([(ana.Id, SignupDeskErrors.RegistrationLeftOut.Message), (caio.Id, SignupDeskErrors.RegistrationLeftOut.Message)],
+            result.Value.Left.Select(left => (left.Id, left.Reason)));
         Assert.Equal("BIA.REIS2", Assert.Single(world.Accounts).Person.Account.LoginIdentifier.NormalizedValue);
         Assert.False(world.Decided.ContainsKey(ana.Id));
     }
@@ -131,7 +132,7 @@ public sealed class SignupDeskTests
         var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([ana.Id], false), None);
 
         Assert.Equal((SignupDeskErrors.Conflict, ErrorKind.Conflict), (result.Error, result.Error.Kind));
-        Assert.Equal((false, 0, 0, 0), (world.Committed, world.Accounts.Count, world.Admitted.Count, world.Audit.Count));
+        Assert.Equal((false, 0, 0, 0), (world.Committed, world.Accounts.Count, world.Arrival.Told.Count, world.Audit.Count));
     }
 
     [Theory]

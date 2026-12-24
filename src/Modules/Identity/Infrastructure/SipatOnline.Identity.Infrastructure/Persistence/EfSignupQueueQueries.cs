@@ -57,18 +57,6 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
                 .Where(item => item.Id == requestId && item.Status == SignupStatus.Pending), scope)
             .Select(item => item.Picture).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking().OfCompany(tenant.Value)
-            .Select(user => new SignupKnownPerson(user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber, user.UnitId)).ToListAsync(cancellationToken);
-
-    public async Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations,
-        CancellationToken cancellationToken)
-    {
-        var numbers = registrations.ToArray();
-        return await db.SignupRoster.AsNoTracking().OfCompany(tenant.Value).Where(line => numbers.Contains(line.RegistrationNumber))
-            .ToDictionaryAsync(line => line.RegistrationNumber, line => new SignupRosterMatch(line.Name, line.UserId), StringComparer.Ordinal, cancellationToken);
-    }
-
     private IQueryable<SignupRequestEntity> Matching(TenantId tenant, PeopleScope scope, Guid? linkId, string? term)
     {
         var query = SignupRequestScope.Pending(db, tenant, scope).AsNoTracking();

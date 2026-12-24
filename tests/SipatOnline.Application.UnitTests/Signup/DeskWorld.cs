@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -6,6 +7,7 @@ using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 
@@ -14,37 +16,38 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// did, in order. A decision is only seen once it is committed; the history too.
 /// </summary>
 internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, ICompanyPeopleStore, IApplicationUnitOfWork, IApplicationTransaction,
-    ISignupQueueQueries, ISignupDecisionStore, ISignupCorrectionStore, ISignupSeats, ISignupAdmissions
+    ISignupQueueQueries, ISignupChecks, ISignupDecisionStore, ISignupCorrectionStore, ISignupSeats
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
+
     private readonly List<AuditRecord> written = [];
     private readonly List<Action> staged = [];
-    private bool saved;
 
-    public DeskWorld(CompanyReach reach, bool operation = false)
+    public DeskWorld(CompanyReach reach)
     {
         CurrentTenantId = TenantId.New();
         Reach = reach;
         var clock = new FixedClock(Now);
         var people = new CompanyPeopleAccess(new UserAccess(this, this, new FakeCompanyReach(reach)), this);
-        var history = new SignupDeskHistory(this, this, this, clock);
+        var audited = new AuditedChange(this, this);
+        var lines = new AuditLines(this, this, clock);
         var free = new SignupFreeLogins(Logins);
         var alerts = new SignupAlerts(this);
         Pulse = new GetSignupPulse(people, this);
         List = new ListSignupRequests(people, this, alerts);
         Clean = new ListCleanSignups(people, this, alerts);
         Picture = new GetSignupPicture(new FakeCompanyReach(reach), this, this);
-        Approve = new ApproveSignups(people, this, this, this, new SignupApproval(this, free, history, clock), this);
-        Refuse = new RefuseSignups(people, this, this, history, clock);
-        Unplace = new UnplaceSignups(people, this, this, history);
-        Correct = new CorrectSignup(people, this, free, history);
+        Approve = new ApproveSignups(people, new SignupApproval(this, this, this, free, Arrival, clock), audited, lines);
+        Refuse = new RefuseSignups(people, this, audited, lines, clock);
+        Unplace = new UnplaceSignups(people, this, audited, lines);
+        Correct = new CorrectSignup(people, this, this, free, audited, lines);
     }
 
     public CompanyReach Reach { get; }
     public TenantId? CurrentTenantId { get; set; }
-    public TenantId Tenant => CurrentTenantId!.Value;
     public Guid Me { get; } = Guid.NewGuid();
     public string? UserId => Me.ToString();
+
     public GetSignupPulse Pulse { get; }
     public ListSignupRequests List { get; }
     public ListCleanSignups Clean { get; }
@@ -53,8 +56,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public RefuseSignups Refuse { get; }
     public UnplaceSignups Unplace { get; }
     public CorrectSignup Correct { get; }
-    public LoginBook Logins { get; } = new();
 
+    public LoginBook Logins { get; } = new();
     public List<SignupDeskRequest> Waiting { get; } = [];
     public Dictionary<Guid, (SignupStatus Status, Guid? UserId, Guid? DecidedBy)> Decided { get; } = [];
     public List<SignupKnownPerson> People { get; } = [];
@@ -69,7 +72,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public bool Committed { get; private set; }
     public List<NewSignupAccount> Accounts { get; } = [];
     public List<(Guid Link, int Count)> PlacesBack { get; } = [];
-    public List<Guid> Admitted { get; } = [];
+    public FakeArrival Arrival { get; } = new();
     public List<AuditRecord> Audit { get; } = [];
 
     public SignupDeskRequest Add(string name, string? registration = null, Guid? unit = null, Guid? link = null, string? login = null, bool generated = false,
@@ -80,7 +83,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         {
             Id = Guid.NewGuid(),
             Name = name,
-            NameKey = SipatOnline.Identity.Domain.Users.ProfileText.CatalogKey(name),
+            NameKey = ProfileText.CatalogKey(name),
             Registration = registration,
             UnitId = unit,
             LinkId = link,
@@ -121,7 +124,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
 
     public Task CommitAsync(CancellationToken cancellationToken)
     {
-        if (!saved) Apply();
+        foreach (var change in staged) change();
+        Audit.AddRange(written);
         Committed = true;
         return Task.CompletedTask;
     }
@@ -131,14 +135,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         staged.Clear();
         written.Clear();
         return ValueTask.CompletedTask;
-    }
-
-    private void Apply()
-    {
-        foreach (var change in staged) change();
-        staged.Clear();
-        Audit.AddRange(written);
-        written.Clear();
     }
 
     // ISignupQueueQueries
@@ -177,32 +173,36 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.FromResult(Pending(scope).SingleOrDefault(item => item.Id == requestId)?.Picture);
     }
 
+    // ISignupChecks
     public Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SignupKnownPerson>>(People);
-
-    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<string, SignupRosterMatch>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
-
-    // ISignupDecisionStore
-    public Task LockAsync(TenantId tenant, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task<IReadOnlyList<SignupDeskRequest>> PendingAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<SignupDeskRequest>>(Pending(scope).Where(item => ids.Contains(item.Id)).ToArray());
 
     public Task<SignupTaken> TakenAsync(TenantId tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
             People.Select(person => person.Registration).OfType<string>().Where(registrations.Contains).ToHashSet(StringComparer.Ordinal)));
 
-    public Task AdmitAsync(NewSignupAccount account, CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, SignupRosterMatch>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
+
+    // ISignupDecisionStore
+    public Task<IReadOnlyList<SignupDeskRequest>> HoldAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SignupDeskRequest>>(Pending(scope).Where(item => ids.Contains(item.Id)).ToArray());
+
+    public Task<bool> AdmitAsync(TenantId tenant, IReadOnlyList<SignupAdmission> admitted, Guid? decidedBy, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        staged.Add(() => Accounts.Add(account));
-        return Task.CompletedTask;
+        foreach (var (requestId, account) in admitted)
+        {
+            staged.Add(() => Accounts.Add(account));
+            staged.Add(() => Decided[requestId] = (SignupStatus.Approved, account.Person.Account.Id.Value, decidedBy));
+        }
+
+        return Task.FromResult(!SaveConflicts);
     }
 
-    public void Decide(Guid requestId, SignupStatus status, Guid? userId, Guid? decidedBy, DateTimeOffset now) =>
-        staged.Add(() => Decided[requestId] = (status, userId, decidedBy));
-
-    void ISignupDecisionStore.Unplace(Guid requestId) =>
-        staged.Add(() => Waiting[Waiting.FindIndex(item => item.Id == requestId)] = Find(requestId) with { UnitId = null, SectorId = null });
+    public Task RefuseAsync(TenantId tenant, IReadOnlyCollection<Guid> requestIds, Guid? decidedBy, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        foreach (var id in requestIds) staged.Add(() => Decided[id] = (SignupStatus.Refused, null, decidedBy));
+        return Task.CompletedTask;
+    }
 
     public Task ReturnPlacesAsync(Guid linkId, int count, CancellationToken cancellationToken)
     {
@@ -210,24 +210,13 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.CompletedTask;
     }
 
-    public Task<bool> SaveAsync(CancellationToken cancellationToken)
+    public Task UnplaceAsync(TenantId tenant, IReadOnlyCollection<Guid> requestIds, CancellationToken cancellationToken)
     {
-        if (SaveConflicts)
-        {
-            staged.Clear();
-            written.Clear();
-            return Task.FromResult(false);
-        }
-
-        Apply();
-        saved = true;
-        return Task.FromResult(true);
+        foreach (var id in requestIds) staged.Add(() => Put(Find(id) with { UnitId = null, SectorId = null }));
+        return Task.CompletedTask;
     }
 
     // ISignupCorrectionStore
-    public Task<SignupDeskRequest?> FindPendingAsync(TenantId tenant, PeopleScope scope, Guid requestId, CancellationToken cancellationToken) =>
-        Task.FromResult(Pending(scope).SingleOrDefault(item => item.Id == requestId));
-
     public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
 
     public Task<bool> SectorAllowedAsync(TenantId tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
@@ -237,31 +226,19 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Task.FromResult(People.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration) ||
             Pending(PeopleScope.Everyone).Any(item => item.Id != exceptRequestId && item.NormalizedLogin == normalizedLogin));
 
-    public Task<bool> SaveAsync(SignupDeskRequest request, CancellationToken cancellationToken)
+    public Task<bool> SaveAsync(TenantId tenant, SignupDeskRequest request, CancellationToken cancellationToken)
     {
-        if (SaveConflicts)
-        {
-            written.Clear();
-            return Task.FromResult(false);
-        }
-
-        Waiting[Waiting.FindIndex(item => item.Id == request.Id)] = request;
-        Audit.AddRange(written);
-        written.Clear();
-        return Task.FromResult(true);
+        staged.Add(() => Put(request));
+        return Task.FromResult(!SaveConflicts);
     }
 
-    // ISignupSeats, ISignupAdmissions
+    private void Put(SignupDeskRequest request) => Waiting[Waiting.FindIndex(item => item.Id == request.Id)] = request;
+
+    // ISignupSeats
     public Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken)
     {
         SeatsToldTheNumbers = told;
         return Task.FromResult(SeatsFull);
-    }
-
-    public Task AdmittedAsync(TenantId tenant, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
-    {
-        Admitted.AddRange(userIds);
-        return Task.CompletedTask;
     }
 
     /// <summary>The logins of the company and of who waits, for a login made from a name.</summary>
@@ -273,15 +250,15 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
             Task.FromResult<ISet<string>>(Taken.Where(login => login.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal));
 
         public Task<bool> TakePlaceAsync(Guid linkId, string keyHash, bool missed, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
 
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
+        public Task<SignupDoorLine> DoorLineAsync(TenantId tenant, Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> HasSeatAsync(TenantId tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Result<Done>> SaveAsync(SignupRequestRecord request, NewSignupAccount? account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

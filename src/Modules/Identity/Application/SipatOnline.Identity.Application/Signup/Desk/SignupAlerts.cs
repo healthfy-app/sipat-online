@@ -6,15 +6,15 @@ namespace SipatOnline.Identity.Application.Signup.Desk;
 
 /// <summary>Checks who waits against the people of the company and its HR list.</summary>
 /// <remarks>To a coordinator an alert tells about nobody outside their units: not who has the name, nor the name the HR list has.</remarks>
-public sealed class SignupAlerts(ISignupQueueQueries queue)
+public sealed class SignupAlerts(ISignupChecks checks)
 {
     public async Task<IReadOnlyDictionary<Guid, SignupAlert>> ReadAsync(TenantId tenant, CompanyReach reach, bool hasList, IReadOnlyCollection<SignupAsking> people,
         CancellationToken cancellationToken)
     {
         if (people.Count == 0) return new Dictionary<Guid, SignupAlert>();
-        var users = await queue.KnownPeopleAsync(tenant, cancellationToken);
+        var users = await checks.KnownPeopleAsync(tenant, cancellationToken);
         var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
-        var lines = hasList ? await queue.RosterLinesAsync(tenant, registrations, cancellationToken) : new Dictionary<string, SignupRosterMatch>();
+        var lines = hasList ? await checks.RosterLinesAsync(tenant, registrations, cancellationToken) : new Dictionary<string, SignupRosterMatch>();
         return For(reach, hasList, people, users, lines);
     }
 

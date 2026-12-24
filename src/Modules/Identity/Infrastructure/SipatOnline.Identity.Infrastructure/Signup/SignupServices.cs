@@ -75,11 +75,11 @@ internal static class SignupServices
         services.AddScoped<ISignupDecisionStore, EfSignupDecisionStore>();
         services.AddScoped<ISignupCorrectionStore, EfSignupCorrectionStore>();
         services.AddScoped<ISignupSeats, TenancySignupSeats>();
-        services.AddScoped<ISignupAdmissions, LearningSignupAdmissions>();
+        services.AddScoped<ISignupChecks, EfSignupChecks>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
         services.AddScoped<SignupAlerts>();
-        services.AddScoped<SignupDeskHistory>();
         services.AddScoped<SignupApproval>();
+        services.AddScoped<SignupDeskHistory>();
         services.AddScoped<IRetention, SignupRetention>();
     }
 }
