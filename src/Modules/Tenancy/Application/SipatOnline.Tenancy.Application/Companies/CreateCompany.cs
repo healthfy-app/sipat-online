@@ -18,7 +18,7 @@ public sealed class CreateCompany(
 {
     public async Task<Result<TenantSummary>> HandleAsync(CreateTenantRequest request, CancellationToken cancellationToken)
     {
-        if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _)) return Result<TenantSummary>.Failure(TenancyErrors.PlanInvalid);
+        if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _)) return Result<TenantSummary>.Failure(PlanErrors.Invalid);
         if (!CompanyPeopleLimit.IsValid(request.MaxPeople)) return Result<TenantSummary>.Failure(TenancyErrors.PeopleLimitInvalid);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);

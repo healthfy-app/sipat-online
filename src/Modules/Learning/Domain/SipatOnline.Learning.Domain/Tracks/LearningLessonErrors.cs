@@ -5,8 +5,6 @@ namespace SipatOnline.Learning.Domain.Tracks;
 /// <summary>The refusals of the rules of a video in a day.</summary>
 public static class LearningLessonErrors
 {
-    public static DomainError IdRequired { get; } = new("learning.lesson.id_required", "O identificador do vídeo é obrigatório.");
-
     public static DomainError TitleRequired { get; } = new("learning.lesson.title_required", "O título do vídeo é obrigatório.");
 
     public static DomainError TitleTooLong { get; } =

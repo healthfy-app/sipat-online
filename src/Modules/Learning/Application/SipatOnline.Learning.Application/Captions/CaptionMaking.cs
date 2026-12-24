@@ -16,7 +16,10 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             ? CaptionAsync(job.VideoId, cancellationToken)
             : TranslateAsync(job.VideoId, job.Language, cancellationToken);
 
-    /// <summary>The Portuguese subtitles of one video; new ones send their translations back to the queue.</summary>
+    /// <summary>
+    /// The Portuguese subtitles of one video; new ones send their translations back to the queue. Of a video deleted while it
+    /// was listened to nothing is left to do or to say.
+    /// </summary>
     private Task CaptionAsync(Guid videoId, CancellationToken cancellationToken) =>
         tries.RunAsync(
             videoId,
@@ -25,8 +28,9 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
             {
                 var cues = CaptionCues.FromSpeech(await speech.ListenAsync(videoId, cancellationToken));
                 var spoken = cues.Count > 0;
-                await results.RecordAsync(
+                var kept = await results.RecordAsync(
                     videoId, spoken ? CaptionStatus.Ready : CaptionStatus.Empty, spoken ? WebVtt.Write(cues) : null, null, cancellationToken);
+                if (!kept) return;
                 if (spoken) await results.QueueTranslationsAsync(videoId, cancellationToken);
                 log.Captioned(videoId, spoken);
             },
@@ -51,10 +55,10 @@ public sealed class CaptionMaking(IVideoSpeech speech, ICaptionTranslators trans
 
                 var translated = await translators.For(language)
                     .TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
-                await results.RecordAsync(
+                var kept = await results.RecordAsync(
                     videoId, CaptionStatus.Ready, WebVtt.Write(CaptionSentences.Translated(sentences, translated.Sentences)), null,
                     cancellationToken, language, translated.Engine);
-                log.Translated(videoId, language);
+                if (kept) log.Translated(videoId, language);
             },
             async exception =>
             {

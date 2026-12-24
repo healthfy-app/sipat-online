@@ -34,8 +34,7 @@ public sealed class TrainingWindowApiTests
         Assert.Equal(EndedCode, Code(await boreal.Company.Send(HttpMethod.Put, $"/api/admin/sipats/{ended}/plan", new { days = Array.Empty<object>() }, HttpStatusCode.Forbidden)));
         Assert.Equal(EndedCode, Code(await boreal.Company.Send(HttpMethod.Put, $"/api/admin/sipats/{ended}/audience", new { targets = Array.Empty<object>() }, HttpStatusCode.Forbidden)));
         Assert.Equal(EndedCode, Code(await boreal.Company.Send(HttpMethod.Put, $"/api/admin/training-editor/courses/{boreal.EndedCourseId}/cover", new { }, HttpStatusCode.Forbidden)));
-        // the older day by day of the panel goes through the same door
-        Assert.Equal(EndedCode, Code(await boreal.Company.Send(HttpMethod.Post, $"/api/admin/learning/tracks/{boreal.EndedTrackId}/publish", new { }, HttpStatusCode.Forbidden)));
+        Assert.Equal(EndedCode, Code(await boreal.Company.Send(HttpMethod.Post, $"/api/admin/sipats/{ended}/plan/launch", new { }, HttpStatusCode.Forbidden)));
 
         // it is still seen, as it was
         var seen = await boreal.Company.Get($"/api/admin/sipats/{ended}");
@@ -125,13 +124,12 @@ public sealed class TrainingWindowApiTests
     /// <summary>Boreal on the test server, with a training of two days that ended yesterday and, if asked, ten days left.</summary>
     private sealed class Boreal : IAsyncDisposable
     {
-        private Boreal(TrainingAudienceScenario host, TrainingAudienceScenario company, Guid endedId, Guid endedCourseId, Guid endedTrackId)
+        private Boreal(TrainingAudienceScenario host, TrainingAudienceScenario company, Guid endedId, Guid endedCourseId)
         {
             Host = host;
             Company = company;
             EndedId = endedId;
             EndedCourseId = endedCourseId;
-            EndedTrackId = endedTrackId;
         }
 
         /// <summary>The company the server starts with; it owns the server and the database.</summary>
@@ -144,8 +142,6 @@ public sealed class TrainingWindowApiTests
 
         public Guid EndedCourseId { get; }
 
-        public Guid EndedTrackId { get; }
-
         public static async Task<Boreal> StartAsync(bool withTerm)
         {
             var host = await TrainingAudienceScenario.StartAsync();
@@ -155,7 +151,6 @@ public sealed class TrainingWindowApiTests
             await company.Send(HttpMethod.Put, $"/api/admin/sipats/{ended}",
                 new { title = "SIPAT encerrada", description = (string?)null, startsAt = EndedAt.AddDays(-3), endsAt = EndedAt });
             var course = (await company.Get($"/api/admin/training-editor/sipats/{ended}")).GetProperty("course").GetProperty("id").GetGuid();
-            var track = (await company.Send(HttpMethod.Post, $"/api/admin/sipats/{ended}/tracks", new { title = "Dia avulso", description = (string?)null }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
             if (withTerm)
             {
                 using var operation = await host.OperationAsync();
@@ -163,7 +158,7 @@ public sealed class TrainingWindowApiTests
                     new { accessUntil = Today.AddDays(10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), reason = "teste" });
             }
 
-            return new Boreal(host, company, ended, course, track);
+            return new Boreal(host, company, ended, course);
         }
 
         public async ValueTask DisposeAsync()

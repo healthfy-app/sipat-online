@@ -7,6 +7,7 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Reach;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
@@ -66,34 +67,41 @@ public sealed class CompanyVideoLibraryTests
     [InlineData(50, 50L)]
     public async Task The_operation_gives_a_company_its_room_and_none_puts_the_standard_back(int? asked, long gigabytes)
     {
-        var accounts = new FakeCompanyVideoAccounts();
+        var accounts = new FakeCompanyVideoAccounts { QuotaSet = (company, 1) };
         var scene = new VideoScene();
+        var set = SetQuota(scene, accounts);
 
-        var quota = await new SetVideoQuota(scene.Access, accounts, scene.Changes, scene.Lines).HandleAsync(new SetVideoQuotaCommand(company, asked), default);
+        var quota = await set.HandleAsync(new SetVideoQuotaCommand(company, asked), default);
 
         Assert.Equal(gigabytes * 1024 * 1024 * 1024, quota.Value);
-        Assert.Equal((company, asked is null ? null : quota.Value), accounts.QuotaSet);
+        Assert.Equal(asked is null ? null : (company, quota.Value), accounts.QuotaSet);
         // the line is of the company, whoever asks being outside any
         var line = Assert.Single(scene.Audit.Records);
-        Assert.Equal((company, asked is null ? "padrão" : "50 GB"), (line.TenantId!.Value.Value, line.Detail));
+        Assert.Equal(("learning.company_videos.quota_changed", company, asked is null ? "padrão" : "50 GB"), (line.Action, line.TenantId!.Value.Value, line.Detail));
+
+        // the room it has already: the same answer, and nothing to tell
+        Assert.Equal(quota.Value, (await set.HandleAsync(new SetVideoQuotaCommand(company, asked), default)).Value);
+        Assert.Single(scene.Audit.Records);
     }
 
     [Fact]
     public async Task A_room_out_of_the_limits_or_for_no_company_is_refused()
     {
         var scene = new VideoScene();
-        var set = new SetVideoQuota(scene.Access, new FakeCompanyVideoAccounts { CompanyExists = false }, scene.Changes, scene.Lines);
+        var set = SetQuota(scene, new FakeCompanyVideoAccounts());
 
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 0), default)).Error);
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 2001), default)).Error);
-        Assert.Equal(CompanyVideoErrors.CompanyNotFound, (await set.HandleAsync(new SetVideoQuotaCommand(company, 10), default)).Error);
-        Assert.Empty(scene.Audit.Records);
+        Assert.Equal(LearningErrors.CompanyNotFound, (await set.HandleAsync(new SetVideoQuotaCommand(Guid.NewGuid(), 10), default)).Error);
+        Assert.Empty(scene.Journal);
 
         // a company does not give itself room
-        var inside = new VideoScene(company);
-        Assert.Equal(CatalogErrors.Forbidden, (await new SetVideoQuota(inside.Access, new FakeCompanyVideoAccounts(), inside.Changes, inside.Lines)
+        Assert.Equal(LearningErrors.OperationOnly, (await SetQuota(new VideoScene(company), new FakeCompanyVideoAccounts())
             .HandleAsync(new SetVideoQuotaCommand(company, 10), default)).Error);
     }
+
+    private SetVideoQuota SetQuota(VideoScene scene, FakeCompanyVideoAccounts accounts) => new(
+        new CompanyLearningAccess(new FakeCompanyDirectory((company, "Empresa Cedro")), scene.Actor, scene.Tenant), accounts, scene.Changes, scene.Lines);
 
     [Fact]
     public async Task A_video_the_plan_leaves_out_is_as_if_it_did_not_exist()

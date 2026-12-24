@@ -12,8 +12,8 @@ public sealed class SaveTemplateDays(
     IProgramContents contents,
     ProgramRules rules,
     DayBoard board,
-    ProgramAccess access,
-    ProgramChange change) : IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>>
+    AuditedChange change,
+    AuditLines lines) : IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>>
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(SaveTemplateDaysCommand command, CancellationToken cancellationToken)
     {
@@ -31,11 +31,15 @@ public sealed class SaveTemplateDays(
                 // asked for once the template is held: what this save says nothing of stays as the last person left it
                 await board.HoldAsync(command.CourseId, token);
                 if (await contents.FindTemplateAsync(command.CourseId, token) is not { } template) return ProgramErrors.NotFound;
-                await board.WriteAsync(command.CourseId, cleaned.Value, token);
-                await contents.SetScheduleAsync(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay, token);
-                return Done.Success;
+                var opensByDay = command.OpensByDay ?? template.OpensByDay;
+                var changed = await board.WriteAsync(command.CourseId, cleaned.Value, token);
+                await contents.SetScheduleAsync(command.CourseId, command.EndsOn, opensByDay, token);
+                return Result<bool>.Success(changed || (command.EndsOn, opensByDay) != (template.EndsOn, template.OpensByDay));
             },
-            new ProgramAct(access.AuditTenant, "learning.template.days_saved", "platform_course", command.CourseId), cancellationToken);
+            changed => changed
+                ? [lines.Here("learning.template.days_saved", "platform_course", command.CourseId, ProgramWords.Of(cleaned.Value))]
+                : [],
+            cancellationToken);
         return written.IsSuccess
             ? Result<IReadOnlyList<ProgramDay>>.Success(await board.ReadAsync(command.CourseId, cancellationToken))
             : Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);

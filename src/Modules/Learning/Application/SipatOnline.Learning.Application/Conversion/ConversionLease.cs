@@ -89,8 +89,8 @@ public sealed class ConversionLease : IAsyncDisposable
     private async Task<bool> RenewOnceAsync(DateTimeOffset until)
     {
         // A hung database call must not outlive the next tick.
-        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token);
-        attempt.CancelAfter(settings.RenewEvery);
+        using var late = new CancellationTokenSource(settings.RenewEvery, clock);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token, late.Token);
         return await renewal.RenewAsync(jobId, until, attempt.Token);
     }
 }

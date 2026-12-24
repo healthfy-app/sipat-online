@@ -2,15 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Learning.Infrastructure.Tracks;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 
 /// <summary>The days of a company as rows: what a change is worked out from, and the change written over them.</summary>
 public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, ILogger<EfPublishedDays> logger) : IPublishedDays
 {
-    public Task HoldAsync(Guid trackId, CancellationToken cancellationToken) => DayTurn.OfChangeAsync(db, [trackId], cancellationToken);
-
     public async Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken)
     {
         var current = await db.LearningTracks.OfCompany(companyId).Where(track => track.Id == trackId)
@@ -82,18 +79,17 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, IL
             var (staysId, written) = change.Places[index];
             if (staysId is not { } id)
             {
-                db.LearningLessons.Add(TrackRows.ToEntity(written!.Lesson, companyId, day.TrackId, day.RevisionId, written.Section));
+                db.LearningLessons.Add(TrackRows.ToEntity(written!, companyId, day.TrackId, day.RevisionId));
                 continue;
             }
 
             var row = rows[id];
             (row.RevisionId, row.Position) = (day.RevisionId, index + 1);
             if (written is null) continue;
-            row.IsBonus = written.Lesson.IsBonus;
-            row.Title = written.Lesson.Title;
-            row.Description = written.Lesson.Description;
-            row.DurationMilliseconds = written.Lesson.DurationMilliseconds;
-            row.SectionTitle = written.Section;
+            row.IsBonus = written.IsBonus;
+            row.Title = written.Title;
+            row.Description = written.Description;
+            row.DurationMilliseconds = written.DurationMilliseconds;
         }
     }
 

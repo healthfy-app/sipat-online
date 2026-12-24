@@ -14,7 +14,6 @@ internal static class ProgramServices
         services.AddScoped<DayBoard>();
         services.AddScoped<IProgramContents, EfProgramContents>();
         services.AddScoped<IProgramPlan, ProgramPlan>();
-        services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
         services.AddScoped<INewTrainings, NewTrainingsAdapter>();
         // the content a training is born with, made for the Sipats module
         services.AddScoped<ITrainingContents, TrainingContents>();

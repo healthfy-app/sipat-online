@@ -2,7 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Certificates.Archive;
-using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Learning.Application.CompanyCertificates;
 

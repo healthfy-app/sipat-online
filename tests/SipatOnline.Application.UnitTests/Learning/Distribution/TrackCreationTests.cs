@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Distribution;
@@ -18,26 +19,24 @@ public sealed class TrackCreationTests
     private readonly FakeDistributionPeople people = new();
     private readonly PlatformCourseVideo video = DayScene.House("Abertura", DayScene.Quiz);
     private readonly FakeDistributedTracks tracks;
-    private readonly FakeTrackStore given;
     private readonly FakeAuditTrail audit;
 
     public TrackCreationTests() =>
-        (tracks, given, audit) = (new FakeDistributedTracks(journal), new FakeTrackStore(new TenantId(Company), journal), new FakeAuditTrail(journal));
+        (tracks, audit) = (new FakeDistributedTracks(journal), new FakeAuditTrail(journal));
 
     [Fact]
-    public async Task The_day_is_published_with_a_lesson_for_each_video_in_the_Aula_it_sits_in()
+    public async Task The_day_is_published_with_a_lesson_for_each_video()
     {
         var extra = DayScene.Extra("abc");
-        var course = DayScene.Course([video, extra]) with { Lessons = [new PlatformCourseLesson(Guid.NewGuid(), "Aula 1", null, [video.Id])] };
+        var course = DayScene.Course([video, extra]);
 
         var created = await CreateAsync(course);
 
         var made = Assert.Single(tracks.Made);
         Assert.Equal((created.Value, course.Title, Training), (made.Track.Id, made.Track.Title, made.Track.SipatEventId));
         Assert.Equal((LearningTrackRevisionStatus.Published, made.Revision.Id), (made.Revision.Status, made.Track.CurrentRevisionId));
-        Assert.Equal([(video.Title, "Aula 1", false), (extra.Title, null, true)],
-            made.Content.Lessons.Select(lesson => (lesson.Lesson.Title, lesson.Section, lesson.Lesson.IsBonus)));
-        Assert.Equal(made.Revision.Lessons, made.Content.Lessons.Select(lesson => lesson.Lesson));
+        Assert.Equal([(video.Title, false), (extra.Title, true)], made.Content.Lessons.Select(lesson => (lesson.Title, lesson.IsBonus)));
+        Assert.Equal(made.Revision.Lessons, made.Content.Lessons);
         Assert.Equal([DayScene.Quiz], made.Content.Content.Modules.Select(game => game.Id));
     }
 
@@ -50,8 +49,8 @@ public sealed class TrackCreationTests
 
         var created = await CreateAsync(DayScene.Course([video]));
 
-        Assert.Equal([(ana.Id, created.Value)], given.Assignments.Select(item => (item.ParticipantId, item.TrackId)));
-        Assert.Equal(["begin", "day:add", "assignment", "audit:learning.course.distributed", "commit"], journal);
+        Assert.Equal([(ana.Id, created.Value)], Assert.Single(tracks.Made).Given.Select(item => (item.ParticipantId, item.TrackId)));
+        Assert.Equal(["begin", "day:add", "audit:learning.course.distributed", "commit"], journal);
         Assert.Equal(("admin-1", Company, created.Value.ToString("D")),
             (audit.Records[0].ActorId, audit.Records[0].TenantId!.Value.Value, audit.Records[0].SubjectId));
     }
@@ -63,7 +62,7 @@ public sealed class TrackCreationTests
 
         await CreateAsync(DayScene.Course([video]));
 
-        Assert.Equal(people.People.Select(person => person.Id), given.Assignments.Select(item => item.ParticipantId));
+        Assert.Equal(people.People.Select(person => person.Id), Assert.Single(tracks.Made).Given.Select(item => item.ParticipantId));
     }
 
     [Fact]
@@ -77,7 +76,7 @@ public sealed class TrackCreationTests
     }
 
     private Task<Result<Guid>> CreateAsync(PlatformCourse course) =>
-        new TrackCreation(new CourseSnapshots(DayScene.Games()), tracks, given, people,
-                new DistributionAudit(audit, FakeCurrentActor.Administrator, new FixedClock(DayScene.Now)), new FakeUnitOfWork(journal))
+        new TrackCreation(new CourseSnapshots(DayScene.Games()), tracks, people, new AuditedChange(new FakeUnitOfWork(journal), audit),
+                new AuditLines(FakeCurrentActor.Administrator, new FakeTenantContext(Company), new FixedClock(DayScene.Now)), new FixedClock(DayScene.Now))
             .CreateAsync(Company, Training, course, default);
 }

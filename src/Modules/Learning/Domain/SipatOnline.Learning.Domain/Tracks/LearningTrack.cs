@@ -13,7 +13,6 @@ public sealed class LearningTrack
         Guid sipatEventId,
         string title,
         string? description,
-        Guid? currentRevisionId,
         DateTimeOffset createdAt)
     {
         Id = id;
@@ -21,7 +20,6 @@ public sealed class LearningTrack
         SipatEventId = sipatEventId;
         Title = title;
         Description = description;
-        CurrentRevisionId = currentRevisionId;
         CreatedAt = createdAt.ToUniversalTime();
     }
 
@@ -85,40 +83,7 @@ public sealed class LearningTrack
                 sipatEventId,
                 normalizedTitle,
                 normalizedDescription,
-                null,
                 createdAt));
-    }
-
-    public static Result<LearningTrack> Reconstitute(
-        Guid id,
-        TenantId tenantId,
-        Guid sipatEventId,
-        string title,
-        string? description,
-        Guid? currentRevisionId,
-        DateTimeOffset createdAt)
-    {
-        var result = Create(tenantId, sipatEventId, title, description, createdAt);
-        if (!result.IsSuccess)
-        {
-            return result;
-        }
-
-        if (id == Guid.Empty || currentRevisionId == Guid.Empty)
-        {
-            return LearningTrackErrors.IdRequired;
-        }
-
-        var track = result.Value;
-        return Result<LearningTrack>.Success(
-            new LearningTrack(
-                id,
-                track.TenantId,
-                track.SipatEventId,
-                track.Title,
-                track.Description,
-                currentRevisionId,
-                track.CreatedAt));
     }
 
     public Result<LearningTrack> PublishRevision(LearningTrackRevision revision)

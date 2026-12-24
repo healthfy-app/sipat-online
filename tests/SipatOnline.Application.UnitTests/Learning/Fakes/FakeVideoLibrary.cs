@@ -9,7 +9,7 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
     public Dictionary<Guid, PlatformCourseVideo> Videos { get; } = kept.ToDictionary(video => video.Id);
 
     /// <summary>Where every video is used.</summary>
-    public VideoUsage Usage { get; init; } = new(0, 0, 0);
+    public VideoUsage Usage { get; init; } = new(0, 0);
 
     /// <summary>Someone who registers the same link between the look and the save.</summary>
     public PlatformCourseVideo? RegisteredMeanwhile { get; init; }
@@ -59,6 +59,7 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
 
     public Task<bool> RenameAsync(Guid videoId, string title, CancellationToken cancellationToken)
     {
+        journal.Add("library:rename");
         if (!Videos.TryGetValue(videoId, out var video)) return Task.FromResult(false);
         Videos[videoId] = video with { Title = title };
         return Task.FromResult(true);

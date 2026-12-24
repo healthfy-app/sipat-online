@@ -27,7 +27,7 @@ public sealed class EfTrainingGrids(PlatformDbContext db, ITrainingRecords recor
             $"""SELECT 1 FROM learning."PlatformCourses" WHERE "Id" = {courseId} FOR NO KEY UPDATE""", cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Guid>> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
+    public async Task<GridChange> ChangeAsync(Guid courseId, Func<TrainingGrid, TrainingGrid> change, CancellationToken cancellationToken)
     {
         await HoldAsync(courseId, cancellationToken);
         var lessons = await Lessons(courseId).ToListAsync(cancellationToken);
@@ -46,14 +46,12 @@ public sealed class EfTrainingGrids(PlatformDbContext db, ITrainingRecords recor
         WriteVideos(courseId, videos, after.Videos);
         WriteLessons(courseId, lessons, after.Lessons);
 
-        Guid[] had = [.. before.Videos.Select(video => video.VideoId)];
-        Guid[] has = [.. after.Videos.Select(video => video.VideoId)];
         // only what this change took out: a video someone else put there meanwhile keeps its games in the middle
-        Guid[] gone = [.. had.Except(has)];
+        Guid[] gone = [.. before.Videos.Select(video => video.VideoId).Except(after.Videos.Select(video => video.VideoId))];
         if (gone.Length > 0)
             db.PlatformVideoCheckpoints.RemoveRange(await db.PlatformVideoCheckpoints
                 .Where(stop => stop.CourseId == courseId && gone.Contains(stop.VideoId)).ToListAsync(cancellationToken));
-        return [.. has.Except(had)];
+        return GridChange.Between(before, after);
     }
 
     private void WriteLessons(Guid courseId, List<PlatformCourseLessonEntity> rows, IReadOnlyList<GridLesson> lessons)

@@ -34,16 +34,9 @@ public static class VideoRelay
     /// <summary>True only for <c>via=server</c>: any other value keeps the usual answer (the link to the storage).</summary>
     public static bool Asked(string? via) => string.Equals(via, "server", StringComparison.Ordinal);
 
-    /// <summary>
-    /// The answer of every route that gives a file of a video: the way to the storage, or the file through the API. One the
-    /// video does not have answers 404 with nothing else, as the players expect; any other refusal says why.
-    /// </summary>
+    /// <summary>The answer of every route that gives a file of a video: the way to the storage, or the file through the API.</summary>
     public static IResult Answer(this Result<VideoDelivery> found) =>
-        found.OrNoFile(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(delivery));
-
-    /// <summary>What a route of a file answers: the file, 404 with nothing else when it was never made, or the refusal.</summary>
-    public static IResult OrNoFile<T>(this Result<T> found, Func<T, IResult> give) where T : notnull =>
-        !found.IsSuccess && found.Error == VideoErrors.FileNotMade ? Results.NotFound() : found.ToHttp(give);
+        found.ToHttp(delivery => delivery.Link is { } link ? Results.Redirect(link.AbsoluteUri) : new RelayResult(delivery));
 
     /// <summary>
     /// The one stretch a player asks for: "bytes=100-" or "bytes=100-199". No header, several stretches or

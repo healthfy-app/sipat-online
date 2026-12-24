@@ -5,12 +5,14 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
 /// <summary>
-/// A storage that keeps every link it signs and how long each was asked to last; without links it is one that serves
-/// through the API. The files saved and deleted go to the journal.
+/// A storage that keeps every link it signs and how long each was asked to last, and every file it opens; without links it
+/// is one that serves through the API. The files saved and deleted go to the journal.
 /// </summary>
 internal sealed class FakeVideoStorage(bool givesLinks = true, List<string>? journal = null) : IPlatformCourseVideoStorage
 {
     public List<(Guid VideoId, VideoRendition Rendition, TimeSpan ValidFor)> Links { get; } = [];
+
+    public List<(Guid VideoId, VideoRendition Rendition, long? From, long? To)> Opened { get; } = [];
 
     /// <summary>What a file sent here is refused with, when it is.</summary>
     public DomainError? Refuses { get; init; }
@@ -42,6 +44,9 @@ internal sealed class FakeVideoStorage(bool givesLinks = true, List<string>? jou
 
     public Task<Stream?> OpenReadAsync(Guid videoId, VideoRendition rendition, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<VideoByteRange?> OpenRangeAsync(
-        Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<VideoByteRange?> OpenRangeAsync(Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
+    {
+        Opened.Add((videoId, rendition, from, to));
+        return Task.FromResult<VideoByteRange?>(new VideoByteRange(Stream.Null, from ?? 0, to ?? 99, TotalLength: 100));
+    }
 }

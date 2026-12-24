@@ -2,8 +2,9 @@ using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Certificates;
-using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Application.UnitTests.Learning.Certificates;
 
@@ -31,8 +32,8 @@ public sealed class SetCertificateLogoTests
         var logos = new FakeCertificateLogos(journal, takesPictures: false);
 
         // whoever asks, the company, its plan, then the size and the picture
-        Assert.Equal(DistributionErrors.OperationOnly, await Refusal(logos, new(Guid.NewGuid(), null, null), actor: FakeCurrentActor.Administrator, plan: CompanyPlan.Bronze));
-        Assert.Equal(DistributionErrors.CompanyNotFound, await Refusal(logos, new(Guid.NewGuid(), null, null), plan: CompanyPlan.Bronze));
+        Assert.Equal(LearningErrors.OperationOnly, await Refusal(logos, new(Guid.NewGuid(), null, null), actor: FakeCurrentActor.Administrator, plan: CompanyPlan.Bronze));
+        Assert.Equal(LearningErrors.CompanyNotFound, await Refusal(logos, new(Guid.NewGuid(), null, null), plan: CompanyPlan.Bronze));
         Assert.Equal(CertificateLogoErrors.PlanRequired, await Refusal(logos, new(Company, null, null), plan: CompanyPlan.Bronze));
         Assert.Equal(CertificateLogoErrors.TooLarge, await Refusal(logos, new(Company, null, null)));
         Assert.Equal(CertificateLogoErrors.Invalid, await Refusal(logos, new(Company, Png, "text/plain")));
@@ -66,5 +67,5 @@ public sealed class SetCertificateLogoTests
             new AuditLines(actor, new FakeTenantContext(null), new FixedClock(DateTimeOffset.UnixEpoch)));
     }
 
-    private static CompanyLearningAccess Access(FakeCurrentActor actor) => new(new FakeCompanyLearningReads(Company), actor, new FakeTenantContext(null));
+    private static CompanyLearningAccess Access(FakeCurrentActor actor) => new(new FakeCompanyDirectory((Company, "Empresa Cedro")), actor, new FakeTenantContext(null));
 }

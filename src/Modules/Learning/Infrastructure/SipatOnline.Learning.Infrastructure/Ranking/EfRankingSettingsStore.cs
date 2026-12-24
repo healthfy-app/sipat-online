@@ -17,13 +17,10 @@ public sealed class EfRankingSettingsStore(PlatformDbContext db) : IRankingSetti
             CompanyCapabilities.Of(company.Plan).Quizzes);
     }
 
-    public async Task SaveAsync(Guid companyId, RankingSettings settings, CancellationToken cancellationToken)
-    {
-        var company = await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken);
-        company.RankingHidden = !settings.Visible;
-        company.RankingGroupsHidden = !settings.ShowGroups;
-        company.RankingFirstNameOnly = settings.FirstNameOnly;
-        company.RankingPrize = settings.Prize;
-        await db.SaveChangesAsync(cancellationToken);
-    }
+    public Task SaveAsync(Guid companyId, RankingSettings settings, CancellationToken cancellationToken) =>
+        db.Tenants.Where(item => item.Id == companyId).ExecuteUpdateAsync(set => set
+            .SetProperty(item => item.RankingHidden, !settings.Visible)
+            .SetProperty(item => item.RankingGroupsHidden, !settings.ShowGroups)
+            .SetProperty(item => item.RankingFirstNameOnly, settings.FirstNameOnly)
+            .SetProperty(item => item.RankingPrize, settings.Prize), cancellationToken);
 }

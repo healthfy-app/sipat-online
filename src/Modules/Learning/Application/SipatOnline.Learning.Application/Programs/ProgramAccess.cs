@@ -40,7 +40,4 @@ public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTraining
     /// <summary>Why the training may not end at <paramref name="endsAt"/> (after the company's last day), or null.</summary>
     public Task<DomainError?> RefuseEndAsync(DateTimeOffset endsAt, CancellationToken cancellationToken) =>
         window.RefuseEndAsync(endsAt, cancellationToken);
-
-    /// <summary>The audit tenant of the address, as the old service wrote it (none when there is no company).</summary>
-    public TenantId? AuditTenant => tenantContext.CurrentTenantId ?? default;
 }

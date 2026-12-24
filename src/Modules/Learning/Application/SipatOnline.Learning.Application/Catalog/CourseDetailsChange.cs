@@ -17,6 +17,8 @@ public sealed class CourseDetailsChange(ICourseStore store, ICourseTrainingTitle
                 var next = details(course);
                 if (next.Status == PlatformCourseStatus.Published && course.Videos.Count == 0) return CatalogErrors.PublishRequiresVideo;
                 await titles.FollowAsync(course.Id, next.Title, token);
-                return await store.UpdateAsync(course.Id, next, token) ? Done.Success : CatalogErrors.CourseNotFound;
+                return await store.UpdateAsync(course.Id, next, token)
+                    ? Result<bool>.Success(next != CourseDetails.Of(course))
+                    : CatalogErrors.CourseNotFound;
             }, cancellationToken);
 }

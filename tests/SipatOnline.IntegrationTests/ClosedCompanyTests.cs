@@ -116,7 +116,6 @@ public sealed class ClosedCompanyTests
 
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/identity/session")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/participation")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/tracks")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/certificates")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/learning/certificates/people")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/users/participants")).StatusCode);

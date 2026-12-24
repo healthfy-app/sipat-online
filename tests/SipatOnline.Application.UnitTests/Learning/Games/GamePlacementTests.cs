@@ -36,7 +36,7 @@ public sealed class GamePlacementTests
     {
         PlatformCourseVideo[] videos = [scene.Video(), scene.Video()];
         var course = scene.Course(PlatformCourseStatus.Draft, null, videos);
-        scene.Grids.WhileWaiting = () => scene.Grids.Kept[course.Id] = scene.Grids.Kept[course.Id].WithVideos([videos[0].Id]);
+        scene.Grids.WhileWaiting = () => scene.Grids.Kept[course.Id] = scene.Grids.Kept[course.Id] with { Videos = [new PlacedVideo(videos[0].Id, null)] };
 
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(scene.Game().Id, 2))).Error);
         Assert.Equal(["begin", "course:held"], scene.Journal);

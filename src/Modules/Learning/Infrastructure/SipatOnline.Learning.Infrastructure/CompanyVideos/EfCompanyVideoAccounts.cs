@@ -29,6 +29,6 @@ public sealed class EfCompanyVideoAccounts(PlatformDbContext db) : ICompanyVideo
     }
 
     public async Task<bool> SetQuotaAsync(Guid companyId, long? bytes, CancellationToken cancellationToken) =>
-        await db.Tenants.Where(company => company.Id == companyId)
+        await db.Tenants.Where(company => company.Id == companyId && company.VideoQuotaBytes != bytes)
             .ExecuteUpdateAsync(set => set.SetProperty(company => company.VideoQuotaBytes, bytes), cancellationToken) > 0;
 }

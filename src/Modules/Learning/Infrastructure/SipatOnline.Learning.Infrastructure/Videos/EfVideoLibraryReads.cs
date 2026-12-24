@@ -49,9 +49,7 @@ public sealed class EfVideoLibraryReads(PlatformDbContext db) : IVideoLibraryRea
 
     public async Task<VideoUsage> UsageAsync(Guid videoId, CancellationToken cancellationToken)
     {
-        var themes = await db.PlatformCourseVideoLinks.CountAsync(link => link.VideoId == videoId, cancellationToken);
-        var text = videoId.ToString("D");
-        var programs = await db.SipatPrograms.CountAsync(program => program.DaysJson.Contains(text), cancellationToken);
+        var trainings = await db.PlatformCourseVideoLinks.CountAsync(link => link.VideoId == videoId, cancellationToken);
         var identity = await db.PlatformCourseVideos.AsNoTracking()
             .Where(video => video.Id == videoId)
             .Select(video => new { video.Provider, video.ExternalId })
@@ -59,6 +57,6 @@ public sealed class EfVideoLibraryReads(PlatformDbContext db) : IVideoLibraryRea
         var provider = identity is not null && Enum.TryParse<VideoProvider>(identity.Provider, out var parsed) ? parsed : VideoProvider.Sipat;
         var reference = LessonReference.For(videoId, provider, identity?.ExternalId);
         var delivered = await db.LearningLessons.CountAsync(lesson => lesson.ProviderAssetReference == reference, cancellationToken);
-        return new VideoUsage(themes, programs, delivered);
+        return new VideoUsage(trainings, delivered);
     }
 }

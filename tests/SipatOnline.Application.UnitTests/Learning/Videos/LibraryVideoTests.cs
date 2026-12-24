@@ -29,11 +29,11 @@ public sealed class LibraryVideoTests
     {
         var scene = new VideoScene();
         var video = VideoScene.Video();
-        scene.Library = new FakeVideoLibrary(scene.Journal, video) { Usage = new VideoUsage(Themes: 2, Programs: 1, DeliveredLessons: 5) };
+        scene.Library = new FakeVideoLibrary(scene.Journal, video) { Usage = new VideoUsage(Trainings: 2, DeliveredLessons: 5) };
 
         var deleted = await DeleteAsync(scene, video.Id);
 
-        Assert.Equal(VideoErrors.InUse("2 temas, 1 treinamento pronto, treinamentos já entregues a empresas"), deleted.Error);
+        Assert.Equal(VideoErrors.InUse("2 treinamentos, treinamentos já entregues a empresas"), deleted.Error);
         // its uses are read while nobody can put it in one more training
         Assert.Equal(["begin", "library:hold"], scene.Journal);
     }

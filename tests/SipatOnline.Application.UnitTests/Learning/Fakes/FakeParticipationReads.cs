@@ -9,8 +9,6 @@ internal sealed class FakeParticipationReads(params LearningParticipantProgress[
 {
     public PeopleScope? Scope { get; private set; }
 
-    public List<LearningTrackSummary> Days { get; } = [];
-
     public Task<IReadOnlyList<LearningParticipantProgress>> OfCompanyAsync(TenantId tenantId, PeopleScope scope, CancellationToken cancellationToken)
     {
         Scope = scope;
@@ -26,9 +24,6 @@ internal sealed class FakeParticipationReads(params LearningParticipantProgress[
 
     public Task<IReadOnlyList<LearningParticipantProgress>> OfPersonAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken) =>
         Rows(row => row.ParticipantId == participantId);
-
-    public Task<IReadOnlyList<LearningTrackSummary>> DaysAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<LearningTrackSummary>>(Days);
 
     private Task<IReadOnlyList<LearningParticipantProgress>> Rows(Func<LearningParticipantProgress, bool> which) =>
         Task.FromResult<IReadOnlyList<LearningParticipantProgress>>(rows.Where(which).ToArray());

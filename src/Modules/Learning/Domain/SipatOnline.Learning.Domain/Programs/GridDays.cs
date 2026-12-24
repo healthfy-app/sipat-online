@@ -53,13 +53,13 @@ public static class GridDays
 
     /// <summary>
     /// Where each game of a day opens in it: before its videos when it opens the day, or after the video of the day the
-    /// training has it after. One with no such place here (a program has no training behind it) comes after the last video.
+    /// training has it after. One with no such place here comes after the last video.
     /// </summary>
     /// <param name="first">The first day: it opens with the games the training has before every video.</param>
     public static IReadOnlyList<CourseModulePlacement> PlacesOf(this TrainingGrid grid, ProgramDay day, bool first)
     {
         var (games, videoIds) = (grid.InOrder(), day.VideoIds.ToList());
-        return [.. (day.GameIds ?? []).Select(id => new CourseModulePlacement(
+        return [.. day.GameIds.Select(id => new CourseModulePlacement(
             id, games.Where(game => game.ModuleId == id).Select(PlaceOf).FirstOrDefault(place => place is not null) ?? videoIds.Count))];
 
         int? PlaceOf(GridGame game)

@@ -92,16 +92,12 @@ public sealed class VideoConversionApiTests : IDisposable
         using var client = await OperatorClient(factory);
         var uploaded = await Upload(client, await File.ReadAllBytesAsync(await GenerateVideo("day.mp4", seconds: 2)), "Abertura");
         var videoId = uploaded.GetProperty("id").GetGuid();
-        var program = new
-        {
-            title = "SIPAT 2026",
-            days = new[]
-            {
-                new { id = (Guid?)null, title = "Dia 1", date = (string?)null, subject = (string?)null, videoIds = new[] { videoId }, gameIds = Array.Empty<Guid>() }
-            }
-        };
+        using var created = await Send(client, HttpMethod.Post, "/api/platform/catalog/courses", new { title = "SIPAT 2026", description = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var daysPath = $"/api/platform/catalog/courses/{(await Read(created)).GetProperty("id").GetGuid()}/days";
+        var program = new { days = new[] { LaunchedTraining.Day("Dia 1", [videoId]) } };
 
-        using (var refused = await Send(client, HttpMethod.Post, "/api/platform/catalog/programs", program))
+        using (var refused = await Send(client, HttpMethod.Put, daysPath, program))
         {
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
             var problem = await Read(refused);
@@ -111,8 +107,8 @@ public sealed class VideoConversionApiTests : IDisposable
 
         Assert.True(await ConvertNext(factory));
 
-        using var accepted = await Send(client, HttpMethod.Post, "/api/platform/catalog/programs", program);
-        Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        using var accepted = await Send(client, HttpMethod.Put, daysPath, program);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
     }
 
     [DockerFfmpegFact]
@@ -358,27 +354,22 @@ public sealed class VideoConversionApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var courseId = (await Read(created)).GetProperty("id").GetGuid();
 
-        using (var byVideos = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos", new { videoIds = new[] { other } }))
+        using (var refused = await PlaceAsync(other))
         {
-            Assert.Equal(HttpStatusCode.BadRequest, byVideos.StatusCode);
-            var problem = await Read(byVideos);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            var problem = await Read(refused);
             Assert.Equal("learning.platform_course.video_not_ready", problem.GetProperty("code").GetString());
             Assert.Contains("\"Convertendo\" ainda não está pronto", problem.GetProperty("detail").GetString());
         }
 
-        var structure = new
-        {
-            lessons = new[] { new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = new[] { new { videoId = other, titleOverride = (string?)null } } } }
-        };
-        using (var byStructure = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", structure))
-        {
-            Assert.Equal(HttpStatusCode.BadRequest, byStructure.StatusCode);
-            Assert.Equal("learning.platform_course.video_not_ready", (await Read(byStructure)).GetProperty("code").GetString());
-        }
-
         var inside = (await UploadInto(client, courseId, TinyMp4, "Dentro do curso")).GetProperty("id").GetGuid();
-        using var kept = await Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/videos", new { videoIds = new[] { inside } });
+        using var kept = await PlaceAsync(inside);
         Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
+
+        Task<HttpResponseMessage> PlaceAsync(Guid videoId) => Send(client, HttpMethod.Put, $"/api/platform/catalog/courses/{courseId}/structure", new
+        {
+            lessons = new[] { new { id = (Guid?)null, title = "Aula 1", description = (string?)null, videos = new[] { new { videoId, title = (string?)null } } } }
+        });
     }
 
     private string SourceFolder(Guid videoId) => Path.Combine(WorkPath, videoId.ToString("N"));

@@ -100,7 +100,7 @@ public sealed class LearningTrackRevisionTests
         new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
     [Fact]
-    public void PublishedRevision_IsImmutableAndNextRevisionGetsNewLessonIds()
+    public void PublishedRevision_TakesNoOtherLessonAndIsNotPublishedAgain()
     {
         var trackId = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow;
@@ -112,14 +112,12 @@ public sealed class LearningTrackRevisionTests
         Assert.True(revision.Publish(now.AddMinutes(1)).IsSuccess);
 
         var rejectedChange = revision.AddLesson("Outro vídeo", null, "asset-456", 30000);
-        var nextDraft = revision.CreateNextDraft(now.AddMinutes(2));
+        var again = revision.Publish(now.AddMinutes(2));
 
-        Assert.False(rejectedChange.IsSuccess);
-        Assert.True(nextDraft.IsSuccess);
-        Assert.Equal(2, nextDraft.Value.RevisionNumber);
-        Assert.Equal(lessonResult.Value.Title, Assert.Single(nextDraft.Value.Lessons).Title);
-        Assert.NotEqual(lessonResult.Value.Id, Assert.Single(nextDraft.Value.Lessons).Id);
-        Assert.Single(revision.Lessons);
+        Assert.Equal(LearningTrackRevisionErrors.Immutable, rejectedChange.Error);
+        Assert.Equal(LearningTrackRevisionErrors.AlreadyPublished, again.Error);
+        Assert.Equal(lessonResult.Value, Assert.Single(revision.Lessons));
+        Assert.Equal(now.AddMinutes(1), revision.PublishedAt);
     }
 
     [Fact]
@@ -155,18 +153,5 @@ public sealed class LearningTrackRevisionTests
 
         Assert.False(lesson.IsSuccess);
         Assert.Equal("learning.lesson.duration_invalid", lesson.Error.Code);
-    }
-
-    [Fact]
-    public void Next_revision_keeps_the_bonus_flag()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var revision = LearningTrackRevision.CreateDraft(Guid.NewGuid(), TenantId, 1, now).Value;
-        Assert.True(revision.AddLesson("Extra", null, "vimeo:76979871", 0, isBonus: true).IsSuccess);
-        Assert.True(revision.Publish(now.AddMinutes(1)).IsSuccess);
-
-        var next = revision.CreateNextDraft(now.AddMinutes(2));
-
-        Assert.True(Assert.Single(next.Value.Lessons).IsBonus);
     }
 }

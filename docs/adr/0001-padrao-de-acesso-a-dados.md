@@ -41,6 +41,8 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
 | P7 | Valor ajustável fica em `Options` com `ValidateOnStart`; constante de negócio fica num tipo só (`PlatformRoles`, `PlanCatalog`) | Travas `timespans`, `urls` e `plan-names` |
 | P8 | Um módulo não usa o interior de outro; quando precisar, usa `<Outro>.Contracts` | `ModuleDependencyTests` |
 | P9 | Até 300 linhas, um tipo por arquivo, namespace igual à pasta, até 6 dependências no construtor | Travas `file-lines`, `file-types` e `constructor-dependencies` |
+| P10 | O endereço da API é escrito pela rota. Quando faz parte do que o caso de uso devolve (a capa de um dia, a foto de um prêmio), fica num arquivo só dele, `*Address.cs` ou `*Addresses.cs`, um por assunto, e nunca no meio da regra | `ApiAddressTests` |
+| P11 | Cada módulo grava só as próprias tabelas; a linha de outro módulo é lida sem rastreio | `ModuleWriteTests`, com a lista das exceções |
 
 ### Peças comuns
 
@@ -81,8 +83,9 @@ Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num proje
 
 O que fica fora dos contratos, de propósito:
 
-- **Leitura pelo contexto único.** Um relatório que junta módulos lê as tabelas dos outros pelo `PlatformDbContext`: é o preço de não ter um contexto por módulo (ver as alternativas). Gravar na tabela de outro módulo não é aceito. O `ModuleDependencyTests` vê os tipos que cada lado usa, não a consulta: essa parte é da revisão.
-- **Ajuste guardado na linha da empresa.** O certificado, o ranking e a cota de vídeos (Learning) e as chaves do chat, da ajuda e dos comentários (Engagement) são colunas de `Tenants` e `CompanyUnits`. Cada coluna é do módulo que a usa, e só ele a grava.
+- **Leitura pelo contexto único.** Um relatório que junta módulos lê as tabelas dos outros pelo `PlatformDbContext`: é o preço de não ter um contexto por módulo (ver as alternativas). Vale só para ler, e sem rastreio. O `ModuleDependencyTests` vê os tipos que cada lado usa, não a consulta: que um relatório precise mesmo ler a tabela do outro (em vez de pedir pelo contrato) é da revisão.
+- **Ajuste guardado na linha da empresa.** O certificado, o ranking e a cota de vídeos (Learning) e as chaves do chat, da ajuda e dos comentários (Engagement) são colunas de `Tenants` e `CompanyUnits`. Cada coluna é do módulo que a usa, só ele a grava, e grava só ela, sem carregar a linha inteira.
+- **Para quem o treinamento é, na criação.** O Sipats grava o registro do treinamento e o público dele na mesma transação ([ADR 0002](0002-fronteira-sipats-learning.md)). Dali em diante o público é do Learning.
 - **A situação do treinamento.** A linha de `SipatEvents` é uma só para os dois módulos e guarda a situação como o agregado do Sipats a define. Por isso o `Learning.Infrastructure` conhece o `SipatEventStatus`. É a única linha de `ModuleDependencyTests.Crossings`.
 
 ### Nomes
