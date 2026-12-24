@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -8,7 +9,7 @@ namespace SipatOnline.Identity.Application.Signup;
 /// <summary>The form as the server understands it; nothing the page checked is taken for granted.</summary>
 public sealed class SignupFormReader(ISignupDirectory directory)
 {
-    public async Task<Result<SignupPerson>> ReadAsync(RegisterSignupCommand form, SignupLinkState link, CancellationToken cancellationToken)
+    public async Task<Result<SignupPerson>> ReadAsync(RegisterSignupCommand form, SignupLinkRecord link, CancellationToken cancellationToken)
     {
         if (SignupName.Clean(form.Name) is not { } name) return SignupErrors.NameInvalid;
 
@@ -47,7 +48,7 @@ public sealed class SignupFormReader(ISignupDirectory directory)
 
     /// <summary>A unit and a sector of this company, and the sector one of that unit: never what came, if it is not on the list.</summary>
     private async Task<Result<(Guid? UnitId, Guid? SectorId)>> PlaceAsync(
-        RegisterSignupCommand form, SignupLinkState link, CancellationToken cancellationToken)
+        RegisterSignupCommand form, SignupLinkRecord link, CancellationToken cancellationToken)
     {
         var offer = await SignupOffer.OfAsync(directory, link, cancellationToken);
         var unit = offer.Unit ?? offer.Units.FirstOrDefault(item => item.Id == form.UnitId);

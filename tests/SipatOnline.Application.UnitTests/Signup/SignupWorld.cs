@@ -5,6 +5,7 @@ using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 
@@ -29,10 +30,10 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
 
     public SignupWorld()
     {
-        Link = new SignupLinkState(Guid.NewGuid(), Tenant, "Obra Norte", SignupKey.Hash(SignupKey.Normalize(Key)!), false, true, Now.AddDays(7), 0, 100,
-            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.None);
-        Door = new SignupLinkState(Guid.Empty, Tenant, SignupDoor.Name, "", true, true, DateTimeOffset.MaxValue, 0, int.MaxValue,
-            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.Optional);
+        Link = new SignupLinkRecord { Id = Guid.NewGuid(), TenantId = Tenant, Name = "Obra Norte", KeyHash = SignupKey.Hash(SignupKey.Normalize(Key)!),
+            ExpiresAt = Now.AddDays(7), MaxPeople = 100, AskPlace = false, Registration = SignupField.Required };
+        Door = new SignupLinkRecord { TenantId = Tenant, Name = SignupDoor.Name, AtLogin = true, ExpiresAt = DateTimeOffset.MaxValue, MaxPeople = int.MaxValue,
+            AskPlace = false, Registration = SignupField.Required, Picture = SignupField.Optional };
         var clock = new FixedClock(Now);
         var finder = new SignupLinkFinder(this, this, clock);
         var refusals = new SignupRefusalCounter(Attempts, Limits, clock);
@@ -57,10 +58,10 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     public GetSignupStatus Status { get; }
     public PendingSignups Pending { get; }
 
-    public SignupLinkState Link { get; set; }
-    public SignupLinkState Door { get; set; }
+    public SignupLinkRecord Link { get; set; }
+    public SignupLinkRecord Door { get; set; }
     /// <summary>What happens to the link between finding it and taking a place in it; with it, no place is taken.</summary>
-    public Func<SignupLinkState, SignupLinkState>? Meanwhile { get; set; }
+    public Func<SignupLinkRecord, SignupLinkRecord>? Meanwhile { get; set; }
     public SignupAvailability Offered { get; set; } = new(false, true);
     public List<SignupUnit> Units { get; } = [];
     public Dictionary<Guid, SignupPlace> Sectors { get; } = [];
@@ -160,13 +161,13 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     // ISignupLinks
     public Task<SignupAvailability> AvailabilityAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Offered);
 
-    public Task<SignupLinkState?> ByKeyAsync(TenantId tenant, string keyHash, CancellationToken cancellationToken) =>
+    public Task<SignupLinkRecord?> ByKeyAsync(TenantId tenant, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.TenantId == tenant && Link.KeyHash == keyHash && !Link.AtLogin ? Link : null);
 
-    public Task<SignupLinkState?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
+    public Task<SignupLinkRecord?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
         Task.FromResult(Link.Id == linkId && Link.KeyHash == keyHash ? Link : Door.Id == linkId ? Door : null);
 
-    public Task<SignupLinkState> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
+    public Task<SignupLinkRecord> DoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
 
     public Task KeepDoorAsync(TenantId tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {

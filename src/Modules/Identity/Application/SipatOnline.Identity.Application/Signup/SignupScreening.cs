@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -15,7 +16,7 @@ public sealed class SignupScreening(
     ISignupLinks links,
     SignupRefusalCounter refusals)
 {
-    public async Task<Result<SignupCandidate>> ScreenAsync(RegisterSignupCommand form, SignupLinkState link, CancellationToken cancellationToken)
+    public async Task<Result<SignupCandidate>> ScreenAsync(RegisterSignupCommand form, SignupLinkRecord link, CancellationToken cancellationToken)
     {
         var read = await reader.ReadAsync(form, link, cancellationToken);
         if (!read.IsSuccess) return read.Error;

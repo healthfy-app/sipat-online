@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -12,7 +13,7 @@ namespace SipatOnline.Identity.Application.Signup;
 public sealed class SignupRefusalCounter(ILoginAttemptCounter attempts, SignupLimitOptions limits, TimeProvider clock)
 {
     /// <summary>Why the address is not answered now, or null when it is.</summary>
-    public async Task<DomainError?> HoldAsync(TenantId tenant, string address, SignupLinkState link, CancellationToken cancellationToken)
+    public async Task<DomainError?> HoldAsync(TenantId tenant, string address, SignupLinkRecord link, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var (refusals, minute) = Refusals(tenant, address, now);

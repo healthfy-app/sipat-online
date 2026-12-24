@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -10,7 +11,7 @@ namespace SipatOnline.Identity.Application.Signup;
 /// </summary>
 public sealed class SignupPersonCheck(ISignupDirectory directory)
 {
-    public async Task<DomainError?> RefusalAsync(SignupLinkState link, SignupPerson person, bool onTheList, CancellationToken cancellationToken)
+    public async Task<DomainError?> RefusalAsync(SignupLinkRecord link, SignupPerson person, bool onTheList, CancellationToken cancellationToken)
     {
         if (person.Registration is not { } number || LoginIdentifier.Create(number) is not { IsSuccess: true } login) return null;
         var owners = await directory.OwnerNamesAsync(link.TenantId, login.Value.NormalizedValue, number, cancellationToken);

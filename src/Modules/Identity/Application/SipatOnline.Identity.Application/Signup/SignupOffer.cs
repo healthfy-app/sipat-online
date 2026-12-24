@@ -1,4 +1,4 @@
-using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Links;
 
 namespace SipatOnline.Identity.Application.Signup;
 
@@ -9,7 +9,7 @@ public sealed record SignupOffer(IReadOnlyList<SignupUnit> Units, SignupUnit? Un
     /// The active units a person of this link may be of, each with its active sectors; only its own when the link has one, and
     /// none when it does not ask. One the company put away since is as if the link did not say it: the person says theirs.
     /// </summary>
-    public static async Task<SignupOffer> OfAsync(ISignupDirectory directory, SignupLinkState link, CancellationToken cancellationToken)
+    public static async Task<SignupOffer> OfAsync(ISignupDirectory directory, SignupLinkRecord link, CancellationToken cancellationToken)
     {
         if (!link.AskPlace) return new SignupOffer([], null, null);
         var units = await directory.UnitsAsync(link.TenantId, link.UnitId, cancellationToken);
