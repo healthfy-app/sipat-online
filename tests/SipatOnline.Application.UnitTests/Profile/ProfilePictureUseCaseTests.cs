@@ -59,7 +59,7 @@ public sealed class ProfilePictureUseCaseTests
         Assert.Equal(ProfileWorld.Jpeg().Length - ProfileWorld.ExifLength, kept.Picture.Length);
         var version = Convert.ToHexString(SHA256.HashData(kept.Picture)).ToLowerInvariant()[..16];
         Assert.Equal(version, kept.Version);
-        Assert.Equal($"/api/profile/picture/{world.Me:D}?v={version}", result.Value);
+        Assert.Equal(new SavedPicture(world.Me, version), result.Value);
         Assert.Equal(world.CurrentTenantId?.Value, kept.TenantId);
         var line = Assert.Single(world.Audit);
         Assert.Equal((ProfileAuditActions.PictureChanged, world.Me.ToString("D")), (line.Action, line.SubjectId));

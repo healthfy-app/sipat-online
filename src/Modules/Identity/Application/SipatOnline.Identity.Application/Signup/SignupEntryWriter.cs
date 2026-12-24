@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
@@ -90,7 +91,7 @@ public sealed class SignupEntryWriter(
         var person = candidate.Person;
         return new(person.Name, ProfileText.CatalogKey(person.Name), person.Registration, person.Email, person.Phone, person.UnitId, person.SectorId,
             login.Value, login.NormalizedValue, candidate.Login is null, passwordHash, person.Picture,
-            person.Picture is { } picture ? SignupPicture.Version(picture) : null);
+            person.Picture is { } picture ? PictureVersion.Of(picture) : null);
     }
 
     /// <summary>The request saved, and what the history says of it.</summary>

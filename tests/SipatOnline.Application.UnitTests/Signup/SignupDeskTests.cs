@@ -217,7 +217,7 @@ public sealed class SignupDeskTests
 
         Assert.Equal((2, 1, true), (queue.Total, queue.Clean, queue.Listed));
         var first = queue.Items[0];
-        Assert.Equal(("Obra Norte", $"/api/signup/pictures/{ana.Id:D}?v=v9", true), (first.Unit, first.Picture, first.AtLogin));
+        Assert.Equal((ana.Id, "Obra Norte", "v9", true), (first.Id, first.Unit, first.PictureVersion, first.AtLogin));
         Assert.Equal(["off_list"], queue.Items[1].Alerts);
         Assert.Equal([ana.Id], clean);
         Assert.Equal((1, 0), (searched.Total, searched.Items.Count));

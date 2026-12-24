@@ -32,7 +32,7 @@ public sealed class ProfileUseCaseTests
     [Fact]
     public async Task The_profile_is_the_one_of_whoever_is_signed_in()
     {
-        var mine = new MyProfile("Ana", "ana", null, null, null, null, null, "Empresa", null, []);
+        var mine = new MyProfile(Guid.NewGuid(), "Ana", "ana", null, null, null, null, null, "Empresa", null, []);
         var world = new ProfileWorld(CompanyReach.Collaborator) { Profile = mine };
 
         var result = await world.GetMine.HandleAsync(new GetMyProfileQuery(), CancellationToken.None);

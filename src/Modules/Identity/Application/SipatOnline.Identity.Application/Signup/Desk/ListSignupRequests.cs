@@ -34,7 +34,7 @@ public sealed class ListSignupRequests(CompanyPeopleAccess people, ISignupQueueQ
         return Result<SignupQueue>.Success(new SignupQueue(page.Select(item => new SignupWaiting(item.Id, item.Name, item.Registration, item.Email, item.Phone,
                 item.UnitId, item.UnitId is { } unit ? places.Units.GetValueOrDefault(unit) : null, item.SectorId,
                 item.SectorId is { } sector ? places.Sectors.GetValueOrDefault(sector) : null,
-                item.Login, item.LinkName, item.CreatedAt, item.PictureVersion is null ? null : $"/api/signup/pictures/{item.Id:D}?v={item.PictureVersion}",
+                item.Login, item.LinkName, item.CreatedAt, item.PictureVersion,
                 found[item.Id].Alerts, found[item.Id].ListName, item.LinkId is not null && item.LinkId == door)).ToArray(),
             total, clean, listed));
     }

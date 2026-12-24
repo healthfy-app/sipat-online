@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Contracts;
 
 namespace SipatOnline.Identity.Endpoints.Profile;
 
@@ -25,7 +26,7 @@ public static class ProfileEndpoints
         {
             context.Response.Headers.CacheControl = "no-store";
             var mine = await getProfile.HandleAsync(new GetMyProfileQuery(), cancellationToken);
-            return mine.IsSuccess ? Results.Ok(mine.Value) : Results.Unauthorized();
+            return mine.IsSuccess ? Results.Ok(MyProfileResponse.Of(mine.Value)) : Results.Unauthorized();
         });
         profile.MapGet("/picture/{userId:guid}", async (
             Guid userId,
@@ -45,10 +46,10 @@ public static class ProfileEndpoints
         });
         profile.MapPut("/picture", async (
                 ProfilePictureRequest request,
-                IUseCase<SaveProfilePictureCommand, string> savePicture,
+                IUseCase<SaveProfilePictureCommand, SavedPicture> savePicture,
                 CancellationToken cancellationToken) =>
             (await savePicture.HandleAsync(new SaveProfilePictureCommand(request.PictureBase64), cancellationToken))
-                .ToHttp(address => Results.Ok(new { picture = address })))
+                .ToHttp(saved => Results.Ok(new { picture = ProfilePictureAddress.Of(saved.UserId, saved.Version) })))
             .WithMetadata(new RequestSizeLimitAttribute(PictureRequestBytes));
         profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
             (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => Results.NoContent()));

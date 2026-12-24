@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence;
@@ -28,7 +29,7 @@ public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIde
                 UserId = row.Id,
                 TenantId = row.TenantId,
                 Data = picture,
-                Version = SignupPicture.Version(picture),
+                Version = PictureVersion.Of(picture),
                 UpdatedAt = row.CreatedAt
             });
     }

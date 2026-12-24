@@ -33,7 +33,7 @@ public static class SignupDeskEndpoints
         admin.MapGet("/requests", async (Guid? unitId, bool? unplaced, Guid? linkId, string? q, int? offset, IUseCase<ListSignupRequestsQuery, SignupQueue> list,
                 CancellationToken cancellationToken) =>
             (await list.HandleAsync(new ListSignupRequestsQuery(PeopleScope.Asked(unitId, unplaced), linkId, q, offset ?? 0), cancellationToken))
-            .ToHttp(value => Results.Ok(value)));
+            .ToHttp(queue => Results.Ok(SignupQueueResponse.Of(queue))));
         admin.MapGet("/requests/clean", async (Guid? unitId, bool? unplaced, Guid? linkId, IUseCase<ListCleanSignupsQuery, IReadOnlyList<Guid>> clean,
                 CancellationToken cancellationToken) =>
             (await clean.HandleAsync(new ListCleanSignupsQuery(PeopleScope.Asked(unitId, unplaced), linkId), cancellationToken)).ToHttp(ids => Results.Ok(new { ids })));
