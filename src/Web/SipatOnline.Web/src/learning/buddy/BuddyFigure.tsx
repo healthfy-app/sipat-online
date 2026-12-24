@@ -74,7 +74,7 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
       another look it is back at once, with nothing fading: the stage is never empty.
     */}
     <div className={cn('pointer-events-none absolute inset-0 overflow-hidden', alive ? 'opacity-0 transition-opacity delay-200 duration-500 motion-reduce:transition-none' : 'opacity-100')}
-      style={{ '--stand-base': platform?.base ?? '#0f7a3d', '--stand-rim': platform?.rim ?? '#7fe0a6' } as CSSProperties}>
+      style={{ '--stand-base': platform?.base ?? 'var(--color-action)', '--stand-rim': platform?.rim ?? 'var(--color-mint)' } as CSSProperties}>
       <Platform />
       {/* where the camera of the stage sees it: figureFrame, in catalog.ts, says what of the box the picture is */}
       {figure && <img alt="" className={cn('absolute top-[12%] left-1/2 h-[70%] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 motion-reduce:transition-none',

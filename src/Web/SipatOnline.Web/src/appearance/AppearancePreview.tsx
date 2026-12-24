@@ -28,7 +28,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
             ) : (
               <div
                 className="flex flex-col justify-between gap-4 overflow-hidden p-4 text-white"
-                style={{ background: 'linear-gradient(145deg, color-mix(in srgb, var(--brand-primary) 22%, #0b241f), #0b241f)' }}
+                style={{ background: 'linear-gradient(145deg, color-mix(in srgb, var(--brand-primary) 22%, var(--color-forest-deep)), var(--color-forest-deep))' }}
               >
                 <span className="flex items-center gap-2 text-xs font-semibold">
                   <img alt="" className="size-6 object-contain" src={previewLogo ?? '/favicon.svg'} />

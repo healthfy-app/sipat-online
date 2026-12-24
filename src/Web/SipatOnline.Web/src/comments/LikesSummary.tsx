@@ -6,8 +6,9 @@ import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
+import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
-import { From, heartRed, medals, Picture, RateBar, scroll } from './likesLook';
+import { From, medals, Picture, RateBar, scroll } from './likesLook';
 import { plural, whole, calendarDay } from '@/lib/format';
 
 const weekdayAndDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });

@@ -3,7 +3,8 @@ import type { LearningParticipantProgress } from '@/api';
 import { EmptyState } from '@/components/ui/page';
 import { ColumnChart } from './charts';
 import { columnPoints, dateLabel } from './columnPoints';
-import { completionsByDate, peopleWithCompletions, statusColors } from './companyDashboardData';
+import { completionsByDate, peopleWithCompletions } from './companyDashboardData';
+import { statusColors } from './statusColors';
 
 /** Série única "concluído": mesma cor do status Concluiu, para as duas leituras baterem. */
 const COMPLETION_COLOR = statusColors.completed;

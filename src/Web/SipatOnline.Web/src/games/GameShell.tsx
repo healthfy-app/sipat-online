@@ -242,7 +242,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
   </motion.div>;
 }
 
-const confettiColors = ['#ffd166', '#7fe0a6', '#3ec28f', '#ffffff', '#f4845f'];
+const confettiColors = ['bg-signal', 'bg-mint', 'bg-fern-270', 'bg-white', 'bg-coral-270'];
 
 function Confetti() {
   const [pieces] = useState(() => Array.from({ length: 42 }, (_, index) => ({
@@ -256,8 +256,8 @@ function Confetti() {
   })));
   return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
     {pieces.map(piece => <motion.span animate={{ x: piece.x, y: piece.y, rotate: piece.rotate, opacity: [1, 1, 0] }}
-      className={cn('absolute rounded-[2px]', piece.wide ? 'h-2 w-3' : 'h-3 w-1.5')} initial={{ x: 0, y: 0, opacity: 1 }} key={piece.id}
-      style={{ backgroundColor: piece.color }} transition={{ duration: 1.6, delay: piece.delay, ease: [0.2, 0.7, 0.4, 1] }} />)}
+      className={cn('absolute rounded-[2px]', piece.wide ? 'h-2 w-3' : 'h-3 w-1.5', piece.color)} initial={{ x: 0, y: 0, opacity: 1 }} key={piece.id}
+      transition={{ duration: 1.6, delay: piece.delay, ease: [0.2, 0.7, 0.4, 1] }} />)}
   </div>;
 }
 

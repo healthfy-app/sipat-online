@@ -17,10 +17,10 @@ export interface PlanInfo {
 
 /** The plans of sipatonline.com.br. The operator picks it; the company sees it as the medal beside its logo. */
 export const planOptions: PlanInfo[] = [
-  { id: 'Bronze', label: 'Bronze', summary: 'Treinamentos prontos, relatórios diários e certificado padrão', icon: Medal, tint: '#f3e3d3', ink: '#a15d2b' },
-  { id: 'Prata', label: 'Prata', summary: 'Tudo do Bronze + personalização da grade de vídeos', icon: Award, tint: '#e6eaf0', ink: '#667085' },
-  { id: 'Ouro', label: 'Ouro', summary: 'Tudo da Prata + logo, cores e certificado personalizados', icon: Crown, tint: '#fbf0c8', ink: '#b07d00' },
-  { id: 'Diamante', label: 'Diamante', summary: 'Tudo do Ouro + jogos e quiz, vídeos da empresa, comentários e chat', icon: Gem, tint: '#d9f0fb', ink: '#0b86b8' },
+  { id: 'Bronze', label: 'Bronze', summary: 'Treinamentos prontos, relatórios diários e certificado padrão', icon: Medal, tint: 'var(--color-bronze-tint)', ink: 'var(--color-bronze-ink)' },
+  { id: 'Prata', label: 'Prata', summary: 'Tudo do Bronze + personalização da grade de vídeos', icon: Award, tint: 'var(--color-silver-tint)', ink: 'var(--color-silver-ink)' },
+  { id: 'Ouro', label: 'Ouro', summary: 'Tudo da Prata + logo, cores e certificado personalizados', icon: Crown, tint: 'var(--color-gold-tint)', ink: 'var(--color-gold-ink)' },
+  { id: 'Diamante', label: 'Diamante', summary: 'Tudo do Ouro + jogos e quiz, vídeos da empresa, comentários e chat', icon: Gem, tint: 'var(--color-diamond-tint)', ink: 'var(--color-diamond-ink)' },
 ];
 
 export const planInfo = (plan: string | null | undefined): PlanInfo => planOptions.find(item => item.id === plan) ?? planOptions[0];

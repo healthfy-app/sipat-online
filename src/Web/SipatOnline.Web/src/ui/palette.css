@@ -59,6 +59,25 @@
   --color-diamond: #a6e1fb;
   --color-diamond-deep: #4fb9ea;
   --color-on-diamond: #06364f;
+  /* the medal of each plan where it is a small tile: the soft background, and the icon on it */
+  --color-bronze-tint: #f3e3d3;
+  --color-bronze-ink: #a15d2b;
+  --color-silver-tint: #e6eaf0;
+  --color-silver-ink: #667085;
+  --color-gold-tint: #fbf0c8;
+  --color-gold-ink: #b07d00;
+  --color-diamond-tint: #d9f0fb;
+  --color-diamond-ink: #0b86b8;
+  /* the cover of a training without a picture: three greens of the same family, so they are not all the same box */
+  --color-cover-1-light: #2f846a;
+  --color-cover-1: #1a5646;
+  --color-cover-1-deep: #0f2f28;
+  --color-cover-2-light: #237a76;
+  --color-cover-2: #125053;
+  --color-cover-2-deep: #0b2c30;
+  --color-cover-3-light: #4d8050;
+  --color-cover-3: #275638;
+  --color-cover-3-deep: #12301f;
 
   /* near white and near grey */
   --color-mist-16: #f8fafb;
@@ -120,6 +139,7 @@
   --color-moss-780: #0b1f19;
   --color-moss-815: #0b1512;
   /* greens */
+  --color-fern-270: #3ec28f;
   --color-fern-435: #1f8a63;
   --color-fern-594: #1f5446;
   --color-fern-626: #1d4a3f;
@@ -143,6 +163,7 @@
   --color-gold-215: #e0b23a;
   --color-gold-221: #f2a600;
   --color-gold-242: #d9a900;
+  --color-gold-338: #b98a1c;
   --color-gold-375: #b07d00;
   --color-gold-478: #8a6100;
   --color-gold-521: #7a5600;
@@ -161,6 +182,7 @@
   --color-coral-162: #ffb4ab;
   --color-coral-163: #ffb4a8;
   --color-coral-225: #ff8fa3;
+  --color-coral-270: #f4845f;
   --color-coral-401: #e0334f;
   --color-coral-487: #a8412c;
   --color-coral-711: #4d160c;

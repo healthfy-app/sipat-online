@@ -4,8 +4,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getVideoLikeConversation, type LikesScope, type VideoLikeConversation, type VideoLikeRow, type VideoLikeThread, type VideoLikeWords } from '@/api';
 import { cn } from '@/lib/utils';
 import { cascade, lift } from '@/ui/motion';
+import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
-import { From, heartRed, medals, Picture, RateBar, scroll } from './likesLook';
+import { From, medals, Picture, RateBar, scroll } from './likesLook';
 import { plural, whole } from '@/lib/format';
 
 /** One of the three most liked: the picture with its medal, the name and how much it was liked. */

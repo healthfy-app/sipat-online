@@ -1,6 +1,9 @@
 import { box } from '@/learning/box';
 import { cn } from '@/lib/utils';
 
+/** The red of the heart, for the icons: their line and their filling are attributes, not classes. */
+export const heartRed = 'var(--color-heart)';
+
 // the box and the type of "Vídeos do dia", 44 px to touch, text that is read at a glance
 export const card = cn('grid gap-3', box);
 export const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold! transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';

@@ -33,8 +33,8 @@ function Ball({ state, title, percentage, to, className }: { state: TrainingStat
     done ? 'bg-action' : 'bg-forest-deep', className);
   const face = <>
     <svg aria-hidden="true" className="col-start-1 row-start-1 size-full -rotate-90" fill="none" strokeWidth="5" viewBox="0 0 72 72">
-      <circle cx="36" cy="36" r="29" stroke="#fff" strokeOpacity="0.16" />
-      {percentage > 0 && <circle className="motion-safe:animate-ring-draw" cx="36" cy="36" pathLength="100" r="29" stroke={done ? '#7fe0a6' : '#ffd166'}
+      <circle cx="36" cy="36" r="29" stroke="var(--color-white)" strokeOpacity="0.16" />
+      {percentage > 0 && <circle className="motion-safe:animate-ring-draw" cx="36" cy="36" pathLength="100" r="29" stroke={done ? 'var(--color-mint)' : 'var(--color-signal)'}
         strokeDasharray="100" strokeDashoffset={100 - percentage} strokeLinecap="round" />}
     </svg>
     <span aria-hidden="true" className="col-start-1 row-start-1 grid place-items-center">

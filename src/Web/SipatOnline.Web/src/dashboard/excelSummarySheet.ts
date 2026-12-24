@@ -1,10 +1,11 @@
 import type { Workbook } from 'exceljs';
 import { participantProgressStatuses } from '../participantProgress';
-import { completionsByDate, statusColors, statusLabels } from './companyDashboardData';
+import { completionsByDate, statusLabels } from './companyDashboardData';
 import type { CompanyExcelReportInput } from './companyExcelReport';
 import { dataBar, emptyRow, headerRow, printSetup, sectionTitle, totalRow, writeRow } from './excelRows';
 import { font, hex, INK, MUTED, PAPER, solid, ZEBRA } from './excelStyle';
 import { byTrainingAndDay, excelDay, hasSeveralTrainings } from './excelValues';
+import { statusColors } from './statusColors';
 
 export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string, generatedAt: Date) {
   const { overview } = input;

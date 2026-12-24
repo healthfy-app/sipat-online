@@ -21,19 +21,19 @@ const strips: Record<CrachaState, { text: string; icon: ReactNode; look: string 
   refused: { text: 'Não liberado', icon: <Ban aria-hidden="true" />, look: 'bg-gold-48 text-mist-565' },
 };
 
-const papers = ['#ffd166', '#7fe0a6', '#ffffff', '#ffd166', '#cfe3d8'];
+const papers = ['bg-signal', 'bg-mint', 'bg-white', 'bg-signal', 'bg-moss-102'];
 /** Bits of paper thrown when the person is let in, each with its own way out; once, and then they are gone. */
 function Papers() {
   const [bits] = useState(() => Array.from({ length: 28 }, (_, index) => {
     const angle = (index / 28) * Math.PI * 2 + Math.random() * 0.5;
     const far = 120 + Math.random() * 130;
-    return {
+    return { paper: papers[index % papers.length], style: {
       '--x': `${(Math.cos(angle) * far).toFixed(0)}px`, '--y': `${(Math.sin(angle) * far * 0.8 - 70).toFixed(0)}px`, '--turn': `${((Math.random() - 0.5) * 900).toFixed(0)}deg`,
-      background: papers[index % papers.length], width: `${5 + (index % 3) * 2}px`, height: `${8 + (index % 4) * 2}px`, animationDelay: `${(380 + Math.random() * 90).toFixed(0)}ms`,
-    } as CSSProperties;
+      width: `${5 + (index % 3) * 2}px`, height: `${8 + (index % 4) * 2}px`, animationDelay: `${(380 + Math.random() * 90).toFixed(0)}ms`,
+    } as CSSProperties };
   }));
   return <span aria-hidden="true" className="pointer-events-none absolute top-[58%] left-1/2 z-20 hidden motion-safe:block">
-    {bits.map((style, index) => <i className="absolute block animate-paper rounded-[2px]" key={index} style={style} />)}
+    {bits.map(({ paper, style }, index) => <i className={cn('absolute block animate-paper rounded-[2px]', paper)} key={index} style={style} />)}
   </span>;
 }
 
@@ -92,8 +92,8 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
                     {state === 'approved' && <span aria-hidden="true" className={cn('absolute -right-2 -bottom-1 block size-12 -rotate-8', celebrating && 'motion-safe:animate-seal')}>
                       {celebrating && <span className="absolute inset-0 hidden rounded-full border-2 border-signal motion-safe:block motion-safe:animate-ripple" />}
                       <svg className="relative block size-full drop-shadow-[0_2px_3px_rgb(0_0_0/35%)]" viewBox="0 0 48 48">
-                        <path d={sealPath} fill="#ffd166" /><circle cx="24" cy="24" fill="none" r="17.5" stroke="#b98a1c" strokeDasharray="1.5 2" strokeWidth="1" />
-                        <path d="m16.5 24.5 5.2 5.2 10-11" fill="none" stroke="#0b241f" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
+                        <path d={sealPath} fill="var(--color-signal)" /><circle cx="24" cy="24" fill="none" r="17.5" stroke="var(--color-gold-338)" strokeDasharray="1.5 2" strokeWidth="1" />
+                        <path d="m16.5 24.5 5.2 5.2 10-11" fill="none" stroke="var(--color-forest-deep)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
                       </svg>
                     </span>}
                   </span>

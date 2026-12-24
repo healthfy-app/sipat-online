@@ -1,3 +1,5 @@
+import { colors } from '@/ui/colors';
+
 // The textures of the card, the same of the signup screens.
 
 /** A tile drawn at the device's own pixels, repeated at `size` pixels of the card. */
@@ -25,7 +27,7 @@ export function plate(context: CanvasRenderingContext2D, scale: number): CanvasP
       inside.beginPath(); inside.moveTo(-8, 0); inside.quadraticCurveTo(0, -3.6, 8, 0); inside.quadraticCurveTo(0, 3.6, -8, 0); inside.closePath();
       inside.fillStyle = 'rgba(255,255,255,0.5)'; inside.fill();
       inside.beginPath(); inside.moveTo(-8, 0); inside.quadraticCurveTo(0, -3.6, 8, 0);
-      inside.strokeStyle = '#ffffff'; inside.stroke();
+      inside.strokeStyle = colors.white; inside.stroke();
       inside.beginPath(); inside.moveTo(-8, 0); inside.quadraticCurveTo(0, 3.6, 8, 0);
       inside.strokeStyle = 'rgba(0,0,0,0.8)'; inside.stroke();
       inside.restore();
@@ -37,7 +39,7 @@ export function plate(context: CanvasRenderingContext2D, scale: number): CanvasP
 export function guilloche(context: CanvasRenderingContext2D, scale: number): CanvasPattern | null {
   const [lines, height, rows] = [11, 26, 2];
   return tile(context, scale, 103, 89, [60, height * rows], inside => {
-    inside.strokeStyle = '#ffffff';
+    inside.strokeStyle = colors.white;
     inside.lineWidth = 0.55;
     // the rows above and below are drawn too, so the tiles meet without a seam
     for (let row = 0; row < rows + 2; row++) {

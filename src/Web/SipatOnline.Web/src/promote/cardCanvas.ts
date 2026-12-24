@@ -61,7 +61,7 @@ export function written(context: CanvasRenderingContext2D, lines: readonly strin
 }
 
 /** A linear gradient over a rectangle at a CSS angle, as `linear-gradient(<angle>deg, …)` lays it. */
-export function angled(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, degrees: number, stops: readonly [number, string][]) {
+export function angled(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, degrees: number, stops: readonly (readonly [number, string])[]) {
   const angle = (degrees * Math.PI) / 180;
   const [dx, dy] = [Math.sin(angle), -Math.cos(angle)];
   const half = (Math.abs(width * dx) + Math.abs(height * dy)) / 2;

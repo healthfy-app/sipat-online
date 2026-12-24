@@ -68,7 +68,7 @@ export default function LoginPage({
         'grid min-h-[calc(100svh-0.25rem)] font-[Plus_Jakarta_Sans,Inter,Arial,sans-serif] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_1fr]',
         art ? 'grid-cols-[min(calc(100svh-0.25rem),56vw)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.04fr)_minmax(25rem,0.96fr)]',
       )}
-      style={{ background: art ? edge?.color ?? 'var(--surface-soft)' : '#0b241f' }}
+      style={{ background: art ? edge?.color ?? 'var(--surface-soft)' : 'var(--color-forest-deep)' }}
     >
       {art ? (
         <div

@@ -3,8 +3,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-export const heartRed = '#ff4d6d';
-
 /**
  * The scroll of the lists inside the squares: a thin rounded bar in the green of the platform, stronger under the
  * pointer, never the browser's grey one (the standard properties where they exist, the webkit ones elsewhere).

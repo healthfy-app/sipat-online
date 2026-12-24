@@ -4,8 +4,8 @@ import type { CompanyComments, VideoLikeCompany } from '@/api';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { cn } from '@/lib/utils';
 import { cascade, lift } from '@/ui/motion';
-import { heartRed } from './likesLook';
 import { plural, whole } from '@/lib/format';
+import { heartRed } from './commentStyles';
 
 const FIRST = 12;
 

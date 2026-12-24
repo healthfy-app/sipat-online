@@ -11,7 +11,7 @@ import { LockDot, PlanTag } from '@/plans/PlanPieces';
 import { partWord } from '@/trainings/partWord';
 import {
   addDays, addGame, dayDuration, dayVideoCounts, formatClock, isGenericDayTitle, maxDays, maxVideoRows, moveGame, newDay, placedGames, removeGame, replaceGame,
-  shortDate, subjectColor, themeOfDay, withDayWord,
+  shortDate, themeOfDay, withDayWord,
   type Catalog, type CatalogVideo, type DaySlots, type Subject,
 } from './model';
 import type { Draw, GameModule } from '@/api';
@@ -24,11 +24,11 @@ import { dragAnnouncements } from './dragAnnouncements';
 import { dropId } from './dropId';
 import { followPointer } from './followPointer';
 import { placesOf } from './placesOf';
+import { subjectColor } from './subjectColors';
 import ThemeTray from './ThemeTray';
 import { useDayDraws } from './dayDraws';
 import './builder.css';
 
-export { subjectColor };
 
 /**
  * Phone (up to 760px): the columns would be too thin to read, so the days stack one below the other, each one a card of

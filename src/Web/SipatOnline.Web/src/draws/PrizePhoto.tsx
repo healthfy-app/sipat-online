@@ -2,6 +2,7 @@ import { Gift } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { request } from '@/api/http';
 import { cn } from '@/lib/utils';
+import { colors } from '@/ui/colors';
 
 const LIMIT = 110_000;
 
@@ -12,7 +13,7 @@ async function encode(bitmap: ImageBitmap, side: number, quality: number): Promi
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.fillStyle = '#fff';
+  context.fillStyle = colors.white;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);

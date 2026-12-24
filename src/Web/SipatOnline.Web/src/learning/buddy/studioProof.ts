@@ -6,6 +6,7 @@ import { logoPatch, paintPalette } from './brand';
 import type { BuddyLook, BuddyParts, BuddyShot } from './catalog';
 import { asPicture } from './character';
 import { paintPicture, pixelsOf, type PictureRegion, type Pixels } from './picture';
+import { boardColor, trialCompanies } from './studioColors';
 import type { Shot } from './studioPack';
 import type { Painted } from './studioRig';
 import { sheet } from './studioSheets';
@@ -36,10 +37,11 @@ export function prove({ shape, shot, wide, tall, family, palettes, parts, painte
   let worstOfAll = 0;
   // a tone, the tone its hair is taken from, a company and its logo: the second is fair skin with black hair
   const last = palettes.length - 1;
+  const company = (index: 0 | 1 | 2) => buddyBrand(trialCompanies[index].primary, trialCompanies[index].secondary, null);
   const trials: [number, number, BuddyBrand, HTMLImageElement | null][] = [
-    [0, 0, buddyBrand('#1565C0', '#E53935', null), null],
-    [0, last, buddyBrand('#111827', '#FBBF24', null), trial],
-    [last, Math.floor(last / 2), buddyBrand('#F2C200', '#7B1FA2', null), trial],
+    [0, 0, company(0), null],
+    [0, last, company(1), trial],
+    [last, Math.floor(last / 2), company(2), trial],
   ];
   for (const [tone, hair, brand, logo] of trials) {
     const worn = paintPalette(palettes[tone], parts.paint, brand, hair === tone ? null : palettes[hair]);
@@ -91,7 +93,7 @@ export function prove({ shape, shot, wide, tall, family, palettes, parts, painte
       }
       show.context.putImageData(shown, wide, 0);
       show.context.putImageData(gaps, wide * 2, 0);
-      show.canvas.style.cssText = 'display:block;max-width:100%;margin:8px 0;background:#3a4a44';
+      show.canvas.style.cssText = `display:block;max-width:100%;margin:8px 0;background:${boardColor}`;
       show.canvas.title = `${shape} ${shot} ${family[tone].tone} ${brand.primary}`;
       document.body.appendChild(show.canvas);
     }

@@ -170,7 +170,7 @@ function ClosedDay({ day, word, total, headingId }: { day: DayGroup; word: strin
 function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
   return <span aria-hidden="true" className="absolute top-2 left-2 flex gap-1.5">
     {reaction.liked && <span className="grid size-8 place-items-center rounded-full bg-white/95 shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in">
-      <Heart className="size-4" fill="#ff4d6d" stroke="#ff4d6d" strokeWidth={2.25} />
+      <Heart className="size-4" fill="var(--color-heart)" stroke="var(--color-heart)" strokeWidth={2.25} />
     </span>}
     {reaction.comment && <span className="grid size-8 place-items-center rounded-full bg-white/95 text-action shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in motion-safe:[animation-delay:60ms]">
       <MessageCircle className="size-4" fill="currentColor" fillOpacity={0.15} strokeWidth={2.25} />

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
+import { certificateColors } from './certificateColors';
 
-const ink = '#102d26';
-const green = '#14694b';
-const muted = '#607068';
-const hairline = '#c8d6ce';
+const { ink, green, muted, hairline } = certificateColors;
 // the same made-up contents as the sample PDF
 const sampleCourses = ['Segurança em primeiro lugar', 'Ergonomia no dia a dia', 'Saúde e bem-estar', 'Prevenção de acidentes', 'Primeiros socorros'];
 
@@ -45,7 +43,7 @@ export default function CertificatePreview({ companyName, cover, emblem, footer,
   return (
     <svg aria-label="Prévia do certificado" className="block size-full" data-testid="certificate-preview" role="img" viewBox="0 0 595 842">
       <defs><clipPath id="certificate-emblem-clip"><circle cx={297.5} cy={168 - raised} r={34} /></clipPath></defs>
-      <rect fill="#fff" height={842} width={595} />
+      <rect fill="white" height={842} width={595} />
       {cover && <image height={coverHeight} href={cover} preserveAspectRatio="xMidYMid slice" width={523} x={36} y={28} />}
 
       {!cover && <>
@@ -53,7 +51,7 @@ export default function CertificatePreview({ companyName, cover, emblem, footer,
         {emblem && <image height={58} href={emblem} width={58} x={268.5} y={50} />}
       </>}
       {cover && emblem && <>
-        <circle cx={297.5} cy={168 - raised} fill="#fff" r={38} />
+        <circle cx={297.5} cy={168 - raised} fill="white" r={38} />
         <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={263.5} y={134 - raised} />
       </>}
 
@@ -71,7 +69,7 @@ export default function CertificatePreview({ companyName, cover, emblem, footer,
         return (
           <g key={name}>
             <circle cx={x + list.size / 2} cy={middle} fill={green} r={list.size / 2} />
-            <polyline fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.3}
+            <polyline fill="none" stroke="white" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.3}
               points={`${x + list.size * 0.27},${middle + list.size * 0.02} ${x + list.size * 0.44},${middle + list.size * 0.19} ${x + list.size * 0.74},${middle - list.size * 0.18}`} />
             <text dominantBaseline="central" fill={ink} fontSize={list.size} x={x + mark} y={middle}>{name}</text>
           </g>

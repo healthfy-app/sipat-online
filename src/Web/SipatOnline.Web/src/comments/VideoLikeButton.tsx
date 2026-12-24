@@ -3,11 +3,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { getVideoLike, saveVideoLike, saveVideoLikeComment, type VideoLike } from '@/api';
 import { cn } from '@/lib/utils';
+import { heartRed } from './commentStyles';
 import { MAXIMUM } from './commentText';
 import { sayError } from '@/lib/errorMessage';
 
 /** The red of a heart: the one colour everybody reads as "liked". */
-const heartRed = '#ff4d6d';
 /** The box goes away by itself when the person did not touch it. */
 const ASK_SECONDS = 9;
 
