@@ -75,6 +75,23 @@ describe('SIPAT builder', () => {
     expect(screen.getByText('Abre 11/12')).toBeVisible();
   });
 
+  it('keeps what was edited while "Salvar" was going, still to be saved', async () => {
+    const day = { id: 'd1', title: 'Abertura', date: '2099-01-06', subject: null, videoIds: ['v1'], gameIds: [] };
+    vi.mocked(api.getSipatPlan).mockResolvedValue([day]);
+    let answer: () => void = () => undefined;
+    vi.mocked(api.saveSipatPlan).mockReset().mockImplementation((_, days) => new Promise(resolve => { answer = () => resolve(days); }));
+    renderBuilder();
+    const title = await screen.findByRole('textbox', { name: 'Título do dia 1' });
+    fireEvent.change(title, { target: { value: 'Sono' } });
+    await userEvent.click(screen.getByRole('button', { name: /Salvar rascunho/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Título do dia 1' }), { target: { value: 'Sono e fadiga' } });
+    answer();
+    await screen.findByText('Rascunho salvo.');
+    expect(screen.getByRole('textbox', { name: 'Título do dia 1' })).toHaveValue('Sono e fadiga');
+    // what was left unsaved goes by itself
+    await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledTimes(2), { timeout: 5000 });
+  }, 10_000);
+
   it('goes on from the training it created when its days do not save, instead of creating another', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
