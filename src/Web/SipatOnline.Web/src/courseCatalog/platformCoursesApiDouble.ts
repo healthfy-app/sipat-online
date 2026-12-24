@@ -1,0 +1,29 @@
+import { vi } from 'vitest';
+
+/** What stands for `../api` in these tests. */
+export const platformCoursesApi = async (importOriginal: <T>() => Promise<T>) => {
+  const original = await importOriginal<typeof import('../api')>();
+  return {
+    ...original,
+    createGameModule: vi.fn(),
+    createCourseCategory: vi.fn(),
+    deleteCourseCategory: vi.fn(),
+    listCourseCategories: vi.fn(),
+    renameCourseCategory: vi.fn(),
+    setCourseCategory: vi.fn(),
+    deletePlatformCourse: vi.fn(),
+    deletePlatformVideo: vi.fn(),
+    createPlatformCourse: vi.fn(),
+    deleteGameModule: vi.fn(),
+    duplicatePlatformCourse: vi.fn(),
+    listGameModules: vi.fn(),
+    listPlatformCourses: vi.fn(),
+    listPlatformLibraryVideos: vi.fn(),
+    setPlatformCourseCover: vi.fn(),
+    setPlatformCourseModules: vi.fn(),
+    setPlatformCourseStructure: vi.fn(),
+    updatePlatformCourse: vi.fn(),
+    uploadPlatformVideo: vi.fn(),
+    createExternalPlatformVideo: vi.fn(),
+  };
+};
