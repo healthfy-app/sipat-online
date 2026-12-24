@@ -66,6 +66,14 @@ public sealed class MarketCompaniesTests
     [InlineData(500, MarketCompanySize.Unknown)]
     public void The_size_goes_with_the_people(int? employees, MarketCompanySize size) => Assert.Equal(size, MarketCompanyRules.SizeOf(employees));
 
+    [Fact]
+    public void An_address_that_does_not_fit_is_told_how_long_it_may_be()
+    {
+        var typed = new MarketCompanyDraft("Metalúrgica Alfa", City, "small", null, "Lista pública", null, null, new string('a', PlaceText.AddressLength + 1));
+
+        Assert.Equal("O contato tem até 200 letras, o endereço, até 300, e a observação, até 500.", MarketCompanyRules.Check(typed, CompanyScene.Now).Error.Message);
+    }
+
     private Task<Result<MarketCompaniesAdded>> Bring(FakeMarketCompanyStore store, params RegisterMarketCompanyCommand[] companies) =>
         new RegisterMarketCompanies(scene.Operator, store, scene.Clock).HandleAsync(new RegisterMarketCompaniesCommand(companies), CancellationToken.None);
 

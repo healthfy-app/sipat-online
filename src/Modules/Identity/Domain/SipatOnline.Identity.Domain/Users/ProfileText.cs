@@ -91,19 +91,7 @@ public static class ProfileText
         }
 
         var email = value.Trim().ToLowerInvariant();
-        var at = email.IndexOf('@');
-        var valid = email.Length <= MaximumEmailLength
-            && at > 0
-            && at == email.LastIndexOf('@')
-            && !email.Any(char.IsWhiteSpace);
-        if (valid)
-        {
-            var domain = email[(at + 1)..];
-            var dot = domain.LastIndexOf('.');
-            valid = dot > 0 && dot < domain.Length - 1;
-        }
-
-        return valid
+        return email.Length <= MaximumEmailLength && EmailAddress.IsOne(email)
             ? Result<OptionalText>.Success(new OptionalText(email))
             : Result<OptionalText>.Failure(
                 UserErrors.EmailInvalid);

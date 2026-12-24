@@ -26,7 +26,8 @@ public static class PaymentAccountErrors
     public static DomainError NoWays { get; } =
         new("payment.ways.none", "Deixe ao menos uma forma de pagamento ligada. Para parar de cobrar pelo site, desconecte a conta.");
 
-    public static DomainError TermInvalid { get; } = new("payment.ways.term", "Escolha em quantos dias o boleto vence, de 1 a 30.");
+    public static DomainError TermInvalid { get; } =
+        new("payment.ways.term", $"Escolha em quantos dias o boleto vence, de {PaymentWays.FewestDays} a {PaymentWays.MostDays}.");
 
     /// <summary>What is wrong with the ways to pay that were chosen, or null.</summary>
     public static DomainError? Of(PaymentWays ways) => !ways.HasAny ? NoWays : !ways.IsTerm ? TermInvalid : null;

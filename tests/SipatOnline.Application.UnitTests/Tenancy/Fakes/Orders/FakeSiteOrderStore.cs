@@ -1,9 +1,9 @@
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Orders.Charging;
 using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 
@@ -98,6 +98,7 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
         CompanyId = companyId,
         Buyer = order.Buyer with { Key = key },
         EntryAt = order.Entry == EntryStatus.Waiting ? at : order.EntryAt,
+        LetInAt = order.Entry == EntryStatus.Allowed ? at : order.LetInAt,
     });
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) => Change(id, order => order with { Status = SiteOrderStatus.Refunded });
@@ -108,12 +109,26 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
     public Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult(rows.Values.Where(order => order.CompanyId == companyId).OrderByDescending(order => order.CreatedAt).FirstOrDefault());
 
-    public async Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, DateOnly renewedUntil, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<SiteOrder>> CountedOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SiteOrder>>([.. rows.Values.Where(order => order.RenewsCompanyId == companyId && order.Previous is not null)]);
+
+    public async Task<bool> KeepPreviousAsync(Guid id, CompanyTerm previous, DateOnly renewedUntil, CancellationToken cancellationToken)
     {
-        if (rows[id] is not { IsRenewal: true, PreviousPlan: null }) return false;
-        await Change(id, order => order with { PreviousAccessUntil = accessUntil, PreviousPlan = plan, PreviousPeople = people, RenewedAccessUntil = renewedUntil });
+        if (rows[id] is not { IsRenewal: true, Previous: null }) return false;
+        await Change(id, order => Keeping(order, previous, renewedUntil));
         return true;
     }
+
+    public Task MovePreviousAsync(SiteOrder renewal, CancellationToken cancellationToken) =>
+        Change(renewal.Id, order => Keeping(order, renewal.Previous!, renewal.RenewedAccessUntil));
+
+    private static SiteOrder Keeping(SiteOrder order, CompanyTerm previous, DateOnly? renewedUntil) => order with
+    {
+        PreviousAccessUntil = previous.Until,
+        PreviousPlan = previous.Plan,
+        PreviousPeople = previous.People,
+        RenewedAccessUntil = renewedUntil,
+    };
 
     public async Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken)
     {

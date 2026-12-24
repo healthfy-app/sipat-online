@@ -1,4 +1,5 @@
 using PdfSharp.Drawing;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Domain.Orders;
 
@@ -22,7 +23,7 @@ internal sealed class QuoteComparisonPdf(QuotePaper paper, QuoteSheet sheet)
         var y = RunningHead();
         paper.Write("Compare os planos", QuotePaper.Left, y, new QuoteType(18, QuoteInk.Ink, true));
         y = paper.Paragraph(
-            $"Os quatro planos para {sheet.People}, cada um uma SIPAT com 30 dias de acesso à plataforma. O {sheet.Request.Plan}, em destaque, é o plano deste orçamento.",
+            $"Os quatro planos para {sheet.People}, cada um uma SIPAT com {CompanyAccess.Days} dias de acesso à plataforma. O {sheet.Request.Plan}, em destaque, é o plano deste orçamento.",
             QuotePaper.Left, y + 6.5, QuotePaper.Width, new QuoteType(9, QuoteInk.Soft));
         Notes(Table(y + 4) + 7);
     }
@@ -96,7 +97,7 @@ internal sealed class QuoteComparisonPdf(QuotePaper paper, QuoteSheet sheet)
         var type = new QuoteType(8.5, QuoteInk.Soft);
         y = paper.Paragraph("Todos os planos abrem no navegador do celular e do computador, sem instalar aplicativo.", QuotePaper.Left, y, QuotePaper.Width, type) + 1;
         paper.Paragraph(
-            $"Valores para uma SIPAT de {sheet.People}, com 30 dias de acesso, válidos até {sheet.ValidUntil}. Para ficar com outro plano, clique no nome dele na tabela ou fale com a gente: {sheet.Contacts}.",
+            $"Valores para uma SIPAT de {sheet.People}, com {CompanyAccess.Days} dias de acesso, válidos até {sheet.ValidUntil}. Para ficar com outro plano, clique no nome dele na tabela ou fale com a gente: {sheet.Contacts}.",
             QuotePaper.Left, y, QuotePaper.Width, type);
     }
 }

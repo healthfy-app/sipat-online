@@ -10,12 +10,20 @@ internal sealed class FakeMailPost : ISiteMailPost
     /// <summary>What every send fails with; null lets them through.</summary>
     public Exception? Failure { get; set; }
 
+    /// <summary>What happens while the server has an e-mail in its hands, once.</summary>
+    public Func<Task>? Meanwhile { get; set; }
+
     public List<(Guid Id, MailLetter Letter)> Sent { get; } = [];
 
-    public Task SendAsync(Guid id, MailLetter letter, CancellationToken cancellationToken)
+    public async Task SendAsync(Guid id, MailLetter letter, CancellationToken cancellationToken)
     {
-        if (Failure is not null) return Task.FromException(Failure);
+        if (Meanwhile is { } other)
+        {
+            Meanwhile = null;
+            await other();
+        }
+
+        if (Failure is not null) throw Failure;
         Sent.Add((id, letter));
-        return Task.CompletedTask;
     }
 }
