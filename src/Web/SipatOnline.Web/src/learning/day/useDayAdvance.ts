@@ -6,7 +6,7 @@ import { dayPlace, type DayStep } from './dayLessons';
 
 /** What takes the day forward by itself: "Próximo", the video that starts alone and the games before the first one. */
 export function useDayAdvance({
-  experience, selectedLesson, activities, sessionId, startingDay, playerRef, videoRef, setGoingOn,
+  experience, selectedLesson, activities, sessionId, startingDay, playerRef, videoRef, setGoingOn, dayChanged,
 }: {
   experience: LearningExperience | null;
   selectedLesson: LearningLessonProgress | null;
@@ -16,11 +16,15 @@ export function useDayAdvance({
   playerRef: RefObject<SipatVideoPlayerHandle | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
   setGoingOn: (goingOn: boolean) => void;
+  dayChanged: string;
 }) {
   // arrived by a button that plays, or the day went on by itself: the video that comes to the stage starts, once
   const { state: arrival } = useLocation();
   const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
   const startActivity = useRef<((activityId: string, goOn?: () => void) => void) | null>(null);
+
+  // after the day changed, the video that comes waits for a tap, with what happened still in sight
+  useEffect(() => { if (dayChanged) playAsked.current = false; }, [dayChanged]);
 
   useEffect(() => {
     const video = videoRef.current;
