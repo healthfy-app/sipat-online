@@ -1,15 +1,14 @@
 import { ExternalLink } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { companyFileAddress, getCompanyAdministrationId, type TenantBranding } from './api';
+import PublishFooter from './appearance/PublishFooter';
 import CertificatePreview from './certificate/CertificatePreview';
 import CertificateSlotCard from './certificate/CertificateSlotCard';
 import { slots } from './certificate/certificateSlots';
 import { useCertificateDraft } from './certificate/useCertificateDraft';
 import LoadingState from './LoadingState';
-import { Button } from '@/components/ui/button';
-import { DoneNote, ErrorNote } from '@/components/ui/note';
+import { ErrorNote } from '@/components/ui/note';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
-import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 const samplePdf = '/api/tenant/certificate-template/preview';
@@ -17,7 +16,7 @@ const samplePdf = '/api/tenant/certificate-template/preview';
 /** `embedded`: inside the Certificado tab of the Identidade visual page, which has the header. */
 export default function CertificateTemplatePage({ tenant, embedded = false }: { tenant: TenantBranding; embedded?: boolean }) {
   const certificate = useCertificateDraft();
-  const { saved, busy, reading, error, setError, notice, preview, changed, working, reset, save } = certificate;
+  const { saved, busy, reading, error, setError, notice, preview, changed, reset, save } = certificate;
 
   // the operator inside a company: the link alone cannot say which company, so the PDF is fetched and then opened
   async function openSample(event: MouseEvent<HTMLAnchorElement>) {
@@ -42,22 +41,10 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
             <div className="grid min-w-0 gap-4">
               {slots.map((definition) => <CertificateSlotCard certificate={certificate} definition={definition} key={definition.slot} />)}
 
-              <div className="grid gap-3">
-                <ErrorNote>{error}</ErrorNote>
-                <DoneNote>{notice}</DoneNote>
-                <p className={cn('m-0 inline-flex items-center gap-2 text-sm text-muted-foreground', changed && 'text-warning')} role="status">
-                  <span aria-hidden="true">{changed ? '●' : '✓'}</span>
-                  {changed ? 'Alterações não publicadas' : 'Certificado publicado'}
-                </p>
-                {changed && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button data-write aria-busy={working} disabled={working} type="submit">
-                      {busy ? 'Salvando...' : reading ? 'Lendo arquivo...' : 'Salvar certificado'}
-                    </Button>
-                    <Button data-write disabled={working} onClick={reset} variant="outline">Descartar alterações</Button>
-                  </div>
-                )}
-              </div>
+              <PublishFooter
+                busy={busy} changed={changed} error={error} notice={notice} onDiscard={reset}
+                publishedText="Certificado publicado" reading={reading} saveText="Salvar certificado"
+              />
             </div>
 
             <aside aria-label="Prévia do certificado" className="grid min-w-0 gap-3 xl:sticky xl:top-24">
