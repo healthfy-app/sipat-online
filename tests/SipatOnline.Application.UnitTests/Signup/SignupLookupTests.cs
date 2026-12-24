@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Users;
 using static SipatOnline.Application.UnitTests.Signup.SignupWorld;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -162,7 +163,7 @@ public sealed class SignupLookupTests
         Assert.True(await world.Pending.IsWaitingAsync("4521", Password, None));
         Assert.False(await world.Pending.IsWaitingAsync("4521", "Errada123", None));
         Assert.False(await world.Pending.IsWaitingAsync("9999", Password, None));
-        Assert.False(await world.Pending.IsWaitingAsync("4521", new string('x', SignupPassword.MaximumLength + 1), None));
+        Assert.False(await world.Pending.IsWaitingAsync("4521", new string('x', PasswordLength.Maximum + 1), None));
         Assert.False(await world.Pending.IsWaitingAsync("4521", "", None));
     }
 

@@ -278,7 +278,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
     }
 
     // IPasswordRules
-    public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
+    public Task<bool> AcceptsAsync(string password) => Task.FromResult(PasswordLength.Fits(password));
 
     public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
 

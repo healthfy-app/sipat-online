@@ -151,7 +151,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
         return Task.FromResult(true);
     }
 
-    public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
+    public Task<bool> AcceptsAsync(string password) => Task.FromResult(PasswordLength.Fits(password));
 
     public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
 
