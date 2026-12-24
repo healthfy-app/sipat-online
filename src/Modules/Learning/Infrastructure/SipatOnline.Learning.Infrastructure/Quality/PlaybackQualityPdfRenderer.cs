@@ -140,30 +140,7 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
     private static void Paragraph(XGraphics graphics, string text, double size, XBrush brush, XRect box)
     {
         var font = new XFont(Family, size);
-        var lines = new List<string>();
-        var line = "";
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (graphics.MeasureString(candidate, font).Width <= box.Width)
-            {
-                line = candidate;
-                continue;
-            }
-
-            if (line.Length > 0)
-            {
-                lines.Add(line);
-            }
-
-            line = word;
-        }
-
-        if (line.Length > 0)
-        {
-            lines.Add(line);
-        }
-
+        var lines = TextLines.Of(text, line => graphics.MeasureString(line, font).Width <= box.Width);
         var lineHeight = font.GetHeight();
         for (var index = 0; index < lines.Count && (index + 1) * lineHeight <= box.Height; index++)
         {

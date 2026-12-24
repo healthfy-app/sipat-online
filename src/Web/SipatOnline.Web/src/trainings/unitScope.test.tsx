@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { forgetCompanyPeople } from '@/collaborators/companyPeople';
 import { MemoryRouter } from 'react-router-dom';
-import { UnitMenu, UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } from './unitScope';
+import { UnitMenu } from './UnitMenu';
+import { UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } from './unitScope';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyRegistry: vi.fn() }));
 

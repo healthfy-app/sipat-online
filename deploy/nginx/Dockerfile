@@ -15,7 +15,7 @@ RUN npm run build
 COPY deploy/nginx/pack.mjs /pack.mjs
 RUN node /pack.mjs SipatOnline.Web/dist /br
 
-FROM nginx:1.28-alpine
+FROM nginx:1.30-alpine
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/http.conf /etc/nginx/sipat-online-http.conf
 COPY deploy/nginx/https.conf /etc/nginx/sipat-online-https.conf

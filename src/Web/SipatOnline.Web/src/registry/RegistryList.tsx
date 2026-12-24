@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
 
@@ -24,16 +24,10 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: run } = useSending();
 
   const names = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const ordered = [...items.filter(item => item.isActive), ...items.filter(item => !item.isActive)];
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true); setError('');
-    try { await action(); return true; } catch (failure) { setError(getErrorMessage(failure)); return false; } finally { setBusy(false); }
-  }
 
   const add = async () => { if (onAdd && await run(() => onAdd(names))) setText(''); };
   const save = async (item: RegistryItem) => {

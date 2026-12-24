@@ -1,0 +1,1 @@
+export const iconAction = 'relative grid size-9 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 data-[state=open]:bg-muted [&_svg]:size-4';

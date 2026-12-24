@@ -1,5 +1,5 @@
 import { Search, Trash2, UserPlus, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { clearSignupRoster, listSignupRoster, removeSignupRosterLine, type SignupRosterPage } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
-import { counts, SignupRosterDialog } from './SignupRosterDialog';
+import { latestOnly } from '@/lib/latestOnly';
+import { counts } from './rosterLines';
+import { SignupRosterDialog } from './SignupRosterDialog';
 import { say, signupChanged } from './signupText';
 import { whole } from '@/lib/format';
 
@@ -28,14 +30,14 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const asked = useRef(0);
+  const [reads] = useState(latestOnly);
   const load = useCallback(async () => {
-    const turn = ++asked.current;
+    const isLatest = reads.ask();
     try {
       const found = await listSignupRoster({ q: search, missing, offset });
-      if (turn === asked.current) { setPage(found); setError(''); }
-    } catch (failed) { if (turn === asked.current) setError(say(failed)); }
-  }, [search, missing, offset]);
+      if (isLatest()) { setPage(found); setError(''); }
+    } catch (failed) { if (isLatest()) setError(say(failed)); }
+  }, [search, missing, offset, reads]);
   useEffect(() => { void load(); }, [load]);
   // who is let in, in the column beside, takes their line here
   useEffect(() => {

@@ -21,16 +21,7 @@ public sealed class EfCredentialStore(PlatformDbContext db, UserManager<Platform
         var user = await AccountAsync(tenantId, userId, cancellationToken);
         user.EmployeeIdentifier = login.Value;
         user.NormalizedEmployeeIdentifier = login.NormalizedValue;
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
-        {
-            return IdentityErrors.DuplicateLogin;
-        }
-
-        return Done.Success;
+        return await db.TrySaveAsync(cancellationToken) ? Done.Success : IdentityErrors.DuplicateLogin;
     }
 
     public async Task<Result<Done>> ResetPasswordAsync(
