@@ -5,7 +5,7 @@ import { dayLabel, daysUntil, warningDays } from '@/access/dates';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page } from '@/components/ui/page';
+import { EmptyState, Page, PageContent } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { useSort } from '@/components/ui/sort';
 import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, HeroStats, heroTitle, HeroToolbar } from '@/components/ui/hero';
@@ -123,7 +123,7 @@ export default function CompaniesPage() {
   };
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <Hero>
           <HeroCopy>
@@ -274,6 +274,6 @@ export default function CompaniesPage() {
           onClose={() => setStatusTarget(null)}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

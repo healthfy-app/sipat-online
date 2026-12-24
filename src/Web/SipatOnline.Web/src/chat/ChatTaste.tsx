@@ -1,6 +1,6 @@
 import { ChevronRight, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { usePlan } from '@/plans/PlanContext';
 import { Avatar } from '@/profile/Avatar';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,7 @@ export default function ChatTaste() {
   const choose = (id: string) => { setOpen(id); setRead(current => new Set(current).add(id)); };
   const send = (event: FormEvent) => { event.preventDefault(); if (text.trim()) ask('chat'); };
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader description="Um grupo com toda a empresa e um para cada unidade, moderado pela sua administração." eyebrow="GESTÃO DA EMPRESA" title="Chat" />
       <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-card md:h-[34rem] md:grid-cols-[19rem_minmax(0,1fr)]">
@@ -83,5 +83,5 @@ export default function ChatTaste() {
         </section>
       </div>
     </Page>
-  </div>;
+  </PageContent>;
 }

@@ -21,6 +21,7 @@ import { cameUndelivered, deliverOnLeaving } from '../trainings/deliverOnLeaving
 import { onVideoUploaded } from '../videoUploads/uploadQueue';
 import '../PlatformCourses.css';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { PageContent } from '@/components/ui/page';
 
 /**
  * Página de conteúdo da plataforma: mostra o catálogo (treinamentos, vídeos e jogos)
@@ -144,7 +145,7 @@ export default function PlatformCoursesPage() {
   }
 
   return (
-    <div className="page-content course-workspace">
+    <PageContent className="course-workspace">
       {notice && <p className="success-message" role="status">{notice}</p>}
 
       {courseId ? (
@@ -191,6 +192,6 @@ export default function PlatformCoursesPage() {
           onRetry={() => void refresh()}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

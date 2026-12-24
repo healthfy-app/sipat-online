@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import CompanyLifecycle from './CompanyLifecycle';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -26,12 +26,12 @@ export default function CompanyLifecyclePage() {
     return () => { current = false; };
   }, [companyId, reads]);
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader description="Onde a empresa está no caminho dela, quantas vezes renovou e o que dá para fazer a partir daqui." title="Ciclo de vida" />
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       {!company && !error && <LoadingState>Carregando a empresa...</LoadingState>}
       {company && <CompanyLifecycle company={company} onChanged={again} />}
     </Page>
-  </div>;
+  </PageContent>;
 }

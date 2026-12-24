@@ -9,6 +9,7 @@ import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { PageContent } from '@/components/ui/page';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.
@@ -79,21 +80,21 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
 
   if (loading) return <LoadingState>Carregando o treinamento...</LoadingState>;
   if (!data || !locks) {
-    return <div className="page-content"><div className="empty-state">
+    return <PageContent><div className="empty-state">
       <p>{error || 'Treinamento não encontrado.'}</p>
       <button className="button" onClick={() => navigate(basePath)} type="button">Voltar aos treinamentos</button>
-    </div></div>;
+    </div></PageContent>;
   }
 
   // it also reaches others: a coordinator sees it on its board, and changes nothing of it
   if (data.access.own === false) {
-    return <div className="page-content"><div className="empty-state">
+    return <PageContent><div className="empty-state">
       <p>Este treinamento é da empresa e também chega a outras unidades: quem o altera é o administrador.</p>
       <button className="button" onClick={() => navigate(`${basePath}/${sipatId}`)} type="button">Ver a grade do treinamento</button>
-    </div></div>;
+    </div></PageContent>;
   }
 
-  return <div className="page-content course-workspace">
+  return <PageContent className="course-workspace">
     {notice && <p className="success-message" role="status">{notice}</p>}
     {/* a video of the training the company can no longer use (made private to another company, or out of its plan) does not play: say so instead of a player that fails */}
     {unavailable.length > 0 && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">
@@ -112,5 +113,5 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
       onError={setError}
       week={{ sipatTitle: data.sipatTitle, companyName: `Plano ${data.access.plan}` }}
     />
-  </div>;
+  </PageContent>;
 }

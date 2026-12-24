@@ -33,6 +33,11 @@ export function PageHeader({
   );
 }
 
+/** The frame of a management screen: centred, at most 1600px wide, fading in as it arrives. */
+export function PageContent({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('mx-auto grid w-[min(100%,1600px)] max-w-[1600px] gap-[24px] [align-content:start] motion-safe:animate-surface-arrive', className)} {...props} />;
+}
+
 /** Página com largura e espaçamento padrão; os blocos chegam um depois do outro. */
 export function Page({ className, children, ...props }: ComponentProps<'div'> & { children: ReactNode }) {
   return <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 text-foreground', pageArrival, className)} {...props}>{children}</div>;

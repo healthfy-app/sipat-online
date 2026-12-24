@@ -5,7 +5,7 @@ import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
@@ -83,7 +83,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     } finally { setExporting(false); }
   }
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader
         actions={<>
@@ -162,5 +162,5 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         <SettingsPanel readOnly={readOnly} />
       </>}
     </Page>
-  </div>;
+  </PageContent>;
 }

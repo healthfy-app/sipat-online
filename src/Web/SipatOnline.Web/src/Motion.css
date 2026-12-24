@@ -14,7 +14,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .button[aria-busy="true"]::before { animation: loading-orbit 900ms linear infinite; }
-  .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
+  .page-content:not(.learning-page), .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
   .course-dialog-backdrop { animation: surface-arrive 150ms ease-out; }
   .course-dialog { animation: dialog-arrive 260ms var(--motion-arrive); transform-origin: 50% 70%; }
   .success-message { animation: feedback-arrive 220ms var(--motion-arrive); }
@@ -41,7 +41,7 @@
 @keyframes progress-arrive { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   .achievement-mark,
-  .achievement-mark *, .course-dialog, .course-dialog-backdrop {
+  .achievement-mark *, .course-dialog, .course-dialog-backdrop, .page-content {
     animation: none !important;
   }
 }

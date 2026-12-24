@@ -9,7 +9,7 @@ import { useImageRatio } from './appearance/useImageRatio';
 import { shownPrimary, tenantTheme } from './branding';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 
 /** `embedded`: inside a tab of the Identidade visual page, which has the header. `store`: where the look is kept (a partner keeps its own). */
@@ -77,7 +77,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
   );
   if (embedded) return form;
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           description="Personalize o portal que os colaboradores da sua empresa veem."
@@ -86,6 +86,6 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
         />
         {form}
       </Page>
-    </div>
+    </PageContent>
   );
 }

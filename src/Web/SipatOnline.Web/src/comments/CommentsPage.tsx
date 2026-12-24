@@ -7,7 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
@@ -125,7 +125,7 @@ export default function CommentsPage() {
       }} />
   );
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
@@ -191,5 +191,5 @@ export default function CommentsPage() {
         </TabsContent>
       </Tabs>}
     </Page>
-  </div>;
+  </PageContent>;
 }

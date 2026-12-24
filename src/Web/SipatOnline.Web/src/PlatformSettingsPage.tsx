@@ -1,5 +1,6 @@
 import type { IdentitySession, TenantBranding } from './api';
 import OperatorsSection from './operators/OperatorsSection';
+import { PageContent } from '@/components/ui/page';
 
 export default function PlatformSettingsPage({
   tenant,
@@ -9,7 +10,7 @@ export default function PlatformSettingsPage({
   session: IdentitySession;
 }) {
   return (
-    <div className="page-content">
+    <PageContent>
       <div className="page-heading">
         <div>
           <p className="eyebrow">OPERAÇÃO DA PLATAFORMA</p>
@@ -52,6 +53,6 @@ export default function PlatformSettingsPage({
           para alterar secrets, domínio ou armazenamento em produção.
         </p>
       </section>
-    </div>
+    </PageContent>
   );
 }
