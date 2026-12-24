@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { IdentitySession, TenantBranding } from '@/api';
+import { primeAntiforgeryToken, type IdentitySession, type TenantBranding } from '@/api';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
 import { cn } from '@/lib/utils';
@@ -34,7 +34,9 @@ export function LoginForm({ tenant, platform, art, onSignIn, landing }: {
     }, 'Ocorreu um erro inesperado. Tente novamente.');
   }
 
-  return <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start" onSubmit={handleSubmit}>
+  // the token the sign-in needs comes while the person writes, instead of after the tap on "Entrar"
+  return <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start"
+    onFocus={() => void primeAntiforgeryToken()} onSubmit={handleSubmit}>
       {art && (
         <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5">
           <TenantIdentity tenant={tenant} place="form" logoAlone />
