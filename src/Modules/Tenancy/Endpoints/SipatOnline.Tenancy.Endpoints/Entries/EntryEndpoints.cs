@@ -20,13 +20,9 @@ public static class EntryEndpoints
     {
         var entries = endpoints.MapGroup("/api/platform/entries").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
-        entries.MapGet("/", async Task<IResult> (
-                [AsParameters] EntryListRequest asked, IUseCase<ReadEntryPageQuery, EntryPage> read, IUseCase<ListEntriesQuery, EntryBook> list,
-                CancellationToken cancellationToken) =>
-            asked.Page() is { } page
-                ? (await read.HandleAsync(new ReadEntryPageQuery(asked.Filter(), page), cancellationToken)).ToHttp(found => TypedResults.Ok(EntryPageAnswer.Of(found)))
-                : (await list.HandleAsync(new ListEntriesQuery(), cancellationToken)).ToHttp(book => TypedResults.Ok(EntryBookAnswer.Of(book))))
-            .Produces<EntryPageAnswer>()
+        entries.MapGet("/", async (
+                [AsParameters] EntryListRequest asked, IUseCase<ReadEntryPageQuery, EntryPage> read, CancellationToken cancellationToken) =>
+            (await read.HandleAsync(new ReadEntryPageQuery(asked.Filter(), asked.Page()), cancellationToken)).ToHttp(found => TypedResults.Ok(EntryPageAnswer.Of(found))))
             .WithName("ListEntries");
 
         entries.MapGet("/waiting", async (IUseCase<CountWaitingEntriesQuery, int> count, CancellationToken cancellationToken) =>

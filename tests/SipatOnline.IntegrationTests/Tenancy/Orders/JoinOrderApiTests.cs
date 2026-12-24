@@ -46,7 +46,7 @@ public sealed class JoinOrderApiTests
 
         // Aurora buys its first SIPAT, creates the password, and the operation lets it in and says it was paid
         var first = await BuyAsync(site, "aurora");
-        var firstId = Assert.Single((await Get(operation, Entries)).GetProperty("entries").EnumerateArray()).GetProperty("id").GetGuid();
+        var firstId = Assert.Single((await Get(operation, Entries)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid();
         await Send(operation, HttpMethod.Put, $"{Entries}/{firstId}/entry", new { entry = "Allowed" });
         await Send(operation, HttpMethod.Put, $"{Entries}/{firstId}/payment", new { payment = "Paid" });
         var aurora = await CompanyAsync(factory, "aurora");
@@ -60,7 +60,7 @@ public sealed class JoinOrderApiTests
 
         // it buys again as a new company, and its buyer creates the password of another one: Pendentes names Aurora
         await BuyAsync(site, "aurora-2");
-        var lines = (await Get(operation, Entries)).GetProperty("entries").EnumerateArray().ToList();
+        var lines = (await Get(operation, Entries)).GetProperty("items").EnumerateArray().ToList();
         var second = lines.Single(line => line.GetProperty("id").GetGuid() != firstId);
         Assert.Equal(JsonValueKind.Null, lines.Single(line => line.GetProperty("id").GetGuid() == firstId).GetProperty("knownCompany").ValueKind);
         Assert.Equal((aurora, "Aurora"), (second.GetProperty("knownCompany").GetProperty("id").GetGuid(), second.GetProperty("knownCompany").GetProperty("name").GetString()));
