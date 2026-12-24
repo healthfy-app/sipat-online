@@ -17,7 +17,6 @@
   .page-content:not(.learning-page), .learning-page { animation: surface-arrive 180ms var(--motion-arrive); }
   .course-dialog-backdrop { animation: surface-arrive 150ms ease-out; }
   .course-dialog { animation: dialog-arrive 260ms var(--motion-arrive); transform-origin: 50% 70%; }
-  .success-message { animation: feedback-arrive 220ms var(--motion-arrive); }
   .button, .sidebar-link, .course-dialog-close {
     transition: background-color var(--motion-feedback) ease, border-color var(--motion-feedback) ease,
       color var(--motion-feedback) ease, box-shadow var(--motion-feedback) ease, transform var(--motion-feedback) var(--motion-arrive);
@@ -35,7 +34,6 @@
 @keyframes loading-orbit { to { transform: rotate(360deg); } }
 @keyframes surface-arrive { from { opacity: 0.65; } }
 @keyframes dialog-arrive { from { opacity: 0.7; transform: translateY(14px) scale(0.985); } }
-@keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
 @keyframes achievement-stamp { from { transform: scale(0.8) rotate(-12deg); } 55% { transform: scale(1.06) rotate(2deg); } }
 @keyframes achievement-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes progress-arrive { from { transform: scaleX(0); } }

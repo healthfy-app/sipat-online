@@ -30,6 +30,9 @@ type CatalogDialog =
   | { kind: 'categories' }
   | { kind: 'game'; module: GameModule | null; type?: GamificationGameType }
 
+/** The tabs of the library, in the green of the participant's screen. */
+const libraryTab = 'font-bold text-ink-soft hover:text-forest data-[state=active]:font-extrabold data-[state=active]:text-forest after:h-[3px] after:rounded-t-[3px] after:bg-forest';
+
 export default function CourseCatalog({
   courses,
   owners,
@@ -135,7 +138,7 @@ export default function CourseCatalog({
         {showTabs && (
           <TabsList aria-label="Seções do catálogo">
             {tabs.map((item) => (
-              <TabsTrigger className="library-tab" key={item.id} value={item.id}>
+              <TabsTrigger className={libraryTab} key={item.id} value={item.id}>
                 {item.label} <TabCount>{item.count}</TabCount>
               </TabsTrigger>
             ))}

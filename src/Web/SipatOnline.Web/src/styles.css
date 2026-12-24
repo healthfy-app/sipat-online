@@ -302,16 +302,6 @@ h3,
   line-height: 1.5;
 }
 
-.success-message {
-  margin: 0 0 1.125rem;
-  padding: 0.75rem 0.9375rem;
-  border: 1px solid var(--green-line);
-  border-radius: 0.5625rem;
-  color: var(--green);
-  background: var(--green-soft);
-  font-size: 0.85rem;
-}
-
 .portal-layout {
   min-height: 100vh;
 }

@@ -41,6 +41,9 @@
   --animate-builder-undo-fade: builder-fade 200ms ease both;
   @keyframes builder-col-in { from { opacity: 0; transform: translateX(14px); } }
   @keyframes builder-fade { from { opacity: 0; } }
+  /* the notice of what was just done */
+  --animate-feedback-arrive: feedback-arrive 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes feedback-arrive { from { opacity: 0.7; transform: translateY(4px); } }
   @keyframes builder-undo-in { from { opacity: 0; translate: 0 0.75rem; } }
 }
 
