@@ -127,11 +127,11 @@ describe('signing up by the link', () => {
     vi.mocked(api.sendSignup).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new api.ApiError('', 429)).mockResolvedValue(waiting);
     open();
     await fill();
-    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' }, { timeout: 10_000 })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' })).toBeVisible();
     const receipts = vi.mocked(api.sendSignup).mock.calls.map(([form]) => form.receipt);
     expect(receipts).toHaveLength(3);
     expect(new Set(receipts).size).toBe(1);
-  }, 25_000);
+  });
 
   it('empties itself when left halfway, so the next person on the device sees nothing of this one', async () => {
     vi.useFakeTimers();

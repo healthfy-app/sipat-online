@@ -42,7 +42,7 @@ describe('tenant portal', () => {
     render(<App />);
     if (level === 'Administrator') {
       // the page and the menu both load on demand: the first test of the file waits for them to be built
-      expect(await screen.findByRole('heading', { name: 'Identidade visual' }, { timeout: 5000 })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: 'Identidade visual' })).toBeVisible();
       expect(await screen.findByRole('link', { name: 'Identidade visual' })).toBeVisible();
     } else {
       // a coordinator is told whose page it is, and both have the way back
@@ -96,7 +96,7 @@ describe('tenant portal', () => {
     it('opens on the overview, with the menu of the unit and the unit fixed at the top', async () => {
       open('/', sessionOf('Coordinator', { id: 'rita', displayName: 'Rita' }));
       // the first to load the page waits for it
-      expect(await screen.findByRole('heading', { name: 'Visão geral' }, { timeout: 10_000 })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeVisible();
       expect(window.location.pathname).toBe('/admin/dashboard');
       const menu = screen.getByRole('complementary', { name: 'Navegação principal' });
       expect(within(menu).getByText('GESTÃO DA UNIDADE')).toBeVisible();
@@ -125,7 +125,7 @@ describe('tenant portal', () => {
       open('/admin/dashboard', sessionOf('Coordinator'));
       const menu = await screen.findByRole('complementary', { name: 'Navegação principal' });
       await userEvent.setup().click(await within(menu).findByRole('link', { name: 'Setores de Vila Velha' }));
-      expect(await screen.findByRole('heading', { name: 'Setores', level: 1 }, { timeout: 10_000 })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: 'Setores', level: 1 })).toBeVisible();
       expect(await screen.findByLabelText('Novo setor em Vila Velha')).toBeVisible();
       expect(screen.queryByLabelText('Nova unidade')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Ações de Vila Velha|quem coordena/ })).not.toBeInTheDocument();
@@ -153,11 +153,11 @@ describe('tenant portal', () => {
       // read a moment ago: it is not asked again at every page
       const certificates = within(sidebar).getByRole('link', { name: 'Meus certificados' });
       await user.click(certificates);
-      await waitFor(() => expect(certificates).toHaveAttribute('aria-current', 'page'), { timeout: 10_000 });
+      await waitFor(() => expect(certificates).toHaveAttribute('aria-current', 'page'));
       expect(screen.getByRole('complementary', { name: 'Área do aluno' })).toBeVisible();
       now += 6 * 60_000;
       await user.click(screen.getByRole('link', { name: 'Meus treinamentos' }));
-      expect(await screen.findByText('GESTÃO DA UNIDADE', {}, { timeout: 10_000 })).toBeInTheDocument();
+      expect(await screen.findByText('GESTÃO DA UNIDADE')).toBeInTheDocument();
     });
   });
 
