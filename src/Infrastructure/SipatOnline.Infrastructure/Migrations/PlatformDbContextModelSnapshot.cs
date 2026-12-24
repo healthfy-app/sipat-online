@@ -692,6 +692,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("GameType")
                         .HasColumnType("integer");
 
+                    b.Property<int>("NextQuestionNumber")
+                        .HasColumnType("integer");
+
                     b.Property<string>("QuestionsJson")
                         .IsRequired()
                         .HasColumnType("text");

@@ -71,7 +71,7 @@ public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, T
             """, token);
         if (attempt.Answers.Count == 0) return;
         // the first answer to each question stays: a second try of the game changes nothing here
-        var questions = attempt.Answers.Select(answer => answer.Index).ToArray();
+        var questions = attempt.Answers.Select(answer => answer.Question).ToArray();
         var correct = attempt.Answers.Select(answer => answer.Correct).ToArray();
         var chosen = attempt.Answers.Select(answer => answer.Chosen ?? -1).ToArray();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
