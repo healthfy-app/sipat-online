@@ -29,6 +29,6 @@ export function RenewalsCard({ report, scenario }: { report: FinanceReport; scen
         <span className="font-semibold tabular-nums">{money(renewal.amount[scenario])}</span>
       </li>)}
     </ul>
-    {renewals.length > listed && <p className="m-0 text-xs text-muted-foreground">e mais {plural(renewals.length - listed, 'renovação', 'renovações')} até {last ? monthText(last.year, last.month) : 'o fim do período'}.</p>}
+    {renewals.length > listed && <p className="m-0 text-xs text-muted-foreground">{`e mais ${plural(renewals.length - listed, 'renovação', 'renovações')} até ${last ? monthText(last.year, last.month) : 'o fim do período'}.`}</p>}
   </section>;
 }

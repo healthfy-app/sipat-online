@@ -5,7 +5,7 @@ import { whole, plural } from '@/lib/format';
 
 const heading = 'm-0 text-xs font-semibold';
 const shown = 3;
-const More = ({ count }: { count: number }) => (count > shown ? <li className="text-xs text-muted-foreground">e mais {count - shown}</li> : null);
+const More = ({ count }: { count: number }) => (count > shown ? <li className="text-xs text-muted-foreground">{`e mais ${count - shown}`}</li> : null);
 
 /** A client in the box: the whole company, whatever unit is here, with what Gestor financeiro has of it in the year. */
 function Client({ places, finance }: { places: ClientPlace[]; finance: FinanceReport | null }) {

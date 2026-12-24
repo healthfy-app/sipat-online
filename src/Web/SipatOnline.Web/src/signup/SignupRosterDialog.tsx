@@ -181,11 +181,11 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
           <table className="w-full border-collapse text-[0.8125rem]"><tbody>{sheet.rows.slice(0, 30).map(row => <tr className="border-b border-border last:border-0" key={row.row}>
             <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{row.registration || '—'}</td><td className="px-3 py-1.5 font-medium">{row.name || '—'}</td><td className="px-3 py-1.5 text-muted-foreground">{[row.sector, row.unit].filter(Boolean).join(' · ')}</td>
           </tr>)}</tbody></table>
-          {sheet.rows.length > 30 && <p className="m-0 px-3 py-2 text-xs text-muted-foreground">e mais {whole(sheet.rows.length - 30)}</p>}
+          {sheet.rows.length > 30 && <p className="m-0 px-3 py-2 text-xs text-muted-foreground">{`e mais ${whole(sheet.rows.length - 30)}`}</p>}
         </div>
         {preview.refused.length > 0 && <ul aria-label="Linhas recusadas" className="m-0 grid max-h-36 list-none gap-0.5 overflow-auto rounded-md bg-warning-soft p-3 text-[0.8125rem] text-warning">
           {preview.refused.slice(0, 50).map(item => <li key={`${item.row}-${item.message}`}>Linha {item.row}: {item.message}</li>)}
-          {preview.refused.length > 50 && <li>e mais {whole(preview.refused.length - 50)}</li>}
+          {preview.refused.length > 50 && <li>{`e mais ${whole(preview.refused.length - 50)}`}</li>}
         </ul>}
       </div>}
 
