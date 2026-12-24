@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
+import { usePortalAhead } from '@/app/portals';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { cn } from '@/lib/utils';
 import { LoginBrandPanel } from './LoginBrandPanel';
@@ -32,6 +33,8 @@ export default function LoginPage({
   // a piece wider than tall is shorter than the square it sits in: the phone's strip follows the piece
   const [ratio, setRatio] = useState(1);
   const strip = coverStrip(edge);
+  // a partner's managers go to the partner's own pages
+  usePortalAhead(platform ? 'management' : tenant.partnerPortal ? null : 'learner');
 
   return (
     <section

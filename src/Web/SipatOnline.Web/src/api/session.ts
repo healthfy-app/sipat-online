@@ -115,8 +115,11 @@ function noteLearner(session: IdentitySession | null) {
   } catch { /* no storage: the home waits for the session */ }
 }
 
+/** `public/boot.js` reads it: whose portal opened last on this device (app/portals.tsx), so that its code comes with the page. */
+export const portalKey = 'sipat:portal';
+
 /** What the pages keep on the device about one person, to open at once: it leaves with them (a shared phone). */
-const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey];
+const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey, portalKey];
 function forgetPersonalCopies() {
   try {
     Object.keys(localStorage)

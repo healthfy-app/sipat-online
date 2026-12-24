@@ -1,10 +1,9 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyProfile } from '@/api';
-import { keptAnswer } from '@/lib/keptAnswer';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
+import { myPhoto } from './myPhotoKept';
 
 /** The picture last seen on this device, by person: it is there from the first paint. Undefined while not known. */
 const storageKey = (participantId: string) => `sipat:my-photo:${participantId}`;
@@ -12,10 +11,6 @@ function remembered(participantId?: string): string | null | undefined {
   if (!participantId) return undefined;
   try { return JSON.parse(localStorage.getItem(storageKey(participantId)) ?? 'null')?.picture; } catch { return undefined; }
 }
-
-const kept = keptAnswer(() => getMyProfile());
-/** The picture changes on "Meu perfil": passing there makes the next page ask again. */
-export const forgetMyPhoto = kept.forget;
 
 /**
  * The person's own picture, in a rounded square, on the way to "Meu perfil". Who has none sees the initials and a
@@ -25,7 +20,7 @@ export default function MyPhoto({ name, participantId, className }: { name: stri
   const [picture, setPicture] = useState(() => remembered(participantId));
   useEffect(() => {
     let active = true;
-    kept.ask(participantId).then(profile => {
+    myPhoto.ask(participantId).then(profile => {
       if (!active) return;
       setPicture(profile.picture);
       try { if (participantId) localStorage.setItem(storageKey(participantId), JSON.stringify({ picture: profile.picture })); } catch { /* it is asked for again next time */ }
