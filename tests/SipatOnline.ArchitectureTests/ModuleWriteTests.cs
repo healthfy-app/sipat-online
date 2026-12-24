@@ -69,6 +69,9 @@ public sealed partial class ModuleWriteTests
     [InlineData("class A(PlatformDbContext db) { void B() { var row = await (from item in db.Tenants where item.Off select item).SingleAsync(token); } }")]
     [InlineData("class A(PlatformDbContext db) { IQueryable<TenantEntity> Off() => db.Tenants.Where(x => x.Off); void B() { var rows = Off().ToList(); } }")]
     [InlineData("class A(PlatformDbContext db) { void B() { var off = db.Tenants.Where(x => x.Off); if (some) { off = off.Take(1); } var rows = off.ToList(); } }")]
+    [InlineData("class A(PlatformDbContext db) { void B() { var row = await db.Tenants.Where(x => db.CompanyUnits.Select(o => o.TenantId).Contains(x.Id)).SingleAsync(token); } }")]
+    [InlineData("class A(PlatformDbContext db) { void B() { var row = db.Tenants.Where(x => db.CompanyUnits.Select(o => o.TenantId).First() == x.Id).Single(); } }")]
+    [InlineData("class A(PlatformDbContext db) { void B() { foreach (var row in db.Tenants.Where(x => db.CompanyUnits.Select(o => o.TenantId).Contains(x.Id))) { row.Off = false; } } }")]
     [InlineData("""db.Database.ExecuteSqlAsync($"update tenancy.\"Tenants\" set \"Off\" = true");""")]
     [InlineData("""db.Database.ExecuteSqlAsync($"MERGE INTO \"tenancy\".\"Tenants\" AS kept");""")]
     public void No_way_of_writing_goes_unseen(string code) => Assert.Contains("Tenants", ContextWrites.Tables(code));
@@ -77,6 +80,7 @@ public sealed partial class ModuleWriteTests
     [InlineData("class A(PlatformDbContext db) { void B() { var names = await db.Tenants.Select(x => x.Name).ToListAsync(token); } }")]
     [InlineData("class A(PlatformDbContext db) { void B() { var row = await db.Tenants.AsNoTracking().SingleAsync(token); } }")]
     [InlineData("class A(PlatformDbContext db) { void B() { var row = await (from x in db.Tenants select new { x.Name }).SingleAsync(token); } }")]
+    [InlineData("class A(PlatformDbContext db) { void B() { var rows = db.Tenants.Where(x => x.Off).Select(x => new { x.Name, Unit = db.CompanyUnits.Where(o => o.TenantId == x.Id).First() }).ToList(); } }")]
     [InlineData("class A(PlatformDbContext db) { void B() { var off = db.Tenants.Where(x => x.Off); } void C() { var off = Known(); var rows = off.ToList(); } }")]
     [InlineData("""db.Database.ExecuteSqlAsync($"SELECT 1 FROM tenancy.\"Tenants\" FOR NO KEY UPDATE");""")]
     public void Reading_without_keeping_the_row_is_not_writing(string code) => Assert.DoesNotContain("Tenants", ContextWrites.Tables(code));
