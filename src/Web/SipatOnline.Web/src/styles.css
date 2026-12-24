@@ -753,22 +753,6 @@ h3,
   gap: 0.5rem;
 }
 
-.learning-progress-track {
-  height: 0.625rem;
-  overflow: hidden;
-  border-radius: 0.625rem;
-  background: var(--line);
-}
-
-.learning-progress-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--green);
-  transform-origin: left;
-  transition: transform 320ms var(--ease-out);
-}
-
 .learning-player-frame {
   position: relative;
   display: grid;
@@ -1010,12 +994,6 @@ select:focus-visible,
   box-shadow: none;
 }
 
-.learning-progress-track > span {
-  width: 100%;
-  transform-origin: left;
-  transition: transform 320ms var(--ease-out);
-}
-
 .learning-state {
   border-radius: 0.625rem;
   box-shadow: none;
@@ -1103,10 +1081,6 @@ select:focus-visible,
     opacity: 0;
     transform: translateY(0.65rem);
   }
-}
-
-.learning-progress-track {
-  height: 0.55rem;
 }
 
 .learning-player-frame {
@@ -1575,10 +1549,6 @@ select:focus-visible,
 
 .learning-page {
   max-width: 96rem;
-}
-
-.learning-progress-track {
-  height: 0.4rem;
 }
 
 .learning-player-frame {

@@ -39,6 +39,10 @@
   @keyframes up-next-fill { to { stroke-dashoffset: 0; } }
   @keyframes learning-bars { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
 
+  /* the days of the week of videos come up one after the other */
+  --animate-week-day-rise: week-day-rise 380ms cubic-bezier(.16, 1, .3, 1) both;
+  @keyframes week-day-rise { from { opacity: 0; transform: translateY(10px); } }
+
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */

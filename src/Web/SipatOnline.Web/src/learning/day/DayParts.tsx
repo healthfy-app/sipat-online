@@ -157,7 +157,7 @@ export function DayAbout({ description }: { description: string }) {
 /** The small bars of the video that is playing: the one thing that loops, still for who asked for less movement. */
 function PlayingBars() {
   const bar = 'h-full flex-1 origin-bottom rounded-[2px] bg-current [transform:scaleY(.45)] motion-safe:animate-learning-bars';
-  return <span className="inline-flex h-[0.9rem] w-3.5 flex-none items-end gap-0.5">
+  return <span className="inline-flex h-[0.9rem] w-[14px] flex-none items-end gap-[2px]">
     <i className={bar} /><i className={cn(bar, 'motion-safe:[animation-delay:150ms]')} /><i className={cn(bar, 'motion-safe:[animation-delay:300ms]')} />
   </span>;
 }
