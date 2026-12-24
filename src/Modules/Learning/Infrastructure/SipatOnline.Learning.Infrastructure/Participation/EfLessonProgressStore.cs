@@ -22,8 +22,8 @@ public sealed class EfLessonProgressStore(PlatformDbContext db) : ILessonProgres
     public async Task<bool> TryAddAsync(LearningProgress progress, CancellationToken cancellationToken)
     {
         var row = ProgressRows.ToEntity(progress);
-        // ON CONFLICT waits for a concurrent insert of the same lesson to finish, then skips. A video that left the day
-        // while the page was open has nowhere to go: the page is told that the day changed
+        // ON CONFLICT waits for a concurrent insert of the same lesson to finish, then skips. A video that left the day, or
+        // a day that left the person, while the page was open has nowhere to go: the page is told that the day changed
         var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO learning."LearningProgress" ("Id", "TenantId", "ParticipantId", "TrackId", "RevisionId", "LessonId",
                 "DurationMilliseconds", "CompletionThresholdPercent", "LastPlaybackPositionMilliseconds", "WatchedRangesJson",
@@ -32,6 +32,8 @@ public sealed class EfLessonProgressStore(PlatformDbContext db) : ILessonProgres
                 {row.DurationMilliseconds}, {row.CompletionThresholdPercent}, {row.LastPlaybackPositionMilliseconds},
                 {row.WatchedRangesJson}, {row.FirstStartedAt}, {row.LastAccessedAt}, {row.CompletedAt}
             WHERE EXISTS (SELECT 1 FROM learning."LearningLessons" WHERE "Id" = {row.LessonId} AND "RevisionId" = {row.RevisionId})
+                AND EXISTS (SELECT 1 FROM learning."LearningAssignments" WHERE "TenantId" = {row.TenantId}
+                    AND "ParticipantId" = {row.ParticipantId} AND "TrackId" = {row.TrackId} AND "RevokedAt" IS NULL)
             ON CONFLICT ("TenantId", "ParticipantId", "LessonId") DO NOTHING
             """, cancellationToken);
         return inserted == 1;

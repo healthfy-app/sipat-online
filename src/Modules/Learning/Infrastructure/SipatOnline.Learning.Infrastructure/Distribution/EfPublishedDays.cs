@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Infrastructure.Distribution;
 /// <summary>The days of a company as rows: what a change is worked out from, and the change written over them.</summary>
 public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, ILogger<EfPublishedDays> logger) : IPublishedDays
 {
-    public Task HoldAsync(Guid trackId, CancellationToken cancellationToken) => DayTurn.OfChangeAsync(db, trackId, cancellationToken);
+    public Task HoldAsync(Guid trackId, CancellationToken cancellationToken) => DayTurn.OfChangeAsync(db, [trackId], cancellationToken);
 
     public async Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken)
     {

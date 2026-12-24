@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Audiences;
 
 namespace SipatOnline.Learning.Application.Distribution;
@@ -6,7 +7,8 @@ namespace SipatOnline.Learning.Application.Distribution;
 /// Who holds the days of a company's live trainings: people who arrive later are caught up, and people who leave the
 /// audience of a training lose it unless they already started it.
 /// </summary>
-public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays missing, IAssignedDays days) : IDayAssignments
+public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays missing, IAssignedDays days, IApplicationUnitOfWork unitOfWork)
+    : IDayAssignments
 {
     /// <summary>
     /// Gives these people the days of the trainings that are live and are for them, where they do not have them yet. Days
@@ -57,24 +59,28 @@ public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays 
     }
 
     /// <summary>
-    /// Takes a training away from the people who left its audience and never opened it. With progress on any of its days,
-    /// the person keeps all of them.
+    /// Takes a training away from the people who left its audience and never opened it. Who watched or played something in
+    /// any of its days keeps all of them, even the one doing it at this very moment: either they are waited for, or their
+    /// page is told that the day changed.
     /// </summary>
     private async Task<int> RemoveUntouchedAsync(Guid tenantId, IReadOnlyCollection<(Guid ParticipantId, Guid SipatId)> leaving,
         IReadOnlyList<LiveTrack> tracks, CancellationToken token)
     {
+        var daysOf = tracks.ToLookup(track => track.SipatId, track => track.TrackId);
+        var trainings = leaving.Where(item => daysOf.Contains(item.SipatId)).GroupBy(item => item.SipatId, item => item.ParticipantId).ToArray();
+        if (trainings.Length == 0) return 0;
+
         var removed = 0;
-        foreach (var group in leaving.GroupBy(item => item.SipatId))
+        await using var transaction = await unitOfWork.BeginTransactionAsync(token);
+        await days.HoldAsync([.. trainings.SelectMany(training => daysOf[training.Key])], token);
+        foreach (var training in trainings)
         {
-            var trackIds = tracks.Where(track => track.SipatId == group.Key).Select(track => track.TrackId).ToArray();
-            if (trackIds.Length == 0) continue;
-            var personIds = group.Select(item => item.ParticipantId).Distinct().ToArray();
-            var started = await days.StartedAsync(tenantId, trackIds, personIds, token);
-            var untouched = personIds.Except(started).ToArray();
-            if (untouched.Length == 0) continue;
-            removed += await days.RemoveAsync(tenantId, trackIds, untouched, token);
+            var (trackIds, personIds) = (daysOf[training.Key].ToArray(), training.Distinct().ToArray());
+            var untouched = personIds.Except(await days.StartedAsync(tenantId, trackIds, personIds, token)).ToArray();
+            if (untouched.Length > 0) removed += await days.RemoveAsync(tenantId, trackIds, untouched, token);
         }
 
+        await transaction.CommitAsync(token);
         return removed;
     }
 }

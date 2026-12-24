@@ -7,9 +7,13 @@ namespace SipatOnline.Learning.Infrastructure.Distribution;
 /// <summary>The days of a company's training as rows: found, placed and opened, in the transaction of who calls.</summary>
 public sealed class EfDayTracks(PlatformDbContext db) : IDayTracks
 {
-    // what the key of a new day asks of the company, asked earlier: it waits for who holds the company, and holds back nobody else
-    public Task HoldCompanyAsync(Guid tenantId, CancellationToken token) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {tenantId} FOR KEY SHARE""", token);
+    public async Task HoldAsync(Guid tenantId, Guid sipatId, CancellationToken token)
+    {
+        // what the key of a new day asks of the company, asked earlier
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {tenantId} FOR KEY SHARE""", token);
+        await DayTurn.OfChangeAsync(
+            db, await db.LearningTracks.OfCompany(tenantId).Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(token), token);
+    }
 
     public Task<bool> IsOverAsync(Guid tenantId, Guid sipatId, DateTimeOffset now, CancellationToken token) =>
         db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenantId && item.EndsAt <= now, token);

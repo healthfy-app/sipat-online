@@ -32,7 +32,7 @@ public sealed class DayDelivery(DayPreparation preparation, DayPublishing publis
     private async Task<Result<ProgramApplication>> DeliverDaysAsync(Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days,
         List<PlatformCourse> courses, Guid auditSubjectId, string auditAction, string auditSubjectType, CancellationToken token)
     {
-        await tracks.HoldCompanyAsync(tenantId, token);
+        await tracks.HoldAsync(tenantId, sipatId, token);
         var outcomes = new List<DayOutcome>(courses.Count);
         var over = await tracks.IsOverAsync(tenantId, sipatId, audit.Now, token);
         for (var index = 0; index < courses.Count; index++)

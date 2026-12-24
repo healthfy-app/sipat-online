@@ -31,7 +31,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
     public async Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken)
     {
         var trackIds = await TrackIdsAsync(sipatId, cancellationToken);
-        foreach (var trackId in trackIds) await DayTurn.OfChangeAsync(db, trackId, cancellationToken);
+        await DayTurn.OfChangeAsync(db, trackIds, cancellationToken);
         var revisionIds = await RevisionIdsAsync(trackIds, cancellationToken);
         var started = await db.LearningProgress.AnyAsync(progress => trackIds.Contains(progress.TrackId), cancellationToken)
             || await db.LearningActivityOutcomes.AnyAsync(outcome => revisionIds.Contains(outcome.RevisionId), cancellationToken)
@@ -78,8 +78,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             .AnyAsync(module => gameIds.Contains(module.Id) && module.TenantId != null && module.TenantId != tenantId, cancellationToken);
 
     private Task<List<Guid>> TrackIdsAsync(Guid sipatId, CancellationToken cancellationToken) =>
-        db.LearningTracks.Where(track => track.SipatEventId == sipatId).OrderBy(track => track.DayPosition).ThenBy(track => track.Id)
-            .Select(track => track.Id).ToListAsync(cancellationToken);
+        db.LearningTracks.Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(cancellationToken);
 
     private Task<List<Guid>> RevisionIdsAsync(List<Guid> trackIds, CancellationToken cancellationToken) =>
         db.LearningTrackRevisions.Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id).ToListAsync(cancellationToken);
