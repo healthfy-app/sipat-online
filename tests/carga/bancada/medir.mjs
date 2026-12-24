@@ -2,12 +2,14 @@
 // das rotas que mais acontecem num dia de treinamento. Sem dependências: node medir.mjs <saida.json>
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import tls from 'node:tls';
 import { performance } from 'node:perf_hooks';
 import { arredondar, EMPRESA, OPERACAO, Pessoa, quantil } from './pessoa.mjs';
 
 const [saida] = process.argv.slice(2);
 const SENHA = process.env.SENHA;
-const SERVICOS = ['api', 'postgres', 'web'];
+// o painel recebe a telemetria de cada chamada na mesma máquina: o que ele gasta também é custo da chamada
+const SERVICOS = ['api', 'postgres', 'web', 'aspire-dashboard'];
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 const cgroup = Object.fromEntries(SERVICOS.map(nome => {
@@ -61,7 +63,8 @@ async function medirVazao(nome, simultaneos, segundos, pedir) {
 }
 
 const participante = new Pessoa(EMPRESA), admin = new Pessoa(EMPRESA), operador = new Pessoa(OPERACAO);
-await participante.entrar('pessoa42', SENHA);
+// metade do caminho feita: nem quem acabou de chegar, nem quem já concluiu tudo
+await participante.entrar('pessoa50', SENHA);
 await admin.entrar('admin', SENHA);
 await operador.entrar('operador', SENHA);
 
@@ -97,10 +100,10 @@ await medir(participante, 'comentários do vídeo', `/api/learning/tracks/${diaI
 await medir(participante, 'curtida do vídeo', `/api/learning/tracks/${diaId}/lessons/${aulaId}/like`);
 await medir(participante, 'minhas curtidas', '/api/learning/video-reactions');
 await medir(participante, 'ranking', '/api/learning/ranking');
+await medir(participante, 'ranking: selo', '/api/learning/ranking?by=people&scope=all&period=all&top=0');
 await medir(participante, 'sorteios', '/api/learning/draws');
 await medir(participante, 'meus certificados', '/api/learning/certificates');
 await medir(participante, 'chat: estado', '/api/chat/state');
-await medir(participante, 'chat: mensagens', '/api/chat/messages?group=company');
 await medir(participante, 'ajuda', '/api/help');
 await medir(participante, 'perfil', '/api/profile');
 
@@ -112,7 +115,7 @@ for (const [nome, caminho] of [
   ['adm: certificados', '/api/admin/learning/certificates/people'], ['adm: lista de certificados', '/api/admin/learning/certificates'], ['adm: catálogo', '/api/admin/sipat-catalog'],
   ['adm: jogos do editor', '/api/admin/training-editor/modules'], ['adm: editor', `/api/admin/training-editor/sipats/${sipatId}`], ['adm: público', `/api/admin/sipats/${sipatId}/audience`],
   ['adm: plano da semana', `/api/admin/sipats/${sipatId}/plan`], ['adm: sorteios', '/api/admin/draws'], ['adm: ajuda', '/api/admin/help/requests'],
-  ['adm: chat', '/api/admin/chat/state'], ['adm: vídeos', '/api/admin/company-videos'],
+  ['adm: vídeos', '/api/admin/company-videos'],
 ]) await medir(admin, nome, caminho);
 
 for (const [nome, caminho] of [
@@ -151,5 +154,22 @@ const turno = {
   cpuApi: arredondar((depoisDoTurno.api - antesDoTurno.api) / login.length, 2), dentroP50: arredondar(quantil(espera, 0.5)), dentroP95: arredondar(quantil(espera, 0.95)),
 };
 console.log('turno', JSON.stringify(turno));
-writeFileSync(saida, JSON.stringify({ rotas, vazao, turno, memoria: memoria() }, null, 1));
+
+// 6.000 pessoas com a página aberta e quietas: o navegador de cada uma segura uma conexão. Quantas o nginx aceita, e a
+// página ainda abre para quem chega?
+const paradas = [], recusadas = [];
+for (let i = 0; i < 6000; i += 250) {
+  await Promise.all(Array.from({ length: 250 }, () => new Promise(seguir => {
+    const fio = tls.connect({ host: '127.0.0.1', port: 443, servername: EMPRESA, rejectUnauthorized: false, ALPNProtocols: ['h2'] });
+    const fim = certo => { clearTimeout(prazo); (certo ? paradas : recusadas).push(fio); if (!certo) fio.destroy(); seguir(); };
+    const prazo = setTimeout(fim, 5000, false);
+    fio.once('secureConnect', () => fim(true));
+    fio.on('error', () => fim(false));
+  })));
+}
+const chegada = await Promise.race([new Pessoa(EMPRESA).pedir('GET', '/login').then(r => Math.round(r.ms), () => -1), new Promise(r => setTimeout(r, 10_000, -1))]);
+const conexoes = { abertas: paradas.filter(fio => !fio.destroyed).length, recusadas: recusadas.length, 'página para quem chega ms': chegada, 'memória do nginx MB': memoria().web };
+paradas.forEach(fio => fio.destroy());
+console.log('conexões', JSON.stringify(conexoes));
+writeFileSync(saida, JSON.stringify({ rotas, vazao, turno, conexoes, memoria: memoria() }, null, 1));
 process.exit(0);

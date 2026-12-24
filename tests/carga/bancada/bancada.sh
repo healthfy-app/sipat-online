@@ -2,19 +2,42 @@
 # Sobe e desce a plataforma da bancada: o compose da produção, com HTTPS, telemetria ligada e o banco de semear.sql.
 # Só para uma máquina descartável (o GitHub Actions): escreve em /etc/letsencrypt e em /etc/hosts.
 #
+#   bancada.sh preparar <commit> <nome da versão>          o código em ../<versão> e as imagens de imagens/*-<versão>.tar.zst
 #   bancada.sh subir <pasta do código> <nome da versão>    usa as imagens sipat-api:<versão> e sipat-web:<versão>
 #   bancada.sh descer <pasta do código> <nome da versão>
 set -euo pipefail
 
-acao="$1"; fonte="$(cd "$2" && pwd)"; versao="$3"
+acao="$1"; versao="$3"
 aqui="$(cd "$(dirname "$0")" && pwd)"
-ambiente="$fonte/deploy/.env.bancada"
 
-compor() { docker compose --project-name bancada --file "$fonte/deploy/compose.production.yaml" --env-file "$ambiente" "$@"; }
+if [ "$acao" = preparar ]; then
+  git worktree add --quiet --detach "../$versao" "$(git merge-base HEAD "$2")"
+  for parte in api web; do
+    zstd -dc "imagens/$parte-$versao.tar.zst" | docker load --quiet
+    docker tag "sipat-$parte:bancada" "sipat-$parte:$versao"
+    rm "imagens/$parte-$versao.tar.zst"
+  done
+  exit
+fi
+
+fonte="$(cd "$2" && pwd)"
+ambiente="$fonte/deploy/.env.bancada"
+arquivos=(--file "$fonte/deploy/compose.production.yaml")
+if [ -n "${PERFIL:-}" ]; then
+  # o .NET diz ao perf que função é cada pedaço do código compilado na hora
+  echo 'services: { api: { environment: { DOTNET_PerfMapEnabled: "1" } } }' > "$fonte/deploy/perfil.yaml"
+  arquivos+=(--file "$fonte/deploy/perfil.yaml")
+fi
+
+compor() { docker compose --project-name bancada "${arquivos[@]}" --env-file "$ambiente" "$@"; }
 
 if [ "$acao" = descer ]; then compor --profile tools down --volumes --timeout 5; exit; fi
 
-: "${SENHA:?a senha das contas da bancada}"
+# a mesma para todos, inventada em cada máquina
+if [ -z "${SENHA:-}" ]; then
+  SENHA="Aa1!$(openssl rand -hex 16)"
+  echo "SENHA=$SENHA" >> "$GITHUB_ENV"
+fi
 if ! grep -q bancada.test /etc/hosts; then
   echo '127.0.0.1 microsoft-demo.bancada.test ops.bancada.test bancada.test' | sudo tee -a /etc/hosts >/dev/null
   sudo mkdir -p /etc/letsencrypt/live/sipat-online /var/www/certbot
@@ -60,3 +83,10 @@ compor run --rm \
   db-init > "$aqui/db-init-$versao.log" 2>&1 || { tail -60 "$aqui/db-init-$versao.log"; exit 1; }
 time sql < "$aqui/semear.sql"
 compor up --detach --wait aspire-dashboard api web || { compor logs --tail 80 api web; exit 1; }
+# ao subir, a API desenha o PDF de cada certificado que ainda não foi guardado: numa produção que já roda isso está feito
+for _ in $(seq 1 100); do
+  faltam="$(sql -At -c 'SELECT count(*) FROM learning."ParticipationCertificates" WHERE "ArchiveKey" IS NULL')"
+  if [ "$faltam" -eq 0 ]; then break; fi
+  sleep 3
+done
+echo "certificados por guardar: $faltam"

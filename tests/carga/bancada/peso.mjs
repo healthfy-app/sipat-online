@@ -1,6 +1,6 @@
 // Do que é feito o que o navegador baixa: node peso.mjs <pasta dist construída com --sourcemap> [arquivo.js ...]
 // Sem nomes de arquivo, olha o que a primeira tela baixa (o JavaScript e o CSS que index.html pede).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 
@@ -43,7 +43,7 @@ const grupo = fonte => {
 for (const nome of pedidos.length ? pedidos : iniciais) {
   const bytes = readFileSync(join(pasta, nome));
   console.log(`\n### ${nome}: ${(bytes.length / 1024).toFixed(0)} KB, gzip ${(gzipSync(bytes, { level: 5 }).length / 1024).toFixed(0)} KB, brotli ${(brotliCompressSync(bytes).length / 1024).toFixed(0)} KB`);
-  if (!nome.endsWith('.js')) continue;
+  if (!nome.endsWith('.js') || !existsSync(join(pasta, `${nome}.map`))) continue;
   const fontes = porFonte(bytes.toString(), JSON.parse(readFileSync(join(pasta, `${nome}.map`), 'utf8')));
   const grupos = new Map();
   for (const [fonte, tamanho] of fontes) {

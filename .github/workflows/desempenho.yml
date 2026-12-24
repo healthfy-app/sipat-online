@@ -87,9 +87,15 @@ jobs:
           node ../../tests/carga/bancada/peso.mjs SipatOnline.Web/dist
 
   medir:
-    name: Medir
+    name: Medir ${{ matrix.oque }}
     needs: imagens
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { oque: o servidor, roteiro: medir }
+          - { oque: as telas, roteiro: telas }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -110,30 +116,20 @@ jobs:
 
       - name: Preparar as duas versões
         run: |
-          echo "SENHA=Aa1!$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           lscpu | grep -E 'Model name|^CPU\(s\)'; free -m | head -2
-          git worktree add --quiet --detach ../antes "$(git merge-base HEAD "$BASE")"
-          git worktree add --quiet --detach ../depois HEAD
-          for versao in antes depois; do
-            for parte in api web; do
-              zstd -dc "imagens/$parte-$versao.tar.zst" | docker load --quiet
-              docker tag "sipat-$parte:bancada" "sipat-$parte:$versao"
-            done
-          done
-          rm -r imagens
+          tests/carga/bancada/bancada.sh preparar "$BASE" antes
+          tests/carga/bancada/bancada.sh preparar HEAD depois
 
       - name: Medir antes
         run: |
           tests/carga/bancada/bancada.sh subir ../antes antes
-          node tests/carga/bancada/medir.mjs antes.json
-          node tests/carga/bancada/telas.mjs antes.json
+          node tests/carga/bancada/${{ matrix.roteiro }}.mjs antes.json
           tests/carga/bancada/bancada.sh descer ../antes antes
 
       - name: Medir depois
         run: |
           tests/carga/bancada/bancada.sh subir ../depois depois
-          node tests/carga/bancada/medir.mjs depois.json
-          node tests/carga/bancada/telas.mjs depois.json
+          node tests/carga/bancada/${{ matrix.roteiro }}.mjs depois.json
           tests/carga/bancada/bancada.sh descer ../depois depois
 
       - name: Comparar
@@ -142,9 +138,50 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: medicao
+          name: medicao-${{ matrix.roteiro }}
           path: |
-            *.json
+            antes.json
+            depois.json
             resumo.md
             tests/carga/bancada/db-init-*.log
+          retention-days: 30
+
+  perfil:
+    name: Em que a API gasta o processador
+    needs: imagens
+    runs-on: ubuntu-latest
+    env:
+      PERFIL: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Buscar as imagens
+        uses: actions/download-artifact@v4
+        with:
+          pattern: imagem-*-depois
+          merge-multiple: true
+          path: imagens
+
+      - name: Subir
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq "linux-tools-$(uname -r)" >/dev/null || sudo apt-get install -y -qq linux-tools-azure >/dev/null
+          tests/carga/bancada/bancada.sh preparar HEAD depois
+          tests/carga/bancada/bancada.sh subir ../depois depois
+
+      - name: Tirar o perfil
+        run: tests/carga/bancada/perfil.sh perfil
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perfil
+          path: perfil
           retention-days: 30
