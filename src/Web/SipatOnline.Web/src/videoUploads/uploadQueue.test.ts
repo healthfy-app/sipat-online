@@ -169,6 +169,19 @@ describe('upload queue', () => {
     expect(api.completeUploadedVideo).toHaveBeenCalledTimes(1);
   });
 
+  it('is done when the answer of a complete that worked was lost, and only then', async () => {
+    vi.mocked(api.completeUploadedVideo).mockRejectedValue(new api.ApiError('Este envio já foi concluído.', 409, 'learning.platform_course.upload_already_completed'));
+    enqueueUploads([{ file: ten(), title: 'Epi' }]);
+    await until('done');
+
+    resetUploadQueue();
+    // the room of the company ran out meanwhile, and the server deleted the file
+    vi.mocked(api.completeUploadedVideo).mockRejectedValue(new api.ApiError('Não há espaço para este vídeo.', 409, 'company_videos.quota_exceeded'));
+    enqueueUploads([{ file: ten(), title: 'Epi' }]);
+    await until('failed');
+    expect(item().error).toBe('Não há espaço para este vídeo.');
+  });
+
   it('sends in one request where there is no direct upload', async () => {
     vi.mocked(api.startChunkedVideoUpload).mockResolvedValue(null);
     enqueueUploads([{ file: ten(), title: 'Epi' }]);

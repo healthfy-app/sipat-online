@@ -45,7 +45,7 @@ internal sealed class CaptionScene
 
     public QueueTry Tries => new(Activity, Clock);
 
-    public CaptionMaking Captioning => new(Engines, Engines, new CaptionResults(Captions, Settings, Clock), Tries, Log);
+    public CaptionMaking Captioning => new(Engines, Engines, new CaptionResults(Captions, Captions, Settings, Clock), Tries, Log);
 
     public DubMaking Dubbing => new(
         Studio, new DubCasting(Casts, People, Log), new DubResults(Dubs, new FakeVideoStorage(journal: Files), Clock),

@@ -60,7 +60,7 @@ public sealed class CertificateArchiverTests
     {
         var clock = new SteppedClock(CertificateScene.Now);
         var sweep = new CertificateSweep(clock, TimeSpan.FromDays(1));
-        var round = new CertificateRound(new CertificateAutoIssuer(scene.Store, scene.Issuing), Archiver, scene.Archive, sweep, scene.Archive);
+        var round = new CertificateRound(scene.AutoIssuer, Archiver, scene.Archive, sweep, scene.Archive);
         Place(null);
 
         await round.RunAsync(CancellationToken.None);

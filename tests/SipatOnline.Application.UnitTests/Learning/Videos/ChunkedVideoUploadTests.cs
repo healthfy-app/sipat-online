@@ -72,6 +72,15 @@ public sealed class ChunkedVideoUploadTests
     }
 
     [Fact]
+    public async Task Once_joined_every_part_is_there_so_the_file_is_not_sent_again()
+    {
+        var scene = new VideoScene();
+        scene.Bucket.Arrived = new UploadedObject(VideoUploadParts.SizeBytes + 1, "video/mp4", FakeVideoBucket.Mp4);
+
+        Assert.Equal([new StoredUploadPart(1, VideoUploadParts.SizeBytes), new StoredUploadPart(2, 1)], (await ListAsync(scene)).Value);
+    }
+
+    [Fact]
     public async Task Joined_twice_the_second_time_is_fine_because_the_original_is_there()
     {
         var scene = new VideoScene();
@@ -109,7 +118,7 @@ public sealed class ChunkedVideoUploadTests
         new SignUploadParts(scene.Chunked, scene.Bucket, scene.Links).HandleAsync(new SignUploadPartsCommand(Guid.NewGuid(), uploadId, parts), default);
 
     private static Task<BuildingBlocks.Domain.Result<IReadOnlyList<StoredUploadPart>>> ListAsync(VideoScene scene) =>
-        new ListUploadParts(scene.Chunked, scene.Bucket).HandleAsync(new ListUploadPartsQuery(Guid.NewGuid(), "upload-1"), default);
+        new ListUploadParts(scene.Chunked, scene.Bucket, scene.Bucket).HandleAsync(new ListUploadPartsQuery(Guid.NewGuid(), "upload-1"), default);
 
     private static Task<BuildingBlocks.Domain.Result<BuildingBlocks.Domain.Done>> FinishAsync(VideoScene scene) =>
         new FinishChunkedUpload(scene.Chunked, scene.Bucket, scene.Bucket).HandleAsync(new FinishChunkedUploadCommand(Guid.NewGuid(), "upload-1"), default);

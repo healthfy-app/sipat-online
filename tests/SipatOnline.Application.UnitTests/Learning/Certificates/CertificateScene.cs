@@ -49,6 +49,8 @@ internal sealed class CertificateScene : ICertificateFacts
 
     public CertificateIssuing Issuing => new(Candidates, Store, Signal);
 
+    public CertificateAutoIssuer AutoIssuer => new(Store, Issuing, Archive);
+
     public CertificateDecoration Decoration => new(Templates, new FakeCompanyPlans(Plan));
 
     public CertificateOpening Opening => new(Decoration, Archive, Archive, Archive);

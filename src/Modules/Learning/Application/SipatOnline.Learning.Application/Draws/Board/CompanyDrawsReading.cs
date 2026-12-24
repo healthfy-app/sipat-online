@@ -29,6 +29,7 @@ public sealed class CompanyDrawsReading(IDrawDirectory directory, IDrawOutlines 
         // the people drawn in every published draw, in one reading
         var people = await reading.DrawnAsync(tenantId, published, cancellationToken);
         var winners = published.ToDictionary(draw => draw.Id, draw => DrawReading.WinnersByRound(draw, people));
-        return new CompanyDraws(trainings, draws, days, winners);
+        var units = draws.Any(item => item.Draw.Mode == DrawMode.Unit) ? await reading.UnitNamesAsync(tenantId, cancellationToken) : new Dictionary<Guid, string>();
+        return new CompanyDraws(trainings, draws, days, winners, units);
     }
 }

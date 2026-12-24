@@ -88,7 +88,7 @@ public sealed class CompanyUploadPartsTests
             .HandleAsync(new SignCompanyUploadPartsCommand(videoId, Upload, parts), default);
 
     private static Task<Result<IReadOnlyList<StoredUploadPart>>> List(CompanyVideoScene scene, Guid videoId) =>
-        new ListCompanyUploadParts(scene.Sending, new ListUploadParts(scene.Library.Chunked, scene.Library.Bucket))
+        new ListCompanyUploadParts(scene.Sending, new ListUploadParts(scene.Library.Chunked, scene.Library.Bucket, scene.Library.Bucket))
             .HandleAsync(new ListCompanyUploadPartsQuery(videoId, Upload), default);
 
     private static Task<Result<Done>> Finish(CompanyVideoScene scene, Guid videoId) =>

@@ -14,15 +14,14 @@ public sealed class GetParticipantReport(
 {
     public async Task<Result<LearningParticipantReport>> HandleAsync(ParticipantReportQuery query, CancellationToken cancellationToken)
     {
-        var reach = await companyReach.CurrentAsync(cancellationToken);
-        if (!reach.Manages) return LearningErrors.ReportForbidden;
+        if (!(await companyReach.CurrentAsync(cancellationToken)).Manages) return LearningErrors.ReportForbidden;
 
         var company = actor.Company();
         if (!company.IsSuccess) return company.Error;
 
         var (tenantId, participantId) = (company.Value, query.ParticipantId);
         // who is out of reach is as if they did not exist
-        if (!reach.WholeCompany && !await people.ReachesAsync(tenantId.Value, participantId, cancellationToken)) return LearningErrors.ReportedPersonNotFound;
+        if (!await people.ReachesAsync(tenantId.Value, participantId, cancellationToken)) return LearningErrors.ReportedPersonNotFound;
 
         // only this participant's rows and days, in a fixed number of queries
         var visible = await trainings.VisibleIdsAsync(tenantId.Value, cancellationToken);

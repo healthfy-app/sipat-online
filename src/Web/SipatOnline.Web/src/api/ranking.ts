@@ -45,9 +45,12 @@ export const getMyStanding = async (): Promise<ParticipantRanking> =>
 
 export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
 export interface CompanyRankingGroup { position: number; unitId: string | null; sectorId: string | null; name: string; within: string | null; members: number; players: number; points: number; average: number }
-/** The company's ranking: its numbers, one page of the people in order, and every sector and unit. */
+/**
+ * The company's ranking: its numbers, one page of the people in order, and every sector and unit. `players` finished a
+ * game, with a point or without, and are the ones the groups count too; `ranked` made a point, and so have a place.
+ */
 export interface CompanyRanking {
-  participants: number; players: number; games: number; stars: number; points: number; found: number;
+  participants: number; players: number; ranked: number; games: number; stars: number; points: number; found: number;
   people: CompanyRankingPerson[]; sectors: CompanyRankingGroup[]; units: CompanyRankingGroup[];
 }
 export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }

@@ -15,12 +15,16 @@ internal sealed class FakeCertificateStore(List<string> journal) : ICertificateS
     /// <summary>The ones issued during the test.</summary>
     public List<ParticipationCertificate> Issued { get; } = [];
 
+    /// <summary>What is kept of this person cannot be read.</summary>
+    public Guid? Unreadable { get; set; }
+
     /// <summary>The people, besides whoever asked, the last search looked at; null when only their own.</summary>
     public PeopleScope? Others { get; private set; }
 
     public async Task<Result<ParticipationCertificate>> IssueAsync(
         Guid participantId, Func<CancellationToken, Task<CertificateDecision>> decide, CancellationToken token)
     {
+        if (participantId == Unreadable) throw new FormatException("What was kept of Ana cannot be read.");
         var decision = await decide(token);
         if (!decision.IsNew) return decision.Answer;
         Issued.Add(decision.Answer.Value);
