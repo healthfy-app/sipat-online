@@ -29,7 +29,8 @@ const notWords = [
   /\[[\w-]+[\]=^]|:not\(|^\S*:[a-z-]+\(/, // a selector
   /\b(sans-serif|monospace)\b/, // a font
   /^(-?[\d.]+(px|rem|em|%|vh|vw|m?s)?\s?)+$/, // measures
-  /\w=\S*;/, // a cookie
+  /^;|\w=\S*;/, // a cookie
+  /^(https?:\/)?\/\S*$|^\S+\.com(\.br)?(\/\S*)?$/, // an address
   /^[a-z]+\/[\w.+-]+$/, // the type of a file
   /^(GET|POST|PUT|PATCH|DELETE)$/, // a request
 ];
