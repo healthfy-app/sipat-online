@@ -124,7 +124,8 @@ public sealed class ClosedCompanyAccessTests : ClosedCompanyScene
         var renewals = (await ReadAsync(await operation.GetAsync($"/api/platform/companies/{aurora.Company.TenantId:D}/renewals"))).Json;
         var renewal = Assert.Single(renewals.GetProperty("renewals").EnumerateArray());
         Assert.Equal(("operation", until), (renewal.GetProperty("origin").GetString(), renewal.GetProperty("until").GetString()));
-        Assert.EndsWith("· reabertura", renewals.GetProperty("changes")[0].GetProperty("detail").GetString(), StringComparison.Ordinal);
+        var change = renewals.GetProperty("changes")[0];
+        Assert.Equal(("Pedido da Aurora · reabertura", until), (change.GetProperty("origin").GetString(), change.GetProperty("after").GetString()));
     }
 
     [DockerFact]
