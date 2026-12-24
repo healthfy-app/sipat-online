@@ -61,8 +61,7 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
             units.Where(unit => unit.IsActive || links.Any(link => link.UnitId == unit.Id))
                 .Select(unit => new TeamUnit(unit.Id, unit.Name, unit.IsActive, counts.GetValueOrDefault(unit.Id),
                     Named(links.Where(link => link.UnitId == unit.Id).Select(link => link.UserId)))).ToArray(),
-            await HistoryAsync(tenant, names, cancellationToken),
-            Appoints: false);
+            await HistoryAsync(tenant, names, cancellationToken));
     }
 
     private async Task<IReadOnlyList<TeamEvent>> HistoryAsync(Guid tenant, IReadOnlyDictionary<Guid, string> units, CancellationToken cancellationToken)

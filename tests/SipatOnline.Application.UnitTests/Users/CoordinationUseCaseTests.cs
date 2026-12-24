@@ -229,7 +229,7 @@ public sealed class CoordinationUseCaseTests
             Task.FromResult(true);
 
         public Task<CompanyTeam> TeamAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-            Task.FromResult(new CompanyTeam([], [], [], Appoints: false));
+            Task.FromResult(new CompanyTeam([], [], []));
 
         public void Queue(AuditRecord record) => audit.Add(record);
 

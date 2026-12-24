@@ -8,7 +8,8 @@ namespace SipatOnline.Identity.Application.Accounts;
 
 /// <summary>
 /// A collaborator starts administrating the company, with the same account, password and progress; only what it may do
-/// changes. Only the operation decides it. Whoever coordinated stops: they reach everything now.
+/// changes. The operation decides it, or the manager of the company's partner. Whoever coordinated stops: they reach
+/// everything now.
 /// </summary>
 public sealed class PromoteToAdministrator(
     CompanyPeopleAccess people,
