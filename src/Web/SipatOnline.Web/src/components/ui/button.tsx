@@ -41,7 +41,7 @@ export const buttonVariants = cva(
  */
 export const classicButton = cva(
   [
-    'inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-3.5 py-1.5',
+    'inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3.5 py-1.5',
     'text-[0.875rem] font-semibold leading-[1.2] disabled:cursor-not-allowed disabled:opacity-55',
     '[transition:background-color_150ms_ease,border-color_150ms_ease,color_150ms_ease,transform_120ms_ease]',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
@@ -51,10 +51,10 @@ export const classicButton = cva(
   {
     variants: {
       variant: {
-        plain: '',
+        plain: 'border-transparent',
         primary: 'border-primary bg-primary text-white hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-primary)_90%,black)]',
         secondary: 'border-border bg-card text-foreground hover:not-disabled:border-[color-mix(in_srgb,var(--brand-primary)_25%,var(--line))] hover:not-disabled:bg-accent hover:not-disabled:text-primary',
-        quiet: 'bg-transparent text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-primary',
+        quiet: 'border-transparent bg-transparent text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-primary',
       },
     },
     defaultVariants: { variant: 'plain' },

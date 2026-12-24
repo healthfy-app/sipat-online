@@ -3,7 +3,7 @@ import { getCompanyCertificateLogo, saveCompanyCertificateLogo } from './api';
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
 
-const fileInput = 'min-h-9 w-full rounded-lg border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';
+const fileInput = 'min-h-9 w-full rounded-md border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';
 
 /**
  * The company's logo for its certificates. By default it brings its own button; when `openRequest` is given the

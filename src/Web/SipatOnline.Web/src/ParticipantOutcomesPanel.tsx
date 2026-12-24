@@ -3,6 +3,17 @@ import { getCompanyAdministrationId, getParticipantOutcomes, type ParticipantOut
 import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
 import { cn } from './lib/utils';
+
+// this one sits in a design system dialog, where the old buttons kept their first measures: taller, larger letters
+const historyButton = [
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-transparent bg-transparent px-4 py-2',
+  'text-[1rem] font-semibold text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55',
+  '[transition:transform_120ms_ease,background_120ms_ease,border-color_120ms_ease]',
+  'motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_cubic-bezier(0.16,1,0.3,1)]',
+  'hover:not-disabled:border-border hover:not-disabled:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--info)',
+  'active:not-disabled:[transform:translateY(1px)] motion-safe:pointer-fine:hover:not-disabled:[transform:translateY(-1px)]',
+  'motion-safe:pointer-fine:active:not-disabled:[transform:translateY(1px)]',
+].join(' ');
 import { brasiliaDay } from './lib/format';
 
 /** `quiet` draws the trigger as a light link ("Histórico →") for lists where every row has one. */
@@ -27,7 +38,7 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
         disabled={!participantId} onClick={(event) => { event.stopPropagation(); void load(); }} type="button">
         Histórico <span aria-hidden="true">→</span>
       </button>
-      : <button className={cn(classicButton({ variant: 'quiet' }), 'participant-outcomes-trigger')} disabled={!participantId}
+      : <button className={cn(historyButton, 'participant-outcomes-trigger')} disabled={!participantId}
         onClick={() => void load()} type="button">Ver histórico</button>}
     {open && <CourseDialog busy={busy} onClose={() => setOpen(false)} title={participantName ? `Histórico de ${participantName}` : 'Atividades e certificados'}>
       {busy && <LoadingState compact>Carregando resultados...</LoadingState>}
