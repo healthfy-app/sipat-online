@@ -27,7 +27,6 @@ public static partial class TextGuard
         // a broken half of a character comes out of EnumerateRunes as U+FFFD, so what is kept is always valid text
         foreach (var rune in (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).EnumerateRunes())
         {
-            var category = Rune.GetUnicodeCategory(rune);
             if (rune.Value == '\n')
             {
                 if (++blankLines > 2) continue;
@@ -39,12 +38,8 @@ public static partial class TextGuard
             }
 
             if (rune.Value == '\t') clean.Append(' ');
-            if (category is UnicodeCategory.Control or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
-                or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) continue;
-            // invisible and direction characters go; the joiner stays only where it makes an emoji
-            if (category is UnicodeCategory.Format && !(rune.Value == 0x200D && Rune.GetUnicodeCategory(previous) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.NonSpacingMark)) continue;
-            // letters with nothing to see, used to send "empty" walls
-            if (rune.Value is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800) continue;
+            var category = Rune.GetUnicodeCategory(rune);
+            if (IsUnseen(rune, category, previous)) continue;
             if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
             {
                 if (++marks > MaximumMarks) continue;
@@ -62,6 +57,18 @@ public static partial class TextGuard
         }
 
         return clean.ToString().Normalize(NormalizationForm.FormC).Trim();
+    }
+
+    /// <summary>What nobody sees in a message, and only breaks the screen of who reads it.</summary>
+    private static bool IsUnseen(Rune rune, UnicodeCategory category, Rune previous)
+    {
+        if (category is UnicodeCategory.Control or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
+            or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) return true;
+        // invisible and direction characters go; the joiner stays only where it makes an emoji
+        if (category is UnicodeCategory.Format)
+            return !(rune.Value == 0x200D && Rune.GetUnicodeCategory(previous) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.NonSpacingMark);
+        // letters with nothing to see, used to send "empty" walls
+        return rune.Value is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800;
     }
 
     /// <summary>Why a cleaned text cannot be sent, or null when it can.</summary>
