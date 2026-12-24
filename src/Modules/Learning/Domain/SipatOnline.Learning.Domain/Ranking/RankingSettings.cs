@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Domain.Ranking;
 
 /// <summary>What the company lets its participants see of the games ranking.</summary>
@@ -9,6 +11,6 @@ public sealed record RankingSettings(bool Visible, bool ShowGroups, bool FirstNa
     public RankingSettings Tidied()
     {
         var prize = Prize?.Trim();
-        return this with { Prize = string.IsNullOrEmpty(prize) ? null : prize.Length > MaximumPrizeLength ? prize[..MaximumPrizeLength] : prize };
+        return this with { Prize = string.IsNullOrEmpty(prize) ? null : prize.UpTo(MaximumPrizeLength) };
     }
 }

@@ -15,7 +15,7 @@ public sealed class CompanyVideoSending(
     /// <param name="sizeBytes">The size of the video, when the request says it.</param>
     public async Task<Result<TenantId>> EnterAsync(long? sizeBytes, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { IsEmpty: false } company) return LearningErrors.TenantRequired;
+        if (tenant.CurrentTenantId is not { } company) return LearningErrors.TenantRequired;
         if (!(await plans.CapabilitiesAsync(cancellationToken)).InternalVideos) return CompanyVideoErrors.PlanRequired;
         if (!await accounts.HasAcceptedTermsAsync(company.Value, cancellationToken))
             return (await reach.CurrentAsync(cancellationToken)).WholeCompany ? CompanyVideoErrors.TermsRequired : CompanyVideoErrors.TermsRequiredOfAdministrator;

@@ -4,8 +4,8 @@ import { ArrowRight, Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
-import { stageButton, type HudProgress } from './GameShell';
+import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore, type HudProgress } from './gameKit';
+import { stageButton } from './stageLooks';
 import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty';
 
 const swipeDistance = 110;

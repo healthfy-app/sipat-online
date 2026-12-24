@@ -1,4 +1,4 @@
-import type { Workbook } from 'exceljs';
+import type { Workbook, Worksheet } from 'exceljs';
 import { participantProgressStatuses } from '../participantProgress';
 import { completionsByDate, statusLabels } from './companyDashboardData';
 import type { CompanyExcelReportInput } from './companyExcelReport';
@@ -8,7 +8,6 @@ import { byTrainingAndDay, excelDay, hasSeveralTrainings } from './excelValues';
 import { statusColors } from './statusColors';
 
 export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string, generatedAt: Date) {
-  const { overview } = input;
   const sheet = workbook.addWorksheet('Resumo', {
     properties: { tabColor: { argb: `FF${brand}` } },
     views: [{ showGridLines: false }],
@@ -17,6 +16,22 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
     { width: 3 }, { width: 44 }, { width: 16 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 3 },
   ];
 
+  addTitleBand(sheet, input, brand, generatedAt);
+  addIndicatorCards(sheet, input, brand);
+  let row = addStatusTable(sheet, 10, input, brand);
+  row = addDayTable(sheet, row, input, brand);
+  row = addPaceTable(sheet, row, input, brand);
+
+  row += 2;
+  sheet.mergeCells(row, 2, row, 6);
+  const footnote = sheet.getCell(row, 2);
+  footnote.value = 'Veja também as abas Colaboradores, Mapa de progresso e Detalhe por dia.';
+  footnote.font = font({ size: 9, italic: true, color: MUTED });
+
+  printSetup(sheet, input.companyName, 'portrait');
+}
+
+function addTitleBand(sheet: Worksheet, input: CompanyExcelReportInput, brand: string, generatedAt: Date) {
   // Faixa de título
   sheet.mergeCells('B2:F2');
   const title = sheet.getCell('B2');
@@ -35,7 +50,10 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
     sheet.getRow(2).getCell(column).fill = solid(brand);
     sheet.getRow(3).getCell(column).fill = solid(brand);
   }
+}
 
+function addIndicatorCards(sheet: Worksheet, input: CompanyExcelReportInput, brand: string) {
+  const { overview } = input;
   // Indicadores (cartões)
   const kpis: { label: string; value: number; format: string; note: string }[] = [
     { label: 'Recebem', value: overview.participantCount, format: '#,##0', note: input.outside ? `${input.outside} não recebem` : 'todos com acesso' },
@@ -67,9 +85,12 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
   sheet.getRow(6).height = 38;
   sheet.getRow(7).height = 30;
   // O cartão "Recebem" ocupa a coluna larga; mantém o número à esquerda.
+}
 
+/** Each table answers the last row it wrote. */
+function addStatusTable(sheet: Worksheet, from: number, { overview }: CompanyExcelReportInput, brand: string) {
   // Situação dos participantes
-  let row = 10;
+  let row = from;
   row = sectionTitle(sheet, row, 'Situação dos participantes', 'Quantas pessoas estão em cada etapa');
   headerRow(sheet, row, ['Situação', 'Pessoas', 'Parcela'], brand, 2);
   const statusStart = row + 1;
@@ -91,11 +112,14 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
   }
   dataBar(sheet, `D${statusStart}:D${row}`, 1);
   totalRow(sheet, ++row, ['Total', overview.participantCount, overview.participantCount > 0 ? 1 : 0], 2, ['', '#,##0', '0%']);
+  return row;
+}
 
+function addDayTable(sheet: Worksheet, from: number, { overview }: CompanyExcelReportInput, brand: string) {
   // Conclusão por dia
   const several = hasSeveralTrainings(overview);
   if (several) sheet.getColumn(7).width = 32;
-  row += 3;
+  let row = from + 3;
   row = sectionTitle(sheet, row, 'Conclusão por dia', 'Na ordem dos dias de cada treinamento');
   headerRow(sheet, row, ['Dia', 'Receberam', 'Concluíram', 'Taxa de conclusão', 'Progresso médio', ...(several ? ['Treinamento'] : [])], brand, 2);
   const trackStart = row + 1;
@@ -122,9 +146,12 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
     dataBar(sheet, `E${trackStart}:E${row}`, 1);
     dataBar(sheet, `F${trackStart}:F${row}`, 1);
   }
+  return row;
+}
 
+function addPaceTable(sheet: Worksheet, from: number, input: CompanyExcelReportInput, brand: string) {
   // Ritmo de conclusão
-  row += 3;
+  let row = from + 3;
   row = sectionTitle(sheet, row, 'Pessoas que concluíram um dia, por data', 'Ritmo de conclusão durante a semana');
   headerRow(sheet, row, ['Data', 'Pessoas'], brand, 2);
   const timeline = completionsByDate(input.participation);
@@ -142,12 +169,5 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
   } else {
     dataBar(sheet, `C${timelineStart}:C${row}`);
   }
-
-  row += 2;
-  sheet.mergeCells(row, 2, row, 6);
-  const footnote = sheet.getCell(row, 2);
-  footnote.value = 'Veja também as abas Colaboradores, Mapa de progresso e Detalhe por dia.';
-  footnote.font = font({ size: 9, italic: true, color: MUTED });
-
-  printSetup(sheet, input.companyName, 'portrait');
+  return row;
 }

@@ -3,7 +3,8 @@ import { colors } from '@/ui/colors';
 // The textures of the card, the same of the signup screens.
 
 /** A tile drawn at the device's own pixels, repeated at `size` pixels of the card. */
-function tile(context: CanvasRenderingContext2D, scale: number, width: number, height: number, view: [number, number], draw: (tile: CanvasRenderingContext2D) => void): CanvasPattern | null {
+function tile(context: CanvasRenderingContext2D, scale: number, { width, height, view }: { width: number; height: number; view: [number, number] },
+  draw: (tile: CanvasRenderingContext2D) => void): CanvasPattern | null {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -18,7 +19,7 @@ function tile(context: CanvasRenderingContext2D, scale: number, width: number, h
 
 /** The checker plate of the signup's floor: raised lozenges, each one across the next, the light on their upper edge. */
 export function plate(context: CanvasRenderingContext2D, scale: number): CanvasPattern | null {
-  return tile(context, scale, 72, 72, [40, 40], inside => {
+  return tile(context, scale, { width: 72, height: 72, view: [40, 40] }, inside => {
     for (const [x, y, turn] of [[10, 10, -45], [30, 10, 45], [10, 30, 45], [30, 30, -45]]) {
       inside.save();
       inside.translate(x, y);
@@ -38,7 +39,7 @@ export function plate(context: CanvasRenderingContext2D, scale: number): CanvasP
 /** The fine braided waves of an identity card, as the band of the signup's badge has them. */
 export function guilloche(context: CanvasRenderingContext2D, scale: number): CanvasPattern | null {
   const [lines, height, rows] = [11, 26, 2];
-  return tile(context, scale, 103, 89, [60, height * rows], inside => {
+  return tile(context, scale, { width: 103, height: 89, view: [60, height * rows] }, inside => {
     inside.strokeStyle = colors.white;
     inside.lineWidth = 0.55;
     // the rows above and below are drawn too, so the tiles meet without a seam

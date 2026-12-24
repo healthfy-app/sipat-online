@@ -24,7 +24,7 @@ public static class ChatWords
     public static string? Short(string? text, int length)
     {
         var value = TextGuard.Clean(text);
-        return string.IsNullOrEmpty(value) ? null : value.Length > length ? value[..length] : value;
+        return string.IsNullOrEmpty(value) ? null : value.UpTo(length);
     }
 
     /// <summary>The words the operation asked to block, cleaned and one per key; none when none is right.</summary>

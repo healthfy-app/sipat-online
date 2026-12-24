@@ -5,7 +5,9 @@ public static class VideoUploadRules
 {
     public const long MaximumSizeBytes = 2L * 1024 * 1024 * 1024;
 
-    private const long MaximumDurationMilliseconds = 86_400_000;
+    public const int MaximumHours = 24;
+
+    private const long MaximumDurationMilliseconds = MaximumHours * 60L * 60 * 1000;
 
     public static bool IsVideoContentType(string? contentType) => contentType is "video/mp4" or "video/webm";
 

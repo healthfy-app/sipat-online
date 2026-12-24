@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/input';
 import ModeratedCommentEntry, { type RowActions } from './ModeratedCommentEntry';
 import { MAXIMUM } from './commentText';
 import { sayError } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** A comment with its answers (a conversation), or one comment alone with what it answered (a report, a removal). */
 export default function CommentRow({ item, view, operation, onReply, ...actions }: RowActions & {
@@ -17,14 +18,9 @@ export default function CommentRow({ item, view, operation, onReply, ...actions 
   const id = useId();
   const [answering, setAnswering] = useState(false);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: publishing } = useSending(sayError);
   const conversation = view === 'all' || view === 'questions';
-  const send = async () => {
-    setBusy(true);
-    setError('');
-    try { await onReply(item, text.trim()); setText(''); setAnswering(false); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
-  };
+  const send = () => publishing(async () => { await onReply(item, text.trim()); setText(''); setAnswering(false); });
   return (
     <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card">
       <ModeratedCommentEntry item={item} operation={operation} place view={view} {...actions}>

@@ -7,7 +7,8 @@ export interface Draft { base64: string | null; type: string; remove: boolean; n
 export const untouched: Draft = { base64: null, type: 'image/png', remove: false, name: '' };
 /** The biggest file a person may pick; the page then redraws it to what the certificate takes. */
 export const MAX_PICKED_BYTES = 15 * 1024 * 1024;
-export const slots: { slot: Slot; title: string; description: string; pick: string; hint: string; maxBytes: number; maxSide: number; limit: string; frame: string }[] = [
+export interface SlotDefinition { slot: Slot; title: string; description: string; pick: string; hint: string; maxBytes: number; maxSide: number; limit: string; frame: string }
+export const slots: SlotDefinition[] = [
   {
     slot: 'cover', title: 'Imagem de capa', pick: 'Escolher capa',
     description: 'Faixa no topo do certificado, no lugar das logos. Ocupa toda a largura; o que passar da altura é cortado.',

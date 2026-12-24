@@ -1,21 +1,20 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>Brings a day the company already has, held by the caller, to what its training has now.</summary>
-public sealed class DayRefresh(IPublishedDays days, CourseSnapshots snapshots, TimeProvider clock)
+public sealed class DayRefresh(IPublishedDays days, TimeProvider clock)
 {
     /// <summary>
     /// Once some participant watched or played something in the day, the change goes in around what was done, instead of
     /// replacing everything; in a training that is over, such a day is history and takes no more than extras. False when
     /// nothing changed.
     /// </summary>
-    public async Task<bool> RefreshAsync(Guid companyId, Guid trackId, PlatformCourse course, bool over, CancellationToken cancellationToken)
+    public async Task<bool> RefreshAsync(Guid companyId, Guid trackId, PreparedDay prepared, bool over, CancellationToken cancellationToken)
     {
-        if (await ReadAsync(companyId, trackId, course, cancellationToken) is not var (day, next)) return false;
+        if (await ReadAsync(companyId, trackId, prepared, cancellationToken) is not var (day, next)) return false;
         if (!await days.StartedAsync(companyId, day, cancellationToken))
         {
             await days.ChangeAsync(companyId, day, next, DayPlan.Again(day, next), cancellationToken);
@@ -29,14 +28,12 @@ public sealed class DayRefresh(IPublishedDays days, CourseSnapshots snapshots, T
     }
 
     private async Task<(PublishedDay Day, DayContent Next)?> ReadAsync(
-        Guid companyId, Guid trackId, PlatformCourse course, CancellationToken cancellationToken)
+        Guid companyId, Guid trackId, PreparedDay prepared, CancellationToken cancellationToken)
     {
-        var content = await snapshots.CreateSnapshotAsync(course, cancellationToken);
-        if (!content.IsSuccess) return null;
-        if (await days.FindAsync(companyId, trackId, content.Value, cancellationToken) is not { } day) return null;
+        if (await days.FindAsync(companyId, trackId, prepared.Content, cancellationToken) is not { } day) return null;
         // the lessons are made in a revision of nobody's: the day takes the ones it needs of them
         var draft = LearningTrackRevision.CreateDraft(trackId, new TenantId(companyId), 1, clock.GetUtcNow()).Value;
-        return (day, DayContent.In(draft, course, content.Value));
+        return (day, DayContent.In(draft, prepared.Course, prepared.Content));
     }
 
     private Task<DayWork> WorkAsync(Guid companyId, PublishedDay day, DayContent next, CancellationToken cancellationToken) =>

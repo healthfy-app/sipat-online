@@ -1,11 +1,11 @@
-using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
+using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
@@ -29,11 +29,12 @@ public sealed class DayPreparationTests
         // what the operation's models have in the middle of a video came with it when it was put in: delivering looks at none of them
         stops.Models.Add(new ModelCheckpoint(opening.Id, Guid.NewGuid(), DateTimeOffset.UnixEpoch, new VideoCheckpoint(9, DayScene.Puzzle)));
 
-        var its = Assert.Single((await PrepareAsync(new ProgramDay(titulo, "Segunda", null, "EPI", [opening.Id, heights.Id], [DayScene.Quiz]))).Value);
+        var (its, content) = Assert.Single((await PrepareAsync(new ProgramDay(titulo, "Segunda", null, "EPI", [opening.Id, heights.Id], [DayScene.Quiz]))).Value);
 
         Assert.Equal((titulo, "Segunda", "EPI", PlatformCourseStatus.Published), (its.Id, its.Title, its.Description, its.Status));
         Assert.Equal([new CourseModulePlacement(DayScene.Quiz, 1)], its.Modules);
         Assert.Equal([0, 1], its.Videos.Select(video => video.Checkpoints.Count));
+        Assert.Equal([DayScene.Quiz, DayScene.Puzzle], content.Modules.Select(game => game.Id));
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public sealed class DayPreparationTests
         Assert.Equal(DistributionErrors.DayEmpty("Segunda"), await Refused(good));
     }
 
-    private Task<Result<IReadOnlyList<PlatformCourse>>> PrepareAsync(params ProgramDay[] days) =>
-        new DayPreparation(grids, stops, new FakeVideoLibrary([], opening, heights, extra), new CourseSnapshots(DayScene.Games()), new FixedClock(DayScene.Now))
+    private Task<Result<IReadOnlyList<PreparedDay>>> PrepareAsync(params ProgramDay[] days) =>
+        new DayPreparation(grids, stops, new FakeVideoLibrary([], opening, heights, extra), new CourseSnapshots(SceneLibrary.Games()), new FixedClock(DayScene.Now))
             .PrepareAsync(days, Training, default);
 }

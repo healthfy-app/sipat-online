@@ -69,22 +69,18 @@ interface Track {
 
 interface Day extends DayStanding { titles: Set<string>; at: Set<string>; waiting: Set<string> }
 
+interface Person { started: boolean; own: number[] }
+
 const UNFINISHED = 1;
 const TOUCHED = 2;
 // one for every call: asking for the order of two names with the locale each time was what took a second with 5.000 people
 const byTitle = new Intl.Collator('pt-BR', { numeric: true });
 
-/**
- * Where each person is in one training, and how each of its days is going. A person is at the first day open to them that
- * they have not finished; who has finished every day already open waits for the next one, and is not behind.
- *
- * The rows are read once and never sorted: what a track says (its day, title and date) is the same in every one of its
- * rows, so it is worked out on the first, the few tracks are put in order, and each person keeps one number per row.
- */
-export function standingOf(rows: readonly LearningParticipantProgress[], today: string = brasiliaToday()): Standing {
+/** What the rows say: each track once, and one number per row of each person. */
+function readRows(rows: readonly LearningParticipantProgress[], today: string) {
   const tracks = new Map<string, Track>();
   const found: Track[] = [];
-  const people = new Map<string, { started: boolean; own: number[] }>();
+  const people = new Map<string, Person>();
 
   for (const row of rows) {
     let track = tracks.get(row.trackId);
@@ -105,7 +101,11 @@ export function standingOf(rows: readonly LearningParticipantProgress[], today: 
     if (touched) person.started = true;
     person.own.push(track.index * 4 + (row.isCompleted ? 0 : UNFINISHED) + (touched ? TOUCHED : 0));
   }
+  return { found, people };
+}
 
+/** The days of the training, in order; it also gives each track its rank and its day. */
+function daysOf(found: readonly Track[]): Day[] {
   const days: Day[] = [];
   const dayByKey = new Map<string, number>();
   const ordered = [...found].sort((left, right) => left.position - right.position || byTitle.compare(left.title, right.title) || left.index - right.index);
@@ -130,7 +130,11 @@ export function standingOf(rows: readonly LearningParticipantProgress[], today: 
     // "SIPAT 2026 - Dia 1" says nothing that "Dia 1" does not
     day.title = day.numbered && day.titles.size === 1 && !title.endsWith(day.name) ? title : null;
   }
+  return days;
+}
 
+/** Puts each person where they are: in a group of the training and, when there is one, at a day. */
+function placePeople(people: ReadonlyMap<string, Person>, found: readonly Track[], days: Day[]) {
   const notStarted = new Set<string>();
   const behind = new Set<string>();
   const upToDate = new Set<string>();
@@ -170,7 +174,11 @@ export function standingOf(rows: readonly LearningParticipantProgress[], today: 
     else { days[open.day].at.add(id); behind.add(id); }
     turn++;
   }
+  return { notStarted, behind, upToDate, completed, started };
+}
 
+/** Who is at each step: not started, at a day open, waiting for one still closed, or done. */
+function stepsOf(days: readonly Day[], notStarted: ReadonlySet<string>, completed: ReadonlySet<string>): Step[] {
   const steps: Step[] = [{ key: 'not-started', kind: 'not-started', label: 'Não começaram', people: notStarted }];
   for (const day of days) {
     const name = day.title ? `${day.name} · ${day.title}` : day.name;
@@ -184,6 +192,21 @@ export function standingOf(rows: readonly LearningParticipantProgress[], today: 
     }
   }
   steps.push({ key: 'completed', kind: 'completed', label: 'Concluíram', people: completed });
+  return steps;
+}
+
+/**
+ * Where each person is in one training, and how each of its days is going. A person is at the first day open to them that
+ * they have not finished; who has finished every day already open waits for the next one, and is not behind.
+ *
+ * The rows are read once and never sorted: what a track says (its day, title and date) is the same in every one of its
+ * rows, so it is worked out on the first, the few tracks are put in order, and each person keeps one number per row.
+ */
+export function standingOf(rows: readonly LearningParticipantProgress[], today: string = brasiliaToday()): Standing {
+  const { found, people } = readRows(rows, today);
+  const days = daysOf(found);
+  const { notStarted, behind, upToDate, completed, started } = placePeople(people, found, days);
+  const steps = stepsOf(days, notStarted, completed);
 
   const closed = days.filter(day => day.closed).length;
   return {

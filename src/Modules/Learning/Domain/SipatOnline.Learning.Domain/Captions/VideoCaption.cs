@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>
@@ -109,7 +111,7 @@ public sealed class VideoCaption(Guid videoId, string language)
             Revised = false;
         }
 
-        Error = error is null ? null : error[..Math.Min(error.Length, MaximumErrorLength)];
+        Error = error?.UpTo(MaximumErrorLength);
         Attempts = status == CaptionStatus.Failed ? Attempts + 1 : Attempts;
         UpdatedAt = now;
     }

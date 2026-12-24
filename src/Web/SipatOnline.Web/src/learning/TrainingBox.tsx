@@ -1,27 +1,10 @@
-import { ArrowRight, CalendarDays, Check, Film, Gift, Lock, Play } from 'lucide-react';
+import { CalendarDays, Check, Film, Lock, Play } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { coverOf } from './coverTravel';
-import TrainingCover from './TrainingCover';
+import { BoxCover } from './BoxCover';
+import { BoxFooter } from './BoxFooter';
 import { countOf, playOnArrival, trainingWords, type Training, type TrainingState } from './trainings';
-
-const pillLook: Record<TrainingState, string> = {
-  progress: 'bg-signal text-forest-deep',
-  todo: 'bg-white text-forest',
-  done: 'bg-action text-white',
-  soon: 'bg-forest-deep/85 text-white ring-1 ring-inset ring-white/20',
-  ended: 'bg-forest-deep/85 text-white ring-1 ring-inset ring-white/20',
-};
-
-/** Where the person is in a training, in words. */
-export function StatePill({ state, className }: { state: TrainingState; className?: string }) {
-  return <span className={cn('inline-flex min-h-7 w-fit items-center gap-1.5 rounded-full px-3 text-[0.8125rem] leading-none font-extrabold whitespace-nowrap', pillLook[state], className)}>
-    {state === 'done' && <Check aria-hidden="true" className="size-3.5" strokeWidth={3.5} />}
-    {state === 'soon' && <CalendarDays aria-hidden="true" className="size-3.5" strokeWidth={2.5} />}
-    {trainingWords[state].state}
-  </span>;
-}
 
 /**
  * The ball on the edge of the cover: it plays the video to watch now, and its ring fills with the videos watched. While
@@ -83,17 +66,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
     'has-[h2_a:focus-visible]:outline-3 has-[h2_a:focus-visible]:outline-offset-3 has-[h2_a:focus-visible]:outline-action',
     alone && '@min-[56rem]:flex-row',
   )}>
-    <div className={cn('relative aspect-video shrink-0 overflow-hidden rounded-t-[inherit] bg-forest after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_1px_0_rgb(255_255_255/22%)] after:content-[\'\']',
-      alone && '@min-[56rem]:w-[56%] @min-[56rem]:rounded-l-[inherit] @min-[56rem]:rounded-tr-none')}
-      data-cover={training.id} style={coverOf(training.id)}>
-      <TrainingCover className="transition-[scale] duration-700 ease-out motion-safe:group-hover:scale-[1.045]" cover={training.cover} eager={eager} id={training.id} title={title} />
-      {/* the covers come in any color: a little shade at both ends keeps what is over them readable */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-forest-deep/35 via-transparent via-40% to-forest-deep/30" />
-      <StatePill className="absolute top-4 left-4 shadow-[0_6px_16px_-6px_--alpha(var(--color-forest-deep)/60%)]" state={state} />
-      {draw && <span className="absolute top-4 right-4 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-signal px-3 text-[0.8125rem] leading-none font-extrabold whitespace-nowrap text-forest-deep shadow-[0_6px_16px_-6px_--alpha(var(--color-forest-deep)/60%)]">
-        <Gift aria-hidden="true" className="size-3.5" strokeWidth={2.5} />Vale sorteio
-      </span>}
-    </div>
+    <BoxCover alone={alone} draw={draw} eager={eager} training={training} />
 
     <div className={cn('relative flex min-w-0 flex-1 flex-col', alone && '@min-[56rem]:justify-center')}>
       <Ball className={cn('absolute -top-11 right-5', alone && '@min-[56rem]:top-auto @min-[56rem]:right-auto @min-[56rem]:bottom-8 @min-[56rem]:-left-7')} percentage={percentage} state={state} title={title} to={playTo} />
@@ -113,17 +86,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
         {training.partsDone} de {countOf(training.parts, training.word)} {training.parts === 1 ? 'concluído' : 'concluídos'}
       </p>}
       <Steps className={cn('mx-5', alone && '@min-[56rem]:mx-14 @min-[56rem]:gap-1.5 @min-[56rem]:*:h-2')} steps={training.steps} />
-      <div className={cn('mx-5 flex items-center justify-between gap-3 py-4', alone && '@min-[56rem]:mx-14 @min-[56rem]:py-6')}>
-        <span aria-hidden="true" className={cn('inline-flex min-h-9.5 items-center gap-1.5 rounded-full px-4 text-[0.875rem] font-extrabold whitespace-nowrap transition-colors duration-200',
-          alone && '@min-[56rem]:min-h-11 @min-[56rem]:px-5 @min-[56rem]:text-base',
-          ongoing ? 'bg-signal text-forest-deep group-hover:bg-gold-148'
-            : state === 'todo' ? 'bg-forest text-white group-hover:bg-action'
-              : 'bg-mist-40 text-forest group-hover:bg-forest group-hover:text-white')}>
-          {action}
-          <ArrowRight className="size-4 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
-        </span>
-        <span className={cn('min-w-0 text-right text-[0.875rem] leading-tight font-bold text-ink-soft tabular-nums', alone && '@min-[56rem]:text-base')}>{training.standing}</span>
-      </div>
+      <BoxFooter action={action} alone={alone} ongoing={ongoing} training={training} />
     </div>
   </article>;
 }

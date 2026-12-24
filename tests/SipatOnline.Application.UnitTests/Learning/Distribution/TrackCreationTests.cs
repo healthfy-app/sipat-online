@@ -7,6 +7,7 @@ using SipatOnline.Learning.Domain.Audiences;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Tests.Learning;
 
 namespace SipatOnline.Application.UnitTests.Learning.Distribution;
 
@@ -69,7 +70,6 @@ public sealed class TrackCreationTests
     [Fact]
     public async Task A_course_that_cannot_be_a_day_writes_nothing()
     {
-        Assert.Equal(DistributionErrors.ActivitiesInvalid, (await CreateAsync(DayScene.Course([DayScene.House("Altura", Guid.NewGuid())]))).Error);
         Assert.Equal(LearningLessonErrors.TitleRequired, (await CreateAsync(DayScene.Course([video, video with { Title = " " }]))).Error);
         Assert.Equal(LearningTrackRevisionErrors.Empty, (await CreateAsync(DayScene.Course([]))).Error);
         Assert.Equal(LearningTrackErrors.TitleRequired, (await CreateAsync(DayScene.Course([video]) with { Title = " " })).Error);
@@ -77,7 +77,7 @@ public sealed class TrackCreationTests
     }
 
     private Task<Result<Guid>> CreateAsync(PlatformCourse course) =>
-        new TrackCreation(new CourseSnapshots(DayScene.Games()), tracks, people, new AuditedChange(new FakeUnitOfWork(journal), audit),
+        new TrackCreation(tracks, people, new AuditedChange(new FakeUnitOfWork(journal), audit),
                 new AuditLines(FakeCurrentActor.Administrator, new FakeTenantContext(Company), new FixedClock(DayScene.Now)), new FixedClock(DayScene.Now))
-            .CreateAsync(Company, Training, course, default);
+            .CreateAsync(Company, Training, SceneLibrary.Prepared(course), default);
 }

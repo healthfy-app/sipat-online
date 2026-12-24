@@ -6,8 +6,8 @@ import { ArrowDown, ArrowUp, Check, GripVertical, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { shuffled, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { shuffled, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 import { levelOf } from './difficulty';
 
 export default function OrderingGame({ module, score, onProgress, onFinish }: {

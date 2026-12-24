@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Catalog;
 
@@ -35,7 +36,7 @@ public static class CatalogErrors
         new("learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
 
     public static DomainError CoverSizeInvalid { get; } =
-        new("learning.platform_course.cover_size_invalid", "A foto deve ter entre 1 byte e 2 MB.");
+        new("learning.platform_course.cover_size_invalid", $"A foto deve ter entre 1 byte e {SizeWords.Of(CoverImageRules.MaximumSizeBytes)}.");
 
     public static DomainError CoverContentInvalid { get; } =
         new("learning.platform_course.cover_content_invalid", "Envie um arquivo PNG, JPEG ou WebP com formato compatível.");

@@ -23,8 +23,7 @@ public sealed class SaveTemplateDays(
         if (await rules.RepeatedAsync(cleaned.Value, cancellationToken) is { } repeated)
             return Result<IReadOnlyList<ProgramDay>>.Failure(repeated);
 
-        var limit = ProgramRules.Limit(cleaned.Value, command.EndsOn);
-        if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
+        if (TrainingPeriod.Refuse(cleaned.Value, command.EndsOn) is { } early) return Result<IReadOnlyList<ProgramDay>>.Failure(early);
         var written = await change.RunAsync(
             async token =>
             {

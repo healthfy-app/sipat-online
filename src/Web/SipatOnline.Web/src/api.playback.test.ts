@@ -62,7 +62,7 @@ describe('video progress saves', () => {
 
     await saveLearningPosition('t1', 'l1', 1000);
     await saveLearningPosition('t1', 'l1', 2000);
-    await recordLearningPlaybackRange('t1', 'l1', 's1', 0, 2000, 2000);
+    await recordLearningPlaybackRange('t1', 'l1', { sessionId: 's1', startMilliseconds: 0, endMilliseconds: 2000, positionMilliseconds: 2000 });
 
     const paths = fetchMock.mock.calls.map((call) => call[0]);
     expect(paths.filter((path) => path === '/api/identity/antiforgery')).toHaveLength(1);
