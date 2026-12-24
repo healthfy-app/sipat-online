@@ -76,8 +76,8 @@ function readingsOf(expression: ts.Expression, rest: ts.Node[]): Reading[] {
     return either(node.condition.getText(), readingsOf(node.whenTrue, rest), readingsOf(node.whenFalse, rest));
   }
   if (isFallback(node)) return [...readingsOf(node.left, rest), ...readingsOf(node.right, rest)];
-  // what extrasSuffix() adds comes after its own " · ": it is read where it is written
-  if (ts.isCallExpression(node) && /Suffix$/.test(nameOf(node.expression))) return plain('');
+  // extrasSuffix(extras): nothing, or " + 2 extras"
+  if (ts.isCallExpression(node) && nameOf(node.expression) === 'extrasSuffix') return [...plain(''), ...plain(` + ${slot}`)];
   if (isPlural(node)) {
     const [count, one, many] = node.arguments;
     rest.push(count);
@@ -86,6 +86,9 @@ function readingsOf(expression: ts.Expression, rest: ts.Node[]): Reading[] {
   rest.push(node);
   return plain(slot);
 }
+
+/** "Excluir o vídeo?{}": what is glued to the end of a sentence is another one, that is not always there. */
+const withAndWithout = (text: string): string[] => (/[.?!]\{\}/.test(text) ? [text, text.replace(/([.?!])\{\}/, '$1')] : [text]);
 
 // what the translator reads of a tag besides the text inside it, and the tags whose text it leaves alone (domTranslator.ts)
 const readOfTag = new Set(['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-valuetext']);
@@ -139,7 +142,7 @@ export function screenTexts(): ScreenText[] {
         const place = placeOf(node);
         if (place === 'code') return;
         const rest: ts.Node[] = [];
-        new Set(readingsOf(node as ts.Expression, rest).map(reading => reading.text)).forEach(text => add(node, text, place));
+        new Set(readingsOf(node as ts.Expression, rest).flatMap(reading => withAndWithout(reading.text))).forEach(text => add(node, text, place));
         rest.forEach(visit);
         return;
       }
