@@ -156,6 +156,9 @@ jobs:
   perfil:
     name: Em que a API gasta o processador
     needs: imagens
+    # só a pedido: não compara nada, e o perf leva meia hora
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     env:
       PERFIL: 1
