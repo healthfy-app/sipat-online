@@ -118,6 +118,9 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   };
   const [noted, setNoted] = useState(0);
   const waitingSince = useRef(0);
+  // read when the video stops or goes on, not watched: the picture arriving during a stop does not start its count
+  const drawnNow = useRef(drawn);
+  drawnNow.current = drawn;
   const [avatar, setAvatar] = useState<AvatarHome | null>(null);
   const [signsAt, setSignsAt] = useState<string | null>(null);
 
@@ -192,7 +195,7 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   // the box says why the video stopped only the first times: each stop long enough to read the note counts, as it
   // ends (not the wait for an avatar still coming, which has its own note)
   useEffect(() => {
-    if (waiting) { waitingSince.current = drawn ? Date.now() : 0; return; }
+    if (waiting) { waitingSince.current = drawnNow.current ? Date.now() : 0; return; }
     if (waitingSince.current && Date.now() - waitingSince.current >= notedAfterMs) setNoted(count => count + 1);
     waitingSince.current = 0;
   }, [waiting]);

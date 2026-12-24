@@ -1,5 +1,5 @@
 import { ArrowRight, FileDown, Handshake, LoaderCircle, Mail, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
 import { useBoleto } from '../checkout/ways';
@@ -13,6 +13,7 @@ import { register } from './register';
 import { reopened } from './reopened';
 import { fileName, makeQuote, noClient, validDays, type Client, type Quote } from './quote';
 import { limits } from '../lib/limits';
+import { useModalDialog } from '../lib/useModalDialog';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
 const pdf = () => import('./pdf');
@@ -31,7 +32,6 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   /** Whoever makes quotes to sell to other companies is a reseller: the way to ask to be a partner, where the page has one. */
   onPartner?: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const boleto = useBoleto();
   const id = useId();
   const [data, setData] = useState<Client>(client);
@@ -52,26 +52,20 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   // the Receita's legal name goes on the quote, unless the buyer wrote one
   const lookup = useCompanyRecord(data.cnpj, legal => { if (!companyTyped.current) setData(current => ({ ...current, company: legal })); });
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      const shown = reopened(data, client, known.current, written.current);
-      known.current = client;
-      // a name taken from where it was opened is no longer one typed here
-      if (shown.company !== data.company) written.current.delete('company');
-      if (isCnpj(shown.cnpj)) namedFor.current = shown.cnpj;
-      setData(shown);
-      // a name given or written by hand stays; one the Receita filled gives way to another CNPJ
-      companyTyped.current = shown.company.trim() !== '' && (shown.company === client.company || written.current.has('company'));
-      setErrors({});
-      setResult(null);
-      dialog.showModal();
-      // the PDF's code starts loading now: on a phone the share sheet wants the click to be recent when the PDF is ready
-      pdf().then(module => module.preload()).catch(() => undefined);
-    }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+  const ref = useModalDialog(open, () => {
+    const shown = reopened(data, client, known.current, written.current);
+    known.current = client;
+    // a name taken from where it was opened is no longer one typed here
+    if (shown.company !== data.company) written.current.delete('company');
+    if (isCnpj(shown.cnpj)) namedFor.current = shown.cnpj;
+    setData(shown);
+    // a name given or written by hand stays; one the Receita filled gives way to another CNPJ
+    companyTyped.current = shown.company.trim() !== '' && (shown.company === client.company || written.current.has('company'));
+    setErrors({});
+    setResult(null);
+    // the PDF's code starts loading now: on a phone the share sheet wants the click to be recent when the PDF is ready
+    pdf().then(module => module.preload()).catch(() => undefined);
+  });
 
   const change = (key: keyof Client, value: string) => {
     if (key === 'company') companyTyped.current = value.trim() !== '';

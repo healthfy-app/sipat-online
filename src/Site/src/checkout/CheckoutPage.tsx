@@ -45,6 +45,7 @@ export default function CheckoutPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const firstStep = useRef(true);
+  const sendBack = useRef((_: Step) => {});
   const submit = useSubmitPurchase();
 
   const count = peopleFrom(people);
@@ -71,13 +72,15 @@ export default function CheckoutPage() {
     if (step === 3) void import('./OrderPage').catch(() => undefined);
   }, [step]);
 
-  // the browser's "forward" reaches a step without the checks of the ones before
-  useEffect(() => {
-    const short = missing(step, { cnpj, company, address }, fixed !== null, details);
+  // the browser's "forward" reaches a step without the checks of the ones before; asked once at each arrival, with what
+  // was typed up to then
+  sendBack.current = reached => {
+    const short = missing(reached, { cnpj, company, address }, fixed !== null, details);
     if (!short) return;
     go(short.step);
     setErrors(short.errors);
-  }, [step]);
+  };
+  useEffect(() => { sendBack.current(step); }, [step]);
 
   const next = (event: FormEvent) => {
     event.preventDefault();

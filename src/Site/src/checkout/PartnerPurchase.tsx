@@ -1,5 +1,5 @@
 import { Handshake, LoaderCircle, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { button } from '../components/ui';
 import { sellAt } from '../plans';
 import { OrderError, readPartnerPurchase } from './payment';
@@ -20,7 +20,7 @@ export function usePartnerPurchase(asked: string | null) {
   // another link in the same page: nothing of the one before is shown or sent while the server does not answer
   if (answer.asked !== asked) setAnswer({ asked, link: { state: 'loading' } });
   const link: Link = answer.asked === asked ? answer.link : { state: 'loading' };
-  const setLink = (next: Link) => setAnswer({ asked, link: next });
+  const setLink = useCallback((next: Link) => setAnswer({ asked, link: next }), [asked]);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!asked) return;
@@ -31,7 +31,7 @@ export function usePartnerPurchase(asked: string | null) {
       setLink({ state: 'known', partner });
     }, problem => { if (current) setLink({ state: isExpiredPartnerLink(problem) ? 'expired' : 'unanswered' }); });
     return () => { current = false; sellAt('cliente'); };
-  }, [asked, attempt]);
+  }, [asked, attempt, setLink]);
 
   const retry = () => { setLink({ state: 'loading' }); setAttempt(attempt + 1); };
   return {

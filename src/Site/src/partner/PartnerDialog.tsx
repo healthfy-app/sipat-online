@@ -8,6 +8,7 @@ import { isKey, keyFrom, portalDomain, reservedKeys } from '../lib/address';
 import { cnpjKey, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
 import { applyAsPartner, PartnerRefusal } from './apply';
 import { limits } from '../lib/limits';
+import { useModalDialog } from '../lib/useModalDialog';
 
 type Key = 'cnpj' | 'name' | 'key' | 'managerName' | 'email' | 'phone' | 'password';
 type Errors = Partial<Record<Key, string>>;
@@ -20,7 +21,6 @@ const empty = { cnpj: '', name: '', key: '', managerName: '', email: '', phone: 
  * each partner, and the dialog says so before the form and again once the request is sent.
  */
 export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [data, setData] = useState(empty);
   const typed = useRef({ name: false, key: false });
@@ -34,22 +34,16 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
   // the form that had the focus is gone: the confirmation's title takes it, and is read aloud
   useEffect(() => { if (sent) title.current?.focus(); }, [sent]);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      // what was typed stays when the dialog is closed by mistake; only a request already sent starts over
-      if (sent) {
-        setData(empty);
-        typed.current = { name: false, key: false };
-        setErrors({});
-        setSent(null);
-      }
-      setFailure('');
-      dialog.showModal();
+  const ref = useModalDialog(open, () => {
+    // what was typed stays when the dialog is closed by mistake; only a request already sent starts over
+    if (sent) {
+      setData(empty);
+      typed.current = { name: false, key: false };
+      setErrors({});
+      setSent(null);
     }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    setFailure('');
+  });
 
   const change = (key: Key, value: string) => {
     if (key === 'name') typed.current.name = value.trim() !== '';
