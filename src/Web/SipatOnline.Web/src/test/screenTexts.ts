@@ -96,7 +96,7 @@ const leftAlone = /^(script|style|textarea|code|pre|noscript)$/;
 /** What a component of ours writes on the page, by the name it gives to it. */
 const written = /^(label|title|text|description|hint|message|empty|note|noun|word|says|subtitle|heading|eyebrow|question|answer|explanation|placeholder|aria-?label|alt|action|busyAction|confirm|detail)$/i;
 /** Functions that take a code, never a text for people: classes, the page's own tree, addresses, requests, formats, logs. */
-const takesCode = /^(cn|cva|import|require|query\w+|closest|matches|matchMedia|getContext|createElement|\w+Attribute|\w+EventListener|\w+Item|\w+Property|startsWith|endsWith|includes|indexOf|split|join|replace|replaceAll|localeCompare|toLocale\w*|normalize|padStart|\w*Format|Collator|RegExp|URL|\w*Json|request|fetch|navigate|reportClientError|load)$|^(console|headers|search|params|searchParams|query)\./;
+const takesCode = /^(cn|cva|import|require|query\w+|closest|matches|matchMedia|getContext|createElement|\w+Attribute|\w+Header|\w+EventListener|\w+Item|\w+Property|startsWith|endsWith|includes|indexOf|split|join|replace|replaceAll|localeCompare|toLocale\w*|normalize|padStart|\w*Format|Collator|RegExp|URL|\w*Json|request|fetch|navigate|reportClientError|load)$|^(console|headers|search|params|searchParams|query)\./;
 const isCodeCall = (node: ts.Node): node is ts.CallExpression | ts.NewExpression => (ts.isCallExpression(node) || ts.isNewExpression(node))
   && (takesCode.test(nameOf(node.expression)) || takesCode.test(node.expression.getText()));
 
