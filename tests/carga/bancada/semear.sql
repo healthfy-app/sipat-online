@@ -10,6 +10,15 @@ CREATE TEMP TABLE b_company AS
 SELECT "Id" AS tenant, CASE WHEN "Key" = 'microsoft-demo' THEN 5000 ELSE 150 END AS people, "Key" = 'microsoft-demo' AS big
 FROM tenancy."Tenants" WHERE "Key" LIKE '%-demo';
 
+-- as opções 2 e 3 da demonstração não foram entregues a ninguém, e o início daria a todos o que falta: saem
+CREATE TEMP TABLE b_unused AS SELECT "Id" AS track FROM learning."LearningTracks" t
+WHERE NOT EXISTS (SELECT 1 FROM learning."LearningAssignments" a WHERE a."TrackId" = t."Id" AND a."RevokedAt" IS NULL);
+DELETE FROM learning."LearningContentSnapshots" s USING learning."LearningTrackRevisions" r, b_unused WHERE r."TrackId" = track AND s."RevisionId" = r."Id";
+DELETE FROM learning."LearningLessons" USING b_unused WHERE "TrackId" = track;
+DELETE FROM learning."LearningAssignments" USING b_unused WHERE "TrackId" = track;
+DELETE FROM learning."LearningTrackRevisions" USING b_unused WHERE "TrackId" = track;
+DELETE FROM learning."LearningTracks" USING b_unused WHERE "Id" = track;
+
 INSERT INTO identity."CompanyUnits" ("Id", "TenantId", "Name", "NameKey", "IsActive", "CreatedAt", "ChatDisabled")
 SELECT md5(tenant || 'unidade' || n)::uuid, tenant, 'Unidade ' || n, 'UNIDADE ' || n, true, now(), false
 FROM b_company, generate_series(1, 12) n;

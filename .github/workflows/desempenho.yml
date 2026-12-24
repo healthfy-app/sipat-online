@@ -65,6 +65,27 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  peso:
+    name: Peso do JavaScript
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Do que é feito o que o navegador baixa
+        run: |
+          (cd SipatOnline.Web && npx vite build --sourcemap --logLevel warn)
+          node ../../tests/carga/bancada/peso.mjs SipatOnline.Web/dist
+
   medir:
     name: Medir
     needs: imagens
@@ -105,12 +126,14 @@ jobs:
         run: |
           tests/carga/bancada/bancada.sh subir ../antes antes
           node tests/carga/bancada/medir.mjs antes.json
+          node tests/carga/bancada/telas.mjs antes.json
           tests/carga/bancada/bancada.sh descer ../antes antes
 
       - name: Medir depois
         run: |
           tests/carga/bancada/bancada.sh subir ../depois depois
           node tests/carga/bancada/medir.mjs depois.json
+          node tests/carga/bancada/telas.mjs depois.json
           tests/carga/bancada/bancada.sh descer ../depois depois
 
       - name: Comparar

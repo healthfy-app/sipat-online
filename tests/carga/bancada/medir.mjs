@@ -1,13 +1,12 @@
 // Mede, por rota, o que uma chamada custa: tempo, consultas ao banco, CPU de cada serviço e bytes na rede; depois a vazão
 // das rotas que mais acontecem num dia de treinamento. Sem dependências: node medir.mjs <saida.json>
-import https from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
+import { arredondar, EMPRESA, OPERACAO, Pessoa, quantil } from './pessoa.mjs';
 
 const [saida] = process.argv.slice(2);
 const SENHA = process.env.SENHA;
-const EMPRESA = 'microsoft-demo.bancada.test', OPERACAO = 'ops.bancada.test';
 const SERVICOS = ['api', 'postgres', 'web'];
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -22,61 +21,6 @@ const sql = texto => docker('compose', '--project-name', 'bancada', 'exec', '-T'
 const consultas = () => JSON.parse(sql(`SELECT coalesce(json_agg(q), '[]') FROM (
   SELECT calls, round(total_exec_time::numeric, 2)::float AS ms, rows, left(regexp_replace(query, '\\s+', ' ', 'g'), 400) AS texto
   FROM pg_stat_statements WHERE query NOT ILIKE '%pg_stat_statements%' ORDER BY total_exec_time DESC LIMIT 200) q`));
-
-class Pessoa {
-  constructor(host, conexoes = 1) {
-    this.host = host;
-    this.cookies = new Map();
-    this.agent = new https.Agent({ keepAlive: true, maxSockets: conexoes, rejectUnauthorized: false, servername: host });
-  }
-
-  pedir(metodo, caminho, corpo, extra = {}) {
-    const dados = corpo === undefined ? undefined : Buffer.from(JSON.stringify(corpo));
-    const inicio = performance.now();
-    return new Promise((resolver, recusar) => {
-      const pedido = https.request({
-        host: '127.0.0.1', port: 443, method: metodo, path: caminho, agent: this.agent, servername: this.host, rejectUnauthorized: false,
-        headers: {
-          host: this.host, accept: 'application/json', 'accept-encoding': 'gzip, deflate, br, zstd',
-          ...(this.cookies.size ? { cookie: [...this.cookies].map(par => par.join('=')).join('; ') } : {}),
-          ...(this.token ? { 'x-csrf-token': this.token } : {}),
-          ...(dados ? { 'content-type': 'application/json', 'content-length': dados.length } : {}), ...extra,
-        },
-      }, resposta => {
-        const partes = [];
-        resposta.on('data', parte => partes.push(parte));
-        resposta.on('end', () => {
-          for (const linha of resposta.headers['set-cookie'] ?? []) {
-            const [, nome, valor] = /^([^=]+)=([^;]*)/.exec(linha);
-            this.cookies.set(nome, valor);
-          }
-          resolver({ status: resposta.statusCode, ms: performance.now() - inicio, bytes: Buffer.concat(partes), codificacao: resposta.headers['content-encoding'] ?? '' });
-        });
-      });
-      pedido.on('error', recusar);
-      pedido.end(dados);
-    });
-  }
-
-  async json(metodo, caminho, corpo) {
-    const resposta = await this.pedir(metodo, caminho, corpo, { 'accept-encoding': 'identity' });
-    if (resposta.status >= 400) throw new Error(`${metodo} ${caminho}: ${resposta.status} ${resposta.bytes.toString().slice(0, 300)}`);
-    return resposta.bytes.length ? JSON.parse(resposta.bytes.toString()) : null;
-  }
-
-  async entrar(login) {
-    this.token = (await this.json('GET', '/api/identity/antiforgery')).requestToken;
-    const caminho = this.host === OPERACAO ? '/api/platform/identity/login' : '/api/identity/login';
-    const resposta = await this.pedir('POST', caminho, { loginIdentifier: login, password: SENHA });
-    if (resposta.status >= 400) throw new Error(`entrar ${login}: ${resposta.status} ${resposta.bytes.toString().slice(0, 300)}`);
-    this.token = (await this.json('GET', '/api/identity/antiforgery')).requestToken;
-    return resposta.ms;
-  }
-}
-
-const ordem = lista => [...lista].sort((a, b) => a - b);
-const quantil = (lista, q) => ordem(lista)[Math.min(lista.length - 1, Math.floor(lista.length * q))];
-const arredondar = (valor, casas = 1) => Number(valor.toFixed(casas));
 
 async function medirRota(quem, nome, caminho, { metodo = 'GET', corpo } = {}) {
   const pedir = extra => quem.pedir(metodo, caminho, typeof corpo === 'function' ? corpo() : corpo, extra);
@@ -117,9 +61,9 @@ async function medirVazao(nome, simultaneos, segundos, pedir) {
 }
 
 const participante = new Pessoa(EMPRESA), admin = new Pessoa(EMPRESA), operador = new Pessoa(OPERACAO);
-await participante.entrar('pessoa42');
-await admin.entrar('admin');
-await operador.entrar('operador');
+await participante.entrar('pessoa42', SENHA);
+await admin.entrar('admin', SENHA);
+await operador.entrar('operador', SENHA);
 
 const casa = await participante.json('GET', '/api/learning/home');
 const dia = casa.experiences.find(item => item.lessons.some(aula => !aula.isBonus && !aula.isCompleted)) ?? casa.experiences[0];
@@ -181,7 +125,7 @@ for (const [nome, caminho] of [
 
 // um dia de treinamento: 64 pessoas pedindo sem parar
 const turma = Array.from({ length: 64 }, () => new Pessoa(EMPRESA));
-await Promise.all(turma.map((pessoa, i) => pessoa.entrar(`pessoa${100 + i}`)));
+await Promise.all(turma.map((pessoa, i) => pessoa.entrar(`pessoa${100 + i}`, SENHA)));
 const vazao = [];
 const correr = async (...args) => { vazao.push(await medirVazao(...args)); console.log(JSON.stringify(vazao.at(-1))); };
 await correr('início', 64, 6, i => turma[i].pedir('GET', '/api/learning/home'));
@@ -198,7 +142,7 @@ let chegando = true;
 const deDentro = (async () => { while (chegando) { espera.push((await turma[0].pedir('GET', '/api/identity/session')).ms); await new Promise(r => setTimeout(r, 20)); } })();
 const antesDoTurno = cpu(), inicioDoTurno = performance.now();
 let proxima = 1000;
-await Promise.all(Array.from({ length: 100 }, async () => { while (proxima < 1600) login.push(await new Pessoa(EMPRESA).entrar(`pessoa${proxima++}`)); }));
+await Promise.all(Array.from({ length: 100 }, async () => { while (proxima < 1600) login.push(await new Pessoa(EMPRESA).entrar(`pessoa${proxima++}`, SENHA)); }));
 const duracaoDoTurno = (performance.now() - inicioDoTurno) / 1000, depoisDoTurno = cpu();
 chegando = false;
 await deDentro;
