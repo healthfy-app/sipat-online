@@ -33,6 +33,7 @@ const translate = createTranslator({
   'Tirar {}': 'Quitar {}',
   'Limite da empresa {}': 'Límite de la empresa {}',
   'Login {}': 'Usuario {}',
+  'Dia {}': 'Día {}',
 });
 
 describe('the dictionary of the site', () => {
@@ -69,6 +70,12 @@ describe('the dictionary of the site', () => {
     // no part of the name is translated, not even one the dictionary knows
     expect(translate('"Meus treinamentos · Turno A" foi publicado.')).toBe('"Meus treinamentos · Turno A" fue publicada.');
     expect(translate('Ele está em Turno A · Meus treinamentos.')).toBe('Está en Turno A · Meus treinamentos.');
+  });
+
+  it('never translates a title between quotes, which is somebody\'s even when all of it is a word it knows', () => {
+    expect(translate('"Meus treinamentos" foi publicado.')).toBe('"Meus treinamentos" fue publicada.');
+    // a day nobody named
+    expect(translate('"Dia 3" foi publicado.')).toBe('"Día 3" fue publicada.');
   });
 
   it('reads one by one the sentences a screen puts together', () => {
