@@ -6,7 +6,8 @@ public static class HelpPlaceNames
     /// <summary>A day, by the training it is of and its own name.</summary>
     public static string? Day(string training, string day) => HelpWords.Line($"{training} › {day}");
 
-    public static string? Training(string training) => HelpWords.Line($"Conteúdos › {training}");
+    /// <summary>A training, under the page it was opened from: the participant's or the administration's.</summary>
+    public static string? Training(string training, bool learning) => HelpWords.Line($"{(learning ? "Meus treinamentos" : "Conteúdos")} › {training}");
 
     /// <summary>A screen, by the parts of its address; null for one that says nothing.</summary>
     public static string? Screen(string[] address) => address switch
@@ -18,6 +19,9 @@ public static class HelpPlaceNames
         ["admin", "dashboard"] => "Visão geral",
         ["admin", "treinamentos"] => "Conteúdos",
         ["admin", "videos"] => "Vídeos da empresa",
+        ["admin", "certificados"] => "Certificados",
+        ["admin", "curtidas"] => "Curtidas",
+        ["admin", "plano"] => "Plano",
         ["admin", "learning"] => "Colaboradores",
         ["admin", "administracao"] => "Administração",
         ["admin", "autocadastro"] => "Autocadastro",

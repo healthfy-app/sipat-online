@@ -5,7 +5,6 @@ using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
