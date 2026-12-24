@@ -33,6 +33,14 @@ public sealed class PartnerLettersTests
     }
 
     [Fact]
+    public async Task A_manager_with_a_title_is_greeted_by_the_whole_name()
+    {
+        var letter = await ApprovedAsync(Waiting with { IsActive = true, AwaitingApproval = false, ManagerName = "Dr. João Prado" });
+
+        Assert.Equal("Olá, Dr. João Prado.", letter!.Content.Opening[0]);
+    }
+
+    [Fact]
     public async Task Refused_nobody_is_written_to()
     {
         var refused = Waiting with { AwaitingApproval = false };

@@ -14,6 +14,13 @@ public sealed class PasswordResetLetterTests
         Assert.Equal("E-mail automático da SIPAT Online, enviado porque alguém pediu uma senha nova para o seu acesso ao portal da Aurora.", letter.Content.Why);
     }
 
+    [Theory]
+    [InlineData("Ana Lima", "Olá, Ana.")]
+    [InlineData("Dr. João Lima", "Olá, Dr. João Lima.")]
+    [InlineData(" ", "Olá,")]
+    public async Task The_person_is_greeted_by_the_name(string name, string greeting) =>
+        Assert.Equal(greeting, (await WriteAsync(name)).Content.Opening[0]);
+
     private static async Task<MailLetter> WriteAsync(string name) =>
         (await new PasswordResetLetter(new Tickets(name), new FakeMailDesk()).WriteAsync(Guid.NewGuid(), CancellationToken.None))!;
 

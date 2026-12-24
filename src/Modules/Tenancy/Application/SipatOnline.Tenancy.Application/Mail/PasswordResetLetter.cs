@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Application.Orders;
+
 namespace SipatOnline.Tenancy.Application.Mail;
 
 /// <summary>
@@ -11,14 +13,13 @@ public sealed class PasswordResetLetter(IPasswordResetTickets tickets, ISiteMail
     public async Task<MailLetter?> WriteAsync(Guid reference, CancellationToken cancellationToken)
     {
         if (await tickets.IssueAsync(reference, cancellationToken) is not { } ticket) return null;
-        var first = ticket.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         var content = new MailContent(
             $"O link para criar uma senha nova no portal da {ticket.Company}. Vale por {ticket.Minutes} minutos.",
             "Senha nova",
             "Crie uma senha nova",
             $"para o portal da {ticket.Company}.",
             [
-                first is null ? "Olá," : $"Olá, {first}.",
+                OrderWords.Greeting(ticket.Name),
                 $"Recebemos um pedido de senha nova para o seu acesso ao portal da {ticket.Company}. É só abrir o link abaixo e escolher a senha.",
             ])
         {
