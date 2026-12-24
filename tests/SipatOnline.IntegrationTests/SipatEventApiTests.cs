@@ -12,7 +12,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
-using SipatOnline.Sipats.Contracts;
+using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
 
@@ -96,9 +96,10 @@ public sealed class SipatEventApiTests
         var participantListResponse = await participantClient.GetAsync("/api/admin/sipats");
         Assert.Equal(HttpStatusCode.Forbidden, participantListResponse.StatusCode);
 
-        // it goes out with its days, in the Learning module, which asks this for it and writes the line of the history
+        // it goes out with its days, in the Learning module (its line of the history is written there); here only its state matters
         await using (var launch = factory.Services.CreateAsyncScope())
-            Assert.Null(await launch.ServiceProvider.GetRequiredService<ITrainingRecords>().PublishAsync(created.Id, CancellationToken.None));
+            Assert.Equal(1, await launch.ServiceProvider.GetRequiredService<PlatformDbContext>().SipatEvents.Where(training => training.Id == created.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(training => training.Status, SipatEventStatus.Published)));
 
         csrfToken = await GetAntiforgeryTokenAsync(client);
         var updatePublishedResponse = await SendJsonWithAntiforgeryAsync(
@@ -205,7 +206,7 @@ public sealed class SipatEventApiTests
             StartsAt = DateTimeOffset.UtcNow.AddDays(1),
             EndsAt = DateTimeOffset.UtcNow.AddDays(2),
             CreatedAt = DateTimeOffset.UtcNow,
-            Status = SipatOnline.Sipats.Domain.Sipats.SipatEventStatus.Published
+            Status = SipatEventStatus.Published
         });
         await dbContext.SaveChangesAsync();
     }
