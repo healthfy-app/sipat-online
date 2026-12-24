@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { orderPage } from './checkout/ticket';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -23,7 +23,10 @@ const PrivacyPage = lazy(reloadIfMissing(() => import('./privacy/PrivacyPage')))
  */
 function ScrollOnPageChange() {
   const { pathname, hash } = useLocation();
+  const arrivedAt = useRef(hash);
+  arrivedAt.current = hash;
   useEffect(() => {
+    const hash = arrivedAt.current;
     const part = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
     if (part) part.scrollIntoView();
     else window.scrollTo(0, 0);

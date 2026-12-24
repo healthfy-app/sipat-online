@@ -1,25 +1,20 @@
-import { ArrowRight, Check } from 'lucide-react';
 import type { RefObject } from 'react';
-import { button } from '../components/ui';
-import { portalAddress } from '../lib/address';
 import { Facts } from './Facts';
 import type { Order } from './payment';
+import { DoneMark, doneTitle, EnterPortal } from './PortalDone';
 
 /** The end of the purchase: the portal exists, at its address and with the buyer's user, and what to do next. */
 export function Done({ order, heading }: { order: Order; heading: RefObject<HTMLHeadingElement | null> }) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative size-[76px]">
-        <span className="absolute inset-0 rounded-full border-[3px] border-brand opacity-0 motion-safe:animate-ring" />
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-brand text-white motion-safe:animate-pop dark:text-forest-950"><Check aria-hidden="true" className="size-9" /></span>
-      </div>
+      <DoneMark />
       <div className="motion-safe:animate-step-next">
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! O portal da {order.company} está no ar.</h1>
+        <h1 ref={heading} tabIndex={-1} className={doneTitle}>Pronto! O portal da {order.company} está no ar.</h1>
         <p className="mt-2.5 text-[17px] leading-relaxed text-muted">Entre com o seu e-mail e a senha que você criou.</p>
       </div>
       <div className="motion-safe:animate-step-next" style={{ animationDelay: '80ms' }}><Facts order={order} /></div>
       <p className="-mt-2 text-sm text-muted">Na primeira vez, o endereço pode levar até 10 minutos para abrir.</p>
-      <a href={portalAddress(order.key)} className={button('signal', 'md', 'self-start')}>Entrar agora <ArrowRight aria-hidden="true" className="size-[18px]" /></a>
+      <EnterPortal address={order.key} />
       <div>
         <h2 className="mb-3 text-lg font-extrabold">Próximos passos</h2>
         <ol className="flex list-decimal flex-col gap-2 pl-5 text-base leading-relaxed text-ink-soft marker:font-bold marker:text-brand">
