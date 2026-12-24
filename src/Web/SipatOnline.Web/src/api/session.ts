@@ -119,7 +119,7 @@ function noteLearner(session: IdentitySession | null) {
 export const portalKey = 'sipat:portal';
 
 /** What the pages keep on the device about one person, to open at once: it leaves with them (a shared phone). */
-const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', learnsKey, portalKey];
+const personalCopies = ['sipat:learning-home:', 'sipat:my-photo:', 'sipat:my-draws:', learnsKey, portalKey];
 function forgetPersonalCopies() {
   try {
     Object.keys(localStorage)

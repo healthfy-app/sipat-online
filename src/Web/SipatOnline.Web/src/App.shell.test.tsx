@@ -129,8 +129,10 @@ describe('tenant portal', () => {
       )
       // the person's own picture, by the greeting
       .mockResolvedValueOnce(Response.json({ picture: null }))
-      // the participant's home, in one answer
-      .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }));
+      // the participant's home, in one answer, and what shows over it: the place in the ranking and the draws
+      .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }))
+      .mockResolvedValueOnce(Response.json({ visible: false }))
+      .mockResolvedValueOnce(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
 
@@ -149,7 +151,7 @@ describe('tenant portal', () => {
     expect(screen.getByRole('link', { name: 'Meus treinamentos' })).toHaveAttribute('href', '/learning');
     expect(screen.queryByText('Fórum')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(9));
   });
 
   it('shows assigned learning progress in the learner sidebar', async () => {

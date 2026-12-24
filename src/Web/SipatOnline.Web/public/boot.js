@@ -1,5 +1,6 @@
 // Starts the first calls of the portal while the app itself is still downloading, so they run side by side instead
-// of one after the other: whose address this is, who is signed in and, on the participant's home, the trainings.
+// of one after the other: whose address this is, who is signed in and, on the participant's home, the trainings with
+// what their page shows over them (the person's place in the ranking and their draws), so that it opens in one piece.
 // The app picks each answer up once (see api/http.ts); anything missing or failed is simply asked again the usual way.
 // The built page asks for this file under a name of its own (see bootScript.ts).
 (function () {
@@ -52,14 +53,18 @@
     }
     var get = function (path) { return fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } }); };
     var boot = { branding: get('/api/tenant/branding'), session: get('/api/identity/session') };
-    if (location.pathname === '/' || /^\/learning(\/treinamentos\/|$)/.test(location.pathname)) {
+    if ((location.pathname === '/' && portal !== 'management') || /^\/learning(\/treinamentos\/|$)/.test(location.pathname)) {
       // the home is only of who learns: asked at once where the last session here was of one, else after the session
       // says so (a visitor without a session, or an administrator, never asks it)
       var learns = false;
       try { learns = localStorage.getItem('sipat:learns') === '1'; } catch (error) { /* no storage */ }
-      boot.home = learns ? get('/api/learning/home') : boot.session
+      var learner = learns ? Promise.resolve(true) : boot.session
         .then(function (response) { return response.ok ? response.clone().json() : null; })
-        .then(function (session) { return session && session.can && session.can.learn ? get('/api/learning/home') : null; });
+        .then(function (session) { return !!(session && session.can && session.can.learn); });
+      var ofLearner = function (path) { return learner.then(function (yes) { return yes ? get(path) : null; }); };
+      boot.home = ofLearner('/api/learning/home');
+      boot.standing = ofLearner('/api/learning/ranking?by=people&scope=all&period=all&top=0');
+      boot.draws = ofLearner('/api/learning/draws');
     }
     // a call that fails here must not show as an unhandled error: the app decides what to do with it
     for (var key in boot) boot[key].catch(function () {});

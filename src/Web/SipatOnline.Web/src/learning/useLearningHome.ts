@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getLearningHome, type LearningExperience, type LearningHome, type LearningTrackCard } from '@/api';
+import { deviceCopy } from '@/lib/deviceCopy';
 import { getLearningErrorMessage, sortTracksByProgram } from './learningHelpers';
 import { useDayOpening } from './useDayOpening';
 
@@ -7,18 +8,7 @@ import { useDayOpening } from './useDayOpening';
  * The home as it was last seen on this device, by person: the page opens on it at once and the fresh answer replaces it
  * a moment later, so coming back never starts from an empty screen.
  */
-const homeKey = (participantId: string) => `sipat:learning-home:${participantId}`;
-function readHome(participantId?: string): LearningHome | null {
-  if (!participantId) return null;
-  try {
-    const saved = JSON.parse(localStorage.getItem(homeKey(participantId)) ?? 'null') as LearningHome | null;
-    return saved && Array.isArray(saved.tracks) && Array.isArray(saved.experiences) ? saved : null;
-  } catch { return null; }
-}
-function writeHome(participantId: string | undefined, home: LearningHome) {
-  if (!participantId) return;
-  try { localStorage.setItem(homeKey(participantId), JSON.stringify(home)); } catch { /* no room or private mode: the page loads the usual way next time */ }
-}
+const lastSeen = deviceCopy<LearningHome>('sipat:learning-home:', home => Array.isArray(home.tracks) && Array.isArray(home.experiences));
 
 /**
  * The home last asked for, kept for a short while: the list of trainings, the page of one and the page of a day share
@@ -60,7 +50,7 @@ const toShow = (home: LearningHome): Shown => ({
 export function useLearningHome(participantId?: string) {
   const [shown, setShown] = useState<Shown | null>(() => {
     const known = kept;
-    const remembered = (known && known.who === participantId ? known.home : null) ?? readHome(participantId);
+    const remembered = (known && known.who === participantId ? known.home : null) ?? lastSeen.read(participantId);
     return remembered && toShow(remembered);
   });
   // the server's own answer arrived: what is missing from it is really not there
@@ -75,7 +65,7 @@ export function useLearningHome(participantId?: string) {
         if (!active) return;
         setShown(toShow(home));
         setIsFresh(true);
-        if (home.experiences.length > 0 && !written.has(home)) { written.add(home); writeHome(participantId, home); }
+        if (home.experiences.length > 0 && !written.has(home)) { written.add(home); lastSeen.write(participantId, home); }
       })
       .catch((loadError: unknown) => { if (active) setFailure(getLearningErrorMessage(loadError)); });
     return () => { active = false; };
