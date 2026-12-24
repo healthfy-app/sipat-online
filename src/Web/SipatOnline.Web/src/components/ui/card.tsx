@@ -1,6 +1,9 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
+/** The white box of an operations page, bordered instead of raised. */
+export const opsCard = 'rounded-[1.25rem] border border-edge bg-white';
+
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex min-w-0 flex-col rounded-lg bg-card text-card-foreground shadow-card', className)} data-slot="card" {...props} />;
 }

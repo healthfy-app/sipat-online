@@ -1,4 +1,5 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { opsCard } from '@/components/ui/card';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -173,7 +174,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
       {!locked && <ThemeTray moreDisabled={moreDisabled} onMore={onMore} onLockedGames={lacks?.games && onLocked ? () => onLocked('games') : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} onUpload={onUpload} subjects={themes}
         games={gamesEditable ? games : []} gamesUsedIn={gamesUsedIn} onOpenGame={game => setOpenGame({ game, dayIndex: null })}
         usedIn={canCustomizeGrid ? usedIn : undefined} videos={looseVideos} draws={draws.tray} />}
-      <div className="builder-board-card ops-card overflow-hidden min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible max-[760px]:border-0! max-[760px]:bg-transparent! max-[760px]:shadow-none">
+      <div className={cn(opsCard, 'builder-board-card overflow-hidden min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:shadow-none')}>
         <div className="builder-board-scroller overflow-x-auto min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible" ref={scroller}>
           <div className="builder-board grid min-w-full [grid-template-columns:var(--columns)] min-[761px]:grow min-[761px]:grid-rows-[auto_minmax(0,1fr)_auto] max-[760px]:flex max-[760px]:flex-col" role="table" style={layout}>
             {days.map((day, index) => {

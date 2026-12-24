@@ -8,7 +8,7 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { useSort } from '@/components/ui/sort';
-import '@/OpsIdentity.css';
+import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, HeroStats, heroTitle, HeroToolbar } from '@/components/ui/hero';
 import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { finder } from '@/lib/search';
@@ -125,24 +125,24 @@ export default function CompaniesPage() {
   return (
     <div className="page-content">
       <Page>
-        <header className="ops-hero" data-slot="page-header">
-          <div className="ops-hero-copy">
-            <p className="ops-hero-eyebrow">Operação da plataforma</p>
-            <h1 className="ops-hero-title">Empresas</h1>
-            <p className="ops-hero-lead">{isLoading ? 'Carregando empresas...'
+        <Hero>
+          <HeroCopy>
+            <p className={heroEyebrow}>Operação da plataforma</p>
+            <h1 className={heroTitle}>Empresas</h1>
+            <HeroLead>{isLoading ? 'Carregando empresas...'
               : hasFilters ? `${visible.length} de ${companies.length} exibidas`
-                : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</p>
-            {!isLoading && <ul aria-label="Resumo das empresas" className="ops-hero-stats">
+                : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</HeroLead>
+            {!isLoading && <HeroStats aria-label="Resumo das empresas">
               <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
               <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
               {demos > 0 && <li className="opacity-70"><strong><CountUp value={demos} /></strong> de demonstração</li>}
               {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
-            </ul>}
-          </div>
-          <div className="ops-hero-actions">
-            <Button className="ops-primary" onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
-          </div>
-        </header>
+            </HeroStats>}
+          </HeroCopy>
+          <HeroToolbar>
+            <Button className={heroActionPrimary} onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
+          </HeroToolbar>
+        </Hero>
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}

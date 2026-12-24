@@ -29,4 +29,8 @@
   --animate-loading-pulse: loading-pulse 1600ms ease-in-out infinite alternate;
   @keyframes loading-orbit { to { transform: rotate(360deg); } }
   @keyframes loading-pulse { to { opacity: 0.45; } }
+
+  /* the header of an operations page rises into place */
+  --animate-ops-rise: ops-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes ops-rise { from { opacity: 0; transform: translateY(8px); } }
 }

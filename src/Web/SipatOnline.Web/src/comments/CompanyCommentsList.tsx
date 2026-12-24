@@ -17,7 +17,7 @@ function Waiting({ count }: { count: number }) {
 export function CompanyCommentsList({ companies }: { companies: CompanyComments[] }) {
   if (companies.length === 0) return <EmptyState title="Nenhuma empresa cadastrada" />;
   const sorted = [...companies].sort((a, b) => waitingIn(b) - waitingIn(a) || b.comments - a.comments || a.name.localeCompare(b.name, 'pt-BR'));
-  return <div className="ops-table"><Table aria-label="Comentários por empresa">
+  return <div><Table panel aria-label="Comentários por empresa">
     <TableHeader><TableRow>
       <TableHead scope="col">Empresa</TableHead>
       <TableHead className="text-right" scope="col">Sem resposta</TableHead>

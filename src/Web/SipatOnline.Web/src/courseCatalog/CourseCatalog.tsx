@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import type { GameModule, GamificationGameType, PlatformCourse } from '@/api';
 import { Badge } from '@/components/ui/badge';
+import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, heroTitle, HeroToolbar } from '@/components/ui/hero';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Page } from '@/components/ui/page';
@@ -23,7 +24,6 @@ import { useCatalogView } from './useCatalogView';
 import { useCourseActions } from './useCourseActions';
 import { useGameActions } from './useGameActions';
 import { useGameSubjects } from './useGameSubjects';
-import '@/OpsIdentity.css';
 
 type CatalogDialog =
   | { kind: 'create' }
@@ -97,10 +97,10 @@ export default function CourseCatalog({
   const courseActions = useCourseActions({ owners, setBusy: setIsDeleting, onOpen, onDuplicate, onError, onProgramsChanged });
 
   const primaryAction = {
-    courses: <Button className="ops-primary" onClick={() => setDialog({ kind: 'create' })}><Plus /> Criar treinamento</Button>,
+    courses: <Button className={heroActionPrimary} onClick={() => setDialog({ kind: 'create' })}><Plus /> Criar treinamento</Button>,
     plans: undefined,
     videos: undefined,
-    modules: <Button className="ops-primary" onClick={() => setDialog({ kind: 'game', module: null, type: gameType?.value })}><Plus /> Novo jogo</Button>,
+    modules: <Button className={heroActionPrimary} onClick={() => setDialog({ kind: 'game', module: null, type: gameType?.value })}><Plus /> Novo jogo</Button>,
   }[tab];
 
   // the old Vídeos tab (links, the remembered view) now opens the video library
@@ -112,17 +112,17 @@ export default function CourseCatalog({
 
   return (
     <Page>
-      <header className="ops-hero" data-slot="page-header">
-        <div className="ops-hero-copy">
-          <p className="ops-hero-eyebrow">Plataforma</p>
+      <Hero>
+        <HeroCopy>
+          <p className={heroEyebrow}>Plataforma</p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="ops-hero-title">Conteúdos</h1>
+            <h1 className={heroTitle}>Conteúdos</h1>
             {import.meta.env.DEV && <Badge variant="outline">Apresentação demo</Badge>}
           </div>
-          <p className="ops-hero-lead">{`${pluralize(courses.length, 'treinamento', 'treinamentos')}, entre templates e os das empresas`}</p>
-        </div>
-        {primaryAction && <div className="ops-hero-actions">{primaryAction}</div>}
-      </header>
+          <HeroLead>{`${pluralize(courses.length, 'treinamento', 'treinamentos')}, entre templates e os das empresas`}</HeroLead>
+        </HeroCopy>
+        {primaryAction && <HeroToolbar>{primaryAction}</HeroToolbar>}
+      </Hero>
 
       {error && (
         <div className="flex flex-wrap items-center gap-3">

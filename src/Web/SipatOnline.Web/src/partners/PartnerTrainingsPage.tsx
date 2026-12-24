@@ -47,7 +47,7 @@ export default function PartnerTrainingsPage() {
           <div className="flex flex-wrap items-end gap-3">
             <CompanyFilter companies={companies} id="trainings-company" onChange={value => { setCompanyId(value); setPage(0); }} value={companyId} />
           </div>
-          <div className="ops-table"><Table aria-label="Treinamentos das suas empresas">
+          <div><Table panel aria-label="Treinamentos das suas empresas">
             <TableHeader><TableRow>
               <TableHead scope="col">Treinamento</TableHead>
               <TableHead className="max-md:hidden" scope="col">Empresa</TableHead>

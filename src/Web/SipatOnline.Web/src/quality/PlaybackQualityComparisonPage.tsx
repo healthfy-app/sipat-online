@@ -112,8 +112,8 @@ export default function PlaybackQualityComparisonPage() {
         {message || !data ? null : sorted.length === 0
           ? <EmptyState description="Escolha outro período para comparar as empresas." title="Nenhuma empresa teve treinamento neste período" />
           : (
-            <div aria-busy={loading} className={loading ? 'ops-table opacity-50' : 'ops-table'}>
-              <Table aria-label="Monitor de Desempenho por empresa">
+            <div aria-busy={loading} className={loading ? 'opacity-50' : undefined}>
+              <Table panel aria-label="Monitor de Desempenho por empresa">
                 <TableHeader>
                   <TableRow>
                     <SortHead column="name" sort={sort}>Empresa</SortHead>
