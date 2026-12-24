@@ -7,9 +7,7 @@ namespace SipatOnline.Learning.Infrastructure.Draws;
 /// <summary>The draws in their tables: the draw, its urn, its picks and the photos of its prizes (<see cref="DrawRows"/>).</summary>
 public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDrawStore
 {
-    // no row is held, so nobody watching or taking part waits: only another change to the draws of this training does
-    public Task HoldTrainingAsync(Guid sipatEventId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"sipat.draws:{sipatEventId:D}"}, 0))", cancellationToken);
+    public Task HoldTrainingAsync(Guid sipatEventId, CancellationToken cancellationToken) => DrawTurn.OfTrainingAsync(db, sipatEventId, cancellationToken);
 
     public async Task<PrizeDraw?> FindAsync(Guid tenantId, Guid drawId, CancellationToken cancellationToken) =>
         (await db.LoadDrawsAsync(db.PrizeDraws.AsNoTracking().OfCompany(tenantId).Where(draw => draw.Id == drawId), tenantId, cancellationToken)).SingleOrDefault();

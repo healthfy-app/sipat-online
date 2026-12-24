@@ -179,7 +179,7 @@ public sealed class CompanyTrainingTests
 
         public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
