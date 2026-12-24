@@ -33,4 +33,13 @@ public sealed record PrizeDraw(
 {
     /// <summary>Set ahead with an hour (the platform draws it, once it is on a day), not drawn by hand.</summary>
     public bool IsScheduled => Time is not null;
+
+    /// <summary>Whether its urn is of someone in this unit: the whole company's is of everyone, even of who is in no unit.</summary>
+    public bool IsFor(Guid? unitId) => UnitIds.Count == 0 || (unitId is { } unit && UnitIds.Contains(unit));
+
+    /// <summary>
+    /// Whether the participants hear of it. One set ahead that is on no day yet (or whose day left the training) has no
+    /// moment, so it is not announced; one given up is as if it had never been.
+    /// </summary>
+    public bool IsTold(DateTimeOffset? scheduledAt) => Status != DrawStatus.Cancelled && (Status != DrawStatus.Scheduled || scheduledAt is not null);
 }

@@ -30,24 +30,12 @@ public sealed class RecordPlaybackQuality(AssignedLessons lessons, IPlaybackQual
         TryParse<PlaybackDevice>(sent.Device, out var device) && TryParseOptional<PlaybackErrorKind>(sent.ErrorKind, out var errorKind)
             ? PlaybackQualityReport.Create(
                 sent.Id,
-                sent.LessonId,
-                sent.PlaybackSessionId,
-                sent.StartedAt,
-                sent.TimezoneOffsetMinutes,
-                sent.StartupMs,
-                sent.NeverStarted,
-                sent.StallCount,
-                sent.StallMs,
-                sent.WatchedMs,
-                errorKind,
-                sent.Quality,
-                sent.QualitySwitches,
-                sent.ConnectionType,
-                sent.DownlinkMbps,
-                device,
-                clock.GetUtcNow(),
-                sent.Delivery,
-                sent.FallbackReason)
+                new PlayedSession(sent.LessonId, sent.PlaybackSessionId, sent.StartedAt, sent.TimezoneOffsetMinutes),
+                new PlaybackFlow(sent.StartupMs, sent.NeverStarted, sent.StallCount, sent.StallMs, sent.WatchedMs, errorKind),
+                new PlaybackPicture(sent.Quality, sent.QualitySwitches),
+                new PlaybackViewer(device, sent.ConnectionType, sent.DownlinkMbps),
+                new PlaybackDelivery(sent.Delivery, sent.FallbackReason),
+                clock.GetUtcNow())
             : PlaybackQualityReportErrors.Invalid;
 
     private static bool TryParse<TEnum>(string? text, out TEnum value)

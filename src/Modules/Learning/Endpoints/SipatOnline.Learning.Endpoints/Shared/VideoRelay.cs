@@ -68,24 +68,16 @@ public static class VideoRelay
     {
         public async Task ExecuteAsync(HttpContext httpContext)
         {
-            var (videoId, rendition, asked) = (delivery.VideoId, delivery.Rendition, delivery.ThroughServer);
-            var cancellationToken = httpContext.RequestAborted;
-            var response = httpContext.Response;
             var (from, to) = SingleRange(httpContext.Request);
-
             VideoByteRange? range;
             try
             {
-                range = await delivery.Open(from, to, cancellationToken);
+                range = await delivery.Open(from, to, httpContext.RequestAborted);
             }
             catch (VideoRangeNotSatisfiableException unsatisfiable)
             {
-                response.StatusCode = StatusCodes.Status416RangeNotSatisfiable;
-                if (unsatisfiable.TotalLength is { } total)
-                {
-                    response.Headers.ContentRange = $"bytes */{total}";
-                }
-
+                httpContext.Response.StatusCode = StatusCodes.Status416RangeNotSatisfiable;
+                if (unsatisfiable.TotalLength is { } total) httpContext.Response.Headers.ContentRange = $"bytes */{total}";
                 return;
             }
 
@@ -95,64 +87,78 @@ public static class VideoRelay
                 return;
             }
 
+            await using (range) await PassOnAsync(httpContext, range, from);
+        }
+
+        private async Task PassOnAsync(HttpContext httpContext, VideoByteRange range, long? from)
+        {
             var logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(VideoRelay));
             // "copy": from the copy this machine keeps of the storage; "storage": fetched from the storage for this request
             var source = range.FromLocalCopy ? "copy" : "storage";
-            var tags = new KeyValuePair<string, object?>[] { new("rendition", rendition.ToString()), new("asked", asked), new("source", source) };
-            long sent = 0;
-            await using (range)
+            WriteHead(httpContext.Response, range, from, source);
+            if (delivery.ThroughServer && (from ?? 0) == 0)
             {
-                response.StatusCode = from is null ? StatusCodes.Status200OK : StatusCodes.Status206PartialContent;
-                response.ContentType = delivery.ContentType;
-                response.ContentLength = range.Length;
-                response.Headers.AcceptRanges = "bytes";
-                if (from is not null)
-                {
-                    response.Headers.ContentRange = $"bytes {range.From}-{range.To}/{range.TotalLength}";
-                }
+                // once per playback (its first stretch): how many videos needed the server shows in the logs
+                logger.LogInformation(
+                    "Video {VideoId} {Rendition} goes through the server, read from the {Source}: the viewer's network did not reach the storage",
+                    delivery.VideoId, delivery.Rendition, source);
+            }
 
-                // a private file, and far too large to be worth a copy on the viewer's disk
-                response.Headers.CacheControl = "private, no-store";
-                // the proxy passes it on as it comes: it must not read the whole file ahead into its own disk
-                response.Headers["X-Accel-Buffering"] = "no";
-                // "copy" or "storage": where this machine got the bytes, to check from a browser that the copy is in use
-                response.Headers["X-Video-Source"] = source;
+            await CopyAsync(httpContext, range.Content, source, logger);
+        }
 
-                if (asked && (from ?? 0) == 0)
-                {
-                    // once per playback (its first stretch): how many videos needed the server shows in the logs
-                    logger.LogInformation(
-                        "Video {VideoId} {Rendition} goes through the server, read from the {Source}: the viewer's network did not reach the storage",
-                        videoId, rendition, source);
-                }
+        private void WriteHead(HttpResponse response, VideoByteRange range, long? from, string source)
+        {
+            response.StatusCode = from is null ? StatusCodes.Status200OK : StatusCodes.Status206PartialContent;
+            response.ContentType = delivery.ContentType;
+            response.ContentLength = range.Length;
+            response.Headers.AcceptRanges = "bytes";
+            if (from is not null) response.Headers.ContentRange = $"bytes {range.From}-{range.To}/{range.TotalLength}";
+            // a private file, and far too large to be worth a copy on the viewer's disk
+            response.Headers.CacheControl = "private, no-store";
+            // the proxy passes it on as it comes: it must not read the whole file ahead into its own disk
+            response.Headers["X-Accel-Buffering"] = "no";
+            // where this machine got the bytes, to check from a browser that the copy is in use
+            response.Headers["X-Video-Source"] = source;
+        }
 
-                var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-                try
+        /// <summary>Passes the bytes on as they come, and counts them whether they went whole or were cut in the middle.</summary>
+        private async Task CopyAsync(HttpContext httpContext, Stream content, string source, ILogger logger)
+        {
+            var cancellationToken = httpContext.RequestAborted;
+            var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
+            long sent = 0;
+            try
+            {
+                int read;
+                while ((read = await content.ReadAsync(buffer.AsMemory(0, CopyBufferBytes), cancellationToken)) > 0)
                 {
-                    int read;
-                    while ((read = await range.Content.ReadAsync(buffer.AsMemory(0, CopyBufferBytes), cancellationToken)) > 0)
-                    {
-                        await response.Body.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                        sent += read;
-                    }
-                }
-                catch (Exception) when (cancellationToken.IsCancellationRequested)
-                {
-                    // the viewer left, paused for long or jumped to another point: the browser asks again from where it wants
-                }
-                catch (Exception exception)
-                {
-                    // the storage stopped in the middle: the answer is cut, and the browser asks for the rest again
-                    logger.LogWarning(exception, "Video {VideoId} {Rendition} stopped after {Sent} bytes", videoId, rendition, sent);
-                    httpContext.Abort();
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(buffer);
-                    Requests.Add(1, tags);
-                    Bytes.Add(sent, tags);
+                    await httpContext.Response.Body.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    sent += read;
                 }
             }
+            catch (Exception) when (cancellationToken.IsCancellationRequested)
+            {
+                // the viewer left, paused for long or jumped to another point: the browser asks again from where it wants
+            }
+            catch (Exception exception)
+            {
+                // the storage stopped in the middle: the answer is cut, and the browser asks for the rest again
+                logger.LogWarning(exception, "Video {VideoId} {Rendition} stopped after {Sent} bytes", delivery.VideoId, delivery.Rendition, sent);
+                httpContext.Abort();
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+                Count(sent, source);
+            }
+        }
+
+        private void Count(long sent, string source)
+        {
+            var tags = new KeyValuePair<string, object?>[] { new("rendition", delivery.Rendition.ToString()), new("asked", delivery.ThroughServer), new("source", source) };
+            Requests.Add(1, tags);
+            Bytes.Add(sent, tags);
         }
     }
 }

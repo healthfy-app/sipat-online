@@ -29,7 +29,8 @@ public sealed class EfPlaybackGrants(PlatformDbContext db) : IPlaybackGrants
         var row = await db.PlaybackGrants
             .FromSqlInterpolated($"""SELECT * FROM learning."PlaybackGrants" WHERE "Id" = {sessionId} FOR UPDATE""")
             .SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : PlaybackGrant.Reconstitute(row.Id, row.ParticipantId, row.LessonId, row.VideoId, row.DurationMilliseconds,
+        return row is null ? null : PlaybackGrant.Reconstitute(
+            row.Id, new GrantedVideo(row.ParticipantId, row.LessonId, row.VideoId, row.DurationMilliseconds),
             row.StartedAt, row.ExpiresAt, ProgressRows.Ranges(row.WatchedRangesJson));
     }
 

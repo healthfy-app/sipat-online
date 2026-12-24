@@ -50,6 +50,12 @@ public static class DrawRules
 
     private static readonly char[] Separators = [' ', '\t', '\r', '\n'];
 
+    /// <summary>
+    /// Whether a day of the training counts for a draw held on one of its days (both from 1): the days up to it do, and so
+    /// does a day with no place in the training. Every day counts for a draw on no day.
+    /// </summary>
+    public static bool Counts(int? dayPosition, int? heldOn) => heldOn is null || dayPosition is null || dayPosition <= heldOn;
+
     /// <summary>Whether someone with these days of the training goes into the urn. Who was given no day is never in it.</summary>
     public static bool Eligible(int daysDone, int daysTotal, DrawRule rule) => daysTotal > 0 && rule switch
     {
