@@ -7,12 +7,12 @@ namespace SipatOnline.Engagement.Domain.Comments;
 /// </summary>
 public sealed class CommentEntry
 {
-    public CommentEntry(long id, Guid tenantId, Guid trainingId, string video, string videoTitle, long? parentId, Guid authorId, bool fromOperation,
-        bool fromCompany, string body, DateTimeOffset sentAt, DateTimeOffset? removedAt, Guid? removedBy, DateTimeOffset? hiddenAt, DateTimeOffset? preservedAt)
+    public CommentEntry(long id, CommentVoice voice, CommentPlace place, long? parentId, string body, DateTimeOffset sentAt, CommentModeration moderation)
     {
-        (Id, TenantId, TrainingId, Video, VideoTitle, ParentId, AuthorId) = (id, tenantId, trainingId, video, videoTitle, parentId, authorId);
-        (FromOperation, FromCompany, Body, SentAt) = (fromOperation, fromCompany, body, sentAt);
-        (RemovedAt, RemovedBy, HiddenAt, PreservedAt) = (removedAt, removedBy, hiddenAt, preservedAt);
+        (Id, ParentId, Body, SentAt) = (id, parentId, body, sentAt);
+        (TenantId, AuthorId, FromOperation, FromCompany) = voice;
+        (TrainingId, Video, VideoTitle) = place;
+        (RemovedAt, RemovedBy, HiddenAt, PreservedAt) = moderation;
     }
 
     public long Id { get; private set; }
@@ -42,9 +42,8 @@ public sealed class CommentEntry
     public bool IsUnder(Guid training, string video) => TrainingId == training && Video == video;
 
     /// <summary>A new comment, numbered once it is kept (<see cref="Numbered"/>).</summary>
-    public static CommentEntry Write(Guid tenant, Guid training, string video, string videoTitle, long? parentId, Guid author, bool fromOperation,
-        bool fromCompany, string body, DateTimeOffset now) =>
-        new(0, tenant, training, video, videoTitle, parentId, author, fromOperation, fromCompany, body, now, null, null, null, null);
+    public static CommentEntry Write(CommentVoice voice, CommentPlace place, long? parentId, string body, DateTimeOffset now) =>
+        new(0, voice, place, parentId, body, now, CommentModeration.None);
 
     public void Numbered(long id)
     {
