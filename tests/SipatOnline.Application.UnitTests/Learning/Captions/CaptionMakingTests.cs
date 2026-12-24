@@ -88,6 +88,58 @@ public sealed class CaptionMakingTests
         Assert.Equal([scene.Engines.Wrong], scene.Log.Causes);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_file_a_person_sends_while_the_machine_works_stays_even_when_the_machine_fails(bool fails)
+    {
+        scene.Captions.Keep(video, Portuguese, vtt: Vtt);
+        var spanish = scene.Captions.Keep(video, "es", CaptionStatus.Queued, vtt: null);
+        scene.Engines.Meanwhile = () => spanish.ReplaceByHand("WEBVTT corregido", CaptionScene.Now);
+        if (fails) scene.Engines.Wrong = new HttpRequestException("ECONNRESET");
+
+        await CaptionAsync("es");
+
+        Assert.Equal((CaptionStatus.Ready, "WEBVTT corregido", true, 0), (spanish.Status, spanish.Vtt, spanish.Revised, spanish.Attempts));
+        Assert.DoesNotContain("translated es", scene.Log.Lines);
+    }
+
+    [Fact]
+    public async Task Turned_off_while_they_are_made_again_the_subtitles_stay_off_and_nothing_is_translated()
+    {
+        var portuguese = scene.Captions.Keep(video, Portuguese, CaptionStatus.Queued, Vtt);
+        scene.Engines.Meanwhile = () => portuguese.SetDisabled(true, CaptionScene.Now);
+
+        await CaptionAsync(Portuguese);
+
+        Assert.Equal((CaptionStatus.Disabled, Vtt), (portuguese.Status, portuguese.Vtt));
+        Assert.Null(await scene.Captions.FindAsync(video, "es", default));
+        Assert.Empty(scene.Log.Lines);
+    }
+
+    [Fact]
+    public async Task With_the_portuguese_corrected_while_it_was_translated_the_translation_waits_to_be_made_again()
+    {
+        scene.Captions.Keep(video, Portuguese, vtt: Vtt);
+        var spanish = scene.Captions.Keep(video, "es", CaptionStatus.Queued, vtt: null);
+        scene.Engines.Meanwhile = () => spanish.QueueTranslation(keepRevised: true, CaptionScene.Now);
+
+        await CaptionAsync("es");
+
+        Assert.Equal((CaptionStatus.Queued, null), (spanish.Status, spanish.Vtt));
+    }
+
+    [Fact]
+    public async Task A_file_sent_for_a_video_with_no_subtitles_yet_stays_too()
+    {
+        scene.Captions.Ready.Add(video);
+        scene.Engines.Meanwhile = () => scene.Captions.Keep(video, Portuguese, vtt: Vtt).ReplaceByHand(Vtt, CaptionScene.Now);
+
+        await CaptionAsync(Portuguese);
+
+        Assert.True((await KeptAsync(Portuguese)).Revised);
+    }
+
     [Fact]
     public async Task A_translation_of_a_video_deleted_meanwhile_is_not_kept()
     {

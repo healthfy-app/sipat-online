@@ -10,9 +10,9 @@ public sealed class VideoCaptionTests
     public void A_failed_try_keeps_the_subtitles_it_had_and_spends_an_attempt()
     {
         var caption = new VideoCaption(Guid.NewGuid(), CaptionLanguages.Portuguese);
-        caption.Record(CaptionStatus.Ready, "WEBVTT", null, "whisper", Now);
+        caption.Record(CaptionOutcome.Made("WEBVTT", "whisper"), caption.UpdatedAt, Now);
 
-        caption.Record(CaptionStatus.Failed, null, new string('x', 600), null, Now.AddMinutes(1));
+        caption.Record(CaptionOutcome.Failed(new string('x', 600)), caption.UpdatedAt, Now.AddMinutes(1));
 
         Assert.Equal(CaptionStatus.Failed, caption.Status);
         Assert.Equal("WEBVTT", caption.Vtt);

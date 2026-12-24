@@ -71,7 +71,7 @@ public sealed class CaptionPanelTests
             scene.Captions.Titles[id] = title;
         }
 
-        scene.Captions.Keep(boots, Portuguese).Record(CaptionStatus.Failed, null, "Sem áudio", null, CaptionScene.Now);
+        scene.Captions.Keep(boots, Portuguese).Record(CaptionOutcome.Failed("Sem áudio"), since: default, CaptionScene.Now);
         scene.Captions.Keep(height, Portuguese, CaptionStatus.Queued, vtt: null);
         Make(height, Portuguese);
 
