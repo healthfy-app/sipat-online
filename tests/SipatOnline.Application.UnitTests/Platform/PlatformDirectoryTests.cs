@@ -22,6 +22,19 @@ public sealed class PlatformDirectoryTests
     }
 
     [Fact]
+    public async Task One_company_alone_is_only_for_the_operation_and_answers_when_it_is_off()
+    {
+        var company = Guid.NewGuid();
+        var found = await new PlatformDirectoryWorld { CompanyActive = false }.Company.HandleAsync(new GetPlatformCompanyQuery(company), None);
+        Assert.Equal((company, false), (found.Value.Id, found.Value.IsActive));
+
+        var missing = await new PlatformDirectoryWorld { CompanyExists = false }.Company.HandleAsync(new GetPlatformCompanyQuery(company), None);
+        Assert.Equal(PlatformDirectoryErrors.CompanyNotFound, missing.Error);
+        foreach (var other in new[] { new PlatformDirectoryWorld(roles: PlatformRoles.ClientAdmin), new PlatformDirectoryWorld(tenant: new TenantId(company)) })
+            Assert.Equal(PlatformDirectoryErrors.CannotSeeCompanies, (await other.Company.HandleAsync(new GetPlatformCompanyQuery(company), None)).Error);
+    }
+
+    [Fact]
     public async Task The_search_and_role_go_trimmed_and_blank_is_none()
     {
         var world = new PlatformDirectoryWorld();

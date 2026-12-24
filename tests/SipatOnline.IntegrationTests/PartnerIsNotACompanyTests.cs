@@ -32,6 +32,7 @@ public sealed class PartnerIsNotACompanyTests
         }
 
         Assert.Contains("Empresa do A", await PartnerScenario.TextAsync(scenario.Operator, "/api/platform/dashboard"));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(scenario.Operator, HttpMethod.Get, $"/api/platform/companies/{scenario.PartnerA:D}", null));
     }
 
     [DockerFact]

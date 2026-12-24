@@ -15,13 +15,13 @@ public sealed class ProvisionPlatformUser(PlatformOperatorCheck operation, IPlat
         var account = command.Account;
         if (account.Refusal() is { } lacking) return lacking;
         if (!Guid.TryParse(operation.ActorId, out _)) return PlatformDirectoryErrors.ActorRequired;
-        if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company) return PlatformUserErrors.CompanyNotFound;
+        if (await companies.FindAsync(new TenantId(command.CompanyId), cancellationToken) is not { } company) return PlatformUserErrors.CompanyNotFound;
         if (!company.IsActive) return PlatformUserErrors.CompanyInactive;
 
-        var made = await accounts.ProvisionAsync(new TenantId(company.Id), account, UserAuditActions.ProvisionedByOperation, cancellationToken);
+        var made = await accounts.ProvisionAsync(company.Id, account, UserAuditActions.ProvisionedByOperation, cancellationToken);
         return made.Map(user => new PlatformUserSummary(
             user.Id.Value,
-            company.Id,
+            company.Id.Value,
             company.Key,
             company.Name,
             user.LoginIdentifier.Value,
