@@ -32,6 +32,5 @@ public sealed class RegisterExternalVideo(CatalogAccess access, IVideoLibraryRea
     }
 
     private static VideoProvider? ProviderOf(string? name) =>
-        Enum.TryParse<VideoProvider>(name?.Trim(), true, out var provider) && Enum.IsDefined(provider) && provider != VideoProvider.Sipat
-            ? provider : null;
+        Choice.Of<VideoProvider>(name) is { } provider && provider != VideoProvider.Sipat ? provider : null;
 }

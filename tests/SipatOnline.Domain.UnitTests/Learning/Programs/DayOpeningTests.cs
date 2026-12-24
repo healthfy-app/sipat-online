@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Programs;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Programs;
 
 public sealed class DayOpeningTests
 {

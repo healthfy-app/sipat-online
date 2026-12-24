@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Catalog;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Catalog;
 
 public sealed class ExternalVideoTests
 {
@@ -50,10 +50,10 @@ public sealed class ExternalVideoTests
     [Fact]
     public void Flags_only_external_references_as_bonus()
     {
-        Assert.False(LessonReference.IsBonus($"catalog:{Guid.NewGuid():D}"));
-        Assert.False(LessonReference.IsBonus("development:x"));
-        Assert.True(LessonReference.IsBonus("vimeo:1"));
-        Assert.True(LessonReference.IsBonus("youtube:dQw4w9WgXcQ"));
+        Assert.False(LessonReference.IsExternal($"catalog:{Guid.NewGuid():D}"));
+        Assert.False(LessonReference.IsExternal("development:x"));
+        Assert.True(LessonReference.IsExternal("vimeo:1"));
+        Assert.True(LessonReference.IsExternal("youtube:dQw4w9WgXcQ"));
     }
 
     [Fact]

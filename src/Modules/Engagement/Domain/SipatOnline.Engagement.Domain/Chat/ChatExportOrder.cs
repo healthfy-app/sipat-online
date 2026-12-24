@@ -15,5 +15,5 @@ public sealed record ChatExportOrder(string RequestedBy, string Reason)
     }
 
     /// <summary>The reason as the preserved messages keep it.</summary>
-    public string PreservedReason => Reason.Length > ChatLimits.PreservedReasonLength ? Reason[..ChatLimits.PreservedReasonLength] : Reason;
+    public string PreservedReason => Reason.UpTo(ChatLimits.PreservedReasonLength);
 }

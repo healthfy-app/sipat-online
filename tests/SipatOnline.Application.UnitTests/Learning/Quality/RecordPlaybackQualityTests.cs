@@ -19,7 +19,7 @@ public sealed class RecordPlaybackQualityTests
     {
         var lesson = scene.GiveLesson();
 
-        var recorded = await Record(lesson, Report(lesson) with { Device = "phone", ErrorKind = "network" });
+        var recorded = await Record(Of(lesson, PlaybackDevice.Phone, PlaybackErrorKind.Network));
 
         Assert.True(recorded.IsSuccess);
         var (company, person, report) = Assert.Single(store.Kept);
@@ -35,25 +35,17 @@ public sealed class RecordPlaybackQualityTests
         var extra = scene.GiveLesson(isBonus: true);
         var closed = scene.GiveLesson(opensOn: ParticipationScene.Today.AddDays(1));
 
-        Assert.Equal(LearningErrors.LessonNotFound, (await Record(lesson with { TrackId = Guid.NewGuid() }, Report(lesson))).Error);
-        Assert.Equal(TrainingWindowErrors.Ended, (await Record(ended, Report(ended))).Error);
-        Assert.Equal(ProgramDayErrors.Closed(ParticipationScene.Today.AddDays(1)), (await Record(closed, Report(closed))).Error);
-        Assert.Equal(BonusLessonErrors.Refused, (await Record(extra, Report(extra))).Error);
+        Assert.Equal(LearningErrors.LessonNotFound, (await Record(Of(lesson) with { TrackId = Guid.NewGuid() })).Error);
+        Assert.Equal(TrainingWindowErrors.Ended, (await Record(Of(ended))).Error);
+        Assert.Equal(ProgramDayErrors.Closed(ParticipationScene.Today.AddDays(1)), (await Record(Of(closed))).Error);
+        Assert.Equal(BonusLessonErrors.Refused, (await Record(Of(extra))).Error);
         Assert.Empty(store.Kept);
     }
 
-    [Theory]
-    // a number is not the name of a device, even when it is the number of one
-    [InlineData("1", null, "720p")]
-    [InlineData("Watch", null, "720p")]
-    [InlineData("Desktop", "2", "720p")]
-    [InlineData("Desktop", "Weather", "720p")]
-    [InlineData("Desktop", null, "4k")]
-    public async Task A_report_that_makes_no_sense_is_refused(string device, string? error, string quality)
+    [Fact]
+    public async Task A_report_that_makes_no_sense_is_refused()
     {
-        var lesson = scene.GiveLesson();
-
-        var recorded = await Record(lesson, Report(lesson) with { Device = device, ErrorKind = error, Quality = quality });
+        var recorded = await Record(Of(scene.GiveLesson()) with { Picture = new PlaybackPicture("4k", 0) });
 
         Assert.Equal(PlaybackQualityReportErrors.Invalid, recorded.Error);
         Assert.Empty(store.Kept);
@@ -65,15 +57,20 @@ public sealed class RecordPlaybackQualityTests
         var lesson = scene.GiveLesson();
         store.IsOfAnother = true;
 
-        Assert.Equal(PlaybackQualityReportErrors.Invalid, (await Record(lesson, Report(lesson))).Error);
+        Assert.Equal(PlaybackQualityReportErrors.Invalid, (await Record(Of(lesson))).Error);
     }
 
-    private static PlaybackQualityRequest Report(LearningLessonContext lesson) =>
-        new(Guid.NewGuid(), lesson.LessonId, Guid.NewGuid(), ParticipationScene.Now.AddMinutes(-3), 180, 900, false, 0, 0, 120_000, null, "720p", 0, "4g", 8.5, "Desktop");
+    /// <summary>Two minutes of this video, played as it should.</summary>
+    private static RecordPlaybackQualityCommand Of(LearningLessonContext lesson, PlaybackDevice device = PlaybackDevice.Desktop, PlaybackErrorKind? error = null) => new(
+        lesson.TrackId, Guid.NewGuid(),
+        new PlayedSession(lesson.LessonId, Guid.NewGuid(), ParticipationScene.Now.AddMinutes(-3), 180),
+        new PlaybackFlow(900, false, 0, 0, 120_000, error),
+        new PlaybackPicture("720p", 0),
+        new PlaybackViewer(device, "4g", 8.5),
+        new PlaybackDelivery(null, null));
 
-    private Task<Result<Done>> Record(LearningLessonContext lesson, PlaybackQualityRequest report) =>
-        new RecordPlaybackQuality(scene.Lessons, store, scene.Clock)
-            .HandleAsync(new(lesson.TrackId, report), CancellationToken.None);
+    private Task<Result<Done>> Record(RecordPlaybackQualityCommand report) =>
+        new RecordPlaybackQuality(scene.Lessons, store, scene.Clock).HandleAsync(report, CancellationToken.None);
 
     private sealed class Store : IPlaybackQualityStore
     {

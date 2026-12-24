@@ -10,6 +10,9 @@ public interface IGameReads
 
     Task<GameModule?> FindAsync(Guid moduleId, CancellationToken cancellationToken);
 
+    /// <summary>Those of these games that exist, in any order.</summary>
+    Task<IReadOnlyList<GameModule>> FindManyAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken);
+
     Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken);
 
     /// <summary>

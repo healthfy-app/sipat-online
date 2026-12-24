@@ -1,7 +1,8 @@
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
+using SipatOnline.Tests.Learning;
 
-namespace SipatOnline.Application.UnitTests.Learning.Distribution;
+namespace SipatOnline.Domain.UnitTests.Learning.Distribution;
 
 /// <summary>How a day the company already has becomes what its training has now, and what people did in it is not lost.</summary>
 public sealed class DayPlanTests

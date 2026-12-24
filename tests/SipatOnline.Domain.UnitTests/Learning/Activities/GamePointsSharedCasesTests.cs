@@ -1,7 +1,8 @@
 using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Tests;
 
-namespace SipatOnline.Application.UnitTests.Learning.Activities;
+namespace SipatOnline.Domain.UnitTests.Learning.Activities;
 
 /// <summary>
 /// A perfect game of each kind and level, as the page counts its points (games/gameKit.ts): the ceiling of the server never

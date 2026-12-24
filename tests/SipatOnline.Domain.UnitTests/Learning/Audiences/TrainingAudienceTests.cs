@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Audiences;
 
-namespace SipatOnline.Application.UnitTests.Learning;
+namespace SipatOnline.Domain.UnitTests.Learning.Audiences;
 
 public sealed class TrainingAudienceTests
 {

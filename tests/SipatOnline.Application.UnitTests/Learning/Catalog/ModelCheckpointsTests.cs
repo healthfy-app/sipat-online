@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Catalog;

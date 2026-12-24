@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Endpoints.Games;
@@ -11,8 +12,8 @@ public sealed record SaveGameModuleRequest(
     string? Difficulty = null)
 {
     /// <summary>The level asked for; null when it was not said, or is not one there is.</summary>
-    internal GameDifficulty? Level => Enum.TryParse<GameDifficulty>(Difficulty, true, out var level) && Enum.IsDefined(level) ? level : null;
+    internal GameDifficulty? Level => Choice.Of<GameDifficulty>(Difficulty);
 
     internal GameDefinition ToDefinition() =>
-        new(Title, GameTypes.Of(GameType), Questions?.Select(question => question.ToQuestion()).ToArray(), Content);
+        new(Title, Choice.Of<GamificationGameType>(GameType), Questions?.Select(question => question.ToQuestion()).ToArray(), Content);
 }

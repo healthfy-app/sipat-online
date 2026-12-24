@@ -68,7 +68,7 @@ public sealed class ProgramTurnsTests
         trainings.Training = training with { Published = true };
         trainings.WhileWaiting = () => trainings.Use = new ProgramUse(Delivered: true, Started: true);
 
-        Assert.Equal(ProgramErrors.Started, (await Deleting.DeleteAsync(training.Id, justCreated: false, default)).Error);
+        Assert.Equal(ProgramErrors.Started, (await Deleting.DeleteAsync(training.Id, default)).Error);
 
         Assert.Equal(["begin", "hold", "hold:days"], scene.Journal);
     }
@@ -78,7 +78,7 @@ public sealed class ProgramTurnsTests
     {
         (trainings.Training, trainings.Use) = (training with { Cancelled = true }, new ProgramUse(Delivered: true, Started: true));
 
-        Assert.True((await Deleting.DeleteAsync(training.Id, justCreated: false, default)).IsSuccess);
+        Assert.True((await Deleting.DeleteAsync(training.Id, default)).IsSuccess);
 
         Assert.Equal(["begin", "hold", "hold:days", "delete", "audit:sipat.deleted", "commit"], scene.Journal);
     }
@@ -133,7 +133,7 @@ public sealed class ProgramTurnsTests
 
         var saved = await Saving.SaveAsync(training.Id, [added], Monday.AddDays(-1), keepLimit: false, opensByDay: null, default);
 
-        Assert.Equal(ProgramErrors.LimitBeforeLastDay, saved.Error);
+        Assert.Equal(ProgramDayErrors.LimitBeforeLastDay, saved.Error);
         Assert.Equal(["begin", "hold"], scene.Journal);
         Assert.Equal(day.VideoIds, Assert.Single(scene.Grids.Kept[training.CourseId].Days()).VideoIds);
     }

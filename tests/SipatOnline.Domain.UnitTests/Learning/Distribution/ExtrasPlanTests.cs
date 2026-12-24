@@ -1,7 +1,8 @@
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Distribution;
+using SipatOnline.Tests.Learning;
 
-namespace SipatOnline.Application.UnitTests.Learning.Distribution;
+namespace SipatOnline.Domain.UnitTests.Learning.Distribution;
 
 /// <summary>What reaches a day people already follow when only the extras of its course changed.</summary>
 public sealed class ExtrasPlanTests

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Videos;
 
@@ -21,20 +22,21 @@ public static class VideoErrors
         new("learning.platform_course.video_duration_required", "Informe a duração do vídeo em milissegundos.");
 
     public static DomainError TitleInvalid { get; } =
-        new("learning.platform_course.video_title_invalid", "O título do vídeo deve ter entre 1 e 200 caracteres.");
+        new("learning.platform_course.video_title_invalid", $"O título do vídeo deve ter entre 1 e {VideoTitle.MaximumLength} caracteres.");
 
     public static DomainError DurationInvalid { get; } =
-        new("learning.platform_course.video_duration_invalid", "A duração do vídeo deve estar entre 1 milissegundo e 24 horas.");
+        new("learning.platform_course.video_duration_invalid",
+            $"A duração do vídeo deve estar entre 1 milissegundo e {VideoUploadRules.MaximumHours} horas.");
 
     public static DomainError TypeInvalid { get; } =
         new("learning.platform_course.video_type_invalid", "Envie um vídeo MP4 ou WebM.");
 
     public static DomainError SizeInvalid { get; } =
-        new("learning.platform_course.video_size_invalid", "O vídeo deve ter entre 1 byte e 2 GB.");
+        new("learning.platform_course.video_size_invalid", $"O vídeo deve ter entre 1 byte e {SizeWords.Of(VideoUploadRules.MaximumSizeBytes)}.");
 
     /// <summary>More arrived than was said, past the limit.</summary>
     public static DomainError TooLong { get; } =
-        new("learning.platform_course.video_size_invalid", "O vídeo excede o limite de 2 GB.");
+        new("learning.platform_course.video_size_invalid", $"O vídeo excede o limite de {SizeWords.Of(VideoUploadRules.MaximumSizeBytes)}.");
 
     public static DomainError ContentInvalid { get; } =
         new("learning.platform_course.video_content_invalid", "O arquivo não corresponde ao formato de vídeo informado.");
@@ -73,10 +75,10 @@ public static class VideoErrors
 
     /// <summary>A new name for a video already in the library, from its card.</summary>
     public static DomainError NameInvalid { get; } =
-        new("company_videos.title_invalid", "O nome do vídeo deve ter entre 1 e 200 caracteres.");
+        new("company_videos.title_invalid", $"O nome do vídeo deve ter entre 1 e {VideoTitle.MaximumLength} caracteres.");
 
     public static DomainError PictureSizeInvalid { get; } =
-        new("video.thumbnail_size_invalid", "Escolha uma imagem de até 2 MB.");
+        new("video.thumbnail_size_invalid", $"Escolha uma imagem de até {SizeWords.Of(CoverImageRules.MaximumSizeBytes)}.");
 
     public static DomainError PictureContentInvalid { get; } =
         new("video.thumbnail_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");

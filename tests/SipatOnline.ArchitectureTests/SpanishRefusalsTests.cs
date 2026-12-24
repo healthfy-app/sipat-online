@@ -79,6 +79,7 @@ public sealed partial class SpanishRefusalsTests
     [InlineData("""new("video.in_use", $"O vídeo \"{title}\" está em {(days == 1 ? "1 dia" : $"{days} dias")}. " + "Tire-o de lá.")""", "O vídeo \"{}\" está em {}. Tire-o de lá.")]
     [InlineData("""new("size", $"{size} MB")""", null)]
     [InlineData("/// <summary>\"O vídeo\" de um comentário.</summary>", null)]
+    [InlineData("""    [GeneratedRegex("^(Dia|Módulo) [0-9]+$")]""", null)]
     [InlineData("$\"Use {{chaves}} em {name}.\"", "Use {chaves} em {}.")]
     public void A_sentence_is_read_as_the_dictionary_writes_it(string code, string? sentence) =>
         Assert.Equal(sentence is null ? [] : [sentence], Sentences.In(code));

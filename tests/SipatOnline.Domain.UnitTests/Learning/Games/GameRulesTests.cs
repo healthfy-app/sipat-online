@@ -7,14 +7,6 @@ public sealed class GameRulesTests
 {
     private static readonly GameQuestion Question = new("Qual capacete?", ["Azul", "Amarelo"], 1);
 
-    [Theory]
-    [InlineData("quiz", GamificationGameType.Quiz)]
-    [InlineData("Memory", GamificationGameType.Memory)]
-    [InlineData("Xadrez", null)]
-    [InlineData("99", null)]
-    [InlineData(null, null)]
-    public void A_kind_is_known_by_its_name(string? name, GamificationGameType? type) => Assert.Equal(type, GameTypes.Of(name));
-
     [Fact]
     public void A_game_is_kept_with_its_kind_and_its_texts_trimmed()
     {

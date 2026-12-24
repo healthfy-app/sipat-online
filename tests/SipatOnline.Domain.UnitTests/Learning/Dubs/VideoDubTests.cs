@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Dubs;
 
-namespace SipatOnline.Application.UnitTests.Learning.Dubs;
+namespace SipatOnline.Domain.UnitTests.Learning.Dubs;
 
 public sealed class VideoDubTests
 {

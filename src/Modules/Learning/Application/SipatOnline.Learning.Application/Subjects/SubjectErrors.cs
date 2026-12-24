@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Subjects;
 
@@ -7,7 +8,8 @@ public static class SubjectErrors
 {
     public static DomainError NameRequired { get; } = new("catalog.subject_name_required", "Escreva o nome do assunto.");
 
-    public static DomainError NameTooLong { get; } = new("catalog.subject_name_too_long", "O nome do assunto pode ter até 200 letras.");
+    public static DomainError NameTooLong { get; } =
+        new("catalog.subject_name_too_long", $"O nome do assunto pode ter até {SubjectName.MaximumLength} letras.");
 
     /// <summary>One of the assuntos chosen is not on the list.</summary>
     public static DomainError NotListed { get; } = new("catalog.subject_not_found", "Um dos assuntos não foi encontrado.");

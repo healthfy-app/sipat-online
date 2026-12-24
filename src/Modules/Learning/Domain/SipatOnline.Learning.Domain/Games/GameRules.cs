@@ -19,7 +19,7 @@ public static class GameRules
             questions.Add(clean);
         }
 
-        var asks = type is GamificationGameType.Quiz or GamificationGameType.Scenario;
+        var asks = type.HasQuestions();
         if (questions.Count > GameLimits.MaximumQuestions || (asks && questions.Count == 0)) return GameErrors.QuestionsInvalid;
         if (!asks && !GameContentRules.AreMet(type, game.Content)) return GameErrors.ContentInvalid;
         return Result<CleanGame>.Success(new CleanGame(title, type, questions));

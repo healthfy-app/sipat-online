@@ -1,6 +1,6 @@
 using SipatOnline.Learning.Domain.Ranking;
 
-namespace SipatOnline.Application.UnitTests.Learning.Ranking;
+namespace SipatOnline.Domain.UnitTests.Learning.Ranking;
 
 public sealed class RankingOrderTests
 {

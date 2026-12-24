@@ -1,10 +1,10 @@
 using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Games;
 
-namespace SipatOnline.Application.UnitTests.Learning.Activities;
+namespace SipatOnline.Tests.Learning;
 
 /// <summary>Games made up for the tests.</summary>
-internal static class Games
+internal static class MadeUpGames
 {
     /// <summary>A quiz whose right answer is always the first of its two alternatives.</summary>
     public static GameModule Quiz(int questions, Guid? id = null) => new(id ?? Guid.NewGuid(), "Quiz", GamificationGameType.Quiz,
