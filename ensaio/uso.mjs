@@ -102,7 +102,8 @@ const watch = async (person, whole) => {
 const bia = new Person('bia', at(key)); const caio = new Person('caio', at(key));
 await step('login da Bia', () => bia.login('bia', password)); await step('login do Caio', () => caio.login('caio', password));
 await watch(bia, true); await watch(caio, false);
-await step('certificado da Bia', async () => { const answer = await bia.get('/api/learning/certificates'); const all = answer.json?.certificates ?? answer.json?.items ?? answer.json; ids.certificateId = (Array.isArray(all) ? all : []).find(item => item.id)?.id; return { status: ids.certificateId ? 200 : 404, text: answer.text }; });
+await step('certificado da Bia', async () => { const done = ((await bia.get('/api/learning/certificates')).json ?? []).find(item => item.isEligible); if (!done) return { status: 404, text: 'nenhum treinamento concluído' }; const answer = await bia.post(`/api/learning/sipats/${done.sipatEventId}/certificate`); ids.certificateId = answer.json?.id; return answer; });
+await step('PDF do certificado', async () => { const pdf = await bia.get(`/api/learning/certificates/${ids.certificateId}/pdf`); return { status: pdf.bytes.subarray(0, 4).toString() === '%PDF' ? pdf.status : 500, text: `${pdf.type} ${pdf.bytes.length}` }; });
 if (ids.commentId) await step('Caio gosta do comentário', () => caio.put(`/api/learning/comments/${ids.commentId}/like`, { liked: true }));
 await step('Bia aceita o chat', () => bia.post('/api/chat/accept')); await step('Caio aceita o chat', () => caio.post('/api/chat/accept'));
 const chat = (await bia.get('/api/chat/state')).json; ids.group = chat?.groups?.[0]?.id;
