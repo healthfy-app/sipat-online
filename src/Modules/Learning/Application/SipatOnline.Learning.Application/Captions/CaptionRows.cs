@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Captions.Work;
+
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>The steps the commands and the results of the subtitles queue share.</summary>

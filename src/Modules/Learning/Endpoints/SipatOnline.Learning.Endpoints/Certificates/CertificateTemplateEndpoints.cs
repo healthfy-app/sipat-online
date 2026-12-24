@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Application.Certificates.Templates;
 using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Endpoints.Certificates;

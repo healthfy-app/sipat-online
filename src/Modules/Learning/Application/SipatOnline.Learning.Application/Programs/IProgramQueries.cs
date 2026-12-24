@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Programs.Weeks;
+
 namespace SipatOnline.Learning.Application.Programs;
 
 /// <summary>The trainings as they are listed.</summary>

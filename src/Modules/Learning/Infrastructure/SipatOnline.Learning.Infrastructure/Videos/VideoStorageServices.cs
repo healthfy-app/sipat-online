@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.Certificates.Archive;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Uploads;
 using SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;

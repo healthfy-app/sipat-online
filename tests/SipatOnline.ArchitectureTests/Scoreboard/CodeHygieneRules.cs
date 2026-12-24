@@ -10,6 +10,7 @@ namespace SipatOnline.ArchitectureTests.Scoreboard;
 internal static class CodeHygieneRules
 {
     public const int MaxLines = 300;
+    public const int MaxFilesInAFolder = 45;
 
     // Every C# file uses a file-scoped namespace, so a top-level type starts at column 0 and a nested one does not.
     private static readonly Regex TopLevelType = new(
@@ -53,9 +54,18 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> FileLines() =>
         Count(CSharp().Concat(TypeScript()).Concat(Tests()), text => RepositoryFiles.CountLines(text), above: MaxLines);
 
+    /// <summary>
+    /// Folders with more C# files side by side than somebody finds their way in, the tests too: past the limit the subject
+    /// has parts, and each part a folder. The migrations stay in one, as the tool that applies them expects.
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> FolderFiles() =>
+        CSharp().Concat(CSharpTests()).GroupBy(path => path[..path.LastIndexOf('/')])
+            .Where(folder => folder.Count() > MaxFilesInAFolder)
+            .ToDictionary(folder => folder.Key, folder => folder.Count());
+
     /// <summary>C# files with more than one top-level type, the tests too.</summary>
     public static IReadOnlyDictionary<string, int> FileTypes() =>
-        Count(CSharp().Concat(Tests().Where(path => path.EndsWith(".cs", StringComparison.Ordinal))), text => TopLevelType.Count(text), above: 1);
+        Count(CSharp().Concat(CSharpTests()), text => TopLevelType.Count(text), above: 1);
 
     /// <summary>Fixed durations outside the Options classes.</summary>
     public static IReadOnlyDictionary<string, int> Timespans() =>
@@ -158,6 +168,8 @@ internal static class CodeHygieneRules
     /// <summary>The tests of the server and of the load, and the ones that live among the screens with what they share.</summary>
     private static IEnumerable<string> Tests() =>
         RepositoryFiles.Tests(".cs", ".js", ".mjs", ".ts").Concat(RepositoryFiles.Source(".ts", ".tsx").Where(IsTest));
+
+    private static IEnumerable<string> CSharpTests() => Tests().Where(path => path.EndsWith(".cs", StringComparison.Ordinal));
 
     private static bool IsTest(string path) =>
         Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal) || path.Contains("/test/", StringComparison.Ordinal);

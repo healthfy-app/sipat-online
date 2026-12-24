@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 

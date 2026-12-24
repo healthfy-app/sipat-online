@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using PdfSharp.Drawing;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Pictures;
-using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Certificates.Pictures;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 

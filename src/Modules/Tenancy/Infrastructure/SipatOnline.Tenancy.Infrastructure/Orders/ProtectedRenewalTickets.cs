@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;

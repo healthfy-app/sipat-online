@@ -5,7 +5,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Lessons;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Shared;
 

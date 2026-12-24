@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Catalog;

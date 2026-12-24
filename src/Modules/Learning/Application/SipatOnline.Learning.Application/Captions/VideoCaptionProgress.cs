@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Captions.Translations;
+
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>

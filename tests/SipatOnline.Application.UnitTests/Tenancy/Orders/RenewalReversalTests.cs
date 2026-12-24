@@ -1,4 +1,4 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes.Orders;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Tenants;

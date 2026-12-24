@@ -1,7 +1,7 @@
 using SipatOnline.Application.UnitTests.Learning.Participation;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
 using SipatOnline.Learning.Application.Covers;
 
 namespace SipatOnline.Application.UnitTests.Learning.Covers;

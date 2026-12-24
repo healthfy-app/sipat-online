@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.CompanyVideos;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Endpoints.Shared;
 
 namespace SipatOnline.Learning.Endpoints.CompanyVideos;

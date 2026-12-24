@@ -1,4 +1,4 @@
-using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Likes;
 
 namespace SipatOnline.Engagement.Endpoints.Comments;
 

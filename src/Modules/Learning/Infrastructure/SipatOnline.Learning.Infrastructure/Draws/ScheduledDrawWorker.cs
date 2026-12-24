@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;
 

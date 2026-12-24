@@ -1,5 +1,5 @@
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Videos;
 

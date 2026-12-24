@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application.Passwords;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Application.Help.Counters;
 using SipatOnline.Engagement.Application.Help.Faq;
+using SipatOnline.Engagement.Application.Help.Requests;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 

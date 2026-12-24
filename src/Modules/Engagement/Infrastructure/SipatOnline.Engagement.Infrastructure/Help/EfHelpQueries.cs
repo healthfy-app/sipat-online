@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Counters;
+using SipatOnline.Engagement.Application.Help.Lists;
+using SipatOnline.Engagement.Application.Help.Requests;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;

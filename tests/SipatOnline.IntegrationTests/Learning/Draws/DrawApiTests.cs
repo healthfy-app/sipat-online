@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 using SipatOnline.Learning.Domain.Draws;
 using static SipatOnline.IntegrationTests.Support.CatalogCalls;
 

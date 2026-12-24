@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Help.Faq;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;
