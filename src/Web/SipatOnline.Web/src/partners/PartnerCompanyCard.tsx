@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpCircle, CalendarDays, Users } from 'lucide-react';
+import { trainingEnded, trainingStarted } from '@/access/dates';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { addressBeside } from '@/companies/insideCompanyAddress';
 import PlanMedal from '@/companies/PlanMedal';
@@ -11,11 +12,12 @@ import type { PartnerCompanyCard as Card } from './api';
 
 /** Where the company's training stands today: running, coming, over, or none yet. */
 export function trainingMoment(card: Card, now = new Date()): { label: string; tone: 'live' | 'soon' | 'past' | 'none' } {
-  const starts = card.currentTrainingStartsAt ? new Date(card.currentTrainingStartsAt) : null;
-  const ends = card.currentTrainingEndsAt ? new Date(card.currentTrainingEndsAt) : null;
+  const { currentTrainingStartsAt, currentTrainingEndsAt } = card;
+  const starts = currentTrainingStartsAt ? new Date(currentTrainingStartsAt) : null;
+  const ends = currentTrainingEndsAt ? new Date(currentTrainingEndsAt) : null;
   if (!card.currentTraining) return { label: 'Nenhum treinamento ainda', tone: 'none' };
-  if (starts && starts > now) return { label: `Começa em ${calendarDay(starts, true)}`, tone: 'soon' };
-  if (ends && ends < now) return { label: `Terminou em ${lastCalendarDay(ends, true)}`, tone: 'past' };
+  if (starts && !trainingStarted(currentTrainingStartsAt!, now)) return { label: `Começa em ${calendarDay(starts, true)}`, tone: 'soon' };
+  if (ends && trainingEnded(currentTrainingEndsAt!, now)) return { label: `Terminou em ${lastCalendarDay(ends, true)}`, tone: 'past' };
   return { label: ends ? `Em andamento até ${lastCalendarDay(ends, true)}` : 'Em andamento', tone: 'live' };
 }
 

@@ -44,6 +44,17 @@ describe('the door of the login page', () => {
     await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional', direct: false }));
   });
 
+  it('takes the "entra direto" off when only the HR list may ask', async () => {
+    vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, door: { ...door, direct: true } });
+    vi.mocked(api.changeSignupDoor).mockResolvedValue(door);
+    const user = open('?aba=links', true);
+    await user.click((await card()).getByRole('button', { name: 'O que pedir' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Cadastro pela tela de login' }));
+    await user.click(dialog.getByRole('radio', { name: /Só quem está na lista do RH/ }));
+    await user.click(dialog.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith(expect.objectContaining({ rosterOnly: true, direct: false })));
+  });
+
   it('empties a line full of strangers only after a yes, page after page, and only its own', async () => {
     vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, waiting: 3, door: { ...door, waiting: 3, full: true } });
     const pages = [[person('1', 'Robô Um'), person('2', 'Robô Dois')], [person('3', 'Robô Três')], []];

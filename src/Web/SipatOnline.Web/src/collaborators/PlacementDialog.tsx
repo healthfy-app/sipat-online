@@ -1,5 +1,5 @@
 import { Building2, Network } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   addRegistryItems, addUnitSectors, changePlacement, removeRegistryItem, removeUnitSector,
   type CompanyRegistry, type MovedCoordinator, type ParticipantProfile,
@@ -36,6 +36,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
   const [picked, setPicked] = useState<Picked>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const done = useRef<{ parts: string[]; moved: MovedCoordinator[]; sent: Picked }>({ parts: [], moved: [], sent: {} });
 
   const text = words[tab];
   const { sectorUnit, inUnit, items, choices, marks } = placementChoices({ registry, profiles, people, picked, tab, mine });
@@ -65,21 +66,29 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
   async function save() {
     setBusy(true); setError('');
     try {
-      const parts: string[] = [];
-      const moved: MovedCoordinator[] = [];
+      const { parts, moved, sent } = done.current;
       for (const field of ['unit', 'sector'] as const) {
         const value = picked[field];
-        if (value === undefined) continue;
+        // what already went through on a try the other half stopped is not sent again
+        if (value === undefined || sent[field] === value) continue;
         const result = await changePlacement(people, field, value === none ? null : value);
         moved.push(...(result.coordinators ?? []));
+        sent[field] = value;
         if (result.changed === 0) continue;
         parts.push(sentence(result, field, value === none ? null : registry[words[field].kind].find(item => item.id === value)?.name ?? ''));
       }
-      await onSaved(parts.length > 0 ? parts.join(' ') : 'Nada mudou: as pessoas já estavam ali.', moved);
+      await finish();
     } catch (failure) { setError(getErrorMessage(failure)); setBusy(false); }
   }
 
-  return <Dialog busy={busy} description={`Vale para ${pluralize(people.length, 'colaborador escolhido', 'colaboradores escolhidos')}. Só muda o que você marcar.`} onClose={onClose} title="Unidade e setor">
+  const finish = () => {
+    const { parts, moved } = done.current;
+    return onSaved(parts.length > 0 ? parts.join(' ') : 'Nada mudou: as pessoas já estavam ali.', moved);
+  };
+  // closed after half of it went through: the list is read again and the coordinators who moved are still asked about
+  const close = () => { if (Object.keys(done.current.sent).length > 0) { void finish(); onClose(); } else onClose(); };
+
+  return <Dialog busy={busy} description={`Vale para ${pluralize(people.length, 'colaborador escolhido', 'colaboradores escolhidos')}. Só muda o que você marcar.`} onClose={close} title="Unidade e setor">
     <div className="grid gap-3">
       <ErrorNote>{error}</ErrorNote>
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">
@@ -96,7 +105,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
         }}
         removeVerb="Tirar" someLabel="(em parte das pessoas)" />
       <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
+        <Button disabled={busy} onClick={close} type="button" variant="outline">Cancelar</Button>
         <Button disabled={busy || (picked.unit === undefined && picked.sector === undefined)} onClick={() => void save()} type="button">{busy ? 'Salvando...' : 'Salvar'}</Button>
       </DialogActions>
     </div>

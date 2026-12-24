@@ -15,7 +15,8 @@ export function useSessionRefresh(setState: Dispatch<SetStateAction<AppState>>) 
     if (Date.now() - sessionReadAt.current < sessionAge) return;
     sessionReadAt.current = Date.now();
     getSession(false).then(session => {
-      if (session) setState(current => (current.status === 'ready' && current.session && JSON.stringify(current.session) !== JSON.stringify(session) ? { ...current, session } : current));
+      // null: the server no longer knows them, and the portal sends them to sign in again
+      setState(current => (current.status === 'ready' && current.session && JSON.stringify(current.session) !== JSON.stringify(session) ? { ...current, session } : current));
     }, () => undefined);
   }, [setState]);
   const justRead = useCallback(() => { sessionReadAt.current = Date.now(); }, []);

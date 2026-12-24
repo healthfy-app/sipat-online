@@ -11,6 +11,7 @@ import type { BuilderFacts } from './builderFacts';
 import { planToCsv } from './csv';
 import type { Catalog } from './model';
 import type { SipatBuilder } from './useSipatBuilder';
+import { slug } from '@/lib/fileName';
 
 function download(name: string, text: string) {
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
@@ -24,7 +25,7 @@ export default function BuilderHero({ builder, facts, catalog }: { builder: Sipa
   const { held, fixed, watched, cancelled } = mode;
   const { canCopy, emptyDraft, canRename, label } = facts;
   const { firstDate, lastDate } = dates;
-  const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
+  const exportCsv = () => download(`${slug(name) || 'sipat'}.csv`, planToCsv(days, catalog));
 
   return (
     <Hero className="short:gap-y-1 short:py-2 max-[760px]:gap-4 max-[760px]:px-4 max-[760px]:pt-3 max-[760px]:pb-4">

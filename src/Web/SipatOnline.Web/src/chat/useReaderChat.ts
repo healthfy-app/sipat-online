@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getChatState, readChatOfCompany, type ChatCompanySwitch, type ChatGroup, type ChatState } from '@/api';
 import { showPicturesOf } from '@/partners/partnerMode';
 import { useChatSound } from './chatSound';
@@ -29,6 +29,12 @@ export function useReaderChat(companies: ChatCompanySwitch[]) {
   }, [companyId, sound.on]);
 
   const open = (entry: ChatGroup) => { setGroup(entry); setModerating(false); };
-  const refresh = () => getChatState().then(setState);
+  // an answer of the company that was left does not paint the one now on screen
+  const shown = useRef(companyId);
+  shown.current = companyId;
+  const refresh = () => {
+    const asked = companyId;
+    return getChatState().then(next => { if (shown.current === asked) setState(next); });
+  };
   return { companyId, setCompanyId, state, group, open, moderating, moderate: () => setModerating(true), sound, refresh };
 }

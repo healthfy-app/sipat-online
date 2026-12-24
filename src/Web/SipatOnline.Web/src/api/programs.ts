@@ -1,6 +1,6 @@
 import type { CourseCategory, PlatformCourse } from './catalog';
 import type { GameModule } from './games';
-import { getCompanyAdministrationId, request, requestJson } from './http';
+import { catalogCover, getCompanyAdministrationId, request, requestJson } from './http';
 import type { AudienceTarget } from './registry';
 import type { PlatformLibraryVideo, VideoSubject, VideoSubjects } from './videos';
 
@@ -79,13 +79,13 @@ export async function listReadyTrainings(): Promise<ReadyTraining[]> {
   const ready = await requestJson<ReadyTraining[]>('/api/admin/sipats/ready');
   // an <img> cannot say which company the operation is in: it loads the cover from its own route
   return getCompanyAdministrationId() === null ? ready
-    : ready.map(item => ({ ...item, coverUrl: item.coverUrl?.replace('/api/admin/sipat-catalog/courses/', '/api/platform/catalog/courses/') ?? null }));
+    : ready.map(item => ({ ...item, coverUrl: catalogCover(item.coverUrl) }));
 }
 /** One of them taken: its days dated from the first, published at once. Every plan can. */
 export async function takeReadyTraining(choice: { courseId: string; startsOn: string; endsOn?: string | null; weekdaysOnly: boolean; opensByDay: boolean }): Promise<string> {
   return (await requestJson<{ id: string }>('/api/admin/sipats/from-ready', { method: 'POST', body: JSON.stringify(choice) })).id;
 }
-/** Publishes the SIPAT (one at a time per company) and delivers each day to the participants. */
+/** Publishes the training and delivers each day to the participants. */
 export function launchSipat(sipatId: string): Promise<ProgramApplication> {
   return requestJson<ProgramApplication>(`/api/admin/sipats/${sipatId}/plan/launch`, { method: 'POST', body: '{}' });
 }

@@ -5,11 +5,10 @@ import { DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-
 import { Input } from '@/components/ui/input';
 import { whole } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { plain } from '@/lib/search';
 
 /** From this many units on, the list opens with a field to search it. */
 const searchFrom = 8;
-const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
-
 /** What opens from the switcher: every place with how many people it has, the search and the way to where units are made. */
 export default function PlaceList({ place, units, people, unplacedCount, mine, names, query, manageHref, onQuery, onSelect }: {
   place: Place; units: RegistryItem[]; people: number; unplacedCount: number; mine: boolean;
@@ -17,7 +16,7 @@ export default function PlaceList({ place, units, people, unplacedCount, mine, n
   names: { whole: string; unplaced: string };
   query: string; manageHref?: string; onQuery: (query: string) => void; onSelect: (place: Place) => void;
 }) {
-  const shown = units.filter(item => lower(item.name).includes(lower(query.trim())));
+  const shown = units.filter(item => plain(item.name).includes(plain(query.trim())));
   const option = (id: Place, name: string, count: number | null, warn = false) => <DropdownMenuItem className="items-start" key={id ?? 'all'} onSelect={() => onSelect(id)}>
     {warn && <TriangleAlert aria-hidden="true" className="mt-0.5 text-warning!" />}
     <span className="min-w-0 flex-1 [overflow-wrap:anywhere] line-clamp-2 leading-snug" data-no-translate={id !== null && id !== NO_UNIT ? true : undefined} title={name}>{name}</span>

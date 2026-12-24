@@ -6,7 +6,8 @@ import { partWord } from '@/trainings/partWord';
 import type { PlanLock } from '@/plans/offers';
 import { endsOnOf, withPeriod } from './builderDays';
 import { listAllSipatEvents } from './listAllSipatEvents';
-import { addDays, fromProgramDay, isValidDate, toProgramDay, withDayWord } from './model';
+import { addDays, isValidDate, toProgramDay, withDayWord } from './model';
+import { takeSaved } from './takeSaved';
 import type { BuilderState } from './useBuilderState';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -20,7 +21,7 @@ export function useBuilderSave(state: BuilderState, { isNew, template, templateI
   ask: (lock: PlanLock) => void;
 }) {
   const navigate = useNavigate();
-  const { days, name, startDate, limit, opensByDay, saving, naming, sipatRef, setBusy, setDoing, setError, setNotice, setDays, setDirty, setSipat, setAutoSave, setUndelivered, setOthers } = state;
+  const { startDate, saving, naming, latest, sipatRef, setBusy, setDoing, setError, setNotice, setSipat, setAutoSave, setUndelivered, setOthers } = state;
 
   /** Saves the SIPAT (creating it the first time) and its days; returns its id. A save already on its way goes first. */
   // the video editor fills the days itself, so opening it skips the grid's content checks
@@ -30,33 +31,37 @@ export function useBuilderSave(state: BuilderState, { isNew, template, templateI
     setBusy(true); setDoing('saving'); setError(''); setNotice('');
     if (saving.current) await saving.current.catch(() => null);
     if (naming.current) await naming.current;
-    const endsOn = endsOnOf(lastDate, limit);
+    // the board as it is now, with what the save waited for gave it
+    const sent = latest.current;
+    const endsOn = endsOnOf(lastDate, sent.limit);
     try {
       if (template) {
-        const saved = await saveTemplateDays(templateId, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn, opensByDay);
-        setDays(saved.map(fromProgramDay)); setDirty(false);
+        const saved = await saveTemplateDays(templateId, withDayWord(sent.days, partWord(sent.days.map(day => day.date))).map(toProgramDay), endsOn, sent.opensByDay);
+        takeSaved(state, sent, saved, true);
         setNotice('Template salvo.');
         return templateId;
       }
       let current = sipatRef.current;
       if (!current) {
         // only a new training needs a schedule; days without dates (Módulos) keep the one it has
-        const first = days.find(day => day.date)?.date ?? startDate;
+        const first = sent.days.find(day => day.date)?.date ?? startDate;
         if (!isValidDate(first)) { setError('Escolha a data de início do treinamento.'); return null; }
-        const last = [...days].reverse().find(day => day.date)?.date ?? first;
+        const last = [...sent.days].reverse().find(day => day.date)?.date ?? first;
         const schedule = { startsAt: `${first}T00:00:00.000Z`, endsAt: `${addDays(last, 1)}T00:00:00.000Z` };
-        current = await createTraining({ title: name.trim(), description: null, ...schedule });
-      } else if (current.status === 'Draft' && current.title !== name.trim()) {
-        current = await updateSipatEvent(current.id, { title: name.trim(), description: current.description, startsAt: current.startsAt, endsAt: current.endsAt });
+        current = await createTraining({ title: sent.name.trim(), description: null, ...schedule });
+      } else if (current.status === 'Draft' && current.title !== sent.name.trim()) {
+        current = await updateSipatEvent(current.id, { title: sent.name.trim(), description: current.description, startsAt: current.startsAt, endsAt: current.endsAt });
       }
       // untyped names go out as the board shows them ("Módulo 2" without dates, "Dia 2" with)
-      const saved = await saveSipatPlan(current.id, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn, opensByDay);
+      const saved = await saveSipatPlan(current.id, withDayWord(sent.days, partWord(sent.days.map(day => day.date))).map(toProgramDay), endsOn, sent.opensByDay);
       // the training's period follows what was just saved
       current = withPeriod(current, firstDate, lastDate, endsOn);
-      setDays(saved.map(fromProgramDay)); setDirty(false); setSipat(current); setAutoSave('idle');
+      const untouched = takeSaved(state, sent, saved, true);
+      setSipat(current); setAutoSave('idle');
       // a published training is not done yet: its participants come next (see store)
       if (!published) setNotice('Rascunho salvo.');
-      if (isNew) navigate(`${basePath}/${current.id}`, { replace: true });
+      // opening its address reads the training again: with something still unsaved, it waits for the next save
+      if (isNew && untouched) navigate(`${basePath}/${current.id}`, { replace: true });
       return current.id;
     } catch (failure) {
       setError(getErrorMessage(failure));

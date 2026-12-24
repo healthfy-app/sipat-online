@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { CompanyRegistry, MovedCoordinator, ParticipantAccount, ParticipantProfile } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -11,6 +10,7 @@ import { PasswordReplacement } from './PasswordReplacement';
 import { ProfileFields } from './ProfileFields';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /**
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the
@@ -20,7 +20,7 @@ import { limits } from '@/lib/limits';
  */
 
 export default function EditCollaboratorDialog({ person, me, profile, registry, onClose, onSaved }: {
-  person: ParticipantAccount; profile?: ParticipantProfile; profiles?: ParticipantProfile[]; registry?: CompanyRegistry | null;
+  person: ParticipantAccount; profile?: ParticipantProfile; registry?: CompanyRegistry | null;
   /** The account of whoever is signed in. */
   me?: string;
   onClose: () => void;
@@ -68,10 +68,7 @@ export default function EditCollaboratorDialog({ person, me, profile, registry, 
         <input checked={draft.active} className="size-4 shrink-0 accent-primary" onChange={event => change({ active: event.target.checked })} type="checkbox" />
         <span>Acesso ativo <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span></span>
       </label>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || !changed.any} type="submit">{busy ? 'Salvando...' : 'Salvar alterações'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar alterações" busy={busy} busyAction="Salvando..." disabled={!changed.any} onCancel={onClose} />
     </form>
   </Dialog>;
 }

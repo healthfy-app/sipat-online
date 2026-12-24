@@ -1,10 +1,11 @@
 import { Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ErrorNote } from '@/components/ui/note';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { plain } from '@/lib/search';
+import { useLoaded } from '@/lib/useLoaded';
 import LoadingState from '@/LoadingState';
 import { getPartnerPanel, type PartnerCompanyCard as Card, type PartnerPanel } from './api';
 import PartnerCompanyCard, { trainingMoment } from './PartnerCompanyCard';
@@ -14,6 +15,8 @@ import PartnerHero from './PartnerHero';
 import { enterPartnerCompany } from './partnerMode';
 import PartnerResaleTable from './PartnerResaleTable';
 import { getErrorMessage } from '@/lib/errorMessage';
+
+const sayUnread = (failure: unknown) => getErrorMessage(failure, 'Não foi possível abrir o painel.');
 
 /** What comes first on the panel: what runs now, then what is coming, then the rest; the inactive ones last. */
 const weight = (card: Card) => (!card.isActive ? 9 : { live: 0, soon: 1, past: 2, none: 3 }[trainingMoment(card).tone]);
@@ -26,33 +29,25 @@ export const panelOrder = (cards: Card[]) =>
  * panel as the partner does: it reads, opens nothing and goes into no company from here.
  */
 export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: string; logo?: string | null; manager?: string }) {
-  const [panel, setPanel] = useState<PartnerPanel | null>(null);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
-  const [opened, setOpened] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-    if (!opened) setPanel(null);
-    getPartnerPanel(seeAs).then(value => { if (alive) setPanel(value); },
-      failure => { if (alive) setError(getErrorMessage(failure, 'Não foi possível abrir o painel.')); });
-    return () => { alive = false; };
-  }, [seeAs, opened]);
+  const read = useCallback(() => getPartnerPanel(seeAs), [seeAs]);
+  const { answer: panel, down, load } = useLoaded<PartnerPanel>(read, sayUnread);
 
   const shown = useMemo(() => {
     const term = plain(search.trim());
     return panelOrder(panel?.cards ?? []).filter(card => !term || plain(card.name).includes(term));
   }, [panel, search]);
 
-  if (error) return <Page><ErrorNote framed>{error}</ErrorNote></Page>;
+  if (!panel && down) return <Page><ErrorNote framed retry={load}>{down}</ErrorNote></Page>;
   if (!panel) return <LoadingState>Carregando o painel...</LoadingState>;
 
   return (
     <Page className="gap-6">
+      <ErrorNote framed retry={load}>{down}</ErrorNote>
       <PartnerHero logo={logo} manager={seeAs ? undefined : manager} panel={panel} />
-      {!seeAs && !panel.cards.some(card => card.isDemo) && <PartnerDemoCard onOpened={() => setOpened(count => count + 1)} partner={panel.name} />}
+      {!seeAs && !panel.cards.some(card => card.isDemo) && <PartnerDemoCard onOpened={() => void load()} partner={panel.name} />}
 
       {panel.cards.length === 0 ? (
         <EmptyState className="rounded-2xl bg-card py-14" action={seeAs ? undefined : <NewCompanyButton />}

@@ -1,6 +1,5 @@
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { NativeSelect, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
@@ -8,6 +7,7 @@ import { limits } from '@/lib/limits';
 import { SaleAmountFields, SaleDayFields } from './SaleFields';
 import { SaleValueNote } from './SaleValueNote';
 import { useSaleForm } from './useSaleForm';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** What the dialog is open for: a new sale (of a company already chosen, or of one to choose) or a sale being changed. */
 export interface SaleTarget { company: FinanceCompanyRow | null; sale: FinanceSale | null }
@@ -40,10 +40,7 @@ export function SaleDialog({ report, target, onClose, onSaved }: {
       <Field hint={`${note.length} de ${limits.saleNote}`} htmlFor="sale-note" label="Observação (opcional)">
         <Textarea id="sale-note" maxLength={limits.saleNote} onChange={event => setNote(event.target.value)} placeholder="Como foi fechada, forma de pagamento, nota fiscal..." rows={2} value={note} />
       </Field>
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy} type="submit">{busy ? 'Salvando...' : target.sale ? 'Salvar alteração' : 'Registrar venda'}</Button>
-      </DialogActions>
+      <FormDialogActions action={target.sale ? 'Salvar alteração' : 'Registrar venda'} busy={busy} busyAction="Salvando..." onCancel={onClose} />
     </form>
   </Dialog>;
 }

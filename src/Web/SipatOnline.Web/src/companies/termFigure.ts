@@ -24,8 +24,6 @@ export function termFigure({ company, stage }: LifeCompany): TermFigure {
   return { title: `Aberta até ${dayLabel(until)}`, left, tone: 'open' };
 }
 
-/** The day (yyyy-MM-dd, in Brasília) of a moment the server recorded. */
-
 /**
  * The first day of the term the company is in, when the records say it: the latest renewal, if it gave the current last
  * day, or else the purchase's first thirty days, if they are the last change and gave it. Anything else (a term moved by
@@ -36,7 +34,7 @@ export function periodStart(until: string | null | undefined, history: CompanyRe
   const latest = history.renewals[0];
   const bought = history.changes[0];
   const start = latest ? (latest.until === until ? brasiliaDateOf(latest.at) : null)
-    : bought?.detail.endsWith(`→${until} · compra`) ? brasiliaDateOf(bought.at) : null;
+    : bought?.after === until && bought.origin === 'compra' ? brasiliaDateOf(bought.at) : null;
   return start && start <= today && start <= until ? start : null;
 }
 

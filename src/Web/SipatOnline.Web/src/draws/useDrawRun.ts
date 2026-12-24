@@ -13,7 +13,7 @@ export function useDrawRun(id: string) {
   const [shown, setShown] = useState<number | null>(null);
   const [state, setState] = useState<{ busy: boolean; failure: string }>({ busy: false, failure: '' });
 
-  const load = useCallback(() => { getDraw(id).then(setDraw, failure => setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível abrir o sorteio.') })); }, [id]);
+  const load = useCallback(() => { getDraw(id).then(read => { setDraw(read); setState(current => ({ ...current, failure: '' })); }, failure => setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível abrir o sorteio.') })); }, [id]);
   useEffect(load, [load]);
 
   // true when it went through; a refusal is said and the draw is read again
@@ -35,5 +35,5 @@ export function useDrawRun(id: string) {
     window.setTimeout(() => setRolling(false), wait);
   };
 
-  return { draw, state, rolling, shown, setShown, act, pick };
+  return { draw, load, state, rolling, shown, setShown, act, pick };
 }

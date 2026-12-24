@@ -72,6 +72,19 @@ export function setEditorScope(scope: 'platform' | 'company'): void {
   editorBase = scope === 'company' ? trainingEditor : platformCatalog;
 }
 
+/**
+ * The editor's address as it is now, for a call that waits its turn: the page may be left before it goes, and it still
+ * goes where it was asked. `call` makes a single request.
+ */
+export function keepEditorScope(): <Answer>(call: () => Answer) => Answer {
+  const kept = editorBase;
+  return call => {
+    const now = editorBase;
+    editorBase = kept;
+    try { return call(); } finally { editorBase = now; }
+  };
+}
+
 /** What the company's plan lets it change in one of its trainings. */
 export interface TrainingAccess { editDetails: boolean; editGrid: boolean; editActivities: boolean; uploadVideo: boolean; plan: string; /** False: it also reaches others, and is only seen. */ own?: boolean }
 export interface TrainingEditorData { course: PlatformCourse; access: TrainingAccess; sipatId: string; sipatTitle: string; sipatStatus: string; unavailableVideoIds?: string[] }

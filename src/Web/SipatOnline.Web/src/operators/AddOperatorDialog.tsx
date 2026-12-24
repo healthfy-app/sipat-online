@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { createPlatformOperator, type PlatformOperator } from '@/api';
 import { blankAccount, NewAccountFields } from '@/components/NewAccountFields';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** Gives someone the whole platform: login, name and first password. */
 export default function AddOperatorDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (operator: PlatformOperator) => void }) {
@@ -23,10 +23,7 @@ export default function AddOperatorDialog({ onClose, onCreated }: { onClose: () 
       <form className="grid gap-4" onSubmit={save}>
         <ErrorNote>{error}</ErrorNote>
         <NewAccountFields account={account} id="operator" loginHint="Use nome.sobrenome, sem acento." onChange={setAccount} passwordLabel="Senha" />
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy} type="submit">{busy ? 'Criando...' : 'Criar superusuário'}</Button>
-        </DialogActions>
+        <FormDialogActions action="Criar superusuário" busy={busy} busyAction="Criando..." onCancel={onClose} />
       </form>
     </Dialog>
   );

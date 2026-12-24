@@ -9,6 +9,8 @@ import { addHeatmapSheet } from './excelHeatmapSheet';
 import { addParticipantsSheet } from './excelParticipantsSheet';
 import { readableBrand } from './excelStyle';
 import { addSummarySheet } from './excelSummarySheet';
+import { slug } from '@/lib/fileName';
+import { shownPrimary } from '@/branding';
 
 export interface CompanyExcelReportInput {
   companyName: string;
@@ -39,7 +41,7 @@ export async function buildCompanyExcelReport(input: CompanyExcelReportInput): P
   workbook.created = generatedAt;
   workbook.modified = generatedAt;
 
-  const brand = readableBrand(input.brandColor);
+  const brand = readableBrand(input.brandColor && shownPrimary(input.brandColor));
   addSummarySheet(workbook, input, brand, generatedAt);
   addParticipantsSheet(workbook, input, brand);
   addHeatmapSheet(workbook, input, brand);
@@ -56,9 +58,7 @@ export async function downloadCompanyExcelReport(input: CompanyExcelReportInput)
 }
 
 export function excelReportFileName(companyName: string, date: Date, trainingTitle?: string): string {
-  const slugOf = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const slug = slugOf(companyName) || 'empresa';
+  const company = slug(companyName) || 'empresa';
   const day = brasiliaToday(date);
-  return `relatorio-${(trainingTitle && slugOf(trainingTitle)) || 'treinamentos'}-${slug}-${day}.xlsx`;
+  return `relatorio-${(trainingTitle && slug(trainingTitle)) || 'treinamentos'}-${company}-${day}.xlsx`;
 }

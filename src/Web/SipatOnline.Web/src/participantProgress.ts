@@ -1,4 +1,8 @@
 import type { LearningParticipantProgress, ParticipantAccount } from './api';
+import { plain } from './lib/search';
+
+/** Whether someone has begun a training. */
+export const hasStarted = (row: { completedLessonCount: number; progressPercentage: number }): boolean => row.completedLessonCount > 0 || row.progressPercentage > 0;
 
 export type ParticipantProgressStatus =
   | 'completed'
@@ -72,7 +76,7 @@ export function summarizeParticipants(
     );
     const completedTrackCount = tracks.filter((track) => track.isCompleted).length;
     const hasProgress = tracks.some(
-      (track) => track.completedLessonCount > 0 || track.progressPercentage > 0,
+      hasStarted,
     );
     const status: ParticipantProgressStatus = !participant.isActive
       ? 'inactive'
@@ -122,13 +126,13 @@ export function filterParticipantProgress(
   query: string,
   status: ParticipantProgressFilter,
 ): ParticipantProgressSummary[] {
-  const normalizedQuery = normalize(query);
+  const normalizedQuery = plain(query.trim());
   return participants.filter((summary) => {
     const matchesStatus = status === 'all' || summary.status === status;
     if (!matchesStatus) return false;
     if (!normalizedQuery) return true;
-    return normalize(summary.participant.displayName).includes(normalizedQuery)
-      || normalize(summary.participant.loginIdentifier).includes(normalizedQuery);
+    return plain(summary.participant.displayName.trim()).includes(normalizedQuery)
+      || plain(summary.participant.loginIdentifier.trim()).includes(normalizedQuery);
   });
 }
 
@@ -182,8 +186,4 @@ export function summarizeCompanyProgress(
 
 function count(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-}
-
-function normalize(value: string): string {
-  return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 }

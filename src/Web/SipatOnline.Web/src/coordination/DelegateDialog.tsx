@@ -8,6 +8,7 @@ import { getErrorMessage } from '@/lib/errorMessage';
 import { afterwards, inWords, toggled, type DelegatePerson, type Outcome } from './delegation';
 import { UnitsOfPeople } from './UnitsOfPeople';
 import { WhatItGives } from './WhatItGives';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 export { inWords, type DelegatePerson };
 
@@ -39,10 +40,7 @@ function PeopleOfUnit({ unit, team, people, onClose, onDone }: Outcome & { unit:
       {removed.length > 0
         ? <WarningNote className="font-normal" role="note"><span data-no-translate>{inWords(removed.map(person => person.name))}</span> {removed.length === 1 ? 'deixa' : 'deixam'} de ver <span data-no-translate>{unit.name}</span> agora. O que {removed.length === 1 ? 'montou' : 'montaram'} continua da unidade.</WarningNote>
         : <WhatItGives />}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || (added.length === 0 && removed.length === 0)} type="submit">{busy ? 'Salvando...' : now.length > 0 ? 'Salvar' : 'Delegar coordenação'}</Button>
-      </DialogActions>
+      <FormDialogActions action={now.length > 0 ? 'Salvar' : 'Delegar coordenação'} busy={busy} busyAction="Salvando..." disabled={added.length === 0 && removed.length === 0} onCancel={onClose} />
     </form>
   </Dialog>;
 }

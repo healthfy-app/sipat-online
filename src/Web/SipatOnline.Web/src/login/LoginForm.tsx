@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { primeAntiforgeryToken, type IdentitySession, type TenantBranding } from '@/api';
+import { sessionExpiredMessage } from '@/api/apiError';
+import { forgetSessionEnd, sessionHadEnded } from './sessionNotice';
 import { ErrorNote } from '@/components/ui/note';
 import { useSending } from '@/lib/useSending';
 import { cn } from '@/lib/utils';
@@ -25,6 +27,8 @@ export function LoginForm({ tenant, platform, art, onSignIn, landing }: {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { busy: isSubmitting, error, send } = useSending();
+  const [expired] = useState(sessionHadEnded);
+  useEffect(forgetSessionEnd, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,7 +86,7 @@ export function LoginForm({ tenant, platform, art, onSignIn, landing }: {
           {showPassword ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
-      <ErrorNote className="mb-3 text-sm" framed>{error}</ErrorNote>
+      <ErrorNote className="mb-3 text-sm" framed>{error || (expired && !isSubmitting ? sessionExpiredMessage : '')}</ErrorNote>
       <button
         aria-busy={isSubmitting}
         className="mt-1.5 flex min-h-13.5 w-full cursor-pointer items-center justify-center rounded-xl border-0 bg-primary-strong px-4 font-[inherit] text-base font-bold text-white shadow-[0_0.6rem_1.25rem_color-mix(in_srgb,var(--brand-strong)_22%,transparent)] transition-[background-color,box-shadow,translate] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-strong)_88%,var(--color-forest-deep))] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary-strong disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"

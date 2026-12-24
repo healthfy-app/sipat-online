@@ -7,17 +7,13 @@ import ExtraBadge from './ExtraBadge';
 import InlineText from './InlineText';
 import MiniButton from './MiniButton';
 import type { OutlineActions } from './outlineContract';
+import { clock } from './clock';
 
 /**
  * The arrows and the cross of a row show on the row in hand (and always where there is no pointer), in the cell its
  * duration has: a click on a row never lands on a cross that came under the pointer, and the row keeps its height.
  */
 const rowActions = 'relative z-[1] col-start-3 row-start-1 hidden gap-0.5 max-[860px]:flex';
-
-const momentOf = (milliseconds: number) => {
-  const total = Math.floor(milliseconds / 1000);
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-};
 
 /** A video or a game in its place in the list, with the games that stop the video under it. */
 export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, actBusy, actions }: {
@@ -85,14 +81,14 @@ export default function OutlineItem({ item, selected, atStart, atEnd, gridBusy, 
       {item.kind === 'video' && item.checkpoints.map((checkpoint) => (
         <li key={checkpoint.id}>
           <button
-            aria-label={`Jogo no meio de ${item.title}, aos ${momentOf(checkpoint.timeMilliseconds)}: ${checkpoint.module.title}`}
+            aria-label={`Jogo no meio de ${item.title}, aos ${clock(checkpoint.timeMilliseconds / 1000)}: ${checkpoint.module.title}`}
             className="m-0 flex min-h-6 w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent py-0.5 pl-6 pr-1 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={() => actions.onSelect(item.key)}
-            title={`No meio do vídeo, aos ${momentOf(checkpoint.timeMilliseconds)}: ${checkpoint.module.title}`}
+            title={`No meio do vídeo, aos ${clock(checkpoint.timeMilliseconds / 1000)}: ${checkpoint.module.title}`}
             type="button"
           >
             <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0 opacity-50" />
-            <span className="shrink-0 rounded-full bg-warning-soft px-1.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-warning">{momentOf(checkpoint.timeMilliseconds)}</span>
+            <span className="shrink-0 rounded-full bg-warning-soft px-1.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-warning">{clock(checkpoint.timeMilliseconds / 1000)}</span>
             <span className="min-w-0 truncate" data-no-translate>{checkpoint.module.title}</span>
           </button>
         </li>

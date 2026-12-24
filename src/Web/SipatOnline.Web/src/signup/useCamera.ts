@@ -12,6 +12,8 @@ export function useCamera(phoneCamera: RefObject<HTMLInputElement | null>, onSho
   const video = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   // the camera is let go when it is no longer on screen
   useEffect(() => {
     if (!stream) return;
@@ -23,7 +25,9 @@ export function useCamera(phoneCamera: RefObject<HTMLInputElement | null>, onSho
     onProblem('');
     if (!hasLiveCamera()) { phoneCamera.current?.click(); return; }
     try {
-      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }));
+      const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+      // left before allowing it: the camera is let go at once
+      if (!here.current) opened.getTracks().forEach(track => track.stop()); else setStream(opened);
     } catch { onProblem('Não conseguimos abrir a câmera. Libere o acesso a ela no navegador ou escolha uma foto da galeria.'); }
   }
   function shoot() {

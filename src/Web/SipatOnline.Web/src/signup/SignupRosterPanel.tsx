@@ -12,6 +12,8 @@ import { counts } from './rosterLines';
 import { SignupRosterDialog } from './SignupRosterDialog';
 import { say, signupChanged } from './signupText';
 import { whole } from '@/lib/format';
+import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 
 const pageSize = 100;
 
@@ -19,16 +21,13 @@ const pageSize = 100;
 export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boolean; onAdding: (open: boolean) => void; onChanged: () => Promise<void> }) {
   const [page, setPage] = useState<SignupRosterPage | null>(null);
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [missing, setMissing] = useState(false);
+  const search = useDebounced(query.trim(), 300);
+    const [missing, setMissing] = useState(false);
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(query.trim()); setOffset(0); }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  useResetOn([search], () => setOffset(0));
 
   const [reads] = useState(latestOnly);
   const load = useCallback(async () => {

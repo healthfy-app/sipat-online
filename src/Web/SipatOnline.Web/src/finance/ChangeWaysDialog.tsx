@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { setPaymentWays, type PaymentAccount, type PaymentWays } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';
 import { PasswordField } from './PasswordField';
 import { hasAnyWay, PaymentWaysFields } from './PaymentWaysFields';
 import { useSending } from '@/lib/useSending';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 /** What the site offers to the buyer. The charges already made can still be paid, whatever changes here. */
 export function ChangeWaysDialog({ ways: kept, onClose, onChanged }: { ways: PaymentWays; onClose: () => void; onChanged: (account: PaymentAccount) => void }) {
@@ -23,10 +23,7 @@ export function ChangeWaysDialog({ ways: kept, onClose, onChanged }: { ways: Pay
       <ErrorNote>{error}</ErrorNote>
       <PaymentWaysFields onChange={setWays} ways={ways} />
       <PasswordField onChange={setPassword} value={password} />
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || !password || !hasAnyWay(ways)} type="submit">{busy ? 'Salvando...' : 'Salvar'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar" busy={busy} busyAction="Salvando..." disabled={!password || !hasAnyWay(ways)} onCancel={onClose} />
     </form>
   </Dialog>;
 }

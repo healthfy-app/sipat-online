@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { changePeopleLimit, type PlatformCompanyOverview } from '@/api';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorNote, WarningNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { whole } from '@/lib/format';
+import { limits } from '@/lib/limits';
+import { FormDialogActions } from '@/components/ui/form-dialog-actions';
 
 
 /** The limit in words: "limite de 600 pessoas", "sem limite de pessoas". */
@@ -50,15 +51,12 @@ export default function PeopleLimitDialog({ company, named = false, onClose, onC
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       <ErrorNote>{error}</ErrorNote>
       <Field hint={`Em uso agora: ${whole(used)}. Em branco, sem limite.`} htmlFor="people-limit" label="Pessoas contratadas">
-        <Input className="max-w-40" data-autofocus id="people-limit" inputMode="numeric" max={1000000} min={1} onChange={(event) => setText(event.target.value)} step={1} type="number" value={text} />
+        <Input className="max-w-40" data-autofocus id="people-limit" inputMode="numeric" max={limits.companyPeople} min={1} onChange={(event) => setText(event.target.value)} step={1} type="number" value={text} />
       </Field>
       {next !== null && next < used && <WarningNote>
         A empresa já tem {whole(used)}. Ninguém perde o acesso, mas ninguém novo entra até ficar abaixo de {whole(next)}.
       </WarningNote>}
-      <DialogActions>
-        <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-        <Button disabled={busy || next === limit} type="submit">{busy ? 'Salvando...' : 'Salvar limite'}</Button>
-      </DialogActions>
+      <FormDialogActions action="Salvar limite" busy={busy} busyAction="Salvando..." disabled={next === limit} onCancel={onClose} />
     </form>
   </Dialog>;
 }

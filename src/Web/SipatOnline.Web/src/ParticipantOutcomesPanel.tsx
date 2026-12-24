@@ -50,9 +50,7 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
         {data.certificates.map(certificate => <article className="m-0 min-w-0 rounded-lg bg-transparent p-0 shadow-card" key={certificate.id}>
           <strong data-no-translate>{certificate.eventTitle}</strong>
           <p>Emitido em {brasiliaDay(certificate.issuedAt)}{certificate.isDemonstration ? ' · Demonstrativo' : ''}</p>
-          <a className={classicButton({ variant: 'secondary' })} href={certificateCompanyId
-            ? `/api/platform/companies/${certificateCompanyId}/learning/certificates/${certificate.id}/pdf`
-            : `/api/learning/certificates/${certificate.id}/pdf`}>Baixar certificado PDF</a>
+          <a className={classicButton({ variant: 'secondary' })} href={certificatePdfUrl(certificate.id, false, certificateCompanyId ?? null)}>Baixar certificado PDF</a>
         </article>)}
       </>}
     </CourseDialog>}
@@ -60,3 +58,4 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
 }
 import LoadingState from './LoadingState';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { certificatePdfUrl } from './api/certificates';

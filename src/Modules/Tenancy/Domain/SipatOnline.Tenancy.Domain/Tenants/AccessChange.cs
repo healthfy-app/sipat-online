@@ -11,8 +11,11 @@ public sealed record AccessChange(Guid CompanyId, DateOnly? Before, DateOnly? Af
     /// <summary>Where it came from in a few words, or what the operation typed; null when it typed nothing.</summary>
     public string? Note => AccessWords.From(Origin, Reason);
 
+    /// <summary>The note and, after a dot, the mark of a reopening; empty when there is neither.</summary>
+    public string From => $"{Note}{(IsReopening ? CompanyAccess.ReopeningMark : "")}".TrimStart(' ', '·');
+
     /// <summary>
-    /// What the page of the company and its audit say: "old→new" as yyyy-MM-dd, "sem prazo" for no term, the note after a dot
+    /// What the audit says: "old→new" as yyyy-MM-dd, "sem prazo" for no term, the note after a dot
     /// when there is one, and the mark of a reopening.
     /// </summary>
     public string Detail =>

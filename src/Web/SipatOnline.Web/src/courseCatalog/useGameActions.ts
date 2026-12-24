@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createGameModule, deleteGameModule, getLibraryGameMetrics, setGameSubjects as fileGame, setGamesRanking,
   type GameDifficulty, type GameModule, type LibraryGameMetric,
@@ -13,6 +13,9 @@ export function useGameActions({ tab, gameSubjects, setBusy: setIsDeleting, onEr
   tab: CatalogTab; gameSubjects: Map<string, string[]>; setBusy: (busy: boolean) => void;
   onError: (message: string) => void; onModulesChanged: (message: string) => Promise<void>;
 }) {
+  // versions created whose assuntos did not save: the next try goes on from them instead of creating others
+  const unfiled = useRef(new Map<string, GameModule>());
+
   async function removeGame(module: GameModule) {
     const usage = module.usageCount > 0
       ? ` Ele está em ${pluralize(module.usageCount, 'treinamento', 'treinamentos')} e sairá desses treinamentos.`
@@ -36,9 +39,12 @@ export function useGameActions({ tab, gameSubjects, setBusy: setIsDeleting, onEr
     setIsDeleting(true);
     try {
       const { title, gameType, questions, content, countsForRanking } = module;
-      const saved = await createGameModule({ title, gameType, questions, content, countsForRanking, difficulty: level });
+      const asked = `${module.id}/${level}`;
+      const saved = unfiled.current.get(asked) ?? await createGameModule({ title, gameType, questions, content, countsForRanking, difficulty: level });
+      unfiled.current.set(asked, saved);
       const filed = gameSubjects.get(module.id) ?? [];
       if (filed.length > 0) await fileGame(saved.id, filed);
+      unfiled.current.delete(asked);
       await onModulesChanged(`"${title}" agora também existe no nível ${levelLabel(level).toLowerCase()}.`);
     } catch (failure) {
       onError(getErrorMessage(failure));

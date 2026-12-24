@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { getCertificateTemplate, saveCertificateTemplate, type CertificateTemplate } from '../api';
-import { fitPicture } from '@/lib/fitPicture';
+import { fitPng } from '@/lib/fitPicture';
 import { readAsBase64 } from '../appearance/readAsBase64';
 import { MAX_PICKED_BYTES, slots, untouched, type Draft, type Slot, type SlotDefinition } from './certificateSlots';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -55,7 +55,7 @@ export function useCertificateDraft() {
     setReading(true);
     try {
       // redrawn as a plain PNG of the right size: whatever the designer exported, the certificate can draw it
-      const fitted = await fitPicture(file, maxSide, maxBytes);
+      const fitted = await fitPng(file, maxSide, maxBytes);
       if (fitted !== null) {
         setDraft(slot, { base64: fitted, type: 'image/png', remove: false, name: file.name });
         return;

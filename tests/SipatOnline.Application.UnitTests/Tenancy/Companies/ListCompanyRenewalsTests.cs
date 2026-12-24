@@ -53,12 +53,12 @@ public sealed class ListCompanyRenewalsTests
                 new CompanyRenewal(First.AddDays(-5), CompanyRenewal.Operation, new DateOnly(2027, 1, 4)),
             ],
             result.Value.Renewals);
-        // the words the page shows are the ones the audit always had
+        // where each one came from, in the words the audit always had
         Assert.Equal(
             [
-                new CompanyAccessChange(First.AddDays(40), "2027-02-09→2027-03-31 · Pedido da Aurora · reabertura"),
-                new CompanyAccessChange(First.AddDays(30), "2027-02-09→sem prazo"),
-                new CompanyAccessChange(First, "sem prazo→2027-02-09 · compra"),
+                new CompanyAccessChange(First.AddDays(40), new DateOnly(2027, 2, 9), new DateOnly(2027, 3, 31), "Pedido da Aurora · reabertura"),
+                new CompanyAccessChange(First.AddDays(30), new DateOnly(2027, 2, 9), null, ""),
+                new CompanyAccessChange(First, null, new DateOnly(2027, 2, 9), "compra"),
             ],
             result.Value.Changes);
         Assert.Equal(["site", "reopenings:200", $"latest:{ListCompanyRenewals.LatestChanges}"], history.Asked);

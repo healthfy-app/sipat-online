@@ -200,7 +200,7 @@ export function changeCompanyAccess(companyId: string, accessUntil: string | nul
 export interface CompanyRenewal { at: string; origin: 'site' | 'operation'; /** The last open day it gave (yyyy-MM-dd); null when the record does not say. */ until: string | null }
 
 /** The times a company was opened again, newest first, and the latest changes of its last day ("old→new · origin"). */
-export interface CompanyRenewals { renewals: CompanyRenewal[]; changes: { at: string; detail: string }[] }
+export interface CompanyRenewals { renewals: CompanyRenewal[]; changes: { at: string; before: string | null; after: string | null; origin: string }[] }
 
 /** For the operation: each renewal of the company and the latest changes of its last open day. */
 export function getCompanyRenewals(companyId: string): Promise<CompanyRenewals> {
