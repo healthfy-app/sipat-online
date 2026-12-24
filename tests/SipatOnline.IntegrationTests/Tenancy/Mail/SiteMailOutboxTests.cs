@@ -43,21 +43,28 @@ public sealed class SiteMailOutboxTests
         Assert.Empty(await outbox.TakeDueAsync(now, now + Hold, Batch, CancellationToken.None));
 
         // a failure gives it back for another try and keeps the reason, cut to what the column holds
-        await outbox.PutOffAsync(taken.Id, now, new string('x', SiteMailEntity.ErrorLength + 100), CancellationToken.None);
+        await outbox.PutOffAsync(taken, now, new string('x', SiteMailEntity.ErrorLength + 100), CancellationToken.None);
         var again = Assert.Single(await outbox.TakeDueAsync(now, now + Hold, Batch, CancellationToken.None));
         Assert.Equal((taken.Id, 2), (again.Id, again.Attempts));
         Assert.Equal(SiteMailEntity.ErrorLength, (await Row(db, taken.Id)).LastError!.Length);
 
         // sent, it never leaves again: an hour later only the welcome is due
-        await outbox.MarkSentAsync(taken.Id, now, CancellationToken.None);
+        await outbox.MarkSentAsync(again, now, CancellationToken.None);
         var sent = await Row(db, taken.Id);
         Assert.Equal((true, true, true), (sent.SentAt is not null, sent.DueAt is null, sent.LastError is null));
         var later = now.AddHours(2);
         var welcome = Assert.Single(await outbox.TakeDueAsync(later, later + Hold, Batch, CancellationToken.None));
         Assert.Equal((SiteMailKind.PortalOpened, 1), (welcome.Kind, welcome.Attempts));
 
+        // asked for again while it left, it is still to leave: what is said of the one that left does not touch it
+        await outbox.AgainAsync(SiteMailKind.PortalOpened, order, TimeSpan.Zero, CancellationToken.None);
+        await outbox.PutOffAsync(welcome, null, "from before", CancellationToken.None);
+        await outbox.MarkSentAsync(welcome, later, CancellationToken.None);
+        var asked = Assert.Single(await outbox.TakeDueAsync(later, later + Hold, Batch, CancellationToken.None));
+        Assert.Equal((welcome.Id, 1), (asked.Id, asked.Attempts));
+
         // given up, it stays in the table with the reason and is never taken
-        await outbox.PutOffAsync(welcome.Id, null, "waited too long", CancellationToken.None);
+        await outbox.PutOffAsync(asked, null, "waited too long", CancellationToken.None);
         Assert.Empty(await outbox.TakeDueAsync(later.AddDays(30), later.AddDays(31), Batch, CancellationToken.None));
         Assert.Equal("waited too long", (await Row(db, welcome.Id)).LastError);
     }

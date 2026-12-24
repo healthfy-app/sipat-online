@@ -88,7 +88,7 @@ internal sealed class RenewalScene
 
     private PaidOrder Paid => new(Door, Orders, Renewals, Mails);
 
-    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(new FakeLooseCharges(Gateway), new FakePaidTwiceAlarm()), Clock);
+    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(new FakeLooseCharges(Gateway), new FakePaymentAlarm()), Clock);
 
     private LastCharge Last => new(Orders, Gateway, new FakeLooseCharges(Gateway), Settler, Clock);
 
@@ -99,7 +99,7 @@ internal sealed class RenewalScene
         "ana@aurora.test", "(11) 98888-7777", method, Guid.NewGuid(), Address, ticket ?? RenewalTickets.Issue(CompanyId));
 
     public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), RenewalTickets), Next, Clock)
+        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), RenewalTickets, new FakePartnerTickets()), Next, Clock)
             .HandleAsync(command, CancellationToken.None);
 
     /// <summary>The order placed and nothing noted yet.</summary>

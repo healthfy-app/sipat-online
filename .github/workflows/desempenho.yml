@@ -1,0 +1,203 @@
+name: Desempenho
+
+# compara o custo de cada rota e tela antes e depois de um conjunto de mudanças, na mesma máquina, com a produção de
+# mentira de tests/carga/bancada: roda nas branches perf/** e a pedido, nunca trava um PR
+on:
+  push:
+    branches: ['perf/**']
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Com o que comparar
+        default: origin/dev
+
+permissions:
+  contents: read
+
+# uma medição que começou vai até o fim; do que chegar enquanto isso, mede-se só o último
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BASE: ${{ inputs.base || 'origin/dev' }}
+
+jobs:
+  imagens:
+    name: Imagem ${{ matrix.parte }} (${{ matrix.versao }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        versao: [antes, depois]
+        parte: [api, web]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: O código desta versão
+        id: codigo
+        run: |
+          if [ "${{ matrix.versao }}" = antes ]; then git checkout --quiet --detach "$(git merge-base HEAD "$BASE")"; fi
+          git log -1 --oneline
+          echo "chave=imagem-${{ matrix.parte }}-$(git rev-parse HEAD:src HEAD:Dockerfile HEAD:deploy/nginx | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: A mesma imagem de antes, se nada mudou
+        id: guardada
+        uses: actions/cache@v4
+        with:
+          path: imagem.tar.zst
+          key: ${{ steps.codigo.outputs.chave }}
+
+      - name: Construir
+        if: steps.guardada.outputs.cache-hit != 'true'
+        run: |
+          arquivo=Dockerfile; [ "${{ matrix.parte }}" = web ] && arquivo=deploy/nginx/Dockerfile
+          docker build --file "$arquivo" --tag sipat-${{ matrix.parte }}:bancada .
+          docker save sipat-${{ matrix.parte }}:bancada | zstd -3 -T0 -o imagem.tar.zst
+
+      - name: Entregar
+        run: mv imagem.tar.zst ${{ matrix.parte }}-${{ matrix.versao }}.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagem-${{ matrix.parte }}-${{ matrix.versao }}
+          path: ${{ matrix.parte }}-${{ matrix.versao }}.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  peso:
+    name: Peso do JavaScript
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Do que é feito o que o navegador baixa
+        run: |
+          (cd SipatOnline.Web && npx vite build --sourcemap --manifest --logLevel warn)
+          node ../../tests/carga/bancada/peso.mjs SipatOnline.Web/dist
+
+  medir:
+    name: Medir ${{ matrix.oque }}
+    needs: imagens
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { oque: o servidor, roteiro: medir }
+          - { oque: as telas, roteiro: telas }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Buscar as imagens
+        uses: actions/download-artifact@v4
+        with:
+          pattern: imagem-*
+          merge-multiple: true
+          path: imagens
+
+      - name: Uma senha só desta máquina
+        run: |
+          SENHA="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$SENHA"
+          echo "SENHA=$SENHA" >> "$GITHUB_ENV"
+
+      - name: Preparar as duas versões
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)'; free -m | head -2
+          tests/carga/bancada/bancada.sh preparar "$BASE" antes
+          tests/carga/bancada/bancada.sh preparar HEAD depois
+
+      - name: Medir antes
+        run: |
+          tests/carga/bancada/bancada.sh subir ../antes antes
+          node tests/carga/bancada/${{ matrix.roteiro }}.mjs antes.json
+          tests/carga/bancada/bancada.sh descer ../antes antes
+
+      - name: Medir depois
+        run: |
+          tests/carga/bancada/bancada.sh subir ../depois depois
+          node tests/carga/bancada/${{ matrix.roteiro }}.mjs depois.json
+          tests/carga/bancada/bancada.sh descer ../depois depois
+
+      - name: Comparar
+        run: node tests/carga/bancada/comparar.mjs antes.json depois.json | tee resumo.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medicao-${{ matrix.roteiro }}
+          path: |
+            antes.json
+            depois.json
+            resumo.md
+            tests/carga/bancada/db-init-*.log
+          retention-days: 30
+
+  perfil:
+    name: Em que a API gasta o processador
+    needs: imagens
+    # só a pedido: não compara nada, e o perf leva meia hora
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      PERFIL: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Buscar as imagens
+        uses: actions/download-artifact@v4
+        with:
+          pattern: imagem-*-depois
+          merge-multiple: true
+          path: imagens
+
+      - name: Uma senha só desta máquina
+        run: |
+          SENHA="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$SENHA"
+          echo "SENHA=$SENHA" >> "$GITHUB_ENV"
+
+      - name: Subir
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq "linux-tools-$(uname -r)" >/dev/null || sudo apt-get install -y -qq linux-tools-azure >/dev/null
+          tests/carga/bancada/bancada.sh preparar HEAD depois
+          tests/carga/bancada/bancada.sh subir ../depois depois
+
+      - name: Tirar o perfil
+        run: tests/carga/bancada/perfil.sh perfil
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perfil
+          path: perfil
+          retention-days: 30

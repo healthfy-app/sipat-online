@@ -7,7 +7,7 @@ import { cn } from './lib/utils';
 
 const panelClasses = 'w-[min(100%,28rem)] max-h-[calc(100dvh-2.5rem)] overflow-auto overscroll-contain rounded-[1rem] border border-solid border-border bg-card p-[1.375rem] text-foreground shadow-[0_1.25rem_4rem_--alpha(var(--color-scrim)/20%)] motion-safe:origin-[50%_70%] motion-safe:animate-dialog-arrive max-[681px]:max-h-[calc(100dvh-1.5rem)] max-[681px]:p-[1rem]';
 // the participant's dialog, over the trainings
-const learnerPanel = "w-[min(100%,56rem)] rounded-[1.25rem] border-edge bg-white p-[clamp(1.25rem,3vw,2rem)] text-forest [font-family:'Plus_Jakarta_Sans',Inter,Arial,sans-serif] max-[681px]:p-[clamp(1.25rem,3vw,2rem)] max-[601px]:p-[1.1rem]";
+const learnerPanel = "w-[min(100%,56rem)] rounded-[1.25rem] border-edge bg-white p-[clamp(1.25rem,3vw,2rem)] text-forest font-learner max-[681px]:p-[clamp(1.25rem,3vw,2rem)] max-[601px]:p-[1.1rem]";
 const closeClasses = 'grid size-[2rem] shrink-0 cursor-pointer place-items-center rounded-[0.375rem] border-0 bg-transparent p-0 text-[1.5rem] leading-none text-muted-foreground hover:bg-muted hover:text-foreground motion-safe:transition-[background-color,border-color,color,box-shadow,transform] motion-safe:[transition-duration:140ms] motion-safe:[transition-timing-function:ease,ease,ease,ease,var(--ease-out)]';
 
 export default function CourseDialog({ title, onClose, children, wide = false, busy = false, learner = false }: {

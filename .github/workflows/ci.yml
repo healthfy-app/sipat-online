@@ -149,6 +149,18 @@ jobs:
             curl --insecure --fail --silent --show-error "$address/" | grep -q 'id="root"' || { docker logs web-http; docker logs web-https; exit 1; }
             test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' "$address/health/ready")" = 502
           done
+          # the main script comes as each browser reads it (brotli, gzip, whole), says so, and is the same script
+          script="$(curl --insecure --silent https://127.0.0.1:8443/ | grep -o '/assets/index-[^"]*\.js')"
+          for coding in br gzip identity; do
+            curl --insecure --fail --silent --show-error --header "Accept-Encoding: $coding" --dump-header "$coding.headers" --output "$coding.js" "https://127.0.0.1:8443$script"
+            grep -qi '^content-type: .*javascript' "$coding.headers"
+            grep -qi '^vary: accept-encoding' "$coding.headers"
+          done
+          grep -qi '^content-encoding: br' br.headers
+          grep -qi '^content-encoding: gzip' gzip.headers
+          if grep -qi '^content-encoding' identity.headers; then exit 1; fi
+          node -e 'process.stdout.write(require("zlib").brotliDecompressSync(require("fs").readFileSync("br.js")))' | cmp - identity.js
+          gzip --decompress --stdout < gzip.js | cmp - identity.js
 
       # the site is an image of its own: built, started, and asked for a page of the app (the checkout) and its headers
       - name: Build and try the site image

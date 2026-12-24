@@ -1,4 +1,4 @@
-using System.Net.Mail;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Identity;
 
@@ -10,11 +10,5 @@ public static class RecoveryAddress
 {
     public static string? Of(string? email, string? login) => Address(email) ?? Address(login);
 
-    private static string? Address(string? text)
-    {
-        var written = text?.Trim();
-        if (string.IsNullOrEmpty(written) || written.Contains(' ', StringComparison.Ordinal)) return null;
-        if (!MailAddress.TryCreate(written, out var address) || address.Address != written) return null;
-        return address.Host.Contains('.', StringComparison.Ordinal) ? written : null;
-    }
+    private static string? Address(string? text) => text?.Trim() is { } written && EmailAddress.IsOne(written) ? written : null;
 }

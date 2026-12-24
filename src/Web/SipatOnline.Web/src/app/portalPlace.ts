@@ -1,9 +1,8 @@
 import { getCompanyAdministrationId, type IdentitySession } from '../api';
 import { isCompanyPanelMode } from '../companies/companyContextMode';
 
-/** Where the person is in the portal, by who is signed in and the address. */
+/** Where who administrates, or operates, is in the portal, by who is signed in and the address. */
 export function portalPlace(session: IdentitySession, pathname: string, manages: boolean) {
-  const isLearnerOnly = session.can.learn && !manages && !session.can.operate;
   // a coordinator: everything of the company's pages is of their units, and of no other
   const mine = manages && !session.can.wholeCompany;
   const isPlatformOperator = session.can.operate;
@@ -18,7 +17,7 @@ export function portalPlace(session: IdentitySession, pathname: string, manages:
   // the course editor takes the whole screen
   const editing = /^\/platform\/courses\/[^/]+\/edit$/.test(pathname);
 
-  return { isLearnerOnly, mine, isPlatformOperator, companyWorkspaceId, isPlatformCompanyContext, companyPages, unitScopeCompany, editing };
+  return { mine, isPlatformOperator, companyWorkspaceId, isPlatformCompanyContext, companyPages, unitScopeCompany, editing };
 }
 
 export type PortalPlace = ReturnType<typeof portalPlace>;

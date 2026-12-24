@@ -64,8 +64,8 @@ public static partial class QuoteRequestRules
     private static partial Regex Cnpj();
 
     /// <summary>
-    /// The mailbox an address arrives at, for a ceiling to count it once: "ana+1@empresa.com", "\"ana\"@empresa.com" and
-    /// "ana@empresa.com." all arrive where "ana@empresa.com" does.
+    /// The mailbox an address arrives at, for a ceiling to count it once: "ana+1@empresa.com" and "\"ana\"@empresa.com" both
+    /// arrive where "ana@empresa.com" does.
     /// </summary>
     public static string Mailbox(string email)
     {
@@ -73,6 +73,6 @@ public static partial class QuoteRequestRules
         if (at < 0) return email;
         var box = email[..at].Replace("\"", string.Empty, StringComparison.Ordinal).Replace("\\", string.Empty, StringComparison.Ordinal);
         var plus = box.IndexOf('+', StringComparison.Ordinal);
-        return $"{(plus > 0 ? box[..plus] : box)}@{email[(at + 1)..].TrimEnd('.')}";
+        return $"{(plus > 0 ? box[..plus] : box)}@{email[(at + 1)..]}";
     }
 }

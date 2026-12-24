@@ -100,13 +100,13 @@ public sealed class DayDeliveryTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    public async Task From_the_moment_its_training_ends_a_day_somebody_started_stays_as_it_was(int ticksLeft, bool over)
+    public async Task From_the_midnight_in_Brasilia_after_its_last_day_a_day_somebody_started_stays_as_it_was(int ticksLeft, bool over)
     {
         var day = Day(0, "Segunda", opening, heights);
         Had(day, opening);
         published.Started = true;
 
-        var delivered = await DeliverAsync(training with { EndsAt = DayScene.Now.AddTicks(ticksLeft) }, day);
+        var delivered = await DeliverAsync(training with { EndsAt = CompanyAccess.EndedBy(DayScene.Now).AddTicks(ticksLeft) }, day);
 
         Assert.Equal(new ProgramApplication(1, Created: 0, Updated: over ? 0 : 1, Kept: over ? 1 : 0, over), delivered.Value);
     }

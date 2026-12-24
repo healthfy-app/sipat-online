@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Orders.Renewals;
 
@@ -11,11 +12,17 @@ public interface ISiteRenewalStore
     /// <summary>The newest order of a company, the one that opened it or a renewal; null when it never bought on the site.</summary>
     Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
+    /// <summary>The renewals of a company that still count: each reopened it, and keeps what the company had before.</summary>
+    Task<IReadOnlyList<SiteOrder>> CountedOfCompanyAsync(Guid companyId, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Keeps in a renewal what its company had before it, the date, the plan and the limit, and the date it gives. False when it keeps them already,
-    /// because the renewal reopened the company before: then nothing changes.
+    /// Keeps in a renewal what its company had before it, and the date it gives. False when it keeps them already, because the
+    /// renewal reopened the company before: then nothing changes.
     /// </summary>
-    Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, DateOnly renewedUntil, CancellationToken cancellationToken);
+    Task<bool> KeepPreviousAsync(Guid id, CompanyTerm previous, DateOnly renewedUntil, CancellationToken cancellationToken);
+
+    /// <summary>Changes what a renewal that counts keeps and the date it gave, once one that came before it was undone.</summary>
+    Task MovePreviousAsync(SiteOrder renewal, CancellationToken cancellationToken);
 
     /// <summary>Forgets what a renewal kept, once it was given back to the company. False when it kept nothing.</summary>
     Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken);

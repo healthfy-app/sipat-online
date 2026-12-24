@@ -83,7 +83,7 @@ server {
 
     # what the site sends to the platform (the quotes and the orders, RAFA-0004) and the notices of Asaas: the API answers it as the base domain, the operation's
     location /api/site/ {
-        proxy_pass http://api:8080;
+        proxy_pass http://sipat_online_api;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header Connection "";

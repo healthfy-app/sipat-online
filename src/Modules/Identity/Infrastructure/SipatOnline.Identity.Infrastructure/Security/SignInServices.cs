@@ -50,6 +50,7 @@ internal static class SignInServices
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<PlatformDbContext>()
+            .AddUserManager<AccountManager>()
             .AddDefaultTokenProviders();
         services.AddOptions<IdentityOptions>().Configure<IOptions<AccountSecurityOptions>>((identity, security) =>
         {

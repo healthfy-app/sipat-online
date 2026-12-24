@@ -38,9 +38,15 @@ export function isCnpj(value: string): boolean {
   return checkDigit(12) === Number(c[12]) && checkDigit(13) === Number(c[13]);
 }
 
-/** (31) 99999-0000 or (31) 3333-0000, as it is typed. */
+/** The digits of a phone without the country's 55 in front, which only a number of more than eleven digits has. */
+export const localPhone = (value: string) => digitsOf(value).replace(/^55(?=\d{10})/, '');
+
+/**
+ * (31) 99999-0000 or (31) 3333-0000, as it is typed or pasted. The 55 is also the area code of Santa Maria: a mobile already
+ * written with it keeps it when a digit too many is typed.
+ */
 export function maskPhone(value: string): string {
-  const d = digitsOf(value).slice(0, 11);
+  const d = (value.startsWith('(55) 9') ? digitsOf(value) : localPhone(value)).slice(0, 11);
   if (!d) return '';
   if (d.length <= 2) return `(${d}`;
   const area = d.slice(0, 2);

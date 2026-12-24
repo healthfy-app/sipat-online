@@ -17,6 +17,11 @@ export function managesCompany(session: IdentitySession): boolean {
   return session.can.manage && isInside(session);
 }
 
+/** Only takes the trainings: administrates nothing, and is not of the operation. */
+export function learnsOnly(session: IdentitySession): boolean {
+  return session.can.learn && !managesCompany(session) && !session.can.operate;
+}
+
 export function clearCompanyAdministration(): void {
   configureCompanyAdministration(null);
   [companyContextKey, partnerCompanyKey].forEach(key => sessionStorage.removeItem(key));
