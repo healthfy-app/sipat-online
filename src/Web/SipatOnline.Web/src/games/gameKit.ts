@@ -98,3 +98,6 @@ export function formatSeconds(total: number) {
   const seconds = total % 60;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** How far into the board the participant is, for the bar over it. */
+export interface HudProgress { done: number; total: number; label: string }

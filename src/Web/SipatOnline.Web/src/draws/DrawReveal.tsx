@@ -2,11 +2,11 @@ import { Gift, PartyPopper } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DrawLive } from '@/api';
 import { cn } from '@/lib/utils';
-import { Avatar } from '@/profile/Avatar';
 import { Confetti } from './Confetti';
 import PrizePhoto from './PrizePhoto';
 import { reelOf } from './drawTimeline';
 import { prizeLabel } from './drawWords';
+import { RevealFace } from './RevealFace';
 
 /** Which prize of the show is on: a short line for each, the one of the moment wider. With many, the count is said. */
 function Turns({ count, turn }: { count: number; turn: number }) {
@@ -17,8 +17,6 @@ function Turns({ count, turn }: { count: number; turn: number }) {
       index === turn ? 'w-8 bg-white' : index < turn ? 'w-3 bg-signal' : 'w-3 bg-white/20')} key={index} />)}
   </ol>;
 }
-
-const face = 'size-[min(56vw,15rem)] text-[clamp(2.5rem,12vw,4.5rem)] font-display';
 
 /**
  * One winner's turn of the show: the prize, the faces of the urn passing (the same ones on every screen, slower and
@@ -53,15 +51,7 @@ export function DrawReveal({ live, turn, step, still }: { live: DrawLive; turn: 
     <div className="grid place-items-center min-[761px]:flex min-[761px]:items-center min-[761px]:gap-12">
       {photo && <PrizePhoto alt={winner.prizeName ?? `${winner.prize}º prêmio`} url={photo}
         className="z-10 col-start-1 row-start-1 size-20 translate-x-3 translate-y-3 self-end justify-self-end rounded-2xl bg-none bg-white/[0.08] shadow-[0_24px_50px_-20px_rgb(0_0_0/85%)] ring-4 ring-(--rank-deep) min-[761px]:size-44 min-[761px]:translate-none min-[761px]:rounded-3xl min-[761px]:ring-white/15" />}
-      <div className="relative col-start-1 row-start-1 grid place-items-center">
-        <span aria-hidden="true" className={cn('absolute -inset-3.5 rounded-full border-[3px] transition-colors duration-300',
-          landed ? 'border-signal' : 'border-dashed border-signal/70 motion-safe:animate-spin motion-safe:[animation-duration:2.4s]')} />
-        {landed
-          ? <Avatar className={cn(face, 'bg-white/15 text-white shadow-[0_0_90px_14px] ring-8 shadow-signal/35 ring-signal motion-safe:animate-rise-in')} key="winner" name={winner.name} picture={winner.picture ?? null} />
-          : passing
-            ? <Avatar className={cn(face, 'bg-white/15 text-white ring-8 ring-white/15')} key={`${step}-${passing.personId}`} name={passing.name} picture={passing.picture} />
-            : <span aria-hidden="true" className={cn(face, 'grid place-items-center rounded-full bg-white/[0.08] font-bold text-white/35 ring-8 ring-white/15')}>?</span>}
-      </div>
+      <RevealFace passing={passing} step={step} winner={winner} />
     </div>
 
     <div className="grid min-h-[5.75rem] content-start justify-items-center gap-1.5">
