@@ -28,6 +28,7 @@ public sealed class CompanyCatalogTests
         var (category, subject) = (new CourseCategory(Guid.NewGuid(), "Postura"), new VideoSubject(Guid.NewGuid(), "Incêndio"));
         var subjects = new FakeSubjects(subject);
         subjects.OfVideos.Add((scene.Video.Id, subject.Id));
+        subjects.OfVideos.Add((hiddenVideo.Id, subject.Id));
         var plan = new FakeProgramPlan(hiddenVideo.Id);
 
         var catalog = (await new GetCompanyCatalog(plan, new BlockedVideos(plan, new FakeProgramQueries(), at.Tenant), reads,

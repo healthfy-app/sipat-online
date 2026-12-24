@@ -50,13 +50,11 @@ public sealed class LearningExperienceTests
     {
         var day = ParticipationScene.Day(ParticipationScene.Lesson()) with
         {
-            HasCover = true,
             Training = new DayTraining("SIPAT 2027", ParticipationScene.Now, ParticipationScene.Now.AddDays(5), "Published", true, DateTimeOffset.FromUnixTimeMilliseconds(99)),
         };
 
         var track = LearningExperience.Of(day).Track;
 
-        Assert.Equal($"/api/learning/tracks/{day.TrackId:D}/cover?v={day.RevisionId:N}", track.CoverUrl);
         Assert.Equal($"/api/learning/tracks/{day.TrackId:D}/training-cover?v=99", track.SipatCoverUrl);
         Assert.Equal(("SIPAT 2027", "Published", ParticipationScene.Now.AddDays(5)), (track.SipatTitle, track.SipatStatus, track.SipatEndsAt));
     }
@@ -66,7 +64,7 @@ public sealed class LearningExperienceTests
     {
         var track = LearningExperience.Of(ParticipationScene.Day()).Track;
 
-        Assert.Equal(((string?)null, (string?)null, (string?)null), (track.CoverUrl, track.SipatCoverUrl, track.SipatTitle));
+        Assert.Equal(((string?)null, (string?)null), (track.SipatCoverUrl, track.SipatTitle));
         Assert.Equal((0, 0, 0), (track.LessonCount, track.CompletedLessonCount, track.ProgressPercentage));
     }
 }

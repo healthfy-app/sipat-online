@@ -27,8 +27,9 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfSignupLinkStore.cs"] = 1,
         // a quality report sent with another company's session id is refused, not taken as a new session
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Quality/EfPlaybackQualityStore.cs"] = 1,
-        // a YouTube or Vimeo link is unique on the whole platform: one another company registered is found to be refused (409)
-        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/EfVideoLibraryStore.cs"] = 1,
+        // a YouTube or Vimeo link is unique on the whole platform: one another company registered is found to be refused (409);
+        // and a deleted video is no longer of any company
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/EfVideoLibraryStore.cs"] = 2,
         // the operation's game library counts every company, in one cache entry
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGameMetricsReads.cs"] = 1,
         // the trainings that are out, for the pages of a partner, kept to the companies they are asked for

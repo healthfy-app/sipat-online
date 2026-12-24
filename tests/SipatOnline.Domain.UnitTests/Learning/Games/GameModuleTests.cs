@@ -12,7 +12,8 @@ public sealed class GameModuleTests
     [Theory]
     [InlineData(GamificationGameType.Quiz)]
     [InlineData(GamificationGameType.Scenario)]
-    public void A_quiz_and_a_scenario_ask_their_questions(GamificationGameType type) => Assert.Equal([Helmet], Game(type).Asks());
+    public void A_quiz_and_a_scenario_ask_their_questions(GamificationGameType type) =>
+        Assert.Equal([new AskedQuestion(0, null, Helmet.Text, Helmet.Options, Helmet.CorrectIndex)], Game(type).Asks());
 
     [Fact]
     public void Each_card_asks_whether_its_situation_is_safe()

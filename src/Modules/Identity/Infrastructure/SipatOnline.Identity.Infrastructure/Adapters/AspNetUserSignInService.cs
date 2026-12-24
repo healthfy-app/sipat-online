@@ -12,7 +12,7 @@ namespace SipatOnline.Identity.Infrastructure.Adapters;
 
 /// <summary>
 /// The session cookie of ASP.NET Identity. A wrong password counts toward the lockout of the account. Each password is
-/// checked in its turn (<see cref="PasswordTurns"/>).
+/// checked in its turn (<see cref="AccountManager"/>).
 /// </summary>
 public sealed class AspNetUserSignInService(
     PlatformDbContext dbContext,
@@ -37,7 +37,7 @@ public sealed class AspNetUserSignInService(
             account => account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
         return user is { IsActive: true }
-            ? await PasswordOpensAsync(user, password, cancellationToken)
+            ? await PasswordOpensAsync(user, password)
             : await RefusedAsync(password, cancellationToken);
     }
 
@@ -55,7 +55,7 @@ public sealed class AspNetUserSignInService(
             account => account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
         return user is { IsActive: true } && await userManager.IsInRoleAsync(user, PlatformRoles.PlatformOperator)
-            ? await PasswordOpensAsync(user, password, cancellationToken)
+            ? await PasswordOpensAsync(user, password)
             : await RefusedAsync(password, cancellationToken);
     }
 
@@ -89,7 +89,6 @@ public sealed class AspNetUserSignInService(
         return signInManager.SignOutAsync();
     }
 
-    private async Task<bool> PasswordOpensAsync(PlatformIdentityUser user, string password, CancellationToken cancellationToken) =>
-        (await PasswordTurns.TakeAsync(
-            () => signInManager.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true), cancellationToken)).Succeeded;
+    private async Task<bool> PasswordOpensAsync(PlatformIdentityUser user, string password) =>
+        (await signInManager.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true)).Succeeded;
 }

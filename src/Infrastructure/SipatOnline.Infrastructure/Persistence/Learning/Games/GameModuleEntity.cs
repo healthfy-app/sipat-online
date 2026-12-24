@@ -12,6 +12,9 @@ public sealed class GameModuleEntity
 
     public string? ContentJson { get; set; }
 
+    /// <summary>The number of the next question written in it (see QuestionNumbers): the first answers are kept by the number of their question.</summary>
+    public int NextQuestionNumber { get; set; } = 50;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>The company the game belongs to (its own, private to it); null for the operation's, which every company can use.</summary>

@@ -57,7 +57,9 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([Overview(Guid.NewGuid())]);
 
-    private PlatformCompanyOverview Overview(Guid companyId) => new(companyId, "acme", "Acme", CompanyActive, DateTimeOffset.UnixEpoch, 3, 1, 4);
+    private PlatformCompanyOverview Overview(Guid companyId) => new(companyId, "acme", "Acme", CompanyActive, DateTimeOffset.UnixEpoch, 3, 1, 4, "Diamante",
+        LogoReference: null, MaxPeople: null, Avatar3d: true, IsDemo: false, CityCode: null, Contact: null, Address: null, LoginSignup: true,
+        PartnerId: null, PartnerName: null, AccessUntil: null, Renewals: 0);
 
     public Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {

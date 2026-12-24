@@ -24,6 +24,6 @@ public sealed record MailContent(string Preview, string Eyebrow, string Title, s
 
     public MailLook Look { get; init; } = MailLook.Gray;
 
-    /// <summary>Why the e-mail came, at its foot; null for the ones the site sends by itself.</summary>
-    public string? Why { get; init; }
+    /// <summary>Why the e-mail came, at its foot. One that says nothing else is about an order or a quote made on the site.</summary>
+    public string Why { get; init; } = SiteMailWords.Automatic;
 }

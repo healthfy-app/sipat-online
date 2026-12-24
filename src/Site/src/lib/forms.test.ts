@@ -18,6 +18,15 @@ describe('the fields of the forms', () => {
     expect(isPhone('99999-0000')).toBe(false);
   });
 
+  it('takes the country out of a phone pasted with it, and leaves the area code 55 alone', () => {
+    expect(maskPhone('+55 11 99999-0000')).toBe('(11) 99999-0000');
+    expect(maskPhone('551133330000')).toBe('(11) 3333-0000');
+    expect(maskPhone('+55 (55) 99999-0000')).toBe('(55) 99999-0000');
+    expect(maskPhone('55999990000')).toBe('(55) 99999-0000');
+    // a digit too many
+    expect(maskPhone('(55) 99999-00001')).toBe('(55) 99999-0000');
+  });
+
   it('keeps the digits and checks an e-mail', () => {
     expect(digitsOf('1.500 pessoas')).toBe('1500');
     expect(isEmail(' ana@empresa.test ')).toBe(true);

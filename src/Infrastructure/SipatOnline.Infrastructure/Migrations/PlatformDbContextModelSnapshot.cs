@@ -692,6 +692,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("GameType")
                         .HasColumnType("integer");
 
+                    b.Property<int>("NextQuestionNumber")
+                        .HasColumnType("integer");
+
                     b.Property<string>("QuestionsJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -2358,6 +2361,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(63)
                         .HasColumnType("character varying(63)");
+
+                    b.Property<DateTimeOffset?>("LetInAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Method")
                         .HasColumnType("integer");

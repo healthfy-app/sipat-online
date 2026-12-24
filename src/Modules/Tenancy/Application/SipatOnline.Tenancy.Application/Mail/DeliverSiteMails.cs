@@ -29,7 +29,7 @@ public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMa
     {
         if (clock.GetUtcNow() - mail.CreatedAt > command.Shelf)
         {
-            await outbox.PutOffAsync(mail.Id, null, SiteMailWords.Stale, cancellationToken);
+            await outbox.PutOffAsync(mail, null, SiteMailWords.Stale, cancellationToken);
             return round;
         }
 
@@ -44,18 +44,18 @@ public sealed class DeliverSiteMails(ISiteMailOutbox outbox, IEnumerable<ISiteMa
             // whatever went wrong with this one, the others still leave; the mail server's own words help who looks at the queue,
             // and an error of ours only makes sense whole, in the log
             var refused = error is MailPostException;
-            await outbox.PutOffAsync(mail.Id, SiteMailRetry.Next(mail.Attempts, command, clock.GetUtcNow()),
+            await outbox.PutOffAsync(mail, SiteMailRetry.Next(mail.Attempts, command, clock.GetUtcNow()),
                 refused ? SiteMailWords.Refused(error.Message) : SiteMailWords.Unwritten, cancellationToken);
             return round with { Failed = round.Failed + 1, Broken = refused ? round.Broken : [.. round.Broken, new BrokenSiteMail(mail.Id, mail.Kind, error)] };
         }
 
         if (letter is null)
         {
-            await outbox.PutOffAsync(mail.Id, null, SiteMailWords.NothingToSay, cancellationToken);
+            await outbox.PutOffAsync(mail, null, SiteMailWords.NothingToSay, cancellationToken);
             return round;
         }
 
-        await outbox.MarkSentAsync(mail.Id, clock.GetUtcNow(), cancellationToken);
+        await outbox.MarkSentAsync(mail, clock.GetUtcNow(), cancellationToken);
         return round with { Sent = round.Sent + 1 };
     }
 

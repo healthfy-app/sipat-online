@@ -62,10 +62,14 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
     }
 
     /// <summary>Whether it is theirs to change.</summary>
-    public async Task<bool> OwnsAsync(Guid tenant, Guid trainingId, CancellationToken token)
+    public Task<bool> OwnsAsync(Guid tenant, Guid trainingId, CancellationToken token) => OwnsAllAsync(tenant, [trainingId], token);
+
+    /// <summary>Whether every one of them is theirs to change; none is.</summary>
+    public async Task<bool> OwnsAllAsync(Guid tenant, IReadOnlyCollection<Guid> trainingIds, CancellationToken token)
     {
+        if (trainingIds.Count == 0) return true;
         var reach = await companyReach.CurrentAsync(token);
-        return reach.WholeCompany || reach.Owns((await EfTrainingAudiences.OfAsync(db, tenant, [trainingId], token))[trainingId]);
+        return reach.WholeCompany || (await EfTrainingAudiences.OfAsync(db, tenant, trainingIds, token)).Values.All(reach.Owns);
     }
 
     public async Task<DomainError?> RefuseNotTheirsAsync(Guid companyId, Guid trainingId, CancellationToken cancellationToken) =>
