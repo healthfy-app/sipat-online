@@ -1,4 +1,4 @@
-namespace SipatOnline.Engagement.Application.Chat;
+namespace SipatOnline.Engagement.Domain.Chat;
 
 /// <summary>A company as the chat reads it. <paramref name="InPlan"/>: its plan has the chat.</summary>
 public sealed record ChatCompany(bool IsActive, bool InPlan, bool ChatEnabled, bool HelpDisabled)

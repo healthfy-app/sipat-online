@@ -1,7 +1,6 @@
-using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Engagement.Application.Help;
+namespace SipatOnline.Engagement.Domain.Help;
 
 /// <summary>Who is at the help of a company, and what they are there.</summary>
 /// <param name="Enabled">The people of the company may ask its administration. What the administration asks the operation does not depend on it.</param>

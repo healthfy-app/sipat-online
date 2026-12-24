@@ -1,4 +1,4 @@
-namespace SipatOnline.Engagement.Application.Comments.Likes;
+namespace SipatOnline.Engagement.Domain.Comments.Likes;
 
 /// <summary>
 /// How much a video is liked: the likes over the people who saw it (who watched it, or more, who liked it), and the

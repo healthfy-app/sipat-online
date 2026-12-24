@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Help;
+
 namespace SipatOnline.Engagement.Application.Help;
 
 /// <summary>

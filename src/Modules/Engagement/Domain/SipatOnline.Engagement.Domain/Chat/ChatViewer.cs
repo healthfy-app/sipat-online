@@ -1,6 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Engagement.Application.Chat;
+namespace SipatOnline.Engagement.Domain.Chat;
 
 /// <summary>Who is in the chat of the company of the address: one of its people, or the operation inside it.</summary>
 /// <param name="UnitId">The person's own unit; none for the operation.</param>

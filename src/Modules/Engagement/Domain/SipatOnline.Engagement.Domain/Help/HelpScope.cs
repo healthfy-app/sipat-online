@@ -1,6 +1,6 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Engagement.Application.Help;
+namespace SipatOnline.Engagement.Domain.Help;
 
 /// <summary>
 /// The requests someone reaches. Who reaches what is decided here, once; how it is read is the store's. For

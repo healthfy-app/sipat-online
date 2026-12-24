@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Engagement.Application.Comments.Likes;
+namespace SipatOnline.Engagement.Domain.Comments.Likes;
 
 /// <summary>The days a report of the likes is about: the last ones until today, whole days of Brasília, or all the time.</summary>
 /// <param name="Days">How many days; null for all the time.</param>
@@ -8,10 +8,12 @@ namespace SipatOnline.Engagement.Application.Comments.Likes;
 public sealed record VideoLikePeriod(int? Days, int ChartDays, DateOnly Today)
 {
     /// <summary>The days asked for, when they are a period. What is not one (none, zero, more than the longest) is all the time, never an error.</summary>
-    public static VideoLikePeriod Of(int? asked, CommentOptions options, DateOnly today)
+    /// <param name="longest">The longest period there is, in days.</param>
+    /// <param name="chart">The days of the chart of all the time.</param>
+    public static VideoLikePeriod Of(int? asked, int longest, int chart, DateOnly today)
     {
-        int? days = asked is > 0 && asked <= options.LikeReportLongestPeriod ? asked : null;
-        return new VideoLikePeriod(days, days ?? options.LikeReportChartDays, today);
+        int? days = asked is > 0 && asked <= longest ? asked : null;
+        return new VideoLikePeriod(days, days ?? chart, today);
     }
 
     /// <summary>The first moment of the period; null for all the time.</summary>

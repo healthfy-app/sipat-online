@@ -1,4 +1,4 @@
-namespace SipatOnline.Engagement.Application.Help;
+namespace SipatOnline.Engagement.Domain.Help;
 
 /// <summary>Which requests are in reach.</summary>
 public enum HelpScopeKind

@@ -1,8 +1,8 @@
-namespace SipatOnline.Engagement.Application.Mutes;
+namespace SipatOnline.Engagement.Domain.Mutes;
 
 /// <summary>
 /// Whom a message or a comment lets who reads it silence, the same in the chat and under the videos: someone else, not of
-/// the operation, of their reach. It is what <see cref="SetMute"/> accepts, so no one is offered what would be refused.
+/// the operation, of their reach. It is what <c>SetMute</c> accepts, so no one is offered what would be refused.
 /// </summary>
 public static class MuteRule
 {
