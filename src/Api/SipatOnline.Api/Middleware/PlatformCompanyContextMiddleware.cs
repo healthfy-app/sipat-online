@@ -70,7 +70,8 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
         options.IsPlatformHost(context.Request.Host.Host) && context.Request.Path.StartsWithSegments("/api/admin") &&
         context.User.IsInRole(PlatformRoles.PlatformOperator);
 
-    private static bool IsOfTheAdministration(PathString path) =>
+    /// <summary>What only exists inside a company, and the operation asks naming it.</summary>
+    internal static bool IsOfTheAdministration(PathString path) =>
         path.StartsWithSegments("/api/admin") ||
         path.StartsWithSegments("/api/tenant/branding") ||
         path.StartsWithSegments("/api/tenant/certificate-template");

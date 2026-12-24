@@ -23,7 +23,7 @@ public static class UserAccountEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
-        endpoints.MapGet("/api/admin/users/participants", async (
+        group.MapGet("/participants", async (
                 int? offset,
                 int? limit,
                 Guid? unitId,
@@ -38,7 +38,6 @@ public static class UserAccountEndpoints
                     page.Limit,
                     page.TotalCount,
                     page.Items.Select(item => ToResponse(item.User) with { Level = item.Level, Power = item.Power }).ToArray()))))
-            .RequireAuthorization("ManageUnits")
             .WithName("ListParticipants");
 
         group.MapPost("/", async (

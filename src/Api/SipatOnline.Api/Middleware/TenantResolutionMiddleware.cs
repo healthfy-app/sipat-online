@@ -18,11 +18,10 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next)
         HttpContext context,
         IRequestTenantContext tenantContext,
         ITenantAddresses addresses,
-        IOptions<TenantRuntimeOptions> tenantOptions,
-        IWebHostEnvironment environment)
+        IOptions<TenantRuntimeOptions> tenantOptions)
     {
         var request = context.Request;
-        if (IsOfNoTenant(request.Path, environment) || tenantOptions.Value.IsPlatformHost(request.Host.Host))
+        if (HealthEndpoints.IsHealth(request.Path) || tenantOptions.Value.IsPlatformHost(request.Host.Host))
         {
             await next(context);
             return;
@@ -51,8 +50,4 @@ internal sealed class TenantResolutionMiddleware(RequestDelegate next)
 
         await next(context);
     }
-
-    private static bool IsOfNoTenant(PathString path, IWebHostEnvironment environment) =>
-        HealthEndpoints.IsHealth(path) ||
-        (environment.IsDevelopment() && path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase));
 }
