@@ -3,8 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { bootScript } from './bootScript';
-import { developmentEntry } from './developmentEntry';
+import { bootScript } from './bootScript.ts';
+import { developmentEntry } from './developmentEntry.ts';
 
 export default defineConfig({
   resolve: {
@@ -39,8 +39,9 @@ export default defineConfig({
       ],
     }),
   ],
-  // the same browsers Vite 7 aims at by default, written down so that a new version of Vite does not drop one unnoticed
-  build: { target: 'baseline-widely-available' },
+  // the oldest browsers it opens in: the phone somebody already has. Vite's own list moves forward with each version of Vite,
+  // this one when somebody decides to
+  build: { target: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
   // the 3D of the participant's home loads on demand: prepared at start, the dev server never has to stop and
   // re-prepare it in the middle of a visit (which made that first load fail)
   optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] },
