@@ -16,7 +16,7 @@ public sealed class DayPreparation(
 {
     /// <summary>Builds and checks every day before anything is touched, so a training is never delivered halfway.</summary>
     /// <param name="courseId">The content of the training: where its games open, and the ones in the middle of its videos.</param>
-    public async Task<Result<IReadOnlyList<PlatformCourse>>> PrepareAsync(IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<PreparedDay>>> PrepareAsync(IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         Guid[] videoIds = [.. days.SelectMany(day => day.VideoIds).Distinct()];
@@ -24,7 +24,7 @@ public sealed class DayPreparation(
         var grid = await grids.FindAsync(courseId, cancellationToken);
         var stops = await checkpoints.InAsync(courseId, cancellationToken);
 
-        var courses = new List<PlatformCourse>(days.Count);
+        var prepared = new List<PreparedDay>(days.Count);
         foreach (var day in days)
         {
             if (day.VideoIds.Count == 0) return Refused(DistributionErrors.DayEmpty(day.Title));
@@ -33,14 +33,14 @@ public sealed class DayPreparation(
             if (!CatalogVideoKinds.HasHouseVideo(videos)) return Refused(DistributionErrors.DayEmpty(day.Title));
 
             var course = new PlatformCourse(day.Id, day.Title, day.Subject, now, PlatformCourseStatus.Published, true, videos,
-                grid.PlacesOf(day, first: courses.Count == 0));
+                grid.PlacesOf(day, first: prepared.Count == 0));
             var snapshot = await snapshots.CreateSnapshotAsync(course, cancellationToken);
             if (!snapshot.IsSuccess) return Refused(snapshot.Error);
-            courses.Add(course);
+            prepared.Add(new PreparedDay(course, snapshot.Value));
         }
 
-        return Result<IReadOnlyList<PlatformCourse>>.Success(courses);
+        return Result<IReadOnlyList<PreparedDay>>.Success(prepared);
     }
 
-    private static Result<IReadOnlyList<PlatformCourse>> Refused(DomainError error) => Result<IReadOnlyList<PlatformCourse>>.Failure(error);
+    private static Result<IReadOnlyList<PreparedDay>> Refused(DomainError error) => Result<IReadOnlyList<PreparedDay>>.Failure(error);
 }

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
@@ -12,6 +13,6 @@ public sealed record UpdatePlatformCourseRequest(
 {
     internal UpdateCourseDetailsCommand ToCommand(Guid courseId) => new(
         courseId, Title, Description,
-        Enum.TryParse<PlatformCourseStatus>(Status, true, out var status) && Enum.IsDefined(status) ? status : null,
+        Choice.Of<PlatformCourseStatus>(Status),
         GamificationEnabled, GameType);
 }

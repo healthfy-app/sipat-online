@@ -65,30 +65,19 @@ public sealed class ProgramSaving(
     private async Task<Result<(IReadOnlyList<ProgramDay> Days, bool Changed)>> WriteAsync(
         ProgramTraining sipat, IReadOnlyList<ProgramDay> days, IReadOnlyList<ProgramDay> copied, TrainingSchedule schedule, CancellationToken cancellationToken)
     {
-        var limit = ProgramRules.Limit(days, schedule.EndsOn);
-        if (!limit.IsSuccess) return limit.Error;
+        if (TrainingPeriod.Refuse(days, schedule.EndsOn) is { } early) return early;
         // the period the days give it, weighed before anything is written: none ends after the company's last day. Only a
         // new end is weighed: the same end, after the term was shortened, is not the company's doing
-        var (startsAt, endsAt) = PeriodOf(days, schedule.EndsOn) ?? (sipat.StartsAt, sipat.EndsAt);
-        if (endsAt != sipat.EndsAt && await access.RefuseEndAsync(endsAt, cancellationToken) is { } late) return late;
+        var had = new TrainingPeriod(sipat.StartsAt, sipat.EndsAt);
+        var period = TrainingPeriod.Of(days, schedule.EndsOn) ?? had;
+        if (period.EndsAt != had.EndsAt && await access.RefuseEndAsync(period.EndsAt, cancellationToken) is { } late) return late;
 
         await contents.SetScheduleAsync(sipat.CourseId, schedule.EndsOn, schedule.OpensByDay, cancellationToken);
         var before = await board.ReadAsync(sipat.CourseId, cancellationToken);
         var kept = await rules.KeepGamesAsync(days, before.Concat(copied).DistinctBy(day => day.Id).ToDictionary(day => day.Id), cancellationToken);
         var changed = await board.WriteAsync(sipat.CourseId, kept, cancellationToken);
-        if ((startsAt, endsAt) == (sipat.StartsAt, sipat.EndsAt)) return Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, changed));
-        return await trainings.SetPeriodAsync(sipat.Id, startsAt, endsAt, cancellationToken) is { } refused
+        if (period == had) return Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, changed));
+        return await trainings.SetPeriodAsync(sipat.Id, period.StartsAt, period.EndsAt, cancellationToken) is { } refused
             ? refused : Result<(IReadOnlyList<ProgramDay>, bool)>.Success((kept, true));
     }
-
-    /// <summary>From its first day to the end of its last one, or of its limit date when that is further ahead; null while no day has a date.</summary>
-    private static (DateTimeOffset StartsAt, DateTimeOffset EndsAt)? PeriodOf(IReadOnlyList<ProgramDay> days, DateOnly? limitDate)
-    {
-        var dates = days.Where(day => day.Date is not null).Select(day => day.Date!.Value).ToArray();
-        if (dates.Length == 0) return null;
-        var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
-        return (StartOf(dates.Min()), StartOf(last.AddDays(1)));
-    }
-
-    private static DateTimeOffset StartOf(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 }

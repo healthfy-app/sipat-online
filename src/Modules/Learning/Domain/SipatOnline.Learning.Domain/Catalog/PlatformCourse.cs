@@ -25,4 +25,9 @@ public sealed record PlatformCourse(
 {
     /// <summary>A model made by the operation, for every company; the others are the days of a company's own training.</summary>
     public bool IsOfTheOperation => TenantId is null;
+
+    /// <summary>Whether it has the place asked for a game, as it is now: after one of its videos, or at the start of one of its days.</summary>
+    public bool Has(CourseModulePlacement place) =>
+        place.AfterVideoCount >= 0 && place.AfterVideoCount <= Videos.Count &&
+        (place.OpensLessonId is not { } opened || Lessons?.Any(lesson => lesson.Id == opened) == true);
 }

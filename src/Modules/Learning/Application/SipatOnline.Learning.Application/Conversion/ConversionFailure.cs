@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Conversion;
 
@@ -23,14 +24,14 @@ public sealed class ConversionFailure(
         try
         {
             await using var transaction = await unitOfWork.BeginTransactionAsync(CancellationToken.None);
-            if (!await jobs.FailAsync(jobId, Truncate(error.Whole, JobErrorLength), clock.GetUtcNow(), fence, CancellationToken.None))
+            if (!await jobs.FailAsync(jobId, error.Whole.UpTo(JobErrorLength), clock.GetUtcNow(), fence, CancellationToken.None))
             {
                 // Another worker owns the job now; the video and its source are its business.
                 log.FailureNotRecorded(videoId);
                 return;
             }
 
-            await videos.FailUploadAsync(videoId, Truncate(error.Text, VideoErrorLength), CancellationToken.None);
+            await videos.FailUploadAsync(videoId, error.Text.UpTo(VideoErrorLength), CancellationToken.None);
             await transaction.CommitAsync(CancellationToken.None);
             await sources.DiscardAsync(videoId);
         }
@@ -39,7 +40,4 @@ public sealed class ConversionFailure(
             log.FailureNotSaved(videoId, exception);
         }
     }
-
-    private static string Truncate(string text, int length) =>
-        text.Length <= length ? text : text[..length];
 }

@@ -16,7 +16,8 @@ public static class LessonReference
 
     public static string For(PlatformCourseVideo video) => For(video.Id, video.Provider, video.ExternalId);
 
-    public static bool IsBonus(string reference) =>
+    /// <summary>Whether a lesson plays a video from outside (YouTube, Vimeo). Whether it counts is another question: see <see cref="CatalogVideoKinds.IsBonus"/>.</summary>
+    public static bool IsExternal(string reference) =>
         TryParseExternal(reference, out _, out _);
 
     /// <summary>Whether a lesson plays one of our own videos, of the library.</summary>

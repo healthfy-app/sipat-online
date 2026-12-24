@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Ranking;
 
 namespace SipatOnline.Learning.Application.GameMetrics;
 
@@ -9,7 +8,7 @@ public sealed class ListGameMetrics(ITenantContext tenant, IGameMetricsReads met
 {
     public async Task<Result<IReadOnlyList<GameMetric>>> HandleAsync(ListGameMetricsQuery query, CancellationToken cancellationToken)
     {
-        if (tenant.CurrentTenantId is not { } company) return RankingErrors.CompanyRequired;
+        if (tenant.CurrentTenantId is not { } company) return LearningErrors.TenantRequired;
 
         var played = await metrics.OfCompanyAsync(company.Value, query.Scope, query.SectorId, cancellationToken);
         return Result<IReadOnlyList<GameMetric>>.Success(

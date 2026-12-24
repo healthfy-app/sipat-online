@@ -3,6 +3,7 @@ using PdfSharp.Drawing;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Learning.Application.Certificates.Pictures;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
@@ -32,7 +33,8 @@ public sealed class CertificatePictureReader(ILogger<CertificatePictureReader> l
 
     public bool TakesLogo(Guid companyId, byte[] data, string? contentType)
     {
-        if (contentType == PictureType.Png && PngLogoValidator.IsValid(data)) return true;
+        if (contentType == PictureType.Png &&
+            PngLogoValidator.IsValid(data, CertificatePictureLimits.MaximumLogoBytes, CertificatePictureLimits.MaximumLogoPixels)) return true;
         logger.LogWarning("Invalid certificate logo rejected for company {CompanyId}", companyId);
         return false;
     }
