@@ -43,7 +43,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   const number = whatsappNumber(phone);
   const ready = byEmail ? /^\S+@\S+\.\S+$/.test(email.trim()) && subject.trim() !== '' && mail.trim() !== '' : number !== null && chat.trim() !== '';
   const draft: CompanyLetterDraft = {
-    companyId: target.id, companyName: target.name, isClient: target.isClient, channel,
+    companyId: target.id, channel,
     to: byEmail ? email.trim() : number ?? '', subject: byEmail ? subject.trim() : '', text: (byEmail ? mail : chat).trim(), look,
   };
 
@@ -52,7 +52,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
     if (!byEmail || subject.trim() === '' || mail.trim() === '') return;
     let current = true;
     const timer = window.setTimeout(() => {
-      previewCompanyLetter({ companyId: target.id, companyName: target.name, isClient: target.isClient, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail, look })
+      previewCompanyLetter({ companyId: target.id, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail, look })
         .then(({ html }) => { if (current) setPage(html); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     }, typing);
     return () => { current = false; window.clearTimeout(timer); };

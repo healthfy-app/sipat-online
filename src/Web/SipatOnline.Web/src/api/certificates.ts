@@ -32,25 +32,15 @@ export function issueCertificate(sipatId: string): Promise<ParticipationCertific
   return requestJson(`/api/learning/sipats/${sipatId}/certificate`, { method: 'POST', body: '{}' });
 }
 
-/** A certificate of the company, with where its person is now: the page puts it in the tree unit / sector / person. */
+/** A certificate of the company beside its person, whom the overview already knows by `participantId`. */
 export interface CompanyCertificate {
   id: string;
   participantId: string;
-  participantName: string;
-  login: string;
-  registrationNumber: string | null;
-  isActive: boolean;
-  unitId: string | null;
-  unitName: string | null;
-  sectorId: string | null;
-  sectorName: string | null;
   /** The training it is for. */
   sipatEventId: string;
   eventTitle: string;
   issuedAt: string;
   isDemonstration: boolean;
-  /** Its PDF is already kept in the archive (R2). */
-  saved: boolean;
 }
 
 /** Every certificate the company's people were given; with a unit, only its people's. */

@@ -12,7 +12,7 @@ vi.mock('@/api', async importOriginal => ({
 }));
 
 const key = '7K2M9-QXD4T-RB8WH';
-const tenant = { tenantKey: 'acme', tenantName: 'Acme Alimentos', logoReference: '/logo.png', primaryColor: '#8B1E3F', secondaryColor: '#FFFFFF', customDomain: null };
+const tenant = { tenantKey: 'acme', tenantName: 'Acme Alimentos', logoReference: '/logo.png', primaryColor: '#8B1E3F', secondaryColor: '#FFFFFF' };
 const opening: api.SignupOpening = {
   company: 'Acme Alimentos', unit: null, sector: null, rosterOnly: false, registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   units: [{ id: 'u-1', name: 'Matriz', sectors: [{ id: 's-1', name: 'Produção' }, { id: 's-2', name: 'Limpeza' }] }, { id: 'u-2', name: 'Filial', sectors: [] }],

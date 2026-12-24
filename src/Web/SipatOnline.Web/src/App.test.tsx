@@ -34,7 +34,7 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
-        logoReference: null, customDomain: null,
+        logoReference: null,
       });
       if (url === '/api/identity/session') return Response.json(sessionOf(level));
       throw new Error(`Unexpected request: ${url}`);
@@ -57,7 +57,7 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
-        logoReference: null, customDomain: null,
+        logoReference: null,
       });
       if (url === '/api/identity/session') return Response.json(sessionOf('Administrator'));
       if (url === '/api/admin/capabilities') return Response.json({
@@ -82,7 +82,7 @@ describe('tenant portal', () => {
       vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         if (url === '/api/tenant/branding') return Response.json({
           tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
-          logoReference: null, customDomain: null,
+          logoReference: null,
         });
         if (url === '/api/identity/session') return Response.json(session);
         if (url === '/api/admin/registry') return Response.json(registry);
@@ -139,7 +139,7 @@ describe('tenant portal', () => {
       vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         if (url === '/api/tenant/branding') return Response.json({
           tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
-          logoReference: null, customDomain: null,
+          logoReference: null,
         });
         if (url === '/api/identity/session') return Response.json(session);
         if (url === '/api/admin/registry') return Response.json(units('Vila Velha'));
@@ -166,7 +166,7 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
-        logoReference: null, customDomain: null,
+        logoReference: null,
       });
       if (url === '/api/identity/session') return Response.json(sessionOf('Administrator'));
       throw new Error(`Unexpected request: ${url}`);
@@ -184,7 +184,7 @@ describe('tenant portal', () => {
       requests.push({ url, company });
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: company ? 'acme' : 'platform', tenantName: company ? 'Acme' : 'SIPAT Online',
-        primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null, customDomain: null,
+        primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null,
       });
       if (url === '/api/platform/identity/session') return Response.json(sessionOf('Operation', { id: 'owner', loginIdentifier: 'owner', displayName: 'Owner' }));
       if (url.startsWith('/api/admin/users/participants?')) return Response.json({
@@ -224,7 +224,7 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', logoReference: null,
-        primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+        primaryColor: '#123456', secondaryColor: '#FFFFFF',
       });
       if (url === '/api/identity/session') return Response.json(sessionOf('Collaborator', { id: 'participant', loginIdentifier: 'participant', displayName: 'Maria' }));
       if (url === '/api/learning/tracks' || url === '/api/learning/certificates') return Response.json([]);
@@ -242,7 +242,7 @@ describe('tenant portal', () => {
     window.history.pushState({}, '', '/platform/companies/c1/qualidade');
     const fetch = vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
-        tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+        tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF',
       });
       if (url === '/api/platform/identity/session') return Response.json(sessionOf(level));
       return Response.json({});
@@ -258,7 +258,7 @@ describe('tenant portal', () => {
     window.history.pushState({}, '', '/platform/qualidade');
     const fetch = vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
-        tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+        tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF',
       });
       if (url === '/api/platform/identity/session') return Response.json(sessionOf(level));
       return Response.json({});
@@ -275,7 +275,7 @@ describe('tenant portal', () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(Response.json({
         tenantKey: 'acme', tenantName: 'Acme', logoReference: null,
-        primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
+        primaryColor: '#123456', secondaryColor: '#FFFFFF',
       }))
       .mockResolvedValueOnce(Response.json(sessionOf(level)));
     vi.stubGlobal('fetch', fetch);
@@ -298,7 +298,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }))
         .mockResolvedValueOnce(Response.json({ title: 'Não autenticado.' }, { status: 401 })),
     );
@@ -319,7 +318,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }))
         .mockResolvedValueOnce(Response.json(sessionOf('Administrator', { displayName: 'Admin SIPAT' })))
         .mockResolvedValueOnce(Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] }))
@@ -343,7 +341,6 @@ describe('tenant portal', () => {
             logoReference: null,
             primaryColor: '#123456',
             secondaryColor: '#FFFFFF',
-            customDomain: null,
           }),
         )
         .mockResolvedValueOnce(
@@ -371,7 +368,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }))
         .mockResolvedValueOnce(Response.json({ title: 'Não autenticado.' }, { status: 401 })),
     );
@@ -401,7 +397,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }),
       )
       .mockResolvedValueOnce(
@@ -448,7 +443,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }),
       )
       .mockResolvedValueOnce(
@@ -515,7 +509,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         });
       }
       if (input === '/api/identity/session') {
@@ -560,7 +553,6 @@ describe('tenant portal', () => {
           logoReference: null,
           primaryColor: '#123456',
           secondaryColor: '#FFFFFF',
-          customDomain: null,
         }),
       )
       .mockResolvedValueOnce(
@@ -608,7 +600,7 @@ describe('tenant portal', () => {
 });
 
 describe('portal of a company whose SIPAT is over', () => {
-  const branding = { tenantKey: 'aurora', tenantName: 'Aurora', primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null, customDomain: null };
+  const branding = { tenantKey: 'aurora', tenantName: 'Aurora', primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null };
   const refused = () => new Response(JSON.stringify({ code: 'sipat.company_closed', accessUntil: '2027-01-15', company: 'Aurora' }), { status: 403, headers: { 'Content-Type': 'application/problem+json' } });
 
   it('an old session at the start shows the closed screen, and Sair ends it', async () => {
