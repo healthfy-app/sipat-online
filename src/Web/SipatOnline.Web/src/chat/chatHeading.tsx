@@ -9,10 +9,12 @@ export function chatHeading(state: ChatState, place: Place, heading: Heading | n
   const asking = coordinates ? coordinatorAskKind : askKind;
   const asked = coordinates ? 'De quem você coordena' : 'Dos colaboradores';
   const support = state.operation ? { title: 'Suporte da empresa', subtitle: 'O que ela pediu à SIPAT Online' } : { title: supportKind.title, subtitle: supportKind.subtitle };
+  const myName = <span data-no-translate>{state.myName}</span>;
   const said: Heading = heading ?? {
-    list: { title: 'Chat', subtitle: readsChatOnly() ? 'Só leitura' : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName },
-    group: place.at === 'group' ? { title: place.group.name, subtitle: place.group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade' } : null,
-    moderation: { title: 'Moderação', subtitle: state.myName },
+    list: { title: 'Chat', subtitle: readsChatOnly() ? 'Só leitura' : state.operation ? 'Você fala como Equipe SIPAT Online' : myName },
+    group: place.at !== 'group' ? null : place.group.id === 'geral' ? { title: place.group.name, subtitle: 'Toda a empresa' }
+      : { title: <span data-no-translate>{place.group.name}</span>, subtitle: 'Grupo da unidade' },
+    moderation: { title: 'Moderação', subtitle: myName },
     ask: { title: asking.title, subtitle: asking.subtitle },
     desk: { title: 'Pedidos de ajuda', subtitle: asked },
     support,

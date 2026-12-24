@@ -58,7 +58,7 @@ export default function UpNextCard({ title, kind = 'video', seconds = 8, onPlay,
     </button>
     <div className="grid min-w-0 gap-[0.2rem]">
       <span className="text-[0.75rem] tabular-nums text-white/72" aria-live="polite">{what} em {left}s</span>
-      <strong className="truncate text-[0.9375rem] leading-[1.25] max-[561px]:text-sm">{title}</strong>
+      <strong className="truncate text-[0.9375rem] leading-[1.25] max-[561px]:text-sm" data-no-translate>{title}</strong>
       <div className="mt-[0.35rem] flex gap-2">
         <button className={cn(action, 'border-0 bg-white text-moss-815 pointer-fine:hover:bg-white/88')} onClick={onPlay} type="button">{now}</button>
         <button className={cn(action, 'border border-solid border-white/28 bg-transparent text-white pointer-fine:hover:bg-white/10')} onClick={onCancel} type="button"><X aria-hidden="true" />Cancelar</button>

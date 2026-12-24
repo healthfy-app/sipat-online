@@ -63,7 +63,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
       </span>
       <div className="min-w-0 flex-1">
         <p className="m-0 text-[0.6875rem] leading-tight font-bold tracking-[0.08em] text-mint uppercase">{look.label}</p>
-        <h3 className="m-0 truncate font-display text-lg leading-tight font-bold text-white @lg:text-xl" id={titleId}>{module.title}</h3>
+        <h3 className="m-0 truncate font-display text-lg leading-tight font-bold text-white @lg:text-xl" data-no-translate id={titleId}>{module.title}</h3>
       </div>
       {showSkip && <button className="m-0 inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent px-3.5 font-display text-[0.9375rem] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         onClick={onSkip} type="button">Pular</button>}

@@ -25,7 +25,7 @@ const liveStatus = "relative after:absolute after:right-0 after:bottom-[-0.45rem
 export function DayStageHead({ lesson, standing, className }: { lesson: LearningLessonProgress; standing: DayStanding; className?: string }) {
   return <header className={cn('motion-safe:animate-day-swap', className)}>
     <p className="m-0 mb-1 text-[0.8125rem] font-extrabold tracking-[0.08em] text-signal uppercase">{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
-    <h2 className="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance text-white wrap-anywhere max-[641px]:text-[1.125rem]">{lesson.title}</h2>
+    <h2 className="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance text-white wrap-anywhere max-[641px]:text-[1.125rem]" data-no-translate>{lesson.title}</h2>
   </header>;
 }
 
@@ -69,6 +69,6 @@ export function DayControls({ lesson, canGoBack, canGoForward, closed = null, bu
 export function DayAbout({ description }: { description: string }) {
   return <section aria-label="Sobre o vídeo" className="border-0 border-t border-solid border-white/12 pt-1 motion-safe:animate-day-swap">
     <h3 className="m-0 mt-3 mb-[0.3rem] text-[0.8125rem] font-extrabold tracking-[0.08em] text-white/70 uppercase">Sobre o vídeo</h3>
-    <p className="m-0 max-w-[70ch] text-[1rem] leading-[1.6] text-white/88">{description}</p>
+    <p className="m-0 max-w-[70ch] text-[1rem] leading-[1.6] text-white/88" data-no-translate>{description}</p>
   </section>;
 }

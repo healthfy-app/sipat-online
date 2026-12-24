@@ -99,7 +99,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
         {scenario ? <span className="inline-flex items-center gap-1.5"><ShieldAlert aria-hidden="true" className="size-4" />Situação {index + 1} de {questions.length}</span>
           : `Pergunta ${index + 1} de ${questions.length}`}
       </p>
-      <h4 className={cn('relative m-0 font-display text-xl leading-snug font-bold text-balance outline-none @lg:text-2xl', scenario ? 'text-white' : 'text-forest-deep')}
+      <h4 className={cn('relative m-0 font-display text-xl leading-snug font-bold text-balance outline-none @lg:text-2xl', scenario ? 'text-white' : 'text-forest-deep')} data-no-translate
         ref={heading} tabIndex={-1}>{question.text}</h4>
       {scenario && <p className="relative m-0 mt-2 text-[0.9375rem] text-white/70">O que você faz?</p>}
     </motion.div>
@@ -132,7 +132,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
               <Sparkle className="absolute -bottom-1.5 -left-2 size-2 text-action opacity-0 motion-safe:animate-twinkle [animation-delay:700ms]" />
             </>}
           </span>
-          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option}</span>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-no-translate>{option}</span>
         </motion.button>;
       })}
     </div>
