@@ -32,6 +32,13 @@
   @keyframes stage-in { from { opacity: 0; } }
   @keyframes stage-panel-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 
+  /* the ring of the "next video" card, which closes while it counts down (who uses it sets how long), and the bars of the
+     video that is playing */
+  --animate-up-next-fill: up-next-fill linear forwards;
+  --animate-learning-bars: learning-bars 900ms ease-in-out infinite;
+  @keyframes up-next-fill { to { stroke-dashoffset: 0; } }
+  @keyframes learning-bars { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
   /* ---- the frame of the portal and the login ---- */
 
   /* ---- the management screens ---- */

@@ -30,7 +30,6 @@ import { useDayLoad } from './day/useDayLoad';
 import { useDayTraining } from './day/useDayTraining';
 import { useLeaveGuard } from './day/useLeaveGuard';
 import { usePlaybackSaves } from './day/usePlaybackSaves';
-import './LearningMotion.css';
 
 export default function LearningTrackPage({
   participantId,
