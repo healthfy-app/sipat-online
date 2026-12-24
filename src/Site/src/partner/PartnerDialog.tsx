@@ -1,18 +1,15 @@
-import { BadgeCheck, LoaderCircle, ShieldCheck, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
+import { LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
+import { CompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
 import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
-import { isKey, keyFrom, portalDomain, reservedKeys } from '../lib/address';
-import { cnpjKey, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
-import { applyAsPartner, PartnerRefusal } from './apply';
+import { portalDomain } from '../lib/address';
+import { maskCnpj, maskPhone } from '../lib/forms';
 import { limits } from '../lib/limits';
-
-type Key = 'cnpj' | 'name' | 'key' | 'managerName' | 'email' | 'phone' | 'password';
-type Errors = Partial<Record<Key, string>>;
-const order: Key[] = ['cnpj', 'name', 'key', 'managerName', 'email', 'phone', 'password'];
-const empty = { cnpj: '', name: '', key: '', managerName: '', email: '', phone: '', password: '' };
+import { useModalDialog } from '../lib/useModalDialog';
+import { PartnerSent } from './PartnerSent';
+import { usePartnerApplication, type Key } from './usePartnerApplication';
 
 /**
  * "Quero ser parceiro": the reseller's company, the address of its portal and who will manage it, with the password
@@ -20,79 +17,13 @@ const empty = { cnpj: '', name: '', key: '', managerName: '', email: '', phone: 
  * each partner, and the dialog says so before the form and again once the request is sent.
  */
 export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [data, setData] = useState(empty);
-  const typed = useRef({ name: false, key: false });
-  const [errors, setErrors] = useState<Errors>({});
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState('');
-  const [sent, setSent] = useState<{ email: string; key: string } | null>(null);
-  const lookup = useCompanyRecord(data.cnpj, legal => { if (!typed.current.name) setData(current => ({ ...current, name: legal })); });
-  const address = typed.current.key ? data.key : keyFrom(data.name);
+  const application = usePartnerApplication(id);
+  const { data, address, lookup, errors, busy, failure, sent, change, send } = application;
   const title = useRef<HTMLHeadingElement>(null);
   // the form that had the focus is gone: the confirmation's title takes it, and is read aloud
   useEffect(() => { if (sent) title.current?.focus(); }, [sent]);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      // what was typed stays when the dialog is closed by mistake; only a request already sent starts over
-      if (sent) {
-        setData(empty);
-        typed.current = { name: false, key: false };
-        setErrors({});
-        setSent(null);
-      }
-      setFailure('');
-      dialog.showModal();
-    }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  const change = (key: Key, value: string) => {
-    if (key === 'name') typed.current.name = value.trim() !== '';
-    if (key === 'key') typed.current.key = true;
-    setData(current => ({ ...current, [key]: value }));
-    setErrors(current => ({ ...current, [key]: undefined }));
-    setFailure('');
-  };
-
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    const found: Errors = {
-      cnpj: !isCnpj(data.cnpj) ? 'Confira o CNPJ da sua empresa.' : undefined,
-      name: data.name.trim().length < 2 ? 'Escreva o nome da sua empresa.' : undefined,
-      key: !isKey(address) ? (reservedKeys.includes(address) ? 'Esse endereço é da própria plataforma. Escolha outro.' : 'Use letras, números e hífen.') : undefined,
-      managerName: data.managerName.trim() ? undefined : 'Escreva o seu nome.',
-      email: !isEmail(data.email) ? 'Confira o e-mail.' : undefined,
-      phone: !isPhone(data.phone) ? 'Confira o celular, com DDD.' : undefined,
-      password: data.password.length < limits.shortestPassword ? `Use pelo menos ${limits.shortestPassword} caracteres.` : undefined,
-    };
-    setErrors(found);
-    const first = order.find(key => found[key]);
-    if (first) {
-      document.getElementById(`${id}-${first}`)?.focus();
-      return;
-    }
-    setBusy(true);
-    setFailure('');
-    try {
-      await applyAsPartner({ name: data.name.trim(), cnpj: cnpjKey(data.cnpj), key: address, managerName: data.managerName.trim(), email: data.email.trim(), phone: data.phone, password: data.password });
-      setSent({ email: data.email.trim(), key: address });
-    } catch (problem) {
-      if (problem instanceof PartnerRefusal && problem.field) {
-        setErrors({ [problem.field]: problem.message });
-        document.getElementById(`${id}-${problem.field}`)?.focus();
-      } else {
-        setFailure(problem instanceof Error ? problem.message : 'Não foi possível enviar o pedido agora.');
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  const ref = useModalDialog(open, application.reopen);
 
   const described = (key: Key) => (errors[key] ? `${id}-${key}-erro` : undefined);
   const input = (key: Key) => ({
@@ -114,22 +45,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
           </p>
         </div>
 
-        {sent ? (
-          <div className="flex flex-col gap-5 p-6 sm:p-8">
-            <div className="flex items-start gap-3.5 rounded-[18px] bg-mint-50 p-4.5 motion-safe:animate-caption">
-              <BadgeCheck aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-brand" />
-              <div className="flex flex-col gap-1.5 text-[15px] leading-relaxed">
-                <p className="font-extrabold">A SIPAT Online aprova cada parceiro.</p>
-                <p className="text-muted">Recebemos o seu pedido e vamos analisar. Assim que for aprovado, você recebe um e-mail em <strong className="break-words text-ink">{sent.email}</strong> e o seu portal abre.</p>
-              </div>
-            </div>
-            <dl className="flex flex-col gap-2 text-[15px]">
-              <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Seu portal:</dt><dd className="font-bold [overflow-wrap:anywhere]">{sent.key}.{portalDomain()}</dd></div>
-              <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Você entra com:</dt><dd className="font-bold [overflow-wrap:anywhere]">{sent.email} e a senha que acabou de criar</dd></div>
-            </dl>
-            <button type="button" onClick={onClose} className={button('dark', 'md')}>Entendi</button>
-          </div>
-        ) : (
+        {sent ? <PartnerSent sent={sent} onClose={onClose} /> : (
           <form onSubmit={event => void send(event)} noValidate className="flex flex-col gap-5 p-6 sm:p-8">
             <p className="flex items-start gap-3 rounded-[18px] bg-signal-soft p-4 text-sm leading-relaxed text-signal-ink">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />

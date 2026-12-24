@@ -30,7 +30,7 @@ public sealed class DayPreparation(
             if (day.VideoIds.Count == 0) return Refused(DistributionErrors.DayEmpty(day.Title));
             if (day.VideoIds.Any(id => !known.ContainsKey(id))) return Refused(DistributionErrors.DayVideoGone(day.Title));
             PlatformCourseVideo[] videos = [.. day.VideoIds.Select(id => known[id] with { Checkpoints = stops.GetValueOrDefault(id) ?? [] })];
-            if (!CourseSnapshots.HasHouseVideo(videos)) return Refused(DistributionErrors.DayEmpty(day.Title));
+            if (!CatalogVideoKinds.HasHouseVideo(videos)) return Refused(DistributionErrors.DayEmpty(day.Title));
 
             var course = new PlatformCourse(day.Id, day.Title, day.Subject, now, PlatformCourseStatus.Published, true, videos,
                 grid.PlacesOf(day, first: courses.Count == 0));

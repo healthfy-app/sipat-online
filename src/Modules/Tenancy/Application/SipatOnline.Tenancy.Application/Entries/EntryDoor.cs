@@ -1,5 +1,6 @@
 using SipatOnline.Tenancy.Application.Mail;
-using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Orders.Renewals;
+using SipatOnline.Tenancy.Domain.Orders;
 
 namespace SipatOnline.Tenancy.Application.Entries;
 

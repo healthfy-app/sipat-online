@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Chat;
+
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>What the chat keeps about each person: the notice they confirmed, where they read up to, whether they are silenced.</summary>

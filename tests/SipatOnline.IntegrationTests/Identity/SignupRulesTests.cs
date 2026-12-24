@@ -1,4 +1,4 @@
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.IntegrationTests.Identity;
 
@@ -79,7 +79,7 @@ public sealed class SignupRulesTests
     [InlineData("884123", "884123")]
     [InlineData(" 884123 ", "884123")]
     [InlineData("MARIA.SOUZA", "maria.souza")]
-    public void Password_IsNotTheLogin(string password, string login) => Assert.Equal(SignupErrors.PasswordIsTheLogin, SignupPassword.Refusal(password, login));
+    public void Password_IsNotTheLogin(string password, string login) => Assert.Equal(SignupPasswordErrors.IsTheLogin, SignupPassword.Refusal(password, login));
 
     [Fact]
     public void Password_HasASize()

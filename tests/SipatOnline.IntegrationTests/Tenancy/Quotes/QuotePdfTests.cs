@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Options;
 using PdfSharp.Pdf.IO;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Infrastructure.Configuration;
-using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Quotes;

@@ -7,26 +7,24 @@ using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Identity.Application.Import;
-using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Learning.Application.Certificates;
-using SipatOnline.Learning.Application.Draws;
-using SipatOnline.Learning.Application.Ranking;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Certificates;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Programs;
+using SipatOnline.Learning.Domain.Ranking;
 using SipatOnline.Sipats.Domain.Sipats;
 using SipatOnline.Tenancy.Application.Companies;
-using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Partners;
-using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Domain.Appearance;
 using SipatOnline.Tenancy.Domain.Contacts;
 using SipatOnline.Tenancy.Domain.Finance;
 using SipatOnline.Tenancy.Domain.Letters;
 using SipatOnline.Tenancy.Domain.Market;
+using SipatOnline.Tenancy.Domain.Payments;
 using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Domain.Tenants;
 
@@ -98,9 +96,9 @@ public sealed partial class LimitsOnBothSidesTests
         ["gameRisks"] = GameLimits.MaximumRisks,
         ["fewestCards"] = GameLimits.MinimumCards,
         ["mostCards"] = GameLimits.MaximumCards,
-        ["drawName"] = DrawRules.MaxScheduledName,
-        ["prizes"] = DrawRules.MaxPrizes,
-        ["prizeName"] = DrawRules.MaxPrizeName,
+        ["drawName"] = DrawNames.MaximumLength,
+        ["prizes"] = DrawPrizes.Maximum,
+        ["prizeName"] = DrawNames.MaximumPrizeLength,
         ["rankingPrize"] = RankingSettings.MaximumPrizeLength,
 
         ["chatMessage"] = ChatLimits.MaximumLength,

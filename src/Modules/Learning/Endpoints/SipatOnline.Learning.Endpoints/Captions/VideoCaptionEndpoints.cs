@@ -5,8 +5,10 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Captions;
+using SipatOnline.Learning.Application.Captions.Translations;
+using SipatOnline.Learning.Application.Captions.Work;
 using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Endpoints.Shared;
 

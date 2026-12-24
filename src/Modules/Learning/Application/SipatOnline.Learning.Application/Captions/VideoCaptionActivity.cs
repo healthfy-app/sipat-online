@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Captions.Work;
+
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>What this instance is making right now and whether it is waiting, for the progress the library shows.</summary>

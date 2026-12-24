@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Captions.Translations;
+
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>Who translates the subtitles to a language: the government's translator for Libras, the model for the rest.</summary>

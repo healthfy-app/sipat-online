@@ -1,5 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 

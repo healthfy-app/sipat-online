@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Market;
+
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>

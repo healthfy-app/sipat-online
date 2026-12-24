@@ -1,6 +1,7 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Market;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Market;
 

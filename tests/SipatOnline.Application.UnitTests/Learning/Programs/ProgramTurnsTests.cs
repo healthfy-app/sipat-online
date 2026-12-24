@@ -1,6 +1,7 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Launching;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
 

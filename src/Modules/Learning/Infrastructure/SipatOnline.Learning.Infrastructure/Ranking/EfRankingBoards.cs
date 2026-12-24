@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Domain.Activities;
+using SipatOnline.Learning.Domain.Ranking;
 
 namespace SipatOnline.Learning.Infrastructure.Ranking;
 

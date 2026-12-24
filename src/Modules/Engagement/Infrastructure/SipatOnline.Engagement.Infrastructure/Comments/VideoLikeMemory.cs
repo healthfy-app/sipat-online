@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Caching.Memory;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Likes;
+using SipatOnline.Engagement.Domain.Comments.Likes;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

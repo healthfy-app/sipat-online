@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Domain.CompanyTrainings;
 using SipatOnline.Sipats.Contracts;
 
 namespace SipatOnline.Learning.Application.CompanyTrainings;

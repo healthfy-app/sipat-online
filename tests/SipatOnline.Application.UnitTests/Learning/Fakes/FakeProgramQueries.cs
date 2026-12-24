@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Programs.Weeks;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 

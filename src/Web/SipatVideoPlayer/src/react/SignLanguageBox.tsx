@@ -3,6 +3,7 @@ import { ArrowLeftRight, Hourglass, X } from 'lucide-react';
 import { parseSignCues, withoutFullStop, type SignCue } from '../core/signs';
 import { refineGloss } from '../core/gloss';
 import { findAvatar, findSigns, signNames, type AvatarHome } from './avatarHome';
+import SignLanguageStatus from './SignLanguageStatus';
 import { texts } from './texts';
 import { useSigning } from './useSigning';
 
@@ -117,6 +118,9 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   };
   const [noted, setNoted] = useState(0);
   const waitingSince = useRef(0);
+  // read when the video stops or goes on, not watched: the picture arriving during a stop does not start its count
+  const drawnNow = useRef(drawn);
+  drawnNow.current = drawn;
   const [avatar, setAvatar] = useState<AvatarHome | null>(null);
   const [signsAt, setSignsAt] = useState<string | null>(null);
 
@@ -191,12 +195,11 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   // the box says why the video stopped only the first times: each stop long enough to read the note counts, as it
   // ends (not the wait for an avatar still coming, which has its own note)
   useEffect(() => {
-    if (waiting) { waitingSince.current = drawn ? Date.now() : 0; return; }
+    if (waiting) { waitingSince.current = drawnNow.current ? Date.now() : 0; return; }
     if (waitingSince.current && Date.now() - waitingSince.current >= notedAfterMs) setNoted(count => count + 1);
     waitingSince.current = 0;
   }, [waiting]);
 
-  const percent = Math.round(progress * 100);
   if (!able) return <div className={`sipat-player-libras${left ? ' is-left' : ''}`} role="region" aria-label={texts.signLanguageBox}>
     <span className="sipat-player-libras-status" role="alert">{texts.signLanguageUnsupported}</span>
     <span className="sipat-player-libras-tools">
@@ -208,18 +211,8 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
       allow="autoplay" className="sipat-player-libras-avatar" key={attempt}
       onLoad={event => { heard.current = whenDrawn(event.currentTarget, () => up.current, () => setDrawn(true)); }}
       ref={frame} src={avatar.page} tabIndex={-1} title={texts.signLanguageBox} />}
-    {state !== 'failed' && !drawn && <span className="sipat-player-libras-status" role="status">
-      {texts.signLanguageLoading}{state === 'loading' && percent > 0 && percent < 100 ? ` ${percent}%` : ''}
-      {waiting && <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>}
-    </span>}
-    {state === 'ready' && drawn && waiting && noted < waitNotes && <span className="sipat-player-libras-status is-waiting" role="status">
-      {texts.signLanguageWaiting}
-      <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>
-    </span>}
-    {state === 'failed' && <span className="sipat-player-libras-status" role="alert">
-      {texts.signLanguageFailed}
-      <button onClick={() => setAttempt(value => value + 1)} type="button">{texts.retry}</button>
-    </span>}
+    <SignLanguageStatus drawn={drawn} explains={noted < waitNotes} onNoWait={() => chooseWaits(false)} onRetry={() => setAttempt(value => value + 1)}
+      progress={progress} state={state} waiting={waiting} />
     <span className="sipat-player-libras-tools">
       {canWait && <button aria-label={texts.signLanguageWait} aria-pressed={waits} className={waits ? 'is-on' : undefined} onClick={() => chooseWaits(!waits)} title={texts.signLanguageWait} type="button"><Hourglass aria-hidden="true" /></button>}
       <button aria-label={texts.signLanguageSide} onClick={() => setLeft(value => !value)} title={texts.signLanguageSide} type="button"><ArrowLeftRight aria-hidden="true" /></button>

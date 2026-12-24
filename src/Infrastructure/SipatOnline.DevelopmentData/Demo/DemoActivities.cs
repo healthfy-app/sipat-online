@@ -9,6 +9,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Distribution;
 
 namespace SipatOnline.DevelopmentData.Demo;
 

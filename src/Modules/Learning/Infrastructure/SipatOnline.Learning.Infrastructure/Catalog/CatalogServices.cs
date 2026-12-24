@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Catalog.Covers;
+using SipatOnline.Learning.Application.Catalog.Offered;
 using SipatOnline.Learning.Application.Categories;
 using SipatOnline.Learning.Application.CompanyTrainings;
 using SipatOnline.Learning.Application.PlanSubjects;

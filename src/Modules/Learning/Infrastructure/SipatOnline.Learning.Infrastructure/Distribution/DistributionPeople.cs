@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Audiences;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Domain.Audiences;
+using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Sipats.Domain.Sipats;
 

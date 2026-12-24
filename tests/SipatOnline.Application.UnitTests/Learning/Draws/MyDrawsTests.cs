@@ -5,9 +5,14 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application.Draws.Board;
+using SipatOnline.Learning.Application.Draws.Live;
+using SipatOnline.Learning.Application.Draws.Mine;
+using SipatOnline.Learning.Application.Draws.Scheduling;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Draws;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Draws;

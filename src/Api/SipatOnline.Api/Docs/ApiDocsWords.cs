@@ -1,6 +1,6 @@
 using System.Globalization;
 using SipatOnline.Api.Middleware;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 
 namespace SipatOnline.Api.Docs;
 
