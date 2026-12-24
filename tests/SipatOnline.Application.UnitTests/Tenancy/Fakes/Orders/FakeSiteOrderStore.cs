@@ -98,6 +98,7 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
         CompanyId = companyId,
         Buyer = order.Buyer with { Key = key },
         EntryAt = order.Entry == EntryStatus.Waiting ? at : order.EntryAt,
+        LetInAt = order.Entry == EntryStatus.Allowed ? at : order.LetInAt,
     });
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) => Change(id, order => order with { Status = SiteOrderStatus.Refunded });

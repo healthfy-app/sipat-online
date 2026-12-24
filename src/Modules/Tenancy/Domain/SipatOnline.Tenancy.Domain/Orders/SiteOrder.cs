@@ -11,6 +11,7 @@ namespace SipatOnline.Tenancy.Domain.Orders;
 /// <see cref="CompanyId"/> is that one from the start, and it only moves the company's date, plan and limit, keeping what the
 /// company had (<see cref="PreviousPlan"/>) and the date it gave (<see cref="RenewedAccessUntil"/>) to give it back.
 /// One bought from a partner's panel (<see cref="PartnerId"/>) opens a company of that partner, at the partner's table.
+/// The first time the company it opened was let in (<see cref="LetInAt"/>) is kept once and never changes.
 /// </summary>
 public sealed record SiteOrder(
     Guid Id,
@@ -32,7 +33,8 @@ public sealed record SiteOrder(
     CompanyPlan? PreviousPlan = null,
     int? PreviousPeople = null,
     DateOnly? RenewedAccessUntil = null,
-    Guid? PartnerId = null)
+    Guid? PartnerId = null,
+    DateTimeOffset? LetInAt = null)
 {
     /// <summary>What people quote back: the day and the end of the id, as 20261212-7F3A9C01.</summary>
     public string Number => $"{CreatedAt:yyyyMMdd}-{Id.ToString("N")[^8..].ToUpperInvariant()}";
@@ -50,6 +52,12 @@ public sealed record SiteOrder(
 
     /// <summary>Whether its company, once there is one, may be open: nothing to let in, or let in by the operation.</summary>
     public bool IsLetIn => Entry is EntryStatus.None or EntryStatus.Allowed;
+
+    /// <summary>
+    /// Whether the company it opened comes in now and never had before, whatever its entry was until then: its thirty days
+    /// start with it. One let back in has the moment kept already, and starts no others.
+    /// </summary>
+    public bool IsFirstLetIn => this is { Entry: EntryStatus.Allowed, CompanyId: not null, IsRenewal: false, LetInAt: null };
 
     /// <summary>
     /// Whether it was paid after the operation kept its company out: somebody paid and cannot come in. One kept out after it
