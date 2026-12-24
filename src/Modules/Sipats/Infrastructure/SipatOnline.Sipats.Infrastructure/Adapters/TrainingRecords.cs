@@ -20,7 +20,7 @@ public sealed class TrainingRecords(PlatformDbContext db, ISipatEventStore store
         ChangeAsync(trainingId, training => training.EnsurePublished(), cancellationToken);
 
     public Task<DomainError?> SetPeriodAsync(Guid trainingId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) =>
-        ChangeAsync(trainingId, training => training.Update(training.Title.Value, training.Description, startsAt, endsAt), cancellationToken);
+        ChangeAsync(trainingId, training => training.Update(new(training.Title.Value, training.Description, startsAt, endsAt)), cancellationToken);
 
     public Task RenameAsync(Guid contentId, string title, CancellationToken cancellationToken) =>
         db.SipatEvents.Where(training => training.CourseId == contentId && training.Title != title)
