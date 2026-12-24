@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Domain.Orders;
 
@@ -42,6 +43,12 @@ public sealed record SiteOrder(
     /// <summary>Whether it is another SIPAT of a company that exists, bought from its panel.</summary>
     public bool IsRenewal => RenewsCompanyId is not null;
 
+    /// <summary>What a renewal gave its company.</summary>
+    public CompanyTerm Given => new(RenewedAccessUntil, Plan, People);
+
+    /// <summary>What the company had before the renewal, kept to give back; null while it did not reopen it, and once it was undone.</summary>
+    public CompanyTerm? Previous => PreviousPlan is { } plan ? new CompanyTerm(PreviousAccessUntil, plan, PreviousPeople) : null;
+
     /// <summary>Where the money is, whether its company is open or not.</summary>
     public OrderPaymentStatus Payment => Status switch
     {
@@ -76,4 +83,23 @@ public sealed record SiteOrder(
 
     /// <summary>Whether that day passed without the payment. A boleto can still be paid after it, until its charge ends.</summary>
     public bool IsOverdueAt(DateTimeOffset now) => DueOn < Brasilia.DateOf(now);
+
+    /// <summary>
+    /// This renewal had another one of the same company, now undone, never come. A renewal counts from what the one before it
+    /// left, so what this one gave and what it keeps lose the days of the other as the company does: with all of them undone,
+    /// in whatever order, the company is as it was before the first. One that came before the other gave an earlier day, and
+    /// stays as it is.
+    /// </summary>
+    public SiteOrder Without(SiteOrder undone)
+    {
+        if (Previous is not { } kept || undone.Previous is not { } before || !(RenewedAccessUntil > undone.RenewedAccessUntil)) return this;
+        var previous = kept.Without(undone.Given, before);
+        return this with
+        {
+            PreviousAccessUntil = previous.Until,
+            PreviousPlan = previous.Plan,
+            PreviousPeople = previous.People,
+            RenewedAccessUntil = Given.Without(undone.Given, before).Until,
+        };
+    }
 }
