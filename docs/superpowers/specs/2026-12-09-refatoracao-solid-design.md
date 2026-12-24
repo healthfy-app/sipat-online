@@ -629,18 +629,17 @@ Terminada a correção, o código inteiro foi medido de novo, atrás do que aind
 
 ### Depois da próxima subida para produção, apagar
 
-Cada item desta lista só continua no código ou no banco por causa da versão que está em produção: ela ainda usa isso, e um deploy pode voltar para ela. Depois que a próxima versão estiver no ar, sai:
+O que o código só guardava por causa das versões anteriores à 1.71.1 já saiu dele em 24/12/2026. Falta apagar no banco o que o código não usa mais:
 
-- a coluna `CustomDomain` de `tenancy."Tenants"` e o índice `IX_Tenants_CustomDomain` ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
-- a tabela `learning."SipatPrograms"`, com `SipatProgramEntity`, e a coluna `LearningLessons.SectionTitle`, que o código ainda lê ([PR 464](https://github.com/healthfy-app/sipat-online/pull/464));
-- a coluna `CardAttempts` de `tenancy."SiteOrders"`, que nenhum código usa mais;
-- a tabela `identity."CompanyProfileRules"`, que já saiu do modelo, e a linha dela em `deploy/scripts/delete-company.sql` ([PR 462](https://github.com/healthfy-app/sipat-online/pull/462));
-- `FormerSectionName`, em `MailServerOptions` e `SiteMailOptions`, com a leitura em `SiteMailServices` e os exemplos em `StartupOptionsTests`. Antes, `deploy/compose.production.yaml` precisa passar de `SipatOnline__QuoteMail__*` e `SipatOnline__SiteOrders__SiteUrl` para `SipatOnline__Mail__*` e `SipatOnline__Site__SiteUrl` ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
-- as formas sem página `ListEntries`, `ListSiteOrders` e `ListQuoteRequests`, que respondem quando o pedido vem sem `offset` nem `limit`. As telas já pedem por página ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460) e [PR 469](https://github.com/healthfy-app/sipat-online/pull/469));
-- `AccessChangesFromAuditSeed`, que a cada deploy copia do texto da auditoria as mudanças de prazo ([PR 460](https://github.com/healthfy-app/sipat-online/pull/460));
-- o campo `Rules` de `CompanyRegistry`, sempre vazio, que uma página de Colaboradores aberta antes da subida ainda lê ([PR 462](https://github.com/healthfy-app/sipat-online/pull/462)).
+- a coluna `CustomDomain` de `tenancy."Tenants"` e o índice `IX_Tenants_CustomDomain`;
+- a coluna `CardAttempts` de `tenancy."SiteOrders"`;
+- a coluna `Reason` de `chat."Reports"`;
+- a tabela `learning."SipatPrograms"`;
+- a tabela `identity."CompanyProfileRules"` e, no mesmo PR, a linha dela em `deploy/scripts/delete-company.sql`.
 
-As colunas, o índice e as tabelas pedem uma migration. O resto não mexe no banco.
+Apagar no banco não tem volta e depende do dono do produto. Precisa também esperar que a versão sem esses nomes esteja em produção: a 1.71.1 ainda lê `CustomDomain`, `CardAttempts` e `Reason`, e um deploy que voltasse para ela pararia sem as colunas. Quando for a hora, é uma migration só.
+
+A coluna `SectionTitle` de `learning."LearningLessons"` fica. Nenhum treinamento novo a preenche, mas os antigos têm nela o nome da parte de cada vídeo, que ainda aparece na lista de vídeos do participante e no relatório.
 
 ## 10. Placar
 
