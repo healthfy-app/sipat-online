@@ -548,9 +548,11 @@ public sealed class LearningApiTests
 
         static (Guid, int)[] Places(JsonElement course) => [.. Openings(course).Select(game => (game.Game, game.After))];
 
+        // by place: the list comes in the order the games were put in
         static (Guid Game, int After, Guid? Opens)[] Openings(JsonElement course) => [.. course.GetProperty("modules").EnumerateArray()
-            .Select(item => (item.GetProperty("moduleId").GetGuid(), item.GetProperty("afterVideoCount").GetInt32(),
-                item.GetProperty("opensLessonId") is { ValueKind: JsonValueKind.String } opens ? opens.GetGuid() : (Guid?)null))];
+            .Select(item => (Game: item.GetProperty("moduleId").GetGuid(), After: item.GetProperty("afterVideoCount").GetInt32(),
+                Opens: item.GetProperty("opensLessonId") is { ValueKind: JsonValueKind.String } opens ? opens.GetGuid() : (Guid?)null))
+            .OrderBy(game => game.After)];
     }
 
     [DockerFact]
