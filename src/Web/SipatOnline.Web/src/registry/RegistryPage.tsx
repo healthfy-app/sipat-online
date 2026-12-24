@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   addRegistryItems, addUnitSectors, removeRegistryItem, removeUnitSector, updateRegistryItem,
   type CompanyRegistry, type RegistryItem, type RegistryKind,
@@ -11,7 +11,7 @@ import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useLoaded } from '@/lib/useLoaded';
 
 /**
  * How the company is organized: its units, each with its sectors inside; the names of the sectors, which are the same
@@ -21,15 +21,10 @@ import { getErrorMessage } from '@/lib/errorMessage';
  */
 export default function RegistryPage() {
   const { mine } = useUnitScope();
-  const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
-  const [error, setError] = useState('');
+  const { answer: registry, setAnswer: setRegistry, down, load } = useLoaded<CompanyRegistry>(companyRegistry);
   const [notice, setNotice] = useState('');
   const [delegating, setDelegating] = useState<RegistryItem | null>(null);
 
-  const load = useCallback(async () => {
-    try { setRegistry(await companyRegistry()); } catch (failure) { setError(getErrorMessage(failure)); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
 
   const remove = async (kind: RegistryKind, item: RegistryItem) => {
     const { deleted } = await removeRegistryItem(kind, item.id);
@@ -47,9 +42,9 @@ export default function RegistryPage() {
       eyebrow={mine ? 'Gestão da unidade' : 'Gestão da empresa'}
       title={mine ? 'Setores' : 'Cadastro'}
     />
-    <ErrorNote>{error}</ErrorNote>
+    <ErrorNote>{down}</ErrorNote>
     <DoneNote>{notice}</DoneNote>
-    {!registry ? (error ? null : <LoadingState>Carregando o cadastro...</LoadingState>) : <>
+    {!registry ? (down ? null : <LoadingState>Carregando o cadastro...</LoadingState>) : <>
       <UnitTree
         onAddSectors={async (unit, names) => setRegistry(await addUnitSectors(unit.id, names))}
         onAddUnits={mine ? undefined : async names => setRegistry(await addRegistryItems('units', names))}

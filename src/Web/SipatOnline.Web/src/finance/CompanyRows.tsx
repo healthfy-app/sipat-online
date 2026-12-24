@@ -1,13 +1,13 @@
 import { ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { FinanceCompanyRow, FinanceReport } from '@/api';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Expand } from '@/components/ui/expand';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
-import { cascade, easeOut } from '@/ui/motion';
+import { cascade } from '@/ui/motion';
 import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
 import { plural } from '@/lib/format';
@@ -30,7 +30,6 @@ function PlanTag({ company }: { company: FinanceCompanyRow }) {
  * from their first sale.
  */
 export function CompanyRows({ report, actions }: { report: FinanceReport; actions: SaleActions }) {
-  const reduced = useReducedMotion();
   const sold = report.companies.filter(company => company.sales.length > 0);
   const idle = report.companies.filter(company => company.sales.length === 0 && company.id);
   const [open, setOpen] = useState<string | null>(null);
@@ -79,12 +78,9 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
               <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')} />
             </span>
           </button>
-          <AnimatePresence initial={false}>
-            {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
-              initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: easeOut }}>
-              <div className="border-t border-border bg-muted/40 p-5"><SaleLines actions={actions} company={company} report={report} /></div>
-            </motion.div>}
-          </AnimatePresence>
+          <Expand id={panel} open={expanded}>
+            <div className="border-t border-border bg-muted/40 p-5"><SaleLines actions={actions} company={company} report={report} /></div>
+          </Expand>
         </li>;
       })}
     </ol>}
