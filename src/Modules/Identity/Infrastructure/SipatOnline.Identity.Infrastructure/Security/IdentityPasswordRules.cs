@@ -11,10 +11,6 @@ namespace SipatOnline.Identity.Infrastructure.Security;
 /// </summary>
 public sealed class IdentityPasswordRules(UserManager<PlatformIdentityUser> users) : IPasswordRules
 {
-    // hashing a password takes a good piece of a processor: when a whole auditorium signs up at once, it must leave some
-    // for who is watching the videos
-    private static readonly SemaphoreSlim Hashing = new(Math.Max(1, Environment.ProcessorCount - 1));
-
     public async Task<bool> AcceptsAsync(string password)
     {
         var account = new PlatformIdentityUser();
@@ -45,20 +41,13 @@ public sealed class IdentityPasswordRules(UserManager<PlatformIdentityUser> user
         return differs;
     }
 
-    public async Task<string> HashAsync(string password, CancellationToken cancellationToken)
-    {
-        await Hashing.WaitAsync(cancellationToken);
-        try { return users.PasswordHasher.HashPassword(new PlatformIdentityUser(), password); }
-        finally { Hashing.Release(); }
-    }
+    public Task<string> HashAsync(string password, CancellationToken cancellationToken) => PasswordTurns.TakeAsync(
+        () => Task.FromResult(users.PasswordHasher.HashPassword(new PlatformIdentityUser(), password)), cancellationToken);
 
-    public async Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken)
-    {
-        await Hashing.WaitAsync(cancellationToken);
-        try { return users.PasswordHasher.VerifyHashedPassword(new PlatformIdentityUser(), hash, password) != PasswordVerificationResult.Failed; }
-        finally { Hashing.Release(); }
-    }
+    public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => PasswordTurns.TakeAsync(
+        () => Task.FromResult(users.PasswordHasher.VerifyHashedPassword(new PlatformIdentityUser(), hash, password) != PasswordVerificationResult.Failed),
+        cancellationToken);
 
     // a sheet hashed at once keeps one processor free too, like the hashing one by one above
-    private static ParallelOptions Parallelism() => new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+    private static ParallelOptions Parallelism() => new() { MaxDegreeOfParallelism = PasswordTurns.AtOnce };
 }
