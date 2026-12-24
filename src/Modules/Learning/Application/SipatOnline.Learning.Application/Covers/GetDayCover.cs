@@ -10,9 +10,9 @@ public sealed class GetDayCover(AssignedTracks days, ITrainingCovers covers) : I
 {
     public async Task<Result<PlatformCourseCover>> HandleAsync(DayCoverQuery query, CancellationToken cancellationToken)
     {
-        var day = await days.FindAsync(query.TrackId, cancellationToken);
+        var day = await days.CheckAsync(query.TrackId, cancellationToken);
         if (!day.IsSuccess) return day.Error;
-        return await covers.OfDayAsync(day.Value.Participant.Tenant, query.TrackId, cancellationToken) is { } cover
+        return await covers.OfDayAsync(day.Value.Tenant, query.TrackId, cancellationToken) is { } cover
             ? Result<PlatformCourseCover>.Success(cover)
             : CoverErrors.NotSent;
     }

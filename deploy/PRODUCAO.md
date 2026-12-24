@@ -18,7 +18,7 @@ Custo do R2 numa SIPAT de 600 pessoas: cerca de US$ 0,60/mês (só o armazenamen
 
 1. **Produção fica numa conta da Cloudflare separada da de dev.** Nada da produção na conta de dev, nem bucket nem chave.
 2. **Só a `main` vai para a produção**, e só um commit que já rodou no dev. Nunca uma branch de trabalho.
-3. **Toda subida passa pelo `deploy/scripts/deploy-vm.sh`.** Ele monta as imagens fora da VM, aplica as migrações (`db-init`) **antes** de subir a API nova e termina conferindo `/health`. Não rode `docker compose up --build` na mão na VM.
+3. **Toda subida passa pelo `deploy/scripts/deploy-vm.sh`.** Ele monta as imagens fora da VM, aplica as migrações (`db-init`) **antes** de subir a API nova e termina conferindo `/health/ready` (a API no ar e o banco respondendo). Não rode `docker compose up --build` na mão na VM.
 4. **Os segredos ficam fora do repositório:** em `~/.sipat-online/prod.env` na sua máquina, ou no ambiente `production` do GitHub. Na VM eles só aparecem em `deploy/.env.production`, com permissão 600, e esse arquivo é reescrito a cada deploy.
 5. **Suba fora do horário de uso.** Durante a semana de SIPAT de um cliente, só suba correção urgente.
 
@@ -110,7 +110,7 @@ Com `DEPLOY_ENVIRONMENT=production`, o script **para** se faltar alguma variáve
    ```bash
    source ~/.sipat-online/prod.env && bash deploy/scripts/deploy-vm.sh
    ```
-   Na saída, confira a linha `... settings; video storage: R2; images: <commit>` e o `/health` respondendo no fim.
+   Na saída, confira a linha `... settings; video storage: R2; images: <commit>` e o `/health/ready` respondendo `Healthy` no fim.
 3. Marque a versão, para saber sempre o que está no ar:
    ```powershell
    git tag prod-2026-11-27
@@ -188,7 +188,7 @@ Com a variável `ASPIRE_DASHBOARD=true` no ambiente `production` do GitHub (ou n
 - **A versão teve migração:** **não** volte o código. A versão antiga não conhece as tabelas novas. Corrija para frente (um commit com a correção, pelo mesmo caminho). Se o banco em si ficou ruim, restaure o backup da noite ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), passo 7 do backup) sabendo que se perde o que aconteceu desde as 03:00.
 - **O R2 ficou fora do ar:** com a cópia dos vídeos na VM (`VIDEO_COPY=true`, seção 4) os vídeos já copiados continuam tocando, pelo servidor, sem ninguém fazer nada; envio e conversão de vídeo novo esperam o R2 voltar. Sem a cópia, os vídeos enviados com o R2 só existem no R2: existe `VIDEO_STORAGE_PROVIDER=File`, mas leia o aviso em [CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 5, antes de usar.
 - **Log de antes de um deploy:** cada deploy troca os containers, e o Docker apaga o log junto. Por isso o deploy guarda antes o log do nginx (`web`) e da API em `logs/`, na pasta da aplicação na VM, por 30 dias. Para achar os 5xx do nginx: `zcat logs/<data>-web-*.log.gz | grep '" 50'`. Os horários são UTC, e os arquivos têm o IP das pessoas: não os copie para fora da VM.
-- **Logs e saúde:** `curl -f https://ops.<domínio>/health` e `docker compose ... logs --tail 200 api web postgres`. Para ver traces e erros do navegador num painel, ligue o Grafana Cloud grátis ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 7). É recomendado antes da primeira SIPAT.
+- **Logs e saúde:** `curl -f https://ops.<domínio>/health/ready` (`/health` é do nginx e responde mesmo com a API fora) e `docker compose ... logs --tail 200 api web postgres`. Para ver traces e erros do navegador num painel, ligue o Grafana Cloud grátis ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 7). É recomendado antes da primeira SIPAT.
 
 ## 7. Limites conhecidos e próximo passo
 

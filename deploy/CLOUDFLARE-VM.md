@@ -62,7 +62,7 @@ Preencha:
 docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml up -d postgres
 docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml --profile tools run --rm db-init
 docker compose --env-file deploy/.env.production -f deploy/compose.production.yaml up --build -d api web
-curl -f https://ops.exemplo.com.br/health
+curl -f https://ops.exemplo.com.br/health/ready
 ```
 
 Abra `https://ops.exemplo.com.br`, entre com o dono e cadastre a primeira empresa. Os participantes e administradores da empresa entram em `https://<chave>.exemplo.com.br`.
