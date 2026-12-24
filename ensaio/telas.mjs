@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { at, back, env, load, save, sleep } from './lib.mjs';
 import { openChrome, openTab } from './chrome.mjs';
 const label = process.argv[2]; const state = load('/tmp/estado.json'); const { ids, demo } = state; const out = `/tmp/saida/telas-${label}`; fs.mkdirSync(out, { recursive: true });
-const [op, admin, bia, , demoAdmin, maria] = state.people.map(back); const nobody = origin => ({ origin, jar: {} });
+const [op, admin, bia, , demoAdmin, maria, gina] = state.people.map(back); const nobody = origin => ({ origin, jar: {} });
 const c = `/platform/companies/${ids.companyId}`;
 const screens = [
   ['login-operacao', nobody(at('ops')), '/login'], ['login-empresa', nobody(at('ensaio1')), '/login'], ['login-exemplo', nobody(at('microsoft-demo')), '/login'], ['cadastro', nobody(at('ensaio1')), '/cadastro'], ['esqueci-senha', nobody(at('ensaio1')), '/esqueci-senha'], ['site', nobody(at('')), '/'],
@@ -14,9 +14,10 @@ const screens = [
   ['admin-treinamento', admin, `/admin/treinamentos/${ids.sipatId}`], ['admin-treinamento-editar', admin, `/admin/treinamentos/${ids.sipatId}/editar`],
   ['exemplo-dashboard', demoAdmin, '/admin/dashboard'], ['exemplo-treinamentos', demoAdmin, '/admin/treinamentos'], ['exemplo-ranking', demoAdmin, '/admin/ranking'],
   ['aluno', bia, '/learning'], ['aluno-dia', bia, `/learning/tracks/${ids.trackId}`], ['aluno-treinamento', bia, `/learning/treinamentos/${ids.sipatId}`], ['aluno-certificados', bia, '/learning/certificates'], ['aluno-ranking', bia, '/learning/ranking'], ['aluno-sorteio', bia, `/learning/sorteio/${ids.drawId}`], ['aluno-chat', bia, '/learning/chat'], ['aluno-perfil', bia, '/perfil'], ['aluno-avatar', bia, '/learning/avatar'], ['novidades', bia, '/novidades'],
-  ['aluno-exemplo', maria, '/learning'],
+  ['aluno-exemplo', maria, '/learning'], ['privacidade', nobody(at('ensaio1')), '/privacidade'], ['privacidade-aluno', bia, '/privacidade'],
+  ['login-parceira', nobody(at('parceira1')), '/login'], ...['', '/conteudos', '/colaboradores', '/curtidas', '/chat', '/identidade'].map(name => [`parceira${name.replace('/', '-')}`, gina, `/parceiro${name}`]), ['operacao-ver-parceira', op, `/platform/parceiros/${ids.partnerId}/ver`],
 ];
-const phoneToo = /^(login|cadastro|site|aluno|admin-dashboard|admin-treinamentos|operacao-dashboard)/;
+const phoneToo = /^(login|cadastro|site|aluno|parceira|admin-dashboard|admin-treinamentos|operacao-dashboard)/;
 const jobs = screens.flatMap(([name, person, path]) => [{ name, person, path, size: { width: 1366, height: 768 } }, ...(phoneToo.test(name) ? [{ name: `${name}-celular`, person, path, size: { width: 390, height: 844, phone: true } }] : [])]);
 const browser = await openChrome(); const found = {};
 try {

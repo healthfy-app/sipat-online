@@ -9,7 +9,7 @@ mkdir -p ~/.ssh /tmp/saida && chmod 700 ~/.ssh && chmod go-w ~
 ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/ensaio
 cat ~/.ssh/ensaio.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
 ssh-keyscan -T 10 127.0.0.1 > ~/.ssh/ensaio_hosts 2> /dev/null
-for name in "" ops. aspire. microsoft-demo. google-demo. ensaio1. ensaio2.; do echo "127.0.0.1 $name$base" | sudo tee -a /etc/hosts > /dev/null; done
+for name in "" ops. aspire. microsoft-demo. google-demo. ensaio1. ensaio2. parceira1.; do echo "127.0.0.1 $name$base" | sudo tee -a /etc/hosts > /dev/null; done
 sudo mkdir -p /etc/letsencrypt/live/sipat-online
 openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj /CN=ensaio -addext "subjectAltName=DNS:$base,DNS:*.$base" \
   -keyout /tmp/privkey.pem -out /tmp/fullchain.pem 2> /dev/null

@@ -115,6 +115,11 @@ if (key === 'ensaio1') {
   const demoAdmin = new Person('administradora do exemplo', at('microsoft-demo')); await step('login no exemplo (administradora)', () => demoAdmin.login('admin.demo', password));
   const maria = new Person('maria', at('microsoft-demo')); await step('login no exemplo (maria.jose)', () => maria.login('maria.jose', password));
   await watch(maria, false);
-  save('/tmp/estado.json', { ids, demo: demo?.id, people: [op, admin, bia, caio, demoAdmin, maria].map(person => person.kept()) });
+  // uma parceira que cuida desta empresa: lê o chat e os comentários dela
+  const made = await step('cria a parceira', () => op.post('/api/platform/partners', { name: 'Parceira Um', key: 'parceira1', cnpj: '11.222.333/0001-81', manager: { login: 'gestora.um', name: 'Gina Gestora', password } }));
+  const partners = (await op.get('/api/platform/partners')).json; ids.partnerId = made?.id ?? (Array.isArray(partners) ? partners : partners?.partners ?? partners?.items ?? []).find(item => item.key === 'parceira1')?.id;
+  await step('põe a empresa com a parceira', () => op.put(`/api/platform/companies/${ids.companyId}/partner`, { partnerId: ids.partnerId }));
+  const gina = new Person('gestora da parceira', at('parceira1')); await step('login da parceira', () => gina.login('gestora.um', password));
+  save('/tmp/estado.json', { ids, demo: demo?.id, people: [op, admin, bia, caio, demoAdmin, maria, gina].map(person => person.kept()) });
 } else save('/tmp/estado2.json', { ids, people: [op, admin, bia, caio].map(person => person.kept()) });
 console.log(`${count} passos, ${bad} recusados`);
