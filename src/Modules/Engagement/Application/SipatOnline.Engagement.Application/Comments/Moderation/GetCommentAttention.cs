@@ -8,7 +8,7 @@ public sealed class GetCommentAttention(CommentAccess access, ICommentQueries qu
 {
     public async Task<Result<CommentAttention>> HandleAsync(CommentAttentionQuery query, CancellationToken cancellationToken)
     {
-        var found = await access.ModeratorAsync(cancellationToken);
+        var found = await access.DeskReaderAsync(cancellationToken);
         return found.IsSuccess
             ? Result<CommentAttention>.Success(await queries.AttentionAsync(found.Value, cancellationToken))
             : Result<CommentAttention>.Failure(found.Error);

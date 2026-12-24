@@ -24,15 +24,17 @@ export function CommentsTabs({ desk, view, onView, items, row, loading, searchin
   onOlder: () => void;
   silenced: ReactNode;
 }) {
+  // what was removed is read by who moderates: the partner does not, and the server sends them none of it
+  const offered = views.filter(item => item.id !== 'removed' || !partnerActing());
   return (
     <Tabs onValueChange={value => onView(value as CommentView | 'muted')} value={view}>
       <TabsList aria-label="Quais comentários ver">
-        {views.map(item => <TabsTrigger key={item.id} value={item.id}>
+        {offered.map(item => <TabsTrigger key={item.id} value={item.id}>
           {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-on-signal!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
         </TabsTrigger>)}
         {!partnerActing() && <TabsTrigger value="muted">Silenciados</TabsTrigger>}
       </TabsList>
-      {views.map(item => <TabsContent className="data-[state=inactive]:hidden" key={item.id} value={item.id}>
+      {offered.map(item => <TabsContent className="data-[state=inactive]:hidden" key={item.id} value={item.id}>
         {view === item.id && <>
           <p className="m-0 text-sm text-muted-foreground">{item.hint}</p>
           {items.length === 0

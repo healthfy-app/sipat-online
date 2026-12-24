@@ -11,6 +11,17 @@ public sealed class ChatMessageViewTests
     private static readonly Guid Other = Guid.NewGuid();
     private static readonly ChatViewer Viewer = new(Guid.NewGuid(), Me, "Eu", null, false, CompanyReach.Administrator, true, true);
 
+    [Theory]
+    [InlineData(true, false, true, true, true)]
+    [InlineData(false, true, false, true, false)]
+    [InlineData(false, false, true, false, true)]
+    public void The_partner_s_manager_comes_from_outside_and_does_not_moderate(bool operation, bool partner, bool moderates, bool outside, bool audits)
+    {
+        var viewer = Viewer with { Operation = operation, Reach = operation ? CompanyReach.Operation : partner ? CompanyReach.PartnerManager : CompanyReach.Administrator };
+
+        Assert.Equal((moderates, outside, audits), (viewer.Moderates, viewer.Outside, viewer.Audits));
+    }
+
     private static ChatLine Line(Guid author, bool operation = false, bool takenDown = false) =>
         new(1, author, operation, "Olá", DateTimeOffset.UnixEpoch, takenDown);
 

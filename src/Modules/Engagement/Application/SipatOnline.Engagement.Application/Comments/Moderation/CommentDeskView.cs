@@ -23,9 +23,9 @@ public static class CommentDeskView
 
     /// <summary>Who reads may silence the author: someone else, not of the operation, that they moderate.</summary>
     public static bool MayMute(CommentViewer viewer, Guid authorId, bool fromOperation, bool authorModerated) =>
-        MuteRule.Allows(viewer.User, authorId, fromOperation, authorModerated);
+        !viewer.Partner && MuteRule.Allows(viewer.User, authorId, fromOperation, authorModerated);
 
     /// <summary>Who reads may moderate the comment: the whole company, their own, or of a person of their units.</summary>
     public static bool MayModerate(CommentViewer viewer, Guid authorId, bool fromOperation, Guid? authorUnitId) =>
-        viewer.Reach.WholeCompany || authorId == viewer.User || (!fromOperation && viewer.Reach.Covers(authorUnitId));
+        !viewer.Partner && (viewer.Reach.WholeCompany || authorId == viewer.User || (!fromOperation && viewer.Reach.Covers(authorUnitId)));
 }
