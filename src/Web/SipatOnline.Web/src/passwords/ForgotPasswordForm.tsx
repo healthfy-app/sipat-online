@@ -32,7 +32,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
   if (asked) return <RecoveryCard icon={MailCheck} title="Pedido recebido" titleId="forgot-password" tone="done">
     <ul className="m-0 grid list-none gap-3 p-0 text-sm leading-relaxed" role="status">
       <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Seu cadastro tem e-mail?</strong> O link para criar a senha nova chega em alguns minutos. Ele vale por {recoveryLinkMinutes} minutos; olhe também a caixa de spam.</li>
-      <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Não tem e-mail?</strong> O administrador da <span data-no-translate>{company}</span> foi avisado. Peça a senha nova a ele.</li>
+      <li className="rounded-lg bg-muted/60 px-4 py-3"><strong className="font-semibold">Não tem e-mail?</strong> Peça a senha nova ao administrador da <span data-no-translate>{company}</span>.</li>
     </ul>
     <Button asChild><Link to="/login">Voltar para o login</Link></Button>
   </RecoveryCard>;

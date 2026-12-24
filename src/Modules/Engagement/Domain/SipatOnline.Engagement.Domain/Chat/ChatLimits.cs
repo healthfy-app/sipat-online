@@ -4,12 +4,17 @@ namespace SipatOnline.Engagement.Domain.Chat;
 public static class ChatLimits
 {
     /// <summary>The notice a person confirms before using the chat; raise it when its text changes.</summary>
-    public const int NoticeVersion = 2;
+    public const int NoticeVersion = 3;
+
+    /// <summary>
+    /// How many days what is said in the chat, and under the videos, is kept. The notice a person confirms says it, so it
+    /// is not a setting: it changes with the texts.
+    /// </summary>
+    public const int KeptDays = 180;
 
     public const int MaximumLength = 2000;
     public const int PageSize = 50;
     public const int RemovalReasonLength = 200;
-    public const int ReportReasonLength = 300;
     public const int MuteReasonLength = 200;
     public const int ReportsShown = 200;
     public const int AuditShown = 300;
