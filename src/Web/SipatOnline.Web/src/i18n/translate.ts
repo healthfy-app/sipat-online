@@ -4,23 +4,28 @@
  * it ("Capa de Trabalho em altura" finds "Capa de {}"). What the screens put side by side, with a middle dot
  * ("1 dia · 2 vídeos", "· 2 vídeos") or one sentence after another ("2 excluídos. Ana agora coordena Matriz."), is
  * read piece by piece, unless the cut is in a name in the middle of a sentence ("Ele está em Produção · Turno A.").
- * A text the dictionary does not know stays as it is.
+ * A text the dictionary does not know stays as it is, and so does what people write, as far as its looks can tell.
  */
 export type Dictionary = Record<string, string>;
 
 const slot = '{}';
-/**
- * What is side by side in a text, and between one piece and the next what separates them: a middle dot (at the end of a
- * piece, when its neighbour is another element of the page) or, from a sentence to the next, a line break for the space.
- */
-const piecesOf = (text: string): string[] => text.replace(/([.?!]) (?=[\p{Lu}\d])/gu, '$1\n').split(/((?:^| )·(?: |$)|\n)/);
+// between two pieces, or at the end of one whose neighbour is another element of the page
+const dot = /((?:^| )·(?: |$))/;
+/** What is side by side in a text, and what separates it: a middle dot or, from a sentence to the next, a line break for the space. */
+const piecesOf = (text: string): string[] => (dot.test(text) ? text.split(dot) : text.replace(/([.?!]) (?=[\p{Lu}\d])/gu, '$1\n').split(/(\n)/));
 const numbers = /\d+(?:[.,]\d+)*/g;
+const hasLetters = /\p{L}/u;
 // "{} treinamentos": a count, whose one word would also fit the end of any sentence ("Abrir Meus treinamentos")
 const count = /^\{\} \p{L}+[.,:;!?]?$/u;
-const hasLetters = /\p{L}/u;
+// "Linha {}": a word and its number or name, and not a name that starts with that word ("Linha de montagem"). After a
+// verb ("Abrir {}") anything goes.
+const word = /^\p{L}*(?!r)\p{L} \{\}$/u;
+const restOfName = /^(d[aeo]s?|com|sem|para|e) /;
+// "aberta até 17/01/2027", "3 dias · 2 vídeos", "O dia 2 está vazio.": a phrase of ours, where a name starts with a capital
+const phrase = /^[\p{Ll}\d]|[.?!]$/u;
 
 /** `ours`: how much of it is not a name. `isClosed`: that is so on both sides, and whatever is between them is the name. */
-interface Pattern { test: RegExp; translation: string; ours: number; isCount: boolean; isClosed: boolean }
+interface Pattern { test: RegExp; translation: string; ours: number; isCount: boolean; isWord: boolean; isClosed: boolean }
 interface Sentence { text: string; ours: number }
 /** The sentences a text can be: `plain` with nothing side by side in its names, `closed` and `open` with it. */
 interface Sentences { plain?: Sentence; closed?: Sentence; open?: Sentence }
@@ -28,15 +33,18 @@ interface Sentences { plain?: Sentence; closed?: Sentence; open?: Sentence }
 export function createTranslator(dictionary: Dictionary): (text: string) => string {
   const cache = new Map<string, string>();
   const known = new Map(Object.entries(dictionary));
-  // the texts with a name in them, tried only when nothing simpler matched; the longest (most specific) first
+  const titles = new Map(Object.entries(dictionary).map(([source, translation]) => [source.toLowerCase(), translation]));
+  // the texts with a name in them, tried only when nothing simpler matched; the longest (most specific) first. Each has a
+  // word of its own: in "{} a {} de {}" any sentence fits.
   const patterns: Pattern[] = Object.keys(dictionary)
-    .filter(source => source.includes(slot) && source.replaceAll(slot, '').trim().length >= 3)
+    .filter(source => source.includes(slot) && /\p{L}{3}/u.test(source.replaceAll(slot, ' ')))
     .sort((a, b) => b.length - a.length)
     .map(source => ({
       test: new RegExp(`^${source.split(slot).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's'),
       translation: dictionary[source],
       ours: source.replaceAll(slot, '').length,
       isCount: count.test(source),
+      isWord: word.test(source),
       isClosed: !source.startsWith(slot) && !source.endsWith(slot),
     }));
 
@@ -52,17 +60,23 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     return bare === undefined ? undefined : fill(bare, values);
   }
 
-  /** What goes inside a sentence is itself translated when the dictionary has it; the space around it is kept. */
+  /**
+   * What goes inside a sentence is itself translated when the dictionary has it; the space around it is kept. A name is
+   * taken only as a whole ("Matriz"): in a part of it the words are whoever's who wrote it ("Setor Norte").
+   */
   function inside(value: string): string | undefined {
-    const translation = whole(value.trim());
-    return translation === undefined ? undefined : value.replace(value.trim(), () => translation);
+    const core = value.trim();
+    // "Fechar nova unidade": the title of the window, without its capitals
+    const lowered = () => titles.get(core)?.replace(/^\P{L}*\p{L}(?!\p{Lu})/u, start => start.toLowerCase());
+    const translation = whole(core) ?? (phrase.test(core) ? lookup(core) ?? lowered() : undefined);
+    return translation === undefined ? undefined : value.replace(core, () => translation);
   }
 
   function sentences(text: string): Sentences {
     const found: Sentences = {};
     for (const pattern of patterns) {
       const match = pattern.test.exec(text);
-      if (!match) continue;
+      if (!match || (pattern.isWord && restOfName.test(match[1]))) continue;
       const kind = match.slice(1).every(value => piecesOf(value).length === 1) ? 'plain' : pattern.isClosed ? 'closed' : 'open';
       if (found[kind] !== undefined) continue;
       // a menu name in "Sair de {}", "3 treinamentos" in "Em uso ({})", a second sentence in "Excluir o vídeo?{}"
@@ -86,8 +100,9 @@ export function createTranslator(dictionary: Dictionary): (text: string) => stri
     const isLine = pieces.every((piece, index) => read[index] !== undefined || !hasLetters.test(piece));
     if (isLine) return line;
     if (closed !== undefined) return closed.text;
-    // half known, or a sentence with such a name at its end: the reading with more of our words in it
-    const ours = pieces.filter((_, index) => read[index] !== undefined).join('').length;
+    // a line with a name in it, or a sentence with such a name at its end: the reading with more of our words. Sentences
+    // the dictionary has only some of are what somebody wrote ("Muito bom! Parabéns!").
+    const ours = dot.test(text) ? pieces.filter((_, index) => read[index] !== undefined).join('').length : 0;
     return (open?.ours ?? 0) > ours ? open?.text : ours > 0 ? line : undefined;
   }
 

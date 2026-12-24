@@ -17,6 +17,13 @@ const translate = createTranslator({
   'O tempo acabou.': 'Se acabó el tiempo.',
   'O tempo acabou. A resposta correta: {}': 'Se acabó el tiempo. La respuesta correcta: {}',
   '"{}" foi publicado.': '"{}" fue publicada.',
+  'Linha {}': 'Línea {}',
+  'Nova unidade': 'Nueva unidad',
+  'Para quem': 'Para quién',
+  'SIPAT encerrada': 'SIPAT finalizada',
+  'Prazo: {}.': 'Plazo: {}.',
+  'aberta até {}': 'abierta hasta el {}',
+  '{} a {} de {}': '{} a {} de {}',
 });
 
 describe('the dictionary of the site', () => {
@@ -62,6 +69,13 @@ describe('the dictionary of the site', () => {
     expect(translate('Ele está em Cia. Alfa.')).toBe('Está en Cia. Alfa.');
   });
 
+  it('leaves alone what somebody wrote, even with words it knows', () => {
+    expect(translate('Muito bom! Ele está em uso.')).toBe('Muito bom! Ele está em uso.');
+    expect(translate('Linha 4')).toBe('Línea 4');
+    expect(translate('Linha de montagem')).toBe('Linha de montagem');
+    expect(translate('"Reunião a pedido de Ana · Turno A" foi publicado.')).toBe('"Reunião a pedido de Ana · Turno A" fue publicada.');
+  });
+
   it('still reads piece by piece a line that ends like a sentence', () => {
     expect(translate('Produção · 3 de 10 pessoas')).toBe('Produção · 3 de 10 personas');
     expect(translate('Capa de Altura · Ele está em Matriz.')).toBe('Portada de Altura · Está en Matriz.');
@@ -72,6 +86,11 @@ describe('the dictionary of the site', () => {
     expect(translate('Abrir Meus treinamentos')).toBe('Abrir Mis capacitaciones');
     expect(translate('Em uso (3 treinamentos)')).toBe('En uso (3 capacitaciones)');
     expect(translate('Gostei dos treinamentos')).toBe('Gostei dos treinamentos');
+    expect(translate('Abrir nova unidade')).toBe('Abrir nueva unidad');
+    expect(translate('Abrir para quem')).toBe('Abrir para quién');
+    expect(translate('Abrir sipat encerrada')).toBe('Abrir SIPAT finalizada');
+    // what is no name, but a phrase with a value of its own
+    expect(translate('Prazo: aberta até 17/01/2027.')).toBe('Plazo: abierta hasta el 17/01/2027.');
     // a second sentence the screen adds, with its space
     expect(translate('Remover Altura? Ele está em uso.')).toBe('¿Eliminar Altura? Está en uso.');
   });
