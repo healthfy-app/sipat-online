@@ -41,7 +41,7 @@ public sealed class LearningRefusalKindTests
         ],
         [ErrorKind.Conflict] =
         [
-            "ActivityErrors.Stale", "BonusLessonErrors.Refused", "CatalogErrors.OfACompany", "CatalogErrors.OnlyAModelIsOffered", "CertificateErrors.Busy", "CertificateErrors.Changed", "CertificateErrors.Pending", "CompanyVideoErrors.LinkTaken",
+            "ActivityErrors.Stale", "BonusLessonErrors.Refused", "CatalogErrors.OfACompany", "CatalogErrors.OnlyAModelIsCopied", "CatalogErrors.OnlyAModelIsOffered", "CertificateErrors.Busy", "CertificateErrors.Changed", "CertificateErrors.Pending", "CompanyVideoErrors.LinkTaken",
             "CompanyVideoErrors.QuotaExceeded", "CompanyVideoErrors.TermsRequired", "CompanyVideoErrors.TermsRequiredOfAdministrator",
             "DrawErrors.AlreadyDrawn", "DrawErrors.Busy", "DrawErrors.Closed", "PrizeDrawErrors.EmptyPool", "PrizeDrawErrors.NobodyLeft", "PrizeDrawErrors.RoundInvalid", "PrizeDrawErrors.RoundNotEmpty",
             "DrawErrors.ScheduleDrawn", "DrawErrors.ScheduleFull", "PrizeDrawErrors.Unfinished",

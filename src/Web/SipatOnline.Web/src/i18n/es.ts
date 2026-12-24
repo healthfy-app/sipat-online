@@ -2621,6 +2621,7 @@ const es: Dictionary = {
   "Este treinamento é da empresa e também chega a outras pessoas. Aqui você vê a grade e acompanha quem é da sua unidade; quem muda é o administrador.": "Esta capacitación es de la empresa y también llega a otras personas. Aquí ves la grilla y sigues a quienes son de tu unidad; quien la cambia es el administrador.",
   "Este treinamento é da empresa e também chega a outras unidades: quem o altera é o administrador.": "Esta capacitación es de la empresa y también llega a otras unidades: quien la cambia es el administrador.",
   "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.": "Esta capacitación es de una empresa. Cancélala en la pantalla de capacitaciones de la empresa.",
+  "Este treinamento é de uma empresa. Duplique-o na tela de treinamentos da empresa.": "Esta capacitación es de una empresa. Duplícala en la pantalla de capacitaciones de la empresa.",
   "Este treinamento está encerrado: os participantes não o veem.": "Esta capacitación está cerrada: los participantes no la ven.",
   "Este treinamento foi cancelado e não pode ser publicado.": "Esta capacitación fue cancelada y no se puede publicar.",
   "Este treinamento já foi concluído. Use \"Encerrar\" e depois exclua; os certificados continuam com as pessoas.": "Esta capacitación ya fue completada. Usa \"Cerrar\" y después elimínala; los certificados siguen con las personas.",
