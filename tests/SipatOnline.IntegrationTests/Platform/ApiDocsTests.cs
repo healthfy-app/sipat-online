@@ -20,6 +20,7 @@ public sealed partial class ApiDocsTests
     [Theory]
     [InlineData(Page, HttpStatusCode.Unauthorized)]
     [InlineData(Page + "/v1.json", HttpStatusCode.Unauthorized)]
+    [InlineData(Page + "/scalar.js", HttpStatusCode.Unauthorized)]
     [InlineData("https://integration-test.localhost/api/platform/docs", HttpStatusCode.NotFound)]
     public async Task Nobody_without_the_operations_session_sees_it(string address, HttpStatusCode expected)
     {

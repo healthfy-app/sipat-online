@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
@@ -33,7 +34,14 @@ internal static class ApiDocs
         docs.MapOpenApi(Document);
         docs.MapGet(Session, () => Results.Stream(typeof(ApiDocs).Assembly.GetManifestResourceStream(typeof(ApiDocs), "session.js")!, "text/javascript"));
         docs.MapScalarApiReference(string.Empty, Show);
+        ((IEndpointConventionBuilder)docs).Finally(CloseToOthers);
         return endpoints;
+    }
+
+    /// <summary>Scalar leaves the files of its page open to anyone; here they answer only whoever sees the page.</summary>
+    private static void CloseToOthers(EndpointBuilder route)
+    {
+        foreach (var open in route.Metadata.OfType<IAllowAnonymous>().ToArray()) route.Metadata.Remove(open);
     }
 
     /// <summary>Everything the page needs comes from here, and the browser holds it to that.</summary>
