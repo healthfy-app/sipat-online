@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="SipatOnline.Application.UnitTests.Support" />
     <Using Include="Xunit" />
   </ItemGroup>
 

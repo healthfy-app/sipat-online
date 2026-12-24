@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Platform;
 

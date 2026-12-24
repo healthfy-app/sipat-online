@@ -39,5 +39,5 @@ internal sealed class CompanyVideoScene
     public CompanyVideoUploads Uploads => new(Opened, Library.Clock);
 
     public CompanyVideoSending Sending =>
-        new(new Tenancy.Fakes.FakeTenantContext(Company), new FakeCompanyPlans(Plan), new FakeCompanyReach(Reach), Accounts, Uploads, Library.Grant);
+        new(new FakeTenantContext(Company), new FakeCompanyPlans(Plan), new FakeCompanyReach(Reach), Accounts, Uploads, Library.Grant);
 }

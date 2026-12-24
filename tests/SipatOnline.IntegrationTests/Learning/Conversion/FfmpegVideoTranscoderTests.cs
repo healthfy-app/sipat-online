@@ -108,7 +108,7 @@ public sealed class FfmpegVideoTranscoderTests
             using var cancellation = new CancellationTokenSource();
 
             var running = transcoder.TranscodeAsync(input, output, VideoRendition.Hd720, cancellation.Token);
-            await Task.Delay(1500);
+            await Eventually.TrueAsync(() => Task.FromResult(File.Exists(output) || running.IsCompleted), "ffmpeg never started to write");
             Assert.False(running.IsCompleted, "the conversion should still be running");
             cancellation.Cancel();
             var result = await running;

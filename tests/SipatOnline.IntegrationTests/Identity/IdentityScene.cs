@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 
@@ -40,15 +41,6 @@ public abstract class IdentityScene
             new LoginRequest(loginIdentifier, password),
             token);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    protected static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
-    {
-        using var response = await client.GetAsync("/api/identity/antiforgery");
-        response.EnsureSuccessStatusCode();
-        var token = await response.Content.ReadFromJsonAsync<AntiforgeryTokenResponse>();
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     protected static async Task<HttpResponseMessage> SendJsonWithAntiforgeryAsync<TRequest>(
