@@ -8,6 +8,7 @@
 /api/admin/learning/certificates/people?unitId={unit}&training={training}
 /api/admin/learning/certificates/zip?unitId={unit}&training={training}
 /api/admin/learning/certificates?unitId={unit}
+/api/admin/learning/participants/{person}/outcomes
 /api/admin/learning/participants/{person}/report
 /api/admin/learning/participation?unitId={unit}
 /api/admin/learning/ranking/?unitId={unit}&sectorId={sector}
