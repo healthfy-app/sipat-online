@@ -18,10 +18,12 @@ public sealed class CaptionUseCaseTests
     private static readonly DateTimeOffset Now = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
     private static readonly CaptionQueueSettings Settings = new(true, TimeSpan.FromHours(1), 3, true, ["es", CaptionLanguages.SignLanguage]);
 
-    private readonly FakeCaptions captions = new();
     private readonly FixedClock clock = new(Now);
     private readonly Guid video = Guid.NewGuid();
     private readonly VideoScene scene = new();
+    private readonly FakeCaptions captions;
+
+    public CaptionUseCaseTests() => captions = new FakeCaptions(scene.Journal);
 
     private CaptionChanges Changes => new(scene.Access, scene.Changes, captions.States);
 
@@ -36,6 +38,10 @@ public sealed class CaptionUseCaseTests
         Assert.Equal(CaptionStatus.Queued, state.Value.Status);
         Assert.Equal(0, (await captions.FindAsync(video, CaptionLanguages.Portuguese, default))!.Attempts);
         Assert.Equal(CaptionErrors.VideoNotReady, (await request.HandleAsync(new RequestCaptionsCommand(Guid.NewGuid()), default)).Error);
+        // the refusal saved nothing and is not in the history
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.requested", "commit"], scene.Journal);
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal(("platform_course_video", video.ToString("D"), CaptionLanguages.Portuguese), (line.SubjectType, line.SubjectId, line.Detail));
     }
 
     [Fact]
@@ -58,6 +64,7 @@ public sealed class CaptionUseCaseTests
         var disable = new DisableCaptions(captions, Changes, clock);
 
         Assert.Equal(CaptionStatus.Disabled, (await disable.HandleAsync(new DisableCaptionsCommand(video, true), default)).Value.Status);
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.turned_off", "commit"], scene.Journal);
         Assert.Equal(CaptionStatus.Ready, (await disable.HandleAsync(new DisableCaptionsCommand(video, false), default)).Value.Status);
         Assert.Equal(CaptionErrors.NotMade, (await disable.HandleAsync(new DisableCaptionsCommand(waiting, true), default)).Error);
         Assert.Equal(["learning.video_captions.turned_off", "learning.video_captions.turned_on"], scene.Audit.Records.Select(line => line.Action));
@@ -79,8 +86,8 @@ public sealed class CaptionUseCaseTests
         // turned off it stays off, and the history does not say it was asked for
         Assert.True((await translate.HandleAsync(new TranslateCaptionsCommand(video, "en"), default)).IsSuccess);
         Assert.Equal(CaptionStatus.Disabled, (await captions.FindAsync(video, "en", default))!.Status);
-        var line = Assert.Single(scene.Audit.Records);
-        Assert.Equal(("learning.video_captions.translation_requested", "es"), (line.Action, line.Detail));
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.translation_requested", "commit"], scene.Journal);
+        Assert.Equal("es", Assert.Single(scene.Audit.Records).Detail);
     }
 
     [Fact]
@@ -96,6 +103,10 @@ public sealed class CaptionUseCaseTests
         Assert.Equal((Written, true, VideoCaption.ManualEngine), (portuguese.Vtt, portuguese.Revised, portuguese.Engine));
         Assert.Equal(CaptionStatus.Ready, (await captions.FindAsync(video, "es", default))!.Status);
         Assert.Equal(CaptionStatus.Queued, (await captions.FindAsync(video, CaptionLanguages.SignLanguage, default))!.Status);
+        // the languages sent back go in the same save, and the line is of the file that was written
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.written", "commit"], scene.Journal);
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal((video.ToString("D"), CaptionLanguages.Portuguese), (line.SubjectId, line.Detail));
     }
 
     [Fact]
@@ -106,8 +117,7 @@ public sealed class CaptionUseCaseTests
         Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", "nada")).Error);
         Assert.Equal(CaptionErrors.LanguageUnknown, (await UploadAsync("fr", Cue)).Error);
         Assert.Equal(CaptionErrors.FileInvalid, (await UploadAsync("es", Cue, Guid.NewGuid())).Error);
-        Assert.Equal(0, captions.Saves);
-        Assert.Empty(scene.Audit.Records);
+        Assert.Empty(scene.Journal);
     }
 
     [Fact]
@@ -119,13 +129,13 @@ public sealed class CaptionUseCaseTests
         var translate = new TranslateMissingCaptions(new MissingTranslations(captions, captions, clock), captions.Progress, scene.Access, scene.Changes);
 
         Assert.Equal(2, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
+        Assert.Equal(["begin", "captions:save", "audit:learning.video_captions.missing_requested", "commit"], scene.Journal);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("es"), default)).Value.Asked);
         Assert.Equal(0, (await translate.HandleAsync(new TranslateMissingCaptionsCommand("fr"), default)).Value.Asked);
         // the whole library is read at once, not a query per video
         Assert.Equal(1, captions.BulkReads);
         // only what went to the queue is in the history
-        var line = Assert.Single(scene.Audit.Records);
-        Assert.Equal(("learning.video_captions.missing_requested", "es · 2 vídeos"), (line.Action, line.Detail));
+        Assert.Equal("es · 2 vídeos", Assert.Single(scene.Audit.Records).Detail);
     }
 
     [Fact]
@@ -167,6 +177,7 @@ public sealed class CaptionUseCaseTests
         var pause = new PauseCaptions(captions, captions.Progress, Changes, clock);
 
         Assert.True((await pause.HandleAsync(new PauseCaptionsCommand(true), default)).Value.Paused);
+        Assert.Equal(["begin", "captions:pause", "audit:learning.caption_queue.paused", "commit"], scene.Journal);
         Assert.False((await pause.HandleAsync(new PauseCaptionsCommand(false), default)).Value.Paused);
         Assert.Equal(["learning.caption_queue.paused", "learning.caption_queue.resumed"], scene.Audit.Records.Select(line => line.Action));
     }

@@ -2,8 +2,8 @@ using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>The pictures of the videos in memory.</summary>
-internal sealed class FakeVideoPictures : IVideoPictureStore
+/// <summary>The pictures of the videos in memory; every change goes to the journal.</summary>
+internal sealed class FakeVideoPictures(List<string>? journal = null) : IVideoPictureStore
 {
     public Dictionary<Guid, VideoPicture> Kept { get; } = [];
 
@@ -11,12 +11,14 @@ internal sealed class FakeVideoPictures : IVideoPictureStore
 
     public Task SetAsync(Guid videoId, VideoPicture picture, DateTimeOffset at, CancellationToken cancellationToken)
     {
+        journal?.Add("video:picture");
         Kept[videoId] = picture;
         return Task.CompletedTask;
     }
 
     public Task RemoveAsync(Guid videoId, CancellationToken cancellationToken)
     {
+        journal?.Add("video:no-picture");
         Kept.Remove(videoId);
         return Task.CompletedTask;
     }

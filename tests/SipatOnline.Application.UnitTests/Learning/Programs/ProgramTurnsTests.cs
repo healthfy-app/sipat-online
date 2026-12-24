@@ -1,11 +1,8 @@
 using SipatOnline.Application.UnitTests.Learning.Catalog;
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Programs;
-using SipatOnline.Sipats.Application.Window;
 
 namespace SipatOnline.Application.UnitTests.Learning.Programs;
 
@@ -134,24 +131,11 @@ public sealed class ProgramTurnsTests
     private void Keep(ProgramDay kept) =>
         scene.Grids.Kept[training.CourseId] = scene.Grids.Kept.GetValueOrDefault(training.CourseId, TrainingGrid.Empty).WithDays([kept]);
 
-    private ProgramAccess Access => new(scene.Tenant, trainings, new TrainingWindow(new FakeCompanyAccess(), scene.Actor, scene.Clock));
+    private ProgramScene Days => new(scene, trainings, contents);
 
-    private DayBoard Board => new(scene.Grids, new ModelCheckpoints(scene.Stops));
+    private ProgramDeleting Deleting => new(Days.Access, trainings, [], Days.Change, scene.Clock);
 
-    private ProgramRules Rules
-    {
-        get
-        {
-            var plan = new FakeProgramPlan();
-            return new ProgramRules(plan, scene.DayRules, scene.Library, new BlockedVideos(plan, new FakeProgramQueries(), scene.Tenant));
-        }
-    }
+    private ProgramSaving Saving => Days.Saving;
 
-    private ProgramChange Change => new(scene.Changes, scene.Lines, trainings);
-
-    private ProgramDeleting Deleting => new(Access, trainings, [], Change, scene.Clock);
-
-    private ProgramSaving Saving => new(Access, Rules, trainings, contents, Board, Change);
-
-    private ProgramLaunching Launching => new(Access, Board, Rules, contents, new ProgramRelease(trainings, Change, delivery));
+    private ProgramLaunching Launching => new(Days.Access, Days.Board, Days.Rules, contents, new ProgramRelease(trainings, Days.Change, delivery));
 }

@@ -3,9 +3,12 @@ using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>The categories of the library in memory.</summary>
+/// <summary>The categories of the library in memory; every change goes to the journal.</summary>
 internal sealed class FakeCategories(params CourseCategory[] kept) : ICategoryStore
 {
+    /// <summary>The scene's, in the tests that read the order.</summary>
+    public List<string>? Journal { get; init; }
+
     public List<CourseCategory> Kept { get; } = [.. kept];
 
     /// <summary>How many trainings are in each.</summary>
@@ -25,12 +28,14 @@ internal sealed class FakeCategories(params CourseCategory[] kept) : ICategorySt
 
     public Task AddAsync(CourseCategory category, DateTimeOffset at, CancellationToken cancellationToken)
     {
+        Journal?.Add("category:add");
         Kept.Add(category);
         return Task.CompletedTask;
     }
 
     public Task<bool> RenameAsync(CourseCategory category, CancellationToken cancellationToken)
     {
+        Journal?.Add("category:rename");
         var at = Kept.FindIndex(item => item.Id == category.Id);
         if (at >= 0) Kept[at] = category;
         return Task.FromResult(at >= 0);
@@ -38,6 +43,7 @@ internal sealed class FakeCategories(params CourseCategory[] kept) : ICategorySt
 
     public Task<CourseCategory?> DeleteAsync(Guid categoryId, CancellationToken cancellationToken)
     {
+        Journal?.Add("category:delete");
         var category = Kept.Find(item => item.Id == categoryId);
         if (category is not null) Kept.Remove(category);
         return Task.FromResult(category);

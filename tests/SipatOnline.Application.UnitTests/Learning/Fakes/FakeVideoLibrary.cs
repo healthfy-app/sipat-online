@@ -59,6 +59,7 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
 
     public Task<bool> RenameAsync(Guid videoId, string title, CancellationToken cancellationToken)
     {
+        journal.Add("library:rename");
         if (!Videos.TryGetValue(videoId, out var video)) return Task.FromResult(false);
         Videos[videoId] = video with { Title = title };
         return Task.FromResult(true);

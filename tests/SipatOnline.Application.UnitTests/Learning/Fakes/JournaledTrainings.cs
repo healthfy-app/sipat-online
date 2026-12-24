@@ -9,6 +9,9 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
     /// <summary>The training there is; none, and whoever asks for it hears that.</summary>
     public ProgramTraining? Training { get; set; }
 
+    /// <summary>The others of the company, there to be read.</summary>
+    public List<ProgramTraining> Others { get; } = [];
+
     /// <summary>Why it may not go out; null, it goes.</summary>
     public DomainError? Refused { get; set; }
 
@@ -19,7 +22,7 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
     public Action? WhileWaiting { get; set; }
 
     public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
-        Task.FromResult(Training is { } training ? Result<ProgramTraining>.Success(training) : ProgramErrors.NotFound);
+        Task.FromResult(At(sipatId) is { } training ? Result<ProgramTraining>.Success(training) : ProgramErrors.NotFound);
 
     public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken)
     {
@@ -45,7 +48,7 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
 
     public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
 
-    public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => Task.FromResult(At(sipatId)?.CourseId);
 
     public Task<ProgramUse> HoldUseAsync(Guid sipatId, CancellationToken cancellationToken)
     {
@@ -59,4 +62,6 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
         Training = null;
         return Task.CompletedTask;
     }
+
+    private ProgramTraining? At(Guid sipatId) => Others.Find(other => other.Id == sipatId) ?? Training;
 }

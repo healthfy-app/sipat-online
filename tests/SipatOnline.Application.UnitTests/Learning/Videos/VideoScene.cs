@@ -24,6 +24,7 @@ internal sealed class VideoScene
         Bucket = new FakeVideoBucket(Journal);
         Conversion = new FakeVideoConversion(Journal, converts);
         Storage = new FakeVideoStorage(journal: Journal);
+        Pictures = new FakeVideoPictures(Journal);
         Access = new CatalogAccess(Tenant, Actor, Grant, Lines, Clock);
     }
 
@@ -55,7 +56,7 @@ internal sealed class VideoScene
 
     public FakeVideoStorage Storage { get; set; }
 
-    public FakeVideoPictures Pictures { get; } = new();
+    public FakeVideoPictures Pictures { get; }
 
     /// <summary>The room of the company a video is sent for.</summary>
     public FakeCompanyVideoAccounts Accounts { get; init; } = new();
