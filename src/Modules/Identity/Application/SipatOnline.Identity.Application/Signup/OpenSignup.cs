@@ -13,9 +13,7 @@ public sealed class OpenSignup(SignupLinkFinder finder, ISignupDirectory directo
         if (!found.IsSuccess) return Result<SignupOpening>.Failure(found.Error);
         var link = found.Value;
         var company = await directory.CompanyNameAsync(link.TenantId, cancellationToken);
-        var units = await directory.UnitsForAsync(link, cancellationToken);
-        var unit = link.UnitId is { } fixedUnit ? units.FirstOrDefault(item => item.Id == fixedUnit) : null;
-        var sector = link.SectorId is { } fixedSector ? await directory.SectorAsync(fixedSector, cancellationToken) : null;
+        var (units, unit, sector) = await SignupOffer.OfAsync(directory, link, cancellationToken);
         return Result<SignupOpening>.Success(new SignupOpening(company, unit is null ? null : new SignupPlace(unit.Id, unit.Name), sector,
             sector is null ? units : units.Select(item => item with { Sectors = [] }).ToArray(),
             SignupFieldText.Of(link.Registration), SignupFieldText.Of(link.Email), SignupFieldText.Of(link.Phone), SignupFieldText.Of(link.Picture),

@@ -8,7 +8,7 @@ namespace SipatOnline.Identity.Application.Team;
 /// <summary>Replaces the units someone coordinates. Every unit given or taken is written down, by whom and when.</summary>
 public sealed class SetCoordination(
     CompanyPeopleAccess people,
-    ICompanyPeopleStore peopleStore,
+    IAdministrationGuard guard,
     ICoordinationStore store,
     AuditedChange audited,
     AuditLines lines) : IUseCase<SetCoordinationCommand, Coordination>
@@ -31,7 +31,7 @@ public sealed class SetCoordination(
     private async Task<Result<Change>> ReplaceAsync(CompanyManager manager, Guid userId, Guid[] wanted, CancellationToken cancellationToken)
     {
         var tenant = manager.Tenant;
-        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
+        await guard.LockCompanyAsync(tenant, cancellationToken);
         var person = await people.FindAsync(userId, AccountPower.See, cancellationToken);
         if (!person.IsSuccess) return person.Error;
 

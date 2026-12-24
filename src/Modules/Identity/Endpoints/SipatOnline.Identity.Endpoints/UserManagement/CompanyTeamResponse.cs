@@ -9,6 +9,6 @@ public sealed record CompanyTeamResponse(
     IReadOnlyList<TeamEvent> History,
     bool Appoints)
 {
-    public static CompanyTeamResponse Of(CompanyTeam team) => new(
-        [.. team.Administrators.Select(TeamMemberResponse.Of)], [.. team.Units.Select(TeamUnitResponse.Of)], team.History, team.Appoints);
+    public static CompanyTeamResponse Of(CompanyTeamView view) => new(
+        [.. view.Team.Administrators.Select(TeamMemberResponse.Of)], [.. view.Team.Units.Select(TeamUnitResponse.Of)], view.Team.History, view.Appoints);
 }

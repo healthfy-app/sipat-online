@@ -19,8 +19,10 @@ import { limits } from '@/lib/limits';
  * The access of who administrates the company is given and taken elsewhere, never here.
  */
 
-export default function EditCollaboratorDialog({ person, profile, registry, onClose, onSaved }: {
+export default function EditCollaboratorDialog({ person, me, profile, registry, onClose, onSaved }: {
   person: ParticipantAccount; profile?: ParticipantProfile; profiles?: ParticipantProfile[]; registry?: CompanyRegistry | null;
+  /** The account of whoever is signed in. */
+  me?: string;
   onClose: () => void;
   /** `moved`: they changed unit and coordinate another, which is asked about next. */
   onSaved: (message: string, moved?: MovedCoordinator) => Promise<void>;
@@ -28,6 +30,8 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
   const account = may(person, 'Account');
   const administrator = person.level === 'Administrator';
   const who = administrator ? 'administrador' : 'colaborador';
+  // the link of a new password goes to the e-mail: an administrator's is not of another one to change
+  const keepsEmail = administrator && !account && person.id !== me;
   const [draft, setDraft] = useState(() => draftOf(person, profile));
   const change = (part: Partial<CollaboratorDraft>) => setDraft(current => ({ ...current, ...part }));
   const [busy, setBusy] = useState(false);
@@ -58,7 +62,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
       {account && <Field hint={`É o que o ${who} digita para entrar.`} htmlFor="edit-login" label="Login">
         <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={limits.login} onChange={event => change({ login: event.target.value })} value={draft.login} />
       </Field>}
-      {profile && <ProfileFields draft={draft} onChange={change} profile={profile} registry={registry} />}
+      {profile && <ProfileFields draft={draft} keepsEmail={keepsEmail} onChange={change} profile={profile} registry={registry} />}
       {account && <PasswordReplacement onChange={password => change({ password })} value={draft.password} />}
       {account && !administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
         <input checked={draft.active} className="size-4 shrink-0 accent-primary" onChange={event => change({ active: event.target.checked })} type="checkbox" />

@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Domain.Signup;
-using SipatOnline.Identity.Domain.Signup.Desk;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 
@@ -37,9 +36,9 @@ public sealed class SignupDeskTests
         {
             var world = new DeskWorld(reach);
             world.People.AddRange([new("Ana Lima", "ANA", "100", unit), new("Bia Reis", "BIA", null, Guid.NewGuid()), new("Davi Antigo", "300", "300", Guid.NewGuid())]);
-            world.Roster["200"] = new("Carla Souza", null);
-            world.Roster["300"] = new("Davi Melo", Guid.NewGuid());
-            world.Roster["100"] = new("Ana Lima", null);
+            world.PutOnTheList("200", "Carla Souza");
+            world.PutOnTheList("300", "Davi Melo", usedBy: Guid.NewGuid());
+            world.PutOnTheList("100", "Ana Lima");
             foreach (var (name, registration) in new[] { ("Ana Lima", "100"), ("Carla Souza", "200"), ("Karla Sousa", "200"), ("Davi Melo", "300"), ("Edu Paz", "400") })
                 world.Add(name, registration, unit);
             world.Add("Bia Reis", unit: unit, generated: true);
@@ -80,6 +79,24 @@ public sealed class SignupDeskTests
         Assert.Equal(world.Decided.Values.Select(decided => decided.UserId!.Value).Order(), Assert.Single(world.Arrival.Told).Select(userId => userId.Value).Order());
         Assert.Equal(["signup.request.approved", "signup.request.approved"], world.Audit.Select(record => record.Action));
         Assert.Equal((true, "signup_request"), (world.SeatsToldTheNumbers!.Value, world.Audit[0].SubjectType));
+    }
+
+    [Fact]
+    public async Task Who_is_on_the_HR_list_is_let_in_with_its_name_and_place_and_not_with_what_they_typed()
+    {
+        var world = new DeskWorld(CompanyReach.Administrator);
+        var (typed, typedSector, unit, sector) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        world.PutOnTheList("100", "Maria das Graças Souza", unit, sector);
+        world.PutOnTheList("200", "Ana Paula Lima");
+        world.PutOnTheList("300", "Carla Reis", unit, sector);
+        foreach (var (name, registration) in new[] { ("Maria Souza", "100"), ("Ana Lima", "200"), ("João Dias", "300") })
+            world.Add(name, registration, typed, sector: typedSector);
+
+        await world.Approve.HandleAsync(new ApproveSignupsCommand(world.Waiting.Select(request => request.Id).ToArray(), false), None);
+
+        // the list says it all of Maria, only the name of Ana, and nothing of João, who gave the number of someone else
+        Assert.Equal([("Maria das Graças Souza", unit, sector), ("Ana Paula Lima", typed, typedSector), ("João Dias", typed, typedSector)],
+            world.Accounts.Select(account => (account.Person.Account.DisplayName.Value, account.Person.UnitId!.Value, account.Person.SectorId!.Value)));
     }
 
     [Fact]
@@ -126,6 +143,20 @@ public sealed class SignupDeskTests
         Assert.Equal(world.SeatsFull, result.Error);
         Assert.False(world.SeatsToldTheNumbers!.Value);
         Assert.Equal((false, 0, 0), (world.Committed, world.Accounts.Count, world.Audit.Count));
+    }
+
+    [Fact]
+    public async Task Who_cannot_be_let_in_takes_no_place_from_who_can()
+    {
+        var world = new DeskWorld(CompanyReach.Administrator) { SeatsFull = new DomainError("tenant.people_limit.reached", "Sem vagas.", ErrorKind.Conflict), Room = 1 };
+        world.People.Add(new DeskWorld.Person("Outro", "100", "100", null));
+        var (taken, fits) = (world.Add("Ana Lima", "100"), world.Add("Bia Reis", "200"));
+
+        var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([taken.Id, fits.Id], false), None);
+
+        Assert.Equal(1, result.Value.Done);
+        Assert.Equal(taken.Id, Assert.Single(result.Value.Left).Id);
+        Assert.Equal([fits.Id], world.Decided.Keys);
     }
 
     [Fact]
@@ -203,9 +234,9 @@ public sealed class SignupDeskTests
     {
         var world = new DeskWorld(CompanyReach.Administrator);
         var (unit, door) = (Guid.NewGuid(), Guid.NewGuid());
-        world.ActiveUnits.Add(unit);
+        world.Places.Units.Add(unit);
         world.DoorId = door;
-        world.Roster["100"] = new SignupRosterMatch("Ana Lima", null);
+        world.PutOnTheList("100", "Ana Lima");
         var ana = world.Add("Ana Lima", "100", unit, door, pictureVersion: "v9");
         world.Add("Bia Reis", "200");
 

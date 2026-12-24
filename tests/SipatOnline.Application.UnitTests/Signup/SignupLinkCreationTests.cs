@@ -56,7 +56,7 @@ public sealed class SignupLinkCreationTests : SignupLinkCases
     {
         var unit = Guid.NewGuid();
         var world = new LinkWorld(CompanyReach.Coordinator([unit]));
-        world.ActiveUnits.Add(unit);
+        world.Places.Units.Add(unit);
 
         Assert.Equal("signup.link.unit_not_yours", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings()), None)).Error.Code);
         Assert.Equal("signup.link.unit_not_yours", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: Guid.NewGuid())), None)).Error.Code);
@@ -102,12 +102,13 @@ public sealed class SignupLinkCreationTests : SignupLinkCases
     {
         var world = new LinkWorld(CompanyReach.Administrator);
         var (unit, sector) = (Guid.NewGuid(), Guid.NewGuid());
-        world.ActiveUnits.Add(unit);
+        world.Places.Units.Add(unit);
 
         Assert.Equal(SignupLinkErrors.UnknownUnit, (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: Guid.NewGuid())), None)).Error);
         Assert.Equal("signup.link.sector", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(sector: sector)), None)).Error.Code);
         Assert.Equal("signup.link.sector", (await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: unit, sector: sector)), None)).Error.Code);
-        world.UnitSectors.Add((unit, sector));
+        world.Places.Sectors.Add(sector);
+        world.Places.SectorsOfUnits.Add((unit, sector));
         Assert.True((await world.Create.HandleAsync(new CreateSignupLinkCommand(LinkWorld.Settings(unit: unit, sector: sector)), None)).IsSuccess);
     }
 

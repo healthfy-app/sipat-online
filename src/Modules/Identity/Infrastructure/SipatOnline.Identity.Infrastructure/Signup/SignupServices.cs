@@ -38,7 +38,6 @@ internal static class SignupServices
     {
         services.AddScoped<IPendingSignups, PendingSignups>();
         services.AddScoped<ISignupLinks, EfSignupLinks>();
-        services.AddScoped<ISignupPlaceChecks, EfSignupPlaceChecks>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
@@ -73,6 +72,7 @@ internal static class SignupServices
         services.AddScoped<ISignupQueueQueries, EfSignupQueueQueries>();
         services.AddScoped<ISignupDecisionStore, EfSignupDecisionStore>();
         services.AddScoped<ISignupCorrectionStore, EfSignupCorrectionStore>();
+        services.AddScoped<SignupRequestEditor>();
         services.AddScoped<ISignupSeats, TenancySignupSeats>();
         services.AddScoped<ISignupChecks, EfSignupChecks>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();

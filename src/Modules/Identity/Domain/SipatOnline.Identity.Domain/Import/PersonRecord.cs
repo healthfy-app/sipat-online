@@ -5,10 +5,11 @@ public sealed record PersonRecord(string DisplayName, string? RegistrationNumber
 {
     /// <summary>With what a line informs, a blank keeping what is there.</summary>
     /// <param name="nameIsTheirs">The person chose the name themselves: the sheet does not change it.</param>
-    public PersonRecord With(SheetLine line, LinePlace place, bool nameIsTheirs) => new(
+    /// <param name="keepsEmail">The e-mail is not of whoever imports to change (<see cref="Participants.RecordEmail"/>).</param>
+    public PersonRecord With(SheetLine line, LinePlace place, bool nameIsTheirs, bool keepsEmail) => new(
         nameIsTheirs ? DisplayName : line.Name ?? DisplayName,
         line.Registration ?? RegistrationNumber,
-        line.Email ?? Email,
+        keepsEmail ? Email : line.Email ?? Email,
         line.Phone ?? Phone,
         place.UnitId ?? UnitId,
         place.SectorId ?? SectorId);

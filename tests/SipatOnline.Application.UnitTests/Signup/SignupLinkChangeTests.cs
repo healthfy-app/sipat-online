@@ -24,6 +24,19 @@ public sealed class SignupLinkChangeTests : SignupLinkCases
     }
 
     [Fact]
+    public async Task A_link_whose_unit_was_put_away_can_still_be_closed_or_renamed()
+    {
+        var world = new LinkWorld(CompanyReach.Administrator);
+        var link = world.AddLink(unit: Guid.NewGuid());
+
+        var renamed = await world.Change.HandleAsync(new ChangeSignupLinkCommand(link.Id, LinkWorld.Settings(name: "Encerrado", unit: link.UnitId)), None);
+        var moved = await world.Change.HandleAsync(new ChangeSignupLinkCommand(link.Id, LinkWorld.Settings(unit: Guid.NewGuid())), None);
+
+        Assert.True(renamed.IsSuccess);
+        Assert.Equal(SignupLinkErrors.UnknownUnit, moved.Error);
+    }
+
+    [Fact]
     public async Task A_coordinator_does_not_find_the_links_that_let_people_in_by_themselves()
     {
         var unit = Guid.NewGuid();

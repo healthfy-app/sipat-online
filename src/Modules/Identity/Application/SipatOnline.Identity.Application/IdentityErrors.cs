@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application;
 
@@ -45,7 +46,8 @@ public static class IdentityErrors
 
     public static DomainError InitialPasswordRequired { get; } = new("identity.password.required", "Informe a senha inicial.");
     public static DomainError PasswordRequired { get; } = new("identity.password.new_required", "Informe a nova senha.");
-    public static DomainError WeakPassword { get; } = new("identity.password.invalid", "A senha não atende aos requisitos de segurança.");
+    public static DomainError WeakPassword { get; } =
+        new("identity.password.invalid", $"A senha precisa ter de {PasswordLength.Minimum} a {PasswordLength.Maximum} caracteres.");
 
     /// <summary>The link of a forgotten password was used already, is too old, or is not of an account of this company.</summary>
     public static DomainError RecoveryLinkSpent { get; } = new("identity.password.link_spent", "Este link já foi usado ou venceu. Peça outro.");
