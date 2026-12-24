@@ -15,8 +15,9 @@ public static class MarketCompanyErrors
     public static DomainError SourceUrlInvalid { get; } =
         new("market.source_url.invalid", "O endereço da referência precisa começar com http ou https.", ErrorKind.Validation);
 
-    public static DomainError TextTooLong { get; } =
-        new("market.text.too_long", "O contato tem até 200 letras e a observação, até 500.", ErrorKind.Validation);
+    public static DomainError TextTooLong { get; } = new("market.text.too_long",
+        $"O contato tem até {MarketCompanyLengths.Contact} letras, o endereço, até {PlaceText.AddressLength}, e a observação, até {MarketCompanyLengths.Note}.",
+        ErrorKind.Validation);
 
     public static DomainError FiguresInvalid { get; } =
         new("market.figures.invalid", "Confira os números da empresa: atividade, capital social, ano de abertura e funcionários.", ErrorKind.Validation);

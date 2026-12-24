@@ -3904,7 +3904,7 @@ const es: Dictionary = {
   "O comentário que você respondeu não está mais aqui.": "El comentario al que respondiste ya no está aquí.",
   "O comentário tem uma palavra que não é permitida. Reescreva e publique de novo.": "El comentario tiene una palabra que no está permitida. Vuelve a escribirlo y publícalo de nuevo.",
   "O contato pode ter até {} caracteres e o endereço até {}.": "El contacto puede tener hasta {} caracteres y la dirección hasta {}.",
-  "O contato tem até 200 letras e a observação, até 500.": "El contacto tiene hasta 200 letras y la observación, hasta 500.",
+  "O contato tem até {} letras, o endereço, até {}, e a observação, até {}.": "El contacto tiene hasta {} letras; la dirección, hasta {}; y la observación, hasta {}.",
   "O conteúdo e a empresa da revisão são obrigatórios.": "El contenido y la empresa de la revisión son obligatorios.",
   "O conteúdo não foi encontrado ou não está atribuído a você.": "No se encontró el contenido o no está asignado a ti.",
   "O CSV contém aspas em posição inválida.": "El CSV contiene comillas en una posición inválida.",
