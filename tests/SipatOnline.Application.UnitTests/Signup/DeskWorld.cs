@@ -67,7 +67,9 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Dictionary<string, SignupRosterMatch> Roster { get; } = new(StringComparer.Ordinal);
     public FakeCompanyPlaces Places { get; } = new();
     public Guid? DoorId { get; set; }
+    /// <summary>What is said when there is no place for everyone; without it the company has no limit.</summary>
     public DomainError? SeatsFull { get; set; }
+    public int Room { get; set; }
     public bool? SeatsToldTheNumbers { get; private set; }
     public bool SaveConflicts { get; set; }
     public bool Committed { get; private set; }
@@ -242,7 +244,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken)
     {
         SeatsToldTheNumbers = told;
-        return Task.FromResult(SeatsFull);
+        return Task.FromResult(adding > Room ? SeatsFull : null);
     }
 
     /// <summary>The logins of the company and of who waits, for a login made from a name.</summary>

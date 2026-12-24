@@ -129,6 +129,20 @@ public sealed class SignupDeskTests
     }
 
     [Fact]
+    public async Task Who_cannot_be_let_in_takes_no_place_from_who_can()
+    {
+        var world = new DeskWorld(CompanyReach.Administrator) { SeatsFull = new DomainError("tenant.people_limit.reached", "Sem vagas.", ErrorKind.Conflict), Room = 1 };
+        world.People.Add(new DeskWorld.Person("Outro", "100", "100", null));
+        var (taken, fits) = (world.Add("Ana Lima", "100"), world.Add("Bia Reis", "200"));
+
+        var result = await world.Approve.HandleAsync(new ApproveSignupsCommand([taken.Id, fits.Id], false), None);
+
+        Assert.Equal(1, result.Value.Done);
+        Assert.Equal(taken.Id, Assert.Single(result.Value.Left).Id);
+        Assert.Equal([fits.Id], world.Decided.Keys);
+    }
+
+    [Fact]
     public async Task A_login_saved_by_someone_else_at_the_same_moment_undoes_the_whole_decision()
     {
         var world = new DeskWorld(CompanyReach.Administrator) { SaveConflicts = true };

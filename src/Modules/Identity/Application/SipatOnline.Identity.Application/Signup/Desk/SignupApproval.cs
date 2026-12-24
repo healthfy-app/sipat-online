@@ -19,10 +19,10 @@ public sealed class SignupApproval(
     {
         var (tenant, reach, me) = manager;
         var waiting = await store.HoldAsync(tenant, reach.Narrow(PeopleScope.Everyone), ids, cancellationToken);
-        if (waiting.Count > 0 && await seats.RefusalAsync(tenant, waiting.Count, reach.WholeCompany, cancellationToken) is { } full) return full;
-
         var now = clock.GetUtcNow();
         var (admitted, left) = await SortAsync(tenant, waiting, withoutPicture, now, cancellationToken);
+        // who stays waiting takes no place of what the company bought
+        if (await seats.RefusalAsync(tenant, admitted.Count, reach.WholeCompany, cancellationToken) is { } full) return full;
         if (admitted.Count > 0)
         {
             // someone saved the same login at the same time (the HR sheet): nothing of this stays
