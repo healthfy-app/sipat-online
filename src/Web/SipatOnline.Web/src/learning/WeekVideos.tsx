@@ -20,8 +20,8 @@ const note = 'm-0 text-[0.9375rem] text-ink-soft';
 const ring = 'focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal! focus-visible:outline-solid';
 // a day never wraps: five videos to a row on a wide screen, a row that scrolls sideways on a narrow one
 const videoRow = 'm-0 grid list-none grid-cols-5 gap-3.5 p-0 max-[1101px]:auto-cols-[minmax(13.5rem,40%)] max-[1101px]:grid-flow-col max-[1101px]:grid-cols-none max-[1101px]:overflow-x-auto max-[1101px]:overscroll-x-contain max-[1101px]:pb-2 max-[1101px]:[scroll-snap-type:x_proximity] max-[1101px]:[scrollbar-width:thin] max-[641px]:auto-cols-[minmax(14rem,78%)]';
-const videoCard = 'group relative grid h-full grid-rows-[auto_1fr] overflow-hidden rounded-[14px] border border-solid bg-paper text-forest no-underline transition-[border-color,box-shadow,transform] [transition-duration:160ms,200ms,200ms] [transition-timing-function:ease,ease,var(--ease-out-soft)] hover:border-forest motion-safe:hover:[transform:translateY(-2px)]';
-const playMark = 'absolute top-1/2 left-1/2 grid size-12 place-items-center rounded-full [transform:translate(-50%,-50%)] transition-[transform,background-color] [transition-duration:200ms,160ms] [transition-timing-function:var(--ease-out-soft),ease] motion-safe:group-hover:[transform:translate(-50%,-50%)_scale(1.08)]';
+const videoCard = 'group relative grid h-full grid-rows-[auto_1fr] overflow-hidden rounded-[14px] border border-solid bg-paper text-forest no-underline transition-[border-color,box-shadow,transform] [transition-duration:160ms,200ms,200ms] [transition-timing-function:ease,ease,var(--ease-out)] hover:border-forest motion-safe:hover:[transform:translateY(-2px)]';
+const playMark = 'absolute top-1/2 left-1/2 grid size-12 place-items-center rounded-full [transform:translate(-50%,-50%)] transition-[transform,background-color] [transition-duration:200ms,160ms] [transition-timing-function:var(--ease-out),ease] motion-safe:group-hover:[transform:translate(-50%,-50%)_scale(1.08)]';
 
 /** The videos of the SIPAT week, grouped by day. Each video opens the day at that video. */
 export default function WeekVideos({ days, allTracks, known }: {
@@ -106,9 +106,9 @@ export default function WeekVideos({ days, allTracks, known }: {
               className={cn('grid size-9 cursor-pointer place-items-center rounded-full border border-solid border-edge bg-white p-0 text-forest hover:border-forest', ring)}
               onClick={() => toggle(day.key)}
               type="button"
-            ><ChevronDown aria-hidden="true" className={cn('size-5 motion-safe:transition-[transform] motion-safe:duration-260 motion-safe:ease-out-soft', !open && '[transform:rotate(-90deg)]')} /></button>
+            ><ChevronDown aria-hidden="true" className={cn('size-5 motion-safe:transition-[transform] motion-safe:duration-260 motion-safe:ease-out', !open && '[transform:rotate(-90deg)]')} /></button>
           </header>
-          <div className={cn('grid motion-safe:transition-[grid-template-rows,margin-top] motion-safe:duration-320 motion-safe:ease-out-soft', open ? 'mt-[0.9rem] grid-rows-[1fr]' : 'mt-0 grid-rows-[0fr]')}
+          <div className={cn('grid motion-safe:transition-[grid-template-rows,margin-top] motion-safe:duration-320 motion-safe:ease-out', open ? 'mt-[0.9rem] grid-rows-[1fr]' : 'mt-0 grid-rows-[0fr]')}
             id={bodyId} inert={!open}>
           <div className="grid min-h-0 gap-[0.6rem] overflow-hidden">
 

@@ -5,7 +5,7 @@ import { type VideoLikeAttention, type VideoLikeReport, type VideoLikeTopComment
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
-import { cascade } from '@/ui/motion';
+import { cascade, easeOut } from '@/ui/motion';
 import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
 import { From, medals, Picture, RateBar, scroll } from './likesLook';
@@ -86,7 +86,7 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
         {days.map((day, index) => <div className="group relative flex h-full min-w-0 flex-1 cursor-default items-end" key={day.day} onMouseEnter={() => setHover(index)}>
           <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
             className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-coral-401' : 'bg-heart') : 'bg-border')}
-            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: [0.16, 1, 0.3, 1] }} />
+            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: easeOut }} />
         </div>)}
       </div>
       {shown && hover !== null && <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"

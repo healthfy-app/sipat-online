@@ -42,7 +42,7 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
   const nameField = useRef<HTMLDivElement>(null);
   const length = isExtra(video) && video.durationMilliseconds <= 0 ? videoProvider(video) : formatDuration(video.durationMilliseconds);
   const facts = [isExternal(video) && video.durationMilliseconds > 0 ? videoProvider(video) : '', length, !isExternal(video) && video.sizeBytes > 0 ? formatBytes(video.sizeBytes) : ''].filter(Boolean);
-  return <article className={cn('group/card flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_--alpha(var(--color-forest)/5%)] transition-[box-shadow,border-color,translate] duration-200 ease-out-soft hover:shadow-[0_14px_30px_-18px_--alpha(var(--color-forest)/45%)] motion-safe:hover:-translate-y-0.5',
+  return <article className={cn('group/card flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_--alpha(var(--color-forest)/5%)] transition-[box-shadow,border-color,translate] duration-200 ease-out hover:shadow-[0_14px_30px_-18px_--alpha(var(--color-forest)/45%)] motion-safe:hover:-translate-y-0.5',
     checked ? 'border-primary ring-1 ring-primary' : 'border-edge hover:border-forest/40')}>
     <div className={cn(tile, 'rounded-none')}>
       {!ready

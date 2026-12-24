@@ -2,6 +2,7 @@ import { Play } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 
 /**
  * The scroll of the lists inside the squares: a thin rounded bar in the green of the platform, stronger under the
@@ -51,6 +52,6 @@ export function RateBar({ rate }: { rate: number }) {
   const reduced = useReducedMotion();
   return <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted">
     <motion.span animate={{ width: `${Math.max(rate, rate > 0 ? 3 : 0)}%` }} className="block h-full rounded-full bg-[linear-gradient(90deg,var(--color-coral-225),var(--color-heart))]"
-      initial={reduced ? false : { width: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }} />
+      initial={reduced ? false : { width: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: easeOut }} />
   </span>;
 }

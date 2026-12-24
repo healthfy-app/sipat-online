@@ -76,7 +76,7 @@ export default function App() {
       className="relative min-h-screen [border-image:linear-gradient(90deg,var(--brand-strong)_78%,var(--color-gold-242)_78%)_1] [border-top:0.25rem_solid_transparent] before:fixed before:inset-x-0 before:top-0 before:z-20 before:h-1 before:origin-left before:[background:linear-gradient(90deg,var(--brand-strong)_0_78%,var(--color-gold-242)_78%)] before:content-[''] motion-safe:before:animate-grow-in"
       style={theme}
     >
-      <a className="fixed top-3 left-3 z-30 rounded-[0.375rem] bg-foreground px-3.5 py-2.5 text-white [transform:translateY(-160%)] [transition:transform_160ms_cubic-bezier(0.16,1,0.3,1)] focus:[transform:translateY(0)]" href="#app-content">Ir para o conteúdo</a>
+      <a className="fixed top-3 left-3 z-30 rounded-[0.375rem] bg-foreground px-3.5 py-2.5 text-white [transform:translateY(-160%)] [transition:transform_160ms_var(--ease-out)] focus:[transform:translateY(0)]" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
         <ScrollToTopOnNavigate />
         <LeaveCompanyPanel active={isPlatformPortal && tenant.tenantKey !== 'platform'} />

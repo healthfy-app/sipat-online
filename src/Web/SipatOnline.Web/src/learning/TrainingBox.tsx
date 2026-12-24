@@ -45,7 +45,7 @@ function Ball({ state, title, percentage, to, className }: { state: TrainingStat
   </>;
   // over the link that is the whole box (the lock lets the tap through to it)
   return to === null ? <span aria-hidden="true" className={cn(look, 'pointer-events-none')}>{face}</span>
-    : <Link aria-label={`${done ? 'Assistir de novo' : 'Assistir agora'}: ${title}`} className={cn(look, 'no-underline transition-[scale] duration-200 ease-out-soft active:scale-95 motion-safe:hover:scale-110 focus-visible:outline-3! focus-visible:outline-offset-5! focus-visible:outline-action!')}
+    : <Link aria-label={`${done ? 'Assistir de novo' : 'Assistir agora'}: ${title}`} className={cn(look, 'no-underline transition-[scale] duration-200 ease-out active:scale-95 motion-safe:hover:scale-110 focus-visible:outline-3! focus-visible:outline-offset-5! focus-visible:outline-action!')}
       state={playOnArrival} to={to}>{face}</Link>;
 }
 
@@ -78,7 +78,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
   return <article className={cn(
     'group relative flex h-full min-w-0 flex-col rounded-[1.5rem] bg-white text-forest',
     'shadow-[0_0_0_1px_--alpha(var(--color-forest-deep)/6%),0_2px_4px_--alpha(var(--color-forest-deep)/5%),0_22px_44px_-26px_--alpha(var(--color-forest-deep)/45%)]',
-    'transition-[translate,scale,box-shadow] duration-300 ease-out-soft active:scale-[0.99] motion-safe:hover:-translate-y-1.5',
+    'transition-[translate,scale,box-shadow] duration-300 ease-out active:scale-[0.99] motion-safe:hover:-translate-y-1.5',
     'hover:shadow-[0_0_0_1px_--alpha(var(--color-forest-deep)/10%),0_4px_8px_--alpha(var(--color-forest-deep)/6%),0_36px_60px_-30px_--alpha(var(--color-forest-deep)/60%)]',
     'has-[h2_a:focus-visible]:outline-3 has-[h2_a:focus-visible]:outline-offset-3 has-[h2_a:focus-visible]:outline-action',
     alone && '@min-[56rem]:flex-row',
@@ -86,7 +86,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
     <div className={cn('relative aspect-video shrink-0 overflow-hidden rounded-t-[inherit] bg-forest after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_1px_0_rgb(255_255_255/22%)] after:content-[\'\']',
       alone && '@min-[56rem]:w-[56%] @min-[56rem]:rounded-l-[inherit] @min-[56rem]:rounded-tr-none')}
       data-cover={training.id} style={coverOf(training.id)}>
-      <TrainingCover className="transition-[scale] duration-700 ease-out-soft motion-safe:group-hover:scale-[1.045]" cover={training.cover} eager={eager} id={training.id} title={title} />
+      <TrainingCover className="transition-[scale] duration-700 ease-out motion-safe:group-hover:scale-[1.045]" cover={training.cover} eager={eager} id={training.id} title={title} />
       {/* the covers come in any color: a little shade at both ends keeps what is over them readable */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-forest-deep/35 via-transparent via-40% to-forest-deep/30" />
       <StatePill className="absolute top-4 left-4 shadow-[0_6px_16px_-6px_--alpha(var(--color-forest-deep)/60%)]" state={state} />
@@ -120,7 +120,7 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
             : state === 'todo' ? 'bg-forest text-white group-hover:bg-action'
               : 'bg-mist-40 text-forest group-hover:bg-forest group-hover:text-white')}>
           {action}
-          <ArrowRight className="size-4 transition-[translate] duration-200 ease-out-soft motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
+          <ArrowRight className="size-4 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </span>
         <span className={cn('min-w-0 text-right text-[0.875rem] leading-tight font-bold text-ink-soft tabular-nums', alone && '@min-[56rem]:text-base')}>{training.standing}</span>
       </div>

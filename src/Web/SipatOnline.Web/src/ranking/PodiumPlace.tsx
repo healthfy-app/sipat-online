@@ -4,6 +4,7 @@ import { Sparkle } from '@/components/ui/sparkle';
 import { pictureOf, standIn } from '@/learning/buddy/catalog';
 import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { Crown } from 'lucide-react';
 import { RankingAvatar } from './RankingAvatar';
 import type { Entry } from './rankingEntry';
@@ -47,7 +48,7 @@ export function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; pe
         : <RankingAvatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />}
     </motion.div>
     <motion.div animate={{ height: place.height }} className={cn(figure ? 'mt-0' : 'mt-2.5', 'grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/35%)]', place.step)}
-      initial={reduced ? false : { height: 0 }} transition={{ delay, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+      initial={reduced ? false : { height: 0 }} transition={{ delay, duration: 0.7, ease: easeOut }}>
       <span className="font-display text-2xl leading-none font-bold">{entry.position}º</span>
       <span className="mt-1 text-sm leading-tight font-bold tabular-nums"><CountUp delay={delay + 0.2} value={entry.value} /> pts</span>
       {!people && <span className="text-[0.6875rem] leading-tight opacity-75">por pessoa</span>}

@@ -8,7 +8,7 @@ const historyButton = [
   'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-transparent bg-transparent px-4 py-2',
   'text-[1rem] font-semibold text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55',
   '[transition:transform_120ms_ease,background_120ms_ease,border-color_120ms_ease]',
-  'motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_cubic-bezier(0.16,1,0.3,1)]',
+  'motion-safe:[transition:background-color_140ms_ease,border-color_140ms_ease,color_140ms_ease,box-shadow_140ms_ease,transform_140ms_var(--ease-out)]',
   'hover:not-disabled:border-border hover:not-disabled:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ocean-531',
   'active:not-disabled:[transform:translateY(1px)] motion-safe:pointer-fine:hover:not-disabled:[transform:translateY(-1px)]',
   'motion-safe:pointer-fine:active:not-disabled:[transform:translateY(1px)]',

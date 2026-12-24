@@ -101,7 +101,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
         {peek && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-cover bg-center opacity-90 ring-4 ring-signal"
           style={{ backgroundImage: `url(${JSON.stringify(imageUrl)})` }} />}
       </div>
-      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'var(--ease-out)' }}>
         {dragging !== null && <div className="aspect-square rotate-3 rounded-md shadow-overlay ring-4 ring-signal" style={pieceStyle(order[dragging])} />}
       </DragOverlay>
     </DndContext>

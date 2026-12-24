@@ -16,7 +16,7 @@ const control = cn('group/control inline-flex min-h-12 cursor-pointer items-cent
 // on a phone one slim row: a round back arrow, the status as quiet text, a compact "Próximo"
 const backControl = 'border-white/22 bg-white/6 text-white not-disabled:hover:border-white/55 not-disabled:hover:bg-white/12 max-[641px]:min-h-10! max-[641px]:w-10 max-[641px]:rounded-full max-[641px]:border-white/16 max-[641px]:bg-transparent max-[641px]:p-0';
 const nextControl = 'border-signal bg-signal text-forest not-disabled:hover:border-white not-disabled:hover:bg-gold-94 max-[641px]:min-h-10! max-[641px]:rounded-full max-[641px]:pr-[0.9rem] max-[641px]:pl-[1.1rem] max-[641px]:text-[0.9375rem]!';
-const controlArrow = 'size-[1.2rem] transition-[transform] duration-200 ease-out-soft max-[641px]:size-[1.05rem]';
+const controlArrow = 'size-[1.2rem] transition-[transform] duration-200 ease-out max-[641px]:size-[1.05rem]';
 const status = 'inline-flex min-h-9 items-center justify-center gap-[0.45rem] justify-self-center rounded-full bg-white/8 px-[0.9rem] py-0 text-center text-[0.9375rem] font-semibold text-white/85 max-[641px]:min-h-0 max-[641px]:bg-transparent max-[641px]:p-0 max-[641px]:text-[0.8125rem] max-[641px]:text-white/65';
 const completeStatus = 'bg-mint font-extrabold text-forest motion-safe:animate-day-status max-[641px]:bg-transparent max-[641px]:text-mint';
 const liveStatus = "relative after:absolute after:right-0 after:bottom-[-0.45rem] after:left-0 after:h-[2px] after:origin-left after:rounded-full after:bg-signal after:content-[''] motion-safe:after:animate-brand-line motion-safe:after:[animation-delay:260ms]";

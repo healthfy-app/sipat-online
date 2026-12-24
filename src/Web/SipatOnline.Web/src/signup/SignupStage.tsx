@@ -39,7 +39,7 @@ export function Stage({ top, title, progress, aside, children }: { top: ReactNod
             <div className="flex min-h-11 items-center">{top}</div>
             {progress && <div className="flex gap-2" role="presentation">
               {Array.from({ length: progress.of }, (_, index) => <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20" key={index}>
-                <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out-soft motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
+                <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
               </span>)}
             </div>}
             <h1 className={cn(heading, 'text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-white outline-none!')} ref={head} tabIndex={-1}>

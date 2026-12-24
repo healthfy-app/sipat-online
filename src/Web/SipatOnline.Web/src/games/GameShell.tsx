@@ -5,6 +5,7 @@ import type { GameModule } from '@/api';
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { formatSeconds, prefersReducedMotion, type GameResult } from './gameKit';
 import { LevelBadge, levelOf, levelRule } from './difficulty';
 import { gameLooks } from './gameTypes';
@@ -22,7 +23,7 @@ const stageTokens = '[--brand-primary:var(--color-action)] [--brand-soft:var(--c
 /** The buttons of the stage: the golden one is the way forward, the quiet one is everything else. */
 export const stageButton = {
   gold: cn('m-0 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-signal px-6 font-display text-base font-bold text-forest-deep',
-    'shadow-[0_14px_30px_-14px_--alpha(var(--color-signal)/70%)] transition-[translate,scale,filter] duration-150 ease-out-soft hover:-translate-y-0.5 hover:brightness-105',
+    'shadow-[0_14px_30px_-14px_--alpha(var(--color-signal)/70%)] transition-[translate,scale,filter] duration-150 ease-out hover:-translate-y-0.5 hover:brightness-105',
     'active:translate-y-0 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'),
   quiet: cn('m-0 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-solid border-white/25 bg-transparent px-5 font-display text-base font-semibold text-white',
     'transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal'),
@@ -30,7 +31,7 @@ export const stageButton = {
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 14 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.45, ease: easeOut } },
 };
 const pop: Variants = {
   hidden: { opacity: 0, scale: 0.6 },
@@ -159,7 +160,7 @@ export function GameHud({ score, streak, lastGain, gainId, seconds, progress }: 
       {progress && <span className="text-sm font-semibold text-white tabular-nums">{progress.done} de {progress.total} {progress.total === 1 ? singular[progress.label] ?? progress.label : progress.label}</span>}
     </div>
     {progress && <div aria-hidden="true" className="h-1.5 bg-white/12">
-      <div className="h-full rounded-r-full bg-signal transition-[width] duration-500 ease-out-soft" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-r-full bg-signal transition-[width] duration-500 ease-out" style={{ width: `${percent}%` }} />
     </div>}
   </div>;
 }

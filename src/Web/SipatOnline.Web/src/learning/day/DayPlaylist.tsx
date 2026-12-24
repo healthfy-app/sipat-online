@@ -112,7 +112,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
                     {lesson.isCompleted ? 'Concluído' : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : 'Não iniciado'}
                   </span>}
                 {!lesson.isBonus && !lesson.isCompleted && lesson.watchedPercentage > 0 && <span aria-hidden="true" className="mt-[0.2rem] h-[4px] overflow-hidden rounded-full bg-edge-mid">
-                  <span className="block h-full rounded-[inherit] bg-signal transition-[width] duration-600 ease-out-soft" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />
+                  <span className="block h-full rounded-[inherit] bg-signal transition-[width] duration-600 ease-out" style={{ width: `${Math.min(100, Math.max(0, lesson.watchedPercentage))}%` }} />
                 </span>}
               </span>
             </button>

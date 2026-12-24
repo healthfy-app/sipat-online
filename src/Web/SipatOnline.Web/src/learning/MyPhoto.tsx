@@ -35,7 +35,7 @@ export default function MyPhoto({ name, participantId, className }: { name: stri
 
   return <Link aria-label={picture === null ? 'Meu perfil: escolher uma foto' : 'Abrir meu perfil'} className={cn(
     'group relative block size-26 rounded-[1.375rem] no-underline max-[640px]:size-14 max-[640px]:rounded-2xl',
-    'shadow-[0_0_0_3px_rgb(255_255_255/90%),0_20px_36px_-16px_rgb(0_0_0/70%)] transition-[scale] duration-200 ease-out-soft active:scale-[0.97] motion-safe:hover:scale-[1.03]',
+    'shadow-[0_0_0_3px_rgb(255_255_255/90%),0_20px_36px_-16px_rgb(0_0_0/70%)] transition-[scale] duration-200 ease-out active:scale-[0.97] motion-safe:hover:scale-[1.03]',
     'focus-visible:outline-3! focus-visible:outline-offset-5! focus-visible:outline-signal!', className)} to="/perfil">
     <Avatar className="size-full rounded-[inherit] bg-(--rank-glow,var(--color-sipat)) text-3xl font-extrabold text-white max-[640px]:text-lg" key={picture} name={name} picture={picture ?? null} />
     {picture === null && <span aria-hidden="true" className="absolute -right-1.5 -bottom-1.5 grid size-8 place-items-center rounded-full bg-signal text-(--rank-deep,var(--color-forest-deep)) shadow-[0_0_0_3px_var(--rank-mid,var(--color-forest))] max-[640px]:size-5.5">

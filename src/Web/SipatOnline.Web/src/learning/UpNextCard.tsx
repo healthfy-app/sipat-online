@@ -7,7 +7,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 // phone (max-[561px]): the card spans the bottom of the video
 const card = 'absolute right-4 bottom-17 z-5 flex w-[min(23rem,calc(100%-2rem))] items-center gap-3.5 rounded-[0.875rem] border border-solid border-white/12 bg-moss-815/82 px-4 py-3.5 text-white opacity-100 shadow-[0_18px_40px_rgb(0_0_0/35%)] backdrop-blur-[10px] '
-  + '[transform:translateY(0)] transition-[opacity,transform] duration-240 ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 motion-safe:starting:[transform:translateY(10px)] '
+  + '[transform:translateY(0)] transition-[opacity,transform] duration-240 ease-firm starting:opacity-0 motion-safe:starting:[transform:translateY(10px)] '
   + 'motion-reduce:[transform:none] motion-reduce:transition-[opacity] motion-reduce:duration-200 motion-reduce:ease-[ease] max-[561px]:right-2 max-[561px]:bottom-13 max-[561px]:left-2 max-[561px]:w-auto max-[561px]:gap-2.5 max-[561px]:px-3 max-[561px]:py-2.5';
 // the "!" beats the participant's "font: inherit" on every button
 const action = 'inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[0.5rem] px-3 py-0 [font:inherit] text-[0.8125rem]! font-bold! transition-[transform,background-color] [transition-duration:140ms,150ms] [transition-timing-function:ease-out,ease] active:scale-[0.97] [&_svg]:size-[0.9rem]';

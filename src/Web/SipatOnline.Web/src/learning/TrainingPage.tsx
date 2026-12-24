@@ -104,7 +104,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
 
     {training && <>
       <Hero back={<Link className={cn('inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-white/10 pr-4.5 pl-3.5 text-[0.9375rem] font-bold text-white no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)]',
-        'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
+        'transition-[background-color,scale] duration-200 ease-out hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
         onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
         allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
@@ -204,9 +204,9 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
       {/* the way in, and beside it what it opens */}
       {nextTrack && <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 min-[561px]:flex-nowrap">
         <Link className={cn('group inline-flex shrink-0 min-h-12 items-center gap-2.5 rounded-full bg-signal px-6 text-base font-extrabold text-forest-deep no-underline shadow-[0_14px_28px_-14px_--alpha(var(--color-signal)/60%)]',
-          'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-gold-148 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
+          'transition-[background-color,scale] duration-200 ease-out hover:bg-gold-148 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-3! focus-visible:outline-white!')} to={path}>
           {resuming ? 'Continuar vídeo' : started ? `Começar o ${word.toLocaleLowerCase('pt-BR')}` : 'Começar agora'}
-          <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out-soft motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
+          <ArrowRight aria-hidden="true" className="size-5 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1" strokeWidth={2.5} />
         </Link>
         <div className="grid min-w-0 gap-0.5 max-[560px]:order-first">
           <p className="m-0 line-clamp-2 text-base leading-snug font-bold text-white">{lesson?.title ?? subject}</p>
@@ -236,10 +236,10 @@ function Hero({ training, allTracks, experiences, participantId, standing, back 
         : 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'}>
       <RankingBadge className="justify-self-end max-[800px]:hidden" gold={isComplete} standing={standing} />
       {/* on a phone the way forward is the button, not a picture */}
-      {nextTrack && <Link aria-hidden="true" className="group relative block aspect-video w-full self-center overflow-hidden rounded-[1.25rem] bg-forest-deep shadow-[0_26px_50px_-22px_rgb(0_0_0/75%),0_0_0_1px_rgb(255_255_255/14%)] transition-[translate] duration-300 ease-out-soft motion-safe:hover:-translate-y-1 max-[800px]:hidden" tabIndex={-1} to={path}>
+      {nextTrack && <Link aria-hidden="true" className="group relative block aspect-video w-full self-center overflow-hidden rounded-[1.25rem] bg-forest-deep shadow-[0_26px_50px_-22px_rgb(0_0_0/75%),0_0_0_1px_rgb(255_255_255/14%)] transition-[translate] duration-300 ease-out motion-safe:hover:-translate-y-1 max-[800px]:hidden" tabIndex={-1} to={path}>
         <LessonPicture className="block size-full object-cover" cover={nextTrack.coverUrl ?? getCourseCover(nextTrack.title)} eager lesson={lesson} />
         <span className="absolute inset-0 bg-linear-to-t from-forest-deep/75 to-transparent to-55%" />
-        <span className="absolute top-1/2 left-1/2 grid size-13 -translate-1/2 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_10px_26px_rgb(0_0_0/45%)] transition-[scale] duration-200 ease-out-soft motion-safe:group-hover:scale-110">
+        <span className="absolute top-1/2 left-1/2 grid size-13 -translate-1/2 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_10px_26px_rgb(0_0_0/45%)] transition-[scale] duration-200 ease-out motion-safe:group-hover:scale-110">
           <Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} />
         </span>
         {started && <span className="absolute inset-x-4 bottom-3.5 h-1.5 overflow-hidden rounded-full bg-white/30"><span className="block h-full rounded-full bg-signal" style={{ width: `${getTrackProgress(nextTrack)}%` }} /></span>}
