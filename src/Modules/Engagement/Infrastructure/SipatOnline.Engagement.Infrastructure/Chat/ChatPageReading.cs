@@ -14,7 +14,8 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
     /// <summary>
     /// The groups the viewer is in, with their newest message and how many the viewer did not read yet, all in one reading:
     /// the state is asked every minute by every page open. A participant is in their own unit's group; a coordinator also in
-    /// the ones they coordinate; who administers, in all of them.
+    /// the ones they coordinate; who administers, in all of them. What was not read is counted only as far as it is shown
+    /// (<see cref="ChatLimits.UnreadCounted"/>): who never opened the chat would have every message of the company counted.
     /// </summary>
     public async Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken)
     {
@@ -28,8 +29,9 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
         var found = await db.Tenants.AsNoTracking().Where(company => company.Id == viewer.Tenant).Select(company => new
         {
             Last = messages.Where(item => item.UnitId == null).Max(item => (long?)item.Id) ?? 0,
-            Unread = shown.Count(item => item.UnitId == null &&
-                item.Id > (reads.Where(read => read.GroupId == Guid.Empty).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0)),
+            Unread = shown.Where(item => item.UnitId == null &&
+                item.Id > (reads.Where(read => read.GroupId == Guid.Empty).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
+                .OrderBy(item => item.Id).Take(ChatLimits.UnreadCounted).Count(),
             Units = db.CompanyUnits.AsNoTracking()
                 .Where(unit => unit.IsActive && !unit.ChatDisabled && (every || unit.Id == own || reached.Contains(unit.Id)))
                 .OrderBy(unit => unit.Name).Select(unit => new
@@ -37,8 +39,9 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
                     unit.Id,
                     unit.Name,
                     Last = messages.Where(item => item.UnitId == unit.Id).Max(item => (long?)item.Id) ?? 0,
-                    Unread = shown.Count(item => item.UnitId == unit.Id &&
+                    Unread = shown.Where(item => item.UnitId == unit.Id &&
                         item.Id > (reads.Where(read => read.GroupId == unit.Id).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
+                        .OrderBy(item => item.Id).Take(ChatLimits.UnreadCounted).Count()
                 }).ToList()
         }).SingleOrDefaultAsync(cancellationToken);
         if (found is null) return [new ChatGroup(ChatGroups.Key(null), ChatGroups.GeneralName, 0, 0)];
