@@ -72,6 +72,7 @@ export default function WeekVideos({ days, allTracks, known }: {
         const bodyId = `week-day-body-${dayIndex}`;
         if (!reached.includes(day)) return <ClosedDay day={day} headingId={headingId} key={day.key} total={total} word={word} />;
         const open = (day.key === startsOpen) !== toggled.has(day.key);
+        const name = day.position ? `${word} ${day.position}` : day.title;
         return <section aria-labelledby={headingId} className={`week-day${open ? '' : ' is-collapsed'}`} key={day.key}>
           <header className="week-day-header">
             <span aria-hidden="true" className={`week-day-number${complete ? ' is-done' : done > 0 ? ' is-progress' : ''}`}>
@@ -86,14 +87,14 @@ export default function WeekVideos({ days, allTracks, known }: {
               <ProgressBar label={`Progresso de ${day.title}`} value={total === 0 ? 0 : Math.round((done / total) * 100)} />
             </div>
             {day.tracks[0] && <Link
-              aria-label={`Ir para o ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`Ir para o ${name}`}
               className="week-day-open"
               to={getTrackPath(day.tracks[0], allTracks)}
             >Abrir dia <ArrowRight aria-hidden="true" /></Link>}
             <button
               aria-controls={bodyId}
               aria-expanded={open}
-              aria-label={`${open ? 'Recolher' : 'Abrir'} ${day.position ? `${word} ${day.position}` : day.title}`}
+              aria-label={`${open ? 'Recolher' : 'Abrir'} ${name}`}
               className="week-day-toggle"
               onClick={() => toggle(day.key)}
               type="button"

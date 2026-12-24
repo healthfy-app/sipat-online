@@ -75,9 +75,8 @@ export default function CompanyPage() {
   async function changeStatus(isActive: boolean) {
     const ids = [...selected];
     if (ids.length === 0) return;
-    const verb = isActive ? 'reativar' : 'inativar';
     const target = ids.length === 1 ? 'o colaborador escolhido' : `os ${ids.length} colaboradores escolhidos`;
-    if (!window.confirm(`Deseja ${verb} ${target}? ${isActive ? 'Eles voltam a acessar a plataforma.' : 'Eles deixam de acessar a plataforma, mas o histórico é mantido.'}`)) return;
+    if (!window.confirm(isActive ? `Deseja reativar ${target}? Eles voltam a acessar a plataforma.` : `Deseja inativar ${target}? Eles deixam de acessar a plataforma, mas o histórico é mantido.`)) return;
     setIsChangingStatus(true);
     setError('');
     try {
