@@ -22,7 +22,7 @@ export interface VideoDubState {
   error: string | null;
   speaker: string | null;
   /** What it was asked in. */
-  voice?: DubCasting;
+  voice: DubCasting;
   /** Who speaks, when each one has a voice of their own; empty: a single voice, or nobody told apart yet. */
   people: DubPerson[];
 }

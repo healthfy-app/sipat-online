@@ -35,10 +35,10 @@ describe('the dub in the menu of a video', () => {
     expect(screen.queryByText(/^Pessoa \d/)).not.toBeInTheDocument();
   });
 
-  it('leaves the voices alone while the dub waits in the queue', () => {
+  it('lets the other person be corrected too, without waiting for the dub of the first correction', () => {
     open({ ...two, status: 'Queued' });
     expect(screen.getByText('Dublagem: na fila')).toBeInTheDocument();
-    expect(screen.queryByText(/^Pessoa \d/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^Pessoa \d/)).toHaveLength(2);
     expect(screen.queryByText(notApart)).not.toBeInTheDocument();
   });
 });

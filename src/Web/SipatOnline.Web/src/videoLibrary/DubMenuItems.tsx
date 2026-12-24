@@ -1,7 +1,7 @@
 import { AudioLines, ChevronsUp, Headphones, UserRound } from 'lucide-react';
 import { videoDubUrl, type DubCasting, type DubVoice, type VideoCaptionState, type VideoDubState } from '@/api';
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
-import { castingChoices, dubInTheQueue, dubTitle, recastChoice, spokeAsOne } from './dubLabels';
+import { castingChoices, dubTitle, recastChoice, spokeAsOne } from './dubLabels';
 
 /** The Spanish dub of one video, inside its "⋯" menu: how it stands, asking for it and each person's voice. */
 export default function DubMenuItems({ videoId, dub, onDub, onRecast, onFront, onState }: {
@@ -17,7 +17,7 @@ export default function DubMenuItems({ videoId, dub, onDub, onRecast, onFront, o
     {dub?.status === 'Failed' && dub.error && <DropdownMenuItem disabled>{dub.error.slice(0, 90)}</DropdownMenuItem>}
     {spokeAsOne(dub) && <DropdownMenuItem disabled>Não deu para separar as pessoas deste vídeo.</DropdownMenuItem>}
     {castingChoices(!!dub?.hasAudio).map(({ casting, label }) => <DropdownMenuItem key={casting} onSelect={() => apply(onDub(casting))}><AudioLines /> {label}</DropdownMenuItem>)}
-    {onRecast && !dubInTheQueue(dub) && dub?.people.map(person => {
+    {onRecast && dub?.people.map(person => {
       const { voice, label } = recastChoice(person);
       return <DropdownMenuItem key={person.number} onSelect={() => apply(onRecast(person.number, voice))}><UserRound /> {label}</DropdownMenuItem>;
     })}

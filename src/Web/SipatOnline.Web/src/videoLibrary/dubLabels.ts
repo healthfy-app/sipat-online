@@ -3,8 +3,6 @@ import { formatDuration } from '@/courseEditor/courseFormat';
 
 /** What the dub part of the video's menu says. */
 
-export const dubInTheQueue = (dub?: VideoDubState) => dub?.status === 'Queued' || dub?.status === 'Running';
-
 /** Asked with a voice for each person and ready with nobody told apart: the server used a single voice. */
 export const spokeAsOne = (dub?: VideoDubState) => dub?.voice === 'each' && dub.status === 'Ready' && dub.hasAudio && dub.people.length === 0;
 
