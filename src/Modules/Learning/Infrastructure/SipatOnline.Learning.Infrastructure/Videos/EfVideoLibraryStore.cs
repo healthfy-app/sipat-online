@@ -53,12 +53,24 @@ public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibrarySto
         if (video is null) return false;
         db.PlatformCourseVideos.Remove(video);
         await db.SaveChangesAsync(cancellationToken);
+        await ForgetAsync(videoId, cancellationToken);
         return true;
     }
 
-    public async Task<bool> DeleteUploadingAsync(Guid videoId, CancellationToken cancellationToken) =>
-        await db.PlatformCourseVideos.Where(video => video.Id == videoId && video.Status == VideoRows.Uploading)
+    public async Task<bool> DeleteUploadingAsync(Guid videoId, CancellationToken cancellationToken)
+    {
+        var deleted = await db.PlatformCourseVideos.Where(video => video.Id == videoId && video.Status == VideoRows.Uploading)
             .ExecuteDeleteAsync(cancellationToken) > 0;
+        if (deleted) await ForgetAsync(videoId, cancellationToken);
+        return deleted;
+    }
+
+    /// <summary>Whose it was and the assuntos it was in: the database does not take them with the video by itself.</summary>
+    private async Task ForgetAsync(Guid videoId, CancellationToken cancellationToken)
+    {
+        await db.CompanyVideos.AcrossCompanies().Where(row => row.VideoId == videoId).ExecuteDeleteAsync(cancellationToken);
+        await db.VideoSubjectLinks.Where(link => link.VideoId == videoId).ExecuteDeleteAsync(cancellationToken);
+    }
 
     /// <summary>What makes a company's own video seen by it alone; null for the operation's.</summary>
     private static CompanyVideoEntity? PrivacyOf(PlatformCourseVideo video) =>

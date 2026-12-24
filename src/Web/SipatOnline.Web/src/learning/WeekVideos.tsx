@@ -111,7 +111,7 @@ export default function WeekVideos({ days, allTracks, known }: {
           {day.tracks.map(track => {
             const items = lessons[track.id];
             const path = getTrackPath(track, allTracks);
-            const cover = track.coverUrl ?? getCourseCover(track.title);
+            const cover = track.sipatCoverUrl ?? getCourseCover(track.title);
             const subject = getTrackDisplayTitle(track.title);
             const nextId = Array.isArray(items) ? items.find(lesson => !lesson.isBonus && !lesson.isCompleted)?.id : undefined;
             return <div className="grid gap-[0.6rem]" key={track.id}>

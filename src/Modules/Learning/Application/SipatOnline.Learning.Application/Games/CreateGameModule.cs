@@ -16,7 +16,7 @@ public sealed class CreateGameModule(CatalogAccess access, IGameStore store, Aud
         if (!clean.IsSuccess) return clean.Error;
 
         var module = new GameModule(Guid.NewGuid(), clean.Value.Title, clean.Value.GameType, clean.Value.Questions, access.Now,
-            command.Game.Content, command.OwnerTenantId, command.CountsForRanking, command.Difficulty, access.AuthorId);
+            command.Game.Content, command.OwnerTenantId, command.CountsForRanking, command.Difficulty, access.AuthorId).AsNew();
         return await changes.RunAsync(
             async token =>
             {

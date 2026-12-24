@@ -27,8 +27,14 @@ public sealed class EfProgramQueries(PlatformDbContext db, TrainingReach reach) 
         .Select(row => new SipatWeekInfo(row.CourseId, row.Id, row.TenantId, row.Title, row.Name, row.Status.ToString(), row.StartsAt, row.EndsAt, row.Days))
         .ToArray();
 
-    public async Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) =>
-        (await db.PlatformCourses.AsNoTracking().OfThePlatform()
+    public Task<IReadOnlyList<SubjectVideos>> OperationSubjectsAsync(CancellationToken cancellationToken) =>
+        SubjectsAsync(db.PlatformCourses, cancellationToken);
+
+    public Task<IReadOnlyList<SubjectVideos>> OperationSubjectsWithAsync(Guid videoId, CancellationToken cancellationToken) =>
+        SubjectsAsync(db.PlatformCourses.Where(course => course.VideoLinks.Any(link => link.VideoId == videoId)), cancellationToken);
+
+    private static async Task<IReadOnlyList<SubjectVideos>> SubjectsAsync(IQueryable<PlatformCourseEntity> courses, CancellationToken cancellationToken) =>
+        (await courses.AsNoTracking().OfThePlatform()
             .Select(course => new { course.Id, course.Status, Videos = course.VideoLinks.Select(link => link.VideoId).ToList() })
             .ToListAsync(cancellationToken))
         .Select(course => new SubjectVideos(course.Id, (PlatformCourseStatus)course.Status, course.Videos)).ToArray();

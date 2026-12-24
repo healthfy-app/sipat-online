@@ -32,7 +32,7 @@ public sealed class LibraryAuditTests
             .HandleAsync(new SetCourseCategoryCommand(course.Id, food.Id), default);
         Assert.Equal(
             [
-                .. Turn("category:add", "learning.course_category.created"), .. Turn("category:rename", "learning.course_category.renamed"),
+                .. Turn("category:add", "learning.course_category.created"), "begin", "commit", .. Turn("category:rename", "learning.course_category.renamed"),
                 .. Turn("course:category", "learning.platform_course.category_changed")
             ],
             scene.Journal);

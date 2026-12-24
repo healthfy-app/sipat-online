@@ -9,9 +9,6 @@ namespace SipatOnline.Learning.Infrastructure.Conversion;
 /// </summary>
 public sealed class EfConversionJobs(PlatformDbContext db, VideoConversionInstance instance) : IConversionJobs
 {
-    private const string SipatProvider = nameof(VideoProvider.Sipat);
-    private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
-
     public async Task<ClaimedConversionJob?> ClaimNextAsync(DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken cancellationToken)
     {
         var rows = await db.Database.SqlQuery<ClaimRow>(
@@ -86,8 +83,8 @@ public sealed class EfConversionJobs(PlatformDbContext db, VideoConversionInstan
             .Where(job => job.Status == VideoConversionJobEntity.Pending || job.Status == VideoConversionJobEntity.Running
                 || (exceptFailedSince != null && job.Status == VideoConversionJobEntity.Failed && job.FinishedAt >= exceptFailedSince))
             .Select(job => job.VideoId);
-        return await db.PlatformCourseVideos.AsNoTracking()
-            .Where(video => video.Provider == SipatProvider && video.Status == ReadyVideo && !video.HasSd480 && !queued.Contains(video.Id))
+        return await db.PlatformCourseVideos.AsNoTracking().OursAndReady()
+            .Where(video => !video.HasSd480 && !queued.Contains(video.Id))
             .OrderBy(video => video.CreatedAt)
             .ThenBy(video => video.Id)
             .Select(video => video.Id)
