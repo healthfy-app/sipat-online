@@ -25,9 +25,17 @@ internal sealed class ParticipationRows
     public required IReadOnlyDictionary<(Guid ParticipantId, Guid RevisionId), WatchedTotals> Watched { get; init; }
 
     /// <summary>The rows of these days, by the person's name and then by the day's.</summary>
-    public IReadOnlyList<LearningParticipantProgress> Of(IEnumerable<Assignment> assignments) =>
-        assignments.Select(RowOf).OfType<LearningParticipantProgress>()
-            .OrderBy(row => row.DisplayName).ThenBy(row => row.TrackTitle).ToArray();
+    public IReadOnlyList<LearningParticipantProgress> Of(IEnumerable<Assignment> assignments)
+    {
+        // each name is put in its place once, not once for every day of every person
+        var people = Places(People.Values.OrderBy(person => person.DisplayName).Select(person => person.Id));
+        var days = Places(Tracks.Values.OrderBy(track => track.Title).Select(track => track.Id));
+        return assignments.OrderBy(given => people.GetValueOrDefault(given.ParticipantId)).ThenBy(given => days.GetValueOrDefault(given.TrackId))
+            .Select(RowOf).OfType<LearningParticipantProgress>().ToArray();
+    }
+
+    private static Dictionary<Guid, int> Places(IEnumerable<Guid> inOrder) =>
+        inOrder.Select((id, place) => (id, place)).ToDictionary(item => item.id, item => item.place);
 
     private LearningParticipantProgress? RowOf(Assignment assignment)
     {

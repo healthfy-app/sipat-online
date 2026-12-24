@@ -2,11 +2,12 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useM
 import { planRequired, type CompanyCapabilities, type PlanRefusal } from '@/api';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { daysUntil } from '@/access/dates';
-import ExplainDialog, { type Shut } from '@/access/ExplainDialog';
+import type { Shut } from '@/access/ExplainDialog';
 import { isLocked, lockOf, type PlanLock } from './offers';
 
-// the window only comes to who meets something locked
+// the windows only come to who meets something locked
 const UpgradeDialog = lazy(() => import('./UpgradeDialog').catch(reloadForNewVersion));
+const ExplainDialog = lazy(() => import('@/access/ExplainDialog').catch(reloadForNewVersion));
 
 /** When the company's SIPAT closes: the date the server said (null: no term), whether it has passed, and the days left. */
 export interface Access { accessUntil: Date | null; closed: boolean; daysLeft: number | null }
@@ -79,7 +80,7 @@ export function PlanProvider({ capabilities, settled, companyName, buys = true, 
   }), [capabilities, settled, companyName, buys, locked, ask, accessDay, access, operator, explain, closed]);
   return <PlanContext.Provider value={value}>
     {children}
-    {explained && <ExplainDialog about={explained} accessUntil={accessDay} canRenew={buys && !operator} company={companyName} onClose={() => setExplained(null)} />}
+    {explained && <Suspense fallback={null}><ExplainDialog about={explained} accessUntil={accessDay} canRenew={buys && !operator} company={companyName} onClose={() => setExplained(null)} /></Suspense>}
     {asked && <Suspense fallback={null}><UpgradeDialog companyName={companyName} lock={asked} onClose={() => setAsked(null)} plan={capabilities?.plan ?? null} /></Suspense>}
   </PlanContext.Provider>;
 }

@@ -17,13 +17,17 @@ public static class LearningReportEndpoints
             .WithTags("Learning reports")
             .RequireAuthorization("ManageUnits");
 
+        // `table` is how the screens ask for it; without it the answer is row by row, as a page opened before that still reads it
         reports.MapGet("/participation", async (
                 Guid? unitId,
                 bool? unplaced,
+                bool? table,
                 IUseCase<ParticipationQuery, IReadOnlyList<LearningParticipantProgress>> listParticipation,
                 CancellationToken cancellationToken) =>
             (await listParticipation.HandleAsync(new ParticipationQuery(PeopleScope.Asked(unitId, unplaced)), cancellationToken))
-                .ToHttp(people => TypedResults.Ok(people)))
+                .ToHttp<IReadOnlyList<LearningParticipantProgress>, IResult>(rows =>
+                    table == true ? TypedResults.Ok(ParticipationTable.Of(rows)) : TypedResults.Ok(rows)))
+            .Produces<ParticipationTable>()
             .WithName("ListLearningParticipation");
 
         reports.MapGet("/participants/{participantId:guid}/report", async (
