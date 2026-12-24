@@ -138,9 +138,9 @@ internal sealed class JoinScene
     public Task<Result<EntryLine>> MoveAsync(Guid order, string entry) =>
         new ChangeEntry(Desk, Orders, Door, Lines).HandleAsync(new ChangeEntryCommand(order, entry), CancellationToken.None);
 
-    /// <summary>The operation's list of all the sales of the site.</summary>
-    public Task<Result<IReadOnlyList<EntryLine>>> ListSalesAsync() =>
-        new ListSiteOrders(FakeCurrentActor.Operator, new FakeTenantContext(null), Orders, Lines).HandleAsync(new ListSiteOrdersQuery(), CancellationToken.None);
+    /// <summary>The first page of the operation's list of the sales of the site.</summary>
+    public Task<Result<Page<EntryLine>>> ListSalesAsync() => new ReadSiteOrderPage(FakeCurrentActor.Operator, new FakeTenantContext(null), Orders, Lines)
+        .HandleAsync(new ReadSiteOrderPageQuery(new SiteOrderFilter(), new PageRequest(0, PageRequest.MaximumLimit)), CancellationToken.None);
 
     private ChangeCompanyStatus Status => new(new CompanyDesk(Operation, Companies), Operation, Door);
 

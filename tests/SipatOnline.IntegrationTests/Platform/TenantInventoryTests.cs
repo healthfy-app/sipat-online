@@ -16,7 +16,7 @@ public sealed class TenantInventoryTests
         Assert.Contains("SipatEventEntity | TenantId | required", lines);
         Assert.Contains("PlatformCourseEntity | TenantId | optional", lines);
         Assert.Contains(lines, line => line.Contains("| OwnerTenantId | optional", StringComparison.Ordinal));
-        Assert.Contains("SipatProgramEntity | - | none | via -", lines);
+        Assert.Contains("CourseCategoryEntity | - | none | via -", lines);
         Assert.Contains(lines, line => line.Contains("| none | via ", StringComparison.Ordinal) && !line.EndsWith("via -", StringComparison.Ordinal));
         Snapshot.Match("tests/SipatOnline.IntegrationTests/Baselines/tenant-inventory.txt", lines);
     }

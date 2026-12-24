@@ -32,15 +32,11 @@ public static class QuoteRequestEndpoints
             .WithTags("Site")
             .WithName("RegisterQuoteRequest");
 
-        endpoints.MapGet("/api/platform/quote-requests", async Task<IResult> (
-                int? offset, int? limit, string? search, IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage> read,
-                IUseCase<ListQuoteRequestsQuery, IReadOnlyList<QuoteRequest>> list, CancellationToken cancellationToken) =>
-            PageAsked.Of(offset, limit) is { } page
-                ? (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, page), cancellationToken)).ToHttp(found => TypedResults.Ok(QuotePageAnswer.Of(found)))
-                : (await list.HandleAsync(new ListQuoteRequestsQuery(), cancellationToken)).ToHttp(requests => TypedResults.Ok(requests.Select(QuoteRequestAnswer.Of))))
+        endpoints.MapGet("/api/platform/quote-requests", async (
+                int? offset, int? limit, string? search, IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage> read, CancellationToken cancellationToken) =>
+            (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, PageAsked.Of(offset, limit)), cancellationToken)).ToHttp(found => TypedResults.Ok(QuotePageAnswer.Of(found))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
-            .Produces<QuotePageAnswer>()
             .WithName("ListQuoteRequests");
 
         return endpoints;

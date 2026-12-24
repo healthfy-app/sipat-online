@@ -139,7 +139,7 @@ public sealed class SiteBoletoApiTests
         line.GetProperty("companyId").ValueKind == JsonValueKind.String, line.GetProperty("paidByHand").GetBoolean());
 
     private static async Task<JsonElement> OnlyEntryAsync(HttpClient operation) =>
-        Assert.Single((await Get(operation, Entries)).GetProperty("entries").EnumerateArray());
+        Assert.Single((await Get(operation, Entries)).GetProperty("items").EnumerateArray());
 
     private static async Task<Guid> CompanyAsync(WebApplicationFactory<Program> factory)
     {

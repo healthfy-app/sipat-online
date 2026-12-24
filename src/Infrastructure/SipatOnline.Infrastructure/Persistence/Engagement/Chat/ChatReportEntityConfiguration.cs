@@ -10,7 +10,6 @@ public sealed class ChatReportEntityConfiguration : IEntityTypeConfiguration<Cha
         builder.ToTable("Reports", "chat");
         builder.HasKey(report => report.Id);
         builder.Property(report => report.Id).ValueGeneratedNever();
-        builder.Property(report => report.Reason).HasMaxLength(300);
         builder.Property(report => report.Category).HasMaxLength(20).IsRequired();
         builder.HasIndex(report => new { report.MessageId, report.ReporterId }).IsUnique();
         builder.HasIndex(report => new { report.TenantId, report.ResolvedAt });

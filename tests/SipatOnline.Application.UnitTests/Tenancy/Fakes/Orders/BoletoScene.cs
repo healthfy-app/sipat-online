@@ -147,7 +147,7 @@ internal sealed class BoletoScene
     public Task<Result<EntryLine>> SayAsync(string payment) =>
         new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
-    public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Lines).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
+    public Task<Result<EntryPage>> ListAsync() => PageAsync(new EntryFilter());
 
     public Task<Result<EntryPage>> PageAsync(EntryFilter filter, int offset = 0, int limit = PageRequest.MaximumLimit) =>
         new ReadEntryPage(Desk, Entries, desk, Lines).HandleAsync(new ReadEntryPageQuery(filter, new PageRequest(offset, limit)), CancellationToken.None);

@@ -111,7 +111,6 @@ public sealed class PlatformDbContext(
     public DbSet<PlatformVideoDubEntity> PlatformVideoDubs => Set<PlatformVideoDubEntity>();
     public DbSet<PlatformVideoCastEntity> PlatformVideoCasts => Set<PlatformVideoCastEntity>();
     public DbSet<GameModuleEntity> GameModules => Set<GameModuleEntity>();
-    public DbSet<SipatProgramEntity> SipatPrograms => Set<SipatProgramEntity>();
 
     public DbSet<PlanSubjectExclusionEntity> PlanSubjectExclusions => Set<PlanSubjectExclusionEntity>();
     public DbSet<CompanySubjectEntity> CompanySubjects => Set<CompanySubjectEntity>();

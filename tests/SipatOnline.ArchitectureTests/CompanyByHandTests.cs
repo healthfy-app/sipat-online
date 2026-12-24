@@ -112,10 +112,9 @@ public sealed partial class CompanyByHandTests
         ["Tenancy/Mail/EfPasswordLinkMail.cs"] = 1,
         ["Tenancy/Mail/EfSiteMailOutbox.cs"] = 3,
 
-        // work of the platform over every company: the queue of conversions, what expired, and a copy made when it starts
+        // work of the platform over every company: the queue of conversions and what expired
         ["Learning/Conversion/EfConversionJobs.cs"] = 1,
         ["Learning/Playback/PlaybackRetention.cs"] = 1,
-        ["Tenancy/Persistence/AccessChangesFromAuditSeed.cs"] = 1,
     };
 
     [Fact]

@@ -41,7 +41,7 @@ public sealed class EntryTests
             scene.Journal);
         Assert.Equal(("operator-1", scene.Order.Id.ToString("D")), (scene.Audit.Records[^1].ActorId, scene.Audit.Records[^1].SubjectId));
         // the company is no longer at the door, but its line stays: it still owes the boleto
-        Assert.Equal((0, 1), ((await scene.CountAsync()).Value, (await scene.ListAsync()).Value.Lines.Count));
+        Assert.Equal((0, 1), ((await scene.CountAsync()).Value, (await scene.ListAsync()).Value.Lines.Items.Count));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class EntryTests
         var scene = new BoletoScene();
         await scene.PlaceAsync(BoletoScene.Good with { Method = "pix" });
 
-        Assert.Empty((await scene.ListAsync()).Value.Lines);
+        Assert.Empty((await scene.ListAsync()).Value.Lines.Items);
         Refused.With(await scene.MoveAsync("Allowed"), "entry.not_found", ErrorKind.NotFound);
         Refused.With(await scene.SayAsync("Paid"), "entry.not_found", ErrorKind.NotFound);
     }
@@ -229,13 +229,13 @@ public sealed class EntryTests
     public async Task A_boleto_past_its_day_is_overdue_until_somebody_says_it_was_paid()
     {
         var scene = await BoletoScene.WaitingAsync();
-        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+        Assert.False((await scene.ListAsync()).Value.Lines.Items[0].IsOverdue);
 
         // the last minute of the due day in Brasília is already the next day in UTC
         scene.Clock.Now = new DateTimeOffset(2026, 12, 15, 2, 59, 0, TimeSpan.Zero);
-        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+        Assert.False((await scene.ListAsync()).Value.Lines.Items[0].IsOverdue);
         scene.Clock.Now = new DateTimeOffset(2026, 12, 15, 3, 0, 0, TimeSpan.Zero);
-        Assert.True((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+        Assert.True((await scene.ListAsync()).Value.Lines.Items[0].IsOverdue);
 
         Assert.False((await scene.SayAsync("Paid")).Value.IsOverdue);
     }
@@ -246,22 +246,22 @@ public sealed class EntryTests
         var scene = await BoletoScene.WaitingAsync();
         await scene.ChangeAsync("pix");
         scene.Clock.Now = scene.Clock.Now.AddDays(1);
-        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+        Assert.False((await scene.ListAsync()).Value.Lines.Items[0].IsOverdue);
 
         await scene.MoveAsync("Allowed");
-        Assert.True((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+        Assert.True((await scene.ListAsync()).Value.Lines.Items[0].IsOverdue);
     }
 
     [Fact]
     public async Task A_boleto_the_banks_refused_is_over_for_the_operation_too()
     {
         var scene = await BoletoScene.WaitingAsync();
-        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOver);
+        Assert.False((await scene.ListAsync()).Value.Lines.Items[0].IsOver);
 
         scene.Gateway.Set(scene.Order.Charge!.Id, PaymentState.Ended);
         await scene.SettleAsync();
 
-        var line = (await scene.ListAsync()).Value.Lines[0];
+        var line = (await scene.ListAsync()).Value.Lines.Items[0];
         Assert.Equal((true, false), (line.IsOver, line.IsOverdue));
     }
 }

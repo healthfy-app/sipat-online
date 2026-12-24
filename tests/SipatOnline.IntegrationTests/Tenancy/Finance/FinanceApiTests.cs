@@ -66,7 +66,7 @@ public sealed class FinanceApiTests
         report = await Get(operation, Finance);
         Assert.DoesNotContain(report.GetProperty("companies").EnumerateArray(), item => item.GetProperty("name").GetString() == "Acme Caixa");
         Assert.Equal(0, report.GetProperty("totals").GetProperty("sales").GetInt32());
-        Assert.Empty((await Get(operation, "/api/platform/site-orders")).EnumerateArray());
+        Assert.Empty((await Get(operation, "/api/platform/site-orders")).GetProperty("items").EnumerateArray());
         await Send(operation, HttpMethod.Put, demo, new { isDemo = false }, HttpStatusCode.OK);
         Assert.Equal(1, (await Get(operation, Finance)).GetProperty("totals").GetProperty("sales").GetInt32());
 

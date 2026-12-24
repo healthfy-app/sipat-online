@@ -17,7 +17,7 @@ public sealed record SiteOrderListRequest(
     /// <summary>The platform was born after the first of them; a year out of these filters nothing, as a word nobody knows.</summary>
     private const int FirstYear = 2020, LastYear = 2100;
 
-    public PageRequest? Page() => PageAsked.Of(Offset, Limit);
+    public PageRequest Page() => PageAsked.Of(Offset, Limit);
 
     public SiteOrderFilter Filter() => new(Search, Choice.Of<SiteOrderStatus>(Status), Year is >= FirstYear and <= LastYear ? Year : null);
 }

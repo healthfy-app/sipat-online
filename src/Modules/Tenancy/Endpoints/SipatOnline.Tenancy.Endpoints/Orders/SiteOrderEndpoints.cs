@@ -146,17 +146,13 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
             .WithName("AsaasPaymentNotice");
 
-    /// <summary>The orders as the operation reads them. No page asked is the whole list, which the pages already open before the last deploy still read.</summary>
+    /// <summary>The orders as the operation reads them, a page at a time.</summary>
     private static void MapOrderList(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/api/platform/site-orders", async Task<IResult> (
-                [AsParameters] SiteOrderListRequest asked, IUseCase<ReadSiteOrderPageQuery, Page<EntryLine>> read,
-                IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
-            asked.Page() is { } page
-                ? (await read.HandleAsync(new ReadSiteOrderPageQuery(asked.Filter(), page), cancellationToken)).ToHttp(found => TypedResults.Ok(OrderPageAnswer.Of(found)))
-                : (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => TypedResults.Ok(lines.Select(OrderLineAnswer.Of))))
+        endpoints.MapGet("/api/platform/site-orders", async (
+                [AsParameters] SiteOrderListRequest asked, IUseCase<ReadSiteOrderPageQuery, Page<EntryLine>> read, CancellationToken cancellationToken) =>
+            (await read.HandleAsync(new ReadSiteOrderPageQuery(asked.Filter(), asked.Page()), cancellationToken)).ToHttp(found => TypedResults.Ok(OrderPageAnswer.Of(found))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
-            .Produces<OrderPageAnswer>()
             .WithName("ListSiteOrders");
 
     /// <summary>"Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it.</summary>

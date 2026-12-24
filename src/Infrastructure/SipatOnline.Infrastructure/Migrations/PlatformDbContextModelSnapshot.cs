@@ -1731,28 +1731,6 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("PlaybackQualitySessions", "learning");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Catalog.SipatProgramEntity", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("DaysJson")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("SipatPrograms", "learning");
-                });
-
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Learning.Videos.VideoConversionJobEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2319,9 +2297,6 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<int>("CardAttempts")
-                        .HasColumnType("integer");
-
                     b.Property<string>("ChargeId")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
@@ -2657,10 +2632,6 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.Property<long>("MessageId")
                         .HasColumnType("bigint");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
 
                     b.Property<Guid>("ReporterId")
                         .HasColumnType("uuid");
@@ -3369,10 +3340,6 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("DrawEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("CustomDomain")
-                        .HasMaxLength(253)
-                        .HasColumnType("character varying(253)");
-
                     b.Property<bool>("HelpDisabled")
                         .HasColumnType("boolean");
 
@@ -3458,10 +3425,6 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CustomDomain")
-                        .IsUnique()
-                        .HasFilter("\"CustomDomain\" IS NOT NULL");
 
                     b.HasIndex("PartnerId");
 
