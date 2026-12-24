@@ -14,6 +14,7 @@ import { changeOf } from './linkText';
 import { say } from './signupText';
 import { whole } from '@/lib/format';
 import { limits } from '@/lib/limits';
+import { useSending } from '@/lib/useSending';
 
 export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -28,21 +29,19 @@ export default function LinkDialog({ link, registry, room, onClose, onSaved }: {
   }));
   const [day, setDay] = useState(() => brasiliaToday(new Date(link ? link.expiresAt : form.expiresAt)));
   const [places, setPlaces] = useState(String(form.maxPeople));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending(say);
   const change = (part: Partial<SignupLinkChange>) => setForm(current => ({ ...current, ...part }));
   const units = registry?.units.filter(unit => unit.isActive || unit.id === form.unitId) ?? [];
   const sectors = sectorsOfUnit(registry, form.unitId, form.sectorId);
 
-  async function save(event: FormEvent) {
+  function save(event: FormEvent) {
     event.preventDefault();
-    setBusy(true); setError('');
     const data = { ...form, name: form.name.trim(), maxPeople: Number(places), expiresAt: link && day === brasiliaToday(new Date(link.expiresAt)) ? link.expiresAt : brasiliaEndOfDay(day) };
-    try { await onSaved(link ? await changeSignupLink(link.id, data) : await createSignupLink(data)); } catch (failed) { setError(say(failed)); setBusy(false); }
+    void send(async () => onSaved(link ? await changeSignupLink(link.id, data) : await createSignupLink(data)));
   }
 
   return <Dialog busy={busy} description="Um link serve para muita gente, até o prazo ou as vagas acabarem." onClose={onClose} size="lg" title={link ? 'Editar link' : 'Novo link de cadastro'}>
-    <form className="grid gap-4" onSubmit={event => void save(event)}>
+    <form className="grid gap-4" onSubmit={save}>
       <ErrorNote>{error}</ErrorNote>
       <div className="grid items-start gap-x-6 gap-y-4 sm:grid-cols-2">
       <div className="grid gap-4">

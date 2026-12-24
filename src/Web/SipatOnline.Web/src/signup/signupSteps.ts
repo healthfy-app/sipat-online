@@ -30,29 +30,63 @@ export function stepsOf(opening: SignupOpening): Step[] {
     ...(opening.picture !== 'none' ? ['picture' as const] : []), 'password'];
 }
 
+type Check = (draft: Draft, opening: SignupOpening, password: string) => Errors;
+
+const checkWho: Check = (draft, opening) => {
+  const errors: Errors = {};
+  const words = draft.name.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) errors.name = 'Escreva o seu nome completo: nome e sobrenome.';
+  else if (!/^[\p{Script=Latin}\p{M}'’. -]+$/u.test(words.join(' '))) errors.name = 'Escreva o nome só com letras.';
+  if (opening.registration === 'required' && !draft.registration.trim()) errors.registration = 'Escreva o seu login.';
+  return errors;
+};
+
+const checkContact: Check = (draft, opening) => {
+  const errors: Errors = {};
+  if (!draft.email.trim() ? opening.email === 'required' : !/^\S+@\S+\.\S+$/.test(draft.email.trim())) errors.email = 'Escreva um e-mail válido, como nome@empresa.com.br.';
+  const digits = draft.phone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (!draft.phone.trim() ? opening.phone === 'required' : digits.length !== 10 && digits.length !== 11) errors.phone = 'Escreva o telefone com DDD.';
+  return errors;
+};
+
+const checkPlace: Check = (draft, opening) => {
+  const unit = opening.units.find(item => item.id === (opening.unit?.id ?? draft.unitId));
+  if (!opening.unit && opening.units.length > 0 && !unit) return { unit: 'Escolha a sua unidade.' };
+  if (!opening.sector && unit && unit.sectors.length > 0 && !unit.sectors.some(item => item.id === draft.sectorId)) return { sector: 'Escolha o seu setor.' };
+  return {};
+};
+
+const checkPicture: Check = (draft, opening) => {
+  const errors: Errors = {};
+  if (opening.picture === 'required' && !draft.picture) errors.picture = 'Tire ou escolha uma foto.';
+  return errors;
+};
+
+const checkPassword: Check = (draft, _, password) => {
+  const errors: Errors = {};
+  if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${passwordMinLength} caracteres.`;
+  else if (isTheLogin(password, loginOf(draft.registration))) errors.password = 'A senha não pode ser igual ao login.';
+  return errors;
+};
+
+const checks: Record<Step, Check> = { who: checkWho, contact: checkContact, place: checkPlace, picture: checkPicture, password: checkPassword };
+
 /** What is missing or wrong in a step, in the words of who fills it in. The server checks everything again. */
 export function checkStep(step: Step, draft: Draft, opening: SignupOpening, password = ''): Errors {
-  const errors: Errors = {};
-  if (step === 'who') {
-    const words = draft.name.trim().split(/\s+/).filter(Boolean);
-    if (words.length < 2) errors.name = 'Escreva o seu nome completo: nome e sobrenome.';
-    else if (!/^[\p{Script=Latin}\p{M}'’. -]+$/u.test(words.join(' '))) errors.name = 'Escreva o nome só com letras.';
-    if (opening.registration === 'required' && !draft.registration.trim()) errors.registration = 'Escreva o seu login.';
-  }
-  if (step === 'contact') {
-    if (!draft.email.trim() ? opening.email === 'required' : !/^\S+@\S+\.\S+$/.test(draft.email.trim())) errors.email = 'Escreva um e-mail válido, como nome@empresa.com.br.';
-    const digits = draft.phone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-    if (!draft.phone.trim() ? opening.phone === 'required' : digits.length !== 10 && digits.length !== 11) errors.phone = 'Escreva o telefone com DDD.';
-  }
-  if (step === 'place') {
-    const unit = opening.units.find(item => item.id === (opening.unit?.id ?? draft.unitId));
-    if (!opening.unit && opening.units.length > 0 && !unit) errors.unit = 'Escolha a sua unidade.';
-    else if (!opening.sector && unit && unit.sectors.length > 0 && !unit.sectors.some(item => item.id === draft.sectorId)) errors.sector = 'Escolha o seu setor.';
-  }
-  if (step === 'picture' && opening.picture === 'required' && !draft.picture) errors.picture = 'Tire ou escolha uma foto.';
-  if (step === 'password') {
-    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${passwordMinLength} caracteres.`;
-    else if (isTheLogin(password, loginOf(draft.registration))) errors.password = 'A senha não pode ser igual ao login.';
-  }
-  return errors;
+  return checks[step](draft, opening, password);
+}
+
+/** What stops the form from going on from a step: what `checkStep` finds, and a picture neither taken nor skipped. */
+export function checkSubmit(step: Step, draft: Draft, opening: SignupOpening, password: string): Errors {
+  const wrong = checkStep(step, draft, opening, password);
+  if (step === 'picture' && !draft.picture && opening.picture === 'optional') wrong.picture = 'Tire ou escolha uma foto, ou toque em “Pular por enquanto”.';
+  return wrong;
+}
+
+/** The field a refusal of the server is about, when a step of this form has it. */
+export function fieldRefused(code: string | undefined, opening: SignupOpening, steps: Step[]): keyof Errors | null {
+  const wrong = /^signup\.(name|registration|email|phone|unit|sector|picture|password)\.invalid$/.exec(code ?? '')?.[1] as keyof Errors | undefined;
+  if (wrong && steps.includes(stepOf[wrong])) return wrong;
+  if (code === 'signup.person.exists' || code === 'signup.person.waiting' || code === 'signup.roster.unknown') return opening.registration === 'none' ? 'name' : 'registration';
+  return null;
 }
