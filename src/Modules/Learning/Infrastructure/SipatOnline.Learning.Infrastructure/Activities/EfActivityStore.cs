@@ -1,10 +1,7 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Domain.Plans;
-using SipatOnline.Infrastructure.Persistence.Learning;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Infrastructure.Distribution;
@@ -26,20 +23,10 @@ public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, T
         return new LearningActivities(day.RevisionId, games, day.Place.OpensOn, day.Training?.EndsAt);
     }
 
-    /// <summary>
-    /// What the day delivered; null when it delivered nothing to play. The games are of a plan: a company that came down
-    /// from it keeps the days it delivered, without them, and has them back with the plan.
-    /// </summary>
-    private async Task<LearningContentSnapshot?> ContentAsync(Guid tenantId, Guid revisionId, CancellationToken token)
-    {
-        var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
-        if (!CompanyCapabilities.Of(plan).Quizzes) return null;
-        var snapshot = await db.LearningContentSnapshots.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
-        if (snapshot is null) return null;
-        return JsonSerializer.Deserialize<LearningContentSnapshot>(snapshot.ContentJson, SnapshotJson.Options)
-            ?? throw new InvalidOperationException("The published learning snapshot is invalid.");
-    }
+    /// <summary>What the day delivered; null when it delivered nothing, or nothing that can be read.</summary>
+    private async Task<LearningContentSnapshot?> ContentAsync(Guid tenantId, Guid revisionId, CancellationToken token) =>
+        FrozenContent.Read(await db.LearningContentSnapshots.AsNoTracking().OfCompany(tenantId)
+            .Where(item => item.RevisionId == revisionId).Select(item => item.ContentJson).SingleOrDefaultAsync(token));
 
     private async Task<IReadOnlySet<Guid>> CountingAsync(LearningContentSnapshot content, CancellationToken token)
     {
@@ -61,8 +48,8 @@ public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, T
             INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt","Score","Stars","GameModuleId")
             VALUES ({tenantId},{participantId},{revisionId},{activity.Id},{attempt.Outcome},{now},{attempt.Score},{attempt.Stars},{activity.Module.Id})
             ON CONFLICT ("TenantId","ParticipantId","RevisionId","ActivityId")
-            DO UPDATE SET "Outcome" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' THEN 'completed' ELSE EXCLUDED."Outcome" END,
-            "RecordedAt" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' AND EXCLUDED."Score" <= learning."LearningActivityOutcomes"."Score"
+            DO UPDATE SET "Outcome" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = {ActivityOutcomes.Completed} THEN {ActivityOutcomes.Completed} ELSE EXCLUDED."Outcome" END,
+            "RecordedAt" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = {ActivityOutcomes.Completed} AND EXCLUDED."Score" <= learning."LearningActivityOutcomes"."Score"
                 THEN learning."LearningActivityOutcomes"."RecordedAt" ELSE EXCLUDED."RecordedAt" END,
             "Stars" = CASE WHEN EXCLUDED."Score" > learning."LearningActivityOutcomes"."Score" THEN EXCLUDED."Stars"
                 ELSE GREATEST(learning."LearningActivityOutcomes"."Stars", EXCLUDED."Stars") END,
@@ -86,8 +73,8 @@ public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, T
     public Task SaveReactionAsync(LearningParticipant participant, Guid revisionId, LearningActivity activity, bool? liked, CancellationToken token) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt","Score","Stars","GameModuleId","Liked")
-            VALUES ({participant.Tenant.Value},{participant.Id},{revisionId},{activity.Id},'completed',{clock.GetUtcNow()},0,0,{activity.Module.Id},{liked})
+            VALUES ({participant.Tenant.Value},{participant.Id},{revisionId},{activity.Id},{ActivityOutcomes.Completed},{clock.GetUtcNow()},0,0,{activity.Module.Id},{liked})
             ON CONFLICT ("TenantId","ParticipantId","RevisionId","ActivityId")
-            DO UPDATE SET "Liked" = EXCLUDED."Liked", "Outcome" = 'completed'
+            DO UPDATE SET "Liked" = EXCLUDED."Liked", "Outcome" = {ActivityOutcomes.Completed}
             """, token);
 }
