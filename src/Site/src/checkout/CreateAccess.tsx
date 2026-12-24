@@ -3,11 +3,11 @@ import { useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { button, errorText, field } from '../components/ui';
 import { isKey, portalDomain } from '../lib/address';
 import { cn } from '../lib/cn';
+import { limits } from '../lib/limits';
 import { Field } from './Field';
 import { activateOrder, OrderError, type Order } from './payment';
 import { Title } from './Title';
 
-const shortest = 8;
 /** The id of the field, for whoever leads to it. */
 export const passwordField = 'acesso-senha';
 
@@ -45,7 +45,7 @@ export function CreateAccess({ order, onCreated, heading }: { order: Order; onCr
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
-    if (password.length < shortest) { setError(`A senha precisa de pelo menos ${shortest} caracteres.`); return; }
+    if (password.length < limits.shortestPassword) { setError(`A senha precisa de pelo menos ${limits.shortestPassword} caracteres.`); return; }
     if (!isKey(key)) { setError('No endereço, use letras, números e hífen, sem hífen no começo ou no fim.'); return; }
     setBusy(true);
     setError(null);
@@ -75,10 +75,10 @@ export function CreateAccess({ order, onCreated, heading }: { order: Order; onCr
           <input id="acesso-endereco" value={key} onChange={event => setKey(event.target.value.toLowerCase().replace(/\s/g, '-'))} autoComplete="off" autoCapitalize="none" spellCheck={false} className={field} />
         </Field>
       )}
-      <Field id={passwordField} label="Senha" hint={`Pelo menos ${shortest} caracteres.`}>
+      <Field id={passwordField} label="Senha" hint={`Pelo menos ${limits.shortestPassword} caracteres.`}>
         <div className="relative">
           <input id={passwordField} type={shown ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError(null); }}
-            autoComplete="new-password" aria-describedby={error ? 'acesso-erro' : `${passwordField}-dica`} className={cn(field, 'pr-13')} />
+            autoComplete="new-password" maxLength={limits.longestPassword} aria-describedby={error ? 'acesso-erro' : `${passwordField}-dica`} className={cn(field, 'pr-13')} />
           <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Esconder a senha' : 'Mostrar a senha'}
             className="absolute inset-y-0 right-0 grid w-13 place-items-center rounded-[14px] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand">
             {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
