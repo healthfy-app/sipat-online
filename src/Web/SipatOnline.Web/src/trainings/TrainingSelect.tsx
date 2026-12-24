@@ -6,7 +6,7 @@ import { Users } from 'lucide-react';
  * said, with who it is for. `audience`: absent when it is not known, or the company has no units to tell apart.
  */
 export function TrainingSelect({ trainings, value, onChange, audience, children }: {
-  trainings: readonly { id: string; title: string }[]; value: string | null; onChange: (id: string | null) => void; audience?: string | null;
+  trainings: readonly { id: string; title: string }[]; value: string | null; onChange: (id: string | null) => void; audience?: ReactNode;
   /** More about the training on screen, in the same line. */
   children?: ReactNode;
 }) {
@@ -20,13 +20,13 @@ export function TrainingSelect({ trainings, value, onChange, audience, children 
   </p>;
   return <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
     {!picks ? null : only
-      ? <p className="m-0 flex min-h-9 items-center text-sm font-semibold">{only.title}</p>
+      ? <p className="m-0 flex min-h-9 items-center text-sm font-semibold" data-no-translate>{only.title}</p>
       : <label className="grid min-w-0 gap-1 text-sm font-medium">
         Treinamento
         <select className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm sm:w-72"
           onChange={event => onChange(event.target.value || null)} value={value ?? ''}>
           <option value="">Todos os treinamentos</option>
-          {trainings.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          {trainings.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title}</option>)}
         </select>
       </label>}
     {picks && forWhom}

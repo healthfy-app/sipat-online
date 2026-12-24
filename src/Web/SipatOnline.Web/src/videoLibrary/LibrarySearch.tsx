@@ -18,7 +18,7 @@ export default function LibrarySearch({ company, query, subjectFilter, subjects,
       {!company && <NativeSelect aria-label="Filtrar por assunto" className="w-auto max-w-xs" onChange={event => onParam('assunto', event.target.value)} value={subjectFilter}>
         <option value="">Todos os assuntos</option>
         <option value="none">Sem assunto</option>
-        {subjects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {subjects.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title}</option>)}
       </NativeSelect>}
       {narrowed && <Button onClick={onClear} size="sm" variant="ghost">Limpar</Button>}
       <span aria-live="polite" className="ml-auto text-sm tabular-nums text-muted-foreground max-sm:ml-0">

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import FinancePage from './FinancePage';
 import { entryRow } from '@/test/entryRow';
+import { whole } from '@/test/whole';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
@@ -166,8 +167,8 @@ describe("the operation's finance", () => {
     show('/?aba=vendas');
 
     const cedro = within(await screen.findByRole('row', { name: /Cedro/ }));
-    expect(cedro.getByText('CNPJ de cliente: Aurora')).toBeVisible();
-    expect(within(screen.getByRole('row', { name: /Dama/ })).getByText('Renovação · Dama')).toBeVisible();
+    expect(cedro.getByText(whole('CNPJ de cliente: Aurora'))).toBeVisible();
+    expect(within(screen.getByRole('row', { name: /Dama/ })).getByText(whole('Renovação · Dama'))).toBeVisible();
     await user.click(cedro.getByRole('button', { name: /^Juntar à empresa Aurora/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Juntar à empresa Aurora' }));
     expect(api.joinOrderToCompany).toHaveBeenCalledWith('o5', 'k1');

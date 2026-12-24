@@ -65,7 +65,7 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
       {subjects.length > 0 && <NativeSelect aria-label="Filtrar por assunto" className="w-auto min-w-0 flex-[1_1_10rem]" onChange={event => setSubject(event.target.value)} value={subject}>
         <option value="">Todos os assuntos</option>
         <option value="none">Sem assunto</option>
-        {subjects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        {subjects.map(item => <option data-no-translate key={item.id} value={item.id}>{item.title}</option>)}
       </NativeSelect>}
     </div>
     <div aria-label="Vincular da biblioteca" className="grid max-h-[46vh] auto-rows-max grid-cols-3 content-start gap-2 overflow-y-auto pr-0.5 max-[640px]:grid-cols-2" role="listbox">
@@ -73,9 +73,9 @@ export default function LibraryVideoPicker({ videos, value, onChange }: {
       {shown.map(item => {
         const picked = item.video.id === value;
         return <button aria-label={item.video.title} aria-selected={picked} className={cn('grid min-h-0 content-start gap-1 overflow-hidden rounded-md border bg-card p-0 text-left transition-colors hover:border-primary',
-          picked ? 'border-primary ring-2 ring-primary' : 'border-border')} key={item.video.id} onClick={() => onChange(picked ? '' : item.video.id)} role="option" type="button">
+          picked ? 'border-primary ring-2 ring-primary' : 'border-border')} data-no-translate="hints" key={item.video.id} onClick={() => onChange(picked ? '' : item.video.id)} role="option" type="button">
           <Thumb item={item} />
-          <span className="line-clamp-2 px-1.5 pb-1.5 text-[0.6875rem] font-semibold leading-tight" title={item.video.title}>{item.video.title}</span>
+          <span className="line-clamp-2 px-1.5 pb-1.5 text-[0.6875rem] font-semibold leading-tight" data-no-translate title={item.video.title}>{item.video.title}</span>
         </button>;
       })}
     </div>

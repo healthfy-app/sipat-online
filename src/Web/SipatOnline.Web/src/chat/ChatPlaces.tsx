@@ -1,4 +1,5 @@
 import { ChevronRight, Headset, LifeBuoy, MessageCircle, ShieldCheck } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ChatState } from '@/api';
 import { cn } from '@/lib/utils';
 import { hasSupport } from './chatHelp';
@@ -9,7 +10,7 @@ import { plural } from '@/lib/format';
 const placeRow = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 /** A line of the list that opens a channel of the help, marked so it is not taken for one more group. */
-function HelpRowButton({ icon: Icon, title, subtitle, news, onOpen }: { icon: typeof LifeBuoy; title: string; subtitle: string; news: string | null; onOpen: () => void }) {
+function HelpRowButton({ icon: Icon, title, subtitle, news, onOpen }: { icon: typeof LifeBuoy; title: ReactNode; subtitle: ReactNode; news: string | null; onOpen: () => void }) {
   return (
     <button className={placeRow} onClick={onOpen} type="button">
       <span aria-hidden="true" className={cn(mark, 'size-10')}><Icon className="size-5" /></span>
@@ -40,7 +41,7 @@ export function ChatPlaces({ state, asking, desk, support, onPlace }: { state: C
             <button className={placeRow} onClick={() => onPlace({ at: 'group', group: item })} type="button">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><MessageCircle className="size-5" /></span>
               <span className="grid min-w-0 flex-1">
-                <strong className="truncate text-[0.9375rem] font-semibold">{item.name}</strong>
+                <strong className="truncate text-[0.9375rem] font-semibold" data-no-translate={item.id !== 'geral' || undefined}>{item.name}</strong>
                 <span className="text-[0.8125rem] text-muted-foreground">{item.id === 'geral' ? 'Toda a empresa' : 'Unidade'}</span>
               </span>
               {item.unread > 0

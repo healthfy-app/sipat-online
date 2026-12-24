@@ -18,7 +18,7 @@ function Face({ draw, word }: { draw: Draw; word: string }) {
       {done ? <Trophy className="size-4" /> : <Gift className="size-4" />}
     </span>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="truncate text-[0.8125rem] leading-tight" title={draw.name ?? ''}>{draw.name}</strong>
+      <strong className="truncate text-[0.8125rem] leading-tight" data-no-translate title={draw.name ?? ''}>{draw.name}</strong>
       <span className="truncate text-xs tabular-nums text-muted-foreground">{done ? 'Sorteado' : where(draw, word)} · {plural(draw.prizes, 'prêmio', 'prêmios')}</span>
     </div>
   </>;
@@ -89,7 +89,7 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
           done ? 'cursor-default border-success/40 bg-success/10 text-success' : 'cursor-pointer border-signal/60 bg-signal/15 text-gold-587 hover:bg-signal/30 dark:text-signal')}
           disabled={done} key={draw.id} onClick={() => setOpen({ draw, dayId: day.id ?? null })} title={done ? 'Sorteio feito: os ganhadores estão na tela Sorteios' : 'Abrir o sorteio'} type="button">
           {done ? <Trophy aria-hidden="true" className="size-3.5 shrink-0" /> : <Gift aria-hidden="true" className="size-3.5 shrink-0" />}
-          <span className="min-w-0 flex-1 truncate">{draw.name}</span>
+          <span className="min-w-0 flex-1 truncate" data-no-translate>{draw.name}</span>
           <span className="shrink-0 tabular-nums opacity-80">{draw.time}</span>
         </button>;
       })}

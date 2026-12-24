@@ -65,7 +65,7 @@ export default function DayBox({ dayIndex, subject, themes, catalog, videoIds, g
     isOver ? 'border-primary bg-accent ring-2 ring-primary/40' : dragged ? 'border-dashed border-primary/60 bg-accent/30' : 'border-border bg-card',
     'max-[760px]:min-h-0 max-[760px]:content-start max-[760px]:justify-stretch max-[760px]:gap-3 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:text-left max-[760px]:ring-0');
   const dropBadge = dragged && <span aria-hidden="true" className={cn('pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold whitespace-nowrap shadow-card transition-colors max-[760px]:hidden',
-    isOver ? 'bg-primary text-primary-foreground' : 'bg-card text-primary')}>{preview || 'Solte aqui'}</span>;
+    isOver ? 'bg-primary text-primary-foreground' : 'bg-card text-primary')} data-no-translate={(preview && preview === dragged.subject?.title) || undefined}>{preview || 'Solte aqui'}</span>;
   // personalized grid: the assunto only narrows "+ Adicionar vídeo"; on the computer the list above does that, so it shows on the phone only
   const chooser = locked ? null : <select aria-label={editable ? `Filtrar os vídeos do dia ${dayIndex + 1} por assunto` : `Assunto do dia ${dayIndex + 1}`} className={cn('h-9 w-full rounded-md border border-input bg-background px-2 text-sm', phoneSelect, 'max-[760px]:order-1',
     editable && !subject && 'min-[761px]:hidden',
@@ -108,7 +108,7 @@ export default function DayBox({ dayIndex, subject, themes, catalog, videoIds, g
       ? <div className="flex items-center gap-2.5">
         <SubjectCover className="size-11" subject={subject} />
         <div className="grid min-w-0 flex-1 gap-0.5">
-          <strong className="line-clamp-2 text-[0.8125rem] leading-tight max-[760px]:text-base" title={themeLabel(subject)}>{subject.title}{subject.option ? <span className="ml-1 font-normal text-muted-foreground">· {subject.option}</span> : null}</strong>
+          <strong className="line-clamp-2 text-[0.8125rem] leading-tight max-[760px]:text-base" data-no-translate title={themeLabel(subject)}>{subject.title}{subject.option ? <span className="ml-1 font-normal text-muted-foreground">· {subject.option}</span> : null}</strong>
           {canEditThemes && <a className="inline-flex items-center gap-1 justify-self-start text-xs font-semibold text-primary hover:underline max-[760px]:-my-2 max-[760px]:py-2 max-[760px]:text-[0.8125rem]" href={`/platform/courses/${subject.id}/edit`} rel="noreferrer" target="_blank">
             Editar vídeos e jogos <ExternalLink aria-hidden="true" className="size-3" />
           </a>}
@@ -121,7 +121,7 @@ export default function DayBox({ dayIndex, subject, themes, catalog, videoIds, g
       <ol className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1 p-0">
         {steps.map((step, position) => {
           if (step.kind === 'game') return <DayGameRow dayIndex={dayIndex} editable={gamesEditable} first={position === 0} gameId={step.id} key={step.key} last={position === steps.length - 1}
-            onMoveGame={onMoveGame} onOpenGame={onOpenGame} onRemoveGame={onRemoveGame} title={catalog.games.get(step.id)?.title ?? 'Jogo removido'} />;
+            onMoveGame={onMoveGame} onOpenGame={onOpenGame} onRemoveGame={onRemoveGame} title={catalog.games.get(step.id)?.title} />;
           const { id, index } = step;
           return <DayVideoRow dayIndex={dayIndex} editable={editable} index={index} key={id} last={index === videoIds.length - 1} onMove={move}
             onRemove={() => onVideos!(videoIds.filter(item => item !== id))} video={catalog.videos.get(id)} />;

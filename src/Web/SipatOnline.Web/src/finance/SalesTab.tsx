@@ -46,7 +46,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
     {error && <ErrorNote retry={reload}>Não foi possível carregar as compras do site: faltam os dados de quem comprou e as que ainda não foram pagas. {error}</ErrorNote>}
     {noAccess.length > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span>{plural(noAccess.length, 'compra paga ainda sem o acesso criado', 'compras pagas ainda sem o acesso criado')}: {noAccess.join(', ')}. O link foi por e-mail para quem comprou; vale um contato.</span>
+      <span>{plural(noAccess.length, 'compra paga ainda sem o acesso criado', 'compras pagas ainda sem o acesso criado')}: <span data-no-translate>{noAccess.join(', ')}</span>. O link foi por e-mail para quem comprou; vale um contato.</span>
     </p>}
     <div className="flex flex-wrap items-end gap-3">
       <Field className="min-w-52 flex-1" htmlFor="sales-search" label="Buscar">
@@ -102,16 +102,16 @@ function SaleRow({ sale, actions, onJoined }: { sale: HistorySale; actions: Pick
       <span className="text-sm text-muted-foreground">{sale.origin === 'Site' ? 'Pelo site' : 'Por fora'}</span>
     </TableCell>
     <TableCell>
-      <span className="block font-medium">{sale.company}</span>
+      <span className="block font-medium" data-no-translate>{sale.company}</span>
       {sale.order && <span className="mb-0.5 flex flex-wrap items-center gap-1"><OrderMarks order={sale.order} /></span>}
       <span className="text-sm text-muted-foreground tabular-nums">{[sale.plan, sale.number && `Pedido ${sale.number}`].filter(Boolean).join(' · ')}</span>
     </TableCell>
     <TableCell className="max-lg:hidden">
       {buyer ? <>
-        <span className="block">{buyer.name}</span>
+        <span className="block" data-no-translate>{buyer.name}</span>
         <a className="block text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${buyer.email}?subject=${encodeURIComponent(`Seu pedido ${sale.number}`)}`}>{buyer.email}</a>
         <span className="text-sm text-muted-foreground tabular-nums">{buyer.phone}</span>
-      </> : <span className="text-sm wrap-anywhere text-muted-foreground">{sale.note ?? '—'}</span>}
+      </> : <span className="text-sm wrap-anywhere text-muted-foreground" data-no-translate>{sale.note ?? '—'}</span>}
     </TableCell>
     <TableCell className="max-md:hidden tabular-nums">{sale.people.toLocaleString('pt-BR')}</TableCell>
     <TableCell className="text-right whitespace-nowrap tabular-nums">

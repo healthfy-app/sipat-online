@@ -48,13 +48,13 @@ export default function SheetImportPanel({ sheet, fields: { registry, activeUnit
     {!result && mustChoose && <Field htmlFor="add-destination" label="Quem não tem unidade na planilha entra em">
       <NativeSelect disabled={busy} id="add-destination" onChange={event => void choose(event.target.value)} value={destination}>
         <option value="">Escolha a unidade</option>
-        {activeUnits.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+        {activeUnits.map(unit => <option data-no-translate key={unit.id} value={unit.id}>{unit.name}</option>)}
       </NativeSelect>
     </Field>}
     {!result && <Field hint="Quem já está cadastrado é atualizado com a planilha, inclusive a senha. Célula vazia não apaga o que já está cadastrado." htmlFor="add-sheet" label="Planilha">
       <input accept=".csv,.xlsx" disabled={busy || (mustChoose && destination === '')} id="add-sheet" onChange={event => void chooseFile(event)} type="file" />
     </Field>}
-    {fileName && !result && <p className="m-0 text-sm text-muted-foreground">{fileName}</p>}
+    {fileName && !result && <p className="m-0 text-sm text-muted-foreground" data-no-translate>{fileName}</p>}
     {fileError && <p className="m-0 text-sm font-medium text-destructive" role="alert">{fileError}</p>}
     {preview && !result && <SheetPreview activeUnits={activeUnits} busy={busy} mustChoose={mustChoose} preview={preview} rejected={rejected} sheet={sheet} unitScope={unitScope} />}
     {saving && <p aria-live="polite" className="m-0 text-sm font-medium">Gravando… {saving.saved} de {saving.total}</p>}

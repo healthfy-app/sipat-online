@@ -46,7 +46,7 @@ export default function ChatReader({ companies, readOnly = false }: { companies:
         <p className="m-0 flex min-h-8 items-center px-3 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Empresas</p>
         {on.map(company => (
           <button aria-current={company.id === companyId} className={cn(item, company.id === companyId && picked)} key={company.id} onClick={() => setCompanyId(company.id)} type="button">
-            <span className="truncate" title={company.name}>{company.name}</span>
+            <span className="truncate" data-no-translate title={company.name}>{company.name}</span>
           </button>
         ))}
       </nav>
@@ -63,7 +63,7 @@ export default function ChatReader({ companies, readOnly = false }: { companies:
         {state?.groups.map(entry => (
           <button aria-current={entry.id === group?.id} className={cn(item, entry.id === group?.id && picked)} key={entry.id} onClick={() => { setGroup(entry); setModerating(false); }} type="button">
             <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+            <span className="min-w-0 flex-1 truncate" data-no-translate={entry.id !== 'geral' || undefined}>{entry.name}</span>
             {entry.unread > 0 && entry.id !== group?.id && <span className="rounded-full bg-sipat px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-white">{entry.unread > 99 ? '99+' : entry.unread}</span>}
           </button>
         ))}
@@ -73,7 +73,7 @@ export default function ChatReader({ companies, readOnly = false }: { companies:
           ? (
             <>
               <header className="grid gap-0.5 border-b border-border px-4 py-3">
-                <strong className="text-[0.9375rem]">{group.name}</strong>
+                <strong className="text-[0.9375rem]" data-no-translate={group.id !== 'geral' || undefined}>{group.name}</strong>
                 <span className="text-xs text-muted-foreground">{group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade'} · {readOnly ? 'só leitura' : 'você escreve como Equipe SIPAT Online, e a sua entrada fica na auditoria da empresa'}</span>
               </header>
               <Conversation group={group} key={`${companyId}:${group.id}`} state={state} />

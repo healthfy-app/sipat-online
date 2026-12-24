@@ -22,7 +22,7 @@ export default function SafeCardsEditor({ cards, onChange }: { cards: GameCard[]
 
   return <div className="grid gap-3">
     <p className="m-0 text-xs text-muted-foreground">
-      De {limits.fewestCards} a {limits.mostCards} cartas. Escreva uma situação do dia a dia, marque a resposta certa e explique em uma frase o porquê.
+      {`De ${limits.fewestCards} a ${limits.mostCards} cartas.`} Escreva uma situação do dia a dia, marque a resposta certa e explique em uma frase o porquê.
       Misture situações seguras e arriscadas.
     </p>
     <ol className="m-0 grid list-none gap-2.5 p-0">

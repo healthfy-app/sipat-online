@@ -121,7 +121,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
             index === undefined ? 'border border-dashed border-border text-muted-foreground' : 'bg-success-soft font-medium text-success')} key={slot}>
             {index === undefined ? <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-muted text-[0.6875rem] font-bold">{slot + 1}</span>
               : <Check aria-hidden="true" className="size-4 shrink-0" />}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{index === undefined ? 'Risco escondido' : risks[index].label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{index === undefined ? 'Risco escondido' : <span data-no-translate>{risks[index].label}</span>}</span>
           </li>;
         })}
       </ul>
