@@ -88,7 +88,7 @@ internal sealed class RenewalScene
 
     private PaidOrder Paid => new(Door, Orders, Renewals, Mails);
 
-    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(new FakeLooseCharges(Gateway), new FakePaidTwiceAlarm()), Clock);
+    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(new FakeLooseCharges(Gateway), new FakePaymentAlarm()), Clock);
 
     private LastCharge Last => new(Orders, Gateway, new FakeLooseCharges(Gateway), Settler, Clock);
 

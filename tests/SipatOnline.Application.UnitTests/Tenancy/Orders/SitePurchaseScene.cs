@@ -60,7 +60,7 @@ public abstract class SitePurchaseScene
     }
 
     protected SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, orders, Renewals, mails), work,
-        new LeftCharges(new FakeLooseCharges(gateway), new FakePaidTwiceAlarm()), clock);
+        new LeftCharges(new FakeLooseCharges(gateway), new FakePaymentAlarm()), clock);
 
     protected EntryDoor Door => new(new FakeSiteEntryStore(orders), new CompanySwitch(companies, dates, audited, clock), mails, new FakeMailDesk(), Renewals, clock);
 

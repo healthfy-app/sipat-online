@@ -66,7 +66,7 @@ internal sealed class BoletoScene
 
     public FakeBoletoCeiling Ceiling { get; } = new();
 
-    public FakePaidTwiceAlarm Alarm { get; } = new();
+    public FakePaymentAlarm Alarm { get; } = new();
 
     public FakeLooseCharges Loose { get; }
 

@@ -177,6 +177,24 @@ public sealed class EntryTests
     }
 
     [Fact]
+    public async Task A_charge_the_bank_gave_back_does_not_undo_what_the_operation_marked_as_paid_and_it_is_told()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.SayAsync("Paid");
+        var charge = scene.Order.Charge!.Id;
+        scene.Gateway.Set(charge, PaymentState.Returned);
+
+        await scene.SettleAsync();
+        Assert.Equal((SiteOrderStatus.Active, true), (scene.Order.Status, scene.Order.PaidByHand));
+        Assert.Equal([charge], scene.Alarm.Raised);
+
+        // once the operation says the money went back there is nothing left to tell
+        await scene.SayAsync("Refunded");
+        await scene.SettleAsync();
+        Assert.Equal((SiteOrderStatus.Refunded, 1), (scene.Order.Status, scene.Alarm.Raised.Count));
+    }
+
+    [Fact]
     public async Task Let_in_after_it_paid_at_a_closed_door_the_buyer_gets_the_link_to_create_the_password()
     {
         var scene = await BoletoScene.IssuedAsync();
