@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 import LoadingState from '@/LoadingState';
 import { Light } from './PlaybackQualityPage';
 import { formatPercent, formatSeconds } from './qualityLabels';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Company = PlaybackQualityComparison['companies'][number];
 type SortKey = 'name' | 'started' | 'neverStarted' | 'stalledSessions' | 'startup' | 'stalledTime';
@@ -81,7 +82,7 @@ export default function PlaybackQualityComparisonPage() {
         if (!current) return;
         setData(null);
         setLoading(false);
-        setError(failure instanceof Error ? failure.message : 'Não foi possível carregar a comparação.');
+        setError(getErrorMessage(failure, 'Não foi possível carregar a comparação.'));
       });
     return () => { current = false; };
   }, [period, problem]);

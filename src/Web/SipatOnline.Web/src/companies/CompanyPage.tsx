@@ -22,6 +22,7 @@ import CompanySelectionBar from './CompanySelectionBar';
 import PeopleLimitButton from './PeopleLimitButton';
 import { readCompany } from './oneCompany';
 import { useCompanyEmployees } from './useCompanyEmployees';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * One company, seen by the operator. The sidebar (CompanyNav) is the navigation of every company page and already
@@ -55,7 +56,7 @@ export default function CompanyPage() {
       .catch((loadError) => {
         if (!current) return;
         setOverview(null);
-        setSummaryError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os dados da empresa.');
+        setSummaryError(getErrorMessage(loadError, 'Não foi possível carregar os dados da empresa.'));
       });
     return () => { current = false; };
   }, [companyId, refreshKey]);
@@ -67,7 +68,7 @@ export default function CompanyPage() {
     try {
       setSelected(await list.everyone());
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível selecionar todos.');
+      setError(getErrorMessage(failure, 'Não foi possível selecionar todos.'));
     } finally {
       setIsChangingStatus(false);
     }
@@ -90,7 +91,7 @@ export default function CompanyPage() {
       list.reload();
       setRefreshKey((value) => value + 1);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar os colaboradores.');
+      setError(getErrorMessage(failure, 'Não foi possível alterar os colaboradores.'));
     } finally {
       setIsChangingStatus(false);
     }

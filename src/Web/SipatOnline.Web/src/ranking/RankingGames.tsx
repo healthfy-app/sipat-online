@@ -7,8 +7,9 @@ import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import RankingQuestion from './RankingQuestion';
-import { message, percent } from './companyRankingText';
+import { percent } from './companyRankingText';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 export default function Games({ place, sectorId }: { place: Place; sectorId: string | null }) {
   const [games, setGames] = useState<GameMetric[] | null>(null);
@@ -19,7 +20,7 @@ export default function Games({ place, sectorId }: { place: Place; sectorId: str
     setGames(null); setError('');
     getCompanyGameMetrics(place, sectorId).then(
       loaded => { if (current) setGames(loaded); },
-      (failure: unknown) => { if (current) setError(message(failure, 'Não foi possível carregar os jogos.')); });
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar os jogos.')); });
     return () => { current = false; };
   }, [place, sectorId]);
 

@@ -8,6 +8,7 @@ import { heartRed } from './commentStyles';
 import { commentTime } from './commentText';
 import { From, medals, Picture, RateBar, scroll } from './likesLook';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** One of the three most liked: the picture with its medal, the name and how much it was liked. */
 export function TopCard({ row, position, onOpen }: { row: VideoLikeRow; position: number; onOpen: () => void }) {
@@ -84,7 +85,7 @@ function Conversation({ reference, companyId }: { reference: string; companyId: 
     let current = true;
     getVideoLikeConversation(reference, companyId).then(
       loaded => { if (current) setConversation(loaded); },
-      (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); });
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar.')); });
     return () => { current = false; };
   }, [reference, companyId]);
   const replies = conversation?.comments.reduce((sum, item) => sum + item.replies.length, 0) ?? 0;

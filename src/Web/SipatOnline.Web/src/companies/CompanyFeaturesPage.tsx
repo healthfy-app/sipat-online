@@ -17,6 +17,7 @@ import VideoQuotaButton from './VideoQuotaButton';
 import { readCompany } from './oneCompany';
 import { planInfo } from '@/plans/planCatalog';
 import { LockTag } from '@/plans/PlanPieces';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Key = 'draw' | 'ranking' | 'chat' | 'help' | 'comments' | 'avatar3d' | 'signup' | 'demo';
 type State = Record<Key, boolean>;
@@ -86,7 +87,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
       setNote({ text: `${feature.label}: ${enabled ? 'ligado' : 'desligado'}.`, failed: false });
       if (feature.key === 'draw') window.dispatchEvent(new Event(DRAW_CHANGED));
     } catch (failure) {
-      setNote({ text: failure instanceof Error ? failure.message : `Não foi possível alterar: ${feature.label}.`, failed: true });
+      setNote({ text: getErrorMessage(failure, `Não foi possível alterar: ${feature.label}.`), failed: true });
     } finally { setBusy(null); }
   };
   const total = groups.flatMap(group => group.features).filter(feature => !locked(feature));

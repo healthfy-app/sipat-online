@@ -16,8 +16,9 @@ import Groups from './RankingGroups';
 import RankingPeopleTable from './RankingPeopleTable';
 import SettingsPanel from './RankingSettingsPanel';
 import Summary from './RankingSummary';
-import { message, percent } from './companyRankingText';
+import { percent } from './companyRankingText';
 import { plural, whole } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const periods: { value: RankingPeriod; label: string }[] = [
   { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },
@@ -69,7 +70,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     setLoading(true); setError('');
     getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size }).then(
       loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
-      (failure: unknown) => { if (turn === asked.current) { setError(message(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
+      (failure: unknown) => { if (turn === asked.current) { setError(getErrorMessage(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
   }, [place, sectorId, period, search, page, size]);
   useEffect(() => { load(); }, [load]);
 
@@ -79,7 +80,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       const people = await exportRanking({ place, sectorId: sectorId || null, period });
       setNotice(`Planilha baixada com ${plural(people, 'pessoa', 'pessoas')}.`);
     } catch (failure) {
-      setNotice(message(failure, 'Não foi possível gerar a planilha.'));
+      setNotice(getErrorMessage(failure, 'Não foi possível gerar a planilha.'));
     } finally { setExporting(false); }
   }
 

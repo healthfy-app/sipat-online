@@ -9,6 +9,7 @@ import LoadingState from './LoadingState';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const samplePdf = '/api/tenant/certificate-template/preview';
 
@@ -27,7 +28,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
       if (tab) tab.location.href = address; else window.location.href = address;
     } catch (failure) {
       tab?.close();
-      setError(failure instanceof Error ? failure.message : 'Não foi possível abrir o PDF de exemplo.');
+      setError(getErrorMessage(failure, 'Não foi possível abrir o PDF de exemplo.'));
     }
   }
 

@@ -3,6 +3,7 @@ import { getCertificateTemplate, saveCertificateTemplate, type CertificateTempla
 import { fitPicture } from '@/lib/fitPicture';
 import { readAsBase64 } from '../appearance/readAsBase64';
 import { MAX_PICKED_BYTES, slots, untouched, type Draft, type Slot } from './certificateSlots';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The pictures of the certificate as saved and as chosen: reading the files and publishing them. */
 export function useCertificateDraft() {
@@ -18,7 +19,7 @@ export function useCertificateDraft() {
     let current = true;
     getCertificateTemplate()
       .then((template) => { if (current) setSaved(template); })
-      .catch((failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar o certificado.'); });
+      .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar o certificado.')); });
     return () => { current = false; };
   }, []);
 
@@ -62,7 +63,7 @@ export function useCertificateDraft() {
       const base64 = await readAsBase64(file, 'Não foi possível ler a imagem. Selecione o arquivo novamente.');
       setDraft(slot, { base64, type: file.type, remove: false, name: file.name });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível ler a imagem.');
+      setError(getErrorMessage(failure, 'Não foi possível ler a imagem.'));
     } finally { setReading(false); }
   }
 
@@ -79,7 +80,7 @@ export function useCertificateDraft() {
       setFileVersion((value) => value + 1);
       setNotice('Certificado salvo. Vale para os próximos, e os já emitidos ganham as imagens que não tinham.');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Suas alterações continuam na prévia.');
+      setError(getErrorMessage(failure, 'Não foi possível salvar. Suas alterações continuam na prévia.'));
     } finally { setBusy(false); }
   }
 

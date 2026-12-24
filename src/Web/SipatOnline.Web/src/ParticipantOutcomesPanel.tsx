@@ -29,7 +29,7 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
     setError('');
     setData(null);
     try { setData(await getParticipantOutcomes(participantId, companyId)); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível carregar os resultados.'); }
+    catch (failure) { setError(getErrorMessage(failure, 'Não foi possível carregar os resultados.')); }
     finally { setBusy(false); }
   }
   return <>
@@ -60,3 +60,4 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
   </>;
 }
 import LoadingState from './LoadingState';
+import { getErrorMessage } from '@/lib/errorMessage';

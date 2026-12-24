@@ -1,10 +1,11 @@
 import type { SignupAlert, SignupFieldRule, SignupLink, SignupWaiting } from '@/api';
 import { brasiliaDay } from '@/lib/format';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Said by whatever changes who is waiting, so the number in the menu follows without a reload. */
 export const signupChanged = 'sipat:signup-changed';
 
-export const say = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+export const say = (error: unknown): string => getErrorMessage(error, 'Não foi possível concluir. Tente de novo.');
 
 export const stateText: Record<SignupLink['state'], string> = { open: 'Aberto', closed: 'Encerrado', expired: 'Prazo terminou', full: 'Sem vagas' };
 

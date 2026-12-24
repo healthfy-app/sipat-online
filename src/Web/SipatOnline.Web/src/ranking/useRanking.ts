@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getRanking, type ParticipantRanking, type RankingBy, type RankingPeriod, type RankingScope } from '@/api';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** How often the ranking is read again while the page is open and on screen. */
 const refreshEvery = 60_000;
@@ -20,7 +21,7 @@ export function useRanking(by: RankingBy, scope: RankingScope, period: RankingPe
         if (turn !== asked.current) return;
         // a quiet refresh that fails leaves what is on screen as it is
         setState(current => quiet && current.data ? { ...current, loading: false }
-          : { data: null, error: failure instanceof Error ? failure.message : 'Não foi possível carregar o ranking.', loading: false });
+          : { data: null, error: getErrorMessage(failure, 'Não foi possível carregar o ranking.'), loading: false });
       });
   }, [by, scope, period, top, sample, asOperation]);
   useEffect(() => { load(); }, [load]);

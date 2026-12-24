@@ -11,8 +11,9 @@ import { cn } from '@/lib/utils';
 import { blankPrize, chosenUnitIds, Options, PrizesEditor, prizesOf, unitKey, UnitsChooser, type Prize } from './drawForm';
 import DrawSteps from './DrawSteps';
 import { DrawWhen, type When } from './DrawWhen';
-import { chancesOptions, failureText, modes, rules } from './drawWords';
+import { chancesOptions, modes, rules } from './drawWords';
 import { brasiliaInstant } from '@/draws/drawWords';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const STEPS = ['Prêmios', 'Quem participa', 'Quando'];
 const heading = 'm-0 text-base font-semibold';
@@ -61,7 +62,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
       setMarked(previous => previous ?? new Set(draw && draw.unitIds.length > 0 ? draw.unitIds : next.units.map(unit => unitKey(unit.unitId))));
       // a day taken out of the training since: the draw goes back to having none
       setWhen(previous => (previous.dayId && !next.days.some(day => day.id === previous.dayId) ? { ...previous, dayId: null } : previous));
-    }, failure => current && setState({ busy: false, failure: failureText(failure, 'Não foi possível contar a urna.') }));
+    }, failure => current && setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível contar a urna.') }));
     return () => { current = false; };
   }, [training.id, rule, chances, countedDay, draw]);
 
@@ -108,7 +109,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
         await saveScheduledDraw({ ...rest, id: draw?.id ?? null, name: name.trim(), dayId: when.dayId, time: when.time });
         onChanged();
       }
-    } catch (failure) { setState({ busy: false, failure: failureText(failure, 'Não foi possível salvar o sorteio.') }); }
+    } catch (failure) { setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível salvar o sorteio.') }); }
   };
   const next = () => {
     if (!ready[step]) { setTried(true); return; }
@@ -118,7 +119,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
     if (!draw) return;
     setState({ busy: true, failure: '' });
     try { await deleteScheduledDraw(draw.id); onChanged(); }
-    catch (failure) { setRemoving(false); setState({ busy: false, failure: failureText(failure, 'Não foi possível tirar o sorteio.') }); }
+    catch (failure) { setRemoving(false); setState({ busy: false, failure: getErrorMessage(failure, 'Não foi possível tirar o sorteio.') }); }
   };
 
   const last = step === STEPS.length - 1;

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { RecoveryCard } from './RecoveryCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** The account and the key of the link, which come after the "#" of the address: a browser sends that part to no server. */
 export function linkOf(hash: string): { user: string; key: string } | null {
@@ -36,7 +37,7 @@ export function NewPasswordForm({ company }: { company: string }) {
       setState('done');
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === recoveryLinkSpentCode) setState('spent');
-      else setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Tente de novo.');
+      else setError(getErrorMessage(failure, 'Não foi possível salvar. Tente de novo.'));
     } finally { setSaving(false); }
   }
 

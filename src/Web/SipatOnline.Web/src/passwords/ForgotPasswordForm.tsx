@@ -6,6 +6,7 @@ import { recoveryLinkMinutes } from '@/api/passwords';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RecoveryCard } from './RecoveryCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const quiet = 'rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline';
 
@@ -27,7 +28,7 @@ export function ForgotPasswordForm({ company }: { company: string }) {
       await forgotPassword(login.trim());
       setAsked(true);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível pedir agora. Tente de novo.');
+      setError(getErrorMessage(failure, 'Não foi possível pedir agora. Tente de novo.'));
     } finally { setSending(false); }
   }
 

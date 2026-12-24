@@ -8,8 +8,9 @@ import { saveFile } from '@/lib/saveFile';
 import { floor } from '@/signup/formPieces';
 import { cardFileName, type PromotedCompany } from './cardContent';
 import { drawPromoteCard, printCard } from './promoteCard';
+import { getErrorMessage } from '@/lib/errorMessage';
 
-const say = (failed: unknown) => (failed instanceof Error && failed.message ? failed.message : 'Não foi possível concluir. Tente de novo.');
+const say = (failed: unknown) => getErrorMessage(failed, '') || 'Não foi possível concluir. Tente de novo.';
 
 /** The poster as it is sent, and the ways to send it. */
 export default function PromoteCardDialog({ load, onClose }: { load: () => Promise<PromotedCompany>; onClose: () => void }) {
