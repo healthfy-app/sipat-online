@@ -100,7 +100,7 @@ export function useAttachedPlayer(video: RefObject<HTMLVideoElement | null>, pla
     blocked,
     retry() {
       setFailed(false);
-      video.current?.load();
+      attached.current?.retry();
     },
   };
 }

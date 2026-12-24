@@ -123,6 +123,7 @@ public static class TenancyModule
         services.AddScoped<PartnerReach>();
         services.AddScoped<ActingPartner>();
         services.AddScoped<NewAddress>();
+        services.AddScoped<PartnerApplicationDoor>();
         services.AddOptions<PartnerApplicationOptions>().BindConfiguration(PartnerApplicationOptions.SectionName)
             .Validate(options => options.Ceiling > 0 && options.CeilingEvery > TimeSpan.Zero,
                 $"{PartnerApplicationOptions.SectionName}: {nameof(PartnerApplicationOptions.Ceiling)} and " +

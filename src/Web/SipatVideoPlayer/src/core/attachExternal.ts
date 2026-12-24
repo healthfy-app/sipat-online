@@ -44,7 +44,7 @@ export function createExternalTracker(options: ExternalTrackerOptions): External
   const emit = (event: PlayerEvent) => { if (!detached) return options.onEvent(event); };
   const position = () => clamp(last, 0, duration || Infinity);
 
-  const { save, saveOnLeaving } = createPlayerSaves({
+  const { save, saveClosed, saveOnLeaving } = createPlayerSaves({
     coverage, emit,
     positionS: position,
     durationS: () => duration,
@@ -56,7 +56,7 @@ export function createExternalTracker(options: ExternalTrackerOptions): External
   /** A time the provider reported while playing; a step back closes the range so far, which is saved like a seek's. */
   function sample(currentS: number) {
     const jumped = coverage.onTimeUpdate(clamp(currentS, 0, duration || Infinity));
-    if (jumped) void save('seeked', { positionMs: jumped.endMs, range: jumped });
+    if (jumped) saveClosed(jumped);
   }
   const passedMilestone = createMilestoneWatch();
 
@@ -72,7 +72,7 @@ export function createExternalTracker(options: ExternalTrackerOptions): External
     }
     const closed = coverage.onSeeking(currentS);
     last = currentS;
-    if (closed && closed.endMs > closed.startMs) void save('seeked', { positionMs: closed.endMs, range: closed });
+    if (closed) saveClosed(closed);
     return 'allowed';
   }
 

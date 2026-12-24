@@ -1,9 +1,9 @@
 import { Check, Copy, Mail, MessageCircle } from 'lucide-react';
-import { useState } from 'react';
 import { ReadingPage } from '../components/ReadingPage';
 import { button } from '../components/ui';
 import { company } from '../lib/company';
 import { contactEmail, mailTo, whatsapp, whatsappNumber } from '../lib/contact';
+import { useCopy } from '../lib/useCopy';
 
 const rows: [string, string][] = [
   ['Razão social', company.legalName],
@@ -48,12 +48,10 @@ export default function CompanyPage() {
 
 /** Copies every row as text, for the supplier form of the company that buys. */
 function CopyAll() {
-  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
-  const copy = () => navigator.clipboard.writeText(rows.map(([label, value]) => `${label}: ${value}`).join('\n'))
-    .then(() => setResult('copied'), () => setResult('failed'));
+  const [result, copy] = useCopy();
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" onClick={() => void copy()} className={button('outline', 'sm')}>
+      <button type="button" onClick={() => void copy(rows.map(([label, value]) => `${label}: ${value}`).join('\n'))} className={button('outline', 'sm')}>
         {result === 'copied' ? <Check aria-hidden="true" className="size-[18px]" /> : <Copy aria-hidden="true" className="size-[18px]" />}Copiar os dados
       </button>
       <p role="status" className="text-sm font-semibold text-muted">

@@ -101,7 +101,7 @@ GET /api/learning/draws | auth=policy:ParticipateInLearning | rate=- | csrf=- | 
 GET /api/learning/draws/{drawId:guid}/live | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/learning/home | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=-
-GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String
+GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String,via:Query:String
 GET /api/learning/lessons/{lessonId:guid}/captions/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,language:Path:String
 GET /api/learning/lessons/{lessonId:guid}/media | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid,quality:Query:String,via:Query:String
 GET /api/learning/lessons/{lessonId:guid}/thumbnail | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=lessonId:Path:Guid
@@ -138,7 +138,7 @@ GET /api/platform/catalog/video-subjects | auth=policy:ManagePlatform | rate=- |
 GET /api/platform/catalog/videos | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/videos/{videoId:guid}/captions | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 GET /api/platform/catalog/videos/{videoId:guid}/captions/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String
-GET /api/platform/catalog/videos/{videoId:guid}/dubs/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String
+GET /api/platform/catalog/videos/{videoId:guid}/dubs/{language} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,language:Path:String,via:Query:String
 GET /api/platform/catalog/videos/{videoId:guid}/file | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,quality:Query:String,via:Query:String
 GET /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 GET /api/platform/chat/companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -265,6 +265,7 @@ POST /api/chat/messages/{messageId:long}/report | auth=user | rate=- | csrf=- | 
 POST /api/chat/read | auth=user | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Administrators } | in=request:Body:{group:String,lastId:Int64}
 POST /api/chat/reports/{reportId:guid}/dismiss | auth=user | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
 POST /api/client-errors | auth=anonymous | rate=client-errors | csrf=- | limits=body:16384 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{kind:String,message:String,source:String,stack:String,url:String}
+POST /api/client-errors/csp | auth=anonymous | rate=client-errors | csrf=- | limits=body:16384 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{violation:CspViolation}
 POST /api/client-vitals | auth=anonymous | rate=client-vitals | csrf=- | limits=body:4096 | meta=AnswersWhenClosed { Who = Everyone } | in=report:Body:{connection:String,device:String,metrics:IReadOnlyList<VitalMeasurement>,page:String}
 POST /api/help/requests | auth=user | rate=- | csrf=- | limits=body:65536 | meta=- | in=ask:Body:{device:String,originId:Int64?,page:String,subject:String,text:String}
 POST /api/help/requests/{id:long}/close | auth=user | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64

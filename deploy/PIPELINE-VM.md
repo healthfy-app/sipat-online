@@ -11,7 +11,7 @@ O mesmo código sobe em duas VMs separadas. Qualquer VM Ubuntu ou Debian serve (
 | Endereços | `ops.<ip-com-traços>.sslip.io` e `<empresa>.<ip-com-traços>.sslip.io` | `ops.<domínio>` e `<empresa>.<domínio>` |
 | HTTPS | Let's Encrypt por HTTP-01, um nome por empresa | Let's Encrypt coringa (DNS-01) ou HTTP-01 |
 
-Os dois usam o mesmo `deploy-vm.yml`: ele testa (CI), prepara a VM (Docker, rclone, Certbot, pastas e memória de troca, só o que faltar), monta as imagens **no GitHub** (a VM nunca compila), copia as imagens e a pasta `deploy/` por SSH, escreve o `deploy/.env.production` a partir do ambiente do GitHub, roda o `db-init` e sobe `postgres`, `api` e `web`. No fim, confere `https://<PLATFORM_HOST>/health/ready`, que só responde com a API de pé e o banco acessível.
+Os testes rodam no pull request (CI), não no deploy. Os dois ambientes usam o mesmo `deploy-vm.yml`: ele prepara a VM (Docker, rclone, Certbot, pastas e memória de troca, só o que faltar), monta as imagens **no GitHub** (a VM nunca compila), copia as imagens e a pasta `deploy/` por SSH, escreve o `deploy/.env.production` a partir do ambiente do GitHub, roda o `db-init` e sobe `postgres`, `api` e `web`. No fim, confere `https://<PLATFORM_HOST>/health/ready`, que só responde com a API de pé e o banco acessível.
 
 O sistema sobe **vazio**. Só existe o dono da plataforma (`PLATFORM_OPERATOR_LOGIN_IDENTIFIER`), criado no primeiro deploy com a senha de `PLATFORM_OPERATOR_PASSWORD`. A senha só é lida enquanto a conta não existe. Trocar o segredo depois não muda a senha.
 

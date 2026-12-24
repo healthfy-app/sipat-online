@@ -22,6 +22,8 @@ public sealed class OpenDoorsTests
         "ANY /health/ready",
         // an error of the page goes in, nothing comes out; a link to a training answers only the name in the company's address
         "POST /api/client-errors",
+        // what the content policy would block goes in, sent by the browser itself, nothing comes out
+        "POST /api/client-errors/csp",
         // the page's speed on the device goes in as numbers, nothing comes out
         "POST /api/client-vitals",
         // a quote of the public site goes in, with who asked for it; only its number comes out (RAFA-0004)

@@ -1,6 +1,7 @@
 name: CI
 
-# a push to main runs these checks inside "Deploy production"
+# the pull request is where these checks run: the push to dev or main that follows deploys without repeating them, unless
+# "Deploy production" is run by hand with run_tests
 on:
   pull_request:
     branches: [main, dev]
