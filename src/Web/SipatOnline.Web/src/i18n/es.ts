@@ -1611,7 +1611,7 @@ const es: Dictionary = {
   "Combinado! Vou lembrar aqui no grupo.": "¡De acuerdo! Lo voy a recordar aquí en el grupo.",
   "Combo x": "Combo x",
   "Começa com $aact_. Só o administrador da conta consegue criar.": "Empieza con $aact_. Solo el administrador de la cuenta puede crearla.",
-  "Começa em {}": "Empieza en {}",
+  "Começa em {}": "Empieza el {}",
   "Começa em {}/{}": "Empieza el {}/{}",
   "Começando...": "Empezando...",
   "Começar": "Empezar",

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { translatePage } from './domTranslator';
 import { createTranslator } from './translate';
 
-const translate = createTranslator({ 'Sair': 'Salir', 'Digite seu login': 'Escribe tu usuario', '{} de {} vídeos': '{} de {} videos', 'Voltar': 'Volver' });
+const translate = createTranslator({ 'Sair': 'Salir', 'Digite seu login': 'Escribe tu usuario', '{} de {} vídeos': '{} de {} videos', 'Voltar': 'Volver', 'Pagamento': 'Pago', 'Pago': 'Pagado' });
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 let stop: (() => void) | undefined;
 
@@ -31,6 +31,20 @@ describe('the language laid over the page', () => {
 
     expect(count.textContent).toBe('2 de 10 videos');
     expect(document.querySelector('a')!.textContent).toBe('Volver');
+  });
+
+  it('does not read its own translation again, even when it is a word of ours too', async () => {
+    document.title = 'Pagamento';
+    stop = translatePage(translate);
+    document.body.innerHTML = '<button title="Pagamento">Pagamento</button>';
+    await settle();
+    await settle();
+    const button = document.querySelector('button')!;
+    expect([document.title, button.title, button.textContent]).toEqual(['Pago', 'Pago', 'Pago']);
+
+    button.title = 'Voltar';
+    await settle();
+    expect(button.title).toBe('Volver');
   });
 
   it('does not touch what is marked as not to be translated', () => {

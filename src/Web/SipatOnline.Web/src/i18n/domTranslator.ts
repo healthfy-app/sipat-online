@@ -14,8 +14,11 @@ const hasLetters = /\p{L}/u;
 const clock = /^[\d:]+ de [\d:]+$/;
 
 export function translatePage(translate: (text: string) => string, root: HTMLElement = document.body): () => void {
-  // what we wrote in each node, to tell our own change from a new text of the screen's
+  // what we wrote in each text, in each hint and in the title of the page, to tell our own change from a new text of the
+  // screen's: read again, a translation can be a word of ours too ("Pago", of a payment, is also what was paid)
   const written = new WeakMap<Node, string>();
+  const hints = new WeakMap<Element, Map<string, string>>();
+  let heading = '';
 
   function text(node: Text) {
     const value = node.nodeValue ?? '';
@@ -32,9 +35,11 @@ export function translatePage(translate: (text: string) => string, root: HTMLEle
     if (target.closest(notOurs)) return;
     for (const name of attributes) {
       const value = target.getAttribute(name);
-      if (!value) continue;
+      if (!value || hints.get(target)?.get(name) === value) continue;
       const translated = translate(value);
-      if (translated !== value) target.setAttribute(name, translated);
+      if (translated === value) continue;
+      hints.set(target, (hints.get(target) ?? new Map<string, string>()).set(name, translated));
+      target.setAttribute(name, translated);
     }
   }
 
@@ -50,8 +55,9 @@ export function translatePage(translate: (text: string) => string, root: HTMLEle
   }
 
   function title() {
-    const translated = translate(document.title);
-    if (translated !== document.title) document.title = translated;
+    if (document.title === heading) return;
+    heading = translate(document.title);
+    if (heading !== document.title) document.title = heading;
   }
 
   const observer = new MutationObserver(changes => {
