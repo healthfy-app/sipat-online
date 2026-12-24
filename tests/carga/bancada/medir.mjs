@@ -108,7 +108,7 @@ await medir(participante, 'ajuda', '/api/help');
 await medir(participante, 'perfil', '/api/profile');
 
 for (const [nome, caminho] of [
-  ['adm: o que pode', '/api/admin/capabilities'], ['adm: treinamentos', '/api/admin/sipats'], ['adm: participação', '/api/admin/learning/participation'],
+  ['adm: o que pode', '/api/admin/capabilities'], ['adm: treinamentos', '/api/admin/sipats'], ['adm: participação', '/api/admin/learning/participation?table=true'],
   ['adm: pessoas', '/api/admin/users/participants?offset=0&limit=100'], ['adm: perfis', '/api/admin/users/participants/profiles'], ['adm: unidades e setores', '/api/admin/registry'],
   ['adm: equipe', '/api/admin/team'], ['adm: ranking', '/api/admin/learning/ranking'], ['adm: jogos', '/api/admin/learning/ranking/games'],
   ['adm: comentários', '/api/admin/comments'], ['adm: comentários a ver', '/api/admin/comments/attention'], ['adm: curtidas', '/api/admin/video-likes'],

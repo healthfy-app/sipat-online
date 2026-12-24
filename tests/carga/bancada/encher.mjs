@@ -17,7 +17,7 @@ const pedidos = {
     { sessionId: sessoes[i].sessionId, startMilliseconds: vez * 20, endMilliseconds: vez * 20 + 20, positionMilliseconds: vez * 20 + 20 }),
   chat: pessoa => pessoa.pedir('GET', '/api/chat/state'),
   sessao: pessoa => pessoa.pedir('GET', '/api/identity/session'),
-  participacao: pessoa => pessoa.pedir('GET', '/api/admin/learning/participation'),
+  participacao: pessoa => pessoa.pedir('GET', '/api/admin/learning/participation?table=true'),
 };
 const fim = Date.now() + Number(segundos) * 1000;
 let feitas = 0, erradas = 0;
