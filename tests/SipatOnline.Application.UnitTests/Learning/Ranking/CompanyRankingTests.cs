@@ -1,5 +1,5 @@
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Domain.Ranking;
 
 namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 

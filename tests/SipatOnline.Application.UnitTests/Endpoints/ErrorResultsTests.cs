@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.BuildingBlocks.Endpoints;
 
 namespace SipatOnline.Application.UnitTests.Endpoints;

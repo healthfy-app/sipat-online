@@ -3,8 +3,9 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Ranking;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Ranking;
+using SipatOnline.Learning.Domain.Ranking;
 
 namespace SipatOnline.Application.UnitTests.Learning.Ranking;
 

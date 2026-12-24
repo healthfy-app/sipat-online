@@ -1,7 +1,8 @@
 using System.IO.Compression;
 using System.Text;
-using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Domain.Certificates;
+using SipatOnline.Learning.Domain.Quality;
 using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Quality;
 

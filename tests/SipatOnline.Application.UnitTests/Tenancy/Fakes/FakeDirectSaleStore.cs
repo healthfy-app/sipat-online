@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 

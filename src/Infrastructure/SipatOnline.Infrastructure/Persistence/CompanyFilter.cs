@@ -73,7 +73,7 @@ public static class CompanyFilter
     /// The rows of the companies of a scope: every row for every company, or the rows of its companies only. With the
     /// filter off (<see cref="PlatformDbContext.AcrossCompanies"/>) this is what keeps a page of many companies to its own.
     /// </summary>
-    public static IQueryable<T> InScope<T>(this IQueryable<T> query, SipatOnline.BuildingBlocks.Application.CompanyScope scope) where T : class
+    public static IQueryable<T> InScope<T>(this IQueryable<T> query, SipatOnline.BuildingBlocks.Domain.CompanyScope scope) where T : class
     {
         if (scope.Companies is null) return query;
         var property = typeof(T).GetProperty(Columns[0]);

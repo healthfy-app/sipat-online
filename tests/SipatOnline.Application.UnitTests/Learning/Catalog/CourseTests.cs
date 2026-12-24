@@ -26,8 +26,8 @@ public sealed class CourseTests
     [Fact]
     public async Task A_training_needs_a_name_and_a_description_that_fits()
     {
-        Assert.Equal(CatalogErrors.TitleInvalid, (await Create(scene).HandleAsync(new CreateCourseCommand(" ", null, false), default)).Error);
-        Assert.Equal(CatalogErrors.DescriptionInvalid,
+        Assert.Equal(CourseErrors.TitleInvalid, (await Create(scene).HandleAsync(new CreateCourseCommand(" ", null, false), default)).Error);
+        Assert.Equal(CourseErrors.DescriptionInvalid,
             (await Create(scene).HandleAsync(new CreateCourseCommand("Altura", new string('a', 2001), false), default)).Error);
         Assert.Empty(scene.Journal);
     }
@@ -66,7 +66,7 @@ public sealed class CourseTests
 
         Assert.Equal(CatalogErrors.StatusInvalid, await Refused(new(course.Id, " ", null, null, true, "Xadrez")));
         Assert.Equal(GameErrors.TypeInvalid, await Refused(new(course.Id, " ", null, PlatformCourseStatus.Draft, true, "Xadrez")));
-        Assert.Equal(CatalogErrors.TitleInvalid, await Refused(new(Guid.NewGuid(), " ", null, PlatformCourseStatus.Draft, true)));
+        Assert.Equal(CourseErrors.TitleInvalid, await Refused(new(Guid.NewGuid(), " ", null, PlatformCourseStatus.Draft, true)));
         Assert.Equal(CatalogErrors.CourseNotFound, await Refused(new(Guid.NewGuid(), "Altura", null, PlatformCourseStatus.Published, true)));
         Assert.Equal(CatalogErrors.PublishRequiresVideo, await Refused(new(course.Id, "Altura", null, PlatformCourseStatus.Published, true)));
         Assert.DoesNotContain("commit", scene.Journal);

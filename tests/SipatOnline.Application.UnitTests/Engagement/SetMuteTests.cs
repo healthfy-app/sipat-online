@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Mutes;
 using SipatOnline.Engagement.Domain.Chat;
+using SipatOnline.Engagement.Domain.Mutes;
 
 namespace SipatOnline.Application.UnitTests.Engagement;
 

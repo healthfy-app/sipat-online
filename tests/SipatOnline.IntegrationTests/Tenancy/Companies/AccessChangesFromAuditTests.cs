@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.IntegrationTests.Support;
-using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Tenants;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Companies;

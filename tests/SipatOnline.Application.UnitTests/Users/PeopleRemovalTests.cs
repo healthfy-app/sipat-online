@@ -1,4 +1,4 @@
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Users;

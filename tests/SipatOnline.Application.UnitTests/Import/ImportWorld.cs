@@ -7,6 +7,8 @@ using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Domain.Import;
+using SipatOnline.Identity.Domain.Participants;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Import;
@@ -185,15 +187,12 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
 
     /// <summary>Someone as the store reads them: a new copy each time, as from the database.</summary>
     private static ImportPerson Read(Stored stored) =>
-        new(stored.Id, stored.Login, LoginIdentifier.Create(stored.Login).Value.NormalizedValue, stored.Level, stored.UnitId)
+        new(stored.Id, stored.Login, LoginIdentifier.Create(stored.Login).Value.NormalizedValue, stored.Level,
+            new PersonRecord(stored.Name, stored.Registration, stored.Email, Phone: null, stored.UnitId, stored.SectorId))
         {
             Version = "v:" + stored.Login,
-            DisplayName = stored.Name,
             DisplayNameLocked = stored.NameLocked,
             PasswordHash = stored.PasswordHash,
-            RegistrationNumber = stored.Registration,
-            Email = stored.Email,
-            SectorId = stored.SectorId,
         };
 
     /// <summary>Someone of the company as it is stored.</summary>

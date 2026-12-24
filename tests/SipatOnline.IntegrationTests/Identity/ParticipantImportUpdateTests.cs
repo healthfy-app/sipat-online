@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Import;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Infrastructure.Persistence;

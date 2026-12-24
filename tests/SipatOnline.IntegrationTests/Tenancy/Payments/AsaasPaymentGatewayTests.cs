@@ -1,9 +1,10 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Orders;
-using SipatOnline.Tenancy.Application.Payments;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Payments;
 using SipatOnline.Tenancy.Infrastructure.Orders;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Payments;
