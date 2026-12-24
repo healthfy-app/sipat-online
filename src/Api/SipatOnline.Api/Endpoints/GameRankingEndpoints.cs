@@ -14,7 +14,7 @@ public static class GameRankingEndpoints
     public static IEndpointRouteBuilder MapGameRankingEndpoints(this IEndpointRouteBuilder endpoints)
     {
         // by: people | sector | unit; scope: all | unit | sector (the participant's own); period: all | week | today;
-        // top: how many of the first ones are shown (the participant opens more by tapping the dots)
+        // top: how many of the first ones are shown (the participant opens more by tapping the dots); 0 is only their own card
         endpoints.MapGet("/api/learning/ranking", async (string? by, string? scope, string? period, int? top, ITenantContext tenant,
             ICurrentActor actor, ICompanyReach reach, GameRankingService ranking, CancellationToken token) =>
         {
@@ -179,7 +179,7 @@ public static class GameRankingEndpoints
         var ranked = scope == "all" ? board.Ranked : RankingOrder.Rank(within);
         var place = ranked.FirstOrDefault(item => item.Player.Id == userId);
         var ahead = place is { Position: > 1 } ? ranked[place.Position - 2] : null;
-        var shown = Around(ranked, place?.Position, first).ToArray();
+        var shown = top == 0 ? [] : Around(ranked, place?.Position, first).ToArray();
         // where the company shows only first names, a face would say the rest: each one sees only their own
         var pictures = await ranking.PicturesAsync(tenantId, shown.Select(item => item.Player.Id)
             .Where(id => !settings.FirstNameOnly || id == userId).ToArray(), token);

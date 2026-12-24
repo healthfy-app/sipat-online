@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { bootScript } from './bootScript';
 import { developmentEntry } from './developmentEntry';
 
 export default defineConfig({
@@ -13,6 +14,20 @@ export default defineConfig({
     developmentEntry(),
     react(),
     tailwindcss(),
+    bootScript({
+      learner: {
+        '': ['app/LearnerPortal.tsx'],
+        '/learning/treinamentos/': ['learning/TrainingPage.tsx'],
+        '/learning/tracks/': ['learning/LearningTrackPage.tsx'],
+      },
+      management: {
+        '': ['app/ManagementPortal.tsx'],
+        '/admin/': ['shell/CompanyAdminNav.tsx'],
+        '/admin/dashboard': ['TenantLearningDashboardPage.tsx'],
+        '/platform': ['OperationNav.tsx', 'PlatformHomePage.tsx'],
+        '/platform/': ['OperationNav.tsx'],
+      },
+    }),
     basicSsl({
       certDir: 'node_modules/.vite/basic-ssl-demo',
       domains: [
@@ -47,8 +62,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    // games and the player load on demand; under a full parallel run the first import can pass 5 s
-    testTimeout: 15000,
+    // the portals, the games and the player load on demand; under a full parallel run the first import can pass 10 s
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     setupFiles: './src/test/setup.ts',
     css: true,
   },

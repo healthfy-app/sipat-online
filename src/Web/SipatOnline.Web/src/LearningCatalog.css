@@ -792,7 +792,7 @@
   border-radius: 1.25rem;
   color: var(--learner-forest);
   background: var(--learner-surface);
-  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Jakarta Roboto', 'Jakarta Arial', Inter, Arial, sans-serif;
 }
 
 .learning-dialog .course-dialog-heading {

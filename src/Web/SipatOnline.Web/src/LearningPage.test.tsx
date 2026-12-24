@@ -42,7 +42,7 @@ vi.mock('./api', () => ({
   listMyVideoReactions: () => Promise.resolve([]),
   getMyProfile: () => Promise.resolve({ picture: null }),
   // the welcome card asks for the place in the games ranking: closed here, so no badge shows
-  getRanking: () => Promise.resolve({ visible: false }),
+  getMyStanding: () => Promise.resolve({ visible: false }),
   // and for the prize draw of its trainings: the company has none
   listMyDraws: () => Promise.resolve([]),
 }));

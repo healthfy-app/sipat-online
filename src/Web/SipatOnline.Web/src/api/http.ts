@@ -69,7 +69,7 @@ export function adminCompany(): string | null {
  * The first calls of the portal are started by `public/boot.js` while the app is still downloading. Each answer is
  * taken once; a missing or failed one gives null, and the caller asks the usual way.
  */
-export async function takeBoot<T>(name: 'branding' | 'session' | 'home', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
+export async function takeBoot<T>(name: 'branding' | 'session' | 'home' | 'standing' | 'draws', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
   const boot = (globalThis as { __sipatBoot?: Record<string, Promise<Response> | undefined> }).__sipatBoot;
   const pending = boot?.[name];
   if (!boot || !pending) return undefined;

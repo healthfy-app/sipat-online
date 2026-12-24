@@ -2,6 +2,8 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <!-- before the style sheet, which it would otherwise wait for: it asks the server the first questions -->
+    <script src="/boot.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f5f4" />
     <meta name="description" content="Portal de eventos SIPAT da sua empresa." />
@@ -9,8 +11,8 @@
     <title>SIPAT Online</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script src="/boot.js"></script>
+    <!-- the sign of app/PortalLoading.tsx, there as soon as the style sheet is: on a slow phone the app itself takes longer -->
+    <div id="root"><main><div class="app-loading font-[system-ui,sans-serif]"><div class="loading-state" data-first-wait role="status"><span class="loading-state-mark" aria-hidden="true"><img class="loading-brand-gear" src="/favicon.svg" alt="" width="48" height="48" /></span><span class="[html[lang=es]_&]:invisible">Carregando o portal...</span></div></div></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

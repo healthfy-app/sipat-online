@@ -51,7 +51,7 @@ import { askedLesson, loadDay } from './day/loadDay';
 import { DayFinish } from './day/DayFinish';
 import { DayAbout, DayClosed, DayControls, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
-import './LearningMotion.css';
+import { forgetRankingStanding } from '@/ranking/RankingBadge';
 
 export default function LearningTrackPage({
   participantId,
@@ -210,8 +210,8 @@ export default function LearningTrackPage({
       : null);
   }, [setSummary, training]);
 
-  // leaving the day: the progress moved here, so the pages of the trainings ask for the home again
-  useEffect(() => () => { setSummary?.(null); forgetLearningHome(); }, [setSummary]);
+  // leaving the day: the progress moved here, so the pages of the trainings ask for the home and the ranking again
+  useEffect(() => () => { setSummary?.(null); forgetLearningHome(); forgetRankingStanding(); }, [setSummary]);
 
   useEffect(() => {
     // an extra plays in the provider's player: no session, no resume, nothing to save

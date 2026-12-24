@@ -26,7 +26,7 @@ export default function TrainingCover({ id, title, cover, eager = false, classNa
   const [bright, middle, deep] = [['#2f846a', '#1a5646', '#0f2f28'], ['#237a76', '#125053', '#0b2c30'], ['#4d8050', '#275638', '#12301f']][Math.floor(seed / 5) % 3];
   return <span aria-hidden="true" className={cn('@container grid size-full place-items-center bg-forest-deep', className)}
     style={{ backgroundImage: `radial-gradient(105% 130% at ${light[0]}% ${light[1]}%, ${bright} 0%, ${middle} 46%, ${deep} 100%)` }}>
-    <span className="col-start-1 row-start-1 font-['Schibsted_Grotesk'] text-[clamp(1.25rem,19cqi,6rem)] leading-none font-extrabold tracking-[-0.04em] text-white">
+    <span className="col-start-1 row-start-1 font-title text-[clamp(1.25rem,19cqi,6rem)] leading-none font-extrabold tracking-[-0.04em] text-white">
       {title.trim().charAt(0).toLocaleUpperCase('pt-BR')}
     </span>
   </span>;

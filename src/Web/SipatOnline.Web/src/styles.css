@@ -95,7 +95,7 @@ h1,
 h2,
 h3,
 .tenant-name {
-  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  font-family: 'Schibsted Grotesk', 'Schibsted Roboto', 'Schibsted Arial', system-ui, sans-serif;
 }
 
 .app-root {
@@ -1333,6 +1333,8 @@ h3,
 
 .skip-link {
   position: fixed;
+  /* only the keyboard shows it: in the device's own letters, so that nobody downloads a font for it */
+  font-family: system-ui, sans-serif;
   z-index: 30;
   top: 0.75rem;
   left: 0.75rem;
@@ -2394,7 +2396,7 @@ select:focus-visible,
   --learner-complete-text: #0b5a2c;
   --learner-in-progress-bg: #fff3cf;
   --learner-in-progress-text: #5a4300;
-  --learner-font: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+  --learner-font: 'Plus Jakarta Sans', 'Jakarta Roboto', 'Jakarta Arial', Inter, Arial, sans-serif;
   --ink: var(--learner-forest);
   --muted: var(--learner-text-secondary);
   --muted-strong: var(--learner-text-muted);

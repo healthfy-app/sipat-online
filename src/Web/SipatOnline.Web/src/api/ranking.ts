@@ -1,5 +1,5 @@
 import type { GamificationGameType } from './games';
-import { platformCatalog, requestJson } from './http';
+import { okJson, platformCatalog, requestJson, takeBoot } from './http';
 import { type Place, placeParams } from './people';
 
 // ---------- the games ranking
@@ -31,13 +31,17 @@ export type ParticipantRanking =
   };
 
 /**
- * `top`: how many of the first ones come; the participant opens more by tapping the dots. `asOperation`: the same
+ * `top`: how many of the first ones come (none: 0); the participant opens more by tapping the dots. `asOperation`: the same
  * ranking for the operation entered in a company as its administrator (no card of its own: it plays in no company).
  */
 export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all', top = 10, asOperation = false): Promise<ParticipantRanking> {
   const path = asOperation ? '/api/admin/learning/ranking/as-participant' : '/api/learning/ranking';
   return requestJson<ParticipantRanking>(`${path}?by=${by}&scope=${scope}&period=${period}&top=${top}`);
 }
+
+/** Only the person's own place, for the badge over their trainings: none of the first ones is asked for. */
+export const getMyStanding = async (): Promise<ParticipantRanking> =>
+  (await takeBoot('standing', okJson<ParticipantRanking>)) ?? await getRanking('people', 'all', 'all', 0);
 
 export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
 export interface CompanyRankingGroup { position: number; unitId: string | null; sectorId: string | null; name: string; within: string | null; members: number; players: number; points: number; average: number }

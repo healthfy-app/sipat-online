@@ -1,5 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+// before everything else, so that every sheet keeps the place it always had
+import './learningStyles';
 import App from './App';
 import './fonts.css';
 import './styles.css';

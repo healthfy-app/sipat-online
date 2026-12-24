@@ -2,7 +2,7 @@
  * The signup's look, as classes. The page is SIPAT's own forest green and signal yellow, the same in every company; on
  * the cards over it (the badge and the form) come the company's name, logo and colour (`cardTheme`, as variables).
  */
-export const typeface = "font-['Plus_Jakarta_Sans',Inter,Arial,sans-serif]";
+export const typeface = 'font-learner';
 /** The type of the titles of the portal comes from the page: here they follow the text. */
 export const heading = 'm-0 [font-family:inherit]';
 

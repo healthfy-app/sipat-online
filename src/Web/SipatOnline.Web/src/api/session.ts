@@ -137,6 +137,9 @@ export async function signIn(
   forgetAntiforgeryToken();
 }
 
+/** Which portal this device opened last ("learner" or "management"): `boot.js` brings its files and first answers early. */
+export const portalKey = 'sipat:portal';
+
 export async function signOut(platform = false): Promise<void> {
   try {
     await request(platform ? '/api/platform/identity/logout' : '/api/identity/logout', {
@@ -144,5 +147,7 @@ export async function signOut(platform = false): Promise<void> {
     });
   } finally {
     forgetAntiforgeryToken();
+    // the next person to sign in here may be of the other portal
+    try { localStorage.removeItem(portalKey); } catch { /* no storage: nothing was kept */ }
   }
 }

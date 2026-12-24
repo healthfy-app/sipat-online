@@ -1,11 +1,14 @@
 import { ChevronRight, Gift, Trophy } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyDraw } from '@/api';
+import { reloadForNewVersion } from '@/lib/newVersion';
 import { cn } from '@/lib/utils';
-import MyDrawDialog from './MyDrawDialog';
 import { mainDraw, markResultSeen, resultSeen } from './useMyDraws';
 import { plural } from './drawWords';
+
+// the window only comes to who opens a draw
+const MyDrawDialog = lazy(() => import('./MyDrawDialog').catch(reloadForNewVersion));
 
 /**
  * The draw beside the ranking on the welcome card (or on a training's page, for that training only): in yellow, with the
@@ -40,6 +43,6 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
     {draw.drawId && draw.scheduledAt
       ? <Link className={cn(look, 'no-underline')} to={`/learning/sorteio/${draw.drawId}`}>{inside}</Link>
       : <button className={look} onClick={() => setOpen(true)} type="button">{inside}</button>}
-    {open && <MyDrawDialog draw={draw} onClose={() => setOpen(false)} />}
+    {open && <Suspense fallback={null}><MyDrawDialog draw={draw} onClose={() => setOpen(false)} /></Suspense>}
   </>;
 }

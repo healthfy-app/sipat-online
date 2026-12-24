@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
+import { usePortalAhead } from '@/app/portals';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { cn } from '@/lib/utils';
 import { LoginHelp } from '@/passwords/LoginHelp';
@@ -55,6 +56,7 @@ export default function LoginPage({
   }
 
   const platform = tenant.tenantKey === 'platform';
+  usePortalAhead(platform ? 'management' : tenant.partnerPortal ? null : 'learner');
   const art = platform ? null : tenant.bannerReference || null;
   const [edge, setEdge] = useState<CoverEdge | null>(null);
   // a piece wider than tall is shorter than the square it sits in: the phone's strip follows the piece
@@ -65,7 +67,7 @@ export default function LoginPage({
     <section
       aria-label={platform ? 'Acesso à plataforma' : 'Acesso ao portal da empresa'}
       className={cn(
-        'grid min-h-[calc(100svh-0.25rem)] font-[Plus_Jakarta_Sans,Inter,Arial,sans-serif] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_1fr]',
+        'grid min-h-[calc(100svh-0.25rem)] font-learner max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_1fr]',
         art ? 'grid-cols-[min(calc(100svh-0.25rem),56vw)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.04fr)_minmax(25rem,0.96fr)]',
       )}
       style={{ background: art ? edge?.color ?? 'var(--surface-soft)' : '#0b241f' }}
@@ -131,7 +133,7 @@ export default function LoginPage({
               <TenantIdentity tenant={tenant} compact={false} logoAlone />
             </h1>
           )}
-          <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-[Schibsted_Grotesk,system-ui,sans-serif] text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-(--ink) max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
+          <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-title text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-(--ink) max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
             {platform ? 'Acesse a plataforma' : 'Entre no seu treinamento'}
           </h2>
           <label className={cn(label, 'mb-1.5')} htmlFor="login-identifier">Login</label>
