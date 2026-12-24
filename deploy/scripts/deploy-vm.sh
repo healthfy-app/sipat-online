@@ -37,30 +37,18 @@
 #           VIDEO_COPY (true, with R2: the VM keeps a copy of the videos of the bucket for contingency, brought up
 #           to date every night and after each deploy; see deploy/scripts/copy-videos.sh)
 #           VIDEO_COPY_MIN_FREE_GB (free space the disk keeps after that copy; default 10)
+#           VIDEO_COPY_PATH (folder of that copy on the VM; default /var/lib/sipat-online/video-copy)
+#           LOGIN_PER_ADDRESS_PER_MINUTE (sign-ins a minute from one internet address; default 1200)
+#           TRUSTED_PROXY_NETWORK (CIDR of a proxy in front of the VM; empty = only our own nginx is believed)
 #           SITE_HOST (host of the public site, src/Site, in a container of its own; outside production it is the
 #           TENANT_BASE_DOMAIN itself when empty, and production has no site without it)
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-# without a domain of our own the hosts follow the IP: a new VM only changes DEPLOY_HOST
-if [ -z "${TENANT_BASE_DOMAIN:-}" ] && [ -z "${PLATFORM_HOST:-}" ] \
-    && [[ "${DEPLOY_HOST:-}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-  TENANT_BASE_DOMAIN="${DEPLOY_HOST//./-}.sslip.io"
-  PLATFORM_HOST="ops.$TENANT_BASE_DOMAIN"
-  echo "Hosts from DEPLOY_HOST: $PLATFORM_HOST and <company>.$TENANT_BASE_DOMAIN"
-fi
-for name in DEPLOY_HOST DEPLOY_USER DEPLOY_APP_PATH DEPLOY_SSH_KEY_FILE DEPLOY_KNOWN_HOSTS_FILE \
-            TENANT_BASE_DOMAIN PLATFORM_HOST POSTGRES_PASSWORD PLATFORM_OPERATOR_LOGIN_IDENTIFIER; do
-  if [ -z "${!name:-}" ]; then
-    echo "Missing setting: $name" >&2
-    exit 1
-  fi
-done
-if ! [[ "$DEPLOY_APP_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
-  echo "DEPLOY_APP_PATH must be an absolute path." >&2
-  exit 1
-fi
+# shellcheck source=deploy/scripts/vm-connection.sh
+. deploy/scripts/vm-connection.sh
+require_settings TENANT_BASE_DOMAIN PLATFORM_HOST POSTGRES_PASSWORD PLATFORM_OPERATOR_LOGIN_IDENTIFIER
 restore="${RESTORE_BACKUP:-}"
 if [ -n "$restore" ] && [ "$restore" != "latest" ] && ! [[ "$restore" =~ ^sipat-online-[0-9]{8}-[0-9]{6}\.dump$ ]]; then
   echo "RESTORE_BACKUP must be 'latest' or a name like sipat-online-20261127-030000.dump." >&2
@@ -72,6 +60,11 @@ if [ -n "$restore" ] && [ -z "${R2_BACKUP_BUCKET:-}" ]; then
 fi
 
 environment="${DEPLOY_ENVIRONMENT:-dev}"
+if [ "$environment" = "production" ] && [ "${IMAGES_SIGNATURE:-}" != "cosign" ] && [ "${ALLOW_UNSIGNED_IMAGES:-}" != "true" ]; then
+  echo "Production only takes images signed by GitHub Actions (merge to main, or Actions -> Deploy production)." >&2
+  echo "In an emergency, ALLOW_UNSIGNED_IMAGES=true deploys from this machine without a signature." >&2
+  exit 1
+fi
 # The public site answers at SITE_HOST. Outside production it answers by default at the base domain itself, the way
 # sipatonline.com will (on the dev VM: https://<ip-with-dashes>.sslip.io); production gets it only with SITE_HOST set.
 site_host="$(printf '%s' "${SITE_HOST:-}" | tr '[:upper:]' '[:lower:]')"
@@ -87,11 +80,6 @@ tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
 libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 src/Web/SipatLibras/sinais-sw.js | sha256sum | cut -c1-12)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-
-ssh_options=(-i "$DEPLOY_SSH_KEY_FILE" -o BatchMode=yes -o StrictHostKeyChecking=yes
-             -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS_FILE" -o ServerAliveInterval=30)
-target="$DEPLOY_USER@$DEPLOY_HOST"
-remote() { ssh "${ssh_options[@]}" "$target" "$@"; }
 
 echo "==> Environment file"
 provider="${VIDEO_STORAGE_PROVIDER:-File}"
@@ -114,20 +102,26 @@ put() {
   case "$2" in *$'\n'*|*$'\r'*) echo "$1 has a line break" >&2; exit 1;; esac
   printf '%s=%s\n' "$1" "$2" >> "$env_file"
 }
+# A value that may hold any character goes in single quotes: compose reads a $ in it as a variable otherwise, cuts the
+# value short and writes the piece it took for a name in the log of the deploy. What the quotes cannot hold is refused.
+put_secret() {
+  case "$2" in *"'"*|*\\) echo "$1 cannot have a single quote (') nor end in a backslash." >&2; exit 1;; esac
+  put "$1" "'$2'"
+}
 put POSTGRES_DB sipat_online
 put POSTGRES_USER sipat_online
-put POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
+put_secret POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
 put TENANT_BASE_DOMAIN "$TENANT_BASE_DOMAIN"
 put PLATFORM_HOST "$PLATFORM_HOST"
 put PLATFORM_OPERATOR_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_LOGIN_IDENTIFIER"
 put PLATFORM_OPERATOR_DISPLAY_NAME "${PLATFORM_OPERATOR_DISPLAY_NAME:-$PLATFORM_OPERATOR_LOGIN_IDENTIFIER}"
 # only read while the account does not exist (first deploy)
-put PLATFORM_OPERATOR_PASSWORD "${PLATFORM_OPERATOR_PASSWORD:-}"
+put_secret PLATFORM_OPERATOR_PASSWORD "${PLATFORM_OPERATOR_PASSWORD:-}"
 if [ -n "${PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER:-}" ]; then
   # a second owner of the platform, created like the first one
   put PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER"
   put PLATFORM_OPERATOR_2_DISPLAY_NAME "${PLATFORM_OPERATOR_2_DISPLAY_NAME:-$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER}"
-  put PLATFORM_OPERATOR_2_PASSWORD "${PLATFORM_OPERATOR_2_PASSWORD:-}"
+  put_secret PLATFORM_OPERATOR_2_PASSWORD "${PLATFORM_OPERATOR_2_PASSWORD:-}"
 fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
@@ -185,8 +179,7 @@ if [ -n "${QUOTE_MAIL_HOST:-}" ] && [ -n "${QUOTE_MAIL_TO:-}" ]; then
   put QUOTE_MAIL_HOST "$QUOTE_MAIL_HOST"
   put QUOTE_MAIL_PORT "${QUOTE_MAIL_PORT:-587}"
   put QUOTE_MAIL_USER "${QUOTE_MAIL_USER:-}"
-  # in single quotes, as the Aspire token: compose reads a $ in the value as a variable otherwise
-  put QUOTE_MAIL_PASSWORD "'${QUOTE_MAIL_PASSWORD:-}'"
+  put_secret QUOTE_MAIL_PASSWORD "${QUOTE_MAIL_PASSWORD:-}"
   put QUOTE_MAIL_FROM "${QUOTE_MAIL_FROM:-}"
   put QUOTE_MAIL_TO "$QUOTE_MAIL_TO"
 fi
@@ -214,6 +207,28 @@ if [ "${VIDEO_COPY:-}" = "true" ]; then
     put VIDEO_COPY_MIN_FREE_GB "$VIDEO_COPY_MIN_FREE_GB"
   fi
 fi
+# set apart from VIDEO_COPY: the api container reads the folder whether the copy is being kept up or not
+if [ -n "${VIDEO_COPY_PATH:-}" ]; then
+  if ! [[ "$VIDEO_COPY_PATH" =~ ^/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]]; then
+    echo "VIDEO_COPY_PATH must be an absolute path of its own (never the root of the disk)." >&2
+    exit 1
+  fi
+  put VIDEO_COPY_PATH "$VIDEO_COPY_PATH"
+fi
+if [ -n "${LOGIN_PER_ADDRESS_PER_MINUTE:-}" ]; then
+  if ! [[ "$LOGIN_PER_ADDRESS_PER_MINUTE" =~ ^[1-9][0-9]{0,8}$ ]]; then
+    echo "LOGIN_PER_ADDRESS_PER_MINUTE must be a whole number above zero." >&2
+    exit 1
+  fi
+  put LOGIN_PER_ADDRESS_PER_MINUTE "$LOGIN_PER_ADDRESS_PER_MINUTE"
+fi
+if [ -n "${TRUSTED_PROXY_NETWORK:-}" ]; then
+  if ! [[ "$TRUSTED_PROXY_NETWORK" =~ ^[0-9a-fA-F.:]+/[0-9]{1,3}$ ]]; then
+    echo "TRUSTED_PROXY_NETWORK must be a network, like 10.0.0.0/8." >&2
+    exit 1
+  fi
+  put TRUSTED_PROXY_NETWORK "$TRUSTED_PROXY_NETWORK"
+fi
 if [ "${ASPIRE_DASHBOARD:-}" = "true" ]; then
   # the API sends its telemetry to the Aspire Dashboard container on the VM (compose service aspire-dashboard)
   put ASPIRE_DASHBOARD true
@@ -222,14 +237,12 @@ if [ "${ASPIRE_DASHBOARD:-}" = "true" ]; then
   put OTEL_SERVICE_NAME "sipat-online-api-$environment"
   # the public page (https://aspire.<TENANT_BASE_DOMAIN>) only with a token: without one, SSH tunnel only
   if [ -n "${ASPIRE_BROWSER_TOKEN:-}" ]; then
-    case "$ASPIRE_BROWSER_TOKEN" in *"'"*) echo "ASPIRE_BROWSER_TOKEN cannot have a single quote (')." >&2; exit 1;; esac
-    # in single quotes: Compose would read a $ in it as a variable and change the token
-    put ASPIRE_BROWSER_TOKEN "'$ASPIRE_BROWSER_TOKEN'"
+    put_secret ASPIRE_BROWSER_TOKEN "$ASPIRE_BROWSER_TOKEN"
     put ASPIRE_HOST "${ASPIRE_HOST:-aspire.$TENANT_BASE_DOMAIN}"
   fi
 elif [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
   put OTEL_EXPORTER_OTLP_ENDPOINT "$OTEL_EXPORTER_OTLP_ENDPOINT"
-  put OTEL_EXPORTER_OTLP_HEADERS "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+  put_secret OTEL_EXPORTER_OTLP_HEADERS "${OTEL_EXPORTER_OTLP_HEADERS:-}"
   put OTEL_SERVICE_NAME "sipat-online-api-$environment"
 fi
 echo "$(wc -l < "$env_file") settings; video storage: $provider; images: $tag"
@@ -291,10 +304,6 @@ if [ "${IMAGES_SIGNATURE:-}" = "cosign" ]; then
     # for the build provenance attestation of the workflow
     echo "images_digest=sha256:$(sha256sum "$work/images.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
   fi
-elif [ "$environment" = "production" ] && [ "${ALLOW_UNSIGNED_IMAGES:-}" != "true" ]; then
-  echo "Production only takes images signed by GitHub Actions (merge to main, or Actions -> Deploy production)." >&2
-  echo "In an emergency, ALLOW_UNSIGNED_IMAGES=true deploys from this machine without a signature." >&2
-  exit 1
 fi
 
 echo "==> Prepare $DEPLOY_HOST"
@@ -384,9 +393,20 @@ done
 sudo systemctl daemon-reload
 # renewal of the certificates in every mode (the Azure cloud-init installed an older copy of it)
 sudo systemctl disable --now sipat-online-certbot-renew.timer 2>/dev/null || true
+# and an older backup, to the VM's own disk: one that failed left an empty file and said nothing
+sudo systemctl disable --now sipat-online-backup.timer 2>/dev/null || true
 sudo systemctl enable --now sipat-certbot-renew.timer
 if grep -q '^R2_BACKUP_BUCKET=' deploy/.env.production; then
   sudo systemctl enable --now sipat-backup.timer
+  # a backup that fails only says so in the journal of this VM: each deploy looks at the last one. Never a reason to stop
+  backup_result="$(systemctl show sipat-backup.service --property=Result --value 2>/dev/null || true)"
+  backup_day="$(systemctl show sipat-backup.timer --property=LastTriggerUSec --value 2>/dev/null || true)"
+  backup_time="$(date -d "${backup_day:-n/a}" +%s 2>/dev/null || true)"
+  if [ -n "$backup_result" ] && [ "$backup_result" != "success" ]; then
+    echo "BACKUP-WARNING the last backup of the database failed ($backup_result, ${backup_day:-day unknown})"
+  elif [ -n "$backup_time" ] && [ "$backup_time" -lt "$(( $(date +%s) - 2 * 86400 ))" ]; then
+    echo "BACKUP-WARNING the last backup of the database is more than 2 days old ($backup_day)"
+  fi
 else
   sudo systemctl disable --now sipat-backup.timer 2>/dev/null || true
 fi
@@ -429,10 +449,14 @@ if ! grep -q '^REMOTE-DONE$' "$work/remote.log"; then
   echo "The remote steps did not run to the end." >&2
   exit 1
 fi
+backup_warning="$(sed -n 's/^BACKUP-WARNING //p' "$work/remote.log")"
+if [ -n "$backup_warning" ]; then
+  echo "WARNING: $backup_warning. On the VM: journalctl -u sipat-backup" >&2
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning::$backup_warning. On the VM: journalctl -u sipat-backup"
+fi
 
 echo "==> Health check"
-# the API's own answer, with the database asked: /health is the proxy's, and says healthy even with the API down
-curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health/ready" || go_back
+platform_answers || go_back
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
 if [ -n "$site_host" ]; then

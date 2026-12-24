@@ -31,7 +31,7 @@ x-api-environment: &api-environment
   SipatOnline__VideoStorage__R2__SecretAccessKey: ${R2_SECRET_ACCESS_KEY:-}
   SipatOnline__VideoStorage__R2__Bucket: ${R2_VIDEO_BUCKET:-}
   SipatOnline__VideoStorage__R2__DirectUpload: ${R2_DIRECT_UPLOAD:-false}
-  # every upload is converted to 720p and 480p by the API itself (ffmpeg in the image), one at a time
+  # every upload is converted to 720p and 480p (and 1080p when the original has more than 720 lines) by the API itself (ffmpeg in the image), one at a time
   SipatOnline__VideoConversion__Enabled: "true"
   SipatOnline__VideoConversion__WorkPath: /var/sipat/video-work
 

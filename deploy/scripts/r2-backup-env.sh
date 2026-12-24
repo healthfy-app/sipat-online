@@ -7,23 +7,21 @@
 #
 # Sets R2_BACKUP_BUCKET when it was not already set.
 
-r2_backup_setting() {
-  [ -f deploy/.env.production ] || return 0
-  sed -n "s/^$1=//p" deploy/.env.production | tail -n 1 | tr -d '"'"'"'\r'
-}
+# shellcheck source=deploy/scripts/read-setting.sh
+. deploy/scripts/read-setting.sh
 
 if [ -z "${R2_BACKUP_BUCKET:-}" ]; then
-  R2_BACKUP_BUCKET="$(r2_backup_setting R2_BACKUP_BUCKET)"
+  R2_BACKUP_BUCKET="$(read_setting R2_BACKUP_BUCKET)"
 fi
 
-r2_backup_key_id="$(r2_backup_setting R2_BACKUP_ACCESS_KEY_ID)"
+r2_backup_key_id="$(read_setting R2_BACKUP_ACCESS_KEY_ID)"
 if [ -n "$r2_backup_key_id" ] && [ "${RCLONE_REMOTE:-r2}" = "r2" ]; then
   export RCLONE_CONFIG_R2_TYPE=s3
   export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
   export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$r2_backup_key_id"
-  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(r2_backup_setting R2_BACKUP_SECRET_ACCESS_KEY)"
+  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(read_setting R2_BACKUP_SECRET_ACCESS_KEY)"
   export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
-  RCLONE_CONFIG_R2_ENDPOINT="$(r2_backup_setting R2_SERVICE_URL)"
+  RCLONE_CONFIG_R2_ENDPOINT="$(read_setting R2_SERVICE_URL)"
   export RCLONE_CONFIG_R2_ENDPOINT
   # a key limited to one bucket cannot list or create buckets
   export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true

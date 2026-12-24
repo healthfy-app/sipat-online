@@ -71,17 +71,23 @@ type Win = Window & { YT?: Partial<YouTubeApi>; Vimeo?: Partial<VimeoApi>; onYou
 
 const loading = new Map<string, Promise<void>>();
 
+/** A network that drops the request answers nothing at all: past this (ms) the provider's program is not coming. */
+const SCRIPT_WAIT_MS = 20_000;
+
 function loadScript(src: string, ready: () => boolean, hook?: (done: () => void) => void): Promise<void> {
   if (ready()) return Promise.resolve();
   const pending = loading.get(src);
   if (pending) return pending;
   const promise = new Promise<void>((resolve, reject) => {
-    if (hook) hook(resolve);
     const script = document.createElement('script');
+    const failed = () => { clearTimeout(late); loading.delete(src); script.remove(); reject(new Error(`Could not load ${src}`)); };
+    const late = setTimeout(failed, SCRIPT_WAIT_MS);
+    const loaded = () => { clearTimeout(late); resolve(); };
+    if (hook) hook(loaded);
     script.src = src;
     script.async = true;
-    script.onload = () => { if (!hook) resolve(); };
-    script.onerror = () => { loading.delete(src); reject(new Error(`Could not load ${src}`)); };
+    script.onload = () => { if (!hook) loaded(); };
+    script.onerror = failed;
     document.head.appendChild(script);
   });
   loading.set(src, promise);

@@ -32,6 +32,7 @@ public sealed class ClosedCompanyRefusalTests : ClosedCompanyScene
     private static readonly string[] EveryoneWrites =
     [
         "POST /api/client-errors",
+        "POST /api/client-errors/csp",
         "POST /api/client-vitals",
     ];
 

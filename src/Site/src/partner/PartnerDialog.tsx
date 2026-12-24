@@ -92,7 +92,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
             <button type="submit" disabled={busy} className={button('signal', 'md')}>
               {busy && <LoaderCircle aria-hidden="true" className="size-[18px] motion-safe:animate-spin" />}Enviar pedido de parceria
             </button>
-            <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seus dados chegam só à SIPAT Online, para analisar o pedido e falar com você.</p>
+            <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seus dados são usados para analisar o pedido e falar com você.</p>
           </form>
         )}
         <button type="button" onClick={onClose} aria-label="Fechar"

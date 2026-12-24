@@ -73,6 +73,22 @@ describe('ExternalVideoPlayer', () => {
   });
 
 
+  it('says that nothing is counted when the program of the provider does not come, and tries again', async () => {
+    const { container } = render(<ExternalVideoPlayer externalId="dQw4w9WgXcQ" onEvent={() => undefined} provider="YouTube" title="Aula" />);
+    fireEvent.load(iframeOf(container));
+    const script = () => document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+    await act(async () => { script()!.dispatchEvent(new Event('error')); await Promise.resolve(); });
+    expect(screen.getByRole('alert')).toHaveTextContent('Não conseguimos registrar o seu progresso neste vídeo.');
+    expect(container.querySelector('iframe')).toBeNull(); // it would play with nothing counted
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(iframeOf(container)).toBeInTheDocument();
+    // a network that never answers
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(screen.getByText(/Não conseguimos registrar/)).toBeInTheDocument();
+    expect(script()).toBeNull();
+  });
+
   it('does not make the iframe lazy', () => {
     const { container } = render(<ExternalVideoPlayer externalId="dQw4w9WgXcQ" provider="YouTube" title="Aula" />);
     expect(iframeOf(container)).not.toHaveAttribute('loading');

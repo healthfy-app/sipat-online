@@ -34,9 +34,9 @@ webroot=/var/www/certbot
 live_dir=/etc/letsencrypt/live/sipat-online
 cloudflare_ini="${CLOUDFLARE_INI:-/etc/letsencrypt/cloudflare.ini}"
 
-read_setting() {
-  sed -n "s/^$1=//p" "$env_file" | tail -n 1 | tr -d '"'"'"'\r'
-}
+SETTINGS_FILE="$env_file"
+# shellcheck source=deploy/scripts/read-setting.sh
+. "$app_dir/deploy/scripts/read-setting.sh"
 
 mode="$(read_setting CERTIFICATE_MODE)"
 if [ "$mode" != "http01" ] && [ "$mode" != "dns-cloudflare" ]; then

@@ -5,6 +5,9 @@
 --
 -- It refuses to run when the key and the name do not match one company, when the company is still active, or when
 -- the company owns video files (those live in the R2 and are not this script's to remove).
+-- It reaches every table with a company of its own, the sales and the orders included (who bought, their e-mail, phone and
+-- CNPJ), and what was sold leaves the finance screen with it: never run it on a company that really paid.
+-- DeletedCompanyTests compares this list with the model: a new table of the company has to come in here.
 -- It leaves alone: the videos, subjects and courses of the library, the other companies, and the login attempt
 -- windows (their keys are hashes; the API clears them after an hour).
 \set ON_ERROR_STOP on
@@ -27,6 +30,11 @@ declare
     'delete from learning."ParticipationCertificates" where "TenantId" = $1',
     'delete from learning."LearningProgress" where "TenantId" = $1',
     'delete from learning."LearningAssignments" where "TenantId" = $1',
+    -- the prize draws, with the photos of who won
+    'delete from learning."PrizeDrawPhotos" where "TenantId" = $1',
+    'delete from learning."PrizeDrawPicks" where "TenantId" = $1',
+    'delete from learning."PrizeDrawEntries" where "TenantId" = $1',
+    'delete from learning."PrizeDraws" where "TenantId" = $1',
     -- the trainings of the company
     'delete from learning."LearningContentSnapshots" where "TenantId" = $1',
     'delete from learning."LearningLessons" where "TenantId" = $1',
@@ -57,8 +65,9 @@ declare
     'delete from signup."SignupRequests" where "TenantId" = $1',
     'delete from signup."SignupRoster" where "TenantId" = $1',
     'delete from signup."SignupLinks" where "TenantId" = $1',
-    -- the profile pictures
+    -- the profile pictures and the characters
     'delete from identity."UserPictures" where "TenantId" = $1',
+    'delete from identity."UserAvatars" where "TenantId" = $1',
     -- who coordinates each unit
     'delete from identity."UnitCoordinators" where "TenantId" = $1',
     -- the people and where they work (roles, claims, logins and tokens go with each user)
@@ -69,6 +78,10 @@ declare
     'delete from identity."CompanyUnits" where "TenantId" = $1',
     'delete from audit."AuditEntries" where "TenantId" = $1',
     'delete from tenancy."CompanyAccessChanges" where "TenantId" = $1',
+    -- what the operation wrote to it and sold to it, and the orders of the site that opened or renewed it
+    'delete from tenancy."CompanyLetters" where "CompanyId" = $1',
+    'delete from tenancy."DirectSales" where "CompanyId" = $1',
+    'delete from tenancy."SiteOrders" where "OpenedCompanyId" = $1 or "RenewsCompanyId" = $1',
     'delete from tenancy."Tenants" where "Id" = $1'
   ];
 begin
