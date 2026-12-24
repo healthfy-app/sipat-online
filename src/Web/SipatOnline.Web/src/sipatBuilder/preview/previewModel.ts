@@ -30,7 +30,7 @@ export interface PreviewDay {
  * A game of the day and when it opens: after `afterHouse` of the day's videos that count (0: as the first one starts).
  * Extras do not count, as for the participant: a game put after one opens after the last video before it that counts.
  */
-export interface PreviewGame { module: GameModule; afterHouse: number }
+interface PreviewGame { module: GameModule; afterHouse: number }
 
 /**
  * The board's days as the participant's days. Videos the catalog no longer has are left out, as the server would refuse

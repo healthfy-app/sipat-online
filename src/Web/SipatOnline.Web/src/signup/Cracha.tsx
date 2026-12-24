@@ -5,7 +5,7 @@ import { cardBand } from './cardColors';
 import { guillocheOnColor, guillocheOnWhite, laminate, ribbon, sealPath, steel } from './textures';
 import { useSwing } from './useSwing';
 
-export type CrachaState = 'building' | 'pending' | 'approved' | 'refused';
+type CrachaState = 'building' | 'pending' | 'approved' | 'refused';
 
 /** A clock whose hand goes round: something is being waited for, and the screen is at it. */
 function Clock() {

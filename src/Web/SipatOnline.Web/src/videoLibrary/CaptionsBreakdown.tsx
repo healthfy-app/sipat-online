@@ -41,7 +41,7 @@ const filters: { key: Filter; label: string; matches: (item: VideoCaptionItem) =
 ];
 
 /** What went wrong, in words for the operation; the raw message stays in the tooltip. */
-export function captionErrorText(error: string): string {
+function captionErrorText(error: string): string {
   if (/4006|daily free allocation/i.test(error)) return 'Acabou a cota grátis do dia do Workers AI (Cloudflare). Volta a funcionar às 21h, horário de Brasília.';
   const status = /Workers AI respondeu (\d{3})/.exec(error)?.[1];
   if (status === '401' || status === '403') return 'A chave do Workers AI foi recusada (token sem permissão ou expirado).';

@@ -3,9 +3,9 @@
  * line (they show up in the observability dashboard with the API's own logs). Fire and forget:
  * a report that fails is dropped, never retried and never reported again.
  */
-export type ClientErrorKind = 'error' | 'unhandledrejection' | 'fetch' | 'http';
+type ClientErrorKind = 'error' | 'unhandledrejection' | 'fetch' | 'http';
 
-export interface ClientErrorReport {
+interface ClientErrorReport {
   kind: ClientErrorKind;
   message: string;
   source?: string;

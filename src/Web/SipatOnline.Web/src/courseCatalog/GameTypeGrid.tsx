@@ -30,7 +30,7 @@ export function GameTypeIcon({ type, className }: { type: GamificationGameType; 
 }
 
 /** How many games there are of each kind. */
-export function countByType(modules: GameModule[]): Map<GamificationGameType, number> {
+function countByType(modules: GameModule[]): Map<GamificationGameType, number> {
   const counts = new Map<GamificationGameType, number>();
   for (const module of modules) counts.set(module.gameType, (counts.get(module.gameType) ?? 0) + 1);
   return counts;

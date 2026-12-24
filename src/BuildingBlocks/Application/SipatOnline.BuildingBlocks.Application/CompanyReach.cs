@@ -64,13 +64,9 @@ public sealed class CompanyReach
     public bool Covers(Guid? unitId) => units is null || (unitId is { } unit && units.Contains(unit));
 
     /// <summary>
-    /// Whether a training for these groups is theirs to see: for the whole company, for a sector of every unit, or for a
-    /// unit they reach. <paramref name="targetUnits"/> is the unit of each group (null: every unit); none is the whole company.
+    /// Whether a training for these groups is theirs to change: every group of it is a unit they reach.
+    /// <paramref name="targetUnits"/> is the unit of each group (null: every unit); none is the whole company.
     /// </summary>
-    public bool Sees(IReadOnlyCollection<Guid?> targetUnits) =>
-        units is null || (units.Count > 0 && (targetUnits.Count == 0 || targetUnits.Any(unit => unit is null || units.Contains(unit.Value))));
-
-    /// <summary>Whether it is theirs to change: every group of it is a unit they reach.</summary>
     public bool Owns(IReadOnlyCollection<Guid?> targetUnits) =>
         units is null || (targetUnits.Count > 0 && targetUnits.All(unit => unit is { } named && units.Contains(named)));
 

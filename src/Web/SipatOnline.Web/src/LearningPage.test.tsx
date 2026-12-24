@@ -879,7 +879,7 @@ describe('learning experience', () => {
     vi.spyOn(api, 'getLearningHome').mockResolvedValueOnce(home as never);
     renderAt('/learning');
 
-    expect(await screen.findByRole('link', { name: 'Continue de onde parou Trabalho sentado SIPAT 2026' }))
+    expect(await screen.findByRole('link', { name: /^Continue de onde parou\s*Trabalho sentado\s*SIPAT 2026$/ }))
       .toHaveAttribute('href', '/learning/tracks/ergonomia?lesson=v-2');
     expect(screen.getByRole('link', { name: 'Continuar: SIPAT 2026' })).toHaveAttribute('href', trainingPage);
     // the ball on the box goes straight to the same video

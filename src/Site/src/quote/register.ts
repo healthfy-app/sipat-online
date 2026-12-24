@@ -7,7 +7,7 @@ const path = '/api/site/quote-requests';
 export const answerWithin = 20_000;
 
 /** `held`: the quote arrived, but the e-mail to the visitor did not leave. */
-export interface Registered { ok: boolean; held?: boolean; detail?: string }
+interface Registered { ok: boolean; held?: boolean; detail?: string }
 
 /**
  * Tells SIPAT Online who made this quote: the name, the e-mail, the company, the plan, the people and the value, and

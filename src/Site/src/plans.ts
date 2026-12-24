@@ -126,10 +126,10 @@ export const prices: Record<PlanName, Record<Bracket, number>> = {
   },
 };
 
-export type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
+type Price = { kind: 'value'; value: number } | { kind: 'proposal' };
 
 /** Which table a price is read from: the page's, or the partner's, which only the server has. */
-export type PriceTable = 'cliente' | 'revenda';
+type PriceTable = 'cliente' | 'revenda';
 export type PriceValues = Record<PlanName, Record<Bracket, number>>;
 
 /**

@@ -53,8 +53,8 @@ export interface PartnerOverview {
   managerLogin?: string | null;
 }
 
-export interface PartnerManagerDraft { login: string; name: string; password: string }
-export interface PartnerDraft { key: string; name: string; cnpj: string; manager: PartnerManagerDraft }
+interface PartnerManagerDraft { login: string; name: string; password: string }
+interface PartnerDraft { key: string; name: string; cnpj: string; manager: PartnerManagerDraft }
 
 /**
  * The panel of the partner whose address this is; `seeAs`, the operation seeing it as that partner sees it. The
@@ -99,7 +99,7 @@ export interface PartnerTrainingLine {
 }
 
 /** Someone of a partner's company. */
-export interface PartnerPerson {
+interface PartnerPerson {
   id: string; name: string; login: string; companyId: string; companyName: string; unit: string | null; administrator: boolean; isActive: boolean;
 }
 

@@ -7,7 +7,7 @@ import { defaultLook } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
 
 /** Where a participant chooses the character that stands for them. */
-export const avatarEditor = '/learning/avatar';
+const avatarEditor = '/learning/avatar';
 
 /**
  * Only the participant's own character: its picture, and where the company has the 3D on, alive on a step in the

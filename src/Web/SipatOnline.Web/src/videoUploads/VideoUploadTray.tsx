@@ -27,7 +27,7 @@ const order: Record<UploadStatus, number> = {
   uploading: 0, finishing: 0, preparing: 0, retrying: 1, offline: 1, paused: 2, waiting: 3, failed: 4, canceled: 5, done: 6,
 };
 
-export function formatRemaining(seconds: number): string {
+function formatRemaining(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '';
   if (seconds < 60) return 'menos de 1 min';
   const minutes = Math.round(seconds / 60);

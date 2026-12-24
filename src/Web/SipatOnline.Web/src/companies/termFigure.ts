@@ -9,7 +9,7 @@ export type TermTone = 'open' | 'soon' | 'ended';
  * Where the company stands, in plain words, split for the page: the main line ("Aberta até 17/01/2027"), what more it
  * needs saying, the days left (null when there is no count to show) and the tone they are shown in.
  */
-export interface TermFigure { title: string; detail?: string; left: number | null; tone: TermTone | null }
+interface TermFigure { title: string; detail?: string; left: number | null; tone: TermTone | null }
 
 export function termFigure({ company, stage }: LifeCompany): TermFigure {
   const until = company.accessUntil;

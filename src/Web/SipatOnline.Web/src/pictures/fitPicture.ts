@@ -7,7 +7,7 @@ import { colors } from '@/ui/colors';
  * (nothing is cut), as WebP where the browser can write it and JPEG elsewhere. A picture already small enough,
  * one the browser cannot read, or one that would not come out lighter is sent exactly as it was chosen.
  */
-export interface FitPictureOptions {
+interface FitPictureOptions {
   /** Longest side kept, in pixels. A cover is never shown wider than this, even on a dense screen. */
   maxSide?: number;
   quality?: number;

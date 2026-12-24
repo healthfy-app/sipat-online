@@ -8,7 +8,7 @@ import { partnerDoor } from './partnerMode';
 import { partnerSections } from './partnerSections';
 
 /** The partner's side menu: its sections, by group, under the portal's start. */
-export function PartnerNav({ base = '/parceiro', seeing = false }: { base?: string; seeing?: boolean }) {
+function PartnerNav({ base = '/parceiro', seeing = false }: { base?: string; seeing?: boolean }) {
   return <>{partnerSections.filter(section => !seeing || !section.manages).map((section, index, shown) => <Fragment key={section.path}>
     {shown[index - 1]?.group !== section.group && <SideGroup>{section.group}</SideGroup>}
     <SideLink end={section.path === ''} icon={section.icon} to={`${base}${section.path}`}>{section.label}</SideLink>

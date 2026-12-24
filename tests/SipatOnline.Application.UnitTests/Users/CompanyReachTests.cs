@@ -74,27 +74,24 @@ public sealed class CompanyReachTests
     [Fact]
     public void Narrow_ACollaboratorGetsNobody() => Assert.Empty(CompanyReach.Collaborator.Narrow(PeopleScope.Everyone).Units!);
 
-    public static TheoryData<Guid?[], bool, bool> Trainings => new()
+    public static TheoryData<Guid?[], bool> Trainings => new()
     {
-        // the groups of the training (none is the whole company; a group without a unit is a sector of every unit) -> seen, theirs
-        { [VilaVelha], true, true },
-        { [VilaVelha, VilaVelha], true, true },
-        { [VilaVelha, Serra], true, false },
-        { [], true, false },
-        { [null], true, false },
-        { [VilaVelha, null], true, false },
-        { [Serra], false, false }
+        // the groups of the training (none is the whole company; a group without a unit is a sector of every unit) -> theirs
+        { [VilaVelha], true },
+        { [VilaVelha, VilaVelha], true },
+        { [VilaVelha, Serra], false },
+        { [], false },
+        { [null], false },
+        { [VilaVelha, null], false },
+        { [Serra], false }
     };
 
     [Theory]
     [MemberData(nameof(Trainings))]
-    public void Training_OnlyWhatIsOnlyOfTheirUnitsIsTheCoordinators(Guid?[] groups, bool seen, bool theirs)
+    public void Training_OnlyWhatIsOnlyOfTheirUnitsIsTheCoordinators(Guid?[] groups, bool theirs)
     {
-        Assert.Equal(seen, Coordinator.Sees(groups));
         Assert.Equal(theirs, Coordinator.Owns(groups));
-        Assert.True(CompanyReach.Administrator.Sees(groups));
         Assert.True(CompanyReach.Administrator.Owns(groups));
-        Assert.False(CompanyReach.Collaborator.Sees(groups));
         Assert.False(CompanyReach.Collaborator.Owns(groups));
     }
 

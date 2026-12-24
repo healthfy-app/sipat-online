@@ -52,7 +52,7 @@ export function toParticipantRows(summaries: readonly ParticipantProgressSummary
   }));
 }
 
-export interface DailyCompletion {
+interface DailyCompletion {
   /** Data de Brasília no formato AAAA-MM-DD. */
   date: string;
   count: number;

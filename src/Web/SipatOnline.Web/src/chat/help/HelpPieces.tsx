@@ -9,7 +9,7 @@ import { subjectOf } from './subjects';
 /** The mark of the help in the chat: the dark green of the stage with the yellow of the signs, so it is told from a group at a glance. */
 export const mark = 'grid shrink-0 place-items-center rounded-full bg-forest text-signal';
 
-export const rowClass = 'm-0 flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const rowClass = 'm-0 flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 const statusLook: Record<HelpStatus, { icon: typeof Clock3; look: string }> = {
   waiting: { icon: Clock3, look: 'bg-warning-soft text-warning' },
