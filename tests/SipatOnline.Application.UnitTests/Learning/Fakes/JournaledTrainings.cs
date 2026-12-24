@@ -46,7 +46,6 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
         return Task.FromResult<DomainError?>(null);
     }
 
-    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
 
     public Task<Guid?> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => Task.FromResult(At(sipatId)?.CourseId);
 

@@ -8,7 +8,7 @@ namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games in the middle of a video, in one training: the same video elsewhere keeps its own.</summary>
 public sealed class PlaceVideoCheckpoints(
-    CatalogAccess access, ICourseReads courses, IGameReads games, ITrainingGrids grids, ITrainingCheckpoints stops, AuditedChange changes)
+    CatalogAccess access, ICourseReads courses, GamesOfTraining games, ITrainingGrids grids, ITrainingCheckpoints stops, AuditedChange changes)
     : IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(PlaceVideoCheckpointsCommand command, CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ public sealed class PlaceVideoCheckpoints(
         if (command.Checkpoints is not { Count: <= GameLimits.MaximumItems } checkpoints ||
             checkpoints.Any(item => item.TimeMilliseconds < 1 || item.TimeMilliseconds > video.DurationMilliseconds))
             return GameErrors.CheckpointInvalid;
-        if (!await games.AllExistAsync(checkpoints.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
+        if (await games.RefuseAsync(checkpoints.Select(item => item.ModuleId).ToHashSet(), course, cancellationToken) is { } refused) return refused;
         var ordered = checkpoints.OrderBy(item => item.TimeMilliseconds).ToArray();
         await stops.SetAsync(
             command.CourseId, new Dictionary<Guid, IReadOnlyList<VideoCheckpoint>> { [command.VideoId] = ordered }, cancellationToken);

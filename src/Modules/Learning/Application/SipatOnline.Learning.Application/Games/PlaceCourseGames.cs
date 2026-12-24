@@ -7,7 +7,7 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games between the videos of a training.</summary>
-public sealed class PlaceCourseGames(CatalogAccess access, IGameReads games, CourseChanges changes)
+public sealed class PlaceCourseGames(CatalogAccess access, GamesOfTraining games, CourseChanges changes)
     : IUseCase<PlaceCourseGamesCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(PlaceCourseGamesCommand command, CancellationToken cancellationToken)
@@ -20,7 +20,7 @@ public sealed class PlaceCourseGames(CatalogAccess access, IGameReads games, Cou
             async (course, token) =>
             {
                 if (placements.Any(item => !Fits(item, course))) return GameErrors.PlacementInvalid;
-                return await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), token) ? null : GameErrors.ModuleNotFound;
+                return await games.RefuseAsync(placements.Select(item => item.ModuleId).ToHashSet(), course, token);
             },
             grid => grid.WithGames(placements), cancellationToken);
     }

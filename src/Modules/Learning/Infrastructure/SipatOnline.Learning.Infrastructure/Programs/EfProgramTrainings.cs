@@ -76,9 +76,6 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
         }
     }
 
-    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) =>
-        db.GameModules.AcrossCompanies()
-            .AnyAsync(module => gameIds.Contains(module.Id) && module.TenantId != null && module.TenantId != tenantId, cancellationToken);
 
     private Task<List<Guid>> TrackIdsAsync(Guid sipatId, CancellationToken cancellationToken) =>
         db.LearningTracks.Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(cancellationToken);

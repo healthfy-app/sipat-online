@@ -1411,6 +1411,7 @@ const es: Dictionary = {
   "O identificador interno do usuário é obrigatório.": "El identificador interno del usuario es obligatorio.",
   "O intervalo reproduzido está fora do vídeo.": "El intervalo reproducido está fuera del video.",
   "O item não foi encontrado.": "No se encontró el elemento.",
+  "O jogo \"{}\" é de uma empresa e só entra nos treinamentos dela.": "El juego \"{}\" es de una empresa y solo entra en sus propias capacitaciones.",
   "O jogo não foi encontrado.": "No se encontró el juego.",
   "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite.": "El límite de accesos debe ser un número a partir de 1, o quedar en blanco para no tener límite.",
   "O link não foi encontrado.": "No se encontró el enlace.",

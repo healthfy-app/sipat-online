@@ -15,7 +15,7 @@ public sealed class TakeReadyTrainingTests
     private readonly FakeProgramContents contents;
     private readonly JournaledTrainings trainings;
     private readonly ProgramTraining taken;
-    private readonly ReadyTraining ready;
+    private ReadyTraining ready;
     private readonly Guid quiz;
 
     public TakeReadyTrainingTests()
@@ -40,6 +40,22 @@ public sealed class TakeReadyTrainingTests
         Assert.Equal(hasGames ? [quiz] : [], Assert.Single(days.Delivery.Days!).GameIds);
         Assert.Equal([quiz], Assert.Single(scene.Grids.Kept[taken.CourseId].Days()).GameIds);
         Assert.Equal([(ready.CourseId, taken.CourseId)], contents.Covers);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_game_that_another_company_made_for_itself_stays_behind(bool hasGames)
+    {
+        var foreign = scene.Game("Jogo da Triwatt", company: Guid.NewGuid()).Id;
+        var day = ready.Days[0];
+        ready = ready with { Days = [day with { GameIds = [foreign, quiz], GamePlaces = [new ProgramGamePlace(foreign, 0), new ProgramGamePlace(quiz, 1)] }] };
+
+        await TakeAsync(hasGames);
+
+        var kept = Assert.Single(scene.Grids.Kept[taken.CourseId].Days());
+        Assert.Equal([quiz], kept.GameIds);
+        Assert.Equal([new ProgramGamePlace(quiz, 1)], kept.GamePlaces);
     }
 
     [Theory]

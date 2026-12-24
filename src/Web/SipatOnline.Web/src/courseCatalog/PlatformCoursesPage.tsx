@@ -155,7 +155,8 @@ export default function PlatformCoursesPage() {
             error={error}
             key={selectedCourse.id}
             library={library}
-            modules={modules}
+            // the operation's games and, in a company's training, the ones it made for itself
+            modules={modules.filter(module => !module.tenantId || module.tenantId === week?.tenantId)}
             onBack={leaveEditor}
             onChanged={async (message, delivers = true) => { if (delivers) changed.current = true; await refresh(true); setNotice(message); }}
             onDuplicate={() => void duplicate(selectedCourse)}
