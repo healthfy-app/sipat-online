@@ -93,7 +93,7 @@ export default function Scrubber({ videoRef, locked, unlocked: unlockedSeconds, 
     </div>
     {hover !== null && duration > 0 && <span className={`sipat-scrubber-tip${hoverLocked ? ' is-locked' : ''}${hoverMarker ? ' has-game' : ''}`}
       style={{ left: `${Math.min(100 - edge, Math.max(edge, hover * 100))}%` }}>
-      {hoverMarker && <strong><Gamepad2 aria-hidden="true" />{hoverMarker.done ? texts.gameDone : texts.game}: {hoverMarker.title}</strong>}
+      {hoverMarker && <strong><Gamepad2 aria-hidden="true" /><span>{hoverMarker.done ? texts.gameDone : texts.game}: <span data-no-translate>{hoverMarker.title}</span></span></strong>}
       {hoverLocked ? <span><Lock aria-hidden="true" />{texts.watchToUnlock}</span> : <span>{clock(hoverSeconds)}</span>}
     </span>}
   </div>;

@@ -17,6 +17,7 @@ const sizes = {
  */
 export function Dialog({
   title,
+  named = false,
   description,
   onClose,
   busy = false,
@@ -25,6 +26,8 @@ export function Dialog({
   children,
 }: {
   title: string;
+  /** The title is somebody's name for the thing (a video, a link), and not words of ours. */
+  named?: boolean;
   description?: ReactNode;
   onClose: () => void;
   busy?: boolean;
@@ -65,10 +68,10 @@ export function Dialog({
         >
           <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
             <div className="grid gap-1">
-              <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-snug tracking-tight">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-snug tracking-tight" data-no-translate={named || undefined}>{title}</DialogPrimitive.Title>
               {description
                 ? <DialogPrimitive.Description className="m-0 text-sm text-muted-foreground">{description}</DialogPrimitive.Description>
-                : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
+                : <DialogPrimitive.Description className="sr-only" data-no-translate={named || undefined}>{title}</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close
               aria-label={`Fechar ${title.toLowerCase()}`}

@@ -6,6 +6,7 @@ import * as api from '@/api';
 import EntriesPage from './EntriesPage';
 import { entryRow as row } from '@/test/entryRow';
 import { entryPageOf } from '@/test/entryPage';
+import { whole } from '@/test/whole';
 import { entriesChanged } from './entryStatus';
 
 vi.mock('@/api', async importOriginal => ({
@@ -44,23 +45,23 @@ describe('an order of a CNPJ that already is a company', () => {
     const user = userEvent.setup();
     show();
 
-    expect(await screen.findByText('CNPJ de cliente: Aurora')).toBeVisible();
+    expect(await screen.findByText(whole('CNPJ de cliente: Aurora'))).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^Juntar à empresa Aurora/ }));
     expect(api.joinOrderToCompany).not.toHaveBeenCalled();
     const asked = within(screen.getByRole('dialog', { name: 'Juntar à empresa Aurora?' }));
-    expect(asked.getByText(/A empresa Boa Safra, criada por este pedido, será inativada/)).toBeVisible();
+    expect(asked.getByText(whole(/A empresa Boa Safra, criada por este pedido, será inativada/))).toBeVisible();
     await user.click(asked.getByRole('button', { name: 'Juntar à empresa Aurora' }));
 
     expect(api.joinOrderToCompany).toHaveBeenCalledWith('e1', 'k1');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('agora é outra SIPAT da Aurora'));
-    expect(screen.getByText('Renovação · Boa Safra')).toBeVisible();
+    expect(screen.getByText(whole('Renovação · Boa Safra'))).toBeVisible();
     expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
   });
 
   it('marks a renewal and offers no join for it', async () => {
     have(row({ renewal: true, companyId: 'k1', knownCompany: known }));
     show();
-    expect(await screen.findByText('Renovação · Boa Safra')).toBeVisible();
+    expect(await screen.findByText(whole('Renovação · Boa Safra'))).toBeVisible();
     expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
   });
 

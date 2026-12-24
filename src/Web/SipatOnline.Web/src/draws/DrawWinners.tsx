@@ -45,8 +45,8 @@ export function DrawWinners({ live, celebrate, onReplay }: { live: DrawLive; cel
           <Avatar className="size-16 bg-white/15 font-display text-xl text-white ring-2 ring-signal" name={winner.name} picture={winner.picture ?? null} />
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className="truncate text-[0.6875rem] font-bold tracking-[0.08em] text-signal uppercase">{prizeLabel(winner.prize, winner.prizeName)}</span>
-            <strong className="truncate font-display text-lg leading-tight font-bold text-white">{winner.name}</strong>
-            <span className="truncate text-sm text-white/65">{[winner.unitName, winner.sectorName].filter(Boolean).join(' · ') || '\u00a0'}</span>
+            <strong className="truncate font-display text-lg leading-tight font-bold text-white" data-no-translate>{winner.name}</strong>
+            <span className="truncate text-sm text-white/65" data-no-translate>{[winner.unitName, winner.sectorName].filter(Boolean).join(' · ') || '\u00a0'}</span>
           </span>
           {photo && <PrizePhoto alt="" className="size-12 rounded-xl bg-none bg-white/[0.08] ring-1 ring-white/15" url={photo} />}
         </li>;

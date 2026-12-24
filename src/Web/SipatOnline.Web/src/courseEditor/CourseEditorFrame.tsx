@@ -84,7 +84,7 @@ export default function CourseEditorFrame({
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-primary">
               <span className="shrink-0 uppercase tracking-[0.06em]">Treinamento da empresa</span>
               <span aria-hidden="true">·</span>
-              <span className="truncate">{week.sipatTitle} · {week.companyName}</span>
+              <span className="truncate" data-no-translate>{week.sipatTitle} · {week.companyName}</span>
             </span>
             <span className="text-xs text-muted-foreground">Cada título é um dia. O que você salvar aqui vai para os dias do treinamento; o treinamento original do Conteúdo não muda.</span>
           </div>

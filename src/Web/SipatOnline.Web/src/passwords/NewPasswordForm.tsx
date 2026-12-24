@@ -54,7 +54,7 @@ export function NewPasswordForm({ company }: { company: string }) {
 
   return <RecoveryCard icon={LockKeyhole} title="Crie a sua senha nova" titleId="new-password">
     <form className="grid gap-4" onSubmit={event => void save(event)}>
-      <p className="m-0 text-center text-sm leading-relaxed text-muted-foreground">Ela passa a valer no portal da {company} assim que você salvar.</p>
+      <p className="m-0 text-center text-sm leading-relaxed text-muted-foreground">Ela passa a valer no portal da <span data-no-translate>{company}</span> assim que você salvar.</p>
       <label className="grid gap-1.5 text-sm font-medium" htmlFor="new-password-field">Senha nova
         <span className="relative">
           <Input aria-describedby="new-password-hint" autoComplete="new-password" autoFocus className="h-11 pr-11" id="new-password-field" minLength={passwordMinLength}

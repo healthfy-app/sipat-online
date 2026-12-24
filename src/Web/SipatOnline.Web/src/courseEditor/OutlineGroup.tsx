@@ -35,7 +35,7 @@ export default function OutlineGroup({ group, groupIndex, groupCount, isCollapse
     return { atStart: groupIndex === 0 && index === 0, atEnd: groupIndex === groupCount - 1 && index === last };
   };
   return (
-    <section aria-label={group.title} className="grid gap-0.5">
+    <section aria-label={group.title} className="grid gap-0.5" data-no-translate="hints">
       <div className="group/title flex items-center gap-1 rounded-md bg-accent py-1.5 pl-1 pr-2">
         <button
           aria-expanded={!isCollapsed}

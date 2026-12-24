@@ -48,7 +48,7 @@ export default function FilePicker({
         <Upload /> {buttonLabel}
       </label>
       {file !== undefined && (
-        <span className="min-w-0 truncate text-sm text-muted-foreground">{file ? file.name : 'Nenhum arquivo selecionado'}</span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground" data-no-translate={file ? true : undefined}>{file ? file.name : 'Nenhum arquivo selecionado'}</span>
       )}
     </div>
   );

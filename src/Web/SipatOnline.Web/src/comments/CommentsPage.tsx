@@ -127,7 +127,7 @@ export default function CommentsPage() {
   );
 
   return <PageContent>
-    <Page>
+    <Page data-sample={tasting || undefined}>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
         description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : unplaced ? ', só de quem está sem unidade' : ''}.`}
@@ -143,7 +143,7 @@ export default function CommentsPage() {
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
           <NativeSelect id="comments-training" onChange={event => setTrainingId(event.target.value)} value={trainingId}>
             <option value="">Todos os treinamentos</option>
-            {desk.trainings.map(training => <option key={training.id} value={training.id}>{training.title}</option>)}
+            {desk.trainings.map(training => <option data-no-translate="name" key={training.id} value={training.id}>{training.title}</option>)}
           </NativeSelect>
         </Field>}
         <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground sm:max-w-md">
@@ -180,7 +180,7 @@ export default function CommentsPage() {
               : <ul className="m-0 grid list-none divide-y divide-border overflow-hidden rounded-lg bg-card p-0 shadow-card">
                 {muted.map(person => <li className="flex items-center gap-3 px-4 py-3" key={person.userId}>
                   <span className="grid min-w-0 flex-1">
-                    <strong className="truncate text-sm">{person.name}</strong>
+                    <strong className="truncate text-sm" data-no-translate="name">{person.name}</strong>
                     <span className="text-xs text-muted-foreground">Silenciado {commentTime(person.mutedAt)}</span>
                   </span>
                   <Button onClick={() => void act(() => setCommentMuted(person.userId, false).then(() => setMuted(list => list && list.filter(other => other.userId !== person.userId))), `${person.name} voltou a poder escrever.`, list => list)} size="sm" variant="outline">Liberar</Button>

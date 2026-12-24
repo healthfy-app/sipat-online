@@ -116,7 +116,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
           className={cn('group relative aspect-[3/4] min-w-0 cursor-pointer rounded-xl border-0 bg-transparent p-0 disabled:cursor-default @lg:aspect-[4/5]',
             'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary focus-visible:outline-solid',
             shaking.includes(card) && 'motion-safe:animate-card-shake')}
-          disabled={visible || revealed.length === 2} key={card} onClick={() => flip(card)} type="button">
+          data-no-translate={visible && !isMatched ? 'hints' : undefined} disabled={visible || revealed.length === 2} key={card} onClick={() => flip(card)} type="button">
           <span className={cn('absolute inset-0 transition-[transform] duration-480 ease-[cubic-bezier(.2,.8,.25,1.15)] [transform-style:preserve-3d] motion-reduce:transition-none',
             visible ? '[transform:rotateY(180deg)]' : 'group-enabled:group-hover:[transform:translateY(-3px)_rotateY(8deg)]')}>
             <span aria-hidden="true" className={cardBack}>
@@ -129,7 +129,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
                 isMatched ? 'bg-success text-white' : isFirst ? 'bg-accent text-accent-foreground' : 'bg-warning-soft text-warning')}>
                 {isMatched ? <Check className="size-5" /> : <Icon className="size-5" />}
               </span>
-              <span className="text-[0.8125rem] leading-tight font-semibold [overflow-wrap:anywhere] @lg:text-sm">{text}</span>
+              <span className="text-[0.8125rem] leading-tight font-semibold [overflow-wrap:anywhere] @lg:text-sm" data-no-translate>{text}</span>
             </span>
           </span>
         </button>;

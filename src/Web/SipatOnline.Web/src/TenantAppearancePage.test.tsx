@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import TenantAppearancePage from './TenantAppearancePage';
 import { colorContrast, tenantTheme } from './branding';
 import { saveTenantAppearance, type TenantBranding } from './api';
+import { whole } from '@/test/whole';
 
 vi.mock('./api', () => ({ saveTenantAppearance: vi.fn() }));
 const tenant: TenantBranding = {
@@ -82,7 +83,7 @@ describe('company identity settings', () => {
     await user.upload(screen.getByLabelText('Selecionar capa da entrada'), new File(['x'], 'animado.gif', { type: 'image/gif' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Selecione uma capa PNG, JPEG ou WebP de até 1,5 MB.');
     await user.upload(screen.getByLabelText('Selecionar capa da entrada'), banner);
-    await screen.findByText('banner.png · pronto para salvar');
+    await screen.findByText(whole('banner.png · pronto para salvar'));
     expect(screen.getByRole('img', { name: 'Prévia da capa da entrada' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Salvar identidade visual' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
@@ -100,7 +101,7 @@ describe('company identity settings', () => {
     render(<TenantAppearancePage tenant={tenant} onSaved={onSaved} />);
     const user = userEvent.setup();
     await user.upload(screen.getByLabelText('Selecionar logo PNG'), logo);
-    await screen.findByText('company.png · pronto para salvar');
+    await screen.findByText(whole('company.png · pronto para salvar'));
     fireEvent.change(screen.getByLabelText('Selecionar cor principal'), { target: { value: '#234567' } });
     expect(onSaved).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Salvar identidade visual' }));

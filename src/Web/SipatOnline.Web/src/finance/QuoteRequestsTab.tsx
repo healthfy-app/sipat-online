@@ -69,13 +69,13 @@ export function QuoteRequestsTab() {
                 <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap tabular-nums">{brasiliaMoment(row.requestedAt)}</TableCell>
                   <TableCell>
-                    <span className="block font-medium">{row.name}</span>
+                    <span className="block font-medium" data-no-translate>{row.name}</span>
                     <a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu orçamento ${row.number}`)}`}>{row.email}</a>
                     {/* the column that says how it left is hidden on narrow screens */}
                     {row.delivery === 'email-held' && <span className="block text-sm font-medium text-destructive lg:hidden">O e-mail não saiu</span>}
                   </TableCell>
                   <TableCell className="max-md:hidden">
-                    <span className="block">{row.company ?? '—'}</span>
+                    <span className="block" data-no-translate>{row.company ?? '—'}</span>
                     {row.cnpj && <span className="text-sm text-muted-foreground tabular-nums">{row.cnpj}</span>}
                   </TableCell>
                   <TableCell>

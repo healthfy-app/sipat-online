@@ -46,8 +46,8 @@ function DayHeading({ word, position, date, title, subtitle }: { word: string; p
       {position !== null && <span className="rounded-full bg-signal px-[0.6rem] py-[0.15rem] text-[0.75rem] font-extrabold tracking-[0.04em] text-forest uppercase">{word} {position}</span>}
       {date && <span className="inline-flex items-center gap-[0.3rem] text-[0.875rem] font-semibold text-ink-soft first-letter:uppercase"><CalendarDays aria-hidden="true" className="size-[0.95rem]" />{date}</span>}
     </p>}
-    <h1 className="m-0 text-[clamp(1.375rem,2.2vw,1.875rem)] leading-[1.15] font-extrabold tracking-[-0.02em] text-forest wrap-anywhere max-[641px]:text-[1.25rem]">{title}</h1>
-    {subtitle && <p className="m-0 mt-[0.2rem] text-[0.9375rem] font-semibold text-ink-soft">{subtitle}</p>}
+    <h1 className="m-0 text-[clamp(1.375rem,2.2vw,1.875rem)] leading-[1.15] font-extrabold tracking-[-0.02em] text-forest wrap-anywhere max-[641px]:text-[1.25rem]" data-no-translate="name">{title}</h1>
+    {subtitle && <p className="m-0 mt-[0.2rem] text-[0.9375rem] font-semibold text-ink-soft" data-no-translate>{subtitle}</p>}
   </div>;
 }
 

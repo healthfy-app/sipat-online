@@ -33,14 +33,14 @@ export default function SingleCollaboratorForm({ fields: { form, field, activeUn
       hint={form.unit === later ? 'Sem unidade, a pessoa não aparece para nenhum coordenador e só recebe o que é da empresa inteira.' : undefined}>
       <NativeSelect disabled={onlyUnit !== null} id="add-unit" required {...field('unit')}>
         <option value="">Escolha a unidade</option>
-        {activeUnits.map(unit => <option key={unit.id} value={unit.name}>{unit.name}</option>)}
+        {activeUnits.map(unit => <option data-no-translate key={unit.id} value={unit.name}>{unit.name}</option>)}
         {!mine && <option value={later}>Definir depois</option>}
       </NativeSelect>
     </Field>}
     {activeUnits.length > 0 && <Field hint={!formUnitId ? 'Escolha a unidade para ver os setores dela.' : activeSectors.length === 0 ? `Esta unidade ainda não tem setores. Crie em ${mine ? '“Setores”, no nome da unidade.' : 'Cadastro.'}` : undefined} htmlFor="add-sector" label="Setor">
       <NativeSelect disabled={activeSectors.length === 0} id="add-sector" {...field('sector')}>
         <option value="">Sem setor</option>
-        {activeSectors.map(sector => <option key={sector.id} value={sector.name}>{sector.name}</option>)}
+        {activeSectors.map(sector => <option data-no-translate key={sector.id} value={sector.name}>{sector.name}</option>)}
       </NativeSelect>
     </Field>}
     <Field hint={passwordRulesHint} htmlFor="add-password" label="Senha inicial">

@@ -38,18 +38,18 @@ export default function SheetPreview({ preview, rejected, sheet: { destination, 
       {destination === later && <span className="text-xs text-muted-foreground">Elas não aparecem para nenhum coordenador e só recebem o que é da empresa inteira, até alguém colocá-las em uma unidade.</span>}
     </div>}
     {scopeNote && scopeNote.filled + scopeNote.other > 0 && <p className="m-0 rounded-md bg-accent px-3 py-2 text-sm" role="note">
-      {scopeNote.filled > 0 && <>{pluralize(scopeNote.filled, 'linha sem unidade', 'linhas sem unidade')}: quem ainda não tem uma entra em <strong>{scopeUnit}</strong>{unitScope.mine ? '. ' : ', a escolhida no topo. '}</>}
+      {scopeNote.filled > 0 && <>{pluralize(scopeNote.filled, 'linha sem unidade', 'linhas sem unidade')}: quem ainda não tem uma entra em <strong data-no-translate>{scopeUnit}</strong>{unitScope.mine ? '. ' : ', a escolhida no topo. '}</>}
       {scopeNote.other > 0 && <>{pluralize(scopeNote.other, 'linha é de outra unidade e fica', 'linhas são de outra unidade e ficam')} na unidade da planilha.</>}
     </p>}
     {(counts.newUnits?.length ?? 0) > 0 && <p className="m-0 text-sm text-muted-foreground">
-      {counts.newUnits!.length === 1 ? 'Unidade nova, será criada' : `${counts.newUnits!.length} unidades novas serão criadas`}: <strong className="text-foreground">{counts.newUnits!.join(', ')}</strong>
+      {counts.newUnits!.length === 1 ? 'Unidade nova, será criada' : `${counts.newUnits!.length} unidades novas serão criadas`}: <strong className="text-foreground" data-no-translate>{counts.newUnits!.join(', ')}</strong>
     </p>}
     {(counts.newSectors?.length ?? 0) > 0 && <p className="m-0 text-sm text-muted-foreground">
-      {counts.newSectors!.length === 1 ? 'Setor novo, será criado' : `${counts.newSectors!.length} setores novos serão criados`}: <strong className="text-foreground">{counts.newSectors!.join(', ')}</strong>
+      {counts.newSectors!.length === 1 ? 'Setor novo, será criado' : `${counts.newSectors!.length} setores novos serão criados`}: <strong className="text-foreground" data-no-translate>{counts.newSectors!.join(', ')}</strong>
     </p>}
     {rejected.length > 0 && <ul className="m-0 grid max-h-32 list-none gap-0.5 overflow-auto p-0 text-xs text-warning">
       {rejected.slice(0, 8).map(item => <li key={item.row}>Linha {item.row}{item.login ? ` · ${item.login}` : ''}: {item.message}</li>)}
-      {rejected.length > 8 && <li>e mais {rejected.length - 8}</li>}
+      {rejected.length > 8 && <li>{`e mais ${rejected.length - 8}`}</li>}
     </ul>}
   </div>;
 }

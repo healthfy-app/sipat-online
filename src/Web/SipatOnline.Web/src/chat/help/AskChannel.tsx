@@ -173,8 +173,8 @@ export function AskedConversation({ kind, id, drafts, onThread, onChanged, onOri
             </div>
             {thread.origin && onOrigin && (
               <div className="flex flex-wrap gap-1.5">
-                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>Ver o pedido de {first}</StripButton>
-                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>Responder a {first} com este texto</StripButton>}
+                <StripButton icon={CornerUpLeft} onClick={() => onOrigin(thread.origin!.id)}>{`Ver o pedido de ${first}`}</StripButton>
+                {said && <StripButton icon={MessageSquareReply} onClick={() => onOrigin(thread.origin!.id, said.body)}>{`Responder a ${first} com este texto`}</StripButton>}
               </div>
             )}
           </div>

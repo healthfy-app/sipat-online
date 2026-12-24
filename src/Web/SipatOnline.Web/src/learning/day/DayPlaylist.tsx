@@ -63,7 +63,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
           {game.outcome === 'completed' ? <Check className={checkIcon} /> : <Gamepad2 className="size-[1.1rem] stroke-[2.25]" />}
         </span>
         <span className={copy}>
-          <span className={itemTitle}>{game.title}</span>
+          <span className={itemTitle} data-no-translate>{game.title}</span>
           <span className={meta}>
             <Gamepad2 aria-hidden="true" className={kindMark} />
             Jogo
@@ -88,7 +88,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
         return (
           <Fragment key={lesson.id}>
           <li className={row} style={{ '--i': lessonIndex } as CSSProperties}>
-            {showSection && <p className="m-0 mx-1 mt-[0.6rem] mb-[0.3rem] text-[0.75rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">{lesson.sectionTitle}</p>}
+            {showSection && <p className="m-0 mx-1 mt-[0.6rem] mb-[0.3rem] text-[0.75rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase" data-no-translate="name">{lesson.sectionTitle}</p>}
             <button
               aria-current={isCurrent ? 'step' : undefined}
               className={cn(item, isCurrent ? currentItem : otherItem)}
@@ -102,7 +102,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
                   : standing.numberOf(lesson)}
               </span>
               <span className={copy}>
-                <span className={itemTitle}>{lesson.title}</span>
+                <span className={itemTitle} data-no-translate>{lesson.title}</span>
                 {lesson.isBonus
                   ? <span className={cn(meta, 'font-medium')}><Play aria-hidden="true" className={cn(kindMark, 'fill-current')} />{extraLabel(lesson)}</span>
                   : <span className={meta}>

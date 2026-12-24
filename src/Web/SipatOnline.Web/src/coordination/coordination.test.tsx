@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { forgetCompanyPeople } from '@/collaborators/companyPeople';
+import { whole } from '@/test/whole';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import AdministrationPanel from './AdministrationPanel';
 import DelegateDialog, { inWords } from './DelegateDialog';
@@ -77,7 +78,7 @@ describe('delegating the coordination of a unit', () => {
     expect(screen.getByRole('dialog', { name: 'Mudar coordenação' })).toBeVisible();
     expect(dialog.getByRole('button', { name: 'Salvar' })).toBeDisabled();
     await user.click(dialog.getByRole('checkbox', { name: /Vila Velha/ }));
-    expect(dialog.getByText('A pessoa deixa de ver Vila Velha agora. O que ela montou continua da unidade.')).toBeVisible();
+    expect(dialog.getByText(whole('A pessoa deixa de ver Vila Velha agora. O que ela montou continua da unidade.'))).toBeVisible();
     await user.click(dialog.getByRole('button', { name: 'Retirar coordenação' }));
     expect(api.setCoordination).toHaveBeenCalledWith('maria', []);
     expect(onDone).toHaveBeenCalledWith('Maria Souza não coordena mais nenhuma unidade.');
@@ -87,7 +88,7 @@ describe('delegating the coordination of a unit', () => {
     vi.mocked(api.delegateCoordination).mockResolvedValue({ delegated: 1, kept: [{ id: 'bia', name: 'Bia Reis', reason: 'Está sem unidade.' }] });
     const { dialog, user, onDone } = await open([{ id: 'ana', name: 'Ana Costa', unitId: 'serra' }, { id: 'bia', name: 'Bia Reis', unitId: null }]);
     expect(dialog.getByRole('radio', { name: /Cada uma coordena a própria unidade/ })).toBeChecked();
-    expect(dialog.getByText('Ficam de fora, sem unidade: Bia Reis.')).toBeVisible();
+    expect(dialog.getByText(whole('Ficam de fora, sem unidade: Bia Reis.'))).toBeVisible();
     await user.click(dialog.getByRole('button', { name: 'Delegar coordenação' }));
     expect(api.delegateCoordination).toHaveBeenCalledWith({ userIds: ['ana', 'bia'], own: true });
     const kept = within(await screen.findByRole('dialog', { name: 'Nem todos receberam a coordenação' }));

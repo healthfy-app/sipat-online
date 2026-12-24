@@ -26,7 +26,7 @@ export default function FirstCoordinationCard({ personId }: { personId: string }
   return <section aria-label="Sua coordenação" className="relative grid gap-4 rounded-xl border border-primary/25 bg-accent p-5">
     <button aria-label="Fechar" className="absolute top-3 right-3 m-0 grid size-9 min-h-0 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-card hover:text-foreground" onClick={close} type="button"><X aria-hidden="true" className="size-4" /></button>
     <div className="grid gap-1 pr-8">
-      <h2 className="m-0 text-lg font-semibold tracking-tight">Agora você coordena {inWords(units.map(unit => unit.name))}</h2>
+      <h2 className="m-0 text-lg font-semibold tracking-tight">Agora você coordena <span data-no-translate>{inWords(units.map(unit => unit.name))}</span></h2>
       <p className="m-0 text-sm text-muted-foreground">Você acompanha e cuida de {units.length === 1 ? 'quem é desta unidade' : 'quem é destas unidades'}, e continua fazendo os seus treinamentos.</p>
     </div>
     <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">

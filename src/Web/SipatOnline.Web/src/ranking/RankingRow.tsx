@@ -31,7 +31,7 @@ export function RankingRow({ entry, index, first, jumped, people, mine, best, re
       <RankingAvatar className={cn('size-10 text-sm text-white', entry.mine ? 'bg-(--rank-strong)' : 'bg-(--rank-ink)')} key={entry.picture} name={entry.name} picture={entry.picture} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <strong className="flex min-w-0 items-center gap-1.5 text-base leading-tight font-bold">
-          <span className="truncate">{entry.name}</span>
+          <span className="truncate" data-no-translate>{entry.name}</span>
           {entry.mine && <span className="shrink-0 rounded-full bg-(--rank-strong) px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-white uppercase">{mine}</span>}
         </strong>
         <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] leading-tight text-moss-506">
@@ -40,7 +40,7 @@ export function RankingRow({ entry, index, first, jumped, people, mine, best, re
             <span className="sr-only"> estrelas</span>{entry.detail && <span aria-hidden="true"> ·</span>}
           </span>}
           <span className="truncate">
-            {people ? entry.detail : [entry.detail, `${entry.players} de ${entry.members} jogaram`].filter(Boolean).join(' · ')}
+            {entry.detail && <span data-no-translate>{entry.detail}</span>}{!people && <>{entry.detail && ' · '}{`${entry.players} de ${entry.members} jogaram`}</>}
           </span>
         </span>
         {!people && <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-mist-78">

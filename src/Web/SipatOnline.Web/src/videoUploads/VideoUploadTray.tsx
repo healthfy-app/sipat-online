@@ -169,7 +169,7 @@ export default function VideoUploadTray() {
               </p>
               <ul className="m-0 grid max-h-24 list-none gap-0.5 overflow-y-auto p-0 text-xs text-muted-foreground">
                 {interrupted.map((entry) => (
-                  <li className="truncate" key={entry.key} title={entry.fileName}>{entry.fileName} · {formatBytes(entry.sizeBytes)}</li>
+                  <li className="truncate" data-no-translate="hints" key={entry.key} title={entry.fileName}><span data-no-translate>{entry.fileName}</span> · {formatBytes(entry.sizeBytes)}</li>
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ export default function VideoUploadTray() {
               {sorted.map((item) => (
                 <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-border/70 py-2.5 pr-2 pl-4 last:border-b-0" key={item.id}>
                   <div className="grid min-w-0 gap-0.5">
-                    <span className="truncate text-[0.8125rem] font-medium" title={item.file.name}>{item.title}</span>
+                    <span className="truncate text-[0.8125rem] font-medium" data-no-translate title={item.file.name}>{item.title}</span>
                     <span className={cn(
                       'truncate text-xs tabular-nums',
                       item.status === 'failed' ? 'font-medium text-destructive'

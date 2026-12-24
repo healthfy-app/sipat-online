@@ -61,7 +61,7 @@ export function CourseCoverEditor({
           className="grid aspect-video w-full content-center justify-items-center gap-1.5 overflow-hidden rounded-md border border-dashed border-input bg-[radial-gradient(ellipse_at_80%_10%,--alpha(var(--color-signal)/35%),transparent_55%),linear-gradient(145deg,var(--brand-soft),var(--canvas))] p-4 text-center"
         >
           <span className="text-[0.625rem] font-bold tracking-[0.1em] text-primary">PRÉVIA DA CAPA</span>
-          <strong className="max-w-full text-lg leading-tight [overflow-wrap:anywhere] [text-wrap:balance]">{course.title}</strong>
+          <strong className="max-w-full text-lg leading-tight [overflow-wrap:anywhere] [text-wrap:balance]" data-no-translate>{course.title}</strong>
           <small className="text-xs text-muted-foreground">Imagem opcional · formato 16:9</small>
         </div>
       )}
@@ -206,7 +206,7 @@ export function VideoUploadForm({
                     value={item.title}
                   />
                   <span className="truncate text-xs text-muted-foreground">
-                    {item.file.name} · {formatBytes(item.file.size)}
+                    <span data-no-translate>{item.file.name}</span> · {formatBytes(item.file.size)}
                   </span>
                   {item.problem && <span className="text-xs font-medium text-destructive">{item.problem}</span>}
                 </div>
