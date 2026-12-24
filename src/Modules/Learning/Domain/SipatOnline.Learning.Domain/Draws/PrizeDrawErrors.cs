@@ -20,6 +20,10 @@ public static class PrizeDrawErrors
     public static DomainError EmptyPool { get; } =
         new("draw.empty_pool", "Ninguém cumpre a regra escolhida: a urna ficaria vazia.", ErrorKind.Conflict);
 
+    /// <summary>The last one of the urn was not there: the absence is kept, as whoever was drawn does not go back to the urn, and the round can only be skipped.</summary>
+    public static DomainError NobodyLeft { get; } =
+        new("draw.nobody_left", "A ausência ficou gravada e não sobrou ninguém na urna para sortear. Pule esta rodada.", ErrorKind.Conflict);
+
     public static DomainError RoundInvalid { get; } =
         new("draw.round_invalid", "Esta rodada não é a da vez.", ErrorKind.Conflict);
 

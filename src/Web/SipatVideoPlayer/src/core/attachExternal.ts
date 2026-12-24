@@ -60,20 +60,20 @@ export function createExternalTracker(options: ExternalTrackerOptions): External
   }
   const passedMilestone = createMilestoneWatch();
 
-  /** True when the sample was a jump: blocked ones go back, allowed ones close the range watched so far. */
-  function handleJump(currentS: number): boolean {
-    if (Math.abs(currentS - last) <= JUMP_S) return false;
+  /** Whether the sample was a jump, and what came of it: a blocked one goes back, an allowed one closes the range watched so far. */
+  function handleJump(currentS: number): 'blocked' | 'allowed' | null {
+    if (Math.abs(currentS - last) <= JUMP_S) return null;
     if (rules.watchInOrder && currentS > Math.max(coverage.furthestS, last) + 1) {
       const back = Math.max(coverage.furthestS, 0);
       control?.seek(back);
       emit({ type: 'seekBlocked' });
       last = back;
-      return true;
+      return 'blocked';
     }
     const closed = coverage.onSeeking(currentS);
     last = currentS;
     if (closed && closed.endMs > closed.startMs) void save('seeked', { positionMs: closed.endMs, range: closed });
-    return true;
+    return 'allowed';
   }
 
   const callbacks: ProviderCallbacks = {
@@ -99,11 +99,14 @@ export function createExternalTracker(options: ExternalTrackerOptions): External
     },
     ended(currentS) {
       const end = duration || currentS;
-      if (!handleJump(end)) {
+      const jump = handleJump(end);
+      playing = false;
+      // dragged to the end past what was watched: it went back, so nothing ended
+      if (jump === 'blocked') { emit({ type: 'paused' }); return; }
+      if (!jump) {
         sample(end);
         last = end;
       }
-      playing = false;
       void save('ended').then(() => { emit({ type: 'ended' }); });
     },
     time(currentS) {

@@ -16,7 +16,8 @@ export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, o
   shownLast: DrawRound | null;
   rolling: boolean;
   busy: boolean;
-  onPick: (round: number, absent?: boolean) => void;
+  /** `absent`: the winner on the stage who is not there, so someone else is drawn. */
+  onPick: (round: number, absent?: string) => void;
   onNext: () => void;
   onSkip: (round: number) => void;
 }) {
@@ -42,7 +43,7 @@ export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, o
             <span className="text-sm text-white/70">{stage.left === 1 ? 'pessoa na urna' : 'pessoas na urna'}{draw.chances === 'PerDay' && ` · ${plural(stage.leftChances, 'chance', 'chances')}`}</span>
           </div>}
       {!rolling && <div className="flex flex-wrap justify-center gap-2">
-        {stage.winner && shownLast?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={busy} onClick={() => onPick(stage.index, true)} variant="outline">
+        {stage.winner && shownLast?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={busy} onClick={() => onPick(stage.index, stage.winner?.personId)} variant="outline">
           <UserX aria-hidden="true" />Não está presente: sortear outra pessoa
         </Button>}
         {current && (stage.winner || stage.skipped) && <Button className="bg-signal text-forest-deep hover:bg-signal/90" onClick={onNext}>Próximo prêmio</Button>}

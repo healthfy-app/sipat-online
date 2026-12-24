@@ -64,13 +64,18 @@ public sealed class ParticipationReportTests
     }
 
     [Fact]
-    public async Task Someone_out_of_a_coordinator_s_units_is_as_if_they_did_not_exist() =>
-        Assert.Equal(LearningErrors.ReportedPersonNotFound, (await Person(Coordinator, new FakeReach(new HashSet<Guid>()), new())).Error);
+    public async Task Someone_out_of_reach_or_who_does_not_exist_is_not_found_whoever_asks()
+    {
+        var nobody = new FakeReach(new HashSet<Guid>());
+
+        Assert.Equal(LearningErrors.ReportedPersonNotFound, (await Person(Coordinator, nobody, new())).Error);
+        Assert.Equal(LearningErrors.ReportedPersonNotFound, (await Person(CompanyReach.Administrator, nobody, new())).Error);
+    }
 
     [Fact]
     public async Task Someone_with_no_training_yet_has_an_empty_report()
     {
-        var report = (await Person(CompanyReach.Administrator, new FakeReach(new HashSet<Guid>()), new())).Value;
+        var report = (await Person(CompanyReach.Administrator, new FakeReach(new HashSet<Guid> { scene.Participant.Id }), new())).Value;
 
         Assert.Equal((scene.Participant.Id, string.Empty, string.Empty), (report.ParticipantId, report.LoginIdentifier, report.DisplayName));
         Assert.Empty(report.Tracks);

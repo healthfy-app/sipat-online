@@ -50,9 +50,13 @@ public sealed class DrawApiTests
         Assert.Equal(winner, Winner(await DoAsync("rounds/0/pick"), round: 0));
         AssertRefused(await DoAsync("publish", HttpStatusCode.Conflict), PrizeDrawErrors.Unfinished);
 
-        // the other one is not there to take the second prize, and nobody else is left: the round ends without a winner
-        Assert.NotEqual(winner, Winner(await DoAsync("rounds/1/pick"), round: 1));
-        AssertRefused(await DoAsync("rounds/1/pick?absent=true", HttpStatusCode.Conflict), PrizeDrawErrors.EmptyPool);
+        // the other one is not there to take the second prize, and nobody else is left: the round ends without a winner. An
+        // absence that does not say whose it is, or of who is not the winner of the round, marks nobody
+        var other = Winner(await DoAsync("rounds/1/pick"), round: 1);
+        Assert.NotEqual(winner, other);
+        AssertRefused(await DoAsync("rounds/1/pick?absent=true", HttpStatusCode.BadRequest), DrawErrors.AbsentUnknown);
+        Assert.Equal(other, Winner(await DoAsync($"rounds/1/pick?absent=true&personId={winner}"), round: 1));
+        AssertRefused(await DoAsync($"rounds/1/pick?absent=true&personId={other}", HttpStatusCode.Conflict), PrizeDrawErrors.NobodyLeft);
         Assert.True((await DoAsync("rounds/1/skip")).GetProperty("rounds")[1].GetProperty("skipped").GetBoolean());
         Assert.Equal("Published", (await DoAsync("publish")).GetProperty("status").GetString());
         AssertRefused(await DoAsync("cancel", HttpStatusCode.Conflict), DrawErrors.Closed);

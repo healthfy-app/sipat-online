@@ -225,7 +225,7 @@ POST /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | 
 POST /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,dayId:Guid?,id:Guid?,mode:DrawMode,name:String,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,rule:DrawRule,sipatEventId:Guid,time:String,unitIds:IReadOnlyList<Guid>}
 POST /api/admin/draws/{drawId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 POST /api/admin/draws/{drawId:guid}/publish | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
-POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32,absent:Query:Boolean?
+POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32,absent:Query:Boolean?,personId:Query:Guid?
 POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/skip | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32
 POST /api/admin/help/requests/{id:long}/close | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 POST /api/admin/help/requests/{id:long}/messages | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}

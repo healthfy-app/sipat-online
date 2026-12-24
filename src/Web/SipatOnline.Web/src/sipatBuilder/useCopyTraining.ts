@@ -11,7 +11,7 @@ export function useCopyTraining(state: BuilderState, { isNew, basePath, createTr
   createTraining: (data: Parameters<typeof createSipatEvent>[0]) => ReturnType<typeof createSipatEvent>;
 }) {
   const navigate = useNavigate();
-  const { sipat, name, startDate, plans, setBusy, setError, setSipat, setDays, setOpensByDay, setStage, setDirty, setNotice } = state;
+  const { sipat, name, startDate, plans, setBusy, setError, setDays, setOpensByDay, setStage, setDirty, setNotice } = state;
   return async function copyFrom(sourceId: string) {
     setBusy(true); setError('');
     try {
@@ -19,7 +19,7 @@ export function useCopyTraining(state: BuilderState, { isNew, basePath, createTr
       if (!target) {
         const first = isValidDate(startDate) ? startDate : brasiliaToday();
         const created = await createTraining({ title: name.trim() || `SIPAT ${new Date().getFullYear()}`, description: null, startsAt: `${first}T00:00:00.000Z`, endsAt: `${addDays(first, 1)}T00:00:00.000Z` });
-        setSipat(created); target = created.id;
+        target = created.id;
       }
       const copied = (await copySipatPlan(target, sourceId)).map(fromProgramDay);
       const base = isValidDate(startDate) ? startDate : null;

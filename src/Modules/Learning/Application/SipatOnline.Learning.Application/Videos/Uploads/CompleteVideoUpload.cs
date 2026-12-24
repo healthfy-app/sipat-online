@@ -7,10 +7,15 @@ namespace SipatOnline.Learning.Application.Videos.Uploads;
 
 /// <summary>
 /// Registers what the browser sent straight to the bucket, after checking that it exists, fits the size limit and starts
-/// like the declared format. An object that fails the checks is deleted.
+/// like the declared format. Refused, it leaves nothing behind: neither the file nor the "Uploading" entry opened with it.
 /// </summary>
 public sealed class CompleteVideoUpload(
-    VideoAcceptance acceptance, NewVideos newVideos, IVideoLibraryReads library, IDirectVideoUploadStore bucket, IPlatformCourseVideoStorage storage)
+    VideoAcceptance acceptance,
+    NewVideos newVideos,
+    IVideoLibraryReads library,
+    IVideoLibraryStore entries,
+    IDirectVideoUploadStore bucket,
+    IPlatformCourseVideoStorage storage)
     : IUseCase<CompleteVideoUploadCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(CompleteVideoUploadCommand command, CancellationToken cancellationToken)
@@ -26,11 +31,11 @@ public sealed class CompleteVideoUpload(
         if (await bucket.InspectAsync(command.VideoId, cancellationToken) is not { } uploaded) return VideoErrors.UploadNotFound;
         if (VideoFileCheck.Refuse(uploaded) is { } refused)
         {
-            await bucket.DeleteAsync(command.VideoId, CancellationToken.None);
+            await DiscardAsync(command.VideoId, opened is not null, promoted: false);
             return refused;
         }
 
-        var (promoted, registered) = (false, false);
+        var (promoted, answered) = (false, false);
         try
         {
             // with conversion on, the upload already sits where the conversion reads the original from
@@ -43,31 +48,36 @@ public sealed class CompleteVideoUpload(
 
             var video = await newVideos.RegisterAsync(
                 command.VideoId, accepted.Value, new StoredPlatformVideo(uploaded.ContentType, uploaded.SizeBytes), opened is not null, cancellationToken);
-            registered = video.IsSuccess;
+            answered = true;
+            if (!video.IsSuccess) await DiscardAsync(command.VideoId, opened is not null, promoted);
             return video;
         }
         finally
         {
-            if (!registered) await DiscardAsync(command.VideoId, promoted);
+            // something failed on the way: an upload still in the bucket waits there with its entry, for another try to
+            // complete it without sending it again
+            if (!answered && (opened is null || promoted)) await DiscardAsync(command.VideoId, opened is not null, promoted);
         }
     }
 
     /// <summary>
-    /// The files of a video that did not reach the library. A concurrent complete of the same id may have registered it
-    /// meanwhile, or be about to: the video it registered keeps its files, and the one it moved is not this one's to delete.
+    /// The files of a video that did not reach the library, and its "Uploading" entry. A concurrent complete of the same id
+    /// may have registered it meanwhile, or be about to: the video it registered keeps its files, and the one it moved is not
+    /// this one's to delete.
     /// </summary>
-    private async Task DiscardAsync(Guid videoId, bool promoted)
+    private async Task DiscardAsync(Guid videoId, bool hasEntry, bool promoted)
     {
         if (await IsRegisteredAsync(videoId)) return;
         await bucket.DeleteAsync(videoId, CancellationToken.None);
         if (promoted) await storage.DeleteAsync(videoId, CancellationToken.None);
+        if (hasEntry) await entries.DeleteUploadingAsync(videoId, CancellationToken.None);
     }
 
     private async Task<bool> IsRegisteredAsync(Guid videoId)
     {
         try
         {
-            return await library.FindAsync(videoId, CancellationToken.None) is not null;
+            return await library.FindAsync(videoId, CancellationToken.None) is { Status: not PlatformVideoStatus.Uploading };
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
