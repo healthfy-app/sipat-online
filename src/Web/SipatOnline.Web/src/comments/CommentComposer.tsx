@@ -4,6 +4,7 @@ import { quiet, solid } from './commentStyles';
 import { MAXIMUM } from './commentText';
 import { Writing } from './writingContext';
 import { sayError } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /** Where a comment or an answer is written. Ctrl+Enter sends it; what is refused stays written, with the reason under it. */
 export function CommentComposer({ label, placeholder, action, busyAction, text, onText, onSend, onCancel, autoFocus = false }: {
@@ -19,8 +20,7 @@ export function CommentComposer({ label, placeholder, action, busyAction, text, 
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, send: sending } = useSending(sayError);
   const [focused, setFocused] = useState(false);
   const tell = useContext(Writing);
   const writing = focused || text.trim().length > 0;
@@ -31,9 +31,7 @@ export function CommentComposer({ label, placeholder, action, busyAction, text, 
   const send = async () => {
     const body = text.trim();
     if (!body || busy) return;
-    setBusy(true);
-    setError('');
-    try { await onSend(body); } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
+    await sending(() => onSend(body));
   };
   return (
     <form className="grid min-w-0 gap-2" onSubmit={(event: FormEvent) => { event.preventDefault(); void send(); }}>
