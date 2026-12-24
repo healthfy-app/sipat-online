@@ -55,10 +55,15 @@ internal sealed class ParticipantWorld : ITenantContext, ICurrentActor, IAuditTr
 
     public bool IsInRole(string role) => false;
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record)
     {
         audit.Add(record);
         Steps.Add("audit");
+    }
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
+    {
+        Queue(record);
         return Task.CompletedTask;
     }
 

@@ -396,9 +396,11 @@ public sealed class SipatEventUseCaseTests
     {
         public List<AuditRecord> Records { get; } = [];
 
-        public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+        public void Queue(AuditRecord record) => Records.Add(record);
+
+        public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
         {
-            Records.Add(record);
+            Queue(record);
             return Task.CompletedTask;
         }
     }

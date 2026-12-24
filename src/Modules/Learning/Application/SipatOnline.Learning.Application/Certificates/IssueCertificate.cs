@@ -21,7 +21,7 @@ public sealed class IssueCertificate(LearningActor actor, CertificateCandidates 
         var issued = await issuing.IssueAsync(new(tenant.Value, participantId, command.SipatEventId, clock.GetUtcNow()), cancellationToken);
         if (!issued.IsSuccess) return issued;
         // it is kept in a transaction of its own: the line is written after it
-        await audit.WriteNowAsync(new AuditRecord(participantId.ToString("D"), tenant, "learning.certificate.requested",
+        await audit.KeepAsync(new AuditRecord(participantId.ToString("D"), tenant, "learning.certificate.requested",
             "participation_certificate", issued.Value.Id.ToString("D"), clock.GetUtcNow()), cancellationToken);
         return issued;
     }

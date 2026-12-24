@@ -104,9 +104,11 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     // ICurrentActor, IAuditTrail, ICompanyPeopleStore
     public bool IsInRole(string role) => false;
 
-    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    public void Queue(AuditRecord record) => written.Add(record);
+
+    public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
     {
-        written.Add(record);
+        Queue(record);
         return Task.CompletedTask;
     }
 

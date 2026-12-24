@@ -283,9 +283,11 @@ public sealed class CompanyAccountUseCaseTests
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-        public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+        public void Queue(AuditRecord record) => audit.Add(record);
+
+        public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
         {
-            audit.Add(record);
+            Queue(record);
             return Task.CompletedTask;
         }
     }
