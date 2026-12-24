@@ -12,7 +12,8 @@ import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { OverviewTab } from './OverviewTab';
 import { PaymentAccountTab } from './PaymentAccountTab';
 import { QuoteRequestsTab } from './QuoteRequestsTab';
-import { RemoveSaleDialog, SaleDialog, type SaleTarget } from './SaleDialog';
+import { RemoveSaleDialog } from './RemoveSaleDialog';
+import { SaleDialog, type SaleTarget } from './SaleDialog';
 import { SalesTab } from './SalesTab';
 import { getErrorMessage } from '@/lib/errorMessage';
 
