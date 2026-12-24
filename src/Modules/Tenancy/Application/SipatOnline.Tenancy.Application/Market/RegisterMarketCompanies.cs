@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
@@ -19,7 +20,7 @@ public sealed class RegisterMarketCompanies(OperationDesk operation, IMarketComp
         var companies = new List<MarketCompany>(command.Companies.Count);
         foreach (var item in command.Companies)
         {
-            var company = MarketCompanyRules.Check(item, clock.GetUtcNow());
+            var company = MarketCompanyRules.Check(item.ToDraft(), clock.GetUtcNow());
             if (!company.IsSuccess) return company.Error;
             companies.Add(company.Value);
         }

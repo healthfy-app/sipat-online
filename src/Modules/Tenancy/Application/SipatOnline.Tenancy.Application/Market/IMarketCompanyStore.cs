@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Market;
+
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>Where the companies of the market are kept.</summary>

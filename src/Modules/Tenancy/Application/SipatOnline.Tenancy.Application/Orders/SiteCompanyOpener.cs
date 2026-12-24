@@ -4,6 +4,7 @@ using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Application.Provisioning;
+using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Orders;
