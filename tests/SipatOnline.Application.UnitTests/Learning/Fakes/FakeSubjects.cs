@@ -21,7 +21,7 @@ internal sealed class FakeSubjects(params VideoSubject[] listed) : ISubjectStore
 
     public Task<IReadOnlyList<VideoSubject>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<VideoSubject>>(Listed);
 
-    public Task<VideoSubject?> FindNamedAsync(string name, CancellationToken cancellationToken) =>
+    public Task<VideoSubject?> HoldNamedAsync(string name, CancellationToken cancellationToken) =>
         Task.FromResult(Listed.FirstOrDefault(subject => string.Equals(subject.Name, name, StringComparison.OrdinalIgnoreCase)));
 
     public Task<bool> AllExistAsync(IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken) =>
@@ -45,6 +45,9 @@ internal sealed class FakeSubjects(params VideoSubject[] listed) : ISubjectStore
     Task<IReadOnlyList<VideoSubjects>> IVideoSubjectStore.ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<VideoSubjects>>(
             [.. OfVideos.GroupBy(row => row.VideoId, row => row.SubjectId).Select(video => new VideoSubjects(video.Key, [.. video]))]);
+
+    public async Task<IReadOnlyList<VideoSubjects>> OfVideosAsync(IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken) =>
+        [.. (await ((IVideoSubjectStore)this).ListAsync(cancellationToken)).Where(video => videoIds.Contains(video.VideoId))];
 
     public Task<IReadOnlyList<ChangedVideo>> ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)
     {
