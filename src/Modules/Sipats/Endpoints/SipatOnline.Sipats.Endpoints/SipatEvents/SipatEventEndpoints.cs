@@ -8,7 +8,7 @@ using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Endpoints.SipatEvents;
 
-/// <summary>The company's trainings: the list, one of them, a new one, its name and dates, and putting it out, off and back.</summary>
+/// <summary>The company's trainings: the list, one of them, a new one, its name and dates, and calling it off and back.</summary>
 public static class SipatEventEndpoints
 {
     public static IEndpointRouteBuilder MapSipatEventEndpoints(this IEndpointRouteBuilder endpoints)
@@ -57,16 +57,6 @@ public static class SipatEventEndpoints
                 .ToHttp(training => Results.Ok(ToResponse(training))))
             .RequirePlan(PlanFeature.Grid)
             .WithName("UpdateSipatEvent");
-
-        group.MapPost("/{sipatEventId:guid}/publish", async (
-                Guid sipatEventId,
-                IUseCase<PublishSipatEventCommand, SipatEvent> publishTraining,
-                CancellationToken cancellationToken) =>
-            (await publishTraining.HandleAsync(new PublishSipatEventCommand(sipatEventId), cancellationToken))
-                .ToHttp(training => Results.Ok(ToResponse(training))))
-            .RequirePlan(PlanFeature.Grid)
-            .RequireAuthorization("ManageCompany")
-            .WithName("PublishSipatEvent");
 
         group.MapPost("/{sipatEventId:guid}/cancel", async (
                 Guid sipatEventId,

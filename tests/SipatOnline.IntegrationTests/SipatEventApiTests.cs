@@ -12,6 +12,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Contracts;
 using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Tenancy.Domain.Tenants;
 using Testcontainers.PostgreSql;
@@ -97,14 +98,9 @@ public sealed class SipatEventApiTests
         var participantListResponse = await participantClient.GetAsync("/api/admin/sipats");
         Assert.Equal(HttpStatusCode.Forbidden, participantListResponse.StatusCode);
 
-        csrfToken = await GetAntiforgeryTokenAsync(client);
-        var publishResponse = await SendJsonWithAntiforgeryAsync(
-            client,
-            HttpMethod.Post,
-            $"/api/admin/sipats/{created.Id:D}/publish",
-            new { },
-            csrfToken);
-        Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+        // it goes out with its days, in the Learning module, which asks this for it and writes the line of the history
+        await using (var launch = factory.Services.CreateAsyncScope())
+            Assert.Null(await launch.ServiceProvider.GetRequiredService<ITrainingRecords>().PublishAsync(created.Id, CancellationToken.None));
 
         csrfToken = await GetAntiforgeryTokenAsync(client);
         var updatePublishedResponse = await SendJsonWithAntiforgeryAsync(
@@ -159,7 +155,7 @@ public sealed class SipatEventApiTests
             .Select(entry => entry.Action)
             .ToArrayAsync();
         Assert.Equal(
-            ["sipat.created", "sipat.published", "sipat.updated", "sipat.cancelled", "sipat.updated", "sipat.reactivated"],
+            ["sipat.created", "sipat.updated", "sipat.cancelled", "sipat.updated", "sipat.reactivated"],
             auditActions);
     }
 

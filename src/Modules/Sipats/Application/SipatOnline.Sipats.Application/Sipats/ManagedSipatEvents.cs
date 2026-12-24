@@ -43,14 +43,12 @@ public sealed class ManagedSipatEvents(
         // one that ended stays as it was
         if (await window.RefuseFrozenAsync(found.Value.EndsAt, cancellationToken) is { } ended) return ended;
 
-        var (endsBefore, liveBefore) = (found.Value.EndsAt, found.Value.Status == SipatEventStatus.Published);
+        var endsBefore = found.Value.EndsAt;
         var changed = change(found.Value);
         if (!changed.IsSuccess) return changed;
 
-        // a new end, or going out, ends by the company's last day; cancelling or bringing back one still running does not ask
-        var goesLive = !liveBefore && changed.Value.Status == SipatEventStatus.Published;
-        if ((changed.Value.EndsAt != endsBefore || goesLive) && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late)
-            return late;
+        // a new end is by the company's last day; cancelling or bringing back one still running does not ask
+        if (changed.Value.EndsAt != endsBefore && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late) return late;
 
         await store.SaveAsync(changed.Value, cancellationToken);
         return changed;

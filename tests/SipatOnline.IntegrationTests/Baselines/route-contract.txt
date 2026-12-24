@@ -252,7 +252,6 @@ POST /api/admin/signup/roster/ | auth=policy:ManageCompany,policy:ManageUnits | 
 POST /api/admin/sipats/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
 POST /api/admin/sipats/from-ready | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{courseId:Guid,endsOn:DateOnly?,opensByDay:Boolean?,startsOn:DateOnly,weekdaysOnly:Boolean?}
 POST /api/admin/sipats/{sipatEventId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
-POST /api/admin/sipats/{sipatEventId:guid}/publish | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
 POST /api/admin/sipats/{sipatEventId:guid}/reactivate | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
 POST /api/admin/sipats/{sipatEventId:guid}/tracks | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid,request:Body:{description:String,title:String}
 POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid,sourceId:Path:Guid

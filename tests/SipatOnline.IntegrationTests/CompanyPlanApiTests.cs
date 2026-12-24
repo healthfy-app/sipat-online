@@ -230,7 +230,6 @@ public sealed class CompanyPlanApiTests
             (HttpMethod.Put, $"/api/admin/sipats/{sipatId}", new { title = "Outro nome", description = (string?)null, startsAt = start, endsAt = start.AddDays(1) }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/copy-from/{sipatId}", new { }),
             (HttpMethod.Put, $"/api/admin/sipats/{sipatId}/audience", new { targets = Array.Empty<object>() }),
-            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/publish", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/cancel", new { }),
             (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/reactivate", new { }),
