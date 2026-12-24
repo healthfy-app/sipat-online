@@ -32,33 +32,31 @@ public sealed class SubjectTests
     }
 
     [Fact]
-    public async Task A_video_or_a_game_goes_only_into_assuntos_of_the_list()
+    public async Task A_game_goes_only_into_assuntos_of_the_list()
     {
-        var (video, game) = (scene.Video(), scene.Game());
-        var ofVideo = new SetVideoSubjects(scene.Access, scene.Library, subjects, subjects, scene.Changes);
-        var ofGame = new SetGameSubjects(scene.Access, scene.Games, subjects, subjects, scene.Changes);
+        var game = scene.Game();
+        var set = new SetGameSubjects(scene.Access, scene.Games, subjects, subjects, scene.Changes);
 
-        Assert.Equal([Fire.Id], (await ofVideo.HandleAsync(new SetVideoSubjectsCommand(video.Id, [Fire.Id, Fire.Id]), default)).Value.SubjectIds);
-        Assert.Equal([Fire.Id], (await ofGame.HandleAsync(new SetGameSubjectsCommand(game.Id, [Fire.Id, Fire.Id]), default)).Value.SubjectIds);
-        Assert.Empty((await ofVideo.HandleAsync(new SetVideoSubjectsCommand(video.Id, null), default)).Value.SubjectIds);
-
-        Assert.Equal(SubjectErrors.NotListed, (await ofVideo.HandleAsync(new SetVideoSubjectsCommand(video.Id, [Guid.NewGuid()]), default)).Error);
-        Assert.Equal(SubjectErrors.NotListed, (await ofGame.HandleAsync(new SetGameSubjectsCommand(game.Id, [Guid.NewGuid()]), default)).Error);
-        Assert.Equal(VideoErrors.NotFound, (await ofVideo.HandleAsync(new SetVideoSubjectsCommand(Guid.NewGuid(), [Fire.Id]), default)).Error);
-        Assert.Equal(GameErrors.ModuleNotFound, (await ofGame.HandleAsync(new SetGameSubjectsCommand(Guid.NewGuid(), [Fire.Id]), default)).Error);
-        Assert.Equal((2, 1), (subjects.OfVideos.Count, subjects.OfGames.Count));
+        Assert.Equal([Fire.Id], (await set.HandleAsync(new SetGameSubjectsCommand(game.Id, [Fire.Id, Fire.Id]), default)).Value.SubjectIds);
+        Assert.Equal(SubjectErrors.NotListed, (await set.HandleAsync(new SetGameSubjectsCommand(game.Id, [Guid.NewGuid()]), default)).Error);
+        Assert.Equal(GameErrors.ModuleNotFound, (await set.HandleAsync(new SetGameSubjectsCommand(Guid.NewGuid(), [Fire.Id]), default)).Error);
+        Assert.Single(subjects.OfGames);
     }
 
     [Fact]
     public async Task Many_videos_change_at_once_when_what_comes_in_is_on_the_list()
     {
+        var (old, one, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        subjects.OfVideos.Add((one, old));
         var change = new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes);
-        var asked = BulkVideoChange.Of([Guid.NewGuid()], [Fire.Id], [Guid.NewGuid()]);
 
-        Assert.True((await change.HandleAsync(new ChangeVideosSubjectsCommand(asked), default)).IsSuccess);
-        Assert.Same(asked, subjects.Changed);
+        Assert.True((await change.HandleAsync(new ChangeVideosSubjectsCommand([one, other, one], [Fire.Id], [old]), default)).IsSuccess);
+        Assert.Equal([(one, Fire.Id), (other, Fire.Id)], subjects.OfVideos.OrderBy(row => row.VideoId == other));
         Assert.Equal(SubjectErrors.NotListed,
-            (await change.HandleAsync(new ChangeVideosSubjectsCommand(asked with { Add = [Guid.NewGuid()] }), default)).Error);
+            (await change.HandleAsync(new ChangeVideosSubjectsCommand([one], [Guid.NewGuid()], null), default)).Error);
+        Assert.Equal(VideoErrors.TooManyAtOnce,
+            (await change.HandleAsync(new ChangeVideosSubjectsCommand([.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())], [Fire.Id], null), default)).Error);
+        Assert.Equal(2, subjects.OfVideos.Count);
     }
 
     [Fact]

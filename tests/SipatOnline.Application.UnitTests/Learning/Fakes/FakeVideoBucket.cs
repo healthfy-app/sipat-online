@@ -36,6 +36,7 @@ internal sealed class FakeVideoBucket(List<string> journal) : IDirectVideoUpload
 
     public Task DeleteAsync(Guid videoId, CancellationToken ct)
     {
+        Arrived = null;
         journal.Add("bucket:delete");
         return Task.CompletedTask;
     }

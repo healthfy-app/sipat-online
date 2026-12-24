@@ -34,5 +34,10 @@ internal sealed class FakeCategories(params CourseCategory[] kept) : ICategorySt
         return Task.FromResult(at >= 0);
     }
 
-    public Task<bool> DeleteAsync(Guid categoryId, CancellationToken cancellationToken) => Task.FromResult(Kept.RemoveAll(item => item.Id == categoryId) > 0);
+    public Task<CourseCategory?> DeleteAsync(Guid categoryId, CancellationToken cancellationToken)
+    {
+        var category = Kept.Find(item => item.Id == categoryId);
+        if (category is not null) Kept.Remove(category);
+        return Task.FromResult(category);
+    }
 }

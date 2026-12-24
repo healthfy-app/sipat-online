@@ -9,6 +9,8 @@ namespace SipatOnline.Learning.Infrastructure.Distribution;
 /// <summary>The days of a company as rows: what a change is worked out from, and the change written over them.</summary>
 public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, ILogger<EfPublishedDays> logger) : IPublishedDays
 {
+    public Task HoldAsync(Guid trackId, CancellationToken cancellationToken) => DayTurn.OfChangeAsync(db, trackId, cancellationToken);
+
     public async Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken)
     {
         var current = await db.LearningTracks.OfCompany(companyId).Where(track => track.Id == trackId)
@@ -50,8 +52,7 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, IL
         content.ContentJson = FrozenContent.Write(next.Content);
         await db.SaveChangesAsync(cancellationToken);
 
-        // an answer is known by its game's place: first every one that moves steps out, then each lands in its new place.
-        // Last of all, so the answers people are giving now wait the least
+        // an answer is known by its game's place: first every one that moves steps out, then each lands in its new place
         foreach (var (from, _) in change.Answers) await RenameAsync(companyId, day, from, ActivityIds.MovingPrefix + from, cancellationToken);
         foreach (var (from, to) in change.Answers) await RenameAsync(companyId, day, ActivityIds.MovingPrefix + from, to, cancellationToken);
     }

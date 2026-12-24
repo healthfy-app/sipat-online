@@ -10,6 +10,9 @@ internal sealed class FakeCompanyVideoAccounts(bool termsAccepted = true) : ICom
 
     public CompanyVideoRoom Room { get; init; } = new(UsedBytes: 0, QuotaBytes: CompanyVideoQuota.StandardBytes);
 
+    /// <summary>The company whose room was held for the last video.</summary>
+    public Guid? Held { get; private set; }
+
     /// <summary>The video left out of the last count.</summary>
     public Guid? Except { get; private set; }
 
@@ -24,6 +27,12 @@ internal sealed class FakeCompanyVideoAccounts(bool termsAccepted = true) : ICom
         var first = !TermsAccepted;
         TermsAccepted = true;
         return Task.FromResult(first);
+    }
+
+    public Task HoldAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        Held = companyId;
+        return Task.CompletedTask;
     }
 
     public Task<CompanyVideoRoom> RoomAsync(Guid companyId, Guid? except, CancellationToken cancellationToken)

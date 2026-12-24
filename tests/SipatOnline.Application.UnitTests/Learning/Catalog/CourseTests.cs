@@ -69,7 +69,19 @@ public sealed class CourseTests
         Assert.Equal(CatalogErrors.TitleInvalid, await Refused(new(Guid.NewGuid(), " ", null, PlatformCourseStatus.Draft, true)));
         Assert.Equal(CatalogErrors.CourseNotFound, await Refused(new(Guid.NewGuid(), "Altura", null, PlatformCourseStatus.Published, true)));
         Assert.Equal(CatalogErrors.PublishRequiresVideo, await Refused(new(course.Id, "Altura", null, PlatformCourseStatus.Published, true)));
-        Assert.Empty(scene.Journal);
+        Assert.DoesNotContain("commit", scene.Journal);
+    }
+
+    [Fact]
+    public async Task One_emptied_by_somebody_else_a_moment_ago_is_not_published()
+    {
+        var course = scene.Course(PlatformCourseStatus.Draft, null, scene.Video());
+        scene.Grids.WhileWaiting = () => scene.Grids.Kept[course.Id] = TrainingGrid.Empty;
+
+        var published = await Update(scene).HandleAsync(new(course.Id, "Altura", null, PlatformCourseStatus.Published, true), default);
+
+        Assert.Equal(CatalogErrors.PublishRequiresVideo, published.Error);
+        Assert.Equal(PlatformCourseStatus.Draft, scene.Courses.Kept[course.Id].Status);
     }
 
     [Fact]
@@ -83,7 +95,7 @@ public sealed class CourseTests
         Assert.Equal(("Altura e escadas", "Texto", false, GamificationGameType.Memory),
             (changed.Value.Title, changed.Value.Description, changed.Value.GamificationEnabled, changed.Value.GameType));
         Assert.Equal("Altura e escadas", scene.Courses.Followed[course.Id]);
-        Assert.Equal(["begin", "training:title", "course:update", "audit:learning.platform_course.updated", "commit"], scene.Journal);
+        Assert.Equal(["begin", "course:held", "training:title", "course:update", "audit:learning.platform_course.updated", "commit"], scene.Journal);
     }
 
     [Theory]
@@ -161,7 +173,7 @@ public sealed class CourseTests
 
     private static CreateCourse Create(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Changes);
 
-    private static UpdateCourseDetails Update(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Courses, scene.Changes);
+    private static UpdateCourseDetails Update(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.CourseChanges);
 
     private static DuplicateCourse Duplicate(CatalogScene scene) =>
         new(scene.Access, scene.Courses, new CourseCopying(scene.Courses, scene.Grids, scene.Stops, scene.Courses), scene.Changes);

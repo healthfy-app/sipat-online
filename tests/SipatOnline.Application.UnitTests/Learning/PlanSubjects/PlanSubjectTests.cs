@@ -54,7 +54,7 @@ public sealed class PlanSubjectTests
     public async Task An_assunto_is_given_to_a_company_in_its_history_and_given_back_to_everyone()
     {
         var course = scene.Course();
-        var set = new SetSubjectCompany(scene.Access, scene.Courses, new FakeCompanyDirectory((company, "Empresa Cedro")), subjects, scene.Changes);
+        var set = new SetSubjectCompany(scene.Access, scene.Courses, new FakeCompanyDirectory((company, "Empresa Cedro")), subjects, scene.Changes, scene.Lines);
 
         Assert.True((await set.HandleAsync(new SetSubjectCompanyCommand(course.Id, company), default)).IsSuccess);
         Assert.Equal(company, subjects.Owners[course.Id]);
@@ -75,7 +75,7 @@ public sealed class PlanSubjectTests
         Assert.Equal(CatalogErrors.Forbidden, (await new GetPlanSubjects(inside.Access, inside.Courses, subjects).HandleAsync(new GetPlanSubjectsQuery(), default)).Error);
         Assert.Equal(CatalogErrors.Forbidden, (await new SetPlanSubjects(inside.Access, subjects, inside.Changes).HandleAsync(new SetPlanSubjectsCommand("Prata", []), default)).Error);
         Assert.Equal(CatalogErrors.Forbidden,
-            (await new SetSubjectCompany(inside.Access, inside.Courses, new FakeCompanyDirectory(), subjects, inside.Changes)
+            (await new SetSubjectCompany(inside.Access, inside.Courses, new FakeCompanyDirectory(), subjects, inside.Changes, inside.Lines)
                 .HandleAsync(new SetSubjectCompanyCommand(inside.Course().Id, null), default)).Error);
         Assert.Empty(inside.Journal);
     }

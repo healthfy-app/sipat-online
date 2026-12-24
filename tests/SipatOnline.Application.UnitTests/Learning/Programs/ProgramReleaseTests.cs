@@ -53,8 +53,8 @@ public sealed class ProgramReleaseTests
     private Task<Result<ProgramApplication>> ReleaseAsync(ProgramTraining training, DomainError? publication = null, DomainError? delivery = null)
     {
         var (trainings, unitOfWork) = (new JournaledTrainings(journal) { Refused = publication }, new FakeUnitOfWork(journal));
-        var change = new ProgramChange(new FakeCurrentActor(PlatformRoles.ClientAdmin, Guid.NewGuid().ToString()),
-            new AuditedChange(unitOfWork, new FakeAuditTrail(journal)), trainings, TimeProvider.System);
+        var lines = new AuditLines(new FakeCurrentActor(PlatformRoles.ClientAdmin, Guid.NewGuid().ToString()), new FakeTenantContext(training.TenantId), TimeProvider.System);
+        var change = new ProgramChange(new AuditedChange(unitOfWork, new FakeAuditTrail(journal)), lines, trainings);
         return new ProgramRelease(trainings, change, new FakeProgramDelivery(journal, delivery), unitOfWork)
             .ReleaseAsync(training.Id, _ => Task.FromResult(Result<ProgramLaunch>.Success(new ProgramLaunch(training, []))), default);
     }

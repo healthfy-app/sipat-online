@@ -27,7 +27,7 @@ public sealed class CompanyCatalogTests
         var reads = new FakeReads([full, empty], [new PlatformLibraryVideo(scene.Video, 1)]);
         var (category, subject) = (new CourseCategory(Guid.NewGuid(), "Postura"), new VideoSubject(Guid.NewGuid(), "Incêndio"));
         var subjects = new FakeSubjects(subject);
-        subjects.OfVideos.Add(new VideoSubjects(scene.Video.Id, [subject.Id]));
+        subjects.OfVideos.Add((scene.Video.Id, subject.Id));
         var plan = new FakeProgramPlan(hiddenVideo.Id);
 
         var catalog = (await new GetCompanyCatalog(plan, new BlockedVideos(plan, new FakeProgramQueries(), at.Tenant), reads,
@@ -41,7 +41,7 @@ public sealed class CompanyCatalogTests
         Assert.Equal(game, Assert.Single(catalog.Games).Module);
         Assert.Equal([category], catalog.Labels.Categories);
         Assert.Equal([subject], catalog.Labels.Subjects);
-        Assert.Equal(subjects.OfVideos, catalog.Labels.VideoSubjects);
+        Assert.Equal([(scene.Video.Id, subject.Id)], catalog.Labels.VideoSubjects.SelectMany(video => video.SubjectIds, (video, id) => (video.VideoId, id)));
     }
 
     [Fact]

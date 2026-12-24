@@ -21,6 +21,6 @@ public interface ICategoryStore
     /// <summary>False when it is not there.</summary>
     Task<bool> RenameAsync(CourseCategory category, CancellationToken cancellationToken);
 
-    /// <summary>Its trainings stay, in no category. False when it is not there.</summary>
-    Task<bool> DeleteAsync(Guid categoryId, CancellationToken cancellationToken);
+    /// <summary>Its trainings stay, in no category. The one that left; null when it is not there.</summary>
+    Task<CourseCategory?> DeleteAsync(Guid categoryId, CancellationToken cancellationToken);
 }

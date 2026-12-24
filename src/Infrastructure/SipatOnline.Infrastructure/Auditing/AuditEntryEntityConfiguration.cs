@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.BuildingBlocks.Application;
 
 namespace SipatOnline.Infrastructure.Auditing;
 
@@ -15,7 +16,7 @@ public sealed class AuditEntryEntityConfiguration : IEntityTypeConfiguration<Aud
         builder.Property(entry => entry.SubjectType).HasMaxLength(128).IsRequired();
         builder.Property(entry => entry.SubjectId).HasMaxLength(128).IsRequired();
         builder.Property(entry => entry.OccurredAt).IsRequired();
-        builder.Property(entry => entry.Detail).HasMaxLength(500);
+        builder.Property(entry => entry.Detail).HasMaxLength(AuditRecord.MaximumDetailLength);
         builder.HasIndex(entry => new { entry.TenantId, entry.OccurredAt });
         builder.HasIndex(entry => new { entry.SubjectType, entry.SubjectId });
     }

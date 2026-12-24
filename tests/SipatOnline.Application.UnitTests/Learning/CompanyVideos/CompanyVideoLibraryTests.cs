@@ -4,6 +4,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Videos;
@@ -36,7 +37,7 @@ public sealed class CompanyVideoLibraryTests
     {
         var scene = new VideoScene(company);
         var accept = new AcceptVideoTerms(
-            scene.Tenant, scene.Actor, new FakeCompanyVideoAccounts(termsAccepted: false), scene.UnitOfWork, scene.Audit, scene.Clock);
+            scene.Tenant, new FakeCompanyVideoAccounts(termsAccepted: false), scene.Changes, scene.Lines, scene.Clock);
 
         Assert.True((await accept.HandleAsync(new AcceptVideoTermsCommand(), default)).IsSuccess);
         Assert.True((await accept.HandleAsync(new AcceptVideoTermsCommand(), default)).IsSuccess);
@@ -68,25 +69,30 @@ public sealed class CompanyVideoLibraryTests
         var accounts = new FakeCompanyVideoAccounts();
         var scene = new VideoScene();
 
-        var quota = await new SetVideoQuota(accounts, scene.Access, scene.Changes).HandleAsync(new SetVideoQuotaCommand(company, asked), default);
+        var quota = await new SetVideoQuota(scene.Access, accounts, scene.Changes, scene.Lines).HandleAsync(new SetVideoQuotaCommand(company, asked), default);
 
         Assert.Equal(gigabytes * 1024 * 1024 * 1024, quota.Value);
         Assert.Equal((company, asked is null ? null : quota.Value), accounts.QuotaSet);
         // the line is of the company, whoever asks being outside any
         var line = Assert.Single(scene.Audit.Records);
-        Assert.Equal((company, asked is null ? null : "50 GB"), (line.TenantId!.Value.Value, line.Detail));
+        Assert.Equal((company, asked is null ? "padrão" : "50 GB"), (line.TenantId!.Value.Value, line.Detail));
     }
 
     [Fact]
     public async Task A_room_out_of_the_limits_or_for_no_company_is_refused()
     {
         var scene = new VideoScene();
-        var set = new SetVideoQuota(new FakeCompanyVideoAccounts { CompanyExists = false }, scene.Access, scene.Changes);
+        var set = new SetVideoQuota(scene.Access, new FakeCompanyVideoAccounts { CompanyExists = false }, scene.Changes, scene.Lines);
 
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 0), default)).Error);
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 2001), default)).Error);
         Assert.Equal(CompanyVideoErrors.CompanyNotFound, (await set.HandleAsync(new SetVideoQuotaCommand(company, 10), default)).Error);
         Assert.Empty(scene.Audit.Records);
+
+        // a company does not give itself room
+        var inside = new VideoScene(company);
+        Assert.Equal(CatalogErrors.Forbidden, (await new SetVideoQuota(inside.Access, new FakeCompanyVideoAccounts(), inside.Changes, inside.Lines)
+            .HandleAsync(new SetVideoQuotaCommand(company, 10), default)).Error);
     }
 
     [Fact]

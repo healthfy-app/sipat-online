@@ -11,14 +11,13 @@ public sealed class CaptionChanges(CatalogAccess access, AuditedChange changes, 
     public async Task<Result<VideoCaptionState>> SaveAsync(
         Guid videoId, string language, string action, Func<CancellationToken, Task> save, CancellationToken cancellationToken)
     {
-        await RunAsync(save, access.Line(action, "platform_course_video", videoId) with { Detail = language }, cancellationToken);
+        await RunAsync(save, access.Line(action, "platform_course_video", videoId, language), cancellationToken);
         return Result<VideoCaptionState>.Success(await states.OfAsync(videoId, cancellationToken));
     }
 
     /// <summary>A change to the queue as a whole.</summary>
-    /// <param name="detail">What it was about, such as a language; null when the action says it all.</param>
-    public Task OfQueueAsync(string action, Func<CancellationToken, Task> save, string? detail, CancellationToken cancellationToken) =>
-        RunAsync(save, access.Line(action, "caption_queue", "library") with { Detail = detail }, cancellationToken);
+    public Task OfQueueAsync(string action, Func<CancellationToken, Task> save, CancellationToken cancellationToken) =>
+        RunAsync(save, access.Line(action, "caption_queue", "library"), cancellationToken);
 
     private Task<Result<Done>> RunAsync(Func<CancellationToken, Task> save, AuditRecord line, CancellationToken cancellationToken) =>
         changes.RunAsync(

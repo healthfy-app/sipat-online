@@ -24,7 +24,7 @@ public sealed class ProgressSavingTests
 
         var saved = await Position(store, 30_000);
 
-        Assert.Equal(["begin", "hold", "add", "commit"], journal);
+        Assert.Equal(["begin", "hold", "day", "add", "commit"], journal);
         Assert.Same(store.Kept, saved.Value);
         Assert.Equal((30_000L, 80, lesson.RevisionId), (saved.Value.LastPlaybackPositionMilliseconds, saved.Value.CompletionThresholdPercent, saved.Value.RevisionId));
     }
@@ -47,7 +47,7 @@ public sealed class ProgressSavingTests
 
         var saved = await Range(store, 10_000, 40_000);
 
-        Assert.Equal(["begin", "evidence", "hold", "add", "hold", "save", "commit"], journal);
+        Assert.Equal(["begin", "evidence", "hold", "day", "add", "hold", "save", "commit"], journal);
         // what the other one wrote is still there
         Assert.Equal([new WatchedRange(0, 40_000)], saved.Value.WatchedRanges);
     }
@@ -61,6 +61,16 @@ public sealed class ProgressSavingTests
         Assert.Equal(LearningErrors.RevisionMismatch, (await Position(new FakeLessonProgressStore(journal) { CreatedByAnother = other }, 30_000)).Error);
         Assert.DoesNotContain("commit", journal);
         Assert.Equal(0, other.LastPlaybackPositionMilliseconds);
+    }
+
+    [Fact]
+    public async Task A_video_that_left_the_day_while_its_page_was_open_starts_nothing()
+    {
+        var store = new FakeLessonProgressStore(journal) { LeftTheDay = true };
+
+        Assert.Equal(LearningErrors.RevisionMismatch, (await Position(store, 30_000)).Error);
+        Assert.Null(store.Kept);
+        Assert.DoesNotContain("commit", journal);
     }
 
     [Fact]
@@ -80,7 +90,7 @@ public sealed class ProgressSavingTests
         var saved = await Range(store, 0, 85_000);
 
         // the evidence is checked inside the transaction of the save, and one commit keeps both
-        Assert.Equal(["begin", "evidence", "hold", "add", "commit"], journal);
+        Assert.Equal(["begin", "evidence", "hold", "day", "add", "commit"], journal);
         Assert.Equal((85_000L, 85_000L, true), (saved.Value.WatchedMilliseconds, saved.Value.LastPlaybackPositionMilliseconds, saved.Value.IsCompleted));
     }
 

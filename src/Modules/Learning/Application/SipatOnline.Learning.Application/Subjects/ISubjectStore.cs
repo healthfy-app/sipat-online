@@ -15,6 +15,6 @@ public interface ISubjectStore
 
     Task AddAsync(VideoSubject subject, CancellationToken cancellationToken);
 
-    /// <summary>Takes it off the list and off every video and game it was on. False when it was not there.</summary>
-    Task<bool> DeleteAsync(Guid subjectId, CancellationToken cancellationToken);
+    /// <summary>Takes it off the list and off every video and game it was on. The one that left; null when it was not there.</summary>
+    Task<VideoSubject?> DeleteAsync(Guid subjectId, CancellationToken cancellationToken);
 }

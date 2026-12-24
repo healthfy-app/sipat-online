@@ -10,25 +10,16 @@ public sealed class EfVideoSubjectStore(PlatformDbContext db) : IVideoSubjectSto
         (await db.VideoSubjectLinks.AsNoTracking().ToListAsync(cancellationToken)).GroupBy(link => link.VideoId)
         .Select(video => new VideoSubjects(video.Key, [.. video.Select(link => link.SubjectId)])).ToArray();
 
-    public async Task SetAsync(VideoSubjects subjects, CancellationToken cancellationToken)
-    {
-        var current = await db.VideoSubjectLinks.Where(link => link.VideoId == subjects.VideoId).ToListAsync(cancellationToken);
-        db.VideoSubjectLinks.RemoveRange(current.Where(link => !subjects.SubjectIds.Contains(link.SubjectId)));
-        db.VideoSubjectLinks.AddRange(subjects.SubjectIds.Except(current.Select(link => link.SubjectId))
-            .Select(subjectId => new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = subjects.VideoId }));
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChangedVideo>> ChangeAsync(BulkVideoChange change, CancellationToken cancellationToken)
     {
         var videos = await db.PlatformCourseVideos.Where(video => change.VideoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
         var links = await db.VideoSubjectLinks.Where(link => videos.Contains(link.VideoId)).ToListAsync(cancellationToken);
-        db.VideoSubjectLinks.RemoveRange(links.Where(link => change.Remove.Contains(link.SubjectId)));
-        db.VideoSubjectLinks.AddRange(
-            from videoId in videos
-            from subjectId in change.Add
-            where !links.Any(link => link.VideoId == videoId && link.SubjectId == subjectId)
-            select new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = videoId });
+        var changed = change.On(videos, links.ToLookup(link => link.VideoId, link => link.SubjectId));
+        var kept = links.ToDictionary(link => (link.VideoId, link.SubjectId));
+        db.VideoSubjectLinks.RemoveRange(changed.SelectMany(video => video.Removed, (video, subjectId) => kept[(video.VideoId, subjectId)]));
+        db.VideoSubjectLinks.AddRange(changed.SelectMany(
+            video => video.Added, (video, subjectId) => new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = video.VideoId }));
         await db.SaveChangesAsync(cancellationToken);
+        return changed;
     }
 }

@@ -25,6 +25,8 @@ public sealed class SetCompanyTrainingStructure(
             return CompanyTrainingErrors.VideoNotAllowed;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        // held before it is read: what is new in it is what this change brings, not what someone else saved a moment ago
+        await grids.HoldAsync(command.CourseId, cancellationToken);
         var before = (await grids.FindAsync(command.CourseId, cancellationToken)).Videos.Select(video => video.VideoId).ToArray();
         var set = await structure.HandleAsync(new SetCourseStructureCommand(command.CourseId, command.Lessons), cancellationToken);
         if (!set.IsSuccess) return set;

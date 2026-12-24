@@ -33,15 +33,9 @@ public sealed class CatalogLibraryApiTests
         var listed = (await Get(operation, $"{Catalog}/subjects")).EnumerateArray().Select(Id).ToList();
         Assert.True(listed.IndexOf(b) >= 0 && listed.IndexOf(b) < listed.IndexOf(a), "The assuntos are listed by name.");
 
-        // of one video: exactly the ones given
-        await Send(operation, HttpMethod.Put, $"videos/{Guid.NewGuid()}/subjects", new { subjectIds = new[] { a } }, HttpStatusCode.NotFound);
-        AssertRefused(await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { a, Guid.NewGuid() } }, HttpStatusCode.BadRequest),
-            "catalog.subject_not_found", SubjectNotFound);
-        Assert.Equal([a, b], TrainingAudienceScenario.Ids(await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { a, b, a } }), "subjectIds"));
-        await Send(operation, HttpMethod.Put, $"videos/{first}/subjects", new { subjectIds = new[] { b } });
+        // of many videos: the checked ones come in, the unchecked ones leave; a video that is gone is passed over
+        await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first }, add = new[] { b, b } }, HttpStatusCode.NoContent);
         Assert.Equal([(first, b)], await Pairs(operation, "video-subjects", "videoId", "subjectIds"));
-
-        // of many: the checked ones come in, the unchecked ones leave; a video that is gone is passed over
         await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first, second, Guid.NewGuid() }, add = new[] { a }, remove = new[] { b } }, HttpStatusCode.NoContent);
         AssertRefused(await Send(operation, HttpMethod.Put, "videos/subjects", new { videoIds = new[] { first }, add = new[] { Guid.NewGuid() } }, HttpStatusCode.BadRequest),
             "catalog.subject_not_found", SubjectNotFound);

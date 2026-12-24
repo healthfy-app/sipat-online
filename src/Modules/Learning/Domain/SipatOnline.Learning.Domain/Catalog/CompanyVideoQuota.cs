@@ -11,14 +11,16 @@ public static class CompanyVideoQuota
     /// <summary>20 GB, unless the operation set another for the company.</summary>
     public const long StandardBytes = 20L * BytesPerGigabyte;
 
-    private const long BytesPerGigabyte = 1024L * 1024 * 1024;
+    public const int MinimumGigabytes = 1;
 
-    private const int MaximumGigabytes = 2000;
+    public const int MaximumGigabytes = 2000;
+
+    private const long BytesPerGigabyte = 1024L * 1024 * 1024;
 
     public static long For(long? configured) => configured is > 0 ? configured.Value : StandardBytes;
 
     /// <summary>Whether the operation may give a company this room.</summary>
-    public static bool CanBe(int gigabytes) => gigabytes is >= 1 and <= MaximumGigabytes;
+    public static bool CanBe(int gigabytes) => gigabytes is >= MinimumGigabytes and <= MaximumGigabytes;
 
     public static long InBytes(int gigabytes) => gigabytes * BytesPerGigabyte;
 

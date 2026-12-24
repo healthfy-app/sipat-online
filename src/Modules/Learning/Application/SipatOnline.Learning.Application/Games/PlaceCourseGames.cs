@@ -7,19 +7,21 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games between the videos of a training.</summary>
-public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses, IGameReads games, CourseChanges changes)
+public sealed class PlaceCourseGames(CatalogAccess access, IGameReads games, CourseChanges changes)
     : IUseCase<PlaceCourseGamesCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(PlaceCourseGamesCommand command, CancellationToken cancellationToken)
     {
         var permission = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
         if (!permission.IsSuccess) return permission.Error;
-        if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
-        if (command.Placements is not { Count: <= GameLimits.MaximumItems } placements ||
-            placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count))
-            return GameErrors.PlacementInvalid;
-        if (!await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
+        if (command.Placements is not { Count: <= GameLimits.MaximumItems } placements) return GameErrors.PlacementInvalid;
 
-        return await changes.OfGridAsync(command.CourseId, "learning.platform_course.modules_changed", grid => grid.WithGames(placements), cancellationToken);
+        return await changes.OfGridAsync(command.CourseId, "learning.platform_course.modules_changed",
+            async (course, token) =>
+            {
+                if (placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count)) return GameErrors.PlacementInvalid;
+                return await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), token) ? null : GameErrors.ModuleNotFound;
+            },
+            grid => grid.WithGames(placements), cancellationToken);
     }
 }
