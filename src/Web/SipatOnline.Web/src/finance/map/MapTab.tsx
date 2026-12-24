@@ -1,37 +1,28 @@
-import { ArrowLeft } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type MarketFilter, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import type { LastLetter, MarketCompany, PlaceDraft, PlatformCompanyOverview, UnitPlace } from '@/api';
 import { Switch } from '@/components/ui/field';
-import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
-import { cn } from '@/lib/utils';
-import { states, type MapState } from './brazil';
-import { BrazilMap, type CitySpot, type Tone } from './BrazilMap';
-import { loadCities, loadCityMarket, place, type City } from './cities';
+import { BrazilMap, type CitySpot } from './BrazilMap';
+import type { City } from './cities';
 import { CityCard } from './CityCard';
 import { CityDialog } from './CityDialog';
+import { ClientsByState, ClientsHere, WithoutCity } from './ClientLists';
 import { ClientRow } from './ClientRow';
 import { LetterDialog, type LetterTarget } from './LetterDialog';
-import { marketTone, perHundredThousand, sizeOf } from './marketNumbers';
+import { MapHeader, type Layer } from './MapHeader';
 import { MapLegend } from './MapLegend';
+import { describeFor, mapHint, toneFor, viewOf } from './mapView';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
-import { FilterResult, isFiltering, MarketFilters } from './MarketFilters';
-import { CitiesByMarket, MarketSummary, StatesByMarket } from './MarketPanels';
-import { companiesByState, placesOf, spotsOf } from './places';
+import { MarketFilters } from './MarketFilters';
+import { MarketBelow } from './MarketBelow';
+import { MarketSummary } from './MarketPanels';
 import { Sources } from './Sources';
-import { getErrorMessage } from '@/lib/errorMessage';
-import { whole, plural } from '@/lib/format';
-
-/** What the states are painted by: where the clients are, or how many establishments could hold a SIPAT. */
-type Layer = 'clientes' | 'mercado';
-const layers: Record<Layer, string> = { clientes: 'Clientes', mercado: 'Mercado' };
+import { useMapData } from './useMapData';
+import { useMapPlaces } from './useMapPlaces';
 
 const none: CitySpot[] = [];
-const companiesText = (count: number) => plural(count, 'empresa', 'empresas');
 
 /**
  * Where the companies are. The map shows Brazil with a circle on every city that has a company; a state opens when it
@@ -44,126 +35,38 @@ const companiesText = (count: number) => plural(count, 'empresa', 'empresas');
  * reference in the list beside it.
  */
 export function MapTab() {
-  const [companies, setCompanies] = useState<PlatformCompanyOverview[] | null>(null);
-  const [units, setUnits] = useState<UnitPlace[]>([]);
-  const [cities, setCities] = useState<City[] | null>(null);
-  // how many each city has, not who: the companies are thousands, and the list reads them a page at a time
-  const [prospects, setProspects] = useState<Map<number, number>>(new Map());
-  const [filter, setFilter] = useState<MarketFilter>({});
-  const [version, setVersion] = useState(0);
-  const [letters, setLetters] = useState<Map<string, LastLetter>>(new Map());
-  const [chatAddress, setChatAddress] = useState('');
   const [writing, setWriting] = useState<LetterTarget | null>(null);
-  const [finance, setFinance] = useState<FinanceReport | null>(null);
   const [adding, setAdding] = useState(false);
-  const [cityMarket, setCityMarket] = useState<Map<number, { small: number; medium: number }> | null>(null);
-  const [error, setError] = useState('');
-  const [turn, setTurn] = useState(0);
   const [focus, setFocus] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [demos, setDemos] = useState(false);
   const [layer, setLayer] = useState<Layer>('clientes');
   const [placing, setPlacing] = useState<{ company: PlatformCompanyOverview; unit: UnitPlace | null } | null>(null);
   const [notice, setNotice] = useState('');
+  const atMarket = layer === 'mercado';
+  const data = useMapData(atMarket);
+  const { companies, units, cities, prospects, filter, setFilter, version, letters, chatAddress, finance, cityMarket, error, retry } = data;
+  const places = useMapPlaces(data, demos);
+  const { byCode, placed, missing, spots, rings, discs, perState, onMap } = places;
 
-  useEffect(() => {
-    let current = true;
-    Promise.all([getPlatformDashboard(), loadCities(), listUnitPlaces(), listLastLetters()]).then(
-      ([loaded, list, places, book]) => {
-        if (!current) return;
-        setCompanies(loaded); setUnits(places); setCities(list); setError('');
-        setChatAddress(book.chatAddress); setLetters(new Map(book.last.map(letter => [letter.companyId, letter])));
-      },
-      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
-    return () => { current = false; };
-  }, [turn]);
-
-  // the circles follow the filters; the ones of before stay until the new ones come
-  useEffect(() => {
-    let current = true;
-    countMarketCompanies(filter).then(
-      found => { if (current) setProspects(new Map(found.map(item => [item.cityCode, item.count]))); },
-      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
-    return () => { current = false; };
-  }, [filter, version, turn]);
-
-  // the year's sales go in the box of a client's city; without them the map works the same
-  useEffect(() => {
-    let current = true;
-    getFinanceReport().then(report => { if (current) setFinance(report); }, () => undefined);
-    return () => { current = false; };
-  }, []);
-
-  // the market by city is a file of its own, read the first time the market is looked at
-  useEffect(() => {
-    if (layer !== 'mercado' || cityMarket) return;
-    let current = true;
-    loadCityMarket().then(found => { if (current) setCityMarket(found); }, () => undefined);
-    return () => { current = false; };
-  }, [layer, cityMarket]);
-
-  const byCode = useMemo(() => new Map((cities ?? []).map(city => [city.code, city])), [cities]);
-  const counted = useMemo(() => (companies ?? []).filter(company => demos || !company.isDemo), [companies, demos]);
-  const placed = useMemo(() => placesOf(counted, units, byCode), [counted, units, byCode]);
-  const missing = useMemo(() => { const there = new Set(placed.map(item => item.company.id)); return counted.filter(company => !there.has(company.id))
-    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name, 'pt-BR')); }, [counted, placed]);
-  const spots = useMemo(() => spotsOf(placed), [placed]);
-  const rings = useMemo(() => [...prospects].flatMap(([code, count]): CitySpot[] => {
-    const city = byCode.get(code);
-    return city && count > 0 ? [{ code, name: city.name, uf: city.uf, ...place(city), count }] : [];
-  }).sort((a, b) => b.count - a.count), [prospects, byCode]);
-  const discs = useMemo(() => {
-    if (!cityMarket) return [];
-    const found: CitySpot[] = [];
-    for (const [code, size] of cityMarket) {
-      const city = byCode.get(code);
-      if (city) found.push({ code, name: city.name, uf: city.uf, ...place(city), count: size.small + size.medium });
-    }
-    return found.sort((a, b) => b.count - a.count);
-  }, [cityMarket, byCode]);
-  const perState = useMemo(() => companiesByState(placed), [placed]);
-  const onMap = counted.length - missing.length;
-
-  if (error) return <ErrorNote retry={() => { setError(''); setTurn(value => value + 1); }}>{error}</ErrorNote>;
+  if (error) return <ErrorNote retry={retry}>{error}</ErrorNote>;
   if (!companies || !cities) return <LoadingState>Carregando o mapa...</LoadingState>;
 
-  const state = focus ? states.find(item => item.uf === focus) ?? null : null;
-  const ranked = states.map(item => ({ ...item, count: perState.get(item.uf) ?? 0 })).filter(item => item.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'));
-  const most = ranked[0]?.count ?? 1;
-  const atMarket = layer === 'mercado';
-  const byMarket = states.map(item => ({ ...item, ...sizeOf(item.uf), count: perState.get(item.uf) ?? 0 })).sort((a, b) => b.obliged - a.obliged);
-  const clients = state ? perState.get(state.uf) ?? 0 : onMap;
-  const toneOf = (uf: string): Tone => {
-    if (atMarket) return marketTone.get(uf) ?? 0;
-    const count = perState.get(uf) ?? 0;
-    return count === 0 ? 0 : count / most > 0.66 ? 4 : count / most > 0.33 ? 3 : 2;
-  };
-  const describe = (item: MapState) => atMarket
-    ? `${item.name}: ${whole(sizeOf(item.uf).obliged)} empresas precisam fazer SIPAT, ${whole(Math.round(perHundredThousand(item.uf)))} a cada 100 mil habitantes; ${companiesText(perState.get(item.uf) ?? 0)} já clientes`
-    : `${item.name}: ${(perState.get(item.uf) ?? 0) === 0 ? 'nenhuma empresa' : companiesText(perState.get(item.uf) ?? 0)}`;
-  const here = placed.filter(item => item.city.uf === focus && (chosen === null || item.city.code === chosen))
-    .sort((a, b) => a.city.name.localeCompare(b.city.name, 'pt-BR') || a.company.name.localeCompare(b.company.name, 'pt-BR'));
-  // a state's cities share the first two digits of their codes
-  const stateCode = focus ? Math.floor((cities.find(city => city.uf === focus)?.code ?? 0) / 100_000) || null : null;
-  const chosenCity = chosen ? byCode.get(chosen) ?? null : null;
-  const chosenMarket = chosen ? cityMarket?.get(chosen) ?? null : null;
-  const topCities = focus ? discs.filter(disc => disc.uf === focus).slice(0, 8) : [];
-  const count = (code: number, by: number) => setProspects(now => new Map(now).set(code, Math.max(0, (now.get(code) ?? 0) + by)));
+  const { state, ranked, most, byMarket, clients, here, stateCode, chosenCity, chosenMarket, topCities } = viewOf(places, { cities, cityMarket, focus, chosen });
   const added = (company: MarketCompany, city: City) => {
-    setFilter({}); setVersion(value => value + 1);
+    data.marketAdded();
     setAdding(false);
     setNotice(`${company.name} está na lista para prospectar, em ${city.name}, ${city.uf}.`);
     setFocus(city.uf); setChosen(city.code);
   };
-  const removed = (company: MarketCompany) => { count(company.cityCode, -1); setNotice(`${company.name} saiu da lista para prospectar.`); };
+  const removed = (company: MarketCompany) => { data.countCity(company.cityCode, -1); setNotice(`${company.name} saiu da lista para prospectar.`); };
   const sent = (letter: LastLetter) => {
-    setLetters(now => new Map(now).set(letter.companyId, letter));
+    data.letterSent(letter);
     setNotice(letter.channel === 'email' ? `E-mail para a ${writing?.name}, em ${letter.to}: sai em instantes.` : `WhatsApp da ${writing?.name} aberto com a mensagem pronta.`);
     setWriting(null);
   };
   const saved = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null, spot: PlaceDraft) => {
-    if (unit) setUnits(list => list.map(item => (item.id === unit.id ? { ...item, ...spot } : item)));
-    else setCompanies(list => (list ?? []).map(item => (item.id === company.id ? { ...item, ...spot } : item)));
+    data.placeSaved(company, unit, spot);
     setPlacing(null);
     const who = unit ? `A unidade ${unit.name} da ${company.name}` : company.name;
     setNotice(city ? `${who} está em ${city.name}, ${city.uf}.` : `${who} saiu do mapa.`);
@@ -177,60 +80,19 @@ export function MapTab() {
   const back = () => { setFocus(null); setChosen(null); };
   const row = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => <ClientRow city={city} company={company} key={unit?.id ?? company.id} last={letters.get(company.id)}
     onPlace={() => setPlacing({ company, unit })} onWrite={() => setWriting({ id: company.id, name: company.name, isClient: true, contact: unit?.contact ?? company.contact ?? null })} unit={unit} />;
+  const hint = mapHint({ atMarket, state, onMap, cityCount: spots.length, stateCount: ranked.length, perState });
 
-  const clientsHere = state && <section aria-labelledby="map-here" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
-    <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 flex-1 text-base font-semibold" id="map-here">{chosenCity ? `Clientes em ${chosenCity.name}, ${chosenCity.uf}` : `Clientes em ${state.name}`}</h2>
-      {chosenCity && <Button onClick={() => setChosen(null)} size="sm" variant="outline">Ver o estado todo</Button>}
-    </div>
-    {here.length > 0
-      ? <ul className="m-0 list-none divide-y divide-border p-0">{here.map(item => row(item.company, item.unit, item.city))}</ul>
-      : <p className="m-0 py-3 text-sm text-muted-foreground">Nenhuma empresa aqui ainda.</p>}
-  </section>;
-  const clientsByState = <section aria-labelledby="map-states" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
-    <h2 className="m-0 text-base font-semibold" id="map-states">Por estado</h2>
-    {ranked.length > 0
-      ? <ul className="m-0 grid list-none gap-1 p-0">
-        {ranked.map(item => <li key={item.uf}>
-          <button className="grid w-full cursor-pointer grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-muted"
-            onClick={() => setFocus(item.uf)} type="button">
-            <span className="truncate font-medium">{item.name}</span>
-            <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(6, (item.count / most) * 100)}%` }} /></span>
-            <span className="font-semibold tabular-nums">{item.count}</span>
-          </button>
-        </li>)}
-      </ul>
-      : <EmptyState description="Diga a cidade de cada empresa na lista abaixo e ela aparece no mapa." title="Nenhuma empresa no mapa" />}
-  </section>;
-  const withoutCity = missing.length > 0 && <section aria-labelledby="map-missing" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
-    <h2 className="m-0 flex items-center gap-2 text-base font-semibold" id="map-missing">Sem cidade<Badge variant="outline">{missing.length}</Badge></h2>
-    <p className="m-0 text-xs text-muted-foreground">Estas empresas ainda não estão no mapa.</p>
-    <ul className={cn('m-0 list-none divide-y divide-border p-0', missing.length > 8 && 'max-h-[26rem] overflow-y-auto pr-1')}>{missing.map(company => row(company, null, null))}</ul>
-  </section>;
+  const clientsHere = state && <ClientsHere city={chosenCity} onWholeState={() => setChosen(null)} places={here} row={row} state={state} />;
+  const clientsByState = <ClientsByState most={most} onOpen={setFocus} ranked={ranked} />;
+  const withoutCity = missing.length > 0 && <WithoutCity companies={missing} row={row} />;
 
   return <div className="grid gap-4">
     <DoneNote>{notice}</DoneNote>
     {atMarket && <MarketFilters filter={filter} onChange={setFilter} />}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card px-5 py-4 shadow-card">
-        <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
-          {state && <Button aria-label="Voltar ao Brasil" onClick={back} size="icon" title="Voltar ao Brasil" variant="outline"><ArrowLeft aria-hidden="true" /></Button>}
-          <div className="grid min-w-0 flex-[1_1_13rem]">
-            <h2 className="m-0 truncate text-base font-semibold" id="map-title">{state ? state.name : 'Brasil'}</h2>
-            {atMarket && isFiltering(filter) ? <FilterResult filter={filter} found={found} onChange={setFilter} /> : <p className="m-0 text-xs text-muted-foreground">
-              {atMarket
-                ? state ? 'Clique em uma bola para aproximar ou ver a cidade' : 'Clique em um estado ou em uma bola para aproximar'
-                : state
-                ? `${companiesText(perState.get(state.uf) ?? 0)} neste estado`
-                : onMap === 0 ? 'Nenhuma empresa no mapa ainda' : `${companiesText(onMap)} em ${plural(spots.length, 'cidade', 'cidades')}, ${plural(ranked.length, 'estado', 'estados')}`}
-            </p>}
-          </div>
-          <div aria-label="O que o mapa mostra" className="flex rounded-md bg-muted p-0.5" role="group">
-            {(Object.keys(layers) as Layer[]).map(key => <button aria-pressed={layer === key} className={cn('cursor-pointer rounded-[5px] border-0 bg-transparent px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground',
-              layer === key && 'bg-card text-foreground shadow-card')} key={key} onClick={() => setLayer(key)} type="button">{layers[key]}</button>)}
-          </div>
-        </div>
-        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px] lg:max-w-[clamp(22rem,calc(100dvh-26.5rem),640px)]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={atMarket ? discs : none} prospects={atMarket ? rings : none} spots={spots} toneOf={toneOf} />
+        <MapHeader filter={filter} found={found} hint={hint} layer={layer} onBack={back} onFilter={setFilter} onLayer={setLayer} state={state} />
+        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px] lg:max-w-[clamp(22rem,calc(100dvh-26.5rem),640px)]" describe={describeFor(atMarket, perState)} focus={focus} onChoose={setChosen} onFocus={setFocus} density={atMarket ? discs : none} prospects={atMarket ? rings : none} spots={spots} toneOf={toneFor(atMarket, perState, most)} />
         <MapLegend market={atMarket} state={state !== null} />
       </section>
 
@@ -240,11 +102,8 @@ export function MapTab() {
           title={chosenCity ? `Para prospectar em ${chosenCity.name}, ${chosenCity.uf}` : state ? `Para prospectar em ${state.name}` : 'Empresas para prospectar'} />
       </div></div> : <div className="grid gap-4">{state ? clientsHere : clientsByState}{withoutCity}</div>}
     </div>
-    {atMarket && !state && <StatesByMarket onOpen={uf => { setFocus(uf); showMap(); }} rows={byMarket} />}
-    {atMarket && state && <div className="grid gap-4 lg:grid-cols-2">
-      <CitiesByMarket cities={topCities} city={chosenCity && chosenMarket ? { name: chosenCity.name, ...chosenMarket } : null} onChoose={code => { setChosen(code); showMap(); }} state={state.name} />
-      {clientsHere}
-    </div>}
+    {atMarket && <MarketBelow byMarket={byMarket} chosenCity={chosenCity} chosenMarket={chosenMarket} clientsHere={clientsHere} onChooseCity={code => { setChosen(code); showMap(); }}
+      onOpenState={uf => { setFocus(uf); showMap(); }} state={state} topCities={topCities} />}
     {atMarket && withoutCity}
     <div className="grid items-stretch gap-4 lg:grid-cols-2">
       <Sources market={atMarket} />
