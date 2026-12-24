@@ -5,8 +5,8 @@ import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { levelOf } from './difficulty';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
+import { GameMessage } from './GameMessage';
 
 const hintAfterSeconds = 15;
 
