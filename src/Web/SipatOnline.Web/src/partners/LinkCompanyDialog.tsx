@@ -6,7 +6,7 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { linkCompanyToPartner, type PartnerOverview } from './api';
-import { getErrorMessage } from '@/lib/errorMessage';
+import { useSending } from '@/lib/useSending';
 
 /**
  * Puts a company that has no partner under this one. Until the site sells through partners, the operation does it here;
@@ -20,22 +20,16 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
 }) {
   const free = companies.filter(company => !company.partnerId && !company.isDemo).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const [companyId, setCompanyId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, send } = useSending();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const company = free.find(item => item.id === companyId);
     if (!company) return;
-    setBusy(true); setError('');
-    try {
+    await send(async () => {
       await linkCompanyToPartner(company.id, partner.id);
       await onLinked(company.name);
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

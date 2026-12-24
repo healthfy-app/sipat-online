@@ -7,6 +7,7 @@ import LoadingState from '../LoadingState';
 import { learner } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';
 import { Closed } from './Closed';
+import { closedSipat } from './closedSipat';
 import { CertificatesPage, ChatWidget, ProfilePage } from './learnerLazyPages';
 import { LearnerSidebar } from './LearnerSidebar';
 import { PortalLoading } from './PortalLoading';
@@ -20,15 +21,15 @@ import { usePortalShell } from './usePortalShell';
 export default function LearnerPortal({ tenant, session, onRefreshSession, onSignOut }: PortalProps) {
   const [learningSummary, setLearningSummary] = useLearningSummary();
   const { closedRefusal } = usePortalPlan({ manages: false, administers: false, onRefreshSession });
-  const { pathname, error, isSigningOut, handleSignOut } = usePortalShell({ onRefreshSession, onSignOut });
+  const { pathname, signOut } = usePortalShell({ onRefreshSession, onSignOut });
   // "Meus treinamentos" holds the list, the page of a training and the page of one of its days
   const inTrainings = /^\/learning(\/(treinamentos|tracks)\/.*)?$/.test(pathname);
 
-  // the SIPAT is over, as the session says or as a refusal just said: they keep only their certificates
-  if (closedRefusal || session.closedUntil) {
+  const closed = closedSipat(session, closedRefusal, false);
+  if (closed) {
     return <Suspense fallback={<PortalLoading />}>
-      <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
-        identity={<TenantIdentity tenant={tenant} logoAlone />} onSignOut={() => void handleSignOut()} />
+      <ClosedCompanyScreen accessUntil={closed.accessUntil} certificates company={closed.company ?? tenant.tenantName}
+        identity={<TenantIdentity tenant={tenant} logoAlone />} onSignOut={() => void signOut.handleSignOut()} />
     </Suspense>;
   }
 
@@ -36,9 +37,9 @@ export default function LearnerPortal({ tenant, session, onRefreshSession, onSig
     <Suspense fallback={null}><ChatWidget aboveBottomBar /></Suspense>
     <div className={learner.layout} data-portal="learner">
       <div className={learner.body}>
-        <LearnerSidebar tenant={tenant} inTrainings={inTrainings} learningSummary={learningSummary} isSigningOut={isSigningOut} onSignOut={handleSignOut} />
+        <LearnerSidebar tenant={tenant} inTrainings={inTrainings} learningSummary={learningSummary} isSigningOut={signOut.isSigningOut} onSignOut={signOut.handleSignOut} />
         <section className={learner.content} id="app-content" tabIndex={-1}>
-          <ErrorNote framed>{error}</ErrorNote>
+          <ErrorNote framed>{signOut.error}</ErrorNote>
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <PageBoundary>
             <Suspense fallback={<LoadingState>Carregando...</LoadingState>}><Outlet context={setLearningSummary} /></Suspense>
