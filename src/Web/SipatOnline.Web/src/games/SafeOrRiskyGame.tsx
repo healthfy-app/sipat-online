@@ -10,6 +10,8 @@ import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty'
 
 const swipeDistance = 110;
 const swipeSpeed = 600;
+/** The stamps that show up as the card is dragged to a side. */
+const stamp = 'absolute top-5 rounded-[.5rem] border-3 border-current px-[.6rem] py-1 text-[1.05rem] font-extrabold tracking-[.06em] uppercase';
 
 /**
  * "Seguro ou arriscado?": a deck of situations. The participant throws each card right (safe)
@@ -90,12 +92,12 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
         key={`behind-${depth}`} style={{ transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.04})`, opacity: 1 - depth * 0.25 }} />)}
 
       {!answered ? <motion.div
-        className="safe-card absolute inset-0 grid cursor-grab touch-none content-center justify-items-center gap-4 rounded-3xl border border-border bg-card p-6 text-center text-foreground shadow-overlay select-none active:cursor-grabbing"
+        className="absolute inset-0 grid cursor-grab touch-none content-center justify-items-center gap-4 rounded-3xl border border-border bg-card p-6 text-center text-foreground shadow-overlay select-none active:cursor-grabbing"
         // dragging follows the hand, so it stays on with reduced motion; only the fly-away is skipped
         drag="x" dragElastic={0.9} dragMomentum={false} key={index} onDragEnd={release}
         style={{ x, rotate }}>
-        <motion.span aria-hidden="true" className="safe-stamp is-risky absolute top-5 left-5" style={{ opacity: riskyStamp }}>Arriscado</motion.span>
-        <motion.span aria-hidden="true" className="safe-stamp is-safe absolute top-5 right-5" style={{ opacity: safeStamp }}>Seguro</motion.span>
+        <motion.span aria-hidden="true" className={cn(stamp, '-rotate-10 text-destructive left-5')} style={{ opacity: riskyStamp }}>Arriscado</motion.span>
+        <motion.span aria-hidden="true" className={cn(stamp, 'rotate-10 text-success right-5')} style={{ opacity: safeStamp }}>Seguro</motion.span>
         <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">Carta {index + 1} de {cards.length}</p>
         <h4 className="m-0 font-display text-xl leading-snug font-bold [text-wrap:balance] @lg:text-2xl">{card.text}</h4>
         <p className="m-0 text-sm text-muted-foreground">É seguro ou arriscado?</p>

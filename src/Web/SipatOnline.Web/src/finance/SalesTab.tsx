@@ -77,7 +77,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
           <p className="m-0 text-sm text-muted-foreground" role="status">
             {shown.length.toLocaleString('pt-BR')} na lista · <strong className="font-semibold text-foreground tabular-nums">{money(received(shown))}</strong> recebidos
           </p>
-          <div className="ops-table"><Table aria-label={`Vendas de ${report.year}`}>
+          <div><Table panel aria-label={`Vendas de ${report.year}`}>
             <TableHeader><TableRow>
               <TableHead scope="col">Data</TableHead>
               <TableHead scope="col">Empresa</TableHead>

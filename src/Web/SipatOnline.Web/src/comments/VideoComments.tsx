@@ -62,7 +62,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
     <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}>
       <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-[0.15rem]">
         {/* the dark mark of the stage, so the section reads as part of the day and not as a loose white page */}
-        <span aria-hidden="true" className="row-span-2 grid size-11 place-items-center rounded-2xl bg-forest text-mint shadow-[0_10px_20px_-12px_rgb(11_36_31/70%)] max-[640px]:size-10">
+        <span aria-hidden="true" className="row-span-2 grid size-11 place-items-center rounded-2xl bg-forest text-mint shadow-[0_10px_20px_-12px_--alpha(var(--color-forest-deep)/70%)] max-[640px]:size-10">
           <MessagesSquare className="size-5" strokeWidth={2.25} />
         </span>
         <div className={boxHead}>
@@ -92,7 +92,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
         : <ul className="m-0 grid list-none gap-3 p-0">
             {page.items.map(item => (
               // each conversation in its own card, on the soft green of the participant's screens
-              <li className={cn('rounded-2xl border border-edge bg-paper p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-moss-135 hover:shadow-[0_10px_24px_-18px_rgb(18_51_44/45%)] sm:p-4',
+              <li className={cn('rounded-2xl border border-edge bg-paper p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-moss-135 hover:shadow-[0_10px_24px_-18px_--alpha(var(--color-forest)/45%)] sm:p-4',
                 item.id === fresh && 'motion-safe:animate-arrive')} key={item.id}>
                 <CommentThread comment={item} moderates={page.moderates} muted={page.muted} onChange={next => change(item.id, next)} onGone={() => drop(item.id)}
                   onReply={body => sendVideoComment(trackId, lessonId, body, item.id)} />
@@ -106,4 +106,3 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
     </Writing.Provider>
   );
 }
-

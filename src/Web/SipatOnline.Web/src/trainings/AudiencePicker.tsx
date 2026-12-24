@@ -108,7 +108,7 @@ export default function AudiencePicker({ value, registry, profiles = noProfiles,
 
   const option = (value: 'company' | 'choose', label: string, hint: string) => <label className={cn('m-0 flex flex-1 cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors',
     mode === value ? 'border-primary bg-accent' : 'border-border hover:bg-muted')}>
-    <input aria-label={label} checked={mode === value} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" disabled={disabled} name="audience-mode" onChange={() => setMode(value)} type="radio" />
+    <input aria-label={label} checked={mode === value} className="mt-0.5 size-4 shrink-0 accent-primary" disabled={disabled} name="audience-mode" onChange={() => setMode(value)} type="radio" />
     <span className="grid gap-0.5"><strong className="font-semibold">{label}</strong><span className="text-xs text-muted-foreground">{hint}</span></span>
   </label>;
 

@@ -5,7 +5,7 @@ import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
@@ -83,7 +83,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     } finally { setExporting(false); }
   }
 
-  return <div className="page-content">
+  return <PageContent>
     <Page>
       <PageHeader
         actions={<>
@@ -116,7 +116,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         <p className="m-0 text-sm font-medium text-destructive">{error}</p>
         <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
-      {!data && loading && <LoadingState className="list-state">Carregando o ranking...</LoadingState>}
+      {!data && loading && <LoadingState>Carregando o ranking...</LoadingState>}
 
       {data && <>
         <section aria-label="Números do ranking" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
@@ -162,5 +162,5 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
         <SettingsPanel readOnly={readOnly} />
       </>}
     </Page>
-  </div>;
+  </PageContent>;
 }

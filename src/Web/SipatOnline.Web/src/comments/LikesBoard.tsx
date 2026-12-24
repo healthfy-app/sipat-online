@@ -64,7 +64,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
         <p className="m-0 text-sm font-medium text-destructive">{error}</p>
         <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
-      {!report && !error && <LoadingState className="list-state">Carregando as curtidas...</LoadingState>}
+      {!report && !error && <LoadingState>Carregando as curtidas...</LoadingState>}
 
       {report && <>
         <Hero period={period} report={report} />

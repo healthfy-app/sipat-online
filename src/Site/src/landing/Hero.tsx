@@ -55,8 +55,8 @@ function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
       <div className="absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_70%_35%,black,transparent)]" />
-      <div className="absolute -top-56 -right-44 size-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.5),transparent)] motion-safe:animate-drift" />
-      <div className="absolute -bottom-72 -left-52 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.13),transparent)] motion-safe:animate-drift-late" />
+      <div className="absolute -top-56 -right-44 size-[760px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-fern-430)/50%),transparent)] motion-safe:animate-drift" />
+      <div className="absolute -bottom-72 -left-52 size-[680px] rounded-full bg-[radial-gradient(closest-side,--alpha(var(--color-signal)/13%),transparent)] motion-safe:animate-drift-late" />
     </div>
   );
 }

@@ -72,7 +72,7 @@ export default function GameTypeGrid({ modules, onPick, compact = false, disable
               type="button"
             >
               <span className="flex w-full items-start justify-between gap-2">
-                <GameTypeIcon className={cn('transition-transform duration-200 ease-out-soft motion-safe:group-hover:scale-110', compact ? 'size-9' : 'size-12 rounded-lg [&_svg]:size-6')} type={option.value} />
+                <GameTypeIcon className={cn('transition-transform duration-200 ease-out motion-safe:group-hover:scale-110', compact ? 'size-9' : 'size-12 rounded-lg [&_svg]:size-6')} type={option.value} />
                 {showCount && <span className={cn('rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums text-muted-foreground', compact ? 'text-[0.6875rem]' : 'text-xs')}>{count}</span>}
               </span>
               <strong className={cn('font-semibold leading-snug', compact ? 'text-sm' : 'text-base')}>{option.label}</strong>

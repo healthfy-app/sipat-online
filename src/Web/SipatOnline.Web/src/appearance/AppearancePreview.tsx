@@ -17,7 +17,7 @@ export default function AppearancePreview({ tenantName, theme, previewLogo, prev
         </span>
       </div>
 
-      <div className="appearance-preview grid min-w-0 gap-3" style={theme}>
+      <div className="grid min-w-0 gap-3" style={theme}>
         <PreviewFrame label="Entrada (login)">
           <div className={cn('grid h-44', previewBanner ? 'grid-cols-[11rem_1fr]' : 'grid-cols-[1.1fr_1fr]')}>
             {previewBanner ? (

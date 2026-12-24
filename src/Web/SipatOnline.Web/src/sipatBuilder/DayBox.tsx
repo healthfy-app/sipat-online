@@ -94,7 +94,7 @@ export default function DayBox({ dayIndex, subject, themes, catalog, videoIds, g
     return <div className={cn(frame, 'min-h-40 place-content-center min-[761px]:justify-center border-dashed text-center')} ref={setNodeRef}>
       {dropBadge}
       {editable ? <Film aria-hidden="true" className="mx-auto size-6 text-muted-foreground max-[760px]:hidden" /> : <Layers aria-hidden="true" className="mx-auto size-6 text-muted-foreground max-[760px]:hidden" />}
-      <p className="builder-drag-hint m-0 text-xs text-muted-foreground max-[760px]:hidden">{locked ? 'Este dia ainda não tem vídeos' : editable ? 'Arraste vídeos da lista para este dia' : 'Arraste um assunto para este dia'}</p>
+      <p className="m-0 text-xs text-muted-foreground max-[760px]:hidden">{locked ? 'Este dia ainda não tem vídeos' : editable ? 'Arraste vídeos da lista para este dia' : 'Arraste um assunto para este dia'}</p>
       {chooser}
       {videoPicker}
       {addRow}
@@ -117,7 +117,7 @@ export default function DayBox({ dayIndex, subject, themes, catalog, videoIds, g
       </div>
       : !editable && <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground max-[760px]:px-3 max-[760px]:py-2.5 max-[760px]:text-sm">Vídeos vindos de uma importação. <span className="max-[760px]:hidden">Arraste um assunto para trocar.</span><span className="hidden max-[760px]:inline">Escolha um assunto abaixo para trocar.</span></p>}
 
-    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="builder-day-content grid grid-cols-[minmax(0,1fr)] content-start gap-1 min-[761px]:h-0 min-[761px]:min-h-60 min-[761px]:grow short:min-h-30 overflow-y-auto pr-0.5 [scrollbar-width:thin] max-[760px]:order-2 max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
+    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="grid grid-cols-[minmax(0,1fr)] content-start gap-1 min-[761px]:h-0 min-[761px]:min-h-60 min-[761px]:grow short:min-h-30 overflow-y-auto pr-0.5 [scrollbar-width:thin] max-[760px]:order-2 max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
       <ol className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1 p-0">
         {steps.map((step, position) => {
           if (step.kind === 'game') return <DayGameRow dayIndex={dayIndex} editable={gamesEditable} first={position === 0} gameId={step.id} key={step.key} last={position === steps.length - 1}

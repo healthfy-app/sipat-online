@@ -101,7 +101,7 @@ export default function FinancePage() {
           <p className="m-0 text-sm font-medium text-destructive">{error}</p>
           <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
         </div>}
-        {yearly && !report && !error && <LoadingState className="list-state">Carregando o financeiro...</LoadingState>}
+        {yearly && !report && !error && <LoadingState>Carregando o financeiro...</LoadingState>}
         {report && <>
           <TabsContent value="resumo"><OverviewTab actions={actions} onNewSale={newSale} report={report} /></TabsContent>
           <TabsContent value="vendas"><SalesTab actions={actions} report={report} /></TabsContent>

@@ -8,7 +8,6 @@ import { EmptyState, Page } from '@/components/ui/page';
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
-import '@/OpsIdentity.css';
 import { isLocked } from '@/plans/offers';
 import { usePlan } from '@/plans/PlanContext';
 import AudiencePicker from '@/trainings/AudiencePicker';
@@ -23,6 +22,7 @@ import BuilderSetup from './BuilderSetup';
 import BuilderToasts from './BuilderToasts';
 import CopyDialog from './CopyDialog';
 import EndTrainingDialog from './EndTrainingDialog';
+import { Hero } from '@/components/ui/hero';
 import HeroActions from './HeroActions';
 import HeroSummary from './HeroSummary';
 import LeaveDialog from './LeaveDialog';
@@ -175,12 +175,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const canRename = tasting || (!held && !watched && stage === 'grid' && (!template || templateCourse !== null));
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
 
-  return <Page className={cn('builder-page min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5', stage === 'grid' && 'min-[761px]:flex min-[761px]:min-h-[calc(100dvh-3.5rem)] min-[761px]:flex-col short:min-h-[calc(100dvh-1.5rem)]')}>
-    <header className="ops-hero short:gap-y-1! short:py-2! max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
+  return <Page className={cn('min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5', stage === 'grid' && 'min-[761px]:flex min-[761px]:min-h-[calc(100dvh-3.5rem)] min-[761px]:flex-col short:min-h-[calc(100dvh-1.5rem)]')}>
+    <Hero className="short:gap-y-1 short:py-2 max-[760px]:gap-4 max-[760px]:px-4 max-[760px]:pt-3 max-[760px]:pb-4">
       {/* two rows on the computer, so the days start high on a notebook: where it is and what is done with it, then its name and its dates */}
       <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 max-[760px]:contents">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-[760px]:w-full">
-          <Link className="ops-hero-back m-0! flex-none! max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" /> Todos os treinamentos</Link>
+          <Link className="group m-0 inline-flex flex-none items-center gap-[0.4rem] text-[0.875rem] font-semibold text-ink-soft no-underline hover:text-forest max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 ease-[ease] group-hover:-translate-x-[3px]" /> Todos os treinamentos</Link>
           {/* who it is for: the whole company, or the units and sectors marked */}
           {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit={!watched} company={watched} onLocked={held && !watched ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} whole={!unitScope.mine} />}
         </div>
@@ -196,7 +196,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         onChangeLocked={watched ? undefined : () => ask('stage')} onLimit={value => { setLimit(value); touch(); }} onOpensByDay={value => { setOpensByDay(value); touch(); setNotice(''); }}
         onStart={moveStart} opensByDay={opensByDay} period={sipat && firstDate ? periodLabel(sipat.startsAt, sipat.endsAt) : null} />}
       </div>
-    </header>
+    </Hero>
 
     <input accept="image/png,image/jpeg,image/webp" aria-label="Capa do treinamento" className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void changeCover(file); }} ref={coverPicker} tabIndex={-1} type="file" />
     <BuilderMessages basePath={basePath} emptyDraft={emptyDraft} error={error} issues={showIssues && issueCount > 0 && stage === 'grid' ? issues : null} mode={mode}
@@ -230,7 +230,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
     {(notice || removed) && <BuilderToasts days={days} notice={notice} onCloseNotice={() => setNotice('')} onCloseRemoved={() => setRemoved(null)} onUndo={undoRemove} removed={removed} />}
 
-    {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(11_36_31/0.55)] animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
+    {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-forest-deep/55 animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
       <TrainingPreview catalog={catalog} days={days} games={capabilities?.quizzes !== false} name={name} onClose={() => setPreviewing(false)} opensByDay={opensByDay} word={partWord(days.map(day => day.date))} />
     </Suspense>}
 

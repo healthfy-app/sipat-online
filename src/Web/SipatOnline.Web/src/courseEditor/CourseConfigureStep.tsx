@@ -94,7 +94,7 @@ export default function CourseConfigureStep({
                       className="m-0 flex cursor-pointer gap-2.5 rounded-md border border-border p-3 transition-colors hover:border-accent-foreground/25 has-[:checked]:border-primary has-[:checked]:bg-accent"
                       key={option.value}
                     >
-                      <input checked={values.gameType === option.value} className="mt-0.5 accent-[var(--brand-primary)]" disabled={busy}
+                      <input checked={values.gameType === option.value} className="mt-0.5 accent-primary" disabled={busy}
                         name="course-game-type" type="radio" value={option.value} onChange={() => onChange({ gameType: option.value })} />
                       <span className="grid gap-0.5">
                         <strong className="text-sm">{option.label}</strong>

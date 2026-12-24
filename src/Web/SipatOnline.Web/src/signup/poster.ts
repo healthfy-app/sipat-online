@@ -1,6 +1,6 @@
 import jakartaSans from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
 import { saveFile } from '@/lib/saveFile';
-import { colors } from '@/ui/colors';
+import { colors, faded } from '@/ui/colors';
 import { cardColors, ringColor, steelShade } from './cardColors';
 import { qrMatrix, qrPath } from './qr';
 import { guillocheForPrint, plateForPrint } from './textures';
@@ -48,8 +48,8 @@ body { width: 210mm; height: 297mm; overflow: hidden; font-family: 'Plus Jakarta
 main { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; width: 210mm; height: 296.5mm; padding: 0 18mm 12mm; text-align: center; }
 /* the floor and the fine lines of the signup's page, drawn and not photographed: they print sharp at any size */
 main::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.06; background: ${plateForPrint()} 0 0 / 14mm 14mm; }
-.strap { position: relative; z-index: 2; flex: none; width: 9mm; height: 18mm; background: linear-gradient(90deg, rgb(255 255 255 / 32%), transparent 40%, rgb(120 72 0 / 20%)), ${colors.signal}; }
-.strap::before, .strap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 0; border-left: 0.3mm dashed rgb(120 72 0 / 45%); }
+.strap { position: relative; z-index: 2; flex: none; width: 9mm; height: 18mm; background: linear-gradient(90deg, ${faded(colors.white, 32)}, transparent 40%, ${faded(colors.copper552, 20)}), ${colors.signal}; }
+.strap::before, .strap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 0; border-left: 0.3mm dashed ${faded(colors.copper552, 45)}; }
 .strap::before { left: 1.2mm; }
 .strap::after { right: 1.2mm; }
 .clasp { position: relative; z-index: 2; flex: none; width: 14mm; height: 7mm; margin: -7mm 0 0; border-radius: 1.6mm; background: ${steelShade}; }
@@ -59,7 +59,7 @@ main::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 
 .card > * { flex: none; }
 .band { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 4mm; padding: 6mm 10mm 8mm; color: white; background: linear-gradient(160deg, ${light}, ${solid} 48%, ${deep}); }
 .band::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.16; background: ${guillocheForPrint()} 0 0 / 20mm 17.33mm; }
-.slot { width: 30mm; height: 4.5mm; border-radius: 3mm; background: rgb(11 21 18 / 85%); }
+.slot { width: 30mm; height: 4.5mm; border-radius: 3mm; background: ${faded(colors.moss815, 85)}; }
 .logo { display: flex; align-items: center; justify-content: center; height: 24mm; min-width: 24mm; padding: 2mm 4mm; border-radius: 5mm; background: white; }
 .logo img { display: block; height: 19mm; max-width: 80mm; object-fit: contain; }
 .company { display: -webkit-box; overflow: hidden; font-size: 18pt; font-weight: 700; line-height: 1.2; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

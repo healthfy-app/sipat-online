@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, Route, ShieldCheck, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
 import { getPlatformDashboard, getTenantBranding, inCompany, type CompanyPlan } from '@/api';
@@ -9,6 +9,8 @@ import { SignupBadge } from '@/signup/SignupBadge';
 import { planHas, type PlanLock } from '@/plans/offers';
 import { UnitMenu } from '@/trainings/unitScope';
 import { SideLink } from '@/shell/SideLink';
+import { MenuPlace } from '@/shell/menuPlace';
+import { sideLinkLook } from '@/shell/sideLinkLook';
 import { companyAddress } from '@/addresses';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyAccessButton from './CompanyAccessButton';
@@ -43,6 +45,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     return () => window.removeEventListener(companyChanged, again);
   }, []);
   const { pathname } = useLocation();
+  const place = useContext(MenuPlace);
   const base = `/platform/companies/${companyId}`;
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
   const beyond = (lock: PlanLock) => plan !== null && !planHas(plan, lock) && <LockTag className="ml-auto" compact lock={lock} />;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);
   return <>
-    <NavLink className="sidebar-link text-[0.8125rem] text-muted-foreground" end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
+    <NavLink className={sideLinkLook(place, false)} end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
 
     {/* which company this is, and the unit it is looked at through: one card, so the menu below reads as "of this company" */}
     <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-edge bg-white p-2.5">

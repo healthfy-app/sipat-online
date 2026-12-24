@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { TenantBranding } from '@/api';
+import { identityLook, type IdentityPlace } from './identityLook';
 
 /**
  * Whose portal this is, at the top of the side menu and of the sign-in: the logo and the name (or the SIPAT Online logo
@@ -7,12 +8,13 @@ import type { TenantBranding } from '@/api';
  */
 export default function TenantIdentity({
   tenant,
-  compact,
+  place = 'plain',
   wideFrom = 2,
   logoAlone = false,
 }: {
   tenant: TenantBranding;
-  compact: boolean;
+  /** Where it is shown, which says its measures; the side menus show it compact. */
+  place?: IdentityPlace;
   /** How many times wider than tall a logo has to be to stand alone, without the name. */
   wideFrom?: number;
   /**
@@ -23,16 +25,17 @@ export default function TenantIdentity({
 }) {
   // a wide logo is already the company name written out, so the compact header shows it alone, centered
   const [isWideLogo, setIsWideLogo] = useState(false);
+  const compact = place === 'menu' || place === 'participant';
+  const wide = compact && isWideLogo;
   const alone = logoAlone && !!tenant.logoReference;
+  const look = identityLook(place, wide);
   return (
-    <div
-      className={`tenant-identity${compact ? ' tenant-identity-compact' : ''}${compact && isWideLogo ? ' has-wide-logo' : ''}`}
-    >
+    <div className={look.box} data-wide-logo={wide || undefined}>
       {tenant.logoReference ? (
         <img
           // standing alone, the logo is what says whose portal this is
           alt={alone ? tenant.tenantName : ''}
-          className="tenant-logo"
+          className={look.logo}
           onLoad={(event) => {
             const image = event.currentTarget;
             setIsWideLogo(image.naturalHeight > 0 && image.naturalWidth / image.naturalHeight >= wideFrom);
@@ -40,9 +43,9 @@ export default function TenantIdentity({
           src={tenant.logoReference}
         />
       ) : (
-        <img alt="SIPAT Online" className="sipat-default-logo" height={48} src="/favicon.svg" width={48} />
+        <img alt="SIPAT Online" className={look.gear} height={48} src="/favicon.svg" width={48} />
       )}
-      {!alone && <span className="tenant-name" title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
+      {!alone && <span className={look.name} title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
     </div>
   );
 }

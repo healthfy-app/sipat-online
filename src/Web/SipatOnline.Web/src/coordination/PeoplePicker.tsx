@@ -44,7 +44,7 @@ export function PeoplePicker({ people, selected, onToggle, first, label, single 
       {shown.length === 0 && <li className="p-3 text-sm text-muted-foreground">Ninguém com esse nome ou login.</li>}
       {shown.map(person => <li key={person.id}>
         <label className="m-0 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug hover:bg-muted">
-          <input checked={selected.has(person.id)} className="size-4 shrink-0 accent-[var(--brand-primary)]" name={single ? 'person' : undefined} onChange={() => onToggle(person.id)} type={single ? 'radio' : 'checkbox'} />
+          <input checked={selected.has(person.id)} className="size-4 shrink-0 accent-primary" name={single ? 'person' : undefined} onChange={() => onToggle(person.id)} type={single ? 'radio' : 'checkbox'} />
           <span className="grid min-w-0 flex-1">
             <strong className="truncate font-semibold">{person.name}</strong>
             <span className="truncate text-xs text-muted-foreground">{person.login}</span>

@@ -5,7 +5,7 @@ import { getCompanyPlaybackQuality, playbackQualitySummaryUrl, type CompanyPlayb
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
@@ -51,14 +51,14 @@ export default function PlaybackQualityPage() {
     return () => { current = false; };
   }, [companyId, sipatId, day]);
 
-  if (!data) return <div className="page-content">{error ? <p role="alert">{error}</p> : <LoadingState>Carregando o monitor de desempenho...</LoadingState>}</div>;
+  if (!data) return <PageContent>{error ? <p role="alert">{error}</p> : <LoadingState>Carregando o monitor de desempenho...</LoadingState>}</PageContent>;
 
   const effectiveSipat = sipatId ?? data.sipatId;
   const indicators = data.indicators;
   const startup = indicators.averageStartupMilliseconds;
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           actions={<>
@@ -139,6 +139,6 @@ export default function PlaybackQualityPage() {
             </Card>
           </>}
       </Page>
-    </div>
+    </PageContent>
   );
 }

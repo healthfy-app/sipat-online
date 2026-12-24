@@ -25,7 +25,7 @@ export const quietOnGreen = `${quietButton} text-moss-102 focus-visible:outline-
 export const field = [
   'm-0 h-14 w-full min-w-0 rounded-2xl border border-edge-deep bg-white px-4 text-[1.0625rem] text-ink placeholder:text-moss-471',
   'transition-[border-color,box-shadow] duration-150 focus:border-(--company) focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--company)_14%,transparent)] focus:outline-none',
-  'aria-invalid:border-danger aria-invalid:shadow-[0_0_0_4px_rgb(179_38_30/10%)]',
+  'aria-invalid:border-danger aria-invalid:shadow-[0_0_0_4px_--alpha(var(--color-danger)/10%)]',
 ].join(' ');
 export const label = 'm-0 text-[0.9375rem] leading-snug font-bold text-moss-630';
 export const hint = 'm-0 text-[0.9375rem] leading-snug text-ink-muted';

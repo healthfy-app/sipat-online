@@ -34,7 +34,7 @@ export default function CollaboratorsTable({ rows, total, page, size, onPage, on
       <TableHeader>
         <TableRow>
           <TableHead className="w-10" scope="col">
-            <input aria-label="Selecionar todos os listados" checked={allSelected} className="size-4 accent-[var(--brand-primary)]" onChange={onToggleAll} type="checkbox" />
+            <input aria-label="Selecionar todos os listados" checked={allSelected} className="size-4 accent-primary" onChange={onToggleAll} type="checkbox" />
           </TableHead>
           <TableHead scope="col">Colaborador</TableHead>
           {placement && <TableHead className="max-md:hidden" scope="col">Unidade</TableHead>}
@@ -51,7 +51,7 @@ export default function CollaboratorsTable({ rows, total, page, size, onPage, on
           const profile = placement?.profiles.get(person.id);
           return <TableRow data-state={selected.has(person.id) ? 'selected' : undefined} key={person.id}>
             <TableCell>
-              <input aria-label={`Selecionar ${person.displayName}`} checked={selected.has(person.id)} className="size-4 accent-[var(--brand-primary)]" onChange={() => onToggle(person.id)} type="checkbox" />
+              <input aria-label={`Selecionar ${person.displayName}`} checked={selected.has(person.id)} className="size-4 accent-primary" onChange={() => onToggle(person.id)} type="checkbox" />
             </TableCell>
             {/* the name is what the row is found by: it keeps its room, and the table scrolls before it is cut */}
             <TableCell className="min-w-52">

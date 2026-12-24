@@ -42,14 +42,14 @@ export function Dialog({
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
-          className="fixed inset-0 z-50 bg-[rgb(8_26_21/0.45)] backdrop-blur-[2px] animate-overlay-in"
+          className="fixed inset-0 z-50 bg-scrim/45 backdrop-blur-[2px] animate-overlay-in"
           data-slot="dialog-overlay"
           style={theme}
         />
         <DialogPrimitive.Content
           className={cn(
             'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] -translate-x-1/2 -translate-y-1/2 gap-0 overflow-hidden',
-            'rounded-xl bg-card text-card-foreground shadow-overlay outline-none animate-dialog-in',
+            'rounded-xl bg-card font-sans text-card-foreground shadow-overlay outline-none animate-dialog-in',
             sizes[size],
             className,
           )}

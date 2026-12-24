@@ -5,7 +5,7 @@ import { changePlatformCompanyEmployeesStatus, getPlatformDashboard, type Platfo
 import CompanyCertificateLogoPanel from '@/CompanyCertificateLogoPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { EmptyState, Page } from '@/components/ui/page';
+import { EmptyState, Page, PageContent } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import LoadingState from '@/LoadingState';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
@@ -120,7 +120,7 @@ export default function CompanyPage() {
   const placeName = unplaced ? unplacedName : unit?.name;
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <CompanyHeader
           companyKey={page?.companyKey}
@@ -163,7 +163,7 @@ export default function CompanyPage() {
                   value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
               </label>
               <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-                <input checked={includeInactive} className="size-4 accent-[var(--brand-primary)]" type="checkbox"
+                <input checked={includeInactive} className="size-4 accent-primary" type="checkbox"
                   onChange={(event) => { setOffset(0); setIncludeInactive(event.target.checked); }} />
                 Incluir inativos
               </label>
@@ -181,7 +181,7 @@ export default function CompanyPage() {
             />}
 
             {isLoading ? (
-              <LoadingState className="list-state">Carregando colaboradores...</LoadingState>
+              <LoadingState>Carregando colaboradores...</LoadingState>
             ) : page && page.items.length > 0 ? (
               <>
                 <CompanyEmployeesTable
@@ -234,6 +234,6 @@ export default function CompanyPage() {
           }}
         />
       )}
-    </div>
+    </PageContent>
   );
 }

@@ -76,7 +76,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
             ? 'Legendando a biblioteca aos poucos, um vídeo por vez.'
             : 'Selecione vídeos e use "Legendar" para gerar as legendas.';
 
-  return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-edge bg-card px-4 py-3 shadow-[0_1px_2px_rgb(18_51_44/0.05)]">
+  return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-edge bg-card px-4 py-3 shadow-[0_1px_2px_--alpha(var(--color-forest)/5%)]">
     <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', progress.configured && !progress.paused && !held ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
       <Captions aria-hidden="true" className="size-5" />
     </span>

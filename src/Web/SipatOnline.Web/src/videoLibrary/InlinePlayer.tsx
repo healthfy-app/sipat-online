@@ -3,6 +3,7 @@ import { SipatVideoPlayer } from '@sipat/video-player';
 import { getVideoCaptionState, isExternal, videoCaptionsUrl, videoDubUrl, type PlatformCourseVideo } from '@/api';
 import { ExternalVideoFrame } from '@/ExternalVideoPreview';
 import { videoVersions } from '@/videoVersions';
+import { videoFrame } from '@/videoFrame';
 
 /** The video playing in its own card: ours starts by itself; YouTube and Vimeo in their player. */
 export default function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVideo; withCaptions?: boolean }) {
@@ -36,6 +37,6 @@ export default function InlinePlayer({ video, withCaptions = false }: { video: P
   return <div className="absolute inset-0 bg-black [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
     {isExternal(video)
       ? <ExternalVideoFrame title={video.title} video={video} />
-      : captions && <div className="video-preview"><SipatVideoPlayer audioTracks={tracks} captions={captions} preload="metadata" signLanguage={signs} sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
+      : captions && <div className={videoFrame}><SipatVideoPlayer audioTracks={tracks} captions={captions} preload="metadata" signLanguage={signs} sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
   </div>;
 }

@@ -167,7 +167,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
-    {!queue && !error && <LoadingState className="list-state">Carregando quem está esperando...</LoadingState>}
+    {!queue && !error && <LoadingState>Carregando quem está esperando...</LoadingState>}
     {queue && queue.total === 0 && (search
       ? <EmptyState description="Tente outro nome ou matrícula." title="Ninguém encontrado" />
       : <div className="overflow-clip rounded-lg border border-dashed border-border">

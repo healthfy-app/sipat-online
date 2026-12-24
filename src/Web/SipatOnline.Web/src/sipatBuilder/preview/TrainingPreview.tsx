@@ -1,11 +1,16 @@
-import { ArrowLeft, ArrowRight, Eye, Info, Lock, X } from 'lucide-react';
+import { Eye, Info, Lock, X } from 'lucide-react';
 import { useContext, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { BrandThemeContext } from '@/branding';
 import GameStage from '@/games/GameStage';
 import GamePlayer from '@/games/LazyGamePlayer';
 import DayActivities from '@/learning/day/DayActivities';
-import { DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from '@/learning/day/DayParts';
+import { DayAction, DayDone } from '@/learning/day/DayDone';
+import { DayControls, DayStageHead } from '@/learning/day/DayParts';
+import { DayPlaylist } from '@/learning/day/DayPlaylist';
+import { dayLayout, dayOutside, dayPage, dayRail, dayStage } from '@/learning/day/dayStyles';
+import { DayBack, DayTop } from '@/learning/day/DayTop';
+import { PlayerFrame, PlayerState } from '@/learning/day/PlayerStage';
 import UpNextCard from '@/learning/UpNextCard';
 import { formatDayDate } from '@/learning/learningHelpers';
 import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
@@ -14,10 +19,10 @@ import { opensWhen } from '@/trainings/dayOpening';
 import { ExternalVideoLink } from '@sipat/video-player';
 import type { Catalog, DaySlots } from '../model';
 import { buildPreviewDays, type PreviewDay } from './previewModel';
-import PreviewPlayer, { PlayerState } from './PreviewPlayer';
+import PreviewPlayer from './PreviewPlayer';
 import { usePreviewSession, type PreviewSession } from './previewSession';
 // the participant's own look: the preview loads on demand, and with it the styles of the participant's pages
-import '@/LearningCatalog.css';
+
 import { brasiliaToday } from '@/access/dates';
 
 /**
@@ -48,13 +53,13 @@ export default function TrainingPreview({ name, days, catalog, word, games, open
     keepTabInside(event, panel.current);
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     // the player closes its own menus and leaves "fill the screen" with Escape: that is not leaving the preview
-    if ((event.target as Element).closest('.day-player') || document.documentElement.classList.contains('sipat-player-filling')) return;
+    if ((event.target as Element).closest('[data-day-player]') || document.documentElement.classList.contains('sipat-player-filling')) return;
     event.stopPropagation();
     if (session.upNext) session.cancelUpNext(); else onClose();
   }
 
   return createPortal(<div aria-labelledby={titleId} aria-modal="true"
-    className="portal-layout-learner fixed inset-0 z-50 flex flex-col bg-paper text-forest outline-none animate-overlay-in"
+    className="fixed inset-0 z-50 flex flex-col bg-paper text-forest outline-none animate-overlay-in" data-portal="learner"
     onKeyDown={onKeyDown} ref={panel} role="dialog" style={theme} tabIndex={-1}>
     <PreviewBar days={previewDays} name={name} onClose={onClose} onDay={session.openDay} openDay={session.day?.key ?? null} opensByDay={opensByDay} titleId={titleId} word={word} />
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -132,11 +137,10 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
   const source = current ? day.sources[current.id] : undefined;
   const nextDay = days[days.indexOf(day) + 1];
 
-  return <main className="learning-page day-page">
+  return <main className={dayPage}>
     <DayTop
       // the way back of the participant, drawn but not followed: in the preview the days are on the bar above
-      back={<span aria-hidden="true" className="day-back pointer-events-none select-none"><ArrowLeft aria-hidden="true" /> Seu treinamento</span>}
-      currentId={current?.id ?? null}
+      back={<DayBack />}
       date={formatDayDate(day.date)}
       position={day.position}
       standing={standing}
@@ -147,23 +151,23 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
 
     {standing.isComplete && <DayDone
       action={nextDay
-        ? <button className="day-done-action cursor-pointer border-0 [font:inherit]" onClick={() => session.openDay(nextDay.key)} type="button">Ir para o {word} {nextDay.position} <ArrowRight aria-hidden="true" /></button>
-        : <button className="day-done-action cursor-pointer border-0 [font:inherit]" onClick={onClose} type="button">Fechar a prévia <ArrowRight aria-hidden="true" /></button>}
+        ? <DayAction onClick={() => session.openDay(nextDay.key)}>Ir para o {word} {nextDay.position}</DayAction>
+        : <DayAction onClick={onClose}>Fechar a prévia</DayAction>}
       position={day.position}
       word={word}
     />}
 
-    <div className="day-layout">
-      <section aria-label="Vídeo" className="day-stage">
+    <div className={dayLayout}>
+      <section aria-label="Vídeo" className={dayStage} data-day-stage>
         {current && <DayStageHead key={current.id} lesson={current} standing={standing} />}
-        <div className="learning-player-frame day-player">
+        <PlayerFrame>
           {current && source
             ? <>
               <PreviewPlayer key={current.id} lesson={current} onEvent={event => session.onPlayerEvent(current, event)} ref={session.player} source={source} />
               {upNext && source.kind === 'house' && <UpNextCard key={upNext.id} onCancel={session.cancelUpNext} onPlay={session.playUpNext} title={upNext.title} />}
             </>
             : <PlayerState icon="▶" text="Escolha os vídeos deste dia na grade para vê-lo aqui." title="Este dia ainda não tem vídeos" />}
-        </div>
+        </PlayerFrame>
         {current && <DayControls
           canGoBack={index > 0}
           canGoForward={!!place.next || !!nextDay}
@@ -171,12 +175,12 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
           onBack={() => { if (index > 0) session.select(lessons[index - 1].id); }}
           onForward={() => { if (place.next) session.goForward(); else if (nextDay) session.openDay(nextDay.key); }}
         />}
-        {current?.isBonus && source?.kind === 'external' && <div className="day-outside">
+        {current?.isBonus && source?.kind === 'external' && <div className={dayOutside}>
           <ExternalVideoLink externalId={source.externalId} provider={source.provider} />
         </div>}
       </section>
 
-      <aside aria-label="Conteúdo do dia" className="day-rail">
+      <aside aria-label="Conteúdo do dia" className={dayRail} data-day-rail>
         {lessons.length > 0 && <DayPlaylist currentGameId={session.playing ? null : place.gameId} currentId={current?.id ?? null}
           games={games}
           onStartGame={session.startGame} lessons={lessons} onSelect={lesson => session.select(lesson.id)} playing={session.playing} standing={standing} />}

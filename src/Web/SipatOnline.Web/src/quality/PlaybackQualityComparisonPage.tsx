@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getPlaybackQualityComparison, type PlaybackQualityComparison, type QualityIndicator, type QualityIndicators } from '@/api';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
@@ -88,14 +88,14 @@ export default function PlaybackQualityComparisonPage() {
 
   const sorted = useMemo(() => (data ? sortCompanies(data.companies, sort.key, sort.direction) : []), [data, sort.key, sort.direction]);
 
-  if (!data && !period) return <div className="page-content">{error ? <ErrorMessage>{error}</ErrorMessage> : <LoadingState>Carregando a comparação...</LoadingState>}</div>;
+  if (!data && !period) return <PageContent>{error ? <ErrorMessage>{error}</ErrorMessage> : <LoadingState>Carregando a comparação...</LoadingState>}</PageContent>;
 
   const from = period?.from ?? data?.from ?? '';
   const to = period?.to ?? data?.to ?? '';
   const message = problem || error;
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           actions={<>
@@ -112,8 +112,8 @@ export default function PlaybackQualityComparisonPage() {
         {message || !data ? null : sorted.length === 0
           ? <EmptyState description="Escolha outro período para comparar as empresas." title="Nenhuma empresa teve treinamento neste período" />
           : (
-            <div aria-busy={loading} className={loading ? 'ops-table opacity-50' : 'ops-table'}>
-              <Table aria-label="Monitor de Desempenho por empresa">
+            <div aria-busy={loading} className={loading ? 'opacity-50' : undefined}>
+              <Table panel aria-label="Monitor de Desempenho por empresa">
                 <TableHeader>
                   <TableRow>
                     <SortHead column="name" sort={sort}>Empresa</SortHead>
@@ -142,6 +142,6 @@ export default function PlaybackQualityComparisonPage() {
             </div>
           )}
       </Page>
-    </div>
+    </PageContent>
   );
 }

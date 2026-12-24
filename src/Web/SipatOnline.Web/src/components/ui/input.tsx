@@ -39,7 +39,7 @@ export function NativeSelect({ className, ...props }: ComponentProps<'select'>) 
     <select
       className={cn(
         fieldControl,
-        'h-9 min-h-9 cursor-pointer appearance-none py-0 pl-3 pr-9',
+        'h-9 min-h-9 cursor-pointer appearance-none bg-select-arrow bg-[length:1rem] bg-[position:right_0.625rem_center] bg-no-repeat py-0 pl-3 pr-9',
         className,
       )}
       data-slot="select"

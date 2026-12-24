@@ -1,18 +1,20 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IdentitySession, TenantBranding } from '@/api';
+import { ErrorNote } from '@/components/ui/error-note';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { cn } from '@/lib/utils';
 import { LoginHelp } from '@/passwords/LoginHelp';
 import TenantIdentity from '@/shell/TenantIdentity';
 import { SignupWay } from '@/signup/SignupWay';
 import { signInReason } from '@/stagePages';
+import { LoginBrandPanel } from './LoginBrandPanel';
 import { coverStrip, readCoverEdge, type CoverEdge } from './coverEdge';
 
 // a low window (a notebook at 1280×593) keeps everything on screen by giving up room between the parts, never a part
 const label = 'm-0 text-sm font-semibold text-moss-630';
-const field = 'h-13 w-full min-w-0 rounded-xl border border-moss-328 bg-white px-4 font-[inherit] text-[0.95rem] text-(--ink) transition-[border-color,box-shadow] duration-150 placeholder:text-moss-476 hover:border-moss-440 focus:border-(--green) focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--green)_13%,transparent)] focus:outline-none motion-reduce:transition-none';
-const quiet = 'rounded-sm text-inherit underline-offset-4 transition-colors hover:text-(--green) hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green)';
+const field = 'h-13 w-full min-w-0 rounded-xl border border-moss-328 bg-white px-4 font-[inherit] text-[0.95rem] text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-moss-476 hover:border-moss-440 focus:border-primary-strong focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--brand-strong)_13%,transparent)] focus:outline-none motion-reduce:transition-none';
+const quiet = 'rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong';
 
 /**
  * The way in. The company's cover is a finished piece: it shows whole, with nothing over it, and the page takes the
@@ -87,38 +89,11 @@ export default function LoginPage({
           />
         </div>
       ) : (
-        // the panel runs under the sheet, to the far side of the page: the sheet lies on it
-        <div
-          className={cn('login-brand-panel col-span-full row-start-1 min-h-[calc(100svh-0.25rem)] max-[760px]:min-h-0 max-[760px]:pb-14 [@media(max-height:680px)]:py-8', platform && 'has-banner')}
-          style={platform ? ({ '--login-banner': 'url("/platform-login-banner.jpg")' } as CSSProperties) : undefined}
-        >
-          <TenantIdentity tenant={tenant} compact={false} logoAlone />
-          <div className="login-intro">
-            {platform ? (
-              <>
-                <p className="eyebrow">OPERAÇÃO DA PLATAFORMA</p>
-                <h1>Gestão segura dos clientes.</h1>
-                <p>Acesse a área de operação do SIPAT Online.</p>
-              </>
-            ) : (
-              <>
-                <p className="eyebrow">CONTEÚDOS DO SEU TREINAMENTO</p>
-                <h1>Aprender também faz parte de cuidar.</h1>
-                <p>
-                  Acesse os vídeos e demais conteúdos que sua empresa preparou para
-                  o treinamento.
-                </p>
-              </>
-            )}
-          </div>
-          <span className="login-caption">
-            {platform ? 'Acesso exclusivo para operadores' : 'Ambiente de aprendizagem da empresa'}
-          </span>
-        </div>
+        <LoginBrandPanel platform={platform} tenant={tenant} />
       )}
       <div
         className={cn(
-          'relative z-10 col-start-2 row-start-1 m-4 ml-0 grid min-w-0 grid-rows-[1fr_auto] justify-items-center gap-4 rounded-[1.75rem] bg-white px-8 pt-6 pb-5 [@media(max-height:680px)]:gap-2 [@media(max-height:680px)]:pt-3.5 [@media(max-height:680px)]:pb-3 shadow-[0_0_0_1px_rgb(15_35_28/0.07),0_1.125rem_3rem_rgb(15_35_28/0.13)] outline-none',
+          'relative z-10 col-start-2 row-start-1 m-4 ml-0 grid min-w-0 grid-rows-[1fr_auto] justify-items-center gap-4 rounded-[1.75rem] bg-white px-8 pt-6 pb-5 [@media(max-height:680px)]:gap-2 [@media(max-height:680px)]:pt-3.5 [@media(max-height:680px)]:pb-3 shadow-[0_0_0_1px_--alpha(var(--color-forest-deep)/7%),0_1.125rem_3rem_--alpha(var(--color-forest-deep)/13%)] outline-none',
           'max-[760px]:col-start-1 max-[760px]:row-start-2 max-[760px]:m-0 max-[760px]:rounded-b-none max-[760px]:px-5.5 max-[760px]:pb-4',
           !art && 'max-[760px]:-mt-7',
         )}
@@ -127,11 +102,11 @@ export default function LoginPage({
       >
         <form aria-labelledby="login-form-title" className="grid w-full max-w-[23.75rem] content-start self-center max-[760px]:self-start" onSubmit={handleSubmit}>
           {art && (
-            <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5 [&_.sipat-default-logo]:size-11 [&_.tenant-identity]:gap-3 [&_.tenant-logo]:h-11 [&_.tenant-logo]:w-auto [&_.tenant-logo]:max-w-40 [&_.tenant-logo]:object-contain max-[760px]:[&_.tenant-logo]:h-9 [&_.tenant-name]:text-base [&_.tenant-name]:font-bold [&_.tenant-name]:text-(--ink)">
-              <TenantIdentity tenant={tenant} compact={false} logoAlone />
+            <h1 className="m-0 mb-7 font-[inherit] max-[760px]:mb-4 [@media(max-height:680px)]:mb-3.5">
+              <TenantIdentity tenant={tenant} place="form" logoAlone />
             </h1>
           )}
-          <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-[Schibsted_Grotesk,system-ui,sans-serif] text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-(--ink) max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
+          <h2 className="m-0 mb-6 [@media(max-height:680px)]:mb-3.5 font-[Schibsted_Grotesk,system-ui,sans-serif] text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance text-foreground max-[760px]:mb-4 max-[760px]:text-[1.5625rem]" id="login-form-title">
             {platform ? 'Acesse a plataforma' : 'Entre no seu treinamento'}
           </h2>
           <label className={cn(label, 'mb-1.5')} htmlFor="login-identifier">Login</label>
@@ -164,17 +139,17 @@ export default function LoginPage({
             <button
               aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-1.5 min-h-10.5 min-w-18 -translate-y-1/2 cursor-pointer rounded-[0.625rem] border-0 bg-transparent px-2 font-[inherit] text-[0.8125rem] font-bold text-(--green) hover:bg-(--green-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green)"
+              className="absolute top-1/2 right-1.5 min-h-10.5 min-w-18 -translate-y-1/2 cursor-pointer rounded-[0.625rem] border-0 bg-transparent px-2 font-[inherit] text-[0.8125rem] font-bold text-primary-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
               onClick={() => setShowPassword((visible) => !visible)}
               type="button"
             >
               {showPassword ? 'Ocultar' : 'Mostrar'}
             </button>
           </div>
-          {error && <p className="form-error m-0 mb-3 text-sm" role="alert">{error}</p>}
+          <ErrorNote className="mb-3 text-sm" framed>{error}</ErrorNote>
           <button
             aria-busy={isSubmitting}
-            className="mt-1.5 flex min-h-13.5 w-full cursor-pointer items-center justify-center rounded-xl border-0 bg-(--green) px-4 font-[inherit] text-base font-bold text-white shadow-[0_0.6rem_1.25rem_color-mix(in_srgb,var(--green)_22%,transparent)] transition-[background-color,box-shadow,translate] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[color-mix(in_srgb,var(--green)_88%,var(--color-forest-deep))] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-(--green) disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="mt-1.5 flex min-h-13.5 w-full cursor-pointer items-center justify-center rounded-xl border-0 bg-primary-strong px-4 font-[inherit] text-base font-bold text-white shadow-[0_0.6rem_1.25rem_color-mix(in_srgb,var(--brand-strong)_22%,transparent)] transition-[background-color,box-shadow,translate] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[color-mix(in_srgb,var(--brand-strong)_88%,var(--color-forest-deep))] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary-strong disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Entrando...' : 'Entrar'}

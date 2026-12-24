@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LearningActivitiesPanel from './LearningActivitiesPanel';
 import type { LearningActivity } from './api';
@@ -82,7 +82,7 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Ver atividades' }));
     const dialog = screen.getByRole('dialog', { name: 'Atividades para praticar' });
     expect(dialog).toBeVisible();
-    expect(dialog).toHaveClass('learning-dialog', 'learning-activities-dialog');
+    expect(within(dialog).getByText(/Escolha uma atividade para revisar o conteúdo/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Todas são opcionais e não bloqueiam seu progresso.');
     expect(video.paused).toBe(true);
     expect(screen.getByRole('button', { name: 'Pratique segurança · Iniciar atividade' })).toBeVisible();

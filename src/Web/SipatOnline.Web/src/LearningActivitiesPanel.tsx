@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { getLearningActivities, saveLearningActivityOutcome, saveLearningActivityReaction, type ActivityResult, type LearningActivity } from './api';
-import DayActivities from '@/learning/day/DayActivities';
+import DayActivities, { lessonDetails } from '@/learning/day/DayActivities';
+import LearnerButton from '@/learning/LearnerButton';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { Button } from '@/components/ui/button';
 import type { GameOutcome, GameResult } from '@/games/gameKit';
@@ -181,8 +182,8 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     } finally { setBusy(false); }
   }
 
-  if (error) return <section className="learning-lesson-details" role="alert">
-    <p>{error}</p><button className="button button-secondary" onClick={() => setRetry(value => value + 1)} type="button">Recarregar atividades</button>
+  if (error) return <section className={lessonDetails} role="alert">
+    <p>{error}</p><LearnerButton onClick={() => setRetry(value => value + 1)}>Recarregar atividades</LearnerButton>
   </section>;
   return <DayActivities
     activities={activities.map(item => ({ id: item.id, title: item.module.title, outcome: item.outcome }))}

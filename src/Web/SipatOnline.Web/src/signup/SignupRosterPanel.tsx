@@ -53,7 +53,7 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
   return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {!page && !error && <LoadingState className="list-state">Carregando a lista...</LoadingState>}
+    {!page && !error && <LoadingState>Carregando a lista...</LoadingState>}
     {page && page.total === 0 && <EmptyState action={<Button data-write onClick={() => onAdding(true)}><UserPlus aria-hidden="true" />Adicionar a lista do RH</Button>}
       description="O login (matrícula) e o nome de quem trabalha na empresa. Com a lista, cada cadastro é conferido sozinho: quem bate é liberado de uma vez, e quem não bate aparece com o motivo."
       title="A lista do RH está vazia" />}
@@ -64,7 +64,7 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
           <Input aria-label="Buscar na lista por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
         </label>
         <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <input checked={missing} className="size-4 accent-[var(--brand-primary)]" onChange={event => { setMissing(event.target.checked); setOffset(0); }} type="checkbox" />Só quem ainda não entrou
+          <input checked={missing} className="size-4 accent-primary" onChange={event => { setMissing(event.target.checked); setOffset(0); }} type="checkbox" />Só quem ainda não entrou
         </label>
         <span className="text-sm text-muted-foreground tabular-nums">{whole(page.claimed)} já entraram · {whole(left)} {left === 1 ? 'falta' : 'faltam'}</span>
         <div className="flex w-full flex-wrap gap-2 *:flex-1">
@@ -96,4 +96,3 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
     }} />}
   </div>;
 }
-

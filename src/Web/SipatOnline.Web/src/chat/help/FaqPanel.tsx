@@ -54,7 +54,7 @@ export function FaqPanel() {
           <p className="m-0 text-sm font-medium text-destructive">{error}</p>
           <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
         </div>}
-        {!desk && !error && <LoadingState className="list-state">Carregando as perguntas...</LoadingState>}
+        {!desk && !error && <LoadingState>Carregando as perguntas...</LoadingState>}
         {desk?.items.length === 0 && <EmptyState description="Escreva a primeira, ou abra um pedido em Suporte e toque em “Virar pergunta frequente”." title="Nenhuma pergunta ainda" />}
         {desk && desk.items.length > 0 && (
           <ul aria-label="Perguntas frequentes" className={cn('m-0 grid list-none gap-2 p-0', cascade)}>

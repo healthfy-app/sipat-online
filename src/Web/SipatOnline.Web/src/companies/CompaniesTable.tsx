@@ -32,7 +32,7 @@ export interface CompanyRowActions {
 /** One table of companies: the clients and the demonstrations are drawn the same way, apart. */
 export default function CompaniesTable({ actions, items, label, sort }: { actions: CompanyRowActions; items: PlatformCompanyOverview[]; label: string; sort: Sort<CompanySortKey> }) {
   return (
-      <div className="ops-table"><Table aria-label={label}>
+      <div><Table panel aria-label={label}>
         <TableHeader>
           <TableRow>
             <SortHead column="name" sort={sort}>Empresa</SortHead>
@@ -77,7 +77,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                 <div className="flex items-center justify-end gap-1">
                   <Link className="companies-open inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold text-primary no-underline hover:bg-accent"
                     tabIndex={-1} to={`/platform/companies/${company.id}`}>
-                    Abrir <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 ease-out-soft motion-safe:group-hover/row:translate-x-1" />
+                    Abrir <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 ease-out motion-safe:group-hover/row:translate-x-1" />
                   </Link>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

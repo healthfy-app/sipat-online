@@ -1,4 +1,5 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { opsCard } from '@/components/ui/card';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,6 @@ import { placesOf } from './placesOf';
 import { subjectColor } from './subjectColors';
 import ThemeTray from './ThemeTray';
 import { useDayDraws } from './dayDraws';
-import './builder.css';
 
 
 /**
@@ -36,6 +36,8 @@ import './builder.css';
  * its own (head, content, time). The board keeps its DOM: `--order` puts every cell back under its day. Fields use 16px
  * type (iOS zooms the page on focus below that) and every control is at least 44px tall.
  */
+/** The columns arrive one after the other; on the phone, where the days are stacked, the cells rise instead. */
+const columnArrival = 'motion-safe:animate-builder-col motion-safe:[animation-delay:calc(var(--i,0)*45ms)]';
 const phoneCell = 'max-[760px]:order-(--order) max-[760px]:min-w-0 max-[760px]:border-r-0 max-[760px]:[animation-name:builder-col-up]!';
 const phoneField = 'max-[760px]:h-11 max-[760px]:min-h-11 max-[760px]:w-full max-[760px]:px-3 max-[760px]:text-base';
 
@@ -173,13 +175,13 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
       {!locked && <ThemeTray moreDisabled={moreDisabled} onMore={onMore} onLockedGames={lacks?.games && onLocked ? () => onLocked('games') : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} onUpload={onUpload} subjects={themes}
         games={gamesEditable ? games : []} gamesUsedIn={gamesUsedIn} onOpenGame={game => setOpenGame({ game, dayIndex: null })}
         usedIn={canCustomizeGrid ? usedIn : undefined} videos={looseVideos} draws={draws.tray} />}
-      <div className="builder-board-card ops-card overflow-hidden min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible max-[760px]:border-0! max-[760px]:bg-transparent! max-[760px]:shadow-none">
-        <div className="builder-board-scroller overflow-x-auto min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible" ref={scroller}>
-          <div className="builder-board grid min-w-full [grid-template-columns:var(--columns)] min-[761px]:grow min-[761px]:grid-rows-[auto_minmax(0,1fr)_auto] max-[760px]:flex max-[760px]:flex-col" role="table" style={layout}>
+      <div className={cn(opsCard, 'overflow-hidden min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:shadow-none')}>
+        <div className="overflow-x-auto min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible" ref={scroller}>
+          <div className="grid min-w-full [grid-template-columns:var(--columns)] min-[761px]:grow min-[761px]:grid-rows-[auto_minmax(0,1fr)_auto] max-[760px]:flex max-[760px]:flex-col" role="table" style={layout}>
             {days.map((day, index) => {
               const color = subjectColor(day.subject);
               const dayIssues = issues?.[index];
-              return <div className={cn('builder-col @container grid grid-cols-[minmax(0,1fr)] content-start gap-2 border-r border-b border-border px-1.5 py-2 short:gap-1 short:py-1', phoneCell, 'max-[760px]:mt-4 max-[760px]:gap-3 max-[760px]:border max-[760px]:border-b-0 max-[760px]:rounded-t-2xl max-[760px]:px-4 max-[760px]:py-3 max-[760px]:first:mt-0', dayIssues ? 'bg-destructive-soft' : 'max-[760px]:bg-card')}
+              return <div className={cn(columnArrival, '@container grid grid-cols-[minmax(0,1fr)] content-start gap-2 border-r border-b border-border px-1.5 py-2 short:gap-1 short:py-1', phoneCell, 'max-[760px]:mt-4 max-[760px]:gap-3 max-[760px]:border max-[760px]:border-b-0 max-[760px]:rounded-t-2xl max-[760px]:px-4 max-[760px]:py-3 max-[760px]:first:mt-0', dayIssues ? 'bg-destructive-soft' : 'max-[760px]:bg-card')}
                 data-day-issue={dayIssues ? true : undefined} data-part="head" key={`head-${day.key}`} role="columnheader"
                 style={{ ...column(index, index * 3), borderTop: `4px solid ${dayIssues ? 'var(--color-destructive)' : color}`, gridColumn: index + 1, gridRow: 1 }}>
                 {/* one row: the day, its weekday, its date and what is done with it; a column too thin for it puts the date below */}
@@ -226,7 +228,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
 
             {days.map((day, index) => {
               const counts = dayVideoCounts(filled(day.videos), catalog);
-              return <div className={cn('builder-col flex items-baseline justify-between gap-2 border-r border-border bg-muted px-4 py-3 short:py-0.5', phoneCell, 'max-[760px]:grid max-[760px]:grid-cols-[minmax(0,1fr)_auto] max-[760px]:items-center max-[760px]:gap-x-3 max-[760px]:gap-y-0 max-[760px]:border max-[760px]:rounded-b-2xl max-[760px]:pt-2.5 max-[760px]:pb-3')} data-part="time" key={`time-${day.key}`} style={{ ...column(index, index * 3 + 2), gridColumn: index + 1, gridRow: 3 }}>
+              return <div className={cn(columnArrival, 'flex items-baseline justify-between gap-2 border-r border-border bg-muted px-4 py-3 short:py-0.5', phoneCell, 'max-[760px]:grid max-[760px]:grid-cols-[minmax(0,1fr)_auto] max-[760px]:items-center max-[760px]:gap-x-3 max-[760px]:gap-y-0 max-[760px]:border max-[760px]:rounded-b-2xl max-[760px]:pt-2.5 max-[760px]:pb-3')} data-part="time" key={`time-${day.key}`} style={{ ...column(index, index * 3 + 2), gridColumn: index + 1, gridRow: 3 }}>
                 <span aria-hidden="true" className="hidden text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase max-[760px]:col-start-1 max-[760px]:block">Tempo total</span>
                 <span className="text-xl font-extrabold short:text-base tabular-nums text-foreground max-[760px]:col-start-1 max-[760px]:text-[1.375rem] max-[760px]:leading-tight">{formatClock(dayDuration(day, catalog))}</span>
                 <span className="text-xs text-muted-foreground max-[760px]:col-start-2 max-[760px]:row-span-2 max-[760px]:row-start-1 max-[760px]:text-sm">{`${counts.house} ${counts.house === 1 ? 'vídeo' : 'vídeos'}${extrasSuffix(counts.extras)}`}</span>
@@ -235,7 +237,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
 
             <EmptyDays from={days.length} word={word} />
 
-            {canAddDay && <button aria-label="Adicionar dia" className="builder-add-day group flex flex-col items-center justify-center gap-2 border-l border-dashed border-border bg-muted/30 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[760px]:order-[99999] max-[760px]:mt-4 max-[760px]:min-h-14 max-[760px]:flex-row max-[760px]:gap-2.5 max-[760px]:rounded-2xl max-[760px]:border-[1.5px] max-[760px]:border-dashed max-[760px]:border-primary/55 max-[760px]:bg-transparent max-[760px]:font-bold max-[760px]:text-primary max-[760px]:transition-[background-color,color,transform] max-[760px]:duration-150 max-[760px]:ease-out max-[760px]:motion-safe:active:scale-[0.98]"
+            {canAddDay && <button aria-label="Adicionar dia" className="motion-safe:animate-builder-fade group flex flex-col items-center justify-center gap-2 border-l border-dashed border-border bg-muted/30 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[760px]:order-[99999] max-[760px]:mt-4 max-[760px]:min-h-14 max-[760px]:flex-row max-[760px]:gap-2.5 max-[760px]:rounded-2xl max-[760px]:border-[1.5px] max-[760px]:border-dashed max-[760px]:border-primary/55 max-[760px]:bg-transparent max-[760px]:font-bold max-[760px]:text-primary max-[760px]:transition-[background-color,color,transform] max-[760px]:duration-150 max-[760px]:ease-out max-[760px]:motion-safe:active:scale-[0.98]"
               onClick={held ? () => onLocked?.('grid') : addDay} style={{ gridColumn: columns + 1, gridRow: '1 / span 3' }} title={held ? `Mais um dia (${whereItIs('grid')})` : undefined} type="button">
               <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border-2 border-dashed border-current transition-transform group-hover:scale-110 max-[760px]:size-7 max-[760px]:border-solid"><Plus className="size-4" /></span>
               <span className="text-xs max-[760px]:text-base"><span className="max-[760px]:hidden">{word}</span><span className="hidden max-[760px]:inline">Adicionar {lower}</span></span>
@@ -258,5 +260,5 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
 
 /** `order` puts the cell back under its own day when the phone stacks the days one below the other. */
 function Cell({ children, index, order, row }: { children: ReactNode; index: number; order: number; row: number }) {
-  return <div className={cn('builder-col min-w-0 border-r border-b border-border p-1.5 min-[761px]:flex min-[761px]:flex-col', phoneCell, 'max-[760px]:border-x max-[760px]:border-b-0 max-[760px]:bg-card max-[760px]:px-4 max-[760px]:pt-0 max-[760px]:pb-4')} data-part="box" role="cell" style={{ '--i': index, '--order': order, gridColumn: index + 1, gridRow: row } as CSSProperties}>{children}</div>;
+  return <div className={cn(columnArrival, 'min-w-0 border-r border-b border-border p-1.5 min-[761px]:flex min-[761px]:flex-col', phoneCell, 'max-[760px]:border-x max-[760px]:border-b-0 max-[760px]:bg-card max-[760px]:px-4 max-[760px]:pt-0 max-[760px]:pb-4')} data-part="box" role="cell" style={{ '--i': index, '--order': order, gridColumn: index + 1, gridRow: row } as CSSProperties}>{children}</div>;
 }

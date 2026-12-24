@@ -2,8 +2,6 @@ import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BrandThemeContext } from '@/branding';
 import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
-// The stage shows before the game chunk arrives, so its styles ship with the main bundle.
-import './games.css';
 
 /**
  * Full-screen stage for a game: the page (and the paused video) stays visible, dimmed and
@@ -29,8 +27,8 @@ export default function GameStage({ label, onClose, busy = false, children }: {
   }, []);
   useIsolatedLayer(panel, { focus: ['[autofocus], button'], keepInnerFocus: true });
 
-  return createPortal(<div className="game-stage fixed inset-0 z-[1000] grid place-items-center overflow-y-auto p-2 sm:p-6" style={theme}>
-    <div aria-label={label} aria-modal="true" className="game-stage-panel relative w-full max-w-3xl outline-none"
+  return createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-moss-815/68 p-2 [-webkit-backdrop-filter:blur(10px)_saturate(.9)] [backdrop-filter:blur(10px)_saturate(.9)] motion-safe:animate-stage-in sm:p-6" style={theme}>
+    <div aria-label={label} aria-modal="true" className="relative w-full max-w-3xl outline-none motion-safe:animate-stage-panel-in"
       onKeyDown={event => {
         if (event.key === 'Escape') { event.stopPropagation(); if (!busy) onClose(); }
         keepTabInside(event, panel.current);

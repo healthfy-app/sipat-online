@@ -23,7 +23,7 @@ function Switch({ checked, disabled, label, onChange }: { checked: boolean; disa
       <span className={cn('w-16 text-right text-xs font-semibold', checked ? 'text-sipat' : 'text-muted-foreground')}>{checked ? 'Ligado' : 'Desligado'}</span>
       {/* the track is a plain block with its own measures: the old screens' rules for buttons do not reach it */}
       <span className={cn('relative block h-5 w-9 rounded-full transition-colors duration-200', checked ? 'bg-sipat' : 'bg-input')}>
-        <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out-soft', checked && 'translate-x-4')} />
+        <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out', checked && 'translate-x-4')} />
       </span>
     </button>
   );

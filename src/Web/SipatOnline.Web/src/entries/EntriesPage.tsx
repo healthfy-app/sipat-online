@@ -152,7 +152,7 @@ export default function EntriesPage() {
       <p className="m-0 text-sm font-medium text-destructive">{down}</p>
       <Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
     </div>}
-    {!book && !down && <LoadingState className="list-state">Carregando as empresas pendentes...</LoadingState>}
+    {!book && !down && <LoadingState>Carregando as empresas pendentes...</LoadingState>}
     {book && book.entries.length === 0 && <NoEntries />}
 
     {/* the four side by side, or two and two: never three and one left alone under them */}

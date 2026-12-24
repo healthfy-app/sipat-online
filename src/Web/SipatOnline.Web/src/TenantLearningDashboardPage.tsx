@@ -14,7 +14,7 @@ import {
   type ParticipantRow,
 } from './dashboard/companyDashboardData';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import UnplacedNotice from './collaborators/UnplacedNotice';
 import FirstCoordinationCard from './coordination/FirstCoordinationCard';
@@ -168,7 +168,7 @@ export default function TenantLearningDashboardPage({
   const unitLabels = standing ? groupLabels(standing) : { ok: 'Concluíram', behind: 'Em andamento', 'not-started': 'Não começaram' };
 
   return (
-    <div className="page-content">
+    <PageContent>
       <Page>
         <PageHeader
           actions={(
@@ -213,7 +213,7 @@ export default function TenantLearningDashboardPage({
         <PlanStrip />
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando o progresso...</LoadingState>
+          <LoadingState>Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
             <IndicatorCards countOf={countOf} oneTraining={!!training.current} onPending={() => toggleFilter('group:behind')}
@@ -286,6 +286,6 @@ export default function TenantLearningDashboardPage({
           </>
         )}
       </Page>
-    </div>
+    </PageContent>
   );
 }

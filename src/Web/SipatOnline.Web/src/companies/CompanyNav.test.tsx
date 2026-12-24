@@ -14,7 +14,7 @@ describe('company sidebar', () => {
 
     expect(await screen.findByText('Acme')).toBeVisible();
     expect(screen.getByRole('link', { name: /Todas as empresas/ })).toHaveAttribute('href', '/platform');
-    expect(screen.getByRole('link', { name: 'Conteúdos' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Conteúdos' })).toHaveAttribute('data-lit');
     expect(screen.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/platform/companies/c-1/colaboradores');
     expect(screen.getByRole('link', { name: 'Administração' })).toHaveAttribute('href', '/platform/companies/c-1/administracao');
     expect(screen.getByRole('link', { name: 'Ciclo de vida' })).toHaveAttribute('href', '/platform/companies/c-1/ciclo-de-vida');
@@ -55,6 +55,6 @@ describe('company sidebar', () => {
 
     const likes = await screen.findByRole('link', { name: /Curtidas e comentários/ });
     expect(likes).toHaveAttribute('href', '/platform/companies/c1/curtidas');
-    expect(likes).toHaveClass('active');
+    expect(likes).toHaveAttribute('data-lit');
   });
 });

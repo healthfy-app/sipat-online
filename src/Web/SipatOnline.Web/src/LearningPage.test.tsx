@@ -221,8 +221,8 @@ describe('learning experience', () => {
     const completedLesson = { ...lesson, isCompleted: true, watchedPercentage: 100 };
     const { container } = await playableCourse([completedLesson]);
 
-    expect(container.querySelector('.day-controls .day-status')).toHaveTextContent('Concluído');
-    expect(container.querySelectorAll('.day-status')).toHaveLength(1);
+    expect(container.querySelector('[data-day-controls] [data-day-status]')).toHaveTextContent('Concluído');
+    expect(container.querySelectorAll('[data-day-status]')).toHaveLength(1);
   });
 
   it('shows what the video is about on the stage, without a window or empty tabs', async () => {
@@ -237,8 +237,8 @@ describe('learning experience', () => {
   it('keeps the way forward under the video and the videos of the day on the side', async () => {
     const { container } = await playableCourse();
 
-    expect(container.querySelector('.day-stage .learning-player-frame + .day-controls')).toBeInTheDocument();
-    expect(container.querySelector('.day-rail .day-playlist')).toBeInTheDocument();
+    expect(container.querySelector('[data-day-stage] [data-day-player] + [data-day-controls]')).toBeInTheDocument();
+    expect(container.querySelector('[data-day-rail] [data-day-playlist]')).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Conteúdo do dia' })).toBeVisible();
   });
 
@@ -261,7 +261,7 @@ describe('learning experience', () => {
     atTime(video, 4.5); fireEvent.pause(video);
     await waitFor(() => expect(screen.getByRole('progressbar', { name: 'Progresso do dia' })).toHaveAttribute('aria-valuenow', '100'));
     // done at the accepted threshold: the screen says it is done instead of a raw percentage
-    expect(screen.getByText('Concluído', { selector: '.day-status' })).toBeVisible();
+    expect(screen.getByText('Concluído', { selector: '[data-day-status]' })).toBeVisible();
     expect(screen.getByText('1 de 1 vídeos · 100%')).toBeVisible();
     expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 4500, 4500);
   });
@@ -684,7 +684,7 @@ describe('learning experience', () => {
     await user.type(field, 'Estou escrevendo');
     finish();
     await waitFor(() => expect(recordRange).toHaveBeenCalled());
-    await screen.findByText('Concluído', { selector: '.day-status' });
+    await screen.findByText('Concluído', { selector: '[data-day-status]' });
     expect(screen.queryByRole('dialog', { name: 'Próximo vídeo' })).not.toBeInTheDocument();
 
     // with nothing written and the cursor out of the field, the countdown comes; coming back to write stops it
@@ -802,7 +802,7 @@ describe('learning experience', () => {
 
     await user.click(toggle);
     expect(within(first).getByRole('button', { name: 'Abrir Dia 1' })).toHaveAttribute('aria-expanded', 'false');
-    expect(first.querySelector('.week-day-body')).toHaveAttribute('inert');
+    expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toHaveAttribute('inert');
     // the way into the day stays at hand while it is collapsed
     expect(within(first).getByRole('link', { name: 'Ir para o Dia 1' })).toHaveAttribute('href', '/learning/tracks/ergonomia');
     expect(await screen.findByRole('link', { name: /Respiração/ })).toBeVisible();
@@ -1208,7 +1208,7 @@ describe('extras in the day', () => {
     expect(item.querySelector('svg.lucide-check')).toBeNull();
     expect(item).not.toHaveTextContent('Não iniciado');
     expect(screen.getByText('0 de 2 vídeos · 0%')).toBeVisible();
-    expect(container.querySelector('.day-playlist-head span')).toHaveTextContent('0/2');
+    expect(container.querySelector('[data-day-count]')).toHaveTextContent('0/2');
     expect(screen.getByText('Vídeo 1 de 2')).toBeVisible();
   });
 
@@ -1220,14 +1220,14 @@ describe('extras in the day', () => {
 
     await user.click(screen.getByRole('button', { name: /Vídeo externo X/ }));
 
-    const frame = container.querySelector('.learning-player-frame')!;
+    const frame = container.querySelector('[data-day-player]')!;
     await waitFor(() => expect(frame.querySelector('iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'));
     expect(frame.querySelector('iframe')).toHaveAttribute('title', 'Vídeo externo X');
     expect(container.querySelector('video')).toBeNull();
     expect(screen.getByRole('link', { name: 'Abrir no YouTube' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Vídeo externo X' })).toBeVisible();
-    expect(container.querySelector('.day-controls .day-status')).toHaveTextContent('Extra · YouTube');
-    expect(container.querySelector('.learning-player-frame + .day-controls')).toBeInTheDocument();
+    expect(container.querySelector('[data-day-controls] [data-day-status]')).toHaveTextContent('Extra · YouTube');
+    expect(container.querySelector('[data-day-player] + [data-day-controls]')).toBeInTheDocument();
     expect(startPlayback).not.toHaveBeenCalled();
     expect(recordRange).not.toHaveBeenCalled();
     expect(savePosition).not.toHaveBeenCalled();

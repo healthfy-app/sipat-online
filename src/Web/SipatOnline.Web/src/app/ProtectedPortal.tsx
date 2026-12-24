@@ -15,6 +15,9 @@ import { forgetMyPhoto } from '../learning/MyPhoto';
 import LoadingState from '../LoadingState';
 import { PartnerCompanyBanner, partnerActing } from '../partners/partnerPages';
 import { PlanProvider } from '../plans/PlanContext';
+import { ErrorNote } from '../components/ui/error-note';
+import { CompanyStrip, companyStripButton } from '../shell/CompanyStrip';
+import { learner, management } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';
 import { UnitScopeProvider } from '../trainings/unitScope';
 import { useNewVersionReload } from '../versionWatch';
@@ -26,6 +29,7 @@ import { SidebarNav } from './SidebarNav';
 import { useLearningSummary } from './useLearningSummary';
 import { usePortalPlan } from './usePortalPlan';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { cn } from '@/lib/utils';
 
 /** The signed-in portal: the menu of who the person is around the page of the address. */
 export function ProtectedPortal({
@@ -97,13 +101,17 @@ export function ProtectedPortal({
   // the SIPAT is over, as the session says or as a refusal just said: who does not administrate keeps only their certificates
   if ((closedRefusal || session.closedUntil) && !administers && !session.can.operate) {
     return <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
-      identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
+      identity={<TenantIdentity tenant={tenant} logoAlone />} onSignOut={() => void handleSignOut()} />;
   }
 
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = <SidebarNav tenant={tenant} session={session} pathname={location.pathname} manages={manages} administers={administers} mine={mine}
     isPlatformOperator={isPlatformOperator} isPlatformCompanyContext={isPlatformCompanyContext} companyWorkspaceId={companyWorkspaceId}
     companyPages={companyPages} capabilities={capabilities} planSettled={planSettled} />;
+
+  const frame = isLearnerOnly ? learner : management;
+  // the course editor takes the whole screen
+  const editing = /^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname);
 
   return (
     // the operation's own pages are held by no plan, not even while they look at one company
@@ -112,38 +120,34 @@ export function ProtectedPortal({
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
     {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
-    <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext || partnerActing() ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
+    <div className={cn(frame.layout, (isPlatformCompanyContext || partnerActing()) && management.companyStrip)} data-portal={isLearnerOnly ? 'learner' : 'management'}>
       {!isLearnerOnly && isPlatformCompanyContext && (
-        <aside aria-label="Modo de administração da empresa" className="company-context-banner" role="status">
-          <span>
-            <strong>Modo operador · Administrando {tenant.tenantName}</strong>
-            <span> · Você está agindo em nome desta empresa.</span>
-          </span>
-          <a className="button button-secondary company-context-return" href="/platform" onClick={handleReturnToPlatform}>
+        <CompanyStrip note="Você está agindo em nome desta empresa." who={`Modo operador · Administrando ${tenant.tenantName}`}>
+          <a className={companyStripButton} href="/platform" onClick={handleReturnToPlatform}>
             Voltar à plataforma
           </a>
-        </aside>
+        </CompanyStrip>
       )}
       {partnerActing() && <PartnerCompanyBanner company={tenant.tenantName} />}
-      <div className={`portal-body${isLearnerOnly ? ' portal-body-learner' : ''}`}>
+      <div className={!isLearnerOnly && editing ? management.editorBody : frame.body}>
         {isLearnerOnly && <LearnerSidebar tenant={tenant} inTrainings={inTrainings} learningSummary={learningSummary} isSigningOut={isSigningOut} onSignOut={handleSignOut} />}
         {!isLearnerOnly && <PortalSidebar tenant={tenant} session={session} capabilities={capabilities} isPlatformOperator={isPlatformOperator}
-          isPlatformCompanyContext={isPlatformCompanyContext} administers={administers} mine={mine} isSigningOut={isSigningOut} onSignOut={handleSignOut}>
+          isPlatformCompanyContext={isPlatformCompanyContext} administers={administers} mine={mine} isSigningOut={isSigningOut} onSignOut={handleSignOut} hidden={editing}>
           {sidebarNav}
         </PortalSidebar>}
         <section
-          className={`portal-content${isLearnerOnly ? ' portal-content-learner' : ''}`}
+          className={frame.content}
           id="app-content"
           tabIndex={-1}
         >
-          {error && <p className="form-error" role="alert">{error}</p>}
+          <ErrorNote framed>{error}</ErrorNote>
           {/* when the SIPAT closes, and once closed: on every page of the company's panel */}
           {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
             {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
-              ? <div className="portal-layout-learner contents"><Outlet /></div>
+              ? <div className="contents" data-portal="learner"><Outlet /></div>
               : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
           </Suspense>
         </section>

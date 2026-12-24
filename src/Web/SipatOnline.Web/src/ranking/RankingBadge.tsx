@@ -78,7 +78,7 @@ export default function RankingBadge({ standing, gold = false, className }: {
     aria-label={ranked ? `Você está em ${standing.position}º lugar no ranking dos jogos, com ${points} pontos${rose ? `: ${rose}` : ''}. Abrir o ranking.` : 'Você tem 0 pontos no ranking dos jogos. Abrir o ranking.'}
     className={cn(
       'group relative inline-flex min-h-12 items-center gap-2.5 overflow-hidden rounded-full py-1.5 pr-3.5 pl-1.5 font-display no-underline',
-      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in',
+      'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out motion-safe:animate-rise-in',
       'hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
       gold ? 'bg-signal text-(--rank-deep,var(--color-forest-deep))'
         : 'bg-linear-to-br from-mist-16 via-steel-115 to-steel-220 text-(--rank-deep,var(--color-forest-deep)) ring-1 ring-inset ring-white/60',

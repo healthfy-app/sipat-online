@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { easeOut } from '@/ui/motion';
 import { RankingAvatar } from './RankingAvatar';
 import type { Entry } from './rankingEntry';
 import { whole } from '@/lib/format';
@@ -24,7 +25,7 @@ export function RankingRow({ entry, index, first, jumped, people, mine, best, re
     {/* the list skips from the first ones to where the participant is */}
     {jumped && <MoreDots onClick={more} />}
     <motion.li animate={{ opacity: 1, x: 0 }} className={cn('relative flex items-center gap-3 px-4 py-2.5 sm:px-5', !first && 'border-t border-mist-68', entry.mine && 'bg-(--rank-soft)')}
-      initial={reduced ? false : { opacity: 0, x: 18 }} transition={{ delay, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
+      initial={reduced ? false : { opacity: 0, x: 18 }} transition={{ delay, duration: 0.4, ease: easeOut }}>
       {entry.mine && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-(--rank-strong)" />}
       <span className="w-9 shrink-0 font-display text-base font-bold tabular-nums text-moss-506">{entry.position}º</span>
       <RankingAvatar className={cn('size-10 text-sm text-white', entry.mine ? 'bg-(--rank-strong)' : 'bg-(--rank-ink)')} key={entry.picture} name={entry.name} picture={entry.picture} />
@@ -44,7 +45,7 @@ export function RankingRow({ entry, index, first, jumped, people, mine, best, re
         </span>
         {!people && <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-mist-78">
           <motion.span animate={{ width: `${Math.max(3, Math.round(entry.value / best * 100))}%` }} className="block h-full rounded-full bg-(--rank-strong)"
-            initial={reduced ? false : { width: 0 }} transition={{ delay: delay + 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} />
+            initial={reduced ? false : { width: 0 }} transition={{ delay: delay + 0.1, duration: 0.7, ease: easeOut }} />
         </span>}
       </span>
       <span className="grid shrink-0 justify-items-end leading-tight">
