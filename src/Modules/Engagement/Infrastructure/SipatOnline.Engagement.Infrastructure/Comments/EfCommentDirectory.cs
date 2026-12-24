@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Comments;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 
@@ -25,7 +26,7 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
                                Plan = company == null ? 0 : company.Plan
                            }).SingleOrDefaultAsync(cancellationToken);
         // the comments are of a plan: in a company whose plan has none they are off, whatever its switch says
-        return found is null ? null : new CommentMember(found.DisplayName, found.Picture is null ? null : UserPictureEntity.Link(user, found.Picture),
+        return found is null ? null : new CommentMember(found.DisplayName, ProfilePictureAddress.Of(user, found.Picture),
             found.IsActive, found.TenantId, found.Muted, found.SwitchedOn && CompanyCapabilities.Of(found.Plan).Comments);
     }
 
@@ -43,6 +44,9 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
     public Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken) =>
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.ParticipantId == viewer.User && assignment.RevokedAt == null &&
             db.LearningTracks.Any(track => track.Id == assignment.TrackId && track.SipatEventId == trainingId), cancellationToken);
+
+    public Task<DateTimeOffset?> TrainingEndAsync(Guid trainingId, CancellationToken cancellationToken) =>
+        db.SipatEvents.AsNoTracking().Where(training => training.Id == trainingId).Select(training => (DateTimeOffset?)training.EndsAt).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
         await db.Tenants.Where(item => item.Id == tenant && item.CommentsDisabled != off)
