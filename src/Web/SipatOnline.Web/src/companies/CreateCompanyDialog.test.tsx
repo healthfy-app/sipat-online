@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generatePassword, passwordMinLength } from '@/lib/passwordRules';
-import { companyAddress } from './CompanyAddress';
+import { companyAddress } from '@/addresses';
 import CreateCompanyDialog from './CreateCompanyDialog';
 
 afterEach(cleanup);

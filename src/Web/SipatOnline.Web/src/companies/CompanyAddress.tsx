@@ -1,15 +1,7 @@
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import { companyAddress } from '@/addresses';
 import { cn } from '@/lib/utils';
-
-/**
- * The address where the company's people sign in: its key under the domain of the operation portal
- * (ops.exemplo.com.br -> damare.exemplo.com.br).
- */
-export function companyAddress(key: string, host = window.location.host): string {
-  const base = host.replace(/^ops\./, '');
-  return `https://${key}.${base}`;
-}
 
 /**
  * The company's address as a link, with a discreet copy, for the operator to hand to the client. `pending` is for a company

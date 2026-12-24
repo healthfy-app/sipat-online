@@ -1,4 +1,5 @@
 import { Award, CalendarClock, Clapperboard, Copy, Gamepad2, ImagePlus, LayoutGrid, MessageCircle, MessagesSquare, Palette, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { salesConversation } from '@/addresses';
 import type { CompanyCapabilities, CompanyPlan } from '@/api';
 
 /** What a screen can find locked: each is sold by a plan, and says so in its own words. */
@@ -113,4 +114,4 @@ export const upgradeLink = (plan: CompanyPlan, companyName?: string): string =>
 
 /** The same conversation, about anything else. */
 export const talkLink = (text: string, companyName?: string): string =>
-  `https://api.whatsapp.com/send?phone=5511932264036&text=${encodeURIComponent(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`)}`;
+  salesConversation(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`);

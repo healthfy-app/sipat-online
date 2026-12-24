@@ -10,7 +10,7 @@ import { offers, type PlanLock } from '@/plans/offers';
 import { PlanTag } from '@/plans/PlanPieces';
 import { UnitMenu } from '@/trainings/unitScope';
 import { SideLink } from '@/shell/SideLink';
-import { companyAddress } from './CompanyAddress';
+import { companyAddress } from '@/addresses';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
