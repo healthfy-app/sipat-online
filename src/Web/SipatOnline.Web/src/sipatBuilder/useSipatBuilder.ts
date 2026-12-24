@@ -41,7 +41,15 @@ export function useSipatBuilder({ basePath, canEditThemes, template }: { basePat
     return next;
   }, { replace: true });
   const newAudience = useNewAudience({ isNew, held, unitScope, setError: state.setError });
-  const { createTraining } = newAudience;
+  // kept the moment it exists, address included: when its days do not save, the next try goes on from it instead of creating another
+  const createTraining: typeof newAudience.createTraining = async (data) => {
+    const created = await newAudience.createTraining(data);
+    state.sipatRef.current = created;
+    state.setSipat(created);
+    // without the router, which would load the page again
+    if (isNew) window.history.replaceState(window.history.state, '', `${basePath}/${created.id}`);
+    return created;
+  };
 
   // videos sent from a day, already with the company, waiting to be prepared: they come onto that day when ready
   const [preparing, setPreparing] = useState<PreparingVideo[]>([]);
@@ -82,7 +90,7 @@ export function useSipatBuilder({ basePath, canEditThemes, template }: { basePat
   const readyId = held && isNew ? search.get('pronto') : null;
   const { ready, adrift, looking, leaveTaste } = useTaste(state, { readyId, isNew, fixed, tasting, basePath, taste, load });
   const { save, store, publish } = useBuilderSave(state, { isNew, template, templateId, held, published, basePath, firstDate, lastDate, issueCount, checkIssues, createTraining, ask });
-  const canAutoSave = useAutoSave(state, { isNew, template, held, basePath, firstDate, lastDate, createTraining });
+  const canAutoSave = useAutoSave(state, { template, held, firstDate, lastDate, createTraining });
   const rename = useRename(state, { tasting, template, templateId, touch: edits.touch });
   const actions = useTrainingActions(state, { basePath, canEditThemes, template, templateId, held, fixed, unitScope, save, store, taste, ask });
   const copyTraining = useCopyTraining(state, { isNew, basePath, createTraining });
