@@ -154,9 +154,9 @@ export async function deleteUsers(userIds: string[]): Promise<DeletedUsers> {
 /** Someone who changed unit and coordinates some that is not the one they are of now. */
 export interface MovedCoordinator { id: string; name: string; unitId: string | null; unitName: string | null; coordinates: CoordinatedUnit[] }
 
-/** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 /** What moving people did: how many moved, the days of trainings they received and lost, and the trainings received. */
 export interface PlacementResult { changed: number; added: number; removed: number; receivedTrainings: string[]; coordinators?: MovedCoordinator[] | null }
+/** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 export async function changePlacement(userIds: string[], field: 'unit' | 'sector', valueId: string | null): Promise<PlacementResult> {
   return registryChanged(await requestJson<PlacementResult>('/api/admin/users/placement', { method: 'PUT', body: JSON.stringify({ userIds, field, valueId }) }));
 }

@@ -208,5 +208,8 @@ export let chatCompanyId: string | null = null;
 export function readChatOfCompany(companyId: string | null): void { chatCompanyId = companyId; }
 export const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
 
+/** A cover as the operation's <img> loads it inside a company: from the catalog, which asks for no company header. */
+export const catalogCover = (url: string | null): string | null => url?.replace('/api/admin/sipat-catalog/courses/', `${platformCatalog}/courses/`) ?? null;
+
 /** True while the operation is working inside a company (its chat is that company's). */
 export function isInsideCompany(): boolean { return adminCompany() !== null; }

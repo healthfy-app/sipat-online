@@ -1,4 +1,4 @@
-import { request, requestJson } from './http';
+import { json, request, requestJson } from './http';
 
 // ---------- the prize draw at the end of each training
 
@@ -51,8 +51,6 @@ export interface DrawSchedule {
   sipatEventId: string; id: string | null; name: string; dayId: string | null; time: string; mode: DrawMode; rule: DrawRule; chances: DrawChances;
   unitIds: string[]; prizeNames: string[]; prizePhotos: (string | null)[];
 }
-
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const listDrawTrainings = (): Promise<DrawTraining[]> => requestJson<DrawTraining[]>('/api/admin/draws');
 export const previewDraw = (sipatEventId: string, rule: DrawRule, chances: DrawChances, dayId?: string): Promise<DrawPreview> =>

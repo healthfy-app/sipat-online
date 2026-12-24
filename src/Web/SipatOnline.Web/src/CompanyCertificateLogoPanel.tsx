@@ -6,6 +6,7 @@ import CourseDialog from './CourseDialog';
 import { classicButton } from './components/ui/button';
 import { ErrorNote } from './components/ui/note';
 import LoadingState from './LoadingState';
+import { companyCertificateLogoUrl } from './api/certificates';
 
 const fileInput = 'min-h-9 w-full rounded-md border border-border bg-card px-3 py-0 text-[0.875rem] text-foreground [transition:border-color_120ms_ease,box-shadow_120ms_ease] focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand-primary)_15%,transparent)] focus:outline-none';
 
@@ -54,7 +55,7 @@ export default function CompanyCertificateLogoPanel({ companyId, openRequest }: 
       {configured && <figure className="mx-0 my-[20px] rounded-[12px] border border-edge bg-white p-[20px]"><img
         alt="Logo da empresa cadastrada para os certificados"
         className="block h-[96px] w-full max-w-[260px] object-contain object-left"
-        src={`/api/platform/companies/${companyId}/learning/certificate-logo/image?v=${version}`}
+        src={companyCertificateLogoUrl(companyId, version)}
         onError={() => setError('Não foi possível exibir a logo cadastrada. Tente recarregar ou enviar o arquivo novamente.')} /></figure>}
       {busy && <LoadingState compact>Processando logo...</LoadingState>}
       {error && <ErrorNote framed><p>{error}</p>

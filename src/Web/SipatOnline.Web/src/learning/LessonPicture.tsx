@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LearningLessonProgress } from '@/api';
+import { lessonMediaUrl } from '@/api/learningMedia';
 
 /**
  * The picture of a lesson's video, as the video library shows it: the one chosen for it (or the frame taken when it
@@ -48,5 +49,5 @@ function LessonFrame({ lessonId, className, onError }: { lessonId: string; class
   }, []);
   return <video aria-hidden="true" className={`pointer-events-none block size-full object-cover ${className ?? ''}`} muted
     onError={onError} playsInline preload="metadata" ref={ref} tabIndex={-1}
-    src={visible ? `/api/learning/lessons/${encodeURIComponent(lessonId)}/media#t=1` : undefined} />;
+    src={visible ? `${lessonMediaUrl(lessonId)}#t=1` : undefined} />;
 }
