@@ -70,6 +70,9 @@ public sealed record PrizeDraw(
     /// <summary>Whether its urn is of someone in this unit: the whole company's is of everyone, even of who is in no unit.</summary>
     public bool IsFor(Guid? unitId) => UnitIds.Count == 0 || (unitId is { } unit && UnitIds.Contains(unit));
 
+    /// <summary>Someone's place in the urn; none when they are not in it, or while there is no urn yet.</summary>
+    public DrawEntry? EntryOf(Guid personId) => Entries.FirstOrDefault(entry => entry.PersonId == personId);
+
     /// <summary>Whether somebody could be in the urns of both.</summary>
     public bool SharesPeopleWith(PrizeDraw other) =>
         UnitIds.Count == 0 || other.UnitIds.Count == 0 || UnitIds.Intersect(other.UnitIds).Any();

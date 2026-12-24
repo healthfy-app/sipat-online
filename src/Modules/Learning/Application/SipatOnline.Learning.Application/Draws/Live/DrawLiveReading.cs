@@ -28,7 +28,7 @@ public sealed class DrawLiveReading(IDrawStore store, IDrawDirectory directory, 
 
     /// <summary>
     /// The screen of a draw at this instant, with the prizes' photos under <paramref name="photos"/>. In a draw by unit, a
-    /// participant (<paramref name="unitId"/>, theirs) sees their own urn only; who manages (no unit) sees every urn.
+    /// participant (<paramref name="unitId"/>, the one they count for) sees their own urn only; who manages (no unit) sees every urn.
     /// </summary>
     public DrawLive Show(DrawBoard board, string photos, Guid? unitId)
     {
@@ -49,8 +49,9 @@ public sealed class DrawLiveReading(IDrawStore store, IDrawDirectory directory, 
         var title = (await directory.TrainingsAsync(tenantId, cancellationToken)).FirstOrDefault(training => training.Id == draw.SipatEventId)?.Title ?? string.Empty;
         // a draw made by hand, or set ahead and on no day yet, has no day and no moment
         var days = draw.DayId is null ? null : await schedule.DaysAsync(draw.SipatEventId, cancellationToken);
+        var units = draw.Mode == DrawMode.Unit ? await reading.UnitNamesAsync(tenantId, cancellationToken) : new Dictionary<Guid, string>();
         var board = new DrawBoard(draw, title, days is not null && days.TryGetValue(draw.DayId!.Value, out var day) ? day.Number : null,
-            days is null ? null : draw.MomentOn(days), [], [], new Dictionary<Guid, IReadOnlyList<DrawFace>>());
+            days is null ? null : draw.MomentOn(days), units, [], [], new Dictionary<Guid, IReadOnlyList<DrawFace>>());
         if (draw.Status != DrawStatus.Published) return board;
 
         var winners = await reading.WinnersByRoundAsync(tenantId, draw, cancellationToken);

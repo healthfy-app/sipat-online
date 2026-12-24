@@ -26,6 +26,14 @@ public sealed record DrawViewer(Guid PersonId, Guid? UnitId, string? UnitName, I
             : new DrawPlace(days.Done, days.Total, false, 0);
     }
 
-    /// <summary>The unit they are drawn in, when the draw is by unit.</summary>
-    public string? UnitIn(PrizeDraw draw) => draw.Mode == DrawMode.Unit ? UnitName : null;
+    /// <summary>
+    /// The name of the unit they count for (<see cref="DrawEntry.UnitOf"/>), when the draw is by unit; <paramref name="units"/>
+    /// are the names of the company's, for the one of an urn they were in before being moved.
+    /// </summary>
+    public string? UnitIn(PrizeDraw draw, DrawEntry? entry, IReadOnlyDictionary<Guid, string> units)
+    {
+        if (draw.Mode != DrawMode.Unit) return null;
+        var unit = DrawEntry.UnitOf(entry, UnitId);
+        return unit == UnitId ? UnitName : unit is { } before ? units.GetValueOrDefault(before) : null;
+    }
 }
