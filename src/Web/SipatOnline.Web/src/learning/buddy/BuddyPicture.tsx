@@ -1,5 +1,6 @@
 import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BuddyBrandContext, sipatBrand } from '@/branding';
+import { insist } from '@/lib/insist';
 import { cn } from '@/lib/utils';
 import { draws3d } from './device';
 import { nameOf } from './look';
@@ -49,7 +50,7 @@ export function BuddyPicture({ look, shot, className, onFail }: {
     if (!draws3d()) { fail(); return; }
     let giveUp = () => {};
     let current = true;
-    import('./studio/photographer').then(({ takePicture }) => {
+    insist(() => import('./studio/photographer')).then(({ takePicture }) => {
       if (!current) return;
       const [wide, tall] = size.split(' ').map(Number);
       // giving a canvas a size also clears it

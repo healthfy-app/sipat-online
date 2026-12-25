@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
 import BuddyFigure from '@/learning/buddy/BuddyFigure';
+import { draws3d } from '@/learning/buddy/device';
 import { randomLook } from '@/learning/buddy/randomLook';
 import type { Look } from '@/learning/buddy/traits/fields';
 import { cn } from '@/lib/utils';
@@ -95,7 +96,9 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
             'max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:bottom-full max-lg:before:h-5 max-lg:before:bg-linear-to-t max-lg:before:from-(--rank-mid) max-lg:before:to-transparent')}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_42%_at_50%_42%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
             {opened && <BuddyFigure cheers={cheers} className="absolute inset-0" framing={near ? 'face' : 'body'} live={live3d} look={shown} platform={platform} turn={whole ? 0 : subject.turn}>
-              <p className="absolute inset-0 m-0 grid place-items-center px-8 text-center text-[0.9375rem] text-white/75">Este aparelho não mostra o personagem em 3D.</p>
+              <p className="absolute inset-0 m-0 grid place-items-center px-8 text-center text-[0.9375rem] text-white/75">
+                {draws3d() ? 'O personagem não carregou. Confira a internet e abra a página de novo.' : 'Este aparelho não mostra o personagem em 3D.'}
+              </p>
             </BuddyFigure>}
             {opened && <div className="absolute top-3 right-3 flex gap-2 max-sm:flex-col sm:top-4 sm:right-4">
               <GlassButton icon={Dices} label="Sortear" onClick={() => choose(randomLook(look))} />

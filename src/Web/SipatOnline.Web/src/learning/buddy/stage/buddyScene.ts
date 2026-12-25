@@ -6,10 +6,13 @@ import { createBuddyArrival } from './buddyArrival';
 import { createBuddyGaze } from './buddyGaze';
 import { createBuddyStage } from './buddyStage';
 import { createCharacter, type Character } from '../body/character';
-import { gather, type Dress } from '../pieces/dress';
+import type { Dress } from '../pieces/dress';
+import { takingPictures } from '../studio/photographer';
+import type { Look } from '../traits/fields';
+import { createPace } from './pace';
 import type { PlatformColors } from './platform';
 import { addConfetti } from './stageConfetti';
-import type { Look } from '../traits/fields';
+import { createWardrobe } from './wardrobe';
 
 /** The stage a character comes alive on (the character itself is in body/character.ts). */
 
@@ -42,12 +45,6 @@ interface SceneOptions {
 /** the moment of its rest a still character is at */
 const restingAt = 0.6;
 
-/** In milliseconds: a fast screen asks for more drawings than anybody sees, and some sixty a second are enough. */
-const enough = 10.5;
-/** Drawings further apart than this are late (a phone saving its battery takes 33 between them); so many of late ones, and the device does not keep up. */
-const slow = 38;
-const tooLate = 2000;
-
 export function createBuddyScene(container: HTMLElement, { look, brand, platform, calm, framing, turn, onReady, onFail }: SceneOptions): BuddyScene {
   const stage = createBuddyStage(container, platform);
   const { stand, aim } = stage;
@@ -65,12 +62,10 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
 
   let disposed = false;
   let character: Character | null = null;
+  let dress: Dress | null = null;
   let mixer: AnimationMixer | null = null;
-  // what was asked last is what it wears
-  let wanted: Promise<Dress> = gather(look, brand);
 
   const arrive = (whole: Character) => {
-    character = whole;
     stand.add(whole.model);
     const playing = mixer = new AnimationMixer(whole.model);
     whole.clips.forEach(clip => { actor.actions[clip.name] = playing.clipAction(clip); });
@@ -86,24 +81,29 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
       arrival.drop();
       arrival.whenSettled(actor.greet);
     }
-    stage.stale = true;
     onReady();
   };
-  const start = async () => {
-    const [whole] = await Promise.all([createCharacter(), wanted]);
-    // while it was coming, somebody may have chosen something else: it arrives already in what is wanted now
-    for (let worn: Promise<Dress> | null = null; worn !== wanted;) { worn = wanted; whole.dress(await worn); }
-    if (disposed) whole.dispose(); else arrive(whole);
+  /** The character and what it wears come each in its own time: dressed, it arrives, and from then on it changes where it stands. */
+  const put = () => {
+    if (!character || !dress || disposed) return;
+    character.dress(dress);
+    if (!mixer) arrive(character);
+    stage.stale = true;
   };
-  start().catch((reason: unknown) => {
+  const fail = (reason: unknown) => {
     if (disposed) return;
     console.warn('Personagem 3D não carregou.', reason);
     onFail();
-  });
+  };
+  const wardrobe = createWardrobe({ onDress(next) { dress = next; put(); }, onNothing: fail });
+  void wardrobe.ask(look, brand);
+  createCharacter().then(whole => {
+    if (disposed) { whole.dispose(); return; }
+    character = whole;
+    put();
+  }).catch(fail);
 
-  let last = performance.now();
-  actor.fidgetAt(last + 9000);
-  let frame = 0;
+  actor.fidgetAt(performance.now() + 9000);
   /** The character alive: its animation, its arrival, what it does while waiting and where its head looks. */
   const live = (whole: Character, playing: AnimationMixer, now: number, elapsed: number) => {
     gaze.release(whole.head);
@@ -113,25 +113,20 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
     gaze.turn(whole.head, elapsed);
     whole.blink(actor.lids(elapsed));
   };
-  let late = 0;
-  const keepUp = (gap: number) => {
-    late = gap > slow ? late + Math.min(gap, 200) : Math.max(0, late - gap * 2);
-    if (late < tooLate) return;
-    late = 0;
-    stage.ease();
-  };
+  const pace = createPace({ busy: takingPictures, onBehind: stage.ease });
+  let frame = 0;
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
-    const gap = now - last;
-    if (gap < enough) return;
+    const gap = pace.due(now);
+    if (!gap || !stage.seen() || (calm && !stage.stale)) return;
     const elapsed = Math.min(gap / 1000, 0.05);
-    last = now;
-    if (!stage.seen() || (calm && !stage.stale)) return;
     stage.stale = false;
-    if (!calm) keepUp(gap);
-    if (!calm && character && mixer) live(character, mixer, now, elapsed);
+    if (!calm) {
+      pace.count(gap);
+      if (character && mixer) live(character, mixer, now, elapsed);
+      aim.advance(elapsed);
+    }
     stand.rotation.y += (gaze.yaw - stand.rotation.y) * (calm || gaze.held ? 1 : Math.min(1, elapsed * 5));
-    if (!calm) aim.advance(elapsed);
     confetti.fall(elapsed);
     stage.draw();
   };
@@ -139,13 +134,7 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
 
   return {
     wear(next, company) {
-      const coming = wanted = gather(next, company);
-      coming.then(dress => {
-        if (!character || disposed || coming !== wanted) return;
-        character.dress(dress);
-        stage.stale = true;
-        // the pieces of a look that did not come leave it in the one before
-      }, (reason: unknown) => console.warn('Uma peça do personagem não carregou.', reason));
+      void wardrobe.ask(next, company);
       actor.pose(performance.now());
     },
     show(framing, turn) {

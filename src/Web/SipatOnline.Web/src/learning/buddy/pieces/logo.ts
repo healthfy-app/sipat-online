@@ -1,6 +1,9 @@
-/** The logo as points, always in the same size: a drawing (svg) has no points of its own to be cut from. */
+import { insist } from '@/lib/insist';
+
+/** The logo of the company as points, always in the same size: a drawing (svg) has no points of its own to be cut from. */
 export type Logo = HTMLCanvasElement;
 const across = 1024;
+
 function pointsOf(picture: HTMLImageElement): Logo | null {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -13,22 +16,30 @@ function pointsOf(picture: HTMLImageElement): Logo | null {
   return canvas;
 }
 
-const pictures = new Map<string, Promise<Logo | null>>();
+const pictureAt = (address: string) => new Promise<HTMLImageElement>((resolve, reject) => {
+  const picture = new Image();
+  // a logo kept somewhere else has to say it may be drawn here; the company's own, from this very address, always may
+  if (/^https?:/i.test(address) && !address.startsWith(window.location.origin)) picture.crossOrigin = 'anonymous';
+  picture.decoding = 'async';
+  picture.onload = () => resolve(picture);
+  picture.onerror = () => reject(new Error('The logo did not come.'));
+  picture.src = address;
+});
+
+/** The character waits for the logo: it is asked for once more, and one that does not come is let be for a while. */
+const between = [1_000];
+const letBe = 30_000;
+const logos = new Map<string, Promise<Logo | null>>();
 
 /** The logo of the company, ready to be drawn; null when it has none, or when its file does not come. */
 export function loadLogo(address: string | null): Promise<Logo | null> {
   if (!address) return Promise.resolve(null);
-  const known = pictures.get(address);
+  const known = logos.get(address);
   if (known) return known;
-  const coming = new Promise<Logo | null>(resolve => {
-    const picture = new Image();
-    // a logo kept somewhere else has to say it may be drawn here; the company's own, from this very address, always may
-    if (/^https?:/i.test(address) && !address.startsWith(window.location.origin)) picture.crossOrigin = 'anonymous';
-    picture.decoding = 'async';
-    picture.onload = () => resolve(pointsOf(picture));
-    picture.onerror = () => { pictures.delete(address); resolve(null); };
-    picture.src = address;
+  const coming = insist(() => pictureAt(address), between).then(pointsOf, () => {
+    window.setTimeout(() => logos.delete(address), letBe);
+    return null;
   });
-  pictures.set(address, coming);
+  logos.set(address, coming);
   return coming;
 }

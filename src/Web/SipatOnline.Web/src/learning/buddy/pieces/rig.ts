@@ -1,5 +1,6 @@
 import { Group, Matrix4, Skeleton, type AnimationClip, type Bone, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { bring } from './bring';
 
 /**
  * The skeleton every character has, and how it moves: KayKit Adventurers by Kay Lousberg, CC0 (see LICENSE-KayKit.txt).
@@ -13,12 +14,15 @@ const pulling = [
   'upperlegl', 'lowerlegl', 'footl', 'toesl', 'upperlegr', 'lowerlegr', 'footr', 'toesr',
 ];
 
+/** the file, fetched once: each character has a skeleton of its own, made from it */
 let file: Promise<ArrayBuffer> | null = null;
-const fetched = () => {
-  file ??= fetch(moves).then(response => { if (!response.ok) throw new Error('The skeleton did not come.'); return response.arrayBuffer(); });
-  file.catch(() => { file = null; });
+function fetched() {
+  if (!file) {
+    file = bring(moves);
+    file.catch(() => { file = null; });
+  }
   return file;
-};
+}
 
 interface Rig {
   model: Object3D;

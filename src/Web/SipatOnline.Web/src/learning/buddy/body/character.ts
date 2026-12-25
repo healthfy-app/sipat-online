@@ -69,9 +69,9 @@ export async function createCharacter() {
     else { old.array.set(painted); old.needsUpdate = true; }
   };
 
-  /** the pictures of the logo now on it, by the form of their patch, and whose they are */
+  /** the pictures of the logo now on it, by the form of their patch, and what they were drawn with */
   let patches = new Map<string, Material>();
-  let patched = '';
+  let drawn: { logo: Logo | null; color: string } | null = null;
   const patchOf = (piece: Piece, picture: Logo | null, brand: BuddyBrand) => {
     const form = `${piece.kind} ${piece.aspect}`;
     const known = patches.get(form);
@@ -107,9 +107,8 @@ export async function createCharacter() {
       now.streak.value.set(0, 0, 0, 0);
       if (plan.streak >= 0) now.streak.value.setComponent(plan.streak, 1);
 
-      const owner = [brand.logo, brand.primary].join(' ');
       const before = patches;
-      if (owner !== patched) { patches = new Map(); patched = owner; }
+      if (drawn?.logo !== logo || drawn.color !== brand.primary) { patches = new Map(); drawn = { logo, color: brand.primary }; }
       for (const piece of pieces) {
         const mesh = meshOf(piece);
         if (piece.kind === 'sticker' || piece.kind === 'card') mesh.material = patchOf(piece, logo, brand);

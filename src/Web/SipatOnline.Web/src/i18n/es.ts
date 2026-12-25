@@ -4105,6 +4105,7 @@ const es: Dictionary = {
   "O percentual mínimo de conclusão deve estar entre 1 e 100.": "El porcentaje mínimo de finalización debe estar entre 1 y 100.",
   "O perfil informado não é válido.": "El perfil informado no es válido.",
   "O personagem aparece parado.": "El personaje aparece quieto.",
+  "O personagem não carregou. Confira a internet e abra a página de novo.": "El personaje no cargó. Revisa internet y abre la página de nuevo.",
   "O personagem que cada pessoa montou se mexe.": "El personaje que armó cada persona se mueve.",
   "O placar está esperando por você": "El marcador te está esperando",
   "O plano define o que a empresa pode personalizar.": "El plan define lo que la empresa puede personalizar.",

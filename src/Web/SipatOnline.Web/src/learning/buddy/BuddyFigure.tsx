@@ -1,10 +1,11 @@
 import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { BuddyBrandContext, sipatBrand } from '@/branding';
+import { insist } from '@/lib/insist';
 import { cn } from '@/lib/utils';
-import type { Framing } from './stage/aim';
-import type { BuddyScene } from './stage/buddyScene';
 import { draws3d, savesData, wantsCalm } from './device';
 import { nameOf } from './look';
+import type { Framing } from './stage/aim';
+import type { BuddyScene } from './stage/buddyScene';
 import type { PlatformColors } from './stage/platform';
 import type { Look } from './traits/fields';
 
@@ -51,22 +52,13 @@ export default function BuddyFigure({ look, live, platform, framing = 'body', tu
     const container = box.current;
     if (!container || !draws3d()) return;
     let current = true;
-    const start = (attempt: number) => {
-      import('./stage/buddyScene').then(({ createBuddyScene }) => {
-        if (!current) return;
-        try { open(container, createBuddyScene); } catch (reason) {
-          console.warn('Personagem 3D indisponível neste aparelho.', reason);
-          setState('never');
-        }
-      }, (reason: unknown) => {
-        if (!current) return;
-        // a hiccup of the network gets a second try
-        if (attempt < 2) { window.setTimeout(() => start(attempt + 1), 1500); return; }
-        console.warn('Personagem 3D não carregou.', reason);
-        setState('never');
-      });
-    };
-    start(1);
+    insist(() => import('./stage/buddyScene')).then(({ createBuddyScene }) => {
+      if (current) open(container, createBuddyScene);
+    }).catch((reason: unknown) => {
+      if (!current) return;
+      console.warn('Personagem 3D indisponível.', reason);
+      setState('never');
+    });
     return () => { current = false; close(scene); setState('coming'); };
   }, [calm, platform.base, platform.rim]);
 
