@@ -48,8 +48,9 @@ if [ ! -s "$tmp" ]; then
   echo "The dump is empty; nothing was uploaded." >&2
   exit 1
 fi
-# A readable table of contents proves the dump is complete and valid.
-if ! "${compose[@]}" exec -T postgres pg_restore --list < "$tmp" > /dev/null; then
+# Read to the last byte, as a restore would, with nowhere to write: the table of contents alone (--list) sits at the
+# start of the file and reads fine in a dump cut short.
+if ! "${compose[@]}" exec -T postgres pg_restore --file=/dev/null < "$tmp"; then
   echo "The dump is not readable by pg_restore; nothing was uploaded." >&2
   exit 1
 fi

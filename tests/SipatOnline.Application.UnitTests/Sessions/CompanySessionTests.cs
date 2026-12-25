@@ -52,7 +52,6 @@ public sealed class CompanySessionTests : SessionScene
         Assert.Null(world.UnitsAskedFor);
         Assert.True(session.Value.Learns);
         Assert.Equal(World.VideoOrigin, session.Value.VideoStorageOrigin);
-        Assert.Equal(new[] { PlatformRoles.ClientAdmin, PlatformRoles.Participant }, session.Value.Roles);
         Assert.Equal((world.Account!.Id, world.Account.LoginIdentifier, world.Account.DisplayName),
             (session.Value.Id, session.Value.LoginIdentifier, session.Value.DisplayName));
         Assert.False(world.Refreshed);

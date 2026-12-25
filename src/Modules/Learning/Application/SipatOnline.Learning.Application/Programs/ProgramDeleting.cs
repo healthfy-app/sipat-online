@@ -42,7 +42,7 @@ public sealed class ProgramDeleting(
         // of one already ended too: it takes with it what people did, and nobody does anything more meanwhile
         var use = await trainings.HoldUseAsync(sipat.Id, cancellationToken);
         if (sipat.Cancelled) return null;
-        if (use.Delivered && sipat.Published && sipat.EndsAt <= clock.GetUtcNow()) return ProgramErrors.Finished;
+        if (use.Delivered && sipat.Published && sipat.EndsAt <= CompanyAccess.EndedBy(clock.GetUtcNow())) return ProgramErrors.Finished;
         return use.Started ? ProgramErrors.Started : null;
     }
 }

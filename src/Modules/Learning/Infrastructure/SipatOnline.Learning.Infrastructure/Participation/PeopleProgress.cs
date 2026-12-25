@@ -25,10 +25,13 @@ public sealed class PeopleProgress(PlatformDbContext db) : IPeopleProgress
         });
     }
 
-    public async Task<TrainingTally> OfPersonAsync(Guid personId, CancellationToken cancellationToken) => new(
-        await db.LearningProgress.AsNoTracking().CountAsync(item => item.ParticipantId == personId, cancellationToken),
-        await db.LearningActivityOutcomes.AsNoTracking().CountAsync(item => item.ParticipantId == personId, cancellationToken),
-        await db.ParticipationCertificates.AsNoTracking().CountAsync(item => item.ParticipantId == personId, cancellationToken));
+    public async Task<TrainingTally> OfPersonAsync(Guid companyId, Guid personId, CancellationToken cancellationToken) => new(
+        await db.LearningProgress.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken),
+        await db.LearningActivityOutcomes.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken),
+        await db.GameQuestionAnswers.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken),
+        await db.ParticipationCertificates.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken),
+        await db.PrizeDrawEntries.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken),
+        await db.PlaybackQualitySessions.AsNoTracking().OfCompany(companyId).CountAsync(item => item.ParticipantId == personId, cancellationToken));
 
     /// <summary>The published revision of each of these days, with how many lessons it has. A day with nothing published, or with bonus lessons only, is left out.</summary>
     private async Task<IReadOnlyDictionary<Guid, (Guid RevisionId, int Lessons)>> PublishedAsync(Guid companyId, Guid[] trackIds, CancellationToken cancellationToken)

@@ -5,23 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { pluralize } from '@/courseEditor/courseFormat';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
-import { useUnitScope } from '@/trainings/unitScope';
+import { useUnitScope } from '@/trainings/audience/unitScope';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { CertificatePeopleTable } from './CertificatePeopleTable';
-
-/** The search is sent once the typing stops. */
-function useSettled(value: string, delay = 300) {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value.trim()), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-}
+import { useDebounced } from '@/lib/useDebounced';
 
 /**
  * Every certificate the people in reach were given (the administrator: the whole company; the coordinator: only the
@@ -31,7 +22,7 @@ function useSettled(value: string, delay = 300) {
 export default function CertificatesRepositoryPage() {
   const { place, mine } = useUnitScope();
   const [search, setSearch] = useState('');
-  const settled = useSettled(search);
+  const settled = useDebounced(search.trim(), 300);
   const [training, setTraining] = useState<string | null>(null);
   const [page, setPage] = useState<CertificatePeople | null>(null);
   const [trainings, setTrainings] = useState<{ id: string; title: string }[]>([]);

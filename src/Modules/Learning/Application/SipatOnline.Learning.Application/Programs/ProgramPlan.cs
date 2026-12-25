@@ -29,6 +29,11 @@ public sealed class ProgramPlan(ITenantContext tenant, ICompanyPlans plans, IPla
     public Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken cancellationToken) =>
         Fresh().hiddenVideos ??= company is { } asking ? VideosHiddenFromAsync(asking, cancellationToken) : Task.FromResult(None);
 
+    public async Task<bool> HidesVideoAsync(Guid videoId, CancellationToken cancellationToken) =>
+        Fresh().hiddenVideos is { } read
+            ? (await read).Contains(videoId)
+            : company is { } asking && await videos.IsHiddenFromAsync(asking, !(await CapabilitiesAsync(cancellationToken)).InternalVideos, videoId, cancellationToken);
+
     private Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken cancellationToken) =>
         Fresh().capabilities ??= plans.CapabilitiesAsync(cancellationToken);
 

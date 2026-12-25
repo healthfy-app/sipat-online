@@ -23,9 +23,12 @@ public sealed class EfCategoryStore(PlatformDbContext db) : ICategoryStore
             $"""SELECT "Id" AS "Value" FROM learning."CourseCategories" WHERE "Id" = {categoryId} FOR KEY SHARE""")
             .ToListAsync(cancellationToken)).Count > 0;
 
-    public async Task<CourseCategory?> FindNamedAsync(string name, Guid? except, CancellationToken cancellationToken) =>
-        await db.CourseCategories.AsNoTracking().Where(category => category.Name.ToLower() == name.ToLower() && category.Id != except)
+    public async Task<CourseCategory?> HoldNamedAsync(string name, Guid? except, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended('sipat.category-names', 0))", cancellationToken);
+        return await db.CourseCategories.AsNoTracking().Where(category => category.Name.ToLower() == name.ToLower() && category.Id != except)
             .Select(category => new CourseCategory(category.Id, category.Name)).FirstOrDefaultAsync(cancellationToken);
+    }
 
     public async Task AddAsync(CourseCategory category, DateTimeOffset at, CancellationToken cancellationToken)
     {

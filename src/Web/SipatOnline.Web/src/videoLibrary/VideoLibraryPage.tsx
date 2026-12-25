@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Page } from '@/components/ui/page';
 import { useBriefly } from '@/lib/useBriefly';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import { isActive, useUploadQueue } from '@/videoUploads/uploadQueue';
 import CaptionsPanel from './CaptionsPanel';

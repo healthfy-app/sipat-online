@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { forgetCompanyPeople } from '@/collaborators/companyPeople';
 import { whole } from '@/test/whole';
-import { UnitScopeProvider } from '@/trainings/unitScope';
+import { UnitScopeProvider } from '@/trainings/audience/unitScope';
 import AdministrationPanel from './AdministrationPanel';
 import DelegateDialog, { inWords } from './DelegateDialog';
 import FirstCoordinationCard from './FirstCoordinationCard';

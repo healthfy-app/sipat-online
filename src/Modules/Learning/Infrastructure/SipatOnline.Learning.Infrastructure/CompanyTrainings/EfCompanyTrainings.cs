@@ -30,8 +30,6 @@ public sealed class EfCompanyTrainings(PlatformDbContext db, TrainingReach reach
                 db.PlatformCourseModuleLinks.Any(link => link.ModuleId == gameId && link.CourseId == sipat.CourseId) ||
                 db.PlatformVideoCheckpoints.Any(checkpoint => checkpoint.ModuleId == gameId && checkpoint.CourseId == sipat.CourseId))
             .Select(sipat => sipat.Id).ToListAsync(cancellationToken);
-        foreach (var use in uses)
-            if (!await reach.OwnsAsync(companyId, use, cancellationToken)) return true;
-        return false;
+        return !await reach.OwnsAllAsync(companyId, uses, cancellationToken);
     }
 }

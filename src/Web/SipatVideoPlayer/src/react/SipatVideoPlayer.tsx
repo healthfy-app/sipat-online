@@ -7,6 +7,7 @@ import type { PlayerRules } from '../core/rules';
 import PlayerChrome from './PlayerChrome';
 import CaptionLine from './CaptionLine';
 import type { PlayerCaption } from './CaptionsMenu';
+import DubLostNotice from './DubLostNotice';
 import PlayerControls from './PlayerControls';
 import { texts } from './texts';
 import { useAttachedPlayer, type SipatVideoPlayerHandle } from './useAttachedPlayer';
@@ -62,7 +63,7 @@ export default function SipatVideoPlayer({
 }: SipatVideoPlayerProps) {
   const video = useRef<HTMLVideoElement | null>(null);
   const { captionChoice, chooseCaptions } = useCaptions(video, captions);
-  const { dubbed, sound, chooseAudio } = useDubbing(video, audioTracks);
+  const { dubbed, sound, chooseAudio, dubLost } = useDubbing(video, audioTracks);
   const { signing, chooseSigning } = useSignsSwitch();
   const picked = useQualityChoice(sources);
   // One source is reported as 'single'.
@@ -85,6 +86,7 @@ export default function SipatVideoPlayer({
       <p>{texts.loadFailed}</p>
       <button className="sipat-player-retry" onClick={player.retry} type="button">{texts.retry}</button>
     </div>}
+    {dubLost && <DubLostNotice />}
     {activity ? <div className="sipat-player-activity">{activity}</div> : null}
   </>;
   const stage = <>

@@ -13,5 +13,5 @@ public sealed class ListChatCompanies(ICompanyAudience audience, IChatSwitches s
     public async Task<Result<IReadOnlyList<ChatCompanySwitch>>> HandleAsync(ChatCompaniesQuery query, CancellationToken cancellationToken) =>
         await audience.ScopeAsync(cancellationToken) is { } scope
             ? Result<IReadOnlyList<ChatCompanySwitch>>.Success(await switches.CompaniesAsync(scope, cancellationToken))
-            : Result<IReadOnlyList<ChatCompanySwitch>>.Failure(ChatErrors.OperationSwitches);
+            : Result<IReadOnlyList<ChatCompanySwitch>>.Failure(ChatErrors.NoCompanies);
 }

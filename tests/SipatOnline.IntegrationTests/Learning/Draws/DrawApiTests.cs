@@ -108,11 +108,45 @@ public sealed class DrawApiTests
         }
     }
 
+    /// <summary>The other company has the draw on too: what keeps it out is whose the draw is, and not its plan.</summary>
+    [DockerFact]
+    public async Task Another_company_neither_sees_nor_touches_the_draw()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        var running = Id(await scenario.Send(HttpMethod.Post, Draws, new
+        {
+            sipatEventId = await WithTwoPeopleAsync(scenario),
+            mode = "Company",
+            rule = "Everyone",
+            chances = "One",
+            prizeNames = new[] { "Bicicleta" },
+            prizePhotos = new[] { Convert.ToBase64String(PngPicture.Noise(20, 20)) }
+        }, HttpStatusCode.Created));
+        var next = await scenario.TrainingAsync("Outro treinamento");
+        await scenario.LaunchAsync(next);
+        var ahead = Id(await SetAheadAsync(scenario, next));
+        await using var other = await scenario.OtherCompanyAsync("outra", "Outra");
+        await TurnOnAsync(other);
+
+        string[] seen = [$"{Draws}/{running}", $"{Draws}/{running}/live", $"{Draws}/{running}/record", $"{Draws}/{running}/prizes/1/photo", $"{Draws}/{ahead}"];
+        string[] told = [$"/api/learning/draws/{running}/live", $"/api/learning/draws/{running}/prizes/1/photo"];
+        foreach (var path in seen) Assert.Equal(HttpStatusCode.OK, await StatusOf(scenario.Admin, path));
+        foreach (var path in seen.Concat(told)) Assert.Equal((path, HttpStatusCode.NotFound), (path, await StatusOf(other.Admin, path)));
+
+        foreach (var what in new[] { "rounds/0/pick", "rounds/0/skip", "publish", "cancel" })
+            AssertRefused(await other.Send(HttpMethod.Post, $"{Draws}/{running}/{what}", new { }, HttpStatusCode.NotFound), DrawErrors.NotFound);
+        AssertRefused(await other.Send(HttpMethod.Delete, $"{Draws}/schedule/{ahead}", new { }, HttpStatusCode.NotFound), DrawErrors.NotFound);
+
+        var kept = await scenario.Get($"{Draws}/{running}");
+        Assert.Equal(("Running", JsonValueKind.Null), (kept.GetProperty("status").GetString(), kept.GetProperty("rounds")[0].GetProperty("winner").ValueKind));
+        Assert.Equal("Scheduled", (await scenario.Get($"{Draws}/{ahead}")).GetProperty("status").GetString());
+        Assert.Empty((await other.Get("/api/learning/draws")).EnumerateArray());
+    }
+
     /// <summary>The company with the draw on, and a training only two people have: the administrator is a collaborator too, and has what everybody has.</summary>
     private static async Task<Guid> WithTwoPeopleAsync(TrainingAudienceScenario scenario)
     {
-        await QueryAsync(scenario, db => db.Tenants.Where(company => company.Id == scenario.TenantId)
-            .ExecuteUpdateAsync(set => set.SetProperty(company => company.DrawEnabled, true)));
+        await TurnOnAsync(scenario);
         var unit = await scenario.UnitAsync("Matriz");
         await scenario.PersonAsync("ana", unit);
         await scenario.PersonAsync("bia", unit);
@@ -120,6 +154,9 @@ public sealed class DrawApiTests
         await scenario.LaunchAsync(training);
         return training;
     }
+
+    private static Task TurnOnAsync(TrainingAudienceScenario scenario) => QueryAsync(scenario, db => db.Tenants
+        .Where(company => company.Id == scenario.TenantId).ExecuteUpdateAsync(set => set.SetProperty(company => company.DrawEnabled, true)));
 
     /// <summary>A draw of two prizes on the second day of the training, tomorrow, at noon.</summary>
     private static async Task<JsonElement> SetAheadAsync(TrainingAudienceScenario scenario, Guid training) =>

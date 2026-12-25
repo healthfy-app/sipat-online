@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import * as api from '@/api';
-import SignupDeskPage from '@/signup/SignupDeskPage';
+import SignupDeskPage from '@/signup/desk/SignupDeskPage';
 
 export const link: api.SignupLink = {
   id: 'l-1', name: 'Fábrica, turno da manhã', key: '7K2M9-QXD4T-RB8WH', state: 'open', unitId: null, sectorId: null, rosterOnly: false, maxPeople: 600, usedCount: 12, waiting: 2,

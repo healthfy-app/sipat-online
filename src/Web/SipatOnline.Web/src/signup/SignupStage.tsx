@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { TenantBranding } from '@/api';
 import { cn } from '@/lib/utils';
-import { cardBand } from './cardColors';
+import { cardBand } from './badge/cardColors';
 import { heading, typeface } from './look';
-import { guillocheOnColor, plate } from './textures';
+import { guillocheOnColor, plate } from './badge/textures';
 
 /** The checker plate of the floor, barely there on the green, with the light falling on it from above. */
 export function Floor() {

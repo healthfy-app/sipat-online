@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { UnitScopeProvider } from '@/trainings/unitScope';
+import { UnitScopeProvider } from '@/trainings/audience/unitScope';
 import { answerBuilder } from '@/test/builder';
 import SipatBuilderPage from './SipatBuilderPage';
 

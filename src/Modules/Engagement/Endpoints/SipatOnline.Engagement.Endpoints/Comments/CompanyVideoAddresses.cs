@@ -18,5 +18,29 @@ internal static class CompanyVideoAddresses
         TopComments = report.TopComments.Select(item => item with { Picture = Of(item.Picture), Frame = Of(item.Frame) }).ToArray()
     };
 
+    /// <summary>
+    /// The same for a partner, whose report joins its companies: each cover says a company it is read in, and the server
+    /// checks that the company is the partner's before it answers.
+    /// </summary>
+    public static VideoLikeReport WithPartnerAddresses(this VideoLikeReport report)
+    {
+        var any = report.Companies.Select(company => (Guid?)company.Id).FirstOrDefault();
+        var ofVideo = report.Rows.ToDictionary(row => row.Reference, row => row.Companies.Select(company => (Guid?)company.Id).FirstOrDefault(), StringComparer.Ordinal);
+        return report with
+        {
+            Rows = report.Rows.Select(row => row with { Picture = Of(row.Picture, ofVideo[row.Reference]), Frame = Of(row.Frame, ofVideo[row.Reference]) }).ToArray(),
+            Attention = report.Attention.Select(item => (Item: item, Company: ofVideo.GetValueOrDefault(item.Reference) ?? any))
+                .Select(found => found.Item with { Picture = Of(found.Item.Picture, found.Company), Frame = Of(found.Item.Frame, found.Company) }).ToArray(),
+            TopComments = report.TopComments.Select(item => (Item: item, Company: report.Companies.FirstOrDefault(company => company.Name == item.Company)?.Id ?? any))
+                .Select(found => found.Item with { Picture = Of(found.Item.Picture, found.Company), Frame = Of(found.Item.Frame, found.Company) }).ToArray()
+        };
+    }
+
+    private static string? Of(string? address, Guid? company)
+    {
+        if (address?.StartsWith(OperationVideos, StringComparison.Ordinal) is not true) return address;
+        return company is { } known ? $"{Of(address)}{(address.Contains('?', StringComparison.Ordinal) ? '&' : '?')}company={known:D}" : null;
+    }
+
     private static string? Of(string? address) => address?.Replace(OperationVideos, CompanyVideos, StringComparison.Ordinal);
 }

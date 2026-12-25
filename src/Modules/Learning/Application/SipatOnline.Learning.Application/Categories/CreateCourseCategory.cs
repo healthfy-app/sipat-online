@@ -15,16 +15,18 @@ public sealed class CreateCourseCategory(CatalogAccess access, ICategoryStore ca
         if (!permission.IsSuccess) return permission.Error;
         if (CategoryName.Of(command.Name) is not { } name) return CategoryErrors.NameRequired;
 
-        if (await categories.FindNamedAsync(name, null, cancellationToken) is { } there)
+        return await changes.RunAsync(
+            token => KeepAsync(name, token),
+            kept => kept.IsNew ? [access.Line("learning.course_category.created", "course_category", kept.Category.Id)] : [],
+            cancellationToken);
+    }
+
+    private async Task<Result<KeptCategory>> KeepAsync(string name, CancellationToken cancellationToken)
+    {
+        if (await categories.HoldNamedAsync(name, null, cancellationToken) is { } there)
             return Result<KeptCategory>.Success(new KeptCategory(there, IsNew: false));
         var category = new CourseCategory(Guid.NewGuid(), name);
-        return await changes.RunAsync(
-            async token =>
-            {
-                await categories.AddAsync(category, access.Now, token);
-                return Result<KeptCategory>.Success(new KeptCategory(category, IsNew: true));
-            },
-            _ => access.Line("learning.course_category.created", "course_category", category.Id),
-            cancellationToken);
+        await categories.AddAsync(category, access.Now, cancellationToken);
+        return Result<KeptCategory>.Success(new KeptCategory(category, IsNew: true));
     }
 }

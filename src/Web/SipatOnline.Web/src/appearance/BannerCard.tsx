@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { WarningNote } from '@/components/ui/note';
-import { imageEdgeColor } from '../imageEdgeColor';
+import { imageEdgeColor } from './imageEdgeColor';
 import { Dropzone } from './Dropzone';
 import type { useAppearanceDraft } from './useAppearanceDraft';
 

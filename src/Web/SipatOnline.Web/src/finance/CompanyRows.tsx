@@ -11,8 +11,7 @@ import { cascade } from '@/ui/motion';
 import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
 import { plural } from '@/lib/format';
-
-const medals = ['bg-signal text-forest', 'bg-edge text-foreground', 'bg-copper-101 text-copper-594'];
+import { medals } from '@/lib/medals';
 
 const keyOf = (company: FinanceCompanyRow) => company.id ?? `gone:${company.name}`;
 

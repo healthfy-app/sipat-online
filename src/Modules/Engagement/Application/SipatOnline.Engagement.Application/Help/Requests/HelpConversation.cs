@@ -19,6 +19,8 @@ public sealed class HelpConversation(HelpWriting writing, IHelpRequestStore requ
         var (counter, viewer, request) = at;
         var side = counter.SideFor(viewer, request);
         if (!side.IsSuccess) return side.Error;
+        // who only reads the request (the partner's manager) may end it, never speak in it
+        if (at.Reader is { Asking: false, CanAnswer: false }) return HelpErrors.AnswerersOnly;
         var body = writing.Check(viewer.User, text);
         if (!body.IsSuccess) return body.Error;
         var now = clock.GetUtcNow();

@@ -43,6 +43,9 @@ export default function ExternalVideoPlayer({
   provider, externalId, title, blockedAfterMs = 8000, onEvent, rules, resumeAt, furthest, onDuration, ref,
 }: ExternalVideoPlayerProps) {
   const [blocked, setBlocked] = useState(false);
+  // the provider's program did not come: the video would play with nothing counted, so it gives its place to the notice
+  const [uncounted, setUncounted] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const frame = useRef<HTMLIFrameElement>(null);
   const tracker = useRef<ExternalTracker | null>(null);
@@ -55,10 +58,11 @@ export default function ExternalVideoPlayer({
 
   useEffect(() => {
     setBlocked(false);
+    setUncounted(false);
     if (!valid) return;
     timer.current = setTimeout(() => setBlocked(true), blockedAfterMs);
     return () => clearTimeout(timer.current);
-  }, [provider, externalId, blockedAfterMs, valid]);
+  }, [provider, externalId, blockedAfterMs, valid, attempt]);
 
   useEffect(() => {
     const iframe = frame.current;
@@ -77,14 +81,14 @@ export default function ExternalVideoPlayer({
     const stop = new AbortController();
     connectProvider(provider, iframe, tracked.callbacks, stop.signal)
       .then(control => { if (gone) control.destroy(); else tracked.connect(control); })
-      .catch(() => undefined);
+      .catch(() => { if (!gone && latest.current.onEvent) { clearTimeout(timer.current); setUncounted(true); } });
     return () => {
       gone = true;
       stop.abort();
       tracked.detach();
       if (tracker.current === tracked) tracker.current = null;
     };
-  }, [api, valid, provider, externalId]);
+  }, [api, valid, provider, externalId, attempt]);
 
   useImperativeHandle(ref, () => ({
     requestSave: reason => tracker.current?.requestSave(reason) ?? Promise.resolve(true),
@@ -97,6 +101,15 @@ export default function ExternalVideoPlayer({
   if (!urls) {
     return <div className="sipat-player">
       <div className="sipat-player-error" role="alert"><p>{texts.externalUnavailable}</p></div>
+    </div>;
+  }
+
+  if (uncounted) {
+    return <div className="sipat-player">
+      <div className="sipat-player-error" role="alert">
+        <p>{texts.externalNotCounted}</p>
+        <button className="sipat-player-retry" onClick={() => { setUncounted(false); setAttempt(count => count + 1); }} type="button">{texts.retry}</button>
+      </div>
     </div>;
   }
 

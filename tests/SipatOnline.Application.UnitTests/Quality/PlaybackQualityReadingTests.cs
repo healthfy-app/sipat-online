@@ -1,4 +1,3 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Domain.Quality;

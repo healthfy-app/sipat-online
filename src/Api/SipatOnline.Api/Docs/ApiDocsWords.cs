@@ -1,5 +1,5 @@
-using System.Globalization;
 using SipatOnline.Api.Middleware;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 
 namespace SipatOnline.Api.Docs;
@@ -37,8 +37,14 @@ internal static class ApiDocsWords
         ("ManageUnits", "Administração e coordenação")
     ];
 
-    public static string Who(IReadOnlyCollection<string>? permissions) =>
-        permissions is null ? "Sem sessão" : Doors.FirstOrDefault(door => permissions.Contains(door.Permission)).Who ?? "Quem tem sessão";
+    /// <summary>A permission nobody named here stops the page: it would say that anyone signed in goes through.</summary>
+    public static string Who(IReadOnlyCollection<string>? permissions)
+    {
+        if (permissions is null) return "Sem sessão";
+        if (permissions.Count == 0) return "Quem tem sessão";
+        return Doors.FirstOrDefault(door => permissions.Contains(door.Permission)).Who
+            ?? throw new InvalidOperationException($"Say in {nameof(ApiDocsWords)} who has {string.Join(", ", permissions)}.");
+    }
 
     public static string From(CompanyPlan plan) => $"A partir do {plan}";
 
@@ -51,7 +57,7 @@ internal static class ApiDocsWords
         yield return $"- **Quem chama:** {Who(route.Permissions)}";
         if (route.Plan is { } plan) yield return $"- **Plano:** {From(plan)}";
         if (route.WhenClosed is { } who) yield return $"- **Empresa encerrada:** {Closed(who)}";
-        if (route.BodyLimit is { } bytes) yield return $"- **Tamanho:** até {Size(bytes)}";
+        if (route.BodyLimit is { } bytes) yield return $"- **Tamanho:** até {SizeWords.Of(bytes)}";
         if (route.IsLimited) yield return "- **Pedidos:** há um limite por minuto para cada endereço de rede; acima dele, 429";
         if (route.UseCase is { } useCase) yield return $"- **Caso de uso:** `{useCase.Name}`";
     }
@@ -63,8 +69,4 @@ internal static class ApiDocsWords
         StillAnswers.Administrators => "continua para a administração",
         _ => "fecha junto com a empresa"
     };
-
-    private static string Size(long bytes) => bytes >= 1024 * 1024
-        ? string.Create(CultureInfo.InvariantCulture, $"{bytes / (1024 * 1024)} MB")
-        : string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024} KB");
 }

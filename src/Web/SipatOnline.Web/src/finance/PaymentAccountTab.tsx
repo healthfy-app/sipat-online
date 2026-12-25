@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PaymentAccount } from '@/api';
 import { EmptyState } from '@/components/ui/page';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { DoneNote } from '@/components/ui/note';
 import { AsaasCard } from './AsaasCard';
 import { ChangeWaysDialog } from './ChangeWaysDialog';

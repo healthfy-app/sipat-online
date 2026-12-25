@@ -4,7 +4,7 @@ import { createCompanyExternalVideo, createExternalPlatformVideo, type PlatformC
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import ExternalVideoPreview from '@/ExternalVideoPreview';
+import ExternalVideoPreview from '@/videoPreview/ExternalVideoPreview';
 import { formatDuration } from './courseFormat';
 import { externalIdFromLink } from './externalLink';
 import { getErrorMessage } from '@/lib/errorMessage';

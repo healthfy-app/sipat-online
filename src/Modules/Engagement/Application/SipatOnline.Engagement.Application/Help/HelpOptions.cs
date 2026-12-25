@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Help;
+
 namespace SipatOnline.Engagement.Application.Help;
 
 /// <summary>The times the help keeps to. Section <c>Help</c> of the settings; the defaults are the ones the product was made with.</summary>
@@ -17,12 +19,11 @@ public sealed class HelpOptions
     /// <summary>How far back the operation looks to see what is asked the most.</summary>
     public int DemandDays { get; set; } = 90;
 
-    /// <summary>How long a request is kept after its last message: a year, so what was asked in one SIPAT is still there in the next.</summary>
-    public TimeSpan Kept { get; set; } = TimeSpan.FromDays(365);
+    /// <summary>How long a request is kept after its last message: a promise of the texts, not a setting (<see cref="HelpLimits.KeptDays"/>).</summary>
+    public TimeSpan Kept { get; } = TimeSpan.FromDays(HelpLimits.KeptDays);
 
     /// <summary>An answered request nobody wrote in for this long is over.</summary>
     public TimeSpan Quiet { get; set; } = TimeSpan.FromDays(10);
 
-    public bool IsValid => SameWords > TimeSpan.Zero && FaqKept > TimeSpan.Zero && VisitKept > TimeSpan.Zero && DemandDays > 0 &&
-        Kept > TimeSpan.Zero && Quiet > TimeSpan.Zero;
+    public bool IsValid => SameWords > TimeSpan.Zero && FaqKept > TimeSpan.Zero && VisitKept > TimeSpan.Zero && DemandDays > 0 && Quiet > TimeSpan.Zero;
 }

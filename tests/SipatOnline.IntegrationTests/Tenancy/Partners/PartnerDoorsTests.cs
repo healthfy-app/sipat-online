@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Middleware.Partners;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.IntegrationTests.Support;
 
 namespace SipatOnline.IntegrationTests.Tenancy.Partners;
@@ -98,6 +99,43 @@ public sealed class PartnerDoorsTests
             Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path));
             Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path, company: scenario.CompanyOfA.TenantId));
         }
+    }
+
+    [DockerFact]
+    public async Task What_a_page_tells_of_itself_is_heard_at_the_partner_s_address()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+
+        Assert.Equal(HttpStatusCode.NoContent, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/client-errors", new { kind = "error", message = "quebrou" }));
+    }
+
+    [DockerFact]
+    public async Task A_picture_and_a_cover_are_read_in_a_company_of_the_partner_only()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+        var (person, other) = (await PersonWithPictureAsync(scenario, scenario.CompanyOfA.TenantId), await PersonWithPictureAsync(scenario, scenario.CompanyOfB.TenantId));
+
+        Task<HttpStatusCode> Picture(Guid of, Guid company) => PartnerScenario.StatusOf(manager, HttpMethod.Get, $"/api/profile/picture/{of}?company={company:D}");
+        Assert.Equal(HttpStatusCode.OK, await Picture(person, scenario.CompanyOfA.TenantId));
+        Assert.Equal(HttpStatusCode.NotFound, await Picture(other, scenario.CompanyOfA.TenantId));
+        Assert.Equal(HttpStatusCode.NotFound, await Picture(other, scenario.CompanyOfB.TenantId));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, $"/api/profile/picture/{person}"));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Put, "/api/profile/picture", new { pictureBase64 = "" },
+            company: scenario.CompanyOfA.TenantId));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get,
+            $"/api/admin/training-editor/videos/{Guid.NewGuid()}/thumbnail?company={scenario.CompanyOfB.TenantId:D}"));
+    }
+
+    private static async Task<Guid> PersonWithPictureAsync(PartnerScenario scenario, Guid company)
+    {
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var person = await db.Users.IgnoreQueryFilters().Where(user => user.TenantId == company).Select(user => user.Id).FirstAsync();
+        db.UserPictures.Add(new UserPictureEntity { UserId = person, TenantId = company, Data = [1], Version = "v1", UpdatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        return person;
     }
 
     [DockerFact]

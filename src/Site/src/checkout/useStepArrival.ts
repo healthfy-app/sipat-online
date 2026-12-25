@@ -24,7 +24,7 @@ export function useStepArrival(step: Step, heading: RefObject<HTMLHeadingElement
 
   // the page of the order is fetched before it is needed: paying leads straight to it
   useEffect(() => {
-    if (step === 3) void import('./OrderPage').catch(() => undefined);
+    if (step === 3) void import('./order/OrderPage').catch(() => undefined);
   }, [step]);
 
   // the browser's "forward" reaches a step without the checks of the ones before

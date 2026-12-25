@@ -37,7 +37,7 @@ internal sealed class TenantAuthorizationMiddleware(RequestDelegate next)
 
             // at a partner's address the session is the partner's, also while its manager works inside one of its companies
             if (!Guid.TryParse(tenantClaim, out var authenticatedTenantId) ||
-                (tenantContext.PartnerPortalId ?? tenantContext.CurrentTenantId) is not { IsEmpty: false } currentTenantId ||
+                (tenantContext.PartnerPortalId ?? tenantContext.CurrentTenantId) is not { } currentTenantId ||
                 currentTenantId.Value != authenticatedTenantId)
             {
                 await ErrorResults.Problem(AccessErrors.SessionOfAnotherCompany).ExecuteAsync(context);

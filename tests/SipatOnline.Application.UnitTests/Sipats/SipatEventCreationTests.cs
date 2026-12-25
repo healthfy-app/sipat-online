@@ -22,8 +22,7 @@ public sealed class SipatEventCreationTests : SipatEventScene
         Assert.Equal(tenantId, result.Value.TenantId);
         Assert.Equal(SipatEventStatus.Draft, result.Value.Status);
         Assert.Same(result.Value, Assert.Single(world.Store.Events));
-        Assert.Equal("sipat.created", Assert.Single(world.Audit.Records).Action);
-        Assert.True(world.UnitOfWork.Committed);
+        Assert.Equal(["begin", "audit:sipat.created", "commit"], world.Journal);
     }
 
     [Fact]
@@ -51,7 +50,7 @@ public sealed class SipatEventCreationTests : SipatEventScene
         Assert.Equal("sipat.audience.required", result.Error.Code);
         Assert.Empty(world.Store.Events);
         Assert.Empty(world.Audit.Records);
-        Assert.False(world.UnitOfWork.Committed);
+        Assert.DoesNotContain("commit", world.Journal);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { errorText, stepTitle } from '../components/ui';
 import { cn } from '../lib/cn';
 import { largest, type PlanName } from '../plans';
-import { PaymentActions } from './PaymentActions';
+import { PaymentActions } from './order/PaymentActions';
 import { PaymentsUnreachable } from './PaymentsUnreachable';
 import { WayOptions } from './WayOptions';
 import type { Way } from './ways';

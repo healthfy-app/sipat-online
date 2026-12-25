@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat.Platform;
+using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 using SipatOnline.Infrastructure.Persistence.Identity;
@@ -22,9 +23,10 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
 
     public Task<int> CountAsync(ChatArchiveScope scope, CancellationToken cancellationToken) => Of(scope).CountAsync(cancellationToken);
 
+    // what a serious report was keeping is now kept for the case too, so the end of the report does not let it go
     public Task PreserveAsync(ChatArchiveScope scope, string reason, DateTimeOffset now, CancellationToken cancellationToken) =>
-        Of(scope).Where(item => item.PreservedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(item => item.PreservedAt, now).SetProperty(item => item.PreservedReason, reason), cancellationToken);
+        Of(scope).Where(item => item.PreservedAt == null || item.PreservedReason == ChatWords.SeriousReport)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.PreservedAt, item => item.PreservedAt ?? now).SetProperty(item => item.PreservedReason, reason), cancellationToken);
 
     public async Task<IReadOnlyList<ChatArchiveRow>> RowsAsync(ChatArchiveScope scope, CancellationToken cancellationToken) =>
         await Of(scope).AsNoTracking().OrderBy(item => item.Id)

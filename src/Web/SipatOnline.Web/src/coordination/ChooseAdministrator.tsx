@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AccountTarget } from '@/collaborators/accountDialog';
+import type { AccountTarget } from '@/collaborators/dialogs/accountDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { ErrorNote } from '@/components/ui/note';

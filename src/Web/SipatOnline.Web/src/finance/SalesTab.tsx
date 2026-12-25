@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { SortHead, useSort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { JoinToCompany, OrderMarks } from '@/entries/JoinToCompany';
 import { downloadSales } from './exportSheet';
 import { money, perPerson } from './format';

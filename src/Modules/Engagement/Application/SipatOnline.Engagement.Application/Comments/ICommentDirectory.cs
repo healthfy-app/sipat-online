@@ -13,6 +13,9 @@ public interface ICommentDirectory
     /// <summary>Whether the training is one the person has.</summary>
     Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken);
 
+    /// <summary>When the training ends; null when it is gone.</summary>
+    Task<DateTimeOffset?> TrainingEndAsync(Guid trainingId, CancellationToken cancellationToken);
+
     /// <summary>Switches the comments of the company on or off, whatever its plan says. False when they already were so.</summary>
     Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken);
 }

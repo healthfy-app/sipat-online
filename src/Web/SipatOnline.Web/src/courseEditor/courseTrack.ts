@@ -1,5 +1,5 @@
 import type { CourseModulePlacement, GameModule, PlatformCourse, PlatformCourseVideo } from '../api';
-import { gameTypeOptions } from '../gamificationGames';
+import { gameTypeOptions } from '@/games/gamificationGames';
 
 /** A game that pauses a video at a given moment, with its module already resolved and its turn in the video's own list. */
 export interface PreviewCheckpoint { id: string; index: number; timeMilliseconds: number; module: GameModule }

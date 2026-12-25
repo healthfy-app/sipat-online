@@ -17,7 +17,7 @@ public sealed class UpdateGameModule(CatalogAccess access, IGameReads games, IGa
         if (!clean.IsSuccess) return clean.Error;
         if (await games.FindAsync(command.ModuleId, cancellationToken) is not { } existing) return GameErrors.ModuleNotFound;
 
-        var module = existing with
+        var module = (existing with
         {
             Title = clean.Value.Title,
             GameType = clean.Value.GameType,
@@ -25,7 +25,7 @@ public sealed class UpdateGameModule(CatalogAccess access, IGameReads games, IGa
             Content = command.Game.Content,
             CountsForRanking = command.CountsForRanking ?? existing.CountsForRanking,
             Difficulty = command.Difficulty ?? existing.Difficulty
-        };
+        }).After(existing);
         return await changes.RunAsync(
             async token => await store.UpdateAsync(module, token) ? Result<GameModule>.Success(module) : GameErrors.ModuleNotFound,
             _ => access.Line("learning.game_module.updated", "game_module", module.Id),

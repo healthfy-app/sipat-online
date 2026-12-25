@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
-import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
+import { usePlaceReset, useUnitScope } from '@/trainings/audience/unitScope';
 import { CompanyRankingFilters } from './CompanyRankingFilters';
 import { CompanyRankingPeople } from './CompanyRankingPeople';
 import { exportRanking } from './exportRanking';
@@ -20,6 +20,8 @@ import { percent } from './companyRankingText';
 import { useCompanyRanking } from './useCompanyRanking';
 import { plural, whole } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 
 type View = 'people' | 'sectors' | 'units' | 'games';
 
@@ -33,8 +35,8 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   const [sectorId, setSectorId] = useState('');
   const [period, setPeriod] = useState<RankingPeriod>('all');
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const search = useDebounced(query.trim(), 300);
+    const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
   const [view, setView] = useState<View>('people');
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
@@ -52,10 +54,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   useEffect(() => { if (sectorId && registry && !sectors.some(sector => sector.id === sectorId)) setSectorId(''); }, [sectors, sectorId, registry]);
 
   // typing searches a moment after it stops, on the server
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  useResetOn([search], () => setPage(0));
   usePlaceReset(() => setPage(0), [sectorId, period]);
 
   const { data, loading, error, load } = useCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size });

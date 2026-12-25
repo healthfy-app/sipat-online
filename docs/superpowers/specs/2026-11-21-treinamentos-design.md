@@ -58,7 +58,7 @@ O SIPAT Online é uma plataforma de treinamentos genérica. A SIPAT é um dos ti
 - Os certificados já são por treinamento. Só os textos mudam.
 
 ### 5. Acompanhamento sem misturar
-- O painel da empresa ([TenantLearningDashboardPage.tsx](../../../src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx)), a tela de Participantes ([CollaboratorsPage.tsx](../../../src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx)) e o Excel ([companyExcelReport.ts](../../../src/Web/SipatOnline.Web/src/dashboard/companyExcelReport.ts)) ganham um **seletor de treinamento** no topo.
+- O painel da empresa ([TenantLearningDashboardPage.tsx](../../../src/Web/SipatOnline.Web/src/dashboard/TenantLearningDashboardPage.tsx)), a tela de Participantes ([CollaboratorsPage.tsx](../../../src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx)) e o Excel ([companyExcelReport.ts](../../../src/Web/SipatOnline.Web/src/dashboard/companyExcelReport.ts)) ganham um **seletor de treinamento** no topo.
 - O padrão do seletor é o treinamento que a tela inicial do participante abriria (a mesma regra). Com um treinamento só, o seletor não aparece.
 - Os status (Concluiu, Em andamento, Não iniciou, Sem dias) passam a ser calculados **só sobre os dias do treinamento escolhido**.
 - As trilhas da API já trazem `sipatEventId`, então o filtro pode ser feito no front. Se algum dado vier agregado pelo back sem esse campo, o back ganha um parâmetro opcional `sipatEventId`, sem quebrar quem chama sem ele.

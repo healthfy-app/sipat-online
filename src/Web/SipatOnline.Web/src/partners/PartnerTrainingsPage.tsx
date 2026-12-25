@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { sayError } from '@/lib/errorMessage';
 import { calendarDay, lastCalendarDay, whole } from '@/lib/format';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { getPartnerTrainings, type PartnerTrainingLine } from './api';
 import { CompanyFilter, CompanyName } from './partnerLists';
 

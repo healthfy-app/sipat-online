@@ -2,9 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Application.Help.Lists;
 using SipatOnline.Engagement.Domain.Help;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Engagement.Help;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
@@ -53,7 +53,7 @@ public sealed class HelpReading(PlatformDbContext db)
             Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
         }).ToListAsync(token)).ToDictionary(user => user.Id,
-            user => new HelpPerson(user.DisplayName, user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture), user.Unit, user.Sector));
+            user => new HelpPerson(user.DisplayName, ProfilePictureAddress.Of(user.Id, user.Picture), user.Unit, user.Sector));
     }
 
     private async Task<HelpReference?> TieAsync(IQueryable<HelpRequestEntity> request, CancellationToken token)

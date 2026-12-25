@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { whole } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { EntryList } from './EntryList';
 import { byPlace } from './entryStatus';
 import { tabs, type Tab } from './entryGroups';

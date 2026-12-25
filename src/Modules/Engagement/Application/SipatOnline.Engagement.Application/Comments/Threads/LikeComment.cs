@@ -9,7 +9,7 @@ public sealed class LikeComment(CommentAccess access, ICommentLikes likes, TimeP
 {
     public async Task<Result<CommentLike>> HandleAsync(LikeCommentCommand command, CancellationToken cancellationToken)
     {
-        var found = await access.ReachedAsync(command.CommentId, cancellationToken);
+        var found = await access.ReachedOpenAsync(command.CommentId, cancellationToken);
         if (!found.IsSuccess) return Result<CommentLike>.Failure(found.Error);
         await likes.SetAsync(command.CommentId, found.Value.Viewer, command.Liked, clock.GetUtcNow(), cancellationToken);
         return Result<CommentLike>.Success(new CommentLike(command.Liked, await likes.CountAsync(command.CommentId, cancellationToken)));

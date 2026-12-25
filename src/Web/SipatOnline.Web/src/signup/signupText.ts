@@ -1,6 +1,7 @@
 import type { SignupAlert, SignupFieldRule, SignupLink, SignupWaiting } from '@/api';
 import { brasiliaDay } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { addDays, brasiliaDateOf, brasiliaToday } from '@/access/dates';
 
 /** Said by whatever changes who is waiting, so the number in the menu follows without a reload. */
 export const signupChanged = 'sipat:signup-changed';
@@ -28,5 +29,5 @@ export function ago(date: string, now = Date.now()): string {
   if (minutes < 1) return 'agora';
   if (minutes < 60) return `há ${minutes} min`;
   if (minutes < 24 * 60) return `há ${Math.floor(minutes / 60)} h`;
-  return minutes < 48 * 60 ? 'ontem' : brasiliaDay(date);
+  return brasiliaDateOf(date) === addDays(brasiliaToday(new Date(now)), -1) ? 'ontem' : brasiliaDay(date);
 }

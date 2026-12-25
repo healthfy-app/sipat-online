@@ -10,7 +10,7 @@ export const askedStatus: Record<HelpStatus, string> = { waiting: 'Esperando res
 export const answeringStatus: Record<HelpStatus, string> = { waiting: 'Esperando você', answered: 'Respondido', closed: 'Encerrado' };
 
 /** How many requests come at a time (HelpLimits.PageSize). */
-const PAGE = 30;
+const PAGE = limits.helpPage;
 
 /** The first page again, as it is now, keeping what was brought after it: a list one is reading further down does not jump back. */
 export const refreshed = (current: HelpRow[], first: HelpRow[]): HelpRow[] =>

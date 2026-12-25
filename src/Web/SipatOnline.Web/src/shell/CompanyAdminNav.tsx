@@ -4,14 +4,14 @@ import {
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { partnerActing, type CompanyCapabilities, type TenantBranding } from '@/api';
-import { CommentsBadge } from '@/comments/CommentsBadge';
+import { CommentsBadge } from '@/comments/desk/CommentsBadge';
 import { insideCompanyAddress } from '@/companies/insideCompanyAddress';
 import { planOptions, planRank, topPlan } from '@/plans/planCatalog';
-import { DrawLink } from '@/operationPages';
+import { DrawLink } from '@/app/operationPages';
 import { metalButton } from '@/plans/metal';
 import { isLocked, type PlanLock } from '@/plans/offers';
 import { PromoteButton } from '@/promote/PromoteDialog';
-import { SignupBadge } from '@/signup/SignupBadge';
+import { SignupBadge } from '@/signup/desk/SignupBadge';
 import { LockTag } from '@/plans/PlanPieces';
 import { SideGroup, SideLink } from './SideLink';
 

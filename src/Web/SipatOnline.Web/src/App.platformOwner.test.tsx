@@ -7,9 +7,9 @@ import { sessionOf } from './test/testSession';
 import { prepareAppTests } from '@/test/appScene';
 
 vi.mock('./chat/ChatWidget', async () => (await import('@/test/appDoubles')).chatWidget());
-vi.mock('./comments/CommentsBadge', async () => (await import('@/test/appDoubles')).commentsBadge());
+vi.mock('./comments/desk/CommentsBadge', async () => (await import('@/test/appDoubles')).commentsBadge());
 vi.mock('./chat/help/SupportBadge', async () => (await import('@/test/appDoubles')).supportBadge());
-vi.mock('./signup/SignupBadge', async () => (await import('@/test/appDoubles')).signupBadge());
+vi.mock('./signup/desk/SignupBadge', async () => (await import('@/test/appDoubles')).signupBadge());
 vi.mock('./entries/EntriesBadge', async () => (await import('@/test/appDoubles')).entriesBadge());
 vi.mock('./signup/SignupWay', async () => (await import('@/test/appDoubles')).signupWay());
 

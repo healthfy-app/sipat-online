@@ -1,5 +1,5 @@
 import { json, request, requestJson } from './http';
-import { rankingQuery } from './ranking';
+import { queryString } from './ranking';
 
 // ---------- No chat: ajuda (a pessoa pede à administração), suporte (a administração pede à operação) e perguntas frequentes ----------
 
@@ -42,7 +42,7 @@ export const closeHelpRequest = (id: number): Promise<HelpThread> => requestJson
 export interface HelpDesk { operation: boolean; counts: Record<HelpStatus, number>; items: HelpRow[]; more: boolean }
 const helpDesk = '/api/admin/help';
 export const listHelpDesk = (query: { view: HelpStatus | 'all'; subject?: string; q?: string; offset?: number }): Promise<HelpDesk> =>
-  requestJson<HelpDesk>(`${helpDesk}/requests${rankingQuery({ ...query })}`);
+  requestJson<HelpDesk>(`${helpDesk}/requests${queryString({ ...query })}`);
 export const getHelpDeskRequest = (id: number): Promise<HelpThread> => requestJson<HelpThread>(`${helpDesk}/requests/${id}`);
 export const answerHelpDesk = (id: number, text: string): Promise<HelpThread> =>
   requestJson<HelpThread>(`${helpDesk}/requests/${id}/messages`, json('POST', { text }));
@@ -51,7 +51,7 @@ export const closeHelpDesk = (id: number): Promise<HelpThread> => requestJson<He
 /** What the company asked the operation, with the frequent questions of who administers a company. */
 export interface CompanySupport { operation: boolean; faq: HelpArticle[]; items: HelpRow[]; more: boolean }
 export const listCompanySupport = (query: { view?: 'open' | 'closed' | 'all'; offset?: number } = {}): Promise<CompanySupport> =>
-  requestJson<CompanySupport>(`${helpDesk}/support${rankingQuery({ ...query })}`);
+  requestJson<CompanySupport>(`${helpDesk}/support${queryString({ ...query })}`);
 export const askForSupport = (ask: HelpAsk): Promise<HelpThread> => requestJson<HelpThread>(`${helpDesk}/support`, json('POST', ask));
 export const getCompanySupport = (id: number): Promise<HelpThread> => requestJson<HelpThread>(`${helpDesk}/support/${id}`);
 export const writeCompanySupport = (id: number, text: string): Promise<HelpThread> =>
@@ -65,7 +65,7 @@ export interface SupportDesk {
 }
 export interface SupportQuery { view: HelpStatus | 'participants'; status?: HelpStatus | ''; companyId?: string; subject?: string; q?: string; offset?: number }
 const platformHelp = '/api/platform/help';
-export const listSupportDesk = (query: SupportQuery): Promise<SupportDesk> => requestJson<SupportDesk>(`${platformHelp}/requests${rankingQuery({ ...query })}`);
+export const listSupportDesk = (query: SupportQuery): Promise<SupportDesk> => requestJson<SupportDesk>(`${platformHelp}/requests${queryString({ ...query })}`);
 export const getSupportAttention = (): Promise<{ waiting: number }> => requestJson(`${platformHelp}/attention`);
 export const getSupportRequest = (id: number): Promise<HelpThread> => requestJson<HelpThread>(`${platformHelp}/requests/${id}`);
 export const answerSupport = (id: number, text: string): Promise<HelpThread> =>

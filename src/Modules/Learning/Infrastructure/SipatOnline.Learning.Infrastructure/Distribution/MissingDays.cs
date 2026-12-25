@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Participation;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 
@@ -48,14 +46,11 @@ public sealed class MissingDays(PlatformDbContext db, TimeProvider clock) : ILat
     /// </summary>
     private IQueryable<MissingDay> Missing(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId)
     {
-        var now = clock.GetUtcNow();
         var people = Participants(tenantId, participantIds);
         var targets = db.SipatEventTargets.AsNoTracking().OfCompany(tenantId);
         return
-            from track in db.LearningTracks.AsNoTracking()
-            join sipat in db.SipatEvents.AsNoTracking() on track.SipatEventId equals sipat.Id
-            where track.TenantId == tenantId && sipat.TenantId == tenantId && sipat.Status == SipatEventStatus.Published && sipat.EndsAt > now
-                && (onlySipatId == null || sipat.Id == onlySipatId)
+            from track in db.LearningTracks.AsNoTracking().OfCompany(tenantId)
+            join sipat in db.LiveTrainingsOf(tenantId, onlySipatId, clock.GetUtcNow()) on track.SipatEventId equals sipat.Id
             from user in people
             where !targets.Any(target => target.SipatEventId == sipat.Id)
                 || targets.Any(target => target.SipatEventId == sipat.Id
@@ -69,9 +64,7 @@ public sealed class MissingDays(PlatformDbContext db, TimeProvider clock) : ILat
     /// <summary>The active participants of the company, all of them or only the ones given.</summary>
     private IQueryable<PlatformIdentityUser> Participants(Guid tenantId, IReadOnlyCollection<Guid>? participantIds)
     {
-        var role = PlatformRoles.Participant.ToUpperInvariant();
-        var people = db.Users.AsNoTracking().OfCompany(tenantId).Where(user => user.IsActive && db.UserRoles.Any(link =>
-            link.UserId == user.Id && db.Roles.Any(item => item.Id == link.RoleId && item.NormalizedName == role)));
+        var people = db.People(tenantId).AsNoTracking().Where(user => user.IsActive);
         if (participantIds is null) return people;
 
         var only = participantIds.Distinct().ToArray();

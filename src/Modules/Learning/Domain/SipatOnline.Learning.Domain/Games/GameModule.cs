@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SipatOnline.Learning.Domain.Games;
 
 /// <summary>A game of the library: the operation's, or one a company made for itself.</summary>
@@ -14,7 +16,9 @@ public sealed record GameModule(
     // a game made before the levels existed is a medium one, which plays as it always did
     GameDifficulty Difficulty = GameDifficulty.Medium,
     // who made it; a coordinator changes only the company's games they made
-    Guid? CreatedBy = null)
+    Guid? CreatedBy = null,
+    // the number of the next question written in it (see QuestionNumbers): the days that have the game do not keep it
+    [property: JsonIgnore] int NextNumber = QuestionNumbers.First)
 {
     /// <summary>Whether a company may use it: the operation's games are for all, and a company's only for itself.</summary>
     public bool IsFor(Guid company) => TenantId is null || TenantId == company;
@@ -29,11 +33,12 @@ public sealed record GameModule(
     /// What it asks whoever plays it, in order, with the right answer of each: the questions of a quiz or of a scenario and,
     /// for each card of "Seguro ou arriscado?", whether its situation is safe. The other kinds ask nothing.
     /// </summary>
-    public IReadOnlyList<GameQuestion> Asks() => GameType switch
+    public IReadOnlyList<AskedQuestion> Asks() => GameType switch
     {
-        _ when GameType.HasQuestions() => Questions,
+        _ when GameType.HasQuestions() =>
+            [.. Questions.Select((question, place) => new AskedQuestion(place, question.Number, question.Text, question.Options, question.CorrectIndex))],
         GamificationGameType.SafeOrRisky =>
-            [.. (Content?.Cards ?? []).Select(card => new GameQuestion(card.Text, ["Arriscado", "Seguro"], card.Safe ? 1 : 0))],
+            [.. (Content?.Cards ?? []).Select((card, place) => new AskedQuestion(place, card.Number, card.Text, ["Arriscado", "Seguro"], card.Safe ? 1 : 0))],
         _ => []
     };
 }

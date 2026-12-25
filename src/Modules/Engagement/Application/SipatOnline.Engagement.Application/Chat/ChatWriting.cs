@@ -13,6 +13,8 @@ public sealed class ChatWriting(IChatPresence presence, IWritingPace pace, IBloc
     /// <summary>The text cleaned, when it may be written.</summary>
     public async Task<Result<string>> CheckAsync(ChatViewer viewer, string? text, CancellationToken cancellationToken)
     {
+        // the partner's manager only reads: the company speaks for itself
+        if (viewer.Partner) return ChatErrors.NotMember;
         var body = ChatWords.Of(text);
         if (!body.IsSuccess) return body;
         if (!viewer.Operation)

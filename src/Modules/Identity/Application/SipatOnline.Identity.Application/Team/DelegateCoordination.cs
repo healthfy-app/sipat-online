@@ -9,6 +9,7 @@ namespace SipatOnline.Identity.Application.Team;
 public sealed class DelegateCoordination(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
+    IAdministrationGuard guard,
     ICoordinationStore store,
     AuditedChange audited,
     AuditLines lines) : IUseCase<DelegationRequest, Delegation>
@@ -32,7 +33,7 @@ public sealed class DelegateCoordination(
     private async Task<Result<Delegated>> GiveAsync(CompanyManager manager, DelegationRequest request, Guid[] ids, CancellationToken cancellationToken)
     {
         var tenant = manager.Tenant;
-        await peopleStore.LockCompanyAsync(tenant, cancellationToken);
+        await guard.LockCompanyAsync(tenant, cancellationToken);
         var active = await store.ActiveUnitsAsync(tenant, cancellationToken);
         var wanted = request.Own ? [] : (request.UnitIds ?? []).Distinct().ToArray();
         if (!request.Own && (wanted.Length == 0 || !wanted.All(active.Contains))) return IdentityErrors.UnitsRequired;

@@ -27,6 +27,8 @@ public sealed class SpokenSentences(
 
         if (await probe.DurationMillisecondsAsync(path, cancellationToken) is { } milliseconds) return new SpokenSentence(path, milliseconds / 1000.0);
 
+        // stopped in the middle, it is the reading that did not finish, not the sentence that is bad
+        cancellationToken.ThrowIfCancellationRequested();
         File.Delete(path);
         throw new WorkFailedException(CaptionEngineErrors.SpokenUnreadable);
     }

@@ -40,12 +40,12 @@ public static class OrderWords
         return ways.Count == 1 ? ways[0] : $"{string.Join(", ", ways[..^1])} ou {ways[^1]}";
     }
 
-    /// <summary>"Ana Lima" is greeted as Ana; a name that starts with a title, as "Dr. João", is kept whole.</summary>
-    public static string Greeting(string name)
+    /// <summary>"Ana Lima" is greeted as Ana; a name that starts with a title, as "Dr. João", is kept whole; without a name, nobody is named.</summary>
+    public static string Greeting(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries) switch
     {
-        var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
-        return $"Olá, {(first.EndsWith('.') ? name : first)}.";
-    }
+        [] => "Olá,",
+        [var first, ..] => $"Olá, {(first.EndsWith('.') ? name : first)}.",
+    };
 
     /// <summary>A purchase as SIPAT Online reads it, to let the company in or to write the invoice: who bought, how to reach them, what and for how much.</summary>
     /// <param name="payment">What else there is to say of the payment, after the value.</param>
@@ -68,7 +68,7 @@ public static class OrderWords
         new("Empresa", order.Buyer.Company),
         new("Usuário", order.Buyer.Email),
         new("Plano", Plan(order)),
-        new("Acesso", "Uma SIPAT, com 30 dias de acesso"),
+        new("Acesso", $"Uma SIPAT, com {CompanyAccess.Days} dias de acesso"),
         new("Valor", Money(order.Value)),
         new("Pedido", order.Number),
     ];

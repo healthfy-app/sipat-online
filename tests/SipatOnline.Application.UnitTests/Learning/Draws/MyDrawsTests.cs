@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
@@ -104,6 +103,7 @@ public sealed class MyDrawsTests
             Draw(DrawStatus.Scheduled),
             Draw(DrawStatus.Running) with { UnitIds = [Filial] },
             Draw(DrawStatus.Running) with { SipatEventId = Guid.NewGuid() },
+            Draw(DrawStatus.Running) with { TenantId = Guid.NewGuid() },
         ];
         draws.Kept.AddRange(refused);
 

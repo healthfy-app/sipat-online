@@ -3,7 +3,7 @@ import ChatReader from '@/chat/ChatReader';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { sayError } from '@/lib/errorMessage';
 import { useLoaded } from '@/lib/useLoaded';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 
 /**
  * The group chats of the partner's companies, with the operation's own reader: the companies with the chat on, their

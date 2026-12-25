@@ -5,7 +5,7 @@ using SipatOnline.Engagement.Application.Paces;
 
 namespace SipatOnline.Engagement.Application.Chat.Conversation;
 
-/// <summary>The messages of a group. The operation inside a company's group is a visit, written down once in a while.</summary>
+/// <summary>The messages of a group. Who comes from outside into a company's group is a visit, written down once in a while.</summary>
 public sealed class ListChatMessages(ChatAccess access, IChatQueries queries, IVisits visits, ChatOptions options, AuditedChange changes, AuditLines lines)
     : IUseCase<ChatMessagesQuery, ChatPage>
 {
@@ -17,7 +17,7 @@ public sealed class ListChatMessages(ChatAccess access, IChatQueries queries, IV
         var place = await access.PlaceAsync(viewer, query.Group, cancellationToken);
         if (!place.IsSuccess) return place.Error;
 
-        if (viewer.Operation && query.After is null && query.Before is null &&
+        if (viewer.Outside && query.After is null && query.Before is null &&
             visits.IsFirst($"chat:{viewer.User:N}:{viewer.Tenant:N}:{place.Value.Unit:N}", options.VisitKept))
             await changes.NoteAsync(lines.OnGroup(ChatAuditActions.GroupOpenedByOperation, place.Value), cancellationToken);
         return Result<ChatPage>.Success(await queries.PageAsync(viewer, place.Value, query.After, query.Before, cancellationToken));

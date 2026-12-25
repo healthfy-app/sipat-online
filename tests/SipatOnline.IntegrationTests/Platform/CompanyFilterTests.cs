@@ -55,7 +55,6 @@ public sealed class CompanyFilterTests
         ["PaymentAccountEntity"] = "platform: the account that charges for the public site, sealed",
         ["SiteMailEntity"] = "platform: the e-mails of the public site, about an order or a quote that has no company yet",
         ["SiteOrderEntity"] = "platform: the purchases made on the public site; each one opens its company",
-        ["SipatProgramEntity"] = "platform: the operation's programs",
         ["TenantEntity"] = "the companies themselves",
         ["VideoConversionJobEntity"] = "background: the conversion of a video",
         ["VideoSubjectEntity"] = "platform: the assuntos",

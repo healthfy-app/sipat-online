@@ -17,6 +17,5 @@ public sealed record IdentitySession(
     IReadOnlyList<CoordinatedUnit> Coordinates,
     bool Learns,
     string? VideoStorageOrigin,
-    IReadOnlyList<string> Roles,
     bool Resells = false,
     DateOnly? ClosedUntil = null);

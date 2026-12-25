@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { setCourseCategory, setCourseReadySipat, updatePlatformCourse, type PlatformCourse, type PlatformCourseStatus } from '../api';
+import { setCourseCategory, setCourseReadySipat, updatePlatformCourse, type PlatformCourse, type PlatformCourseStatus, keepEditorScope } from '../api';
 import type { CourseSettingsValues } from './CourseConfigureStep';
 import { sameSettings, settingsFrom } from './courseSettings';
 import { getErrorMessage } from '@/lib/errorMessage';
@@ -53,10 +53,11 @@ export function useCourseSettings({ course, onBack, onChanged, onError }: {
   /** The name of a company's training is saved by itself, as soon as it is typed. */
   function rename(title: string): Promise<void> {
     const before = naming.current;
+    const whereAsked = keepEditorScope();
     const renaming = (async () => {
       await before;
       const { description, status: stage, gamificationEnabled, gameType } = course;
-      const saved = await updatePlatformCourse(course.id, { title, description, status: stage, gamificationEnabled, gameType });
+      const saved = await whereAsked(() => updatePlatformCourse(course.id, { title, description, status: stage, gamificationEnabled, gameType }));
       const named = (current: CourseSettingsValues) => ({ ...current, title: saved.title });
       setValues(named);
       setSavedValues(named);

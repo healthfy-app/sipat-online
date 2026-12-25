@@ -1,5 +1,5 @@
 import { getTrackPath, isClosed, type LearningSummary } from './learningHelpers';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import VideoComments from '@/comments/VideoComments';
 import { opensWhen } from '@/trainings/dayOpening';
@@ -68,7 +68,7 @@ export default function LearningTrackPage(props: {
         action={nextDay
           ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
           : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
-        closeKey={props.trackId}
+        closeKey={apiTrackId ? `${apiTrackId}:${props.participantId ?? ''}` : undefined}
         complete={standing.isComplete}
         key={props.trackId}
         note={opening}

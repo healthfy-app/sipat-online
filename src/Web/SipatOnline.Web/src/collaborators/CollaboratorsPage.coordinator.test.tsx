@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { UnitScopeProvider } from '@/trainings/unitScope';
+import { UnitScopeProvider } from '@/trainings/audience/unitScope';
 import CollaboratorsPage from './CollaboratorsPage';
 import { people, item, registry, profile, prepareCollaboratorsTests } from '@/test/collaboratorsScene';
 

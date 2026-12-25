@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Infrastructure.Persistence.Learning.Games;
 
@@ -9,7 +10,7 @@ public sealed class GameModuleEntityConfiguration : IEntityTypeConfiguration<Gam
     {
         builder.ToTable("GameModules", "learning");
         builder.HasKey(module => module.Id);
-        builder.Property(module => module.Title).HasMaxLength(200).IsRequired();
+        builder.Property(module => module.Title).HasMaxLength(GameLimits.MaximumTitleLength).IsRequired();
         builder.Property(module => module.QuestionsJson).IsRequired();
         builder.Property(module => module.CreatedAt).IsRequired();
     }

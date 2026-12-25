@@ -36,7 +36,7 @@ export const askKind: AskKind = {
   subtitle: 'À administração da sua empresa',
   question: 'Com o que você precisa de ajuda?',
   yours: 'Seus pedidos',
-  reads: 'Só a administração da sua empresa, quem coordena a sua unidade e a equipe da SIPAT Online leem.',
+  reads: 'Só a administração da sua empresa, quem coordena a sua unidade e a equipe da SIPAT Online leem. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.',
   load: () => getHelp(),
   open: ask => askForHelp(ask),
   talk: {
@@ -48,7 +48,7 @@ export const askKind: AskKind = {
 export const coordinatorAskKind: AskKind = {
   ...askKind,
   subtitle: 'Ao administrador da sua empresa',
-  reads: 'Só os administradores da sua empresa e a equipe da SIPAT Online leem.',
+  reads: 'Só os administradores da sua empresa e a equipe da SIPAT Online leem. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.',
 };
 
 export const supportKind: AskKind = {

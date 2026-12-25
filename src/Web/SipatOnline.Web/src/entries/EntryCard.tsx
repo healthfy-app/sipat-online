@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { EntryRow } from '@/api';
 import CompanyAddress from '@/companies/CompanyAddress';
 import CompanyAvatar from '@/companies/CompanyAvatar';
-import { PlanBadge } from '@/companies/PlanSelect';
+import { PlanBadge } from '@/companies/plan/PlanSelect';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { digitsOf, whatsappNumber } from '@/finance/map/contacts';

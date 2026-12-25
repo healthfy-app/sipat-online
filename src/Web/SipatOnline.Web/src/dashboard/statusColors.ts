@@ -1,4 +1,4 @@
-import type { ParticipantProgressStatus } from '../participantProgress';
+import type { ParticipantProgressStatus } from './participantProgress';
 
 /**
  * The colour of each situation, on the screens and in the spreadsheet. The situation is a scale (finished, in progress,

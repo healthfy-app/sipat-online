@@ -9,5 +9,5 @@ namespace SipatOnline.Learning.Application.Dubs;
 public sealed class GetDub(DubDelivery dubs, VideoLinkOptions options) : IUseCase<GetDubQuery, VideoDelivery>
 {
     public Task<Result<VideoDelivery>> HandleAsync(GetDubQuery query, CancellationToken cancellationToken) =>
-        dubs.OfAsync(query.VideoId, query.Language, options.Preview, cancellationToken);
+        dubs.OfAsync(query.VideoId, query.Language, options.Preview, query.ThroughServer, cancellationToken);
 }

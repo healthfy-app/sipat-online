@@ -13,7 +13,7 @@ public sealed class GetUsableVideoFile(BlockedVideos blocked, CatalogAccessGrant
 {
     public async Task<Result<VideoDelivery>> HandleAsync(GetUsableVideoFileQuery query, CancellationToken cancellationToken)
     {
-        if ((await blocked.ListAsync(cancellationToken)).Contains(query.VideoId)) return VideoErrors.NotFound;
+        if (await blocked.IsBlockedAsync(query.VideoId, cancellationToken)) return VideoErrors.NotFound;
         grant.Grant(CatalogPermission.WatchVideo, query.VideoId);
         return await file.HandleAsync(new GetVideoFileQuery(query.VideoId, query.Quality, query.ThroughServer), cancellationToken);
     }

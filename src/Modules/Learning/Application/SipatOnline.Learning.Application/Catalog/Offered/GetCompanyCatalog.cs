@@ -21,6 +21,6 @@ public sealed class GetCompanyCatalog(
         var themes = (await reads.PublishedSubjectsAsync(hidden, cancellationToken)).Where(course => course.Videos.Count > 0).ToArray();
         var videos = await reads.LibraryAsync(await blocked.ListAsync(cancellationToken), cancellationToken);
         return Result<CompanyCatalog>.Success(new CompanyCatalog(
-            themes, videos, await games.ListAsync(cancellationToken), await labels.ReadAsync(cancellationToken)));
+            themes, videos, await games.ListAsync(cancellationToken), await labels.ReadAsync([.. videos.Select(video => video.Video.Id)], cancellationToken)));
     }
 }

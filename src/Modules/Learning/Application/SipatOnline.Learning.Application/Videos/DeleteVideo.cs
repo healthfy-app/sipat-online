@@ -14,15 +14,16 @@ public sealed class DeleteVideo(
         var permission = access.Allowed(CatalogPermission.DeleteVideo, command.VideoId);
         if (!permission.IsSuccess) return permission.Error;
 
-        var deleted = await changes.RunAsync(
+        return await changes.RunAsync(
             token => TakeOutAsync(command.VideoId, token),
             _ => access.Line("learning.platform_course.video_deleted", "platform_course_video", command.VideoId),
             cancellationToken);
-        if (deleted.IsSuccess) await storage.DeleteAsync(command.VideoId, cancellationToken);
-        return deleted;
     }
 
-    /// <summary>Held before its uses are looked at: a training that takes it at this very moment is seen here, or finds it gone.</summary>
+    /// <summary>
+    /// Held before its uses are looked at: a training that takes it at this very moment is seen here, or finds it gone. Its file
+    /// goes before the commit: when the storage does not answer, the video stays on the list, to be deleted again.
+    /// </summary>
     private async Task<Result<Done>> TakeOutAsync(Guid videoId, CancellationToken cancellationToken)
     {
         if (!await store.HoldAsync(videoId, cancellationToken)) return VideoErrors.NotFound;
@@ -30,6 +31,7 @@ public sealed class DeleteVideo(
         if (usage.IsInUse) return VideoErrors.InUse(VideoWords.Places(usage));
 
         await store.DeleteAsync(videoId, cancellationToken);
+        await storage.DeleteAsync(videoId, cancellationToken);
         return Done.Success;
     }
 }

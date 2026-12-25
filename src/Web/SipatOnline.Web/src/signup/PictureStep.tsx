@@ -1,12 +1,12 @@
 import { Camera, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { CircleView } from './CircleView';
-import { drawFramed, firstFraming, MAX_ZOOM, readPicture } from './framing';
+import { CircleView } from './badge/CircleView';
+import { drawFramed, firstFraming, MAX_ZOOM, readPicture } from './badge/framing';
 import { failure, hint, outlineButton } from './look';
 import { getErrorMessage } from '@/lib/errorMessage';
-import { useCamera } from './useCamera';
-import { useFramingGestures, type PictureSource } from './useFramingGestures';
+import { useCamera } from './badge/useCamera';
+import { useFramingGestures, type PictureSource } from './badge/useFramingGestures';
 
 export type { PictureSource };
 

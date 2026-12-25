@@ -1,10 +1,3 @@
-export function readAsBase64(file: File, failure: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error(failure));
-    reader.onload = () => (typeof reader.result === 'string'
-      ? resolve(reader.result.slice(reader.result.indexOf(',') + 1))
-      : reject(new Error(failure)));
-    reader.readAsDataURL(file);
-  });
-}
+import { base64Of } from '@/lib/base64';
+
+export const readAsBase64 = (file: File, failure: string): Promise<string> => base64Of(file).catch(() => { throw new Error(failure); });

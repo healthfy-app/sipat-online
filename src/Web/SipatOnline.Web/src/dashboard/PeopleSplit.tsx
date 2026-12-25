@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import { percentOf } from './dashboardText';
-import { groupColors, groupLabels, groupOrder, peopleOf } from './unitGroups';
+import { groupColors, groupLabels, groupOrder, peopleOf } from './units/unitGroups';
 import type { Standing } from './whereAreThey';
 
 export default function PeopleSplit({ standing, selected, onSelect }: { standing: Standing; selected: string | null; onSelect: (key: string) => void }) {

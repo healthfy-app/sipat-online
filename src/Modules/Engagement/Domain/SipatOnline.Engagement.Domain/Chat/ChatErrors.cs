@@ -17,6 +17,8 @@ public static class ChatErrors
     public static DomainError MuteSelf { get; } = Forbidden("Você não pode silenciar a si mesmo.");
     public static DomainError AuditOfAdministrator { get; } = Forbidden("A auditoria do chat é do administrador da empresa.");
     public static DomainError OperationSwitches { get; } = Forbidden("Somente a operação decide onde o chat fica ligado.");
+    public static DomainError OperationWords { get; } = Forbidden("Somente a operação cuida das palavras bloqueadas.");
+    public static DomainError NoCompanies { get; } = Forbidden("O chat das empresas é da operação e do parceiro delas.");
     public static DomainError OperationExports { get; } = Forbidden("Somente a operação exporta o chat.");
     public static DomainError OperationSeesExports { get; } = Forbidden("Somente a operação vê as exportações.");
     public static DomainError OperationReleases { get; } = Forbidden("Somente a operação encerra a preservação.");
@@ -41,11 +43,11 @@ public static class ChatErrors
 
     public static DomainError TooLong { get; } = new("chat.message.too_long", $"A mensagem pode ter até {ChatLimits.MaximumLength} caracteres.");
     public static DomainError Empty { get; } = new("chat.message.empty", "Escreva a mensagem antes de enviar.");
-    public static DomainError WordInvalid { get; } = new("chat.word.invalid", "Escreva palavras de 2 a 60 letras.");
+    public static DomainError WordInvalid { get; } = new("chat.word.invalid", $"Escreva palavras de {ChatLimits.WordKeyLength} a {ChatLimits.WordLength} letras.");
     public static DomainError TooManyWords { get; } = new("chat.word.too_many", $"A lista aceita até {ChatLimits.MaximumWords} palavras.");
 
     public static DomainError Requester { get; } = new("chat.export.requester", "Diga quem da empresa pediu a exportação.");
-    public static DomainError ExportReason { get; } = new("chat.export.reason", "Diga o motivo da exportação (de 5 a 300 letras).");
+    public static DomainError ExportReason { get; } = new("chat.export.reason", $"Diga o motivo da exportação (de {ChatLimits.ExportReasonMinimum} a {ChatLimits.ExportReasonMaximum} letras).");
     public static DomainError PeriodBackwards { get; } = new("chat.export.period", "A data final vem antes da inicial.");
     public static DomainError PeriodTooLong { get; } = new("chat.export.period", "Exporte até um ano por vez.");
     public static DomainError NothingToExport { get; } = new("chat.export.empty", "Não há mensagens nesse período.");

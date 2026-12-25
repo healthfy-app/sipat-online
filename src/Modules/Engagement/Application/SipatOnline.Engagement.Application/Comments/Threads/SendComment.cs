@@ -5,7 +5,8 @@ using SipatOnline.Engagement.Domain.Comments;
 namespace SipatOnline.Engagement.Application.Comments.Threads;
 
 /// <summary>Writes a comment under the video, or an answer: the answer to an answer joins the same conversation.</summary>
-public sealed class SendComment(CommentAccess access, ICommentDirectory directory, ICommentStore comments, CommentWriting writing, CommentPosting posting)
+public sealed class SendComment(
+    CommentAccess access, ICommentDirectory directory, ICommentStore comments, CommentWindow window, CommentWriting writing, CommentPosting posting)
     : IUseCase<SendCommentCommand, VideoComment>
 {
     public async Task<Result<VideoComment>> HandleAsync(SendCommentCommand command, CancellationToken cancellationToken)
@@ -14,6 +15,7 @@ public sealed class SendComment(CommentAccess access, ICommentDirectory director
         if (!found.IsSuccess) return Result<VideoComment>.Failure(found.Error);
         var viewer = found.Value;
         if (await directory.PlaceAsync(viewer, command.TrackId, command.LessonId, cancellationToken) is not { } place) return Result<VideoComment>.Failure(CommentErrors.NoVideo);
+        if (await window.RefuseAsync(place.Training, cancellationToken) is { } ended) return Result<VideoComment>.Failure(ended);
         long? root = null;
         if (command.ParentId is { } asked)
         {

@@ -33,6 +33,7 @@ internal static class HelpServices
         services.AddScoped<HelpOpening>();
         services.AddScoped<HelpConversation>();
         // someone with no e-mail who forgot the password asks for help
+        services.AddScoped<IHelpLog, HelpLog>();
         services.AddScoped<IPasswordHelp, PasswordHelp>();
         services.AddScoped<IRetention, HelpRetention>();
         return services.AddQuestions().AddCounters();

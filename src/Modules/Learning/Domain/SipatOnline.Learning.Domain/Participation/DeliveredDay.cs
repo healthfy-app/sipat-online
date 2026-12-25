@@ -4,7 +4,6 @@ namespace SipatOnline.Learning.Domain.Participation;
 /// A day as it was delivered to a participant, read whole: its training, its videos in order and what they watched of each.
 /// What the participant is told of it is made from here (<c>LearningExperience.Of</c>).
 /// </summary>
-/// <param name="HasCover">The training had a picture when the day was delivered, kept with it.</param>
 /// <param name="Training">The training the day is of; null when the day has none any more.</param>
 public sealed record DeliveredDay(
     Guid TrackId,
@@ -13,7 +12,6 @@ public sealed record DeliveredDay(
     string? Description,
     Guid RevisionId,
     int RevisionNumber,
-    bool HasCover,
     DayPlace Place,
     DayTraining? Training,
     IReadOnlyList<DeliveredLesson> Lessons);

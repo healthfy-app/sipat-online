@@ -3,7 +3,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { TenantBranding } from '@/api';
 import { cn } from '@/lib/utils';
-import { BuildingBadge } from './BuildingBadge';
+import { BuildingBadge } from './badge/BuildingBadge';
 import { emptyDraft, forget, keepDraft, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
 import { OpeningSignup } from './OpeningSignup';
 import type { PictureSource } from './PictureStep';

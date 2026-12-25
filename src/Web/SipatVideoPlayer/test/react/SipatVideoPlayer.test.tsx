@@ -50,11 +50,15 @@ describe('SipatVideoPlayer', () => {
     const { container } = render(<SipatVideoPlayer sources={[{ src: '/a.mp4' }]} title="Aula" />);
     const { video } = prepare(container);
     video.load = vi.fn();
-    act(() => { video.dispatchEvent(new Event('error')); });
+    act(() => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('error')); });
     expect(screen.getByText('Não foi possível carregar o vídeo. Verifique sua conexão e tente novamente.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(video.load).toHaveBeenCalledOnce();
     expect(screen.queryByText(/Não foi possível carregar/)).not.toBeInTheDocument();
+    // the browser starts the file over: it goes on from where it stopped
+    video.currentTime = 0;
+    act(() => { video.dispatchEvent(new Event('loadedmetadata')); });
+    expect(video.currentTime).toBe(5);
   });
 
   it('asks the file through our server from the start when the tab already found the storage out of reach', () => {

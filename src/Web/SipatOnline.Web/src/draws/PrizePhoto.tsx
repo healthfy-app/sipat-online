@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { request } from '@/api/http';
 import { cn } from '@/lib/utils';
 import { colors } from '@/ui/colors';
+import { base64Of } from '@/lib/base64';
 
 const LIMIT = 110_000;
 
@@ -33,10 +34,7 @@ export async function shrinkPhoto(file: File): Promise<string> {
     for (const [side, quality] of [[800, 0.84], [800, 0.7], [600, 0.7], [480, 0.6]] as const) {
       const blob = await encode(bitmap, side, quality);
       if (blob && blob.size <= LIMIT) {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        let text = '';
-        for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-        return btoa(text);
+        return await base64Of(blob);
       }
     }
     throw new Error('Esta imagem ficou grande demais. Escolha outra foto.');

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import {
+import { catalogCover,
   companyEditorLinks, getSipatCatalog, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listSubjects, listVideoSubjects,
   type PlatformCourse,
 } from '@/api';
@@ -35,7 +35,7 @@ export function useBuilderContent({ template, canEditThemes, courseId, preparing
     const content = template ? loaded : companyEditorLinks(loaded);
     // an <img> cannot send the company header the admin route needs: the operator loads the photo from the platform route
     const courses = canEditThemes
-      ? content.courses.map(course => ({ ...course, coverUrl: course.coverUrl?.replace('/api/admin/sipat-catalog/courses/', '/api/platform/catalog/courses/') ?? null }))
+      ? content.courses.map(course => ({ ...course, coverUrl: catalogCover(course.coverUrl) }))
       : content.courses;
     setCatalog(buildCatalog(courses, content.videos, content.games, content));
     setTrainings(courses);

@@ -18,8 +18,12 @@ public interface ISiteMailOutbox
     /// <summary>Takes the ones that are due, each held until <paramref name="heldUntil"/>: two servers never take the same one, and one that dies gives it back.</summary>
     Task<IReadOnlyList<SiteMail>> TakeDueAsync(DateTimeOffset now, DateTimeOffset heldUntil, int take, CancellationToken cancellationToken);
 
-    Task MarkSentAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
+    /// <summary>Marks one that was taken as gone. Asked for again while it left, the new one goes on waiting for its turn: what left is from before.</summary>
+    Task MarkSentAsync(SiteMail mail, DateTimeOffset at, CancellationToken cancellationToken);
 
-    /// <summary>Another try at <paramref name="until"/>, or none ever when it is null; the reason is kept for whoever looks.</summary>
-    Task PutOffAsync(Guid id, DateTimeOffset? until, string reason, CancellationToken cancellationToken);
+    /// <summary>
+    /// Another try of one that was taken, at <paramref name="until"/>, or none ever when it is null; the reason is kept for
+    /// whoever looks. One asked for again meanwhile keeps its own time, as in <see cref="MarkSentAsync"/>.
+    /// </summary>
+    Task PutOffAsync(SiteMail mail, DateTimeOffset? until, string reason, CancellationToken cancellationToken);
 }

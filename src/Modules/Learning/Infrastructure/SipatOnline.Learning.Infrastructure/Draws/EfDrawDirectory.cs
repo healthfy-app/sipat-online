@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Identity.Profile;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Draws.Board;
@@ -40,6 +40,6 @@ public sealed class EfDrawDirectory(PlatformDbContext db) : IDrawDirectory
         return people.ToDictionary(person => person.Id, person => new DrawPerson(person.Id, person.DisplayName, person.UnitId,
             person.UnitId is { } unit ? units.GetValueOrDefault(unit) : null,
             person.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null,
-            pictures.TryGetValue(person.Id, out var version) ? UserPictureEntity.Link(person.Id, version) : null));
+            pictures.TryGetValue(person.Id, out var version) ? ProfilePictureAddress.Of(person.Id, version) : null));
     }
 }

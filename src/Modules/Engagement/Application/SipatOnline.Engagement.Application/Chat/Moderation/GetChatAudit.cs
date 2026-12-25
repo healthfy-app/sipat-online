@@ -11,7 +11,7 @@ public sealed class GetChatAudit(ChatAccess access, IChatQueries queries) : IUse
     {
         var found = await access.ModeratorAsync(cancellationToken, needsOpen: false);
         if (!found.IsSuccess) return Result<IReadOnlyList<ChatAuditLine>>.Failure(found.Error);
-        if (!found.Value.Reach.WholeCompany) return Result<IReadOnlyList<ChatAuditLine>>.Failure(ChatErrors.AuditOfAdministrator);
+        if (!found.Value.Audits) return Result<IReadOnlyList<ChatAuditLine>>.Failure(ChatErrors.AuditOfAdministrator);
         return Result<IReadOnlyList<ChatAuditLine>>.Success(await queries.AuditAsync(found.Value.Tenant, cancellationToken));
     }
 }

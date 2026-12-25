@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { getCompanyAdministrationId, type IdentitySession, type TenantBranding } from '../api';
-import { ReactionTabs } from '../comments/ReactionTabs';
+import { ReactionTabs } from '@/comments/likes/ReactionTabs';
 import CompanyContext from '../companies/CompanyContext';
-import { operationPages } from '../operationPages';
+import { operationPages } from './operationPages';
 import { partnerActing } from '../partners/partnerPages';
 import PlanDoor from '../plans/PlanDoor';
 import ReadOnlyFence from '../access/ReadOnlyFence';
@@ -12,7 +12,7 @@ import { Closed } from './Closed';
 import { administersCompany, managesCompany } from './companyAccess';
 import {
   AdministrationPage, BrandingPage, CertificatesRepositoryPage, ChatOperationPage, ChatTaste, CollaboratorsPage,
-  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage, PlatformCompaniesPage,
+  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage,
   PlatformCompanyEmployeesPage, PlatformCoursesPage, PlatformHomePage, PlatformSettingsPage,
   PlaybackQualityComparisonPage, PlaybackQualityPage, RankingTaste, RegistryPage, SignupDeskPage, SipatBuilderPage,
   SipatsPage, TenantLearningDashboardPage, TrainingEditorPage, VideoLibraryPage, VideoLikesPage,
@@ -77,7 +77,7 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
     <Route
       path="/admin/learning"
-      element={managed(<CollaboratorsPage canAppoint={session.can.operate || partnerActing()} canDelegate={session.can.delegate} />)}
+      element={managed(<CollaboratorsPage canAppoint={session.can.operate || partnerActing()} canDelegate={session.can.delegate} me={session.id} />)}
     />
     <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
     <Route
@@ -109,7 +109,7 @@ export function portalPages({ tenant, session, onTenant }: {
     />
     <Route
       path="/platform/companies/:companyId/comentarios"
-      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage key={companyId} /></>}</CompanyContext>)}
+      element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage /></>}</CompanyContext>)}
     />
     <Route
       path="/admin/autocadastro"
@@ -156,11 +156,11 @@ export function portalPages({ tenant, session, onTenant }: {
     <Route path="/platform" element={operated(<PlatformHomePage />)} />
     {/* the operator's overview left the menu: the companies list already says what it said */}
     <Route path="/platform/dashboard" element={operated(<Navigate replace to="/platform" />)} />
-    <Route path="/platform/companies" element={operated(<PlatformCompaniesPage />)} />
+    <Route path="/platform/companies" element={operated(<Navigate replace to="/platform?nova-empresa=1" />)} />
     <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
     <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
     <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
-    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} key={companyId} /></>}</CompanyContext>)} />
+    <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} /></>}</CompanyContext>)} />
     <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
     <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
     <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />

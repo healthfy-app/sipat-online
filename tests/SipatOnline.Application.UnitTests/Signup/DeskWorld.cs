@@ -1,4 +1,4 @@
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.Application.UnitTests.Registry;
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -8,6 +8,7 @@ using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Signup.Desk;
+using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -42,7 +43,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Approve = new ApproveSignups(decisions, new SignupApproval(this, this, this, free, Arrival, clock));
         Refuse = new RefuseSignups(decisions, this, clock);
         Unplace = new UnplaceSignups(decisions, this);
-        Correct = new CorrectSignup(people, this, this, free, audited, lines);
+        Correct = new CorrectSignup(people, this, this, new SignupRequestEditor(Places, this, free), audited, lines);
     }
 
     public CompanyReach Reach { get; }
@@ -63,12 +64,12 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public List<SignupDeskRequest> Waiting { get; } = [];
     public Dictionary<Guid, (SignupStatus Status, Guid? UserId, Guid? DecidedBy)> Decided { get; } = [];
     public List<Person> People { get; } = [];
-    public Dictionary<string, SignupRosterMatch> Roster { get; } = new(StringComparer.Ordinal);
-    public HashSet<Guid> ActiveUnits { get; } = [];
-    public HashSet<Guid> ActiveSectors { get; } = [];
-    public HashSet<(Guid? Unit, Guid Sector)> UnitSectors { get; } = [];
+    public Dictionary<string, ListedPerson> Roster { get; } = new(StringComparer.Ordinal);
+    public FakeCompanyPlaces Places { get; } = new();
     public Guid? DoorId { get; set; }
+    /// <summary>What is said when there is no place for everyone; without it the company has no limit.</summary>
     public DomainError? SeatsFull { get; set; }
+    public int Room { get; set; }
     public bool? SeatsToldTheNumbers { get; private set; }
     public bool SaveConflicts { get; set; }
     public bool Committed { get; private set; }
@@ -78,7 +79,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public List<AuditRecord> Audit { get; } = [];
 
     public SignupDeskRequest Add(string name, string? registration = null, Guid? unit = null, Guid? link = null, string? login = null, bool generated = false,
-        byte[]? picture = null, string? pictureVersion = null)
+        byte[]? picture = null, string? pictureVersion = null, Guid? sector = null)
     {
         var normalized = (login ?? registration ?? name.Replace(' ', '.')).ToUpperInvariant();
         var request = new SignupDeskRequest
@@ -88,6 +89,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
             NameKey = ProfileText.CatalogKey(name),
             Registration = registration,
             UnitId = unit,
+            SectorId = sector,
             LinkId = link,
             Login = login ?? registration ?? normalized,
             NormalizedLogin = normalized,
@@ -100,6 +102,10 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Waiting.Add(request);
         return request;
     }
+
+    /// <summary>Puts someone on the HR list.</summary>
+    public void PutOnTheList(string registration, string name, Guid? unit = null, Guid? sector = null, Guid? usedBy = null) =>
+        Roster[registration] = new ListedPerson(Guid.NewGuid(), registration, name, unit, sector, usedBy);
 
     public SignupDeskRequest Find(Guid id) => Waiting.Single(item => item.Id == id);
 
@@ -118,10 +124,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
 
     public Task<IReadOnlyList<PersonStanding>> FindManyAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
-
-    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     // IApplicationUnitOfWork, IApplicationTransaction
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(this);
@@ -168,8 +170,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<Guid?> DoorIdAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
 
     public Task<SignupPlaceNames> PlaceNamesAsync(TenantId tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
-        Task.FromResult(new SignupPlaceNames(ActiveUnits.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
-            ActiveSectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
+        Task.FromResult(new SignupPlaceNames(Places.Units.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
+            Places.Sectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
 
     public TenantId? PictureAskedOf { get; private set; }
 
@@ -194,8 +196,8 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         Task.FromResult(new SignupTaken(People.Select(person => person.NormalizedLogin).Where(logins.Contains).ToHashSet(StringComparer.Ordinal),
             People.Select(person => person.Registration).OfType<string>().Where(registrations.Contains).ToHashSet(StringComparer.Ordinal)));
 
-    public Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<string, SignupRosterMatch>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
+    public Task<IReadOnlyDictionary<string, ListedPerson>> RosterLinesAsync(TenantId tenant, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, ListedPerson>>(Roster.Where(line => registrations.Contains(line.Key)).ToDictionary(line => line.Key, line => line.Value));
 
     // ISignupDecisionStore
     public Task<IReadOnlyList<SignupDeskRequest>> HoldAsync(TenantId tenant, PeopleScope scope, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
@@ -231,11 +233,6 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     }
 
     // ISignupCorrectionStore
-    public Task<bool> UnitIsActiveAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) => Task.FromResult(ActiveUnits.Contains(unitId));
-
-    public Task<bool> SectorAllowedAsync(TenantId tenant, Guid? unitId, Guid sectorId, bool wholeCompany, CancellationToken cancellationToken) =>
-        Task.FromResult(ActiveSectors.Contains(sectorId) && (wholeCompany || UnitSectors.Contains((unitId, sectorId))));
-
     public Task<bool> RegistrationTakenAsync(TenantId tenant, Guid exceptRequestId, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
         Task.FromResult(People.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration) ||
             Pending(PeopleScope.Everyone).Any(item => item.Id != exceptRequestId && item.NormalizedLogin == normalizedLogin));
@@ -252,7 +249,7 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
     public Task<DomainError?> RefusalAsync(TenantId tenant, int adding, bool told, CancellationToken cancellationToken)
     {
         SeatsToldTheNumbers = told;
-        return Task.FromResult(SeatsFull);
+        return Task.FromResult(adding > Room ? SeatsFull : null);
     }
 
     /// <summary>The logins of the company and of who waits, for a login made from a name.</summary>

@@ -14,8 +14,7 @@ namespace SipatOnline.Identity.Application.Participants;
 public sealed class ChangeParticipantsPlacement(
     CompanyPeopleAccess people,
     IParticipantRecordStore store,
-    IParticipantProfileQueries queries,
-    IPlacementSync placement,
+    ParticipantPlacement placement,
     AuditedChange audited,
     AuditLines lines) : IUseCase<ChangeParticipantsPlacementCommand, PlacementResult>
 {
@@ -55,7 +54,7 @@ public sealed class ChangeParticipantsPlacement(
 
                 movedIds = [.. moved.Select(move => move.ParticipantId)];
                 await store.PlaceAsync(tenant, movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId, token);
-                return Result<PlacementTrainings>.Success(await placement.ChangedAsync(tenant, moved, token));
+                return Result<PlacementTrainings>.Success(await placement.FollowAsync(tenant, moved, token));
             },
             _ => moved.Length == 0
                 ? []
@@ -70,22 +69,11 @@ public sealed class ChangeParticipantsPlacement(
             trainings.Added,
             trainings.Removed,
             trainings.ReceivedTrainings,
-            isUnit ? await queries.MovedCoordinatorsAsync(tenant, movedIds, cancellationToken) : []));
+            isUnit ? await placement.CoordinatingElsewhereAsync(tenant, movedIds, cancellationToken) : []));
     }
 
-    /// <summary>Why the unit or the sector cannot be given, or null: a coordinator gives only their own units.</summary>
-    private async Task<DomainError?> PlaceRefusalAsync(
-        TenantId tenant,
-        CompanyReach reach,
-        bool isUnit,
-        Guid? valueId,
-        CancellationToken cancellationToken)
-    {
-        if (isUnit && !reach.Covers(valueId)) return ParticipantErrors.NotYourUnit;
-        if (valueId is not { } value) return null;
-        if (isUnit) return await store.UnitListedAsync(tenant, value, cancellationToken) ? null : ParticipantErrors.UnitNotListed;
-        return await store.SectorOfferedAsync(tenant, SectorChoice.Units(reach, null), value, cancellationToken)
-            ? null
-            : ParticipantErrors.SectorNotListed;
-    }
+    private Task<DomainError?> PlaceRefusalAsync(TenantId tenant, CompanyReach reach, bool isUnit, Guid? valueId, CancellationToken cancellationToken) =>
+        isUnit
+            ? placement.UnitRefusalAsync(tenant, reach, valueId, cancellationToken)
+            : placement.SectorRefusalAsync(tenant, reach, unitId: null, valueId, cancellationToken);
 }

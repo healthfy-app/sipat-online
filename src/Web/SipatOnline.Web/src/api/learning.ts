@@ -48,7 +48,6 @@ export interface LearningTrackCard {
   lessonCount: number;
   completedLessonCount: number;
   progressPercentage: number;
-  coverUrl?: string | null;
   /** Day of the SIPAT program this course belongs to; absent when it was distributed on its own. */
   dayTitle?: string | null;
   dayPosition?: number | null;

@@ -19,24 +19,24 @@ public abstract class UserUseCaseScene
         TenantId? tenantId,
         string role,
         FakeUserAccountStore store,
-        FakeAuditTrail? auditTrail = null,
         string actorId = "00000000-0000-0000-0000-000000000001",
         CompanyReach? reach = null,
-        FakeArrival? arrival = null)
+        FakeArrival? arrival = null,
+        List<string>? journal = null)
     {
-        var tenantContext = new FakeTenantContext(tenantId);
+        var tenantContext = new FakeTenantContext(tenantId?.Value);
         var actor = new FakeCurrentActor(role, actorId);
-        var clock = new FakeTimeProvider(CurrentTime);
+        var clock = new FixedClock(CurrentTime);
         var access = new UserAccess(tenantContext, actor, reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach));
-        auditTrail ??= new FakeAuditTrail();
+        journal ??= [];
         arrival ??= new FakeArrival();
         var people = new CompanyPeopleAccess(access, store);
-        var (audited, lines) = (new AuditedChange(new FakeUnitOfWork(), auditTrail), new AuditLines(actor, tenantContext, clock));
+        var (audited, lines) = (new AuditedChange(new FakeUnitOfWork(journal), new FakeAuditTrail(journal)), new AuditLines(actor, tenantContext, clock));
         return new UserUseCases(
             new ListParticipants(access, store),
             new ProvisionUser(access, new AccountProvisioning(store, arrival, audited, lines, clock)),
             new RenameUser(people, store, audited, lines),
-            new ChangeUserStatus(people, store, new AccountAccess(store, new FakeCoordination(), arrival), audited, lines));
+            new ChangeUserStatus(people, store, new AccountAccess(store, store, new FakeCoordination(), arrival), audited, lines));
     }
 
     /// <summary>The user use cases over the same fakes, called the way these tests read.</summary>
@@ -66,51 +66,7 @@ public abstract class UserUseCaseScene
         return result.Value;
     }
 
-    protected sealed class FakeTenantContext(TenantId? tenantId) : ITenantContext
-    {
-        public TenantId? CurrentTenantId { get; } = tenantId;
-    }
-
-    protected sealed class FakeCurrentActor(string role, string actorId) : ICurrentActor
-    {
-        public string? UserId { get; } = actorId;
-
-        public bool IsInRole(string candidateRole) =>
-            string.Equals(role, candidateRole, StringComparison.Ordinal);
-    }
-
-    protected sealed class FakeAuditTrail : IAuditTrail
-    {
-        public List<AuditRecord> Records { get; } = [];
-
-        public void Queue(AuditRecord record) => Records.Add(record);
-
-        public Task KeepAsync(AuditRecord record, CancellationToken cancellationToken)
-        {
-            Queue(record);
-            return Task.CompletedTask;
-        }
-    }
-
-    protected sealed class FakeUnitOfWork : IApplicationUnitOfWork
-    {
-        public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IApplicationTransaction>(new FakeTransaction());
-    }
-
-    protected sealed class FakeTransaction : IApplicationTransaction
-    {
-        public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-    }
-
-    protected sealed class FakeTimeProvider(DateTimeOffset currentTime) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => currentTime;
-    }
-
-    protected sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore, ICompanyPeopleStore
+    protected sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore, IAdministrationGuard, ICompanyPeopleStore
     {
         private readonly List<User> users = [];
         private readonly Dictionary<UserId, AccountStanding> standings = [];

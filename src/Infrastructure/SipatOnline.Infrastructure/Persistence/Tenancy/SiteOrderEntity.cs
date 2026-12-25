@@ -49,9 +49,6 @@ public sealed class SiteOrderEntity
     /// <summary>Until when the last charge can be paid; for a card typed on the site, until when its answer is waited for.</summary>
     public DateTimeOffset? ChargeUntil { get; set; }
 
-    /// <summary>How many times a card was typed on the site for the order, until December of 2026; the card is now typed on the gateway's page.</summary>
-    public int CardAttempts { get; set; }
-
     public DateTimeOffset? PaidAt { get; set; }
 
     /// <summary>The operation said it was paid, and the gateway did not say so yet.</summary>
@@ -62,6 +59,9 @@ public sealed class SiteOrderEntity
 
     /// <summary>Since when the entry stands as it is; null until the company exists or the operation decides.</summary>
     public DateTimeOffset? EntryAt { get; set; }
+
+    /// <summary>When the company it opened was let in for the first time, and its thirty days started; null while it never came in. It never changes.</summary>
+    public DateTimeOffset? LetInAt { get; set; }
 
     /// <summary>The company it opened, or the one it renews. No foreign key: the sale outlives the company.</summary>
     public Guid? OpenedCompanyId { get; set; }

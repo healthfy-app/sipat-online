@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** The date the text below was last changed; change both together. */
-const UPDATED = '12/12/2026';
+const UPDATED = '24/12/2026';
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -58,15 +58,15 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
           </Part>
           <Part title="Quem vê">
             <ul>
-              <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados. “Administração”, neste aviso, é quem administra a empresa inteira e, onde houver, quem coordena a sua unidade: o coordenador só vê as pessoas da unidade dele.</li>
-              <li>No autocadastro, até a empresa liberar, só a administração dela e a equipe da SIPAT Online veem o seu pedido e a sua foto. Quem ainda não foi liberado não vê dado nem foto de ninguém.</li>
+              <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados. “Administração”, neste aviso, é quem administra a empresa inteira e, onde houver, quem coordena a sua unidade: o coordenador só vê as pessoas da unidade dele. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também vê.</li>
+              <li>No autocadastro, até a empresa liberar, só a administração dela e a equipe da SIPAT Online veem o seu pedido e a sua foto. Quem ainda não foi liberado não vê dado nem foto de ninguém. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também vê.</li>
               <li>No ranking dos jogos, os colegas veem o seu nome, a sua foto e os seus pontos, se a sua empresa deixar o ranking visível.</li>
-              <li>Nos comentários de um vídeo, os colegas da sua empresa que têm o mesmo treinamento leem o seu nome, a sua foto e o que você escreveu. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos.</li>
-              <li>Se você curtir um vídeo e contar o que achou, quem administra a empresa inteira e a equipe da SIPAT Online leem o texto com o seu nome. Os colegas e quem coordena a sua unidade não veem o que você escreveu ali.</li>
-              <li>No chat, os colegas do grupo leem as suas mensagens. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos os grupos. As entradas da equipe da SIPAT Online nos grupos ficam registradas. Para apurar um caso, a pedido da sua empresa ou de autoridade, a equipe pode exportar as conversas de um período; toda exportação fica registrada com o motivo.</li>
-              <li>Um pedido de ajuda é lido por você, pela administração da sua empresa e pela equipe da SIPAT Online. Os colegas não veem. Para responder, a administração pode repassar o assunto à equipe da SIPAT Online. Perguntas frequentes nascem desses pedidos sem o nome nem os dados de ninguém.</li>
+              <li>Nos comentários de um vídeo, os colegas da sua empresa que têm o mesmo treinamento leem o seu nome, a sua foto e o que você escreveu. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.</li>
+              <li>Se você curtir um vídeo e contar o que achou, quem administra a empresa inteira e a equipe da SIPAT Online leem o texto com o seu nome. Os colegas e quem coordena a sua unidade não veem o que você escreveu ali. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.</li>
+              <li>No chat, os colegas do grupo leem as suas mensagens. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos os grupos. As entradas da equipe da SIPAT Online nos grupos ficam registradas. Para apurar um caso, a pedido da sua empresa ou de autoridade, a equipe pode exportar as conversas de um período; toda exportação fica registrada com o motivo. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.</li>
+              <li>Um pedido de ajuda é lido por você, pela administração da sua empresa e pela equipe da SIPAT Online. Os colegas não veem. Para responder, a administração pode repassar o assunto à equipe da SIPAT Online. Perguntas frequentes nascem desses pedidos sem o nome nem os dados de ninguém. Se a sua empresa contratou por um parceiro da SIPAT Online, a equipe desse parceiro também lê.</li>
               <li>Quem denuncia um comentário ou uma mensagem não é identificado para a empresa nem para os colegas.</li>
-              <li>Pessoas de outras empresas nunca veem os seus dados.</li>
+              <li>Fora a equipe desse parceiro, quando houver um, pessoas de outras empresas nunca veem os seus dados.</li>
             </ul>
           </Part>
           <Part title="Por quanto tempo">

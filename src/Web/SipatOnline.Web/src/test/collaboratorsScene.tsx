@@ -19,7 +19,7 @@ export const registry = () => ({ units: [item('u-1', 'Matriz')], sectors: [item(
 export const profile = (id: string, unitId: string | null, sectorId: string | null) =>
   ({ id, registrationNumber: null, email: null, phone: null, unitId, sectorId });
 
-export const renderPage = (props: { canAppoint?: boolean; canDelegate?: boolean } = {}) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage {...props} /></MemoryRouter>);
+export const renderPage = (props: { canAppoint?: boolean; canDelegate?: boolean; me?: string } = {}) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage {...props} /></MemoryRouter>);
 
 /** The company the server answers with, before each test. */
 export function prepareCollaboratorsTests() {

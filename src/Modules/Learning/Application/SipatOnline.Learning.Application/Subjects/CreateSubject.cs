@@ -16,16 +16,18 @@ public sealed class CreateSubject(CatalogAccess access, ISubjectStore subjects, 
         if (name.Length == 0) return SubjectErrors.NameRequired;
         if (name.Length > SubjectName.MaximumLength) return SubjectErrors.NameTooLong;
 
-        if (await subjects.FindNamedAsync(name, cancellationToken) is { } listed)
+        return await changes.RunAsync(
+            token => KeepAsync(name, token),
+            kept => kept.IsNew ? [access.Line("learning.video_subject.created", "video_subject", kept.Subject.Id)] : [],
+            cancellationToken);
+    }
+
+    private async Task<Result<KeptSubject>> KeepAsync(string name, CancellationToken cancellationToken)
+    {
+        if (await subjects.HoldNamedAsync(name, cancellationToken) is { } listed)
             return Result<KeptSubject>.Success(new KeptSubject(listed, IsNew: false));
         var subject = new VideoSubject(Guid.NewGuid(), name);
-        return await changes.RunAsync(
-            async token =>
-            {
-                await subjects.AddAsync(subject, token);
-                return Result<KeptSubject>.Success(new KeptSubject(subject, IsNew: true));
-            },
-            _ => access.Line("learning.video_subject.created", "video_subject", subject.Id),
-            cancellationToken);
+        await subjects.AddAsync(subject, cancellationToken);
+        return Result<KeptSubject>.Success(new KeptSubject(subject, IsNew: true));
     }
 }

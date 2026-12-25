@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Domain.Signup.Roster;
+using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
@@ -25,12 +27,12 @@ public sealed class EfSignupDirectory(PlatformDbContext db) : ISignupDirectory
         return units.Select(unit => new SignupUnit(unit.Id, unit.Name, byUnit[unit.Id].ToArray())).ToArray();
     }
 
-    public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) =>
-        db.CompanySectors.AsNoTracking().Where(item => item.Id == sectorId).Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(cancellationToken);
+    public Task<SignupPlace?> SectorAsync(TenantId tenant, Guid sectorId, CancellationToken cancellationToken) =>
+        db.CompanySectors.AsNoTracking().OfCompany(tenant.Value).Where(item => item.Id == sectorId && item.IsActive)
+            .Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<SignupRosterLine?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
-        await db.SignupRoster.AsNoTracking().OfCompany(tenant.Value).SingleOrDefaultAsync(item => item.RegistrationNumber == registration, cancellationToken)
-            is { } line ? new SignupRosterLine(line.Id, line.Name, line.UnitId, line.SectorId, line.UserId) : null;
+    public async Task<ListedPerson?> RosterLineAsync(TenantId tenant, string registration, CancellationToken cancellationToken) =>
+        (await ListedPeople.ReadAsync(db, tenant, [registration], cancellationToken)).SingleOrDefault();
 
     public Task<bool> HasRosterAsync(TenantId tenant, CancellationToken cancellationToken) =>
         db.SignupRoster.OfCompany(tenant.Value).AnyAsync(cancellationToken);

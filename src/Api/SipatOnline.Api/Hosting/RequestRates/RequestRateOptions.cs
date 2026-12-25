@@ -11,8 +11,11 @@ public sealed class RequestRateOptions
 
     public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(1);
 
-    /// <summary>The errors of the browsers, and the address of a training's link.</summary>
+    /// <summary>The errors of the browsers.</summary>
     public int ClientErrors { get; set; } = 30;
+
+    /// <summary>The address of a training's link: sent to a group, a whole factory opens it in the same minute.</summary>
+    public int TrainingLinks { get; set; } = 3_000;
 
     /// <summary>One report per page left; a whole factory can share one address, so the limit is wider than the errors'.</summary>
     public int ClientVitals { get; set; } = 600;
@@ -45,6 +48,6 @@ public sealed class RequestRateOptions
 
     private int[] Limits =>
     [
-        ClientErrors, ClientVitals, SignupOpen, SignupRegister, SignupStatus, Quotes, PartnerApplications, OrderWrites, OrderReads, OrderNotices
+        ClientErrors, TrainingLinks, ClientVitals, SignupOpen, SignupRegister, SignupStatus, Quotes, PartnerApplications, OrderWrites, OrderReads, OrderNotices
     ];
 }

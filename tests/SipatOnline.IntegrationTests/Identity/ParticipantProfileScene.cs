@@ -10,6 +10,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.IntegrationTests.Support;
+using static SipatOnline.IntegrationTests.Support.Antiforgery;
 
 namespace SipatOnline.IntegrationTests.Identity;
 
@@ -60,15 +61,6 @@ public abstract class ParticipantProfileScene
         using var response = await SendJsonAsync(client, HttpMethod.Post, "/api/identity/login", new LoginRequest("admin-root", "AdminPassword123"), token);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return (client, await GetAntiforgeryTokenAsync(client));
-    }
-
-    protected static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
-    {
-        using var response = await client.GetAsync("/api/identity/antiforgery");
-        response.EnsureSuccessStatusCode();
-        var token = await response.Content.ReadFromJsonAsync<AntiforgeryTokenResponse>();
-        Assert.NotNull(token?.RequestToken);
-        return token.RequestToken;
     }
 
     protected static async Task<HttpResponseMessage> SendJsonAsync<TRequest>(HttpClient client, HttpMethod method, string path, TRequest body, string token)

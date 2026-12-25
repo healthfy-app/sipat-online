@@ -51,7 +51,7 @@ chmod 600 deploy/.env.production
 nano deploy/.env.production
 ```
 
-Defina uma senha aleatória forte para PostgreSQL, o domínio delegado, uma chave GUID de tenant e nome/chave do primeiro tenant. Configure os três campos `BOOTSTRAP_ADMIN_*` com a matrícula, nome e senha inicial do Super Admin. O arquivo `.env.production` é ignorado pelo Git e contém segredos: mantenha-o legível apenas pelo administrador do servidor.
+Defina uma senha aleatória forte para PostgreSQL, o domínio delegado, o endereço da operação e os três campos `PLATFORM_OPERATOR_*` com o login, o nome e a senha inicial do dono da plataforma. As empresas são abertas depois, na tela da operação. O arquivo `.env.production` é ignorado pelo Git e contém segredos: mantenha-o legível apenas pelo administrador do servidor.
 
 Antes de iniciar o portal, emita o certificado wildcard depois da propagação do DNS:
 
@@ -64,7 +64,7 @@ sudo /opt/certbot/bin/certbot certonly \
   -d seudominio.com -d '*.seudominio.com'
 ```
 
-A identidade gerenciada da VM recebe permissão DNS apenas nessa zona. O timer do systemd renova o certificado diariamente e reinicia o Nginx após uma renovação bem-sucedida. O Nginx inicia em HTTP enquanto não existe certificado; faça o bootstrap do certificado antes de coletar credenciais ou enviar dados.
+A identidade gerenciada da VM recebe permissão DNS apenas nessa zona. O timer do systemd confere o certificado todo dia e recarrega o Nginx após uma renovação, sem derrubar ninguém. O Nginx inicia em HTTP enquanto não existe certificado; faça o bootstrap do certificado antes de coletar credenciais ou enviar dados.
 
 ## 4. Inicializar banco e iniciar a aplicação
 
@@ -77,7 +77,7 @@ docker compose --env-file deploy/.env.production \
   -f deploy/compose.production.yaml --profile tools run --rm db-init
 ```
 
-Após inicializar o Super Admin, remova a senha inicial e os demais campos `BOOTSTRAP_ADMIN_*` de `deploy/.env.production`. Depois suba a aplicação:
+Depois que a conta do dono existe, apague a senha inicial (`PLATFORM_OPERATOR_PASSWORD`) de `deploy/.env.production`. Depois suba a aplicação:
 
 ```bash
 docker compose --env-file deploy/.env.production \
@@ -95,7 +95,7 @@ Use `https://<chave-do-tenant>.<dominio>` para entrar. A raiz do domínio e chav
 - Atualização: obtenha a nova versão do código e execute `docker compose ... up --build -d api web`. Revise migrations e execute `db-init` quando a release alterar o schema.
 - Saúde: `docker compose ... ps` e `curl -f https://<chave-do-tenant>.<dominio>/health/ready`.
 - Logs: `docker compose ... logs --tail 100 api web postgres`.
-- Backup local diário: systemd grava dumps compactados em `/var/backups/sipat-online` e mantém 14 dias. Como os dumps ficam no mesmo disco da VM, configure e teste uma cópia off-site antes de armazenar dados reais. Faça também ensaios de restauração.
+- Backup: a VM não guarda cópia do banco no próprio disco, que se perderia com ela. Configure o backup diário no R2 e ensaie a restauração antes de guardar dados reais ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), "Backup diário do banco no R2").
 - Custos: compute, disco, IP público e DNS podem gerar cobrança conforme região/assinatura. Revise o custo no Azure Pricing Calculator antes de aplicar.
 - Destruição: `terraform destroy` remove a VM, a rede, a zona e os dados persistidos nela; exporte os backups e confirme a delegação DNS antes de executar.
 

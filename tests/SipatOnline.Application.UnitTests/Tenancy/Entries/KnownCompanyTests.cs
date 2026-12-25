@@ -43,7 +43,7 @@ public sealed class KnownCompanyTests
         var scene = new JoinScene();
         var order = await scene.PaidAsync();
 
-        var lines = (await scene.ListSalesAsync()).Value;
+        var lines = (await scene.ListSalesAsync()).Value.Items;
 
         Assert.Equal(new KnownCompany(scene.ExistingId, "Aurora"), lines.Single(line => line.Order.Id == order.Id).Known);
         Assert.Null(lines.Single(line => line.Order.Id == scene.First.Id).Known);

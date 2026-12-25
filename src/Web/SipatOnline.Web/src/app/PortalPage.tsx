@@ -3,7 +3,7 @@ import { Outlet } from 'react-router-dom';
 import AccessStrip from '../access/AccessStrip';
 import { PageBoundary } from '../components/ErrorBoundary';
 import { ErrorNote } from '../components/ui/note';
-import LoadingState from '../LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { management } from '../shell/portalFrame';
 
 type Props = {

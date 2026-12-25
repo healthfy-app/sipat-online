@@ -6,7 +6,7 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import { useDebounced } from '@/lib/useDebounced';
 import { useWhileSeen } from '@/lib/useWhileSeen';
-import LoadingState from '@/LoadingState';
+import LoadingState from '@/components/LoadingState';
 import { EntryCard } from './EntryCard';
 import { EntryChangeDialog } from './EntryChangeDialog';
 import { EntryNotices } from './EntryNotices';

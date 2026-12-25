@@ -7,10 +7,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import '@sipat/video-player/style.css';
 import './fonts.css';
 import './ui/tailwind.css';
-import { installErrorReporting } from './telemetry';
+import { installErrorReporting } from './lib/telemetry';
 import { rememberLinkedTraining } from './trainings/trainingLink';
 import { startSiteLanguage } from './i18n/start';
-import { installVitalsReporting } from './vitals';
+import { installVitalsReporting } from './lib/vitals';
 
 installErrorReporting();
 // how fast the page is on this device, for the observability dashboard

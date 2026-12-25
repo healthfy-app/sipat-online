@@ -1,5 +1,4 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
-using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Reach;
 using SipatOnline.Learning.Application.Reports;

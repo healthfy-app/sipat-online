@@ -1,7 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Engagement.Application.Help.Faq;
 
@@ -17,16 +16,13 @@ public sealed class SaveFaqArticle(HelpAccess access, IFaqStore store, IHelpRequ
         var operation = access.Operation();
         if (!operation.IsSuccess) return operation.Error;
         var draft = command.Draft;
-        var question = HelpWords.Question(draft.Question);
-        var answer = TextGuard.Clean(draft.Answer);
-        if (question.Length is 0 or > HelpLimits.QuestionLength) return HelpErrors.QuestionInvalid;
-        if (answer.Length is 0 or > HelpLimits.AnswerLength) return HelpErrors.AnswerInvalid;
+        var content = FaqContent.Of(draft.Question, draft.Answer, draft.Subject, draft.Audience, draft.Published);
+        if (!content.IsSuccess) return content.Error;
         var now = clock.GetUtcNow();
         var found = await FindOrCreateAsync(command.Id, now, cancellationToken);
         if (!found.IsSuccess) return found.Error;
         var article = found.Value;
-        var content = new FaqContent(question, answer, HelpSubjects.OfAny(draft.Subject), FaqEntry.AudienceOf(draft.Audience), draft.Published);
-        article.Write(content, operation.Value.User, now);
+        article.Write(content.Value, operation.Value.User, now);
         var kept = await changes.RunAsync(token => KeepAsync(article, draft.SourceRequestId, token), _ => lines.OnArticle(HelpAuditActions.FaqSaved, article.Id), cancellationToken);
         return kept.Map(FaqReading.Row);
     }

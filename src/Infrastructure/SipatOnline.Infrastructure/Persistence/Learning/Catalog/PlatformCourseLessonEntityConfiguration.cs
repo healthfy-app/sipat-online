@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 
@@ -11,9 +13,9 @@ public sealed class PlatformCourseLessonEntityConfiguration :
         builder.ToTable("PlatformCourseLessons", "learning");
         builder.HasKey(lesson => lesson.Id);
         builder.Property(lesson => lesson.Id).ValueGeneratedNever();
-        builder.Property(lesson => lesson.Title).HasMaxLength(200).IsRequired();
-        builder.Property(lesson => lesson.Description).HasMaxLength(2000);
-        builder.Property(lesson => lesson.Subject).HasMaxLength(120);
+        builder.Property(lesson => lesson.Title).HasMaxLength(CourseTitle.MaximumLength).IsRequired();
+        builder.Property(lesson => lesson.Description).HasMaxLength(CourseDescription.MaximumLength);
+        builder.Property(lesson => lesson.Subject).HasMaxLength(ProgramLimits.MaximumSubjectLength);
         builder.HasOne(lesson => lesson.Course)
             .WithMany(course => course.Lessons)
             .HasForeignKey(lesson => lesson.CourseId)
