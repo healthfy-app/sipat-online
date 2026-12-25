@@ -2,9 +2,10 @@ import { LoopOnce, LoopRepeat, type AnimationAction } from 'three';
 
 /** What the character does: its gestures, the cheer and what it does while nothing happens. */
 
-export type BuddyCelebration = 'day' | 'all';
+/** seconds an eye takes to shut and open again */
+const blinking = 0.17;
 
-export function createBuddyActor(calm: boolean, confetti: { burst(strength: number): void }) {
+export function createBuddyActor(calm: boolean, confetti: { burst(): void }) {
   const actions: Record<string, AnimationAction> = {};
   let current: AnimationAction | null = null;
   // after a while with nothing to do it sits on the platform, and gets up when tapped or when there is something to cheer
@@ -12,8 +13,7 @@ export function createBuddyActor(calm: boolean, confetti: { burst(strength: numb
   let sitUntil = 0;
   let idleTurns = 0;
   let nextFidget = 0;
-  /** what is left of the turn around of the longer cheer */
-  let turns = 0;
+  let nextBlink = 1.5;
 
   const play = (name: string, repeats = 0) => {
     const action = actions[name];
@@ -35,17 +35,21 @@ export function createBuddyActor(calm: boolean, confetti: { burst(strength: numb
     /** sitting down ends seated; everything else ends standing */
     finished(action: AnimationAction) { play(sitting && action === actions.Sit_Floor_Down ? 'Sit_Floor_Idle' : 'Idle'); },
     greet() { if (!calm) play('Interact', 1); },
-    celebrate(kind: BuddyCelebration) {
+    cheer() {
       if (calm) return;
       sitting = false;
-      play('Cheer', kind === 'all' ? 3 : 1);
-      confetti.burst(kind === 'all' ? 1.25 : 1);
-      if (kind === 'all') turns = Math.PI * 2;
+      play('Cheer', 1);
+      confetti.burst();
     },
     /** a tap makes it jump, or get up when it is sitting */
     tap() {
       if (sitting) standUp();
       else if (idle()) play('Jump_Full_Short', 1);
+    },
+    /** Somebody is choosing what it wears: it stands where it is seen, and does nothing else for a while. */
+    pose(now: number) {
+      nextFidget = Math.max(nextFidget, now + 14000);
+      if (sitting) standUp();
     },
     fidgetAt(time: number) { nextFidget = time; },
     /** small things a person does while waiting: a gesture, a look at something in the hand, sitting for a while */
@@ -57,12 +61,11 @@ export function createBuddyActor(calm: boolean, confetti: { burst(strength: numb
       }
       if (sitting && current === actions.Sit_Floor_Idle && now > sitUntil) { standUp(); nextFidget = now + 9000; }
     },
-    /** how much of the turn to do in this step; 0 once it is done */
-    turn(elapsed: number) {
-      if (turns <= 0.001) return 0;
-      const turn = Math.min(turns, elapsed * 5);
-      turns -= turn;
-      return turn;
+    /** how shut the eyes are now, from 0 to 1: they blink every few seconds */
+    lids(elapsed: number) {
+      nextBlink -= elapsed;
+      if (nextBlink <= -blinking) nextBlink = 1.8 + Math.random() * 4.2;
+      return nextBlink < 0 ? Math.sin((Math.PI * -nextBlink) / blinking) : 0;
     },
   };
 }

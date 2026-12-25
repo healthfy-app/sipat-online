@@ -15,7 +15,7 @@ const elsewhere = [
   /^i18n\//, // the translator and its dictionary
   /^test\//, // what only the tests use
   /^patchNotes\/releases\.ts$/, // the notes of each version, written once, in Portuguese
-  /^learning\/buddy\/\w+\.ts$/, // the character's 3D scene, and the studio (a page of the development server) that photographs it
+  /^learning\/buddy\/\w+\.ts$/, // the character's 3D scene; what there is to choose, which people read, is in its traits/
   /^finance\/map\/brazil\.ts$/, // the states: names and outlines, the same in every language
   /^finance\/map\/firstWords\.ts$/, // a letter to a Brazilian company: it goes out in Portuguese whatever the screen's language
   /^SipatVideoPlayer\/core\//, // the works of the player: what it shows is in react/texts.ts

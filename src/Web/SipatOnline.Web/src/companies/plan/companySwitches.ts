@@ -15,7 +15,7 @@ export const avatarSwitch: CompanySwitch = {
     await changeCompanyAvatar3d(company.id, enabled);
     return enabled
       ? `${company.name}: personagem 3D ligado. Cada pessoa vê ao abrir o portal de novo.`
-      : `${company.name}: personagem 3D desligado. O avatar aparece como imagem.`;
+      : `${company.name}: personagem 3D desligado. O personagem aparece parado.`;
   }
 };
 

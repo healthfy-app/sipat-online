@@ -1,11 +1,14 @@
 import { motion } from 'motion/react';
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
-import { pictureOf, standIn } from '@/learning/buddy/catalog';
-import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
+import { BuddyPicture } from '@/learning/buddy/BuddyPicture';
+import { draws3d, savesData } from '@/learning/buddy/device';
+import { findLook, standIn } from '@/learning/buddy/look';
+import { podium } from '@/learning/buddy/shots';
 import { cn } from '@/lib/utils';
 import { easeOut } from '@/ui/motion';
 import { Crown } from 'lucide-react';
+import { useState } from 'react';
 import { RankingAvatar } from './RankingAvatar';
 import type { Entry } from './rankingEntry';
 
@@ -18,10 +21,10 @@ const steps = {
 export function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: boolean; mine: string; reduced: boolean }) {
   const place = steps[entry.position as 1 | 2 | 3];
   // the three of the podium stand there as their characters; who chose none gets a neutral one
-  const look = people ? entry.avatar ?? standIn(entry.name) : null;
-  // a look this version does not know (or with no picture) stands as the person's own picture or initials
-  const figure = !!look && pictureOf(look, 'corpo') !== null;
-  const picture = useBuddyPicture(figure ? look : null, 'corpo');
+  const look = people ? (entry.avatar ? findLook(entry.avatar) : standIn(entry.name)) : null;
+  // where the device does not draw them, each is their own picture or initials
+  const [drawn, setDrawn] = useState(() => draws3d() && !savesData());
+  const figure = drawn ? look : null;
   // third arrives, then second, then the first
   const delay = 0.15 + place.order * 0.16;
   return <li className="flex min-w-0 flex-col items-center text-center">
@@ -39,9 +42,8 @@ export function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; pe
       {figure
         // the character stands on the step, with its shadow on it
         ? <span className="relative grid justify-items-center">
-          {/* its place is kept while the picture is painted, so nothing on the podium moves when it comes */}
           <span className={cn('relative z-[1] block aspect-[3/4]', place.figure)}>
-            {picture && <img alt="" className="size-full object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]" decoding="async" src={picture} />}
+            <BuddyPicture className="drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]" look={figure} onFail={() => setDrawn(false)} shot={podium[entry.position as 1 | 2 | 3]} />
           </span>
           <span aria-hidden="true" className="absolute -bottom-1 h-3 w-2/3 rounded-[50%] bg-black/35 blur-[3px]" />
         </span>

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
  * A page of its own in the participant's area, without the portal's side bar, on a deep shade of the company's colour:
  * the games ranking and the avatar editor stand on it, so both read as one place.
  */
-export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = false, wide = false, children }: {
+export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = false, wide = false, pinned = false, children }: {
   tenantName: string; tenantLogo?: string | null; brandColor?: string | null;
   /** Where the page came from. */
   back: { to: string; label: string };
@@ -18,13 +18,15 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
   embedded?: boolean;
   /** Room for three columns on the widest screens. */
   wide?: boolean;
+  /** Something on it stays in sight while the page scrolls: what is outside the stage is cut without making it a box that scrolls. */
+  pinned?: boolean;
   children: ReactNode;
 }) {
-  return <div className={cn('relative isolate overflow-hidden bg-(--rank-deep) font-rank text-base leading-normal text-white', !embedded && 'min-h-dvh')}
+  return <div className={cn('relative isolate bg-(--rank-deep) font-rank text-base leading-normal text-white', pinned ? 'overflow-clip' : 'overflow-hidden', !embedded && 'min-h-dvh')}
     id={embedded ? undefined : 'app-content'} style={stageColors(brandColor)} tabIndex={embedded ? undefined : -1}>
     <StageBackdrop />
 
-    <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]')}>
+    <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]', pinned && 'max-lg:pb-0')}>
       {!embedded && <header className="flex items-center justify-between gap-4">
         <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" to={back.to}>
           <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
@@ -72,7 +74,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
 }
 
 export function ActionButton({ onClick, children, disabled = false, type = 'button' }: { onClick?: () => void; children: ReactNode; disabled?: boolean; type?: 'button' | 'submit' }) {
-  return <button className="m-0 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-0 bg-white px-5 font-display text-[0.9375rem] font-bold text-(--rank-ink) shadow-[0_10px_24px_-12px_rgb(0_0_0/70%)] transition-[transform,opacity] duration-150 active:scale-[0.97] disabled:cursor-default disabled:opacity-55 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)"
+  return <button className="m-0 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-white px-5 font-display text-[0.9375rem] font-bold text-(--rank-ink) shadow-[0_10px_24px_-12px_rgb(0_0_0/70%)] transition-[transform,opacity] duration-150 active:scale-[0.97] disabled:cursor-default disabled:opacity-55 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)"
     disabled={disabled} onClick={onClick} type={type}>{children}</button>;
 }
 
