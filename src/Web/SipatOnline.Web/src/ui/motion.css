@@ -164,6 +164,16 @@
   --animate-login-rise: login-rise 800ms var(--ease-firm) 800ms both;
   --animate-login-name: login-rise 650ms var(--ease-firm) 380ms both;
   @keyframes login-rise { from { opacity: 0; transform: translateY(0.8rem); } }
+  /* the operation at Christmas: the small lamps grow a little brighter and calm down again */
+  --animate-glow: glow 3.6s ease-in-out infinite alternate;
+  @keyframes glow { to { opacity: 1; } }
+  /* and at New Year: the flap of the old number falls, the new one lands, and the firework opens over the gear */
+  --animate-flap-away: flap-away 260ms ease-in 1s backwards;
+  --animate-flap-land: flap-land 340ms cubic-bezier(0.34, 1.4, 0.64, 1) 1260ms backwards;
+  --animate-burst: burst 700ms var(--ease-out) 1500ms backwards;
+  @keyframes flap-away { from { opacity: 1; transform: rotateX(0deg); } 99% { opacity: 1; transform: rotateX(-90deg); } }
+  @keyframes flap-land { from { transform: rotateX(90deg); } }
+  @keyframes burst { from { opacity: 0; transform: scale(0.2); } }
 
   /* ---- the management screens ---- */
 

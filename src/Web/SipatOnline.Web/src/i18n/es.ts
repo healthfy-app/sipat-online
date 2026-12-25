@@ -2777,6 +2777,7 @@ const es: Dictionary = {
   "feedbacks": "opiniones",
   "Feedbacks": "Opiniones",
   "Feito por": "Hecho por",
+  "Feliz {}": "Feliz {}",
   "fev": "feb",
   "fevereiro": "febrero",
   "fevereiro de {}": "febrero de {}",
