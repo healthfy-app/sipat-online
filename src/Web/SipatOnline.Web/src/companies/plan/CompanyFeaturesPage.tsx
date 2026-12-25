@@ -41,7 +41,7 @@ const groups: { title: string; text: string; features: Feature[] }[] = [
       { key: 'comments', icon: MessagesSquare, label: 'Comentários nos vídeos', lock: 'comments', on: 'Cada vídeo tem comentários.', off: 'Os comentários somem dos vídeos; nada é apagado.', turn: enabled => saveCommentSettings(enabled) },
       { key: 'chat', icon: MessageCircle, label: 'Chat', lock: 'chat', on: 'O chat aparece sobre todas as telas.', off: 'Sem chat; as conversas ficam guardadas.', turn: (enabled, id) => setChatCompany(id, enabled) },
       { key: 'help', icon: LifeBuoy, label: 'Pedidos de ajuda no chat', lock: 'chat', needs: 'chat', on: 'Participante pede ajuda ao admin, admin à SIPAT Online.', off: 'Sem pedidos de ajuda.', turn: (enabled, id) => setChatHelp(id, enabled) },
-      { key: 'avatar3d', icon: Shapes, label: 'Personagem 3D', on: 'Cada pessoa monta o seu personagem.', off: 'O avatar aparece como imagem.', turn: (enabled, id) => changeCompanyAvatar3d(id, enabled) },
+      { key: 'avatar3d', icon: Shapes, label: 'Personagem 3D', on: 'O personagem que cada pessoa montou se mexe.', off: 'O personagem aparece parado.', turn: (enabled, id) => changeCompanyAvatar3d(id, enabled) },
     ],
   },
   {

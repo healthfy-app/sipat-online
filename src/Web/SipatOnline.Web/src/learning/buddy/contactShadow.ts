@@ -13,7 +13,7 @@ export function contactShadow() {
     context.fillStyle = gradient;
     context.fillRect(0, 0, 128, 128);
   }
-  const shadow = new Mesh(new PlaneGeometry(1.7, 1.7),
+  const shadow = new Mesh(new PlaneGeometry(1.45, 1.45),
     new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false, toneMapped: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.004;

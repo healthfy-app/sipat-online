@@ -91,7 +91,7 @@ export async function saveParticipantProfile(userId: string, data: ProfileChange
 export interface MyProfile {
   name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
   company: string | null; picture: string | null;
-  /** The character they chose in Editar avatar, if any. */
+  /** The character they made in Editar avatar, by its name (learning/buddy/look.ts), if any. */
   avatar?: string | null;
   /** The units they coordinate. */
   coordinates?: string[];

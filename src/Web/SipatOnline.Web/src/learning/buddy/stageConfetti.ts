@@ -12,19 +12,20 @@ export function addConfetti(scene: Scene) {
     scene.add(piece);
     return { piece, speed: new Vector3(), turn: new Vector3(), life: 0 };
   });
-  const burst = (power: number) => confetti.forEach(item => {
-    item.piece.visible = true;
-    item.piece.position.set((Math.random() - 0.5) * 0.3, height + 0.1, (Math.random() - 0.5) * 0.3);
-    const angle = Math.random() * Math.PI * 2;
-    const push = (0.5 + Math.random() * 1.3) * power;
-    item.speed.set(Math.cos(angle) * push, (1.6 + Math.random() * 2.2) * power, Math.sin(angle) * push * 0.6);
-    item.turn.set(Math.random() * 10 - 5, Math.random() * 10 - 5, Math.random() * 10 - 5);
-    item.life = 1.5 + Math.random() * 0.8;
-    (item.piece.material as MeshBasicMaterial).opacity = 1;
-  });
 
   return {
-    burst,
+    burst() {
+      confetti.forEach(item => {
+        item.piece.visible = true;
+        item.piece.position.set((Math.random() - 0.5) * 0.3, height + 0.1, (Math.random() - 0.5) * 0.3);
+        const angle = Math.random() * Math.PI * 2;
+        const push = 0.5 + Math.random() * 1.3;
+        item.speed.set(Math.cos(angle) * push, 1.6 + Math.random() * 2.2, Math.sin(angle) * push * 0.6);
+        item.turn.set(Math.random() * 10 - 5, Math.random() * 10 - 5, Math.random() * 10 - 5);
+        item.life = 1.5 + Math.random() * 0.8;
+        (item.piece.material as MeshBasicMaterial).opacity = 1;
+      });
+    },
     fall(elapsed: number) {
       confetti.forEach(item => {
         if (item.life <= 0) return;
