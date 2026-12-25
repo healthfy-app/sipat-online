@@ -55,8 +55,17 @@ if ! "${compose[@]}" exec -T postgres pg_restore --file=/dev/null < "$tmp"; then
   exit 1
 fi
 
-echo "Uploading $name ($(wc -c < "$tmp") bytes)..."
-"${rclone_cmd[@]}" rcat "$destination/$name" < "$tmp"
+size="$(wc -c < "$tmp")"
+echo "Uploading $name ($size bytes)..."
+# R2 answers an upload with a version id, and the rclone of the distribution (1.60) then asks for that version, which R2
+# refuses (501): the file is there and the backup counts as failed. It skips that question only when it knows the size,
+# so what arrived is measured here.
+"${rclone_cmd[@]}" rcat --s3-no-head --size "$size" "$destination/$name" < "$tmp"
+stored="$("${rclone_cmd[@]}" lsf --files-only --format s --include "$name" "$destination")"
+if [ "$stored" != "$size" ]; then
+  echo "The backup in the bucket has ${stored:-no} bytes instead of $size." >&2
+  exit 1
+fi
 
 echo "Removing backups older than 30 days..."
 "${rclone_cmd[@]}" delete --min-age 30d --include 'sipat-online-*.dump' "$destination"

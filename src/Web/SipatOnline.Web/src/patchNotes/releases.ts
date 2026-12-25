@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.72.1', date: '25/12/2026', title: 'Cópia de segurança conferida todo dia',
+    changes: [
+      { kind: 'correcao', text: 'A cópia de segurança diária dos dados passa a ser conferida no destino e deixa de aparecer como falha quando deu certo.' },
+    ],
+  },
+  {
     version: '1.72.0', date: '25/12/2026', title: 'O progresso não se perde quando a internet cai',
     changes: [
       { kind: 'novo', text: 'Se a internet cair no meio do vídeo, o trecho já assistido fica guardado no aparelho e é enviado quando a conexão voltar. "Tentar de novo" continua de onde a pessoa parou.' },
