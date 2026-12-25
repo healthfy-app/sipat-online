@@ -10,7 +10,7 @@ public sealed class UserAvatarEntityConfiguration : IEntityTypeConfiguration<Use
         builder.ToTable("UserAvatars", "identity");
         builder.HasKey(avatar => avatar.UserId);
         builder.Property(avatar => avatar.UserId).ValueGeneratedNever();
-        // the longest name of today has 68 letters: the head with the longest name, in the office, with a hair that is not the one of its tone
+        // a name has at most 83 letters; those of the characters of before, which are kept as they are, at most 68
         builder.Property(avatar => avatar.Look).HasMaxLength(96).IsRequired();
         builder.HasIndex(avatar => avatar.TenantId);
     }
