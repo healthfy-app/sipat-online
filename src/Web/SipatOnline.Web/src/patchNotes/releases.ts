@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.73.0', date: '25/12/2026', title: 'Natal e Ano Novo no site e na operação',
+    changes: [
+      { kind: 'novo', text: 'No Natal, a marca do site e da operação ganha um gorrinho e algumas luzes. No Ano Novo, um pequeno placar mostra o ano virando. O tema entra e sai sozinho, e o portal das empresas não muda.' },
+    ],
+  },
+  {
     version: '1.72.1', date: '25/12/2026', title: 'Cópia de segurança conferida todo dia',
     changes: [
       { kind: 'correcao', text: 'A cópia de segurança diária dos dados passa a ser conferida no destino e deixa de aparecer como falha quando deu certo.' },

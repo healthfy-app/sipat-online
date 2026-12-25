@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { TenantBranding } from '@/api';
 import { cn } from '@/lib/utils';
+import { SeasonLights } from '@/season/SeasonLights';
+import { YearBoard } from '@/season/YearBoard';
 import TenantIdentity from '@/shell/TenantIdentity';
 
 // without a cover: the brand's own panel, with the soft light and the rings in its corner
@@ -47,6 +49,7 @@ export function LoginBrandPanel({ tenant, platform }: { tenant: TenantBranding; 
       data-banner={platform || undefined}
       style={platform ? ({ '--login-banner': 'url("/platform-login-banner.jpg")' } as CSSProperties) : undefined}
     >
+      {platform && <><SeasonLights place="panel" /><YearBoard place="panel" /></>}
       <TenantIdentity tenant={tenant} place="login" logoAlone />
       {/* a soft shadow behind the words only: it darkens where the letters are and leaves the rest of the picture light */}
       <div className={cn(
