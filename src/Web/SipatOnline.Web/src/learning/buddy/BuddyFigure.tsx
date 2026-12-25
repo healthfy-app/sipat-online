@@ -1,8 +1,9 @@
 import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { BuddyBrandContext, sipatBrand } from '@/branding';
+import { prefersReducedMotion } from '@/games/gameKit';
 import { insist } from '@/lib/insist';
 import { cn } from '@/lib/utils';
-import { draws3d, savesData, wantsCalm } from './device';
+import { draws3d, savesData } from './device';
 import { nameOf } from './look';
 import type { Framing } from './stage/aim';
 import type { BuddyScene } from './stage/buddyScene';
@@ -37,7 +38,7 @@ export default function BuddyFigure({ look, live, platform, framing = 'body', tu
   const scene = useRef<BuddyScene | null>(null);
   // set: the platform is on the screen, waiting for who stands on it
   const [state, setState] = useState<'coming' | 'set' | 'here' | 'never'>(() => (draws3d() ? 'coming' : 'never'));
-  const [still] = useState(() => wantsCalm() || savesData());
+  const [still] = useState(() => prefersReducedMotion() || savesData());
   const calm = !live || still;
 
   const open = useEffectEvent((container: HTMLElement, make: typeof import('./stage/buddyScene').createBuddyScene) => {
