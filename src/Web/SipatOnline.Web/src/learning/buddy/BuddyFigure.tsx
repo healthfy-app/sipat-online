@@ -1,11 +1,11 @@
 import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { BuddyBrandContext, sipatBrand } from '@/branding';
 import { cn } from '@/lib/utils';
-import type { Framing } from './aim';
-import type { BuddyScene } from './buddyScene';
+import type { Framing } from './stage/aim';
+import type { BuddyScene } from './stage/buddyScene';
 import { draws3d, savesData, wantsCalm } from './device';
 import { nameOf } from './look';
-import type { PlatformColors } from './platform';
+import type { PlatformColors } from './stage/platform';
 import type { Look } from './traits/fields';
 
 const close = (scene: RefObject<BuddyScene | null>) => { scene.current?.dispose(); scene.current = null; };
@@ -39,7 +39,7 @@ export default function BuddyFigure({ look, live, platform, framing = 'body', tu
   const [still] = useState(() => wantsCalm() || savesData());
   const calm = !live || still;
 
-  const open = useEffectEvent((container: HTMLElement, make: typeof import('./buddyScene').createBuddyScene) => {
+  const open = useEffectEvent((container: HTMLElement, make: typeof import('./stage/buddyScene').createBuddyScene) => {
     scene.current = make(container, {
       look, brand, platform, calm, framing, turn,
       onReady() { setState('here'); onReady?.(); },
@@ -52,7 +52,7 @@ export default function BuddyFigure({ look, live, platform, framing = 'body', tu
     if (!container || !draws3d()) return;
     let current = true;
     const start = (attempt: number) => {
-      import('./buddyScene').then(({ createBuddyScene }) => {
+      import('./stage/buddyScene').then(({ createBuddyScene }) => {
         if (!current) return;
         try { open(container, createBuddyScene); } catch (reason) {
           console.warn('Personagem 3D indisponível neste aparelho.', reason);

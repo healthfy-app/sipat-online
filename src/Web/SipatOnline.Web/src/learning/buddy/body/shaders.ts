@@ -1,4 +1,4 @@
-import { developShader } from './light';
+import { developShader } from '../light';
 import { paintOrder } from './paintOrder';
 
 /**

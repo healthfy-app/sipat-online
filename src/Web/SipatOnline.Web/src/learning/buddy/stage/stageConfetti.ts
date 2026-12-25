@@ -1,5 +1,5 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Scene } from 'three';
-import { height } from './character';
+import { height } from '../body/measures';
 import { stageColors as colors } from './stageColors';
 
 /** Confetti in the colors of the app, thrown from above the character's head. */

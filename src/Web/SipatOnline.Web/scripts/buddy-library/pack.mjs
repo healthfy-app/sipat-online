@@ -1,5 +1,5 @@
 /**
- * How a file of the library is written; library.ts, in the app, reads it back.
+ * How a file of the library is written; libraryFormat.ts, in the app, reads it back.
  *
  * It starts with what is in it, in JSON, and its length before it (four bytes). Then come the numbers of each piece, in
  * planes: all the first bytes, then all the second ones. Each number is how far it is from the one before, and the

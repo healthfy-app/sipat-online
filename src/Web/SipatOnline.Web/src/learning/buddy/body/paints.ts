@@ -1,10 +1,10 @@
 import type { BuddyBrand } from '@/branding';
-import { chosen } from './assembly';
+import { chosen } from '../assembly';
 import { fixedColors } from './buddyColors';
-import { paintFor } from './light';
+import { paintFor } from '../light';
 import { paintOrder, type Paint } from './paintOrder';
-import type { HairColor, Outfit, SkinTone } from './traits/choice';
-import { fields, type Look } from './traits/fields';
+import type { HairColor, Outfit, SkinTone } from '../traits/choice';
+import { fields, type Look } from '../traits/fields';
 
 /** The colours of a character: the ones of the person, the ones of the company, and the ones that are always the same. */
 

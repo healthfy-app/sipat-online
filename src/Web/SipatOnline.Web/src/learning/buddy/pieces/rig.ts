@@ -5,7 +5,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
  * The skeleton every character has, and how it moves: KayKit Adventurers by Kay Lousberg, CC0 (see LICENSE-KayKit.txt).
  */
 
-const moves = new URL('./library/movimentos.glb', import.meta.url).href;
+const moves = new URL('../library/movimentos.glb', import.meta.url).href;
 
 /** the bones that pull the clothes, in the order the library counts them */
 const pulling = [

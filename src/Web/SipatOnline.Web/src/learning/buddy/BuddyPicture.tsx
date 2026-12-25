@@ -38,7 +38,7 @@ export function BuddyPicture({ look, shot, className, onFail }: {
   }, []);
 
   const fail = useEffectEvent(() => onFail?.());
-  const order = useEffectEvent((picture: HTMLCanvasElement, take: typeof import('./photographer').takePicture) => take({
+  const order = useEffectEvent((picture: HTMLCanvasElement, take: typeof import('./studio/photographer').takePicture) => take({
     look, brand, shot, canvas: picture,
     done(well) { if (well) setTaken(true); else fail(); },
   }));
@@ -49,7 +49,7 @@ export function BuddyPicture({ look, shot, className, onFail }: {
     if (!draws3d()) { fail(); return; }
     let giveUp = () => {};
     let current = true;
-    import('./photographer').then(({ takePicture }) => {
+    import('./studio/photographer').then(({ takePicture }) => {
       if (!current) return;
       const [wide, tall] = size.split(' ').map(Number);
       // giving a canvas a size also clears it

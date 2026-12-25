@@ -2,7 +2,7 @@ import { Group, Mesh, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, typ
 import { createAim } from './aim';
 import { contactShadow } from './contactShadow';
 import { addPlatform, type PlatformColors } from './platform';
-import { lightStage } from './stageLight';
+import { lightScene } from '../body/lighting';
 
 /** Where the character stands: the canvas in its box, the light, the camera and the platform. */
 
@@ -35,7 +35,7 @@ export function createBuddyStage(container: HTMLElement, platform: PlatformColor
   container.appendChild(canvas);
 
   const scene = new Scene();
-  const light = lightStage(renderer, scene);
+  const light = lightScene(renderer, scene);
   castShadow(light.sun);
   addPlatform(scene, platform);
   scene.add(contactShadow());

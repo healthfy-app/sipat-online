@@ -1,5 +1,5 @@
 /** The paints of the pieces: from the name the source gives each one to its number in the library (paintOrder.ts). */
-import { paintOrder } from '../../src/learning/buddy/paintOrder.ts';
+import { paintOrder } from '../../src/learning/buddy/body/paintOrder.ts';
 
 const ours = {
   olho: 'eye', pele: 'skin', rubor: 'blush', labio: 'lip', cabelo: 'hair', cabelo2: 'secondHair', sobrancelha: 'brow', barba: 'beard',

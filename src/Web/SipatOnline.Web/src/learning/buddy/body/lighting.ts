@@ -1,5 +1,5 @@
 import { AmbientLight, BackSide, Color, DirectionalLight, Float32BufferAttribute, Mesh, MeshBasicMaterial, PMREMGenerator, Scene, SphereGeometry, SRGBColorSpace, type WebGLRenderer } from 'three';
-import { skyColors } from './stageColors';
+import { skyColors } from './skyColors';
 
 /**
  * The light every character is seen in, alive or in its picture: clear, a little from one side, the same from
@@ -31,7 +31,7 @@ function skyOf(renderer: WebGLRenderer) {
 }
 
 /** What comes back is the sun, for the stage that wants it to cast shadows, and the way to give back what the light holds. */
-export function lightStage(renderer: WebGLRenderer, scene: Scene): { sun: DirectionalLight; dispose(): void } {
+export function lightScene(renderer: WebGLRenderer, scene: Scene): { sun: DirectionalLight; dispose(): void } {
   renderer.outputColorSpace = SRGBColorSpace;
   const sky = skyOf(renderer);
   scene.environment = sky.texture;

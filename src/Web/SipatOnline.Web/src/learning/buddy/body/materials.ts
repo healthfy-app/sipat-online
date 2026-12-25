@@ -1,5 +1,5 @@
 import { CanvasTexture, DataTexture, DataUtils, DoubleSide, FrontSide, HalfFloatType, LinearFilter, MeshDepthMaterial, MeshStandardMaterial, RepeatWrapping, RGFormat, SRGBColorSpace, Vector3, Vector4 } from 'three';
-import { developShader, paintFor, partsOf } from './light';
+import { developShader, paintFor, partsOf } from '../light';
 import { paintOrder, type Paint } from './paintOrder';
 import { fragmentColor, fragmentEnd, fragmentGlow, fragmentLight, fragmentShine, fragmentStart, vertexPaint, vertexPaintStart, vertexShape, vertexStart } from './shaders';
 

@@ -1,44 +1,18 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, SkinnedMesh, type Material } from 'three';
 import type { BuddyBrand } from '@/branding';
-import { assemble, type Assembly } from './assembly';
-import { libraryFile, type LibraryFile, type Piece } from './library';
-import { loadLogo, logoPatch, type Logo } from './logo';
+import type { Dress } from '../pieces/dress';
+import type { Piece } from '../pieces/libraryFormat';
+import type { Logo } from '../pieces/logo';
+import { loadRig } from '../pieces/rig';
+import { logoPatch } from './logoPatch';
 import { createMaterials } from './materials';
+import { scale } from './measures';
 import { colorsOf } from './paints';
-import { loadRig } from './rig';
-import type { Look } from './traits/fields';
 
 /**
  * A character, put together from the pieces of the library on the one skeleton. It is made once for each place that
  * shows it, and dressed as many times as wanted: what does not change between one look and the next stays as it is.
  */
-
-/**
- * How tall the tallest hard hat stands on the stage, and what one metre of the library is there. The size is the same
- * for everybody: a high bun makes a person taller, it does not make the person smaller.
- */
-export const height = 2;
-export const scale = height / 2.42;
-
-/** the files of an assembly, by their names */
-type Files = Map<string, LibraryFile>;
-
-async function filesOf(plan: Assembly): Promise<Files> {
-  const names = [...new Set(['base', ...plan.parcels.map(parcel => parcel.file), ...(plan.shape ? [plan.shape] : [])])];
-  return new Map(await Promise.all(names.map(async name => [name, await libraryFile(name)] as const)));
-}
-
-/** A look with everything it is made of already here. */
-export interface Dress { look: Look; brand: BuddyBrand; plan: Assembly; files: Files; logo: Logo | null }
-
-export async function gather(look: Look, brand: BuddyBrand): Promise<Dress> {
-  const plan = assemble(look);
-  const [files, logo] = await Promise.all([filesOf(plan), loadLogo(brand.logo)]);
-  return { look, brand, plan, files, logo };
-}
-
-const piecesOf = (plan: Assembly, files: Files) => plan.parcels.flatMap(({ file, names }) =>
-  files.get(file)!.pieces.filter(piece => !names || names.includes(piece.name)));
 
 function shapeOf(piece: Piece): BufferGeometry {
   const shape = new BufferGeometry();
@@ -122,11 +96,9 @@ export async function createCharacter() {
 
   return {
     model, clips, head,
-    dress({ look, brand, plan, files, logo }: Dress) {
-      const base = files.get('base')!;
-      const pieces = new Set(piecesOf(plan, files));
+    dress({ look, brand, plan, skin, pieces, shape, apart, hair, beard, logo }: Dress) {
       materials.paint(colorsOf(look, brand));
-      materials.shape(base.shape!, plan.shape ? files.get(plan.shape)?.shape : undefined);
+      materials.shape(shape, apart);
       now.sideways.value = plan.sideways;
       now.lid.value = plan.lid;
       now.hatted.value = plan.hatted;
@@ -143,8 +115,8 @@ export async function createCharacter() {
         if (piece.kind === 'sticker' || piece.kind === 'card') mesh.material = patchOf(piece, logo, brand);
       }
       if (before !== patches) before.forEach(material => material.dispose());
-      paintSkin(base.pieces[0], files.get(plan.painted.hair)?.mask, files.get(plan.painted.beard)?.mask);
-      showOnly(pieces);
+      paintSkin(skin, hair, beard);
+      showOnly(new Set(pieces));
     },
     /** how shut the eyes are, from 0 to 1 */
     blink(shut: number) { now.blink.value = shut; },

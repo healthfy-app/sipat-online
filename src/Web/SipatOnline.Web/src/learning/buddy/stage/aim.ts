@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from 'three';
-import { height } from './character';
+import { height } from '../body/measures';
 
 /** Where the camera of the stage stands. */
 

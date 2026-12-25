@@ -1,7 +1,8 @@
 import type { BuddyBrand } from '@/branding';
 import { colors } from '@/ui/colors';
+import { brightness, colorOf, lightOf, toLinear, writtenOf } from '../light';
+import type { Logo } from '../pieces/logo';
 import { sipatMark } from './buddyColors';
-import { brightness, colorOf, lightOf, toLinear, writtenOf } from './light';
 
 /**
  * The logo of the company, drawn when a character is shown. No file of the library is of any company: the pieces say
@@ -9,40 +10,8 @@ import { brightness, colorOf, lightOf, toLinear, writtenOf } from './light';
  * changes every character at once.
  */
 
-/** The logo as points, always in the same size: a drawing (svg) has no points of its own to be cut from. */
-export type Logo = HTMLCanvasElement;
-const across = 1024;
-function pointsOf(picture: HTMLImageElement): Logo | null {
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-  const scale = across / Math.max(picture.naturalWidth, picture.naturalHeight);
-  if (!context || !Number.isFinite(scale)) return null;
-  canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale));
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return canvas;
-}
-
-const pictures = new Map<string, Promise<Logo | null>>();
-
-/** The logo of the company, ready to be drawn; null when it has none, or when its file does not come. */
-export function loadLogo(address: string | null): Promise<Logo | null> {
-  if (!address) return Promise.resolve(null);
-  const known = pictures.get(address);
-  if (known) return known;
-  const coming = new Promise<Logo | null>(resolve => {
-    const picture = new Image();
-    // a logo kept somewhere else has to say it may be drawn here; the company's own, from this very address, always may
-    if (/^https?:/i.test(address) && !address.startsWith(window.location.origin)) picture.crossOrigin = 'anonymous';
-    picture.decoding = 'async';
-    picture.onload = () => resolve(pointsOf(picture));
-    picture.onerror = () => { pictures.delete(address); resolve(null); };
-    picture.src = address;
-  });
-  pictures.set(address, coming);
-  return coming;
-}
+/** the longest side of the logo when it is measured, in points */
+const measured = 200;
 
 /** Where the logo really is in its picture, and what it has behind it. */
 interface Mark {
@@ -65,7 +34,7 @@ function groundOf(data: Uint8ClampedArray, wide: number, tall: number): number[]
 /** The logo without the empty margins around it. */
 function readLogo(logo: Logo): Mark {
   const whole: Mark = { left: 0, top: 0, wide: logo.width, tall: logo.height, ground: null, pale: false };
-  const scale = 200 / across;
+  const scale = measured / Math.max(logo.width, logo.height);
   const probe = document.createElement('canvas');
   const wide = probe.width = Math.max(1, Math.round(logo.width * scale));
   const tall = probe.height = Math.max(1, Math.round(logo.height * scale));

@@ -5,12 +5,13 @@ import { createBuddyActor } from './buddyActor';
 import { createBuddyArrival } from './buddyArrival';
 import { createBuddyGaze } from './buddyGaze';
 import { createBuddyStage } from './buddyStage';
-import { createCharacter, gather, type Character, type Dress } from './character';
+import { createCharacter, type Character } from '../body/character';
+import { gather, type Dress } from '../pieces/dress';
 import type { PlatformColors } from './platform';
 import { addConfetti } from './stageConfetti';
-import type { Look } from './traits/fields';
+import type { Look } from '../traits/fields';
 
-/** The stage a character comes alive on (the character itself is in character.ts). */
+/** The stage a character comes alive on (the character itself is in body/character.ts). */
 
 export interface BuddyScene {
   /** another look, or the colours of another company: the character changes where it stands */

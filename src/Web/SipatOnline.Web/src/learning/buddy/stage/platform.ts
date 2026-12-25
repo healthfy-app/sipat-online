@@ -1,6 +1,6 @@
 import { CylinderGeometry, Mesh, TorusGeometry, type Scene } from 'three';
 import { colors } from '@/ui/colors';
-import { stageMaterial } from './materials';
+import { stageMaterial } from '../body/materials';
 
 export interface PlatformColors {
   /** in the company's colour (#rrggbb), and a light one of it */

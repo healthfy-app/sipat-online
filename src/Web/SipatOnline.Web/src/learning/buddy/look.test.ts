@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assemble } from './assembly';
-import { readLibraryFile } from './library';
+import { readLibraryFile } from './pieces/libraryFormat';
 import { changeLook, findLook, nameOf, plainLook, standIn } from './look';
 import { randomLook } from './randomLook';
 import { fields, marks, type Field, type Look } from './traits/fields';
