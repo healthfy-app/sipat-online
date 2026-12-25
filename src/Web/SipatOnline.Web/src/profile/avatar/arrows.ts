@@ -7,6 +7,8 @@ const steps: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, Ar
  * one to the next, choosing it, and Home and End go to the first and to the last.
  */
 export function chooseWithArrows(event: KeyboardEvent<HTMLElement>) {
+  // with one of these it is a key of the browser: Alt and the left arrow go back a page
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
   const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"], [role="radio"]')];
   const at = all.findIndex(one => one === event.target);
   if (at < 0) return;
