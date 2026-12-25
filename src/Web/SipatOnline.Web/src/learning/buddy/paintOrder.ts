@@ -1,6 +1,7 @@
 /**
  * What a vertex of the library is painted with, by the number its file gives it: the place in this list. The files are
- * written with it (scripts/build-buddy-library.mjs): a new paint goes at the end, and nothing here changes place.
+ * written with it (scripts/build-buddy-library.mjs): a new paint goes at the end, and nothing here changes place
+ * (no mouth shows its teeth: theirs is a place that is kept).
  */
 export const paintOrder = [
   // the person
@@ -14,7 +15,6 @@ export const paintOrder = [
   // clothes
   'vest', 'tie', 'trousers', 'jacket', 'trim', 'shirt', 'shoe', 'sole', 'belt', 'buckle', 'boot', 'reflective', 'card',
   'glove', 'leather', 'bluePen', 'redPen',
-  'fur', 'lightFur', 'darkFur', 'muzzle',
 ] as const;
 
 export type Paint = (typeof paintOrder)[number];

@@ -12,6 +12,9 @@
  *   extras-<hair>.buddy   what is fitted to that hair: bands, headphones, a flower, an eye patch
  *   marks.buddy           freckles, wrinkles, scars
  *
+ * What is made is what the app has to choose from (src/learning/buddy/traits): a piece that is in none of its lists, here
+ * is no file.
+ *
  * No piece has a colour: each vertex says what it is painted with, and the colours come from the choices of the person
  * and from the company (paints.ts). The logo of the company is of no file either: here a patch is laid where it goes, on
  * the hard hat, on the badge and on the chest, and what the source has drawn there is left out.
@@ -23,9 +26,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanBadge, dropPatch } from './buddy-library/logoPatches.mjs';
 import { inOrder, packFile, packMask, packMesh, packShape } from './buddy-library/pack.mjs';
-import { numbersOf, paintNumber, repaint } from './buddy-library/paints.mjs';
+import { numbersOf, repaint } from './buddy-library/paints.mjs';
 import { openSource } from './buddy-library/source.mjs';
 import { without } from './buddy-library/surface.mjs';
+import { beards, brows, ears, eyes, marks, mouths, noses, shapes } from '../src/learning/buddy/traits/face.ts';
+import { hairs } from '../src/learning/buddy/traits/hairs.ts';
+import { outfits } from '../src/learning/buddy/traits/outfits.ts';
+import { bands, earrings, glasses, hearing, ornaments, pencils, piercings, plasters } from '../src/learning/buddy/traits/worn.ts';
 
 const [folder] = process.argv.slice(2);
 if (!folder) throw new Error('say where the pieces are: node scripts/build-buddy-library.mjs <folder>');
@@ -40,8 +47,12 @@ const mesh = (name, from) => packMesh({ name, kind: kindOf(from), piece: read(fr
 const all = (name, from) => [from, `${from}~`, `${from}^`].filter(source.has).map(one => mesh(name, one));
 
 const files = new Map();
-const put = (file, ...pieces) => files.set(file, [...(files.get(file) ?? []), ...pieces.flat()]);
-const choicesOf = field => [...new Set(source.names.filter(name => name.startsWith(`${field}/`)).map(name => name.split('/')[1].replace(/[~^]$/, '')))];
+/** a choice that is to have nothing there (no beard, no hair) has nothing to put, and no file */
+function put(file, ...pieces) {
+  if (pieces.flat().length) files.set(file, [...(files.get(file) ?? []), ...pieces.flat()]);
+}
+/** what is worn on the head, by what its form depends on (choice.ts) */
+const worn = fits => [...earrings, ...piercings, ...bands, ...ornaments, ...hearing, ...pencils, ...plasters, ...glasses].filter(item => item.fits === fits).map(item => item.id);
 
 const skin = source.piece('pele'), skinOrder = inOrder(skin).order;
 const mask = (name, from) => (source.has(from) ? [packMask(name, source.mask(from), skinOrder)] : []);
@@ -50,26 +61,21 @@ put('base', all('skin', 'pele'), packShape('head', source.shape('formato/suave')
 const hat = read('capacete');
 const sticker = dropPatch(hat, { middle: [0, 2.03, 0], towards: [0, 0, -1], wide: 0.52, tall: 0.215 });
 put('base', packMesh({ name: 'hat', kind: 'solid', piece: hat }), packMesh({ name: 'hat', kind: 'sticker', piece: sticker.patch, aspect: sticker.aspect }));
-for (const [name, from] of [['aparelho', 'aparelho'], ['lapis', 'lapis'], ['curativo', 'curativo']]) put('base', all(name, from));
-for (const earring of ['argolas', 'pontinhos', 'gotas', 'alargador']) for (const side of [-1, 1]) put('base', all(`${earring}/${side}`, `${earring}/${side}`));
+for (const item of worn('itself')) put('base', all(item, item));
+for (const item of worn('side')) for (const side of [-1, 1]) put('base', all(`${item}/${side}`, `${item}/${side}`));
 
-for (const shape of choicesOf('formato')) if (shape !== 'suave') put(`shape-${shape}`, packShape('apart', source.shape(`formato/${shape}`).apart));
-for (const [field, from] of [['eyes', 'olhos'], ['brows', 'sobrancelhas'], ['mouth', 'boca']]) {
-  for (const choice of choicesOf(from)) put(`${field}-${choice}`, all(field, `${from}/${choice}`));
+for (const { id } of shapes) if (id !== 'suave') put(`shape-${id}`, packShape('apart', source.shape(`formato/${id}`).apart));
+for (const [field, from, list] of [['eyes', 'olhos', eyes], ['brows', 'sobrancelhas', brows], ['mouth', 'boca', mouths]]) {
+  for (const { id } of list) put(`${field}-${id}`, all(field, `${from}/${id}`));
 }
-for (const choice of choicesOf('nariz')) {
-  put(`nose-${choice}`, all('nose', `nariz/${choice}`), ...['argola-nariz', 'septo', 'pontinho-nariz'].map(piercing => all(piercing, `${piercing}/${choice}`)));
+for (const { id } of noses) put(`nose-${id}`, all('nose', `nariz/${id}`), ...worn('nose').map(piercing => all(piercing, `${piercing}/${id}`)));
+for (const { id } of ears) put(`ears-${id}`, ...[-1, 1].map(side => all(`${side}`, `orelhas/${id}/${side}`)));
+for (const { id } of marks) put('marks', all(id, `marcas/${id}`));
+for (const [field, from, list] of [['hair', 'cabelo', hairs], ['beard', 'barba', beards]]) {
+  for (const { id } of list) put(`${field}-${id}`, all(field, `${from}/${id}`), mask(field, `${from}/${id}/pele`));
 }
-for (const choice of choicesOf('orelhas')) put(`ears-${choice}`, ...[-1, 1].map(side => all(`${side}`, `orelhas/${choice}/${side}`)));
-for (const mark of choicesOf('marcas')) put('marks', all(mark, `marcas/${mark}`));
-for (const [field, from] of [['hair', 'cabelo'], ['beard', 'barba']]) {
-  for (const choice of choicesOf(from)) put(`${field}-${choice}`, all(field, `${from}/${choice}`), mask(field, `${from}/${choice}/pele`));
-}
-for (const glasses of source.names.filter(name => /^oculos-[a-z]+$/.test(name))) {
-  put(`glasses-${glasses.slice('oculos-'.length)}`, all('front', glasses), ...[-1, 1].map(side => all(`${side}`, `${glasses}/${side}`)));
-}
-const fitted = ['tiara', 'faixa', 'quipa', 'headset', 'abafador', 'laco', 'flor', 'presilhas', 'implante', 'tapa-olho'];
-for (const extra of fitted) for (const hair of choicesOf(extra)) put(`extras-${hair}`, all(extra, `${extra}/${hair}`));
+for (const id of worn('temples')) put(`glasses-${id}`, all('front', `oculos-${id}`), ...[-1, 1].map(side => all(`${side}`, `oculos-${id}/${side}`)));
+for (const item of worn('hair')) for (const { id } of hairs) put(`extras-${id}`, all(item, `${item}/${id}`));
 
 /** where the logo goes on the clothes that have no badge, and what the source has drawn there */
 const chests = {
@@ -78,7 +84,7 @@ const chests = {
 };
 const print = new Set(['#3880C3', '#FCB315', '#ED1F24', '#7BC142'].map(name => source.paints.indexOf(name)));
 const badged = ['escritorio', 'fabrica', 'jaleco'];
-for (const outfit of choicesOf('corpo')) {
+for (const { id: outfit } of outfits) {
   let piece = source.piece(`corpo/${outfit}`), logo = null;
   if (chests[outfit]) {
     const { paint } = piece;
@@ -99,4 +105,4 @@ for (const [name, pieces] of files) {
   total += bytes.length;
   writeFileSync(join(library, `${name}.buddy`), bytes);
 }
-console.log(`${files.size} files, ${(total / 1024 / 1024).toFixed(1)} MB before they are squeezed; ${paintNumber('muzzle') + 1} paints`);
+console.log(`${files.size} files, ${(total / 1024 / 1024).toFixed(1)} MB before they are squeezed`);

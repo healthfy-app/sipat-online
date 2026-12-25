@@ -26,7 +26,6 @@ export const eyes: Eyes[] = [
   { id: 'marcante', label: 'Cílios longos' },
   { id: 'delineado', label: 'Delineados' },
   { id: 'sorrindo', label: 'Sorrindo' },
-  { id: 'dormindo', label: 'Fechados' },
 ];
 
 export const brows: Choice[] = [
@@ -53,7 +52,7 @@ export const noses: Choice[] = [
   { id: 'comprido', label: 'Comprido' },
   { id: 'arrebitado', label: 'Arrebitado' },
   { id: 'aquilino', label: 'Aquilino' },
-  { id: 'batata', label: 'Batatinha' },
+  { id: 'batata', label: 'Arredondado' },
   { id: 'botao', label: 'Botão' },
   { id: 'forte', label: 'Forte' },
 ];
@@ -61,19 +60,18 @@ export const noses: Choice[] = [
 export const mouths: Choice[] = [
   { id: 'leve', label: 'Sorriso leve' },
   { id: 'largo', label: 'Sorriso largo' },
-  { id: 'dentinhos', label: 'Dentinhos' },
   { id: 'serena', label: 'Serena' },
   { id: 'lado', label: 'De lado' },
   { id: 'cheia', label: 'Lábios cheios' },
   { id: 'fina', label: 'Lábios finos' },
-  { id: 'biquinho', label: 'Biquinho' },
+  { id: 'biquinho', label: 'Lábios pequenos' },
 ];
 
 export const ears: Choice[] = [
   { id: 'media', label: 'Médias' },
   { id: 'pequena', label: 'Pequenas' },
   { id: 'grande', label: 'Grandes' },
-  { id: 'abano', label: 'De abano' },
+  { id: 'abano', label: 'Abertas' },
 ];
 
 export const beards: Choice[] = [
@@ -82,8 +80,6 @@ export const beards: Choice[] = [
   { id: 'curta', label: 'Curta' },
   { id: 'cheia', label: 'Cheia' },
   { id: 'longa', label: 'Comprida' },
-  { id: 'trancada', label: 'Trançada' },
-  { id: 'duas-trancas', label: 'Duas tranças' },
   { id: 'cavanhaque', label: 'Cavanhaque' },
   { id: 'mosqueteiro', label: 'Mosqueteiro' },
   { id: 'mosca', label: 'Mosca' },

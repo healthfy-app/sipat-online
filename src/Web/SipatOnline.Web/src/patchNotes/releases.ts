@@ -18,7 +18,7 @@ export const releases: Release[] = [
   {
     version: '1.73.0', date: '25/12/2026', title: 'Personagens novos: cada pessoa monta o seu',
     changes: [
-      { kind: 'novo', text: 'Os personagens são outros. Em "Editar avatar", cada pessoa monta o seu: 16 tons de pele, mais de 60 cabelos e panos de cabeça, olhos, nariz, boca, barba, óculos, aparelho auditivo, acessórios e 10 roupas. Cada opção aparece no próprio boneco antes da escolha.' },
+      { kind: 'novo', text: 'Os personagens são outros. Em "Editar avatar", cada pessoa monta o seu: 16 tons de pele, mais de 60 cabelos e panos de cabeça, olhos, nariz, boca, barba, óculos, aparelho auditivo, acessórios e 8 roupas. Cada opção aparece no próprio boneco antes da escolha.' },
       { kind: 'novo', text: '"Sortear" monta um personagem na hora, e "Desfazer" volta o que mudou.' },
       { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os personagens novos, mais nítidos. O uniforme continua nas cores da empresa, com a logo no capacete e no crachá.' },
       { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o personagem novo mais parecido e pode mudar quando quiser.' },

@@ -12,9 +12,9 @@ const sometimes: Partial<Record<Field, number>> = {
 };
 /** what comes ten times less than the rest of its list */
 const rare: Partial<Record<Field, string[]>> = {
-  eyes: ['dormindo', 'sorrindo'], brows: ['decidida', 'junta', 'falhada', 'sem'], ears: ['abano'],
+  eyes: ['sorrindo'], brows: ['decidida', 'junta', 'falhada', 'sem'], ears: ['abano'],
   glasses: ['tapa-olho', 'protecao', 'escuros', 'aviador'], iris: ['ambar', 'verde', 'oliva', 'azul', 'azul-clara', 'cinza'],
-  beard: ['trancada', 'duas-trancas', 'mosqueteiro', 'costeletas', 'guidao', 'ferradura', 'longa'],
+  beard: ['mosqueteiro', 'costeletas', 'guidao', 'ferradura', 'longa'],
 };
 const marked = {
   sardas: 0.12, 'sardas-muitas': 0.04, 'pinta-boca': 0.06, 'pinta-olho': 0.05, covinhas: 0.12, olheiras: 0.05, vitiligo: 0.03, nascenca: 0.02, cicatriz: 0.03, espinhas: 0.03,

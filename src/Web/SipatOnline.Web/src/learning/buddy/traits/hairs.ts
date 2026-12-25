@@ -14,7 +14,6 @@ export const hairs: Hair[] = [
   { id: 'social-degrade', label: 'Social com degradê', group: 'curto' },
   { id: 'para-tras', label: 'Para trás', group: 'curto' },
   { id: 'moicano', label: 'Moicano', group: 'curto' },
-  { id: 'espetado', label: 'Espetado', group: 'curto' },
   { id: 'pixie', label: 'Pixie', group: 'curto' },
   { id: 'entradas', label: 'Entradas', group: 'curto' },
   { id: 'coroa', label: 'Calvo no topo', group: 'curto' },
