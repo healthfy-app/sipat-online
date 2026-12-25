@@ -33,11 +33,20 @@ function skyOf(renderer: WebGLRenderer) {
 /** What comes back is the sun, for the stage that wants it to cast shadows, and the way to give back what the light holds. */
 export function lightScene(renderer: WebGLRenderer, scene: Scene): { sun: DirectionalLight; dispose(): void } {
   renderer.outputColorSpace = SRGBColorSpace;
-  const sky = skyOf(renderer);
+  let sky = skyOf(renderer);
   scene.environment = sky.texture;
+  // the sky is kept by the graphics card alone: when the browser takes the card away and gives it back, there is none
+  const again = () => { sky = skyOf(renderer); scene.environment = sky.texture; };
+  renderer.domElement.addEventListener('webglcontextrestored', again);
   scene.add(new AmbientLight(skyColors.around, 0.75 * Math.PI));
   const sun = new DirectionalLight(skyColors.sun, 2 * Math.PI);
   sun.position.set(-2.5, 3.5, 4.5);
   scene.add(sun);
-  return { sun, dispose: () => sky.dispose() };
+  return {
+    sun,
+    dispose() {
+      renderer.domElement.removeEventListener('webglcontextrestored', again);
+      sky.dispose();
+    },
+  };
 }

@@ -32,6 +32,8 @@ export function createBuddyStage(container: HTMLElement, platform: PlatformColor
   const canvas = renderer.domElement;
   // up and down is the page's; across turns the character
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';
+  // the browser may take the graphics card away, and what was drawn goes with it
+  canvas.addEventListener('webglcontextrestored', () => { stale = true; });
   container.appendChild(canvas);
 
   const scene = new Scene();
