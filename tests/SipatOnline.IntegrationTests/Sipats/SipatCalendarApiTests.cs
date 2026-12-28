@@ -1,0 +1,88 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using SipatOnline.Api.Middleware;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.IntegrationTests.Support;
+
+namespace SipatOnline.IntegrationTests.Sipats;
+
+/// <summary>
+/// The operation's calendar on a real database: Boreal, with ten days left and a training of two dated days, beside a
+/// company with no term. Nobody but the operation, on its own address, reads it.
+/// </summary>
+public sealed class SipatCalendarApiTests
+{
+    private const string Calendar = "/api/platform/sipat-calendar";
+
+    [DockerFact]
+    public async Task The_operation_sees_when_each_training_is_and_until_when_its_company_is_open()
+    {
+        await using var host = await TrainingAudienceScenario.StartAsync();
+        await using var boreal = await host.OtherCompanyAsync("boreal", "Empresa Boreal");
+        var training = await boreal.TrainingAsync("SIPAT Boreal");
+        var own = await host.TrainingAsync("SIPAT da casa");
+        using var operation = await host.OperationAsync();
+        var closes = Brasilia.Today(TimeProvider.System).AddDays(10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await TrainingAudienceScenario.SendAs(operation, HttpMethod.Put, $"/api/platform/companies/{boreal.TenantId:D}/access", new { accessUntil = closes, reason = "teste" });
+
+        var calendar = await operation.GetFromJsonAsync<JsonElement>(Calendar);
+
+        var company = Of(calendar, "companies", boreal.TenantId);
+        Assert.Equal(("Empresa Boreal", closes), (company.GetProperty("name").GetString(), company.GetProperty("openUntil").GetString()));
+        Assert.Equal(JsonValueKind.Null, Of(calendar, "companies", host.TenantId).GetProperty("openUntil").ValueKind);
+
+        // the same days the training itself says: its first one, and the one just before it ends
+        var kept = await boreal.Get($"/api/admin/sipats/{training}");
+        var first = DateOnly.FromDateTime(kept.GetProperty("startsAt").GetDateTimeOffset().UtcDateTime);
+        var last = CompanyAccess.LastDay(kept.GetProperty("endsAt").GetDateTimeOffset());
+        var shown = Of(calendar, "trainings", training);
+        Assert.Equal((boreal.TenantId, "SIPAT Boreal", false), (shown.GetProperty("companyId").GetGuid(), shown.GetProperty("title").GetString(), shown.GetProperty("isOut").GetBoolean()));
+        Assert.Equal((first, last), (Day(shown, "firstDay"), Day(shown, "lastDay")));
+        var days = shown.GetProperty("days").EnumerateArray().ToArray();
+        Assert.Equal(["Dia 1", "Dia 2"], days.Select(day => day.GetProperty("title").GetString()));
+        Assert.All(days, day => Assert.InRange(Day(day, "date"), first, last));
+
+        // with nothing out, the last draft says until when the company is open; a company with no term says nothing
+        Assert.Equal(closes, shown.GetProperty("companyOpenUntil").GetString());
+        Assert.Equal(JsonValueKind.Null, Of(calendar, "trainings", own).GetProperty("companyOpenUntil").ValueKind);
+
+        await boreal.LaunchAsync(training);
+        var launched = Of(await operation.GetFromJsonAsync<JsonElement>(Calendar), "trainings", training);
+        Assert.Equal((true, closes), (launched.GetProperty("isOut").GetBoolean(), launched.GetProperty("companyOpenUntil").GetString()));
+
+        // a year later both trainings are over and Boreal has closed: the month asked comes whole, without them
+        var later = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}?from={first.AddYears(1):yyyy-MM-dd}&months=1");
+        Assert.Equal((new DateOnly(first.Year + 1, first.Month, 1), new DateOnly(first.Year + 1, first.Month, 1).AddMonths(1).AddDays(-1)), (Day(later, "from"), Day(later, "to")));
+        Assert.DoesNotContain(later.GetProperty("trainings").EnumerateArray(), item => item.GetProperty("id").GetGuid() == training || item.GetProperty("id").GetGuid() == own);
+        Assert.DoesNotContain(later.GetProperty("companies").EnumerateArray(), item => item.GetProperty("id").GetGuid() == boreal.TenantId);
+    }
+
+    [DockerFact]
+    public async Task Only_the_operation_on_its_own_address_reads_the_calendar()
+    {
+        await using var host = await TrainingAudienceScenario.StartAsync();
+        using var operation = await host.OperationAsync();
+
+        // on a company's address the routes of the operation do not even exist, so its administrator finds nothing there
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Admin.GetAsync(Calendar)).StatusCode);
+
+        // and the operation working inside a company is refused: there it would see only that company's
+        using var inside = new HttpRequestMessage(HttpMethod.Get, Calendar);
+        inside.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, host.TenantId.ToString());
+        using var refused = await operation.SendAsync(inside);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Contains("sipat.calendar.forbidden", await refused.Content.ReadAsStringAsync());
+
+        using var tooMany = await operation.GetAsync($"{Calendar}?months=25");
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
+        Assert.Contains("sipat.calendar.months", await tooMany.Content.ReadAsStringAsync());
+    }
+
+    private static JsonElement Of(JsonElement calendar, string list, Guid id) =>
+        calendar.GetProperty(list).EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == id);
+
+    private static DateOnly Day(JsonElement item, string property) =>
+        DateOnly.ParseExact(item.GetProperty(property).GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
