@@ -13,6 +13,7 @@ const CompanyFeaturesPage = lazy(() => import('@/companies/plan/CompanyFeaturesP
 const PlatformPartnersPage = lazy(() => import('@/partners/PlatformPartnersPage').catch(reloadForNewVersion));
 const PartnerSeeAsPage = lazy(() => import('@/partners/PartnerSeeAsPage').catch(reloadForNewVersion));
 const CompanyLifecyclePage = lazy(() => import('@/companies/lifecycle/CompanyLifecyclePage').catch(reloadForNewVersion));
+const SipatCalendarPage = lazy(() => import('@/calendar/SipatCalendarPage').catch(reloadForNewVersion));
 
 // the draw in the company's menu (only where it is on) goes with the draw's pages
 export { default as DrawLink } from '@/draws/DrawLink';
@@ -26,6 +27,8 @@ export function operationPages(operated: (page: ReactNode) => ReactNode, managed
   return <>
     <Route path="/platform/orcamentos" element={operated(<Navigate replace to="/platform/financeiro?aba=vendas" />)} />
     <Route path="/platform/pendentes" element={operated(<EntriesPage />)} />
+    {/* every company's training on the days it has, month by month, and until when each company is open */}
+    <Route path="/platform/calendario" element={operated(<SipatCalendarPage />)} />
     <Route path="/platform/curtidas" element={operated(<ReactionsPage />)} />
     <Route path="/platform/mapa" element={operated(<MapPage />)} />
     <Route path="/platform/financeiro" element={operated(<FinancePage />)} />
