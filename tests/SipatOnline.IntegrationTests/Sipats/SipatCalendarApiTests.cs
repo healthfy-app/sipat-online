@@ -70,12 +70,14 @@ public sealed class SipatCalendarApiTests
         // on a company's address the routes of the operation do not even exist, so its administrator finds nothing there
         Assert.Equal(HttpStatusCode.NotFound, (await host.Admin.GetAsync(Calendar)).StatusCode);
 
-        // and the operation working inside a company is refused: there it would see only that company's
+        // and the operation cannot ask for it from inside a company, where it would see only that company's: the door
+        // of the API takes the company header only for what exists inside a company, and refuses before the calendar
+        // is asked (the calendar's own refusal, should that door ever open, is in GetSipatCalendarTests)
         using var inside = new HttpRequestMessage(HttpMethod.Get, Calendar);
         inside.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, host.TenantId.ToString());
         using var refused = await operation.SendAsync(inside);
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-        Assert.Contains("sipat.calendar.forbidden", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("access.company_denied", await refused.Content.ReadAsStringAsync());
 
         using var tooMany = await operation.GetAsync($"{Calendar}?months=25");
         Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
