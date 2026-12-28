@@ -31,7 +31,14 @@ public sealed class EfSipatCalendarQueries(PlatformDbContext db) : ISipatCalenda
                 training.StartsAt,
                 training.EndsAt,
                 training.CourseId,
-                Company = new CalendarCompanyRow(company.Id, company.Name, company.PrimaryColor, company.LogoReference, company.IsDemo, company.AccessUntil),
+                Company = new CalendarCompanyRow(
+                    company.Id,
+                    company.Name,
+                    company.PrimaryColor,
+                    company.LogoReference,
+                    company.IsDemo,
+                    company.AccessUntil,
+                    db.Tenants.Count(earlier => earlier.CreatedAt < company.CreatedAt)),
             }).ToListAsync(cancellationToken);
 
         var contents = found.Select(row => row.CourseId).Distinct().ToArray();

@@ -32,6 +32,8 @@ public sealed class SipatCalendarApiTests
         var company = Of(calendar, "companies", boreal.TenantId);
         Assert.Equal(("Empresa Boreal", closes), (company.GetProperty("name").GetString(), company.GetProperty("openUntil").GetString()));
         Assert.Equal(JsonValueKind.Null, Of(calendar, "companies", host.TenantId).GetProperty("openUntil").ValueKind);
+        // Boreal came after the company of the house: the calendar tells them apart by it when neither chose a colour
+        Assert.True(company.GetProperty("arrival").GetInt32() > Of(calendar, "companies", host.TenantId).GetProperty("arrival").GetInt32());
 
         // the same days the training itself says: its first one, and the one just before it ends
         var kept = await boreal.Get($"/api/admin/sipats/{training}");

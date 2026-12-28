@@ -56,7 +56,7 @@ public sealed class GetSipatCalendarTests
     public async Task It_shows_what_is_out_and_what_is_a_draft_and_leaves_out_the_company_with_nothing_in_the_months()
     {
         var rows = new SipatCalendarRows(
-            [new(Aurora, "Aurora", "#0F766E", null, false, new DateOnly(2027, 1, 10)), new(Boreal, "Boreal", "#1F2937", null, true, new DateOnly(2026, 11, 20))],
+            [new(Aurora, "Aurora", "#0F766E", null, false, new DateOnly(2027, 1, 10), 0), new(Boreal, "Boreal", "#1F2937", null, true, new DateOnly(2026, 11, 20), 1)],
             [
                 Row(Aurora, "SIPAT 2026", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 12), new CalendarDay(new DateOnly(2026, 12, 7), "Abertura")),
                 Row(Aurora, "Reciclagem", SipatEventStatus.Draft, (2027, 1, 18), (2027, 1, 20)),
