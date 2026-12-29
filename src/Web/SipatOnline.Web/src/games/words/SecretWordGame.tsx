@@ -71,9 +71,11 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
         className={cn('size-7 transition-[color,filter] duration-300', place < lights ? 'text-signal drop-shadow-[0_0_10px_--alpha(var(--color-signal)/70%)]' : 'text-white/25')} />)}
     </div>
     {/* what the lights are for is said under them, while there is something to lose */}
-    <GameMessage onStage tone={solved ? 'good' : over ? 'bad' : 'neutral'}>
-      {solved ? 'Descobriu!' : over ? `As luzes apagaram. A palavra era ${shown}.` : lights === 1 ? 'Resta 1 luz. Mais uma letra errada e a palavra se perde.' : `Restam ${lights} luzes. Cada letra errada apaga uma.`}
-    </GameMessage>
+    <div className="px-2 text-center text-balance">
+      <GameMessage onStage tone={solved ? 'good' : over ? 'bad' : 'neutral'}>
+        {solved ? 'Descobriu!' : over ? `As luzes apagaram. A palavra era ${shown}.` : lights === 1 ? 'Resta 1 luz. Mais uma letra errada e a palavra se perde.' : `Restam ${lights} luzes. Cada letra errada apaga uma.`}
+      </GameMessage>
+    </div>
     {/* the letters at the foot of the frame, where the thumbs are; the way forward takes their place */}
     <div className="mt-auto grid min-h-40 w-full max-w-xl content-end">
       {over ? <NextButton className={cn(footButton, '@lg:min-w-52 @lg:justify-self-center')} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima palavra'}</NextButton>

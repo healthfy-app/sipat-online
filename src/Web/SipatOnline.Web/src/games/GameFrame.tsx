@@ -39,7 +39,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
       </div>
       <div className="flex shrink-0 items-center">
         <SoundButton />
-        {showSkip && <button className="m-0 inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent px-2.5 font-display text-[0.9375rem] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal @lg:px-3.5"
+        {showSkip && <button className="m-0 inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent px-2.5 font-display text-[0.9375rem] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal @lg:px-3.5"
           onClick={onSkip} type="button">Pular</button>}
       </div>
     </header>
