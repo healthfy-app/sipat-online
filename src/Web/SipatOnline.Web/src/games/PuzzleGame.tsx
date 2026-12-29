@@ -18,6 +18,11 @@ import { useLastMoment } from './useLastMoment';
 const usualRatio = 16 / 9;
 /** A very wide or a very tall picture loses its ends, so that its pieces can be held. */
 const holdable = (ratio: number) => Math.min(Math.max(ratio, 0.75), 2);
+/**
+ * With the tray under the board, on a phone, the two share what the screen has left over the rest of the frame
+ * (--rest), so that every piece is in sight without scrolling; the tray is about 1.2 times as tall as the board.
+ */
+const stacked = 'w-[min(100%,max(13rem,(100dvh-var(--rest))*var(--ratio)*0.45))]';
 
 /** A picture to put together again: pieces that fit into each other, taken from the tray to their place. */
 export default function PuzzleGame({ module, score, onProgress, onFinish }: BoardProps) {
@@ -104,13 +109,15 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: Boar
   </div>;
 
   return <CarryArea carried={inHand} onDrop={drop} onPick={pick}>
-    <div className="my-auto flex flex-col items-center gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6 @2xl:flex-row @2xl:gap-5" style={{ '--ratio': ratio } as CSSProperties}>
-      <div className="w-[min(100%,max(14rem,(100dvh-25rem)*var(--ratio)))] shrink-0 @2xl:w-[min(60%,max(14rem,(100dvh-15rem)*var(--ratio)))]">
+    <div className="my-auto flex flex-col items-center gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6 @2xl:flex-row @2xl:gap-5" style={{ '--ratio': ratio, '--rest': level === 'Hard' ? '14.75rem' : '18.25rem' } as CSSProperties}>
+      <div className={cn(stacked, 'shrink-0 @2xl:w-[min(60%,max(14rem,(100dvh-15rem)*var(--ratio)))]')}>
         <PuzzleBoard choosing={chosen !== null} cut={cut} faint={level === 'Easy'} imageUrl={imageUrl} landed={landed} onPlace={place} ref={board} refused={refused} shown={shown} whole={whole} />
       </div>
-      <div className="grid w-full min-w-0 content-start gap-3 @2xl:flex-1">
+      <div className="grid w-full min-w-0 content-start justify-items-center gap-3 text-center @2xl:flex-1 @2xl:justify-items-stretch @2xl:text-left">
         <GameMessage onStage tone={message.tone}>{message.text || 'Arraste cada peça para o lugar dela.'}</GameMessage>
-        <PuzzleTray chosen={chosen} cut={cut} imageUrl={imageUrl} onChoose={choose} pieces={pieces} ref={tray} used={landed.map(({ piece }) => piece)} />
+        <div className={cn(stacked, '@2xl:w-full')}>
+          <PuzzleTray chosen={chosen} cut={cut} imageUrl={imageUrl} onChoose={choose} pieces={pieces} ref={tray} used={landed.map(({ piece }) => piece)} />
+        </div>
         {level !== 'Hard' && <button aria-pressed={shown} className={cn(stageButton.quiet, 'min-h-11 justify-self-center', shown && 'bg-white/20', whole && 'invisible')}
           onBlur={() => setShown(false)} onClick={() => setShown(!shown)} type="button"><Eye aria-hidden="true" className="size-4" />Ver imagem</button>}
       </div>
