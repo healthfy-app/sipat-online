@@ -16,7 +16,20 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.74.0', date: '28/12/2026', title: 'Calendário de treinamentos na operação',
+    version: '1.75.0', date: '29/12/2026', title: 'Personagens novos, com a marca da empresa',
+    changes: [
+      { kind: 'novo', text: 'Cada pessoa tem um boneco em 3D. São 12 prontos para escolher com um toque, e depois dá para mudar pele, cabelo, rosto, barba, óculos e roupa, com a foto de cada opção.' },
+      { kind: 'novo', text: '"Sortear um boneco" escolhe um na hora, e "Desfazer" volta o que mudou.' },
+      { kind: 'melhoria', text: 'A tela de montar o boneco ficou simples: fotos grandes, poucas palavras e um botão para salvar, no celular e no computador. As escolhas funcionam também pelo teclado, com as setas.' },
+      { kind: 'melhoria', text: 'O uniforme vem nas cores da empresa, com a logo no capacete, no peito, nas costas e no crachá.' },
+      { kind: 'melhoria', text: 'Pele, cabelo e roupa ficaram mais naturais. Em um aparelho mais simples, o boneco usa uma versão leve.' },
+      { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os bonecos novos, mais nítidos.' },
+      { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o boneco novo mais parecido e pode mudar quando quiser.' },
+      { kind: 'melhoria', text: 'O site mostra os personagens novos no ranking, no sorteio e em uma parte só deles.' },
+    ],
+  },
+  {
+    version: '1.74.0', date: '29/12/2026', title: 'Calendário de treinamentos na operação',
     changes: [
       { kind: 'novo', text: 'A operação ganhou a tela Calendário: os dias de treinamento de cada empresa aparecem pintados mês a mês, cada empresa com a sua cor. Dá para ver um mês, três, seis ou o ano inteiro.' },
       { kind: 'novo', text: 'Um anel na cor da empresa marca o último dia em que ela fica aberta. Ao escolher uma empresa, o calendário pinta os dias até esse prazo.' },
@@ -24,7 +37,7 @@ export const releases: Release[] = [
     ],
   },
   {
-    version: '1.73.0', date: '25/12/2026', title: 'Natal e Ano Novo no site e na operação',
+    version: '1.73.0', date: '29/12/2026', title: 'Natal e Ano Novo no site e na operação',
     changes: [
       { kind: 'novo', text: 'No Natal, a marca do site e da operação ganha um gorrinho e algumas luzes. No Ano Novo, um pequeno placar mostra o ano virando. O tema entra e sai sozinho, e o portal das empresas não muda.' },
     ],
