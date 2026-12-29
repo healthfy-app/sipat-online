@@ -16,7 +16,7 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.76.0', date: '29/12/2026', title: 'Calendário mais limpo na operação',
+    version: '1.79.0', date: '29/12/2026', title: 'Calendário mais limpo na operação',
     changes: [
       { kind: 'melhoria', text: 'No Calendário da operação, cada dia mostra quantas empresas estão em treinamento, com um verde mais forte nos dias mais cheios. A tela continua limpa com muitas empresas.' },
       { kind: 'novo', text: 'Ao lado do calendário aparece quem começa, quem termina e quem está no meio do treinamento no dia escolhido. Cada empresa aparece uma vez, mesmo com vários treinamentos.' },
