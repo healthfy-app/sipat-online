@@ -5,7 +5,7 @@ import { stageColors } from '@/branding';
 import { reloadForNewVersion } from '@/lib/newVersion';
 
 const RankingPage = lazy(() => import('@/ranking/RankingPage').catch(reloadForNewVersion));
-const AvatarEditorPage = lazy(() => import('@/profile/AvatarEditorPage').catch(reloadForNewVersion));
+const AvatarEditorPage = lazy(() => import('@/profile/avatar/AvatarEditorPage').catch(reloadForNewVersion));
 const DrawLivePage = lazy(() => import('@/draws/stage/DrawLivePage').catch(reloadForNewVersion));
 const ChatWidget = lazy(() => import('@/chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 

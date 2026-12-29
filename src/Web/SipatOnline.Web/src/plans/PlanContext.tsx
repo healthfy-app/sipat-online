@@ -10,7 +10,7 @@ const UpgradeDialog = lazy(() => import('./UpgradeDialog').catch(reloadForNewVer
 const ExplainDialog = lazy(() => import('@/access/ExplainDialog').catch(reloadForNewVersion));
 
 /** When the company's SIPAT closes: the date the server said (null: no term), whether it has passed, and the days left. */
-export interface Access { accessUntil: Date | null; closed: boolean; daysLeft: number | null }
+interface Access { accessUntil: Date | null; closed: boolean; daysLeft: number | null }
 
 interface PlanState {
   /** What the company can do; null while it loads, where there is no company, or when it could not be read. */

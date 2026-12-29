@@ -14,7 +14,7 @@ export interface RankingHead {
   myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
 }
 export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null;
-  /** The three of the podium only: the character of the library they chose, if any. */
+  /** The three of the podium only: the character they made, by its name (learning/buddy/look.ts), if any. */
   avatar?: string | null }
 export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
 /** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
@@ -24,7 +24,7 @@ export type ParticipantRanking =
     visible?: undefined; head: RankingHead; ranked: number; participants?: number;
     /** The participant's own card; no position while they have no points. */
     me?: { position: number | null; points: number; stars: number; games: number;
-      /** The character of the library they chose (see learning/buddy/catalog.ts), if any. */
+      /** The character they made, by its name (learning/buddy/look.ts), if any. */
       avatar?: string | null; ahead: { name: string; points: number } | null } | null;
     people?: RankingPerson[];
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
