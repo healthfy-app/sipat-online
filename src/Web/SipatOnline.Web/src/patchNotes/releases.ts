@@ -16,6 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.77.0', date: '29/12/2026', title: 'Jogos novos, e alguns com a câmera',
+    changes: [
+      { kind: 'novo', text: 'Cinco jogos novos, feitos com o conteúdo do treinamento: Corta o risco, Separa certo, Complete a frase, Caça-palavras e Palavra secreta.' },
+      { kind: 'novo', text: 'Quatro jogos também podem ser jogados com a câmera: inclinando a cabeça em "Seguro ou arriscado?", mostrando os dedos no Quiz e no Simulador de cenários e cortando o ar com a mão em "Corta o risco". A imagem não sai do aparelho, e quem joga tocando na tela ganha os mesmos pontos.' },
+      { kind: 'novo', text: 'No fim de um jogo, "Vale rever" mostra o que a pessoa errou, com a resposta certa.' },
+      { kind: 'novo', text: 'Na biblioteca de jogos, o conteúdo de um jogo pode virar outro: os pares da memória viram um caça-palavras, por exemplo. As listas de pares e de frases podem ser coladas de uma planilha.' },
+      { kind: 'melhoria', text: 'O quebra-cabeça tem peças que se encaixam, arrastadas até o lugar, e cada partida corta a imagem de um jeito.' },
+      { kind: 'melhoria', text: 'No jogo da memória, cada carta mostra o desenho do assunto, e os pares achados ficam numerados.' },
+      { kind: 'melhoria', text: 'Os jogos têm som, com um botão para desligar. O aparelho guarda a escolha.' },
+    ],
+  },
+  {
     version: '1.75.2', date: '29/12/2026', title: 'Certificados no mesmo padrão',
     changes: [
       { kind: 'melhoria', text: 'Em "Meus certificados", todos os cartões seguem o mesmo padrão: título, dias, situação e botão ficam na mesma linha de um cartão para o outro.' },
