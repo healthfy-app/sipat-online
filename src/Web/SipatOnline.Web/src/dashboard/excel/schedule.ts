@@ -19,13 +19,13 @@ interface ScheduleContent { videos: readonly PlatformLibraryVideo[]; games: read
 export function scheduleDays(days: readonly ProgramDay[], { videos, games }: ScheduleContent): ScheduleDay[] {
   const videoOf = new Map(videos.map(({ video }) => [video.id, video]));
   const gameOf = new Map(games.map(game => [game.id, game]));
-  const game = (id: string): ScheduleItem => ({ kind: 'game', title: gameOf.get(id)?.title ?? 'Jogo que saiu do catálogo' });
+  const game = (id: string): ScheduleItem => ({ kind: 'game', title: gameOf.get(id)?.title ?? 'Jogo removido' });
   return days.map((day, index) => {
     const placeOf = new Map((day.gamePlaces ?? []).map(place => [place.gameId, place.afterVideo]));
     // a game with no place opens after the last video, as the participant gets it
     const gamesAfter = (video: number) => day.gameIds.filter(id => Math.min(placeOf.get(id) ?? day.videoIds.length, day.videoIds.length) === video).map(game);
     const items = [...gamesAfter(0), ...day.videoIds.flatMap((id, video): ScheduleItem[] => [
-      { kind: 'video', title: videoOf.get(id)?.title ?? 'Vídeo que saiu do catálogo', durationMilliseconds: videoOf.get(id)?.durationMilliseconds },
+      { kind: 'video', title: videoOf.get(id)?.title ?? 'Vídeo removido', durationMilliseconds: videoOf.get(id)?.durationMilliseconds },
       ...gamesAfter(video + 1),
     ])];
     return { position: index + 1, title: day.title, date: day.date, items };

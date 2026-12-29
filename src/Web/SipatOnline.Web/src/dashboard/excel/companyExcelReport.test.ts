@@ -130,6 +130,6 @@ describe('company Excel report with the schedule', () => {
     // day 1: 16/11, two videos and a game, three minutes; two people got it, both started, one finished
     expect((sheet.getRow(8).values as unknown[]).slice(2)).toEqual([1, new Date('2026-11-16T00:00:00Z'), 'Ergonomia', 2, 1, 180_000 / 86_400_000, 2, 2, 1]);
     expect(sheet.getRow(15).getCell(4).value).toBe('Postura');
-    expect(sheet.getRow(18).getCell(4).value).toBe('Vídeo que saiu do catálogo');
+    expect(sheet.getRow(18).getCell(4).value).toBe('Vídeo removido');
   });
 });
