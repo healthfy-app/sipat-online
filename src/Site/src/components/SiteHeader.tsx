@@ -10,6 +10,7 @@ import { button, container } from './ui';
 const parts = [
   { part: 'como', label: 'Como funciona' },
   { part: 'recursos', label: 'Recursos' },
+  { part: 'personagens', label: 'Personagens' },
   { part: 'para-quem', label: 'Para quem é' },
   { part: 'planos', label: 'Planos' },
   { part: 'duvidas', label: 'Dúvidas' },

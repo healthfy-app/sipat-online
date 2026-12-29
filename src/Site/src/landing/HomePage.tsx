@@ -5,6 +5,7 @@ import { About } from './About';
 import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
+import { Characters } from './Characters';
 import { Clients } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
@@ -46,6 +47,7 @@ export default function HomePage() {
         <HowItWorks />
         <Builder />
         <Content />
+        <Characters />
         <Games />
         <Draws />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} onPartner={() => setPartner(true)} />
