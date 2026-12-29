@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GamePlayer from './GamePlayer';
 import type { GameModule } from '@/api';
@@ -62,6 +62,8 @@ describe('GamePlayer', () => {
     expect(screen.getByRole('status')).toHaveTextContent('A resposta correta é: Sempre');
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     expect(screen.getByRole('img', { name: '1 de 3 estrelas' })).toBeVisible();
+    // what was missed is read once more, with the right answer
+    expect(within(screen.getByRole('region', { name: 'Vale rever' })).getByRole('listitem')).toHaveTextContent('Quando usar capacete?Sempre');
     await finishWithContinue(user, close);
   });
 
@@ -99,18 +101,22 @@ describe('GamePlayer', () => {
     await finishWithContinue(user, close);
   });
 
-  it('solves a puzzle by keyboard-accessible swaps and locks pieces that fit', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(.99);
+  it('puts a puzzle together by the keys, keeping in hand the piece that does not fit', async () => {
     const { user, close } = await start({ ...base, gameType: 'Puzzle', content: { ...empty, imageUrl: '/course-covers/safety.jpg' } });
-    await user.click(screen.getByRole('button', { name: 'Peça 1, posição 4' }));
-    await user.click(screen.getByRole('button', { name: 'Peça 2, posição 1' }));
-    expect(screen.getByRole('button', { name: 'Peça 1, posição 1, encaixada' })).toBeDisabled();
-    for (let piece = 2; piece <= 3; piece++) {
-      await user.click(screen.getByRole('button', { name: `Peça ${piece}, posição 4` }));
-      await user.click(screen.getByRole('button', { name: `Peça ${piece + 1}, posição ${piece}` }));
+    await user.click(screen.getByRole('button', { name: 'Posição 1' }));
+    expect(screen.getByText('Primeiro escolha uma peça.')).toBeVisible();
+    screen.getByRole('button', { name: 'Peça 1' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Posição 1' })).toHaveFocus();
+    await user.keyboard('{Tab}{Enter}');
+    expect(screen.getByText('Essa peça não encaixa aí.')).toBeVisible();
+    for (let piece = 1; piece <= 4; piece++) {
+      if (piece > 1) await user.click(screen.getByRole('button', { name: `Peça ${piece}` }));
+      await user.click(screen.getByRole('button', { name: `Posição ${piece}` }));
+      expect(screen.getByRole('button', { name: `Posição ${piece}, peça encaixada` })).toBeDisabled();
     }
-    expect(screen.getByText(/A imagem está completa/)).toBeVisible();
-    expect(await screen.findByRole('img', { name: '3 de 3 estrelas' })).toBeVisible();
+    expect(screen.getByText('A imagem está completa!')).toBeVisible();
+    expect(await screen.findByRole('img', { name: '2 de 3 estrelas' })).toBeVisible();
     await finishWithContinue(user, close);
   });
 
@@ -161,7 +167,7 @@ describe('GamePlayer', () => {
       { text: '   ', safe: true, explanation: null },
     ] } });
     expect(screen.getByRole('heading', { name: 'Subir em escada quebrada' })).toBeVisible();
-    expect(screen.getByText('0 de 2 cartas')).toBeInTheDocument();
+    expect(screen.getByText('0 de 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Seguro' }));
     expect(screen.getByRole('status')).toHaveTextContent('Não foi dessa vez. É arriscado.');
     expect(screen.getByRole('status')).toHaveTextContent('Escada danificada sai de uso.');

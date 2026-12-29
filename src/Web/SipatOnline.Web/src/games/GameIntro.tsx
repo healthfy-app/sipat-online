@@ -1,15 +1,20 @@
 import { motion } from 'motion/react';
-import { Play, Trophy } from 'lucide-react';
+import { Camera, ChevronRight, Play, Trophy } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
+import type { CameraUse } from './camera/cameraUses';
+import { cameraDownload } from './camera/support';
 import { prefersReducedMotion } from './gameKit';
 import { LevelBadge, levelOf, levelRule } from './difficulty';
 import { gameLooks } from './gameTypes';
+import { play } from './sound';
 import { pop, rise, stageButton } from './stageLooks';
 
-export function GameIntro({ module, onStart, ranked = false }: {
+export function GameIntro({ module, camera, onStart, onCamera, ranked = false }: {
   module: GameModule; onStart: () => void;
+  /** How it is played with the camera, where it can be. */
+  camera: CameraUse | undefined; onCamera: () => void;
   /** The points of this game go to the company's ranking. */
   ranked?: boolean;
 }) {
@@ -39,7 +44,17 @@ export function GameIntro({ module, onStart, ranked = false }: {
       </li>)}
     </motion.ol>
     <motion.div variants={rise}>
-      <button autoFocus className={cn(stageButton.gold, 'min-w-48')} onClick={onStart} type="button"><Play aria-hidden="true" className="size-4" fill="currentColor" />Começar</button>
+      <button autoFocus className={cn(stageButton.gold, 'min-w-48')} onClick={() => { play('tap'); onStart(); }} type="button"><Play aria-hidden="true" className="size-4" fill="currentColor" />Começar</button>
     </motion.div>
+    {camera && <motion.button className="m-0 flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl border-0 bg-mint/15 px-3.5 py-3 text-left text-white ring-1 ring-mint/45 transition-colors ring-inset hover:bg-mint/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+      onClick={() => { play('tap'); onCamera(); }} type="button" variants={rise}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-mint text-forest-deep"><Camera className="size-5" /></span>
+      <span className="grid flex-1 gap-0.5">
+        <strong className="font-display text-base leading-tight font-bold">Jogar com a câmera</strong>
+        <span className="text-[0.9375rem] leading-snug text-white/90">{camera.offer}</span>
+        <span className="text-sm leading-snug text-white/70">{`A imagem não sai do seu aparelho. Na primeira vez, baixa ${cameraDownload[camera.tracker]} MB.`}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-mint" />
+    </motion.button>}
   </motion.div>;
 }

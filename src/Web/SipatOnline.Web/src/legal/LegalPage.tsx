@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** The date the text below was last changed; change both together. */
-const UPDATED = '24/12/2026';
+const UPDATED = '29/12/2026';
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,6 +45,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
               <li><strong>Pedidos de ajuda:</strong> o que você escreve ao pedir ajuda no chat, as respostas, a página em que você estava e o tipo do aparelho (navegador, sistema e tamanho da tela).</li>
               <li><strong>Acesso:</strong> data e hora das ações feitas na sua conta e registros técnicos de funcionamento, sem a sua senha.</li>
             </ul>
+            <p><strong>Câmera nos jogos:</strong> alguns jogos também podem ser jogados com a câmera, se você quiser. A imagem é lida no seu próprio aparelho: não é gravada, não é enviada e não serve para identificar você.</p>
             <p>Não pedimos dados de saúde, biometria, religião nem outros dados sensíveis. Não os escreva nos comentários nem no chat. Também não escreva ali senha nem número de documento.</p>
           </Part>
           <Part title="Para que usamos">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GameModule } from '@/api';
-import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore, type HudProgress } from './gameKit';
+import { fingersHeldFor, useFingerChoice } from './camera/useFingerChoice';
+import { prefersReducedMotion, resultOf, type BoardProps, type GameAnswer } from './gameKit';
 import { offeredChoices } from './offeredChoices';
 import { QuizChoices } from './QuizChoices';
 import { QuizFeedback } from './QuizFeedback';
@@ -14,12 +14,10 @@ const timedOut = -1;
 
 /**
  * Quiz and Scenario share the flow: one question at a time, instant feedback, combo and speed bonus. The question is a
- * card on the green stage and each alternative a row of its own, like the places of the ranking.
+ * card on the green stage and each alternative a row of its own, like the places of the ranking. In front of the camera
+ * the alternatives have numbers, and are chosen by showing as many fingers.
  */
-export default function QuizGame({ module, score, onProgress, onFinish }: {
-  module: GameModule; score: ReturnType<typeof useGameScore>;
-  onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
-}) {
+export default function QuizGame({ module, score, camera, onProgress, onFinish }: BoardProps) {
   const scenario = module.gameType === 'Scenario';
   const questions = module.questions;
   const [index, setIndex] = useState(0);
@@ -48,17 +46,20 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
     onProgress({ done: index + (answered ? 1 : 0), total: questions.length, label: scenario ? 'situações' : 'perguntas' });
   }, [index, answered, questions.length, scenario, onProgress]);
 
-  function choose(option: number) {
+  /** `held` is the time the gesture itself took, in seconds: it is not charged. */
+  function choose(option: number, held = 0) {
     if (answered) return;
     setSelected(option);
     given.current.push({ index, correct: option === question.correctIndex, chosen: option });
     if (option === question.correctIndex) {
       score.hit(100);
-      const seconds = (Date.now() - askedAt.current) / 1000;
+      const seconds = Math.max(0, (Date.now() - askedAt.current) / 1000 - held);
       const bonus = Math.round(Math.max(0, fastWindowSeconds - seconds) * 5);
       if (bonus > 0 && !scenario) score.bonus(bonus);
     } else score.miss();
   }
+
+  const fingers = useFingerChoice(camera, choices.length, index, place => choose(choices[place], fingersHeldFor / 1000));
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -73,18 +74,19 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
 
   function next() {
     if (!isLast) { setIndex(index + 1); setSelected(null); return; }
-    const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses, level), answers: given.current });
+    const review = given.current.filter(answer => !answer.correct)
+      .map(answer => ({ asked: questions[answer.index].text, right: questions[answer.index].options[questions[answer.index].correctIndex] }));
+    onFinish(resultOf(score, level, { answers: given.current, review }));
   }
 
   const reduced = prefersReducedMotion();
   return <div className="grid gap-3 px-3 pb-4 @lg:gap-4 @lg:px-5 @lg:pb-5" key={index}>
-    <QuizQuestion heading={heading} number={index + 1} reduced={reduced} scenario={scenario} text={question.text} total={questions.length} />
+    <QuizQuestion camera={camera} heading={heading} number={index + 1} reduced={reduced} scenario={scenario} text={question.text} total={questions.length} />
 
     <AnswerClock left={clock} total={hardSeconds.question} />
 
-    <QuizChoices answered={answered} choices={choices} onChoose={choose} question={question} reduced={reduced} selected={selected} />
+    <QuizChoices answered={answered} choices={choices} fingers={camera && fingers} onChoose={option => choose(option)} question={question} reduced={reduced} selected={selected} />
 
-    <QuizFeedback answered={answered} isLast={isLast} onNext={next} question={question} reduced={reduced} scenario={scenario} timedOut={selected === timedOut} correct={correct} />
+    <QuizFeedback answered={answered} byItself={!!camera} isLast={isLast} waiting={camera && (fingers.old ? 'Abaixe a mão e mostre de novo.' : 'Mostre com os dedos o número da resposta.')} onNext={next} question={question} reduced={reduced} scenario={scenario} timedOut={selected === timedOut} correct={correct} />
   </div>;
 }
