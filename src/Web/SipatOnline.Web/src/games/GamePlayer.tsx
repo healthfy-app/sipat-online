@@ -17,6 +17,7 @@ import { stageButton } from './stageLooks';
 import { levelOf } from './difficulty';
 import { isPlayable } from './isPlayable';
 import MemoryGame from './MemoryGame';
+import { warmPictures } from './memory/warmPictures';
 import OrderingGame from './OrderingGame';
 import PuzzleGame from './PuzzleGame';
 import QuizGame from './QuizGame';
@@ -81,6 +82,7 @@ function GameSession({ module, onClose, onReplay, again, onResult, ranked, onRea
   const [camera, setCamera] = useState<CameraSession | null>(null);
   // off as soon as the game has no more use for it: at its end, when the person goes on without it, and on the way out
   useEffect(() => () => camera?.close(), [camera]);
+  useEffect(() => { warmPictures(module); }, [module]);
   const by = useRef<PlayedBy>('touch');
   const [result, setResult] = useState<GameResult | null>(null);
   const [standing, setStanding] = useState<{ points: number; improved: boolean } | null>(null);

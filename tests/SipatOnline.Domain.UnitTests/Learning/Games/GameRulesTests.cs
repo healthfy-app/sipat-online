@@ -56,6 +56,17 @@ public sealed class GameRulesTests
     }
 
     [Fact]
+    public void A_pair_of_the_memory_game_may_show_a_picture_of_ours_or_of_the_internet()
+    {
+        GameContent With(string picture) => Content with { Pairs = [new("Óculos", "Protege os olhos", picture), new("Cinto", "Segura a queda")] };
+
+        Assert.True(IsKept(GamificationGameType.Memory, With("/api/game-images/3f0c4a52-93f4-4a4b-8f0c-6f2f8f7a1b11")));
+        Assert.True(IsKept(GamificationGameType.Memory, With("https://exemplo.com.br/oculos.jpg")));
+        foreach (var picture in new[] { "", "oculos.jpg", "//exemplo.com.br/oculos.jpg", "http://exemplo.com.br/oculos.jpg", "javascript:alert(1)" })
+            Assert.False(IsKept(GamificationGameType.Memory, With(picture)), picture);
+    }
+
+    [Fact]
     public void A_card_to_sort_belongs_to_one_group_only()
     {
         Assert.False(IsKept(GamificationGameType.Sorting, Content with { Groups = [new("Mãos", ["Luva", "Creme"]), new("Pés", ["luva "])] }));

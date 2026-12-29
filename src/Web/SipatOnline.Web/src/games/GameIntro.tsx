@@ -7,7 +7,7 @@ import type { CameraUse } from './camera/cameraUses';
 import { cameraDownload } from './camera/support';
 import { prefersReducedMotion } from './gameKit';
 import { LevelBadge, levelOf, levelRule } from './difficulty';
-import { gameLooks } from './gameTypes';
+import { gameLooks, howToOf } from './gameTypes';
 import { play } from './sound';
 import { pop, rise, stageButton } from './stageLooks';
 
@@ -38,7 +38,7 @@ export function GameIntro({ module, camera, onStart, onCamera, ranked = false }:
       </div>
     </motion.div>
     <motion.ol className="m-0 grid w-full max-w-md list-none gap-2 p-0 text-left" variants={rise}>
-      {[...look.howTo, ...(levelRule(module.gameType, levelOf(module)) ? [levelRule(module.gameType, levelOf(module))!] : [])].map((step, index) => <li className="flex items-start gap-3 rounded-2xl bg-white/8 px-3.5 py-3 text-[0.9375rem] leading-snug text-white/90 ring-1 ring-white/10 ring-inset" key={step}>
+      {[...howToOf(module), ...(levelRule(module.gameType, levelOf(module)) ? [levelRule(module.gameType, levelOf(module))!] : [])].map((step, index) => <li className="flex items-start gap-3 rounded-2xl bg-white/8 px-3.5 py-3 text-[0.9375rem] leading-snug text-white/90 ring-1 ring-white/10 ring-inset" key={step}>
         <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-mint font-display text-xs font-bold text-forest-deep">{index + 1}</span>
         <span className="pt-px">{step}</span>
       </li>)}

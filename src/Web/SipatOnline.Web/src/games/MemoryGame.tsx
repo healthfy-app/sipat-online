@@ -18,7 +18,9 @@ function tableOf(cards: number, longest: number) {
 /** Cards turned down, two of each pair: one says what the other completes. */
 export default function MemoryGame({ module, score, onProgress, onFinish }: BoardProps) {
   const pairs = module.content?.pairs ?? [];
-  const longest = Math.max(0, ...pairs.flatMap(({ first, second }) => [first.length, second.length]));
+  // of a pair with a picture only the second card is read
+  const longest = Math.max(0, ...pairs.flatMap(({ first, second, imageUrl }) => imageUrl ? [second.length] : [first.length, second.length]));
+  const pictured = pairs.some(({ imageUrl }) => imageUrl);
   const [cards] = useState(() => shuffled(pairs.length * 2));
   const [revealed, setRevealed] = useState<number[]>([]);
   /** The pairs, in the order they were found. */
@@ -83,7 +85,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: Boar
 
   return <div className="grid gap-3 px-4 pb-5 @lg:px-6 @lg:pb-6">
     <div className="flex items-start justify-between gap-3">
-      <GameMessage onStage tone={message.tone}>{message.text || (peeking ? 'Guarde na memória: as cartas já vão virar.' : 'Ache a carta que completa cada uma.')}</GameMessage>
+      <GameMessage onStage tone={message.tone}>{message.text || (peeking ? 'Guarde na memória: as cartas já vão virar.' : pictured ? 'Junte cada foto com o texto dela.' : 'Ache a carta que completa cada uma.')}</GameMessage>
       <p className="m-0 shrink-0 text-base text-white/75 tabular-nums">{moves} {moves === 1 ? 'jogada' : 'jogadas'}</p>
     </div>
     <p className="sr-only">{found.length} de {pairs.length} pares encontrados</p>
@@ -93,7 +95,8 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: Boar
         const place = found.indexOf(number);
         const open = peeking || revealed.includes(card) || place >= 0;
         return <MemoryCard disabled={open || revealed.length === 2} first={card % 2 === 0} found={place >= 0 ? place + 1 : null} key={card} onTurn={() => turn(card)}
-          open={open} place={position + 1} shaking={shaking.includes(card)} text={(card % 2 === 0 ? pairs[number]?.first : pairs[number]?.second) ?? ''} wordy={longest > 40} />;
+          open={open} picture={card % 2 === 0 ? pairs[number]?.imageUrl ?? null : null} place={position + 1} plain={card % 2 === 1 && !!pairs[number]?.imageUrl}
+          shaking={shaking.includes(card)} text={(card % 2 === 0 ? pairs[number]?.first : pairs[number]?.second) ?? ''} wordy={longest > 40} />;
       })}
     </div>
   </div>;

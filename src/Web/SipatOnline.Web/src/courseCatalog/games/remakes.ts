@@ -60,7 +60,9 @@ function ofGroups(groups: NonNullable<GameContent['groups']>): Remake[] {
 function ofWords(pairs: Pair[]): Remake[] {
   const written = pairs.map(({ first }) => boardWord(first));
   const words = pairs.filter(({ second }, place) => second.length <= limits.gameText && fitsOnBoard(written[place]) && written.indexOf(written[place]) === place).slice(0, limits.mostPieces);
-  return words.length >= limits.fewestPieces ? [made('WordSearch', { pairs: words }), made('SecretWord', { pairs: words })] : [];
+  // a picture belongs to the cards of the memory game: the games of letters take the words only
+  const plain = words.map(({ first, second }) => ({ first, second }));
+  return plain.length >= limits.fewestPieces ? [made('WordSearch', { pairs: plain }), made('SecretWord', { pairs: plain })] : [];
 }
 
 /** How many alternatives a question made here has, when there are enough of them. */

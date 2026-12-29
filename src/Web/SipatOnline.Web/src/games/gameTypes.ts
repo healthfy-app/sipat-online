@@ -1,11 +1,17 @@
 import { Brain, Layers, Lightbulb, ListOrdered, MessageCircleQuestion, PackageOpen, Puzzle, Scissors, Search, Signpost, TextCursorInput, TextSearch, type LucideIcon } from 'lucide-react';
-import type { GamificationGameType } from '@/api';
+import type { GameModule, GamificationGameType } from '@/api';
 
 interface GameTypeLook {
   label: string;
   icon: LucideIcon;
   /** Short how-to shown on the opening screen. */
   howTo: string[];
+}
+
+/** How this game is played: the memory game says so when its cards are pictures and texts. */
+export function howToOf({ gameType, content }: Pick<GameModule, 'gameType' | 'content'>): string[] {
+  const { howTo } = gameLooks[gameType];
+  return gameType === 'Memory' && content?.pairs?.some(pair => pair.imageUrl) ? [howTo[0], 'Junte cada foto com o texto dela.', ...howTo.slice(2)] : howTo;
 }
 
 export const gameLooks: Record<GamificationGameType, GameTypeLook> = {

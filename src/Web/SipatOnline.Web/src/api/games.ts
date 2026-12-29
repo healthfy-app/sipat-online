@@ -37,7 +37,8 @@ export interface GameModule {
 export interface GameContent {
   imageUrl: string | null;
   items: string[] | null;
-  pairs: { first: string; second: string }[] | null;
+  /** In the memory game, a pair with a picture shows it on the first card and the text on the other. */
+  pairs: { first: string; second: string; imageUrl?: string | null }[] | null;
   risks: { label: string; x: number; y: number; width: number; height: number }[] | null;
   columns: number;
   /** Seguro ou arriscado and Corta o risco: situations the participant judges. */

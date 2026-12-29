@@ -24,7 +24,7 @@ internal static class GameContentRules
 
     private static bool HasPairs(GameContent content) =>
         content.Pairs is { Count: >= GameLimits.MinimumPieces and <= GameLimits.MaximumPieces } pairs &&
-        pairs.All(pair => pair is not null && IsText(pair.First) && IsText(pair.Second));
+        pairs.All(pair => pair is not null && IsText(pair.First) && IsText(pair.Second) && (pair.ImageUrl is null || IsPictureAddress(pair.ImageUrl)));
 
     /// <summary>Items that are all different: the same one twice would have two right places.</summary>
     private static bool IsOrdering(GameContent content) =>

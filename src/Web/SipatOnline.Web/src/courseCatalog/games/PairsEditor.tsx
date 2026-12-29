@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { boardWord, fitsOnBoard } from '@/games/words/boardWord';
 import { limits } from '@/lib/limits';
+import { cn } from '@/lib/utils';
+import PairPhoto from './PairPhoto';
 import { useRowFocus } from './useRowFocus';
 
 type Pair = NonNullable<GameContent['pairs']>[number];
@@ -15,7 +17,7 @@ const word = { first: 'Palavra', second: 'O que quer dizer', add: 'Adicionar pal
 const kinds = {
   Memory: {
     first: 'Carta', second: 'Combina com', add: 'Adicionar par', isWord: false,
-    about: `De ${limits.fewestPieces} a ${limits.mostPieces} pares. As duas cartas se completam: o equipamento e o que ele protege, a placa e o que ela diz.`,
+    about: `De ${limits.fewestPieces} a ${limits.mostPieces} pares. Com foto, uma carta mostra a foto e a outra o texto que combina com ela: o equipamento e o que ele protege, a placa e o que ela diz. Sem foto, as duas cartas são de texto.`,
   },
   WordSearch: { ...word, about: `${aboutWords} Cada partida esconde até ${limits.hiddenWords} delas.` },
   SecretWord: { ...word, about: `${aboutWords} Cada partida sorteia até ${limits.guessedWords} delas.` },
@@ -30,6 +32,7 @@ const pastedPairs = (text: string): Pair[] => text.split(/\r?\n/).filter(line =>
 /** The pairs of a game, a row each: the cards that go together, or the words with what they mean. */
 export default function PairsEditor({ kind, pairs, onChange }: { kind: keyof typeof kinds; pairs: Pair[]; onChange: (pairs: Pair[]) => void }) {
   const { first, second, add, about, isWord } = kinds[kind];
+  const pictured = kind === 'Memory';
   const { rowAt, focusRow } = useRowFocus();
   const update = (index: number, change: Partial<Pair>) => onChange(pairs.map((pair, current) => (current === index ? { ...pair, ...change } : pair)));
   const written = pairs.map(pair => boardWord(pair.first));
@@ -38,7 +41,9 @@ export default function PairsEditor({ kind, pairs, onChange }: { kind: keyof typ
     const found = pastedPairs(event.clipboardData.getData('text'));
     if (found.length < 2) return;
     event.preventDefault();
-    onChange([...pairs.slice(0, index), ...found, ...pairs.slice(index + 1).filter(pair => pair.first || pair.second)].slice(0, limits.mostPieces));
+    // the row the list lands on keeps its picture
+  found[0] = { ...found[0], imageUrl: pairs[index].imageUrl };
+    onChange([...pairs.slice(0, index), ...found, ...pairs.slice(index + 1).filter(pair => pair.first || pair.second || pair.imageUrl)].slice(0, limits.mostPieces));
   }
 
   function wrongWith(index: number) {
@@ -52,16 +57,18 @@ export default function PairsEditor({ kind, pairs, onChange }: { kind: keyof typ
     <ol className="m-0 grid list-none gap-2.5 p-0">
       {pairs.map((pair, index) => {
         const wrong = wrongWith(index);
-        const required = index < limits.fewestPieces || !!pair.first || !!pair.second;
-        return <li className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-start gap-2 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:rounded-lg max-sm:border max-sm:border-border max-sm:p-2" key={index}>
+        const required = index < limits.fewestPieces || !!pair.first || !!pair.second || !!pair.imageUrl;
+        return <li className={cn('grid items-start gap-2 max-sm:rounded-lg max-sm:border max-sm:border-border max-sm:p-2',
+          pictured ? 'grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)_auto] max-sm:grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] max-sm:grid-cols-[minmax(0,1fr)_auto]')} key={index}>
+          {pictured && <PairPhoto imageUrl={pair.imageUrl} onImage={imageUrl => update(index, { imageUrl })} row={index + 1} />}
           <div className="grid gap-1">
             <Input aria-invalid={wrong ? true : undefined} aria-label={`${first} ${index + 1}`} maxLength={limits.gameText} onChange={event => update(index, { first: event.target.value })} onPaste={event => paste(event, index)}
-              placeholder={index === 0 ? 'Ex.: Capacete' : first} ref={rowAt(index)} required={required} value={pair.first} />
+              placeholder={pair.imageUrl ? 'O que a foto mostra' : index === 0 ? 'Ex.: Capacete' : first} ref={rowAt(index)} required={required} value={pair.first} />
             {wrong && <span className="text-xs font-medium text-destructive" role="alert">{wrong}</span>}
           </div>
-          <Input aria-label={`${second} ${index + 1}`} className="max-sm:col-span-2" maxLength={limits.gameText} onChange={event => update(index, { second: event.target.value })}
+          <Input aria-label={`${second} ${index + 1}`} className={pictured ? 'max-sm:col-span-3' : 'max-sm:col-span-2'} maxLength={limits.gameText} onChange={event => update(index, { second: event.target.value })}
             placeholder={index === 0 ? 'Ex.: Protege a cabeça' : second} required={required} value={pair.second} />
-          <Button aria-label={`Remover a linha ${index + 1}`} className="max-sm:col-start-2 max-sm:row-start-1" disabled={pairs.length <= limits.fewestPieces}
+          <Button aria-label={`Remover a linha ${index + 1}`} className={cn('max-sm:row-start-1', pictured ? 'max-sm:col-start-3' : 'max-sm:col-start-2')} disabled={pairs.length <= limits.fewestPieces}
             onClick={() => onChange(pairs.filter((_, current) => current !== index))} size="icon-sm" variant="ghost"><Trash2 /></Button>
         </li>;
       })}

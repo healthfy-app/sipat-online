@@ -21,6 +21,10 @@ export const contentToEdit = (content: GameContent | null | undefined): GameCont
 });
 
 const tidy = (lines: string[] | null | undefined) => (lines ?? []).map(line => line.trim()).filter(Boolean);
+/** The pairs that were written, and of each its picture only in the game that shows it. */
+const tidyPairs = (pairs: GameContent['pairs'], pictured: boolean) => (pairs ?? [])
+  .map(({ first, second, imageUrl }) => ({ first: first.trim(), second: second.trim(), ...(pictured && imageUrl?.trim() ? { imageUrl: imageUrl.trim() } : {}) }))
+  .filter(({ first, second }) => first || second);
 
 /** What is kept of what was written: only what this kind of game is made of, without the spaces and the lines left empty. */
 export function contentOf(type: GamificationGameType, content: GameContent): GameContent | null {
@@ -30,7 +34,8 @@ export function contentOf(type: GamificationGameType, content: GameContent): Gam
     case 'Puzzle': return { ...noContent, imageUrl, columns: content.columns };
     case 'RiskSpotting': return { ...noContent, imageUrl, risks: content.risks };
     case 'Ordering': case 'FillGap': return { ...noContent, items: tidy(content.items) };
-    case 'Memory': case 'WordSearch': case 'SecretWord': return { ...noContent, pairs: (content.pairs ?? []).map(({ first, second }) => ({ first: first.trim(), second: second.trim() })).filter(({ first, second }) => first || second) };
+    case 'Memory': return { ...noContent, pairs: tidyPairs(content.pairs, true) };
+    case 'WordSearch': case 'SecretWord': return { ...noContent, pairs: tidyPairs(content.pairs, false) };
     case 'Sorting': return { ...noContent, groups: (content.groups ?? []).map(({ label, items }) => ({ label: label.trim(), items: tidy(items) })) };
     default: return { ...noContent, cards: (content.cards ?? []).map(card => ({ ...card, text: card.text.trim(), explanation: card.explanation?.trim() || null })) };
   }
