@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.75.2', date: '29/12/2026', title: 'Certificados no mesmo padrão',
+    changes: [
+      { kind: 'melhoria', text: 'Em "Meus certificados", todos os cartões seguem o mesmo padrão: título, dias, situação e botão ficam na mesma linha de um cartão para o outro.' },
+    ],
+  },
+  {
     version: '1.75.1', date: '29/12/2026', title: 'A logo da empresa no lugar, também no celular estreito',
     changes: [
       { kind: 'correcao', text: 'No celular de tela estreita, a logo da empresa não encosta mais na borda no ranking dos jogos e na tela de montar o boneco.' },
