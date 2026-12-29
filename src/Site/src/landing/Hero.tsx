@@ -5,6 +5,8 @@ import { cn } from '../lib/cn';
 import { digitsOf } from '../lib/forms';
 import { scrollToPart, Words } from '../lib/motion';
 import { bracketText, peopleFrom } from '../plans';
+import { SeasonLights } from '../season/SeasonLights';
+import { YearBoard } from '../season/YearBoard';
 
 const proof = ['Sem burocracias', 'Customizável', 'Não necessita instalação de aplicativos', 'Certificados individuais'];
 
@@ -14,6 +16,8 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
   return (
     <section id="topo" className="relative isolate overflow-clip bg-forest-900 text-white">
       <Backdrop />
+      <SeasonLights />
+      <YearBoard />
       <div className={cn(container, 'grid items-center gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 lg:pt-20 lg:pb-28')}>
         <div className="flex min-w-0 flex-col gap-6">
           <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/8 px-3.5 py-2 text-sm font-semibold text-moss-89 ring-1 ring-white/10 motion-safe:animate-rise">

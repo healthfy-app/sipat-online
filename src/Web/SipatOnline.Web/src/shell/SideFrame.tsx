@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import LanguageSwitch from '@/i18n/LanguageSwitch';
 import { cn } from '@/lib/utils';
+import { SeasonLights } from '@/season/SeasonLights';
+import { YearBoard } from '@/season/YearBoard';
 import type { TenantBranding } from '@/api';
 import { MenuPlace } from './menuPlace';
 import { SidebarAccount } from './SidebarAccount';
@@ -52,11 +54,12 @@ export function SideFrame({ tenant, home, medal, links, name, role, profile, sig
   return <>
     <aside aria-label="Navegação principal" className={cn(aside, hidden && 'hidden')}>
       {/* a wide logo and its medal center together as one group on a phone; from the desktop up they start at the left */}
-      <div className="mb-3 flex min-w-0 items-center gap-2 border-b border-edge px-2 pt-1 pb-[0.9rem] min-[861px]:justify-start max-[861px]:mr-2 max-[861px]:mb-0 max-[861px]:flex-none max-[861px]:border-0 max-[861px]:p-0 max-[861px]:has-data-wide-logo:justify-center">
+      <div className="relative mb-3 flex min-w-0 items-center gap-2 border-b border-edge px-2 pt-1 pb-[0.9rem] min-[861px]:justify-start max-[861px]:mr-2 max-[861px]:mb-0 max-[861px]:flex-none max-[861px]:border-0 max-[861px]:p-0 max-[861px]:has-data-wide-logo:justify-center">
         <Link aria-label={`${tenant.tenantName} - início`} className="inline-flex min-w-0 flex-auto max-[861px]:has-data-wide-logo:flex-[0_1_auto] min-[861px]:flex-[1_1_0]" to={home}>
           <TenantIdentity tenant={tenant} place="menu" wideFrom={1.6} />
         </Link>
         {medal}
+        {tenant.tenantKey === 'platform' && <><SeasonLights place="menu" /><YearBoard place="menu" /></>}
       </div>
       {/* on the phone the bar keeps only the logo and this button; the links and "Sair" open in a side panel */}
       <div className="contents max-[861px]:hidden">{links}</div>

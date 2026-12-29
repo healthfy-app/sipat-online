@@ -63,6 +63,17 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Compone
   );
 }
 
+/** Something the menu turns on and off; while it is on it has the check. The menu stays open, so several can be changed. */
+export function DropdownMenuCheckboxItem({ className, children, onSelect, ...props }: ComponentProps<typeof DropdownPrimitive.CheckboxItem>) {
+  return (
+    <DropdownPrimitive.CheckboxItem className={cn(item, 'pr-9', className)} data-slot="dropdown-menu-checkbox-item"
+      onSelect={onSelect ?? (event => event.preventDefault())} {...props}>
+      {children}
+      <DropdownPrimitive.ItemIndicator className="absolute top-1/2 right-2.5 -translate-y-1/2"><Check aria-hidden="true" className="text-primary!" /></DropdownPrimitive.ItemIndicator>
+    </DropdownPrimitive.CheckboxItem>
+  );
+}
+
 export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof DropdownPrimitive.Separator>) {
   return <DropdownPrimitive.Separator className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />;
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
+using SipatOnline.Sipats.Application.Calendar;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Application.TrainingLinks;
 using SipatOnline.Sipats.Application.Window;
@@ -25,6 +26,7 @@ public static class SipatsModule
         services.AddScoped<SipatEventCreation>();
         services.AddScoped<ManagedSipatEvents>();
         services.AddScoped<ITrainingAddresses, EfTrainingAddresses>();
+        services.AddScoped<ISipatCalendarQueries, EfSipatCalendarQueries>();
         services.AddUseCases(typeof(CreateSipatEvent).Assembly);
         return services;
     }

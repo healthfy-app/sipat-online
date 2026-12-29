@@ -15,6 +15,7 @@ public sealed class PartnerIsNotACompanyTests
         "/api/platform/video-likes",
         "/api/platform/playback-quality",
         "/api/platform/finance",
+        "/api/platform/sipat-calendar",
     ];
 
     [DockerFact]
