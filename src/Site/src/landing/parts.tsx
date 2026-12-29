@@ -45,3 +45,6 @@ export function FromPlan({ having, light = false }: { having: keyof typeof planW
     </span>
   );
 }
+
+/** The title of a large card inside a part of the page. */
+export const cardTitle = 'font-display text-[clamp(1.75rem,3vw,2.125rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-balance';

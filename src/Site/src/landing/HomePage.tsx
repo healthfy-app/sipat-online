@@ -14,6 +14,7 @@ import { Partners } from './Partners';
 import { PartnerDialog } from '../partner/PartnerDialog';
 import { Content } from './Content';
 import { Faq } from './Faq';
+import { ForEveryone } from './ForEveryone';
 import { Games } from './Games';
 import { useAwayParts } from '../lib/motion';
 import { Hero } from './Hero';
@@ -49,6 +50,7 @@ export default function HomePage() {
         <Content />
         <Characters />
         <Games />
+        <ForEveryone />
         <Draws />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} onPartner={() => setPartner(true)} />
         <Quiz answers={answers} onAnswer={setAnswers} />
