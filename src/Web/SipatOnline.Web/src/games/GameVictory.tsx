@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw, Star, ThumbsDown, ThumbsUp, Trophy } from 'lucide-react';
 import { CountUp } from '@/components/ui/count-up';
@@ -6,6 +6,8 @@ import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { GameConfetti } from './GameConfetti';
 import { formatSeconds, prefersReducedMotion, type GameResult } from './gameKit';
+import { GameReviewList } from './GameReviewList';
+import { play } from './sound';
 import { pop, rise, stageButton } from './stageLooks';
 
 const verdicts = { 3: 'Perfeito!', 2: 'Mandou bem!', 1: 'Concluído!' } as const;
@@ -27,6 +29,12 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
   const accuracy = total ? Math.round(result.hits / total * 100) : 100;
   const reduced = prefersReducedMotion();
   const celebrate = result.stars >= 2 && !reduced;
+  // each star sounds as it lands
+  useEffect(() => {
+    const timers = Array.from({ length: result.stars }, (_, place) => window.setTimeout(() => play('star', place * 2), reduced ? 0 : 330 + place * 180));
+    if (result.stars >= 2) timers.push(window.setTimeout(() => play('win'), reduced ? 0 : 950));
+    return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [result.stars, reduced]);
   const [liked, setLiked] = useState<boolean | null>(null);
   const likeId = useId();
   const react = (answer: boolean) => {
@@ -72,6 +80,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
       <button autoFocus className={cn(stageButton.gold, 'min-w-44')} onClick={onContinue} type="button">Continuar</button>
       <button className={stageButton.quiet} onClick={onReplay} type="button"><RotateCcw aria-hidden="true" className="size-4" />Jogar de novo</button>
     </motion.div>
+    {!!result.review?.length && <motion.div className="grid w-full justify-items-center" variants={rise}><GameReviewList review={result.review} /></motion.div>}
     {onReact && <motion.div className="grid w-full max-w-md justify-items-center gap-2.5 border-0 border-t border-solid border-white/12 pt-4" variants={rise}>
       <p className="m-0 text-sm font-semibold text-white/75" id={likeId}>
         {liked === null ? 'Gostou deste jogo?' : liked ? 'Que bom! Obrigado por contar.' : 'Obrigado por contar. Vamos melhorar.'}
