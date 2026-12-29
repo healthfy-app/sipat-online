@@ -4,14 +4,12 @@ import { Field } from '@/components/ui/field';
 import { NativeSelect, Textarea } from '@/components/ui/input';
 import GameImageField from './GameImageField';
 import GameRiskAreas from './GameRiskAreas';
+import GroupsEditor from './GroupsEditor';
+import PairsEditor from './PairsEditor';
 import SafeCardsEditor from './SafeCardsEditor';
+import SentencesEditor from './SentencesEditor';
 
-export const emptyGameContent: GameContent = {
-  imageUrl: '', items: [], pairs: [], risks: [], columns: 2,
-  cards: [{ text: '', safe: false, explanation: '' }, { text: '', safe: true, explanation: '' }, { text: '', safe: false, explanation: '' }],
-};
-
-/** Conteúdo dos jogos que não são de perguntas (quebra-cabeça, memória, ordenação, caça aos riscos). */
+/** What the games that ask no questions are made of: a way of writing it for each kind. */
 export default function GameContentEditor({ type, content, onChange }: {
   type: GamificationGameType;
   content: GameContent;
@@ -35,18 +33,11 @@ export default function GameContentEditor({ type, content, onChange }: {
         </Field>
       )}
 
-      {type === 'Memory' && (
-        <Field hint="De 2 a 12 pares, um por linha: Capacete|Protege a cabeça" htmlFor="game-pairs" label="Pares de cartas">
-          <Textarea id="game-pairs" required rows={6}
-            value={(content.pairs ?? []).map((pair) => `${pair.first}|${pair.second}`).join('\n')}
-            onChange={(event) => patch({
-              pairs: event.target.value.split('\n').map((line) => {
-                const [first, ...rest] = line.split('|');
-                return { first, second: rest.join('|') };
-              }),
-            })} />
-        </Field>
-      )}
+      {(type === 'Memory' || type === 'WordSearch' || type === 'SecretWord') && <PairsEditor kind={type} onChange={(pairs) => patch({ pairs })} pairs={content.pairs ?? []} />}
+
+      {type === 'FillGap' && <SentencesEditor onChange={(items) => patch({ items })} sentences={content.items ?? []} />}
+
+      {type === 'Sorting' && <GroupsEditor groups={content.groups ?? []} onChange={(groups) => patch({ groups })} />}
 
       {type === 'Ordering' && (
         <Field hint="De 2 a 12 etapas diferentes, uma por linha. O jogo vai embaralhá-las." htmlFor="game-ordered-items" label="Etapas na ordem correta">
@@ -55,9 +46,7 @@ export default function GameContentEditor({ type, content, onChange }: {
         </Field>
       )}
 
-      {type === 'SafeOrRisky' && (
-        <SafeCardsEditor cards={content.cards?.length ? content.cards : emptyGameContent.cards!} onChange={(cards) => patch({ cards })} />
-      )}
+      {(type === 'SafeOrRisky' || type === 'RiskCut') && <SafeCardsEditor cards={content.cards ?? []} onChange={(cards) => patch({ cards })} />}
 
       {type === 'RiskSpotting' && <GameRiskAreas content={content} onPatch={patch} />}
     </fieldset>
