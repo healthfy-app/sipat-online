@@ -11,4 +11,8 @@ public sealed record CalendarTrainingRow(
     SipatEventStatus Status,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    IReadOnlyList<CalendarDay> Days);
+    IReadOnlyList<CalendarDay> Days)
+{
+    /// <summary>The training as the calendar shows it.</summary>
+    public CalendarTraining OnCalendar() => new(Id, CompanyId, Title, Status == SipatEventStatus.Published, TrainingStretch.Of(StartsAt, EndsAt, Days));
+}

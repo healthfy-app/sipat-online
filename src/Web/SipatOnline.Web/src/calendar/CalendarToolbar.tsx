@@ -1,13 +1,11 @@
-import { CalendarDays, ChevronLeft, ChevronRight, List, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, List, Search, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { heroAction } from '@/components/ui/hero';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { spans, type Span } from './calendarView';
 import { monthLabel } from './calendarWords';
 import { addMonths } from './months';
-
-const spanNames: Record<Span, string> = { 1: 'Mês', 3: '3 meses', 6: '6 meses', 12: 'Ano' };
 
 /** A choice is written, or drawn: then `label` says it to who does not see the drawing. */
 interface Choice<Value> { value: Value; label: string; icon?: LucideIcon }
@@ -40,30 +38,29 @@ function Segments<Value extends string | number>({ label, value, choices, onChan
   );
 }
 
-/** What the bar changes: each one says the new value, and the page puts it in the address. */
+/** What the bar changes: each one says the new value, and the page puts it where it is kept. */
 export interface ToolbarActions {
-  /** The first month to show; null goes back to the current one. */
+  /** The month to show; null goes back to the current one. */
   onMonth: (month: string | null) => void;
-  onSpan: (span: Span) => void;
+  onSearch: (search: string) => void;
   onList: (list: boolean) => void;
   onDrafts: (shown: boolean) => void;
   onDemos: (shown: boolean) => void;
 }
 
 /**
- * The bar that moves the calendar, in one line: a month back or forward, the months on the screen by name, the way back
- * to today, how many months, and the list in the place of the drawing. What is rarely changed (drafts, demonstrations)
- * waits in a menu.
+ * The bar that moves the calendar, in one line: a month back or forward, the month by name, the way back to today, the
+ * search of a company, and the list in the place of the calendar. What is rarely changed (drafts, demonstrations) waits
+ * in a menu.
  */
-export function CalendarToolbar({ month, span, list, drafts, demos, isCurrent, actions }: {
-  month: string; span: Span; list: boolean; drafts: boolean;
-  /** Whether demonstrations are shown; null when no company of these months is one, and there is nothing to choose. */
+export function CalendarToolbar({ month, search, list, drafts, demos, isCurrent, actions }: {
+  month: string; search: string; list: boolean; drafts: boolean;
+  /** Whether demonstrations are shown; null when no company of the year is one, and there is nothing to choose. */
   demos: boolean | null;
-  /** These months already start in the current one. */
+  /** The month is the current one. */
   isCurrent: boolean;
   actions: ToolbarActions;
 }) {
-  const last = addMonths(month, span - 1);
   const filtered = !drafts || demos === true;
   return (
     <>
@@ -72,14 +69,14 @@ export function CalendarToolbar({ month, span, list, drafts, demos, isCurrent, a
           <Button aria-label="Mês anterior" className={heroAction} onClick={() => actions.onMonth(addMonths(month, -1))} size="icon-sm" variant="outline"><ChevronLeft /></Button>
           <Button aria-label="Próximo mês" className={heroAction} onClick={() => actions.onMonth(addMonths(month, 1))} size="icon-sm" variant="outline"><ChevronRight /></Button>
         </div>
-        <p aria-live="polite" className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[0.9375rem] font-bold tracking-[-0.01em] text-forest">
-          <span className="first-letter:uppercase">{monthLabel(month)}</span>
-          {span > 1 && <><span aria-hidden="true" className="font-normal text-ink-soft">–</span><span>{monthLabel(last)}</span></>}
-        </p>
+        <p aria-live="polite" className="m-0 text-[0.9375rem] font-bold tracking-[-0.01em] text-forest first-letter:uppercase">{monthLabel(month)}</p>
         {!isCurrent && <Button className="rounded-full" onClick={() => actions.onMonth(null)} size="sm" variant="ghost">Hoje</Button>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Segments choices={spans.map(value => ({ value, label: spanNames[value] }))} label="Meses mostrados" onChange={actions.onSpan} value={span} />
+      <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
+        <label className="relative flex min-w-0 items-center text-muted-foreground max-sm:flex-[1_1_100%]">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
+          <Input aria-label="Buscar empresa" className="h-9 rounded-full pl-9 sm:w-60" onChange={event => actions.onSearch(event.target.value)} placeholder="Buscar empresa" type="search" value={search} />
+        </label>
         <Segments
           choices={[{ value: 'calendar', label: 'Calendário', icon: CalendarDays }, { value: 'list', label: 'Lista', icon: List }]}
           label="Como ver"
