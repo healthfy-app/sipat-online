@@ -28,15 +28,15 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
 
     <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]', pinned && 'max-lg:pb-0')}>
       {!embedded && <header className="flex items-center justify-between gap-4">
-        <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" onClick={back.onClick} to={back.to}>
+        <Link className="group -ml-2 inline-flex min-h-11 max-sm:shrink-[99] items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" onClick={back.onClick} to={back.to}>
           <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
           {back.label}
         </Link>
-        {/* whose page this is, and the product it runs on */}
-        <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75 max-sm:shrink-0">
+        {/* whose page this is, and the product it runs on; on a narrow phone the way back wraps first, and only then the company's logo gets smaller */}
+        <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75">
           <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5" height={44} src="/favicon.svg" width={44} />
           <span aria-hidden="true" className={cn('h-6 w-px shrink-0 bg-white/20', !tenantLogo && 'max-sm:hidden')} />
-          {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
+          {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5 max-sm:min-w-0 max-sm:shrink" src={tenantLogo} />}
           <span className="truncate max-sm:hidden" data-no-translate>{tenantName}</span>
         </div>
       </header>}
