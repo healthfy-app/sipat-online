@@ -1,7 +1,8 @@
 import { editorBase } from './catalog';
 import { request, requestJson, trainingEditor } from './http';
 
-export type GamificationGameType = 'Quiz' | 'RiskSpotting' | 'Puzzle' | 'Memory' | 'Scenario' | 'Ordering' | 'SafeOrRisky';
+export type GamificationGameType = 'Quiz' | 'RiskSpotting' | 'Puzzle' | 'Memory' | 'Scenario' | 'Ordering' | 'SafeOrRisky'
+  | 'Sorting' | 'FillGap' | 'WordSearch' | 'SecretWord' | 'RiskCut';
 
 /** How hard a game plays; medium is how every game was before the levels. */
 export type GameDifficulty = 'Easy' | 'Medium' | 'Hard';
@@ -39,9 +40,13 @@ export interface GameContent {
   pairs: { first: string; second: string }[] | null;
   risks: { label: string; x: number; y: number; width: number; height: number }[] | null;
   columns: number;
-  /** Seguro ou arriscado: situations the participant judges. */
+  /** Seguro ou arriscado and Corta o risco: situations the participant judges. */
   cards?: GameCard[] | null;
+  /** Separa certo: the groups, each with its cards. */
+  groups?: GameGroup[] | null;
 }
+
+export interface GameGroup { label: string; items: string[] }
 
 export interface GameCard { text: string; safe: boolean; explanation: string | null; number?: number | null }
 

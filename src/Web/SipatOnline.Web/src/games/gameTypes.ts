@@ -1,4 +1,4 @@
-import { Brain, Layers, ListOrdered, MessageCircleQuestion, Puzzle, Search, Signpost, type LucideIcon } from 'lucide-react';
+import { Brain, Layers, Lightbulb, ListOrdered, MessageCircleQuestion, PackageOpen, Puzzle, Scissors, Search, Signpost, TextCursorInput, TextSearch, type LucideIcon } from 'lucide-react';
 import type { GamificationGameType } from '@/api';
 
 interface GameTypeLook {
@@ -27,7 +27,7 @@ export const gameLooks: Record<GamificationGameType, GameTypeLook> = {
   },
   Puzzle: {
     label: 'Quebra-cabeça', icon: Puzzle,
-    howTo: ['Arraste uma peça sobre outra para trocar as duas.', 'Ou clique em duas peças, uma depois da outra.', 'Peças no lugar certo travam sozinhas.'],
+    howTo: ['Arraste cada peça para o lugar dela.', 'Ou toque na peça e depois no lugar.', 'Olhe o desenho e o formato do encaixe.'],
   },
   SafeOrRisky: {
     label: 'Seguro ou arriscado?', icon: Layers,
@@ -36,5 +36,25 @@ export const gameLooks: Record<GamificationGameType, GameTypeLook> = {
   Ordering: {
     label: 'Ordenação', icon: ListOrdered,
     howTo: ['Arraste as etapas pela alça ou use as setas.', 'Monte o procedimento na ordem certa.', 'Acertar de primeira vale mais pontos.'],
+  },
+  Sorting: {
+    label: 'Separa certo', icon: PackageOpen,
+    howTo: ['Leia a carta da vez.', 'Arraste para a caixa certa, ou toque na caixa.', 'Acertos seguidos multiplicam seus pontos.'],
+  },
+  FillGap: {
+    label: 'Complete a frase', icon: TextCursorInput,
+    howTo: ['Leia a frase com um espaço vazio.', 'Arraste a palavra que falta, ou toque nela.', 'Acertos seguidos multiplicam seus pontos.'],
+  },
+  WordSearch: {
+    label: 'Caça-palavras', icon: TextSearch,
+    howTo: ['Arraste da primeira à última letra da palavra.', 'Ou toque na primeira letra e depois na última.', 'Travou? Peça uma dica.'],
+  },
+  SecretWord: {
+    label: 'Palavra secreta', icon: Lightbulb,
+    howTo: ['Leia a dica e escolha as letras da palavra.', 'Cada letra errada apaga uma luz.', 'Luz acesa no fim vale mais pontos.'],
+  },
+  RiskCut: {
+    label: 'Corta o risco', icon: Scissors,
+    howTo: ['Leia a situação antes que o tempo acabe.', 'É arriscada? Passe o dedo ou o mouse por cima e corte.', 'É segura? Deixe passar.'],
   },
 };

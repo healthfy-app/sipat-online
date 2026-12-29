@@ -90,6 +90,17 @@
   --color-cover-3: #275638;
   --color-cover-3-deep: #12301f;
 
+  /* the bins of selective collection, each with the colour resolution 275 of Conama gives it */
+  --color-bin-paper: #1f63b5;
+  --color-bin-plastic: #c5281c;
+  --color-bin-glass: #1c7f3f;
+  --color-bin-metal: #ffd02e;
+  --color-bin-wood: #22292d;
+  --color-bin-dangerous: #f28a1e;
+  --color-bin-organic: #6d4327;
+  --color-bin-radioactive: #6a3f9c;
+  --color-bin-general: #8b9592;
+
   /* near white and near grey */
   --color-mist-16: #f8fafb;
   --color-mist-17: #f7faf9;

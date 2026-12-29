@@ -18,7 +18,7 @@ export const hardSeconds = { question: 20, card: 12 } as const;
 
 const scoring: Record<GameDifficulty, string> = {
   Easy: 'Errar não quebra o combo e as estrelas saem com menos acertos. Vale menos pontos.',
-  Medium: 'O jogo como sempre foi.',
+  Medium: 'O nível comum do jogo.',
   Hard: 'As estrelas pedem mais acertos. Vale mais pontos.',
 };
 const changes: Partial<Record<GamificationGameType, Partial<Record<GameDifficulty, string>>>> = {
@@ -26,8 +26,13 @@ const changes: Partial<Record<GamificationGameType, Partial<Record<GameDifficult
   Scenario: { Easy: 'Menos atitudes erradas em cada situação.', Hard: `${hardSeconds.question} segundos para cada resposta.` },
   SafeOrRisky: { Hard: `${hardSeconds.card} segundos para cada carta.` },
   Memory: { Easy: 'As cartas aparecem por 4 segundos antes de começar.', Hard: 'As cartas erradas viram de volta mais rápido.' },
-  Puzzle: { Easy: 'Menos peças, até o mínimo de 4.', Hard: 'Mais peças e sem ver o modelo.' },
+  Puzzle: { Easy: 'Menos peças, até o mínimo de 4, e a imagem aparece de leve no fundo.', Hard: 'Mais peças e sem ver a imagem.' },
   Ordering: { Easy: 'A primeira etapa já vem no lugar.', Hard: 'Não mostra quais etapas estão no lugar certo.' },
+  RiskCut: { Easy: 'Mais tempo para ler cada situação.', Hard: 'Menos tempo para ler cada situação.' },
+  Sorting: { Easy: 'Só duas caixas abertas em cada carta.', Hard: `${hardSeconds.card} segundos para cada carta.` },
+  FillGap: { Easy: 'Só duas palavras para escolher.', Hard: `Mais palavras para escolher e ${hardSeconds.question} segundos para cada frase.` },
+  WordSearch: { Easy: 'As palavras ficam só deitadas ou em pé.', Hard: 'Aparece só a dica de cada palavra, que pode estar de trás para a frente.' },
+  SecretWord: { Easy: 'A primeira letra já vem aberta.', Hard: 'São 4 luzes em vez de 6.' },
 };
 
 /** What a level changes in a kind of game, for who makes it and who plays it. */
