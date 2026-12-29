@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { TenantBranding } from '@/api';
+import { SeasonMark } from '@/season/SeasonMark';
 import { identityLook, type IdentityPlace } from './identityLook';
 
 /**
@@ -29,6 +30,7 @@ export default function TenantIdentity({
   const wide = compact && isWideLogo;
   const alone = logoAlone && !!tenant.logoReference;
   const look = identityLook(place, wide);
+  const gear = <img alt="SIPAT Online" className={look.gear} height={48} src="/favicon.svg" width={48} />;
   return (
     <div className={look.box} data-wide-logo={wide || undefined}>
       {tenant.logoReference ? (
@@ -43,9 +45,10 @@ export default function TenantIdentity({
           }}
           src={tenant.logoReference}
         />
-      ) : (
-        <img alt="SIPAT Online" className={look.gear} height={48} src="/favicon.svg" width={48} />
-      )}
+      ) : tenant.tenantKey === 'platform' ? (
+        // the operation's gear is the only one that dresses up: a company's portal stays as it is
+        <span className="relative flex-none">{gear}<SeasonMark /></span>
+      ) : gear}
       {!alone && <span className={look.name} data-no-translate title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
     </div>
   );

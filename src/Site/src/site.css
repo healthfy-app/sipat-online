@@ -70,6 +70,9 @@
   --color-moss-737: #0e2b1f;
   --color-moss-855: #020d0a;
   --color-fern-430: #1f8c60;
+  --color-coral-401: #e0334f;
+  --color-coral-475: #c11f37;
+  --color-coral-618: #7d0f22;
 
   /* strong curves: an ease-out that answers at once, an ease-in-out for what travels across the screen */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -101,6 +104,10 @@
   --animate-dialog: dialog 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-backdrop: fade 220ms ease-out both;
   --animate-drop: drop 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-glow: glow 3.6s ease-in-out infinite alternate;
+  --animate-flap-away: flap-away 260ms ease-in 1s backwards;
+  --animate-flap-land: flap-land 340ms cubic-bezier(0.34, 1.4, 0.64, 1) 1260ms backwards;
+  --animate-burst: burst 700ms cubic-bezier(0.23, 1, 0.32, 1) 1500ms backwards;
 
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
   @keyframes word { from { transform: translateY(110%); } }
@@ -126,6 +133,10 @@
   @keyframes settle { from { transform: scale(1.12); } to { transform: scale(1); } }
   @keyframes dialog { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
   @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+  @keyframes glow { to { opacity: 1; } }
+  @keyframes flap-away { from { opacity: 1; transform: rotateX(0deg); } 99% { opacity: 1; transform: rotateX(-90deg); } }
+  @keyframes flap-land { from { transform: rotateX(90deg); } }
+  @keyframes burst { from { opacity: 0; transform: scale(0.2); } }
 }
 
 /*
