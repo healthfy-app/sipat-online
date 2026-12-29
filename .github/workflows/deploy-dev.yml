@@ -2,6 +2,8 @@ name: Deploy dev
 
 # Every push to the dev branch (a merged PR, already tested by its CI) goes straight to the dev VM (GitHub environment
 # "dev"). Run it by hand with run_tests to test again first.
+# With the VM off (Azure stops it), a push warns and skips the deploy instead of failing. The VM does not catch up by
+# itself: once it is back on, run this by hand. A run by hand never skips.
 on:
   push:
     branches: [dev]
@@ -36,11 +38,45 @@ jobs:
     if: inputs.run_tests
     uses: ./.github/workflows/ci.yml
 
+  vm:
+    name: VM on
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # DEPLOY_HOST is a variable of the environment
+    environment: dev
+    outputs:
+      state: ${{ steps.probe.outputs.state }}
+    steps:
+      # off = neither SSH nor the site answers, three times over. With only SSH out, the VM is on: the deploy goes ahead
+      # and shows its own error
+      - name: Look for the VM
+        id: probe
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          [ -n "$DEPLOY_HOST" ] || { echo "::error::DEPLOY_HOST is empty in the dev environment"; exit 1; }
+          for attempt in 1 2 3; do
+            for port in 22 443 80; do
+              if timeout 8 bash -c '</dev/tcp/"$0"/"$1"' "$DEPLOY_HOST" "$port" 2>/dev/null; then
+                echo "Port $port answers: the VM is on."
+                echo "state=on" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            echo "Attempt $attempt: no answer on ports 22, 443 and 80."
+            [ "$attempt" = 3 ] || sleep 10
+          done
+          echo "state=off" >> "$GITHUB_OUTPUT"
+          message="A VM da dev não responde (parece desligada): esta versão NÃO foi para a dev. Ligue a VM no portal da Azure e rode o Deploy dev à mão."
+          echo "::warning title=Deploy dev pulado::$message"
+          echo "### Deploy dev pulado"$'\n\n'"$message" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy
-    # skipped tests are fine (the PR ran them); failed tests stop the deploy
-    if: ${{ !cancelled() && contains(fromJSON('["success", "skipped"]'), needs.verify.result) }}
-    needs: verify
+    # skipped tests are fine (the PR ran them); failed tests stop the deploy. Only a VM known to be off skips it
+    if: ${{ !cancelled() && contains(fromJSON('["success", "skipped"]'), needs.verify.result) && needs.vm.outputs.state != 'off' }}
+    needs: [verify, vm]
     uses: ./.github/workflows/deploy-vm.yml
     # the images are signed with the workflow's OIDC identity and get a provenance attestation
     permissions:
