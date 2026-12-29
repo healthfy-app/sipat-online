@@ -6198,6 +6198,7 @@ const es: Dictionary = {
   "Travou? Peça uma dica.": "¿Te trabaste? Pide una pista.",
   "Treinamento": "Capacitación",
   "Treinamento aberto": "Capacitación abierta",
+  "Treinamento concluído": "Capacitación completada",
   "Treinamento concluído. Parabéns!": "Capacitación completada. ¡Felicidades!",
   "Treinamento da empresa": "Capacitación de la empresa",
   "treinamento de unidade.": "capacitación de unidad.",
