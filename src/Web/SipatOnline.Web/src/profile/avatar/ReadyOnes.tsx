@@ -37,15 +37,15 @@ export function ReadyOnes({ tenantName, mine, onPick, onBack }: {
   return <motion.div animate="shown" className="mt-3 grid gap-5 max-lg:pb-8 lg:mt-6 lg:gap-7" initial={reduced ? false : 'hidden'} transition={{ staggerChildren: 0.07 }}>
     <motion.div className="grid justify-items-start gap-2" variants={rise}>
       <Eyebrow icon={UserRound} named>{tenantName}</Eyebrow>
-      <h1 className="m-0 font-display text-[clamp(1.75rem,6vw,2.75rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance text-white">Escolha o seu boneco</h1>
+      <h1 className="m-0 font-display text-[clamp(1.75rem,6vw,2.75rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance text-white">Escolha o seu avatar</h1>
       <p className="m-0 text-lg leading-snug text-white/85">Toque no mais parecido com você. Depois você muda o que quiser.</p>
     </motion.div>
     <motion.div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6" variants={rise}>
-      {readyLooks.map((look, at) => <ReadyOne key={at} look={look} name={`Boneco ${at + 1}: ${chosen(fields.hair, look.hair).label}`} onPick={() => onPick(look)} />)}
+      {readyLooks.map((look, at) => <ReadyOne key={at} look={look} name={`Avatar ${at + 1}: ${chosen(fields.hair, look.hair).label}`} onPick={() => onPick(look)} />)}
     </motion.div>
     <motion.div className="flex flex-wrap gap-3 max-sm:grid" variants={rise}>
       {mine && <button className={bigButton()} onClick={onBack} type="button"><ArrowLeft aria-hidden="true" className="size-5" />Ficar com o meu</button>}
-      <button className={bigButton(true)} onClick={() => onPick(randomLook(mine ?? readyLooks[0]))} type="button"><Dices aria-hidden="true" className="size-5" />Sortear um boneco</button>
+      <button className={bigButton(true)} onClick={() => onPick(randomLook(mine ?? readyLooks[0]))} type="button"><Dices aria-hidden="true" className="size-5" />Sortear um avatar</button>
     </motion.div>
   </motion.div>;
 }
