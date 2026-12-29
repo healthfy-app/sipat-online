@@ -16,14 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.73.0', date: '25/12/2026', title: 'Personagens novos: cada pessoa monta o seu',
+    version: '1.73.0', date: '25/12/2026', title: 'Personagens novos, com a marca da empresa',
     changes: [
-      { kind: 'novo', text: 'Os personagens são outros. Em "Editar avatar", cada pessoa monta o seu: 16 tons de pele, mais de 60 cabelos e panos de cabeça, olhos, nariz, boca, barba, óculos, aparelho auditivo, acessórios e 8 roupas. Cada opção aparece no próprio boneco antes da escolha.' },
-      { kind: 'novo', text: '"Sortear" monta um personagem na hora, e "Desfazer" volta o que mudou.' },
-      { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os personagens novos, mais nítidos. O uniforme continua nas cores da empresa, com a logo no capacete e no crachá.' },
-      { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o personagem novo mais parecido e pode mudar quando quiser.' },
-      { kind: 'melhoria', text: 'As escolhas do avatar funcionam também pelo teclado, com as setas.' },
-      { kind: 'melhoria', text: 'O site mostra os personagens novos no ranking e no sorteio.' },
+      { kind: 'novo', text: 'Cada pessoa tem um boneco em 3D. São 12 prontos para escolher com um toque, e depois dá para mudar pele, cabelo, rosto, barba, óculos e roupa, com a foto de cada opção.' },
+      { kind: 'novo', text: '"Sortear um boneco" escolhe um na hora, e "Desfazer" volta o que mudou.' },
+      { kind: 'melhoria', text: 'A tela de montar o boneco ficou simples: fotos grandes, poucas palavras e um botão para salvar, no celular e no computador. As escolhas funcionam também pelo teclado, com as setas.' },
+      { kind: 'melhoria', text: 'O uniforme vem nas cores da empresa, com a logo no capacete, no peito, nas costas e no crachá.' },
+      { kind: 'melhoria', text: 'Pele, cabelo e roupa ficaram mais naturais. Em um aparelho mais simples, o boneco usa uma versão leve.' },
+      { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os bonecos novos, mais nítidos.' },
+      { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o boneco novo mais parecido e pode mudar quando quiser.' },
+      { kind: 'melhoria', text: 'O site mostra os personagens novos no topo, no ranking, no sorteio e em uma parte só deles.' },
     ],
   },
   {

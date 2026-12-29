@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMyProfile, saveAvatar } from '@/api';
-import { findLook, nameOf, plainLook, standIn } from '@/learning/buddy/look';
+import { findLook, nameOf, plainLook } from '@/learning/buddy/look';
 import type { Look } from '@/learning/buddy/traits/fields';
 import { getErrorMessage } from '@/lib/errorMessage';
 
@@ -12,7 +12,8 @@ const remembered = 60;
 export function useAvatar() {
   // undefined until the account answers; null for who never saved one
   const [saved, setSaved] = useState<string | null | undefined>(undefined);
-  const [look, setLook] = useState<Look>(plainLook);
+  // null until there is one: who never saved a character starts from the ones already made
+  const [look, setLook] = useState<Look | null>(null);
   const [past, setPast] = useState<Look[]>([]);
   const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -24,22 +25,25 @@ export function useAvatar() {
     setFailure('');
     getMyProfile().then(profile => {
       if (!current) return;
-      const mine = profile.avatar ? findLook(profile.avatar) : standIn(profile.name);
-      setSaved(profile.avatar ? nameOf(mine) : null);
+      const mine = profile.avatar ? findLook(profile.avatar) : null;
+      setSaved(mine && nameOf(mine));
       setLook(mine);
     }, (error: unknown) => { if (current) setFailure(say(error)); });
     return () => { current = false; };
   }, [attempt]);
 
-  const name = nameOf(look);
+  const name = look && nameOf(look);
   return {
-    look, failure, busy, note,
+    look: look ?? plainLook, failure, busy, note,
     opened: saved !== undefined,
-    changed: saved !== undefined && saved !== name,
+    /** there is no character yet */
+    none: !look,
+    changed: name !== null && saved !== name,
     canUndo: past.length > 0,
     change(next: Look) {
       if (nameOf(next) === name) return;
-      setPast([...past.slice(1 - remembered), look]);
+      // the first of all has nothing before it to go back to
+      if (look) setPast([...past.slice(1 - remembered), look]);
       setLook(next);
       setNote(null);
     },
@@ -53,12 +57,13 @@ export function useAvatar() {
     retry: () => setAttempt(attempt + 1),
     /** true when it was kept */
     async save(): Promise<boolean> {
+      if (name === null) return false;
       setBusy(true);
       setNote(null);
       try {
         const { avatar } = await saveAvatar(name);
         setSaved(avatar);
-        setNote({ text: 'Avatar salvo. É assim que você aparece no ranking.', failed: false });
+        setNote({ text: 'Pronto! É assim que você aparece no ranking.', failed: false });
         return true;
       } catch (error) {
         setNote({ text: say(error), failed: true });

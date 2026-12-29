@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, type MouseEventHandler, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { stageColors } from '@/branding';
 import { Sparkle } from '@/components/ui/sparkle';
@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils';
  */
 export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = false, wide = false, pinned = false, children }: {
   tenantName: string; tenantLogo?: string | null; brandColor?: string | null;
-  /** Where the page came from. */
-  back: { to: string; label: string };
+  /** Where the page came from; `onClick` may keep the person on it, with something to answer first. */
+  back: { to: string; label: string; onClick?: MouseEventHandler<HTMLAnchorElement> };
   /** Inside another page, which has the way back and the main landmark. */
   embedded?: boolean;
   /** Room for three columns on the widest screens. */
@@ -28,14 +28,14 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
 
     <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]', pinned && 'max-lg:pb-0')}>
       {!embedded && <header className="flex items-center justify-between gap-4">
-        <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" to={back.to}>
+        <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" onClick={back.onClick} to={back.to}>
           <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
           {back.label}
         </Link>
         {/* whose page this is, and the product it runs on */}
         <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75">
           <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5" height={44} src="/favicon.svg" width={44} />
-          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-white/20" />
+          <span aria-hidden="true" className={cn('h-6 w-px shrink-0 bg-white/20', !tenantLogo && 'max-sm:hidden')} />
           {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
           <span className="truncate max-sm:hidden" data-no-translate>{tenantName}</span>
         </div>
@@ -53,17 +53,19 @@ export function Eyebrow({ icon: Icon, named = false, children }: { icon: typeof 
 }
 
 /** A choice among a few, with the mark sliding to the one chosen. */
-export function Segmented<T extends string>({ label, options, value, onChange, size = 'md' }: {
+export function Segmented<T extends string>({ label, options, value, onChange, size = 'md', fills = false }: {
   label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void; size?: 'md' | 'sm';
+  /** On a phone it goes from side to side, all of it in one line. */
+  fills?: boolean;
 }) {
   const id = useId();
-  return <div aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-[1.375rem] bg-white/10 p-1 ring-1 ring-white/8 ring-inset" role="group">
+  return <div aria-label={label} className={cn('inline-flex max-w-full flex-wrap gap-1 rounded-[1.375rem] bg-white/10 p-1 ring-1 ring-white/8 ring-inset', fills && 'max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col')} role="group">
     {options.map(option => {
       const active = option.value === value;
       return <button aria-pressed={active} key={option.value} onClick={() => onChange(option.value)} type="button"
         className={cn('relative isolate m-0 inline-flex cursor-pointer items-center justify-center rounded-full border-0 bg-transparent font-display transition-colors duration-200',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)',
-          size === 'md' ? 'min-h-10 px-4 text-[0.9375rem]' : 'min-h-9 px-3.5 text-sm max-sm:px-2.5 max-sm:text-[0.8125rem]',
+          size === 'md' ? 'min-h-10 px-4 text-[0.9375rem]' : 'min-h-9 px-3.5 text-sm max-sm:px-2.5 max-sm:text-[0.8125rem]', fills && 'max-sm:px-0',
           active ? 'font-bold text-(--rank-ink)' : 'font-medium text-white/75 hover:text-white')}>
         {active && <motion.span className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_6px_16px_-8px_rgb(0_0_0/60%)]" layoutId={`${id}-chosen`}
           transition={{ type: 'spring', stiffness: 480, damping: 38 }} />}
