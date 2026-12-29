@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.79.0', date: '29/12/2026', title: 'Calendário mais limpo na operação',
+    changes: [
+      { kind: 'melhoria', text: 'No Calendário da operação, cada dia mostra quantas empresas estão em treinamento, com um verde mais forte nos dias mais cheios. A tela continua limpa com muitas empresas.' },
+      { kind: 'novo', text: 'Ao lado do calendário aparece quem começa, quem termina e quem está no meio do treinamento no dia escolhido. Cada empresa aparece uma vez, mesmo com vários treinamentos.' },
+      { kind: 'novo', text: 'Uma faixa com os 12 meses mostra os meses mais cheios do ano e leva direto a cada um.' },
+      { kind: 'novo', text: 'A busca encontra uma empresa e deixa só ela no calendário: os dias de treinamento, até quando ele fica aberto e o último dia da empresa.' },
+      { kind: 'melhoria', text: 'O calendário cabe inteiro na janela, também em notebook, e no celular o mês aparece na primeira tela. Ao trocar de dia ou de mês nada pisca: o que estava na tela fica até o novo chegar.' },
+      { kind: 'novo', text: 'No painel do dia, duas setas levam ao dia anterior e ao seguinte que têm treinamento. A empresa escolhida aparece na própria busca, e a tecla Enter escolhe a primeira empresa encontrada.' },
+    ],
+  },
+  {
     version: '1.78.0', date: '29/12/2026', title: 'A programação da SIPAT no relatório Excel',
     changes: [
       { kind: 'novo', text: 'O relatório Excel da Visão geral ganhou a aba "Programação": cada dia do treinamento com a sua data, o tema, os vídeos e os jogos na ordem, e quantas pessoas receberam, iniciaram e concluíram. Serve de evidência de que a SIPAT foi realizada.' },
