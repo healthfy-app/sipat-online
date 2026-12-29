@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { play } from './sound';
 
 /** 3, 2, 1, Vai! — skipped entirely when the user prefers less motion. */
 export function GameCountdown({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(3);
   useEffect(() => {
     if (step < 0) { onDone(); return; }
+    play(step === 0 ? 'go' : 'tick');
     const timer = window.setTimeout(() => setStep(step - 1), step === 0 ? 450 : 620);
     return () => window.clearTimeout(timer);
   }, [step, onDone]);
