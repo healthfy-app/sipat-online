@@ -7,6 +7,8 @@ import type { ParticipantRow } from '@/dashboard/companyDashboardData';
 import { addDetailSheet } from './excelDetailSheet';
 import { addHeatmapSheet } from './excelHeatmapSheet';
 import { addParticipantsSheet } from './excelParticipantsSheet';
+import { addScheduleSheet } from './excelScheduleSheet';
+import type { TrainingSchedule } from './schedule';
 import { readableBrand } from './excelStyle';
 import { addSummarySheet } from './excelSummarySheet';
 import { slug } from '@/lib/fileName';
@@ -28,6 +30,8 @@ export interface CompanyExcelReportInput {
   outside?: number;
   /** The unit and the sector of each person (by id), when the company has them: two more columns in "Colaboradores". */
   placement?: ReadonlyMap<string, { unit: string; sector: string }>;
+  /** The days of each training of the report, with dates and content: the "Programação" tab. Absent, there is no such tab. */
+  schedule?: readonly TrainingSchedule[];
 }
 
 /** Planilha bonita, pronta para imprimir e filtrar, gerada no navegador (sem custo de servidor). */
@@ -43,6 +47,7 @@ export async function buildCompanyExcelReport(input: CompanyExcelReportInput): P
 
   const brand = readableBrand(input.brandColor && shownPrimary(input.brandColor));
   addSummarySheet(workbook, input, brand, generatedAt);
+  addScheduleSheet(workbook, input, brand);
   addParticipantsSheet(workbook, input, brand);
   addHeatmapSheet(workbook, input, brand);
   addDetailSheet(workbook, input, brand);
