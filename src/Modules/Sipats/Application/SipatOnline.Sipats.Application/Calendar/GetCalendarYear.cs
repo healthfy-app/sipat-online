@@ -19,7 +19,8 @@ public sealed class GetCalendarYear(ICurrentActor actor, ITenantContext tenantCo
         var span = CalendarSpan.OfYear(query.Year);
         if (!span.IsSuccess) return span.Error;
 
-        var (trainings, rows) = await calendar.ReadShownAsync(span.Value, query.Choice, cancellationToken);
+        // only the trainings with a day in the year: a company that is just still open in it has no day to count
+        var (trainings, rows) = await calendar.ReadHeldAsync(span.Value.From, span.Value.To, query.Choice, cancellationToken);
         return Result<CalendarYearView>.Success(new CalendarYearView(
             Brasilia.Today(clock),
             query.Year,

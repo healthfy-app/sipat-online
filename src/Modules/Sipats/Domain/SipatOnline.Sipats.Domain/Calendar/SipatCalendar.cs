@@ -19,13 +19,24 @@ public static class SipatCalendar
             .Select(company => LastOf(company).Id)
             .ToHashSet();
 
-        return [.. all
+        return InOrder(all
             .Select(training => closing.Contains(training.Id) ? training with { CompanyOpenUntil = terms[training.CompanyId] } : training)
-            .Where(training => span.Touches(training.When.First, training.Until))
-            .OrderBy(training => training.When.First)
-            .ThenBy(training => training.Title, StringComparer.Ordinal)
-            .ThenBy(training => training.Id)];
+            .Where(training => span.Touches(training.When.First, training.Until)));
     }
+
+    /// <summary>
+    /// The trainings with a day of their own from <paramref name="first"/> to <paramref name="last"/>, in the order they
+    /// start. It is for what is asked of the days themselves (how many companies, who they are): the day a company closes
+    /// is not among them, and no training carries it.
+    /// </summary>
+    public static IReadOnlyList<CalendarTraining> Between(DateOnly first, DateOnly last, IEnumerable<CalendarTraining> trainings) =>
+        InOrder(trainings.Where(training => training.When.First <= last && training.When.Last >= first));
+
+    /// <summary>The order of the calendar: who starts first and, among those, by name.</summary>
+    private static IReadOnlyList<CalendarTraining> InOrder(IEnumerable<CalendarTraining> trainings) => [.. trainings
+        .OrderBy(training => training.When.First)
+        .ThenBy(training => training.Title, StringComparer.Ordinal)
+        .ThenBy(training => training.Id)];
 
     /// <summary>One that is out before a draft; then the one that ends last and, between two that end together, the one that started later.</summary>
     private static CalendarTraining LastOf(IEnumerable<CalendarTraining> ofOneCompany) => ofOneCompany

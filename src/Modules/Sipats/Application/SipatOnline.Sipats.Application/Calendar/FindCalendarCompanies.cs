@@ -3,7 +3,10 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Sipats.Application.Calendar;
 
-/// <summary>Finds, by a piece of its name, a company that has some training.</summary>
+/// <summary>
+/// Finds, by a piece of its name, a company the calendar is showing: one with some training, and what the calendar hides
+/// the search does not find either (a company of demonstration, or one that has only drafts).
+/// </summary>
 public sealed class FindCalendarCompanies(ICurrentActor actor, ITenantContext tenantContext, ISipatCalendarQueries calendar)
     : IUseCase<FindCalendarCompaniesQuery, FoundCalendarCompanies>
 {
@@ -19,7 +22,9 @@ public sealed class FindCalendarCompanies(ICurrentActor actor, ITenantContext te
         if (string.IsNullOrEmpty(search)) return Result<FoundCalendarCompanies>.Success(FoundCalendarCompanies.None);
 
         // compared here and not by the database, which tells "Dônima" from "Donima"
-        var found = (await calendar.ListCompaniesAsync(cancellationToken)).Where(company => Portuguese.Finds(company.Name, search)).ToList();
+        var found = (await calendar.ListCompaniesAsync(query.Choice.Drafts, cancellationToken))
+            .Where(company => query.Choice.ShowsCompany(company.IsDemo) && Portuguese.Finds(company.Name, search))
+            .ToList();
         return Result<FoundCalendarCompanies>.Success(new FoundCalendarCompanies([.. found.Take(Most)], found.Count));
     }
 }

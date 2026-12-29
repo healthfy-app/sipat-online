@@ -63,6 +63,18 @@ public sealed class SipatCalendarApiTests
         var searched = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/companies?search=boreal");
         Assert.Equal((1, boreal.TenantId), (searched.GetProperty("total").GetInt32(), searched.GetProperty("companies")[0].GetProperty("id").GetGuid()));
 
+        // the month by company has one line for Boreal: its days of training, and the whole time to the day it closes
+        var month = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/months/{held[0]}/companies?demos=true&search=boreal");
+        Assert.Equal((1, 0, 100), (month.GetProperty("total").GetInt32(), month.GetProperty("offset").GetInt32(), month.GetProperty("limit").GetInt32()));
+        var line = Assert.Single(month.GetProperty("companies").EnumerateArray());
+        Assert.Equal((boreal.TenantId, 1, true), (line.GetProperty("company").GetProperty("id").GetGuid(), line.GetProperty("trainings").GetInt32(), line.GetProperty("isOut").GetBoolean()));
+        Assert.Contains(held[0], line.GetProperty("held").EnumerateArray().Select(item => item.GetString()));
+        var stretch = Assert.Single(line.GetProperty("stretches").EnumerateArray());
+        var until = DateOnly.ParseExact(closes, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Assert.Equal((first, until > last ? until : last), (Day(stretch, "first"), Day(stretch, "last")));
+        using var tooLong = await operation.GetAsync($"{Calendar}/months/{held[0]}/companies?limit=101");
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
         // a year later both trainings are over and Boreal has closed: the month asked comes whole, without them
         var later = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}?from={first.AddYears(1):yyyy-MM-dd}&months=1");
         Assert.Equal((new DateOnly(first.Year + 1, first.Month, 1), new DateOnly(first.Year + 1, first.Month, 1).AddMonths(1).AddDays(-1)), (Day(later, "from"), Day(later, "to")));
@@ -88,7 +100,7 @@ public sealed class SipatCalendarApiTests
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.Contains("access.company_denied", await refused.Content.ReadAsStringAsync());
 
-        foreach (var behind in new[] { "/years/2026", "/days/2026-12-07", "/companies?search=a", $"/companies/{host.TenantId:D}" })
+        foreach (var behind in new[] { "/years/2026", "/months/2026-12-01/companies", "/days/2026-12-07", "/companies?search=a", $"/companies/{host.TenantId:D}" })
             Assert.Equal(HttpStatusCode.NotFound, (await host.Admin.GetAsync(Calendar + behind)).StatusCode);
 
         using var tooMany = await operation.GetAsync($"{Calendar}?months=25");
