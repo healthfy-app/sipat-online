@@ -32,7 +32,8 @@ public sealed class GamePointsSharedCasesTests
 
         private GameContent Content() => new(
             null, Each(index => $"Passo {index}"), Each(index => new GamePair($"A{index}", $"B{index}")),
-            Each(index => new GameRisk($"Risco {index}", 0, 0, 10, 10)), Count, Each(index => new GameCard($"Situação {index}", index % 2 == 0)));
+            Each(index => new GameRisk($"Risco {index}", 0, 0, 10, 10)), Count, Each(index => new GameCard($"Situação {index}", index % 2 == 0)),
+            [new("Uma parte", Each(index => $"Carta {index}").Take(1).ToArray()), new("As outras", Each(index => $"Carta {index}").Skip(1).ToArray())]);
 
         private IReadOnlyList<T> Each<T>(Func<int, T> make) => [.. Enumerable.Range(0, Count).Select(make)];
     }

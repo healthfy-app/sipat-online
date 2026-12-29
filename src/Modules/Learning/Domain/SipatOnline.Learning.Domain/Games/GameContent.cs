@@ -6,4 +6,5 @@ public sealed record GameContent(
     IReadOnlyList<GamePair>? Pairs,
     IReadOnlyList<GameRisk>? Risks,
     int Columns = 2,
-    IReadOnlyList<GameCard>? Cards = null);
+    IReadOnlyList<GameCard>? Cards = null,
+    IReadOnlyList<GameGroup>? Groups = null);

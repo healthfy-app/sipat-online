@@ -31,13 +31,13 @@ public sealed record GameModule(
 
     /// <summary>
     /// What it asks whoever plays it, in order, with the right answer of each: the questions of a quiz or of a scenario and,
-    /// for each card of "Seguro ou arriscado?", whether its situation is safe. The other kinds ask nothing.
+    /// for each situation of "Seguro ou arriscado?" and of "Corta o risco", whether it is safe. The other kinds ask nothing.
     /// </summary>
     public IReadOnlyList<AskedQuestion> Asks() => GameType switch
     {
         _ when GameType.HasQuestions() =>
             [.. Questions.Select((question, place) => new AskedQuestion(place, question.Number, question.Text, question.Options, question.CorrectIndex))],
-        GamificationGameType.SafeOrRisky =>
+        _ when GameType.HasSituations() =>
             [.. (Content?.Cards ?? []).Select((card, place) => new AskedQuestion(place, card.Number, card.Text, ["Arriscado", "Seguro"], card.Safe ? 1 : 0))],
         _ => []
     };
