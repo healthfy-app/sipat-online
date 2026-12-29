@@ -69,8 +69,8 @@ public sealed class TenantEntity
     public bool HelpDisabled { get; set; }
 
     /// <summary>
-    /// The operation turned the 3D character off for this company: each person's avatar is only its picture. Starts on, in
-    /// every plan: the avatar is its picture first, and comes alive where the device draws it.
+    /// The operation turned the 3D character off for this company: each person's character stands still, as in a picture.
+    /// Starts on, in every plan.
     /// </summary>
     public bool Avatar3dDisabled { get; set; }
 

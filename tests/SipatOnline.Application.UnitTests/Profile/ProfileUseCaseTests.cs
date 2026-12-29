@@ -7,7 +7,7 @@ namespace SipatOnline.Application.UnitTests.Profile;
 /// <summary>One's own profile, the character that stands for them, and what the platform keeps about them.</summary>
 public sealed class ProfileUseCaseTests
 {
-    private const string Look = "mulher-fabrica-03-moreno-cabelo-loiro";
+    private const string Look = "v2-0009723323000j40g0033000040002210001";
 
     [Fact]
     public async Task Without_a_session_there_is_no_profile()
@@ -41,6 +41,13 @@ public sealed class ProfileUseCaseTests
     }
 
     [Theory]
+    [InlineData("v2-0007102000000p3050010000000000010001", true)]
+    [InlineData("v2-0007102000000p30500100000000000100010a", true)]
+    [InlineData("v2-000710200", false)]
+    [InlineData("v2-0007102000000P3050010000000000010001", false)]
+    [InlineData("v2-0007102000000p305001000000000001000-", false)]
+    [InlineData("v2-0007102000000p3050010000000000010001\n", false)]
+    [InlineData("v3-0007102000000p3050010000000000010001", false)]
     [InlineData("homem-fabrica-01-claro", true)]
     [InlineData("mulher-crespo-puff-escritorio-05-retinto-cabelo-castanho-escuro", true)]
     [InlineData("sem-genero-fabrica-02-claro-moreno-cabelo-preto", true)]
@@ -52,11 +59,11 @@ public sealed class ProfileUseCaseTests
     [InlineData("homem-fabrica-06-claro", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void Only_the_characters_of_the_library_are_looks(string? look, bool isLook) =>
+    public void Only_the_name_of_a_character_is_a_look(string? look, bool isLook) =>
         Assert.Equal(isLook, AvatarLooks.IsLook(look));
 
     [Fact]
-    public async Task A_look_out_of_the_library_is_refused_before_the_pace()
+    public async Task A_look_that_is_no_character_is_refused_before_the_pace()
     {
         var world = new ProfileWorld(CompanyReach.Collaborator) { MayChangeNow = false };
 

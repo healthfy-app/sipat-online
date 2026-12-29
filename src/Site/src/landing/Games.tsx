@@ -44,7 +44,7 @@ export function Games() {
         </ul>
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Reveal><RankingStage /></Reveal>
-          <Reveal delay={120}><AvatarCard /></Reveal>
+          <Reveal delay={120}><PodiumCard /></Reveal>
         </div>
         <Reveal className="mt-8"><FromPlan having="games" light /></Reveal>
       </div>
@@ -193,23 +193,23 @@ function Podium({ entry, place, board }: { entry: Entry; place: number; board: B
 }
 
 /**
- * The character as it is in the app: the real podium of the ranking, with the 3D character of each of the first three.
- * The picture is only the podium, cut from the phone's screen with soft edges, and is shown whole whatever the shape of
- * the card: the whole screen, cropped by the card, let a slice of the white box above the podium show.
+ * The real podium of the ranking in the app, with the 3D character of each of the first three (Characters.tsx tells what
+ * a character is). The picture is only the podium, with nothing behind it, and is shown whole whatever the shape of the
+ * card.
  */
-function AvatarCard() {
+function PodiumCard() {
   return (
     <div className="flex h-full flex-col gap-5 rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-extrabold">Seu personagem</h3>
+        <h3 className="text-lg font-extrabold">O pódio do ranking</h3>
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-mint-300">3D no app</span>
       </div>
       <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-moss-737 ring-1 ring-white/10">
-        <img src={podiumShot} width={780} height={756} loading="lazy" decoding="async"
-          alt="O pódio do ranking no app: os três primeiros com o personagem 3D de cada um, de capacete e uniforme da empresa."
-          className="absolute inset-0 size-full object-contain" />
+        <img src={podiumShot} width={939} height={1040} loading="lazy" decoding="async"
+          alt="O pódio do ranking no app: os três primeiros com o personagem 3D de cada um, nas cores e com a logo da empresa."
+          className="absolute inset-0 size-full object-contain p-5" />
       </div>
-      <p className="text-[15px] leading-relaxed text-moss-125">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
+      <p className="text-[15px] leading-relaxed text-moss-125">Os três primeiros sobem ao pódio com o personagem que montaram, no uniforme da empresa. Quem vem depois aparece logo abaixo, com o nome e o setor.</p>
     </div>
   );
 }

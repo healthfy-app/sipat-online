@@ -153,7 +153,7 @@ export function changeVideoQuota(companyId: string, gigabytes: number | null): P
   return requestJson<{ quotaBytes: number }>(`/api/platform/companies/${companyId}/video-quota`, { method: 'PUT', body: JSON.stringify({ gigabytes }) });
 }
 
-/** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
+/** The operator turns the 3D character of a company's people off or back on; off, each character stands still. */
 export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
   return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
 }

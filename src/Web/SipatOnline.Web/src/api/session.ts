@@ -13,7 +13,7 @@ export interface TenantBranding {
   platformPortal?: boolean;
   /** The address is a partner's own (a reseller of SIPAT Online), not a company's. */
   partnerPortal?: boolean;
-  /** The company has the 3D character on, as every company starts; the operation turns it off, and each person's avatar is its picture. */
+  /** The company has the 3D character on, as every company starts; the operation turns it off, and each person's character stands still. */
   avatar3d?: boolean;
 }
 

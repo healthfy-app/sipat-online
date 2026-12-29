@@ -14,7 +14,7 @@ public sealed record PlatformCompanyOverview(
     string? LogoReference,
     // how many participants the company may have, as it was sold; null is no limit
     int? MaxPeople,
-    // the company has the 3D character on, as every company starts; off, each person's avatar is its picture
+    // the company has the 3D character on, as every company starts; off, each person's character stands still
     bool Avatar3d,
     // a demonstration, not a client
     bool IsDemo,

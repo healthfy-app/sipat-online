@@ -9,7 +9,7 @@ import { brotliCompress, constants, gzip } from 'node:zlib';
 
 const [from, to] = process.argv.slice(2);
 // the same endings the location of https.conf answers for: each file of these kinds has both copies
-const kinds = new Set(['.js', '.css', '.svg', '.glb']);
+const kinds = new Set(['.js', '.css', '.svg', '.glb', '.buddy']);
 const { BROTLI_PARAM_LGWIN, BROTLI_PARAM_QUALITY, BROTLI_PARAM_SIZE_HINT } = constants;
 
 const files = (await readdir(join(from, 'assets'))).map(name => join('assets', name)).filter(name => kinds.has(extname(name)));

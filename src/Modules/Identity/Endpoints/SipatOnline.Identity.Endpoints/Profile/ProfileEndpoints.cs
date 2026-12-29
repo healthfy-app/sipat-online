@@ -56,7 +56,7 @@ public static class ProfileEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(PictureRequestLimit.Bytes));
         profile.MapDelete("/picture", async (IUseCase<RemoveProfilePictureCommand, Done> removePicture, CancellationToken cancellationToken) =>
             (await removePicture.HandleAsync(new RemoveProfilePictureCommand(null), cancellationToken)).ToHttp(_ => TypedResults.NoContent()));
-        // the character of the library the person chose, which stands for them in the games ranking
+        // the character the person made, which stands for them in the games ranking
         profile.MapPut("/avatar", async (
                 ProfileAvatarRequest request,
                 IUseCase<SaveProfileAvatarCommand, string> saveAvatar,

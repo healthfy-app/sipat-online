@@ -58,7 +58,7 @@ export default function ProfilePage({ brandColor, live3d = false }: {
         ? <>
             <Identity onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
             {/* the character keeps its own height: beside a long name it stands in the middle, not stretched */}
-            <div className="self-center"><MyBuddy avatar={profile.avatar ?? null} brandColor={brandColor} compact from="/perfil" live={live3d} /></div>
+            <div className="self-center"><MyBuddy avatar={profile.avatar ?? null} brandColor={brandColor} compact from="/perfil" live={live3d} name={profile.name} /></div>
             <Registration profile={profile} />
             <MyData />
           </>
