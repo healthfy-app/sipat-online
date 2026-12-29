@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.74.0', date: '28/12/2026', title: 'Calendário de treinamentos na operação',
+    changes: [
+      { kind: 'novo', text: 'A operação ganhou a tela Calendário: os dias de treinamento de cada empresa aparecem pintados mês a mês, cada empresa com a sua cor. Dá para ver um mês, três, seis ou o ano inteiro.' },
+      { kind: 'novo', text: 'Um anel na cor da empresa marca o último dia em que ela fica aberta. Ao escolher uma empresa, o calendário pinta os dias até esse prazo.' },
+      { kind: 'novo', text: 'Clicar num dia mostra os treinamentos daquele dia e as empresas que ainda estão abertas, com o caminho para a empresa e para o treinamento. O mesmo calendário também pode ser lido em lista.' },
+    ],
+  },
+  {
     version: '1.73.0', date: '25/12/2026', title: 'Natal e Ano Novo no site e na operação',
     changes: [
       { kind: 'novo', text: 'No Natal, a marca do site e da operação ganha um gorrinho e algumas luzes. No Ano Novo, um pequeno placar mostra o ano virando. O tema entra e sai sozinho, e o portal das empresas não muda.' },
