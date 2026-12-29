@@ -11,4 +11,10 @@ public interface ISipatCalendarQueries
     /// and the companies come with them.
     /// </summary>
     Task<SipatCalendarRows> ReadAsync(CalendarSpan span, CancellationToken cancellationToken);
+
+    /// <summary>Every training of one company that was not called off; nothing when it has none, or when it is off.</summary>
+    Task<SipatCalendarRows> ReadCompanyAsync(Guid companyId, CancellationToken cancellationToken);
+
+    /// <summary>The companies that are on and have some training that was not called off, by name.</summary>
+    Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(CancellationToken cancellationToken);
 }

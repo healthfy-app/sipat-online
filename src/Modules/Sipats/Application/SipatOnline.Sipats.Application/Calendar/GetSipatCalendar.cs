@@ -20,6 +20,7 @@ public sealed class GetSipatCalendar(ICurrentActor actor, ITenantContext tenantC
         var span = CalendarSpan.Of(query.From, query.Months, today);
         if (!span.IsSuccess) return span.Error;
 
-        return Result<SipatCalendarView>.Success(SipatCalendarView.Of(today, span.Value, await calendar.ReadAsync(span.Value, cancellationToken)));
+        var (trainings, rows) = await calendar.ReadShownAsync(span.Value, CalendarChoice.Everything, cancellationToken);
+        return Result<SipatCalendarView>.Success(new SipatCalendarView(today, span.Value, rows.CompaniesOf(trainings), trainings));
     }
 }

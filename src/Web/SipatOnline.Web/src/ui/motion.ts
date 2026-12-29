@@ -21,5 +21,11 @@ export const cascade = [
   '*:nth-10:[animation-delay:315ms]', '*:nth-[n+11]:[animation-delay:350ms]',
 ].join(' ');
 
+/**
+ * What stays on the screen while a newer answer is on its way fades a little, and only when the wait is long enough to be
+ * seen: a quick answer changes the screen without it ever blinking.
+ */
+export const whileBehind = (behind: boolean) => (behind ? 'opacity-55 transition-opacity delay-200 duration-200' : 'transition-opacity duration-150');
+
 /** A card that can be opened lifts a little under the pointer. */
 export const lift = 'transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-card-hover';

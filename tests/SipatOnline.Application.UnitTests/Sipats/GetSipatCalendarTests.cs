@@ -55,7 +55,7 @@ public sealed class GetSipatCalendarTests
     public async Task It_shows_what_is_out_and_what_is_a_draft_and_leaves_out_the_company_with_nothing_in_the_months()
     {
         var rows = new SipatCalendarRows(
-            [new(Aurora, "Aurora", "#0F766E", null, false, new DateOnly(2027, 1, 10), 0), new(Boreal, "Boreal", "#1F2937", null, true, new DateOnly(2026, 11, 20), 1)],
+            [new(Aurora, "Aurora", null, false, new DateOnly(2027, 1, 10)), new(Boreal, "Boreal", null, true, new DateOnly(2026, 11, 20))],
             [
                 Row(Aurora, "SIPAT 2026", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 12), new CalendarDay(new DateOnly(2026, 12, 7), "Abertura")),
                 Row(Aurora, "Reciclagem", SipatEventStatus.Draft, (2027, 1, 18), (2027, 1, 20)),
@@ -70,6 +70,45 @@ public sealed class GetSipatCalendarTests
         var sipat = calendar.Trainings[0];
         Assert.Equal((new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 11), new DateOnly(2027, 1, 10)), (sipat.When.First, sipat.When.Last, sipat.CompanyOpenUntil));
         Assert.Equal([new CalendarDay(new DateOnly(2026, 12, 7), "Abertura")], sipat.When.Days);
+    }
+
+    [Fact]
+    public async Task The_year_counts_companies_and_the_day_says_who_they_are()
+    {
+        var monday = new DateOnly(2026, 12, 7);
+        var rows = new SipatCalendarRows(
+            [new(Aurora, "Aurora", null, false, null), new(Boreal, "Boreal", null, true, null)],
+            [
+                Row(Aurora, "Matriz", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 31), new CalendarDay(monday, "Dia 1"), new CalendarDay(monday.AddDays(1), "Dia 2")),
+                Row(Aurora, "Filial", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 31), new CalendarDay(monday, "Dia 1")),
+                // no day of it has a date: it is held on its first one
+                Row(Boreal, "Reciclagem", SipatEventStatus.Draft, (2026, 12, 7), (2026, 12, 12)),
+            ]);
+        var (actor, nowhere, reading) = (FakeCurrentActor.Operator, new FakeTenantContext(null), new Reading(rows));
+
+        var clients = (await new GetCalendarYear(actor, nowhere, reading, Clock).HandleAsync(new(2026, new(Drafts: true, Demos: false)), default)).Value;
+        var everyone = (await new GetCalendarYear(actor, nowhere, reading, Clock).HandleAsync(new(2026, new(Drafts: true, Demos: true)), default)).Value;
+
+        // two trainings of the same company on the day are one company
+        Assert.Equal([new DayCount(monday, 1), new DayCount(monday.AddDays(1), 1)], clients.Counts.Days);
+        Assert.Equal((1, 2, 1, true), (clients.Counts.Companies, clients.Counts.Trainings, clients.Counts.Months[11].Companies, clients.HasDemos));
+        Assert.Equal([new DayCount(monday, 2), new DayCount(monday.AddDays(1), 1)], everyone.Counts.Days);
+
+        var day = (await new GetCalendarDay(actor, nowhere, reading).HandleAsync(new(monday, new(Drafts: true, Demos: false)), default)).Value;
+        Assert.Equal(["Aurora"], day.Companies.Select(company => company.Name));
+        Assert.Equal((2, 0), (day.InTraining.Held.Count, day.InTraining.OnlyOpen));
+        var later = (await new GetCalendarDay(actor, nowhere, reading).HandleAsync(new(monday.AddDays(10), new(Drafts: true, Demos: true)), default)).Value;
+        Assert.Equal((0, 1), (later.InTraining.Held.Count, later.InTraining.OnlyOpen));
+    }
+
+    [Fact]
+    public async Task A_company_is_found_without_the_accents_of_its_name()
+    {
+        var reading = new Reading(new SipatCalendarRows([new(Aurora, "Dônima", null, false, null), new(Boreal, "Boreal", null, false, null)], []));
+
+        var found = (await new FindCalendarCompanies(FakeCurrentActor.Operator, new FakeTenantContext(null), reading).HandleAsync(new(" donima "), default)).Value;
+
+        Assert.Equal(("Dônima", 1), (Assert.Single(found.Companies).Name, found.Total));
     }
 
     private static Task<Result<SipatCalendarView>> Read(Reading reading, GetSipatCalendarQuery query) =>
@@ -94,5 +133,9 @@ public sealed class GetSipatCalendarTests
             Asked = span;
             return Task.FromResult(rows);
         }
+
+        public Task<SipatCalendarRows> ReadCompanyAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(rows);
+
+        public Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(CancellationToken cancellationToken) => Task.FromResult(rows.Companies);
     }
 }

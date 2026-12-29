@@ -32,8 +32,6 @@ public sealed class SipatCalendarApiTests
         var company = Of(calendar, "companies", boreal.TenantId);
         Assert.Equal(("Empresa Boreal", closes), (company.GetProperty("name").GetString(), company.GetProperty("openUntil").GetString()));
         Assert.Equal(JsonValueKind.Null, Of(calendar, "companies", host.TenantId).GetProperty("openUntil").ValueKind);
-        // Boreal came after the company of the house: the calendar tells them apart by it when neither chose a colour
-        Assert.True(company.GetProperty("arrival").GetInt32() > Of(calendar, "companies", host.TenantId).GetProperty("arrival").GetInt32());
 
         // the same days the training itself says: its first one, and the one just before it ends
         var kept = await boreal.Get($"/api/admin/sipats/{training}");
@@ -53,6 +51,17 @@ public sealed class SipatCalendarApiTests
         await boreal.LaunchAsync(training);
         var launched = Of(await operation.GetFromJsonAsync<JsonElement>(Calendar), "trainings", training);
         Assert.Equal((true, closes), (launched.GetProperty("isOut").GetBoolean(), launched.GetProperty("companyOpenUntil").GetString()));
+
+        // the year in numbers, the day behind a number, the company alone and the search that finds it say the same
+        var held = shown.GetProperty("heldOn").EnumerateArray().Select(day => day.GetString()).ToArray();
+        var year = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/years/{held[0]![..4]}?demos=true");
+        Assert.True(year.GetProperty("days").EnumerateArray().Single(day => day.GetProperty("date").GetString() == held[0]).GetProperty("companies").GetInt32() >= 1);
+        var day = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/days/{held[0]}?demos=true");
+        Assert.Equal("Empresa Boreal", Of(day, "companies", boreal.TenantId).GetProperty("name").GetString());
+        var alone = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/companies/{boreal.TenantId:D}");
+        Assert.Equal([training], alone.GetProperty("trainings").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
+        var searched = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/companies?search=boreal");
+        Assert.Equal((1, boreal.TenantId), (searched.GetProperty("total").GetInt32(), searched.GetProperty("companies")[0].GetProperty("id").GetGuid()));
 
         // a year later both trainings are over and Boreal has closed: the month asked comes whole, without them
         var later = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}?from={first.AddYears(1):yyyy-MM-dd}&months=1");
@@ -78,6 +87,9 @@ public sealed class SipatCalendarApiTests
         using var refused = await operation.SendAsync(inside);
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.Contains("access.company_denied", await refused.Content.ReadAsStringAsync());
+
+        foreach (var behind in new[] { "/years/2026", "/days/2026-12-07", "/companies?search=a", $"/companies/{host.TenantId:D}" })
+            Assert.Equal(HttpStatusCode.NotFound, (await host.Admin.GetAsync(Calendar + behind)).StatusCode);
 
         using var tooMany = await operation.GetAsync($"{Calendar}?months=25");
         Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
