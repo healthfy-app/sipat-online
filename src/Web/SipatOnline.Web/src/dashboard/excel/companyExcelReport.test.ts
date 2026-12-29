@@ -4,6 +4,7 @@ import { summarizeCompanyProgress, summarizeParticipants } from '@/dashboard/par
 import { completionsByDate, toParticipantRows } from '@/dashboard/companyDashboardData';
 import { buildCompanyExcelReport, excelReportFileName } from './companyExcelReport';
 import { readableBrand } from './excelStyle';
+import { scheduleDays } from './schedule';
 
 const participants: ParticipantAccount[] = [
   { id: 'p1', displayName: 'Ana Costa', loginIdentifier: 'MAT-001', isActive: true },
@@ -104,5 +105,31 @@ describe('company Excel report of one training', () => {
       rows: toParticipantRows(summarizeParticipants(participants, participation)), participation, trainingTitle: 'SIPAT 2026',
     });
     expect(workbook.getWorksheet('Resumo')?.getCell('B2').value).toBe('Relatório · SIPAT 2026');
+  });
+});
+
+describe('company Excel report with the schedule', () => {
+  it('writes each day with its date, its content in order and who did it', async () => {
+    const dated = participation.map(row => ({ ...row, sipatEventId: 's1', dayPosition: row.trackId === 't1' ? 1 : 2 }));
+    const days = scheduleDays([
+      { title: 'Ergonomia', date: '2026-11-16', subject: null, videoIds: ['v1', 'v2'], gameIds: ['g1'], gamePlaces: [{ gameId: 'g1', afterVideo: 1 }] },
+      { title: 'Comportamento seguro', date: '2026-11-17', subject: null, videoIds: ['gone'], gameIds: [] },
+    ], {
+      videos: [{ video: { id: 'v1', title: 'Postura', durationMilliseconds: 120_000 } }, { video: { id: 'v2', title: 'Pausas', durationMilliseconds: 60_000 } }] as never,
+      games: [{ id: 'g1', title: 'Quiz de ergonomia' }] as never,
+    });
+    expect(days[0].items.map(item => item.title)).toEqual(['Postura', 'Quiz de ergonomia', 'Pausas']);
+
+    const workbook = await buildCompanyExcelReport({
+      companyName: 'Acme', overview: summarizeCompanyProgress(participants, dated), rows: toParticipantRows(summarizeParticipants(participants, dated)),
+      participation: dated, schedule: [{ trainingId: 's1', title: 'SIPAT 2026', startsAt: '2026-11-16T00:00:00Z', endsAt: '2026-11-21T00:00:00Z', days }],
+    });
+    expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['Resumo', 'Programação', 'Colaboradores', 'Mapa de progresso', 'Detalhe por dia']);
+    const sheet = workbook.getWorksheet('Programação')!;
+    expect(sheet.getCell('B2').value).toBe('Programação · SIPAT 2026');
+    // day 1: 16/11, two videos and a game, three minutes; two people got it, both started, one finished
+    expect((sheet.getRow(8).values as unknown[]).slice(2)).toEqual([1, new Date('2026-11-16T00:00:00Z'), 'Ergonomia', 2, 1, 180_000 / 86_400_000, 2, 2, 1]);
+    expect(sheet.getRow(15).getCell(4).value).toBe('Postura');
+    expect(sheet.getRow(18).getCell(4).value).toBe('Vídeo que saiu do catálogo');
   });
 });
