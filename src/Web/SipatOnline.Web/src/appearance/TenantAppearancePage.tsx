@@ -6,7 +6,7 @@ import ColorField from './ColorField';
 import LogoCard from './LogoCard';
 import PublishFooter from './PublishFooter';
 import { useAppearanceDraft } from './useAppearanceDraft';
-import { usePicture } from '@/lib/usePicture';
+import { usePicture } from '@/pictures/usePicture';
 import { colorContrast, shownPrimary, tenantTheme } from '@/branding';
 import { WarningNote } from '@/components/ui/note';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

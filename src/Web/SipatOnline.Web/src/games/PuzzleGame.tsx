@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Eye, ImageOff } from 'lucide-react';
-import { usePicture } from '@/lib/usePicture';
+import { usePicture } from '@/pictures/usePicture';
 import { cn } from '@/lib/utils';
 import { CarryArea, type Drop } from './CarryArea';
 import { levelOf } from './difficulty';
