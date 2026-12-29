@@ -1,6 +1,7 @@
 import { AnimationMixer, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { createCharacter } from '../body/character';
 import { lightScene } from '../body/lighting';
+import { doneDrawing, readyToDraw } from '../body/readyToDraw';
 import type { Dress } from '../pieces/dress';
 import type { Shot } from '../shots';
 
@@ -11,7 +12,8 @@ const finer = 2;
 
 export type Studio = Awaited<ReturnType<typeof openStudio>>;
 
-export async function openStudio() {
+/** It opens for the picture of `first`, which it draws once with nobody seeing: from then on every picture is quick. */
+export async function openStudio(first: Dress) {
   const character = await createCharacter({ fine: false });
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(1);
@@ -27,6 +29,10 @@ export async function openStudio() {
   if (rest) mixer.clipAction(rest).play();
   mixer.update(0);
   character.turnHands();
+  await readyToDraw(renderer, character.samples(), camera, scene);
+  character.dress(first);
+  renderer.render(scene, camera);
+  await doneDrawing(renderer);
 
   return {
     take(canvas: HTMLCanvasElement, { turn, middle: [across, up, near], tall }: Shot, dress: Dress): boolean {

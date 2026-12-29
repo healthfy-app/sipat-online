@@ -141,6 +141,7 @@ export async function createCharacter({ fine }: { fine: boolean }) {
 
   return {
     model, clips, head,
+    samples: materials.samples,
     dress: put,
     /** Fewer triangles from now on, for a device that does not keep up; whether there were any to do without. */
     ease(): boolean {

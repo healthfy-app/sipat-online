@@ -37,16 +37,16 @@ export const takingPictures = () => working;
 const pause = () => new Promise(resolve => { window.setTimeout(resolve); });
 
 /** The studio, open and with its graphics card: the browser may have taken it away. */
-async function opened(): Promise<Studio> {
+async function opened(dress: Dress): Promise<Studio> {
   if (studio?.lost()) { studio.close(); studio = null; }
-  return studio ??= await openStudio();
+  return studio ??= await openStudio(dress);
 }
 
 async function take({ order: { canvas, shot }, dress }: Ready): Promise<boolean> {
-  const first = await opened();
+  const first = await opened(dress);
   if (first.take(canvas, shot, dress)) return true;
   // the card went away in the middle of it: once more, in another studio
-  return first.lost() && (await opened()).take(canvas, shot, dress);
+  return first.lost() && (await opened(dress)).take(canvas, shot, dress);
 }
 
 async function work() {

@@ -101,7 +101,8 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
   };
   const wardrobe = createWardrobe({ onDress(next) { dress = next; put(); }, onNothing: fail });
   void wardrobe.ask(look, brand);
-  createCharacter({ fine: !isModest() }).then(whole => {
+  createCharacter({ fine: !isModest() }).then(async whole => {
+    if (!disposed) await stage.prepare(whole.samples());
     if (disposed) { whole.dispose(); return; }
     character = whole;
     put();

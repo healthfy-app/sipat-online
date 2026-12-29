@@ -1,8 +1,9 @@
-import { Group, Mesh, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type DirectionalLight } from 'three';
+import { Group, Mesh, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type DirectionalLight, type Object3D } from 'three';
 import { createAim } from './aim';
 import { contactShadow } from './contactShadow';
 import { addPlatform, type PlatformColors } from './platform';
 import { lightScene } from '../body/lighting';
+import { readyToDraw } from '../body/readyToDraw';
 
 /** Where the character stands: the canvas in its box, the light, the camera and the platform. */
 
@@ -69,6 +70,8 @@ export function createBuddyStage(container: HTMLElement, platform: PlatformColor
     /** something changed that has not been drawn yet */
     get stale() { return stale; },
     set stale(value: boolean) { stale = value; },
+    /** what is about to come on the stage, ready to be drawn */
+    prepare: (coming: Object3D) => readyToDraw(renderer, coming, camera, scene),
     draw() { renderer.render(scene, camera); },
     /** fewer points, for a device that does not keep up */
     ease() {

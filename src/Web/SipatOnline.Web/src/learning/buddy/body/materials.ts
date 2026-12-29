@@ -1,4 +1,4 @@
-import { CanvasTexture, DataTexture, DataUtils, DoubleSide, FrontSide, HalfFloatType, LinearFilter, MeshDepthMaterial, MeshStandardMaterial, RepeatWrapping, RGFormat, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DataUtils, DoubleSide, FrontSide, Group, HalfFloatType, LinearFilter, Mesh, MeshDepthMaterial, MeshStandardMaterial, RepeatWrapping, RGFormat, SkinnedMesh, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { developShader, paintFor, partsOf } from '../light';
 import { faceGrid } from '../pieces/skull';
 import { grainTexture } from './grain';
@@ -89,10 +89,18 @@ export function createMaterials() {
       .replace('#include <begin_vertex>', `${vertexShape}\nvec3 transformed = shaped;`);
   };
   const kinds = { solid: made('solid'), glass: made('glass'), eye: made('eye') };
+  // on nobody: it keeps ready what each logo is drawn with
+  const anyLogo = made('logo');
 
   return {
     ...kinds, shadow,
     now,
+    /** One of everything a character can be made of, on what bends and on what does not: what the card has to get ready. */
+    samples() {
+      // how a material is drawn also depends on what its shape brings: these two, as every piece does
+      const point = new BufferAttribute(new Float32Array(3), 3), shape = new BufferGeometry().setAttribute('position', point).setAttribute('normal', point);
+      return new Group().add(...[...Object.values(kinds), anyLogo].flatMap(material => [new Mesh(shape, material), new SkinnedMesh(shape, material)]));
+    },
     /** the material of a patch with this picture on it; whoever asks lets it go */
     logo(canvas: HTMLCanvasElement) {
       const picture = new CanvasTexture(canvas);
@@ -114,7 +122,7 @@ export function createMaterials() {
       now.face.value = faceTexture(radius, apart);
     },
     dispose() {
-      [...Object.values(kinds), shadow].forEach(material => material.dispose());
+      [...Object.values(kinds), anyLogo, shadow].forEach(material => material.dispose());
       now.face.value?.dispose();
       now.grain.value.dispose();
     },
