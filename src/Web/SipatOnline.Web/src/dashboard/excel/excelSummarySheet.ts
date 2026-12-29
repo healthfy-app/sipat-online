@@ -25,7 +25,7 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
   row += 2;
   sheet.mergeCells(row, 2, row, 6);
   const footnote = sheet.getCell(row, 2);
-  footnote.value = 'Veja também as abas Colaboradores, Mapa de progresso e Detalhe por dia.';
+  footnote.value = `Veja também as abas ${input.schedule?.some(training => training.days.length > 0) ? 'Programação, ' : ''}Colaboradores, Mapa de progresso e Detalhe por dia.`;
   footnote.font = font({ size: 9, italic: true, color: MUTED });
 
   printSetup(sheet, input.companyName, 'portrait');

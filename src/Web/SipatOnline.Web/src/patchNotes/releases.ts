@@ -27,6 +27,12 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.78.0', date: '29/12/2026', title: 'A programação da SIPAT no relatório Excel',
+    changes: [
+      { kind: 'novo', text: 'O relatório Excel da Visão geral ganhou a aba "Programação": cada dia do treinamento com a sua data, o tema, os vídeos e os jogos na ordem, e quantas pessoas receberam, iniciaram e concluíram. Serve de evidência de que a SIPAT foi realizada.' },
+    ],
+  },
+  {
     version: '1.75.2', date: '29/12/2026', title: 'Certificados no mesmo padrão',
     changes: [
       { kind: 'melhoria', text: 'Em "Meus certificados", todos os cartões seguem o mesmo padrão: título, dias, situação e botão ficam na mesma linha de um cartão para o outro.' },
