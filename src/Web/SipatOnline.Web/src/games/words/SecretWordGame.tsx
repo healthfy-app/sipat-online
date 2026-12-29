@@ -33,7 +33,7 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
   const over = solved || lights === 0;
   const isLast = index === words.length - 1;
 
-  useEffect(() => { onProgress({ done: index + (over ? 1 : 0), total: words.length, label: 'palavras' }); }, [index, over, words.length, onProgress]);
+  useEffect(() => { onProgress({ done: index + (over ? 1 : 0), total: words.length, label: 'palavras', counted: true }); }, [index, over, words.length, onProgress]);
 
   function guess(letter: string) {
     if (over || open.includes(letter)) return;
@@ -62,7 +62,7 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
 
   return <div className="flex flex-1 flex-col items-center gap-4 px-3 pb-5 @lg:px-6 @lg:pb-6">
     <div className="grid w-full grid-cols-1 gap-3 rounded-3xl bg-white p-5 text-center text-forest-deep shadow-[0_24px_48px_-28px_rgb(0_0_0/85%)] @lg:p-7">
-      <p className="m-0 text-xs font-bold tracking-[0.08em] text-ink-quiet uppercase">{`Palavra ${index + 1} de ${words.length}`}</p>
+      <p className="m-0 text-sm font-bold tracking-[0.06em] text-ink-quiet uppercase">{`Palavra ${index + 1} de ${words.length}`}</p>
       <h4 className="m-0 font-display text-xl leading-snug font-bold text-balance @lg:text-2xl" data-no-translate>{hint}</h4>
       <SecretLetters open={open} over={over} shown={shown} solved={solved} />
     </div>
@@ -70,7 +70,10 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
       {Array.from({ length: lightsOf[level] }, (_, place) => <Lightbulb aria-hidden="true" fill={place < lights ? 'currentColor' : 'none'} key={place} strokeWidth={1.5}
         className={cn('size-7 transition-[color,filter] duration-300', place < lights ? 'text-signal drop-shadow-[0_0_10px_--alpha(var(--color-signal)/70%)]' : 'text-white/25')} />)}
     </div>
-    <GameMessage onStage tone={solved ? 'good' : 'bad'}>{solved ? 'Descobriu!' : over ? `As luzes apagaram. A palavra era ${shown}.` : ''}</GameMessage>
+    {/* what the lights are for is said under them, while there is something to lose */}
+    <GameMessage onStage tone={solved ? 'good' : over ? 'bad' : 'neutral'}>
+      {solved ? 'Descobriu!' : over ? `As luzes apagaram. A palavra era ${shown}.` : lights === 1 ? 'Resta 1 luz. Mais uma letra errada e a palavra se perde.' : `Restam ${lights} luzes. Cada letra errada apaga uma.`}
+    </GameMessage>
     {/* the letters at the foot of the frame, where the thumbs are; the way forward takes their place */}
     <div className="mt-auto grid min-h-40 w-full max-w-xl content-end">
       {over ? <NextButton className={cn(footButton, '@lg:min-w-52 @lg:justify-self-center')} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima palavra'}</NextButton>

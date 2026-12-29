@@ -11,6 +11,8 @@ import { play } from './sound';
 import { pop, rise, stageButton } from './stageLooks';
 
 const verdicts = { 3: 'Perfeito!', 2: 'Mandou bem!', 1: 'Concluído!' } as const;
+/** Under the verdict, what the stars mean and what there is still to win. */
+const nextTo = { 3: 'Você ganhou as três estrelas.', 2: 'Faltou pouco para as três estrelas.', 1: 'Jogue de novo para ganhar mais estrelas.' } as const;
 
 /** Where the lit stars twinkle: around each one, never over it. */
 const starSparkles = [
@@ -50,7 +52,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
       {[1, 2, 3].map(position => {
         const lit = position <= result.stars;
         return <motion.span animate={{ scale: 1, rotate: 0, opacity: 1 }} className={cn('relative grid place-items-center', position === 2 && '-translate-y-2')}
-          initial={reduced ? false : { scale: 0, rotate: -40, opacity: 0 }} key={position}
+          initial={reduced ? false : { scale: 0.4, rotate: -40, opacity: 0 }} key={position}
           transition={{ delay: 0.15 + position * 0.18, type: 'spring', stiffness: 380, damping: 16 }}>
           <Star aria-hidden="true" className={cn(position === 2 ? 'size-[4.5rem]' : 'size-14', lit ? 'text-gold-139 drop-shadow-[0_8px_18px_--alpha(var(--color-gold-139)/55%)]' : 'text-white/20')}
             fill={lit ? 'currentColor' : 'none'} strokeWidth={1.5} />
@@ -60,7 +62,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
     </div>
     <motion.div className="grid gap-1" variants={rise}>
       <p className="m-0 font-display text-4xl leading-tight font-bold tracking-tight text-white">{verdicts[result.stars]}</p>
-      <p className="m-0 text-[0.9375rem] text-white/65">Atividade concluída.</p>
+      <p className="m-0 text-base text-white/75">{nextTo[result.stars]}</p>
     </motion.div>
     {ranking && <motion.p className="relative m-0 inline-flex items-center gap-2 overflow-hidden rounded-full bg-signal px-4 py-2 font-display text-[0.9375rem] font-bold text-forest-deep shadow-[0_14px_30px_-14px_--alpha(var(--color-signal)/70%)]" variants={pop}>
       <Trophy aria-hidden="true" className="size-4 shrink-0" />
@@ -70,9 +72,9 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/55 to-transparent motion-safe:block motion-safe:animate-shine" />
     </motion.p>}
     <motion.dl className="m-0 grid w-full max-w-md grid-cols-3 gap-2" variants={rise}>
-      {([['Pontos', <CountUp delay={0.9} key="points" value={result.score} />], ['Precisão', `${accuracy}%`], ['Tempo', formatSeconds(result.seconds)]] as const).map(([label, value]) =>
+      {([['Pontos', <CountUp delay={0.9} key="points" value={result.score} />], ['Acertos', `${accuracy}%`], ['Tempo', formatSeconds(result.seconds)]] as const).map(([label, value]) =>
         <div className="rounded-2xl bg-white/8 px-2 py-3 ring-1 ring-white/10 ring-inset" key={label}>
-          <dt className="text-xs text-white/60">{label}</dt>
+          <dt className="text-sm text-white/70">{label}</dt>
           <dd className="m-0 font-display text-2xl leading-tight font-bold tabular-nums text-white">{value}</dd>
         </div>)}
     </motion.dl>

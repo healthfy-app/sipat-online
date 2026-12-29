@@ -42,7 +42,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: Boar
   const finishLater = useLastMoment();
   const whole = landed.length === size;
 
-  useEffect(() => { onProgress({ done: landed.length, total: size, label: 'peças no lugar' }); }, [landed.length, size, onProgress]);
+  useEffect(() => { onProgress({ done: landed.length, total: size, label: 'peças' }); }, [landed.length, size, onProgress]);
 
   // played by the keys, the focus goes to the next move: the board with a piece in hand, the tray without one
   const byKeys = useRef(false);

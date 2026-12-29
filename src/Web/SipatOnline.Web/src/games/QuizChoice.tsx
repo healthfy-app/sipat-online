@@ -14,8 +14,8 @@ export function QuizChoice({ option, name, place, answered, isAnswer, isPicked, 
     <motion.button
       animate={reduced ? rest : state === 'wrong' ? { ...rest, x: [0, -8, 8, -5, 5, 0] } : state === 'right' && isPicked ? { ...rest, scale: [1, 1.04, 1] } : rest}
       className={cn('group relative m-0 flex min-h-16 w-full items-center gap-3 rounded-2xl border-0 px-3.5 py-3 text-left font-rank text-base leading-snug font-semibold text-forest ring-2 ring-inset',
-        'transition-[translate,box-shadow,background-color] duration-150 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
-        state === 'idle' && 'cursor-pointer bg-white ring-transparent hover:-translate-y-0.5 hover:ring-signal hover:shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)]',
+        'transition-[translate,scale,box-shadow,background-color] duration-150 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
+        state === 'idle' && 'cursor-pointer bg-white ring-transparent hover:-translate-y-0.5 hover:ring-signal hover:shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)] active:scale-[0.985]',
         state === 'idle' && shown && 'ring-signal',
         state === 'right' && 'bg-moss-42 ring-action',
         state === 'wrong' && 'bg-coral-51 ring-destructive',

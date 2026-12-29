@@ -43,7 +43,7 @@ export const levelRule = (type: GamificationGameType, level: GameDifficulty) => 
 /** The level on the opening screen of a game: three bars, as many lit as it is hard. */
 export function LevelBadge({ level, className }: { level: GameDifficulty; className?: string }) {
   const lit = level === 'Easy' ? 1 : level === 'Medium' ? 2 : 3;
-  return <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/20 ring-inset', className)}>
+  return <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white ring-1 ring-white/20 ring-inset', className)}>
     <span aria-hidden="true" className="flex items-end gap-0.5">
       {[1, 2, 3].map(bar => <span className={cn('w-1 rounded-full', bar <= lit ? 'bg-signal' : 'bg-white/25')} key={bar} style={{ height: `${bar * 3 + 3}px` }} />)}
     </span>

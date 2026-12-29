@@ -128,4 +128,10 @@ export function formatSeconds(total: number) {
 }
 
 /** How far into the board the participant is, for the bar over it. */
-export interface HudProgress { done: number; total: number; label: string }
+export interface HudProgress {
+  done: number; total: number; label: string;
+  /** The board says itself which one this is ("Pergunta 2 de 5"): the bar is enough up there. */
+  counted?: boolean;
+  /** The board has a clock of its own, for each answer: one clock on the screen is enough. */
+  timed?: boolean;
+}

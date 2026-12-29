@@ -43,8 +43,8 @@ export default function QuizGame({ module, score, camera, onProgress, onFinish }
 
   useEffect(() => { askedAt.current = Date.now(); if (index > 0) heading.current?.focus(); }, [index]);
   useEffect(() => {
-    onProgress({ done: index + (answered ? 1 : 0), total: questions.length, label: scenario ? 'situações' : 'perguntas' });
-  }, [index, answered, questions.length, scenario, onProgress]);
+    onProgress({ done: index + (answered ? 1 : 0), total: questions.length, label: scenario ? 'situações' : 'perguntas', counted: true, timed: level === 'Hard' });
+  }, [index, answered, questions.length, scenario, level, onProgress]);
 
   /** `held` is the time the gesture itself took, in seconds: it is not charged. */
   function choose(option: number, held = 0) {

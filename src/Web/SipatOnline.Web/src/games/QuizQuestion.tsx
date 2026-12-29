@@ -21,7 +21,7 @@ export function QuizQuestion({ scenario, number, total, text, reduced, camera, h
       {scenario && <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-signal/20 blur-2xl" />}
       {/* over the mirror the words bring their own dark ground, as tall as they are */}
       <div className={cn('relative', camera && '-mx-5 -mb-5 bg-linear-to-t from-forest-deep/95 via-forest-deep/80 via-75% to-transparent px-5 pt-10 pb-5 @lg:-mx-7 @lg:-mb-7 @lg:px-7 @lg:pt-14 @lg:pb-7')}>
-        <p className={cn('m-0 mb-2 text-xs font-bold tracking-[0.08em] uppercase', dark ? 'text-signal' : 'text-ink-quiet')}>
+        <p className={cn('m-0 mb-2 text-sm font-bold tracking-[0.06em] uppercase', dark ? 'text-signal' : 'text-ink-quiet')}>
           {scenario ? <span className="inline-flex items-center gap-1.5"><ShieldAlert aria-hidden="true" className="size-4" />{`Situação ${number} de ${total}`}</span>
             : `Pergunta ${number} de ${total}`}
         </p>

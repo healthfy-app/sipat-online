@@ -39,7 +39,7 @@ export default function SortingGame({ module, score, onProgress, onFinish }: Boa
   const answered = answer !== null;
   const right = answer === card.group;
 
-  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: cards.length, label: 'cartas' }); }, [index, answered, cards.length, onProgress]);
+  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: cards.length, label: 'cartas', timed: level === 'Hard' }); }, [index, answered, cards.length, level, onProgress]);
 
   function choose(group: number) {
     if (answered || card.closed.includes(group)) return false;

@@ -29,7 +29,7 @@ export default function OrderingGame({ module, score, onProgress, onFinish }: {
   );
   const rightNow = order.filter((item, index) => item === index).length;
 
-  useEffect(() => { onProgress({ done: checked ? rightNow : 0, total: items.length, label: 'na posição certa' }); }, [checked, rightNow, items.length, onProgress]);
+  useEffect(() => { onProgress({ done: checked ? rightNow : 0, total: items.length, label: 'etapas' }); }, [checked, rightNow, items.length, onProgress]);
 
   function reorder(next: number[]) { setOrder(next); setChecked(false); setMessage({ text: '', tone: 'neutral' }); }
   function move(from: number, to: number) { if (!solved && to >= 0 && to < order.length) reorder(arrayMove(order, from, to)); }
@@ -54,7 +54,7 @@ export default function OrderingGame({ module, score, onProgress, onFinish }: {
   }
 
   return <div className="grid gap-3 p-4 @lg:p-5">
-    <p className="m-0 text-sm text-muted-foreground">Organize as etapas na ordem correta. Arraste pela alça (ou foque nela e use Espaço e as setas).</p>
+    <p className="m-0 text-[0.9375rem] leading-snug text-muted-foreground">Coloque as etapas na ordem certa: arraste, ou use as setas de cada etapa.<span className="sr-only"> No teclado, foque na alça e use Espaço e as setas.</span></p>
     <DndContext collisionDetection={closestCenter} onDragEnd={drop} sensors={sensors}>
       <SortableContext items={order.map(String)} strategy={verticalListSortingStrategy}>
         <ol className="m-0 grid list-none gap-2 p-0">

@@ -27,7 +27,7 @@ export default function FillGapGame({ module, score, onProgress, onFinish }: Boa
   const right = answered && isSameWord(answer, word);
   const isLast = index === rounds.length - 1;
 
-  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: rounds.length, label: 'frases' }); }, [index, answered, rounds.length, onProgress]);
+  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: rounds.length, label: 'frases', counted: true, timed: level === 'Hard' }); }, [index, answered, rounds.length, level, onProgress]);
 
   function choose(chosen: string) {
     if (answered) return false;

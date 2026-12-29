@@ -43,7 +43,7 @@ export default function RiskCutGame({ module, score, camera, onProgress, onFinis
   const isLast = index === cards.length - 1;
   const seconds = secondsFor(card.text, level);
 
-  useEffect(() => { onProgress({ done: index + (waiting ? 0 : 1), total: cards.length, label: 'cartas' }); }, [index, waiting, cards.length, onProgress]);
+  useEffect(() => { onProgress({ done: index + (waiting ? 0 : 1), total: cards.length, label: 'cartas', timed: true }); }, [index, waiting, cards.length, onProgress]);
 
   function next() {
     if (isLast) { onFinish(resultOf(score, level, { answers: given.current, review: missedCards(module, given.current) })); return; }

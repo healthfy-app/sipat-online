@@ -28,6 +28,9 @@ export default function WordSearchGame({ module, score, onProgress, onFinish }: 
   /** Which of them the help is about: at the hard level, the one whose meaning is on the screen. */
   const wanted: AskedWord | undefined = left[turn % left.length];
   const lit = left.some(({ word }) => word === hinted) ? grid.hidden.find(({ word }) => word === hinted) : undefined;
+  // at the hard level the word of the help is not said: only what it means is on the screen
+  const helpedWord = level === 'Hard' ? undefined : asked.find(({ word }) => word === hinted);
+  const helped = helpedWord ? `A letra acesa é a primeira de ${helpedWord.shown}.` : 'A letra acesa começa a palavra descrita acima.';
 
   useEffect(() => { onProgress({ done: found.length, total: asked.length, label: 'palavras' }); }, [found.length, asked.length, onProgress]);
 
@@ -69,7 +72,7 @@ export default function WordSearchGame({ module, score, onProgress, onFinish }: 
     <div className="flex min-h-14 items-center justify-between gap-3 [grid-area:talk] @2xl:flex-col @2xl:items-stretch @2xl:justify-start">
       <GameMessage onStage tone={last === 'none' ? 'bad' : last && last !== 'hint' ? 'good' : 'neutral'}>
         {last === null ? 'Arraste por cima de cada palavra.' : last === 'none' ? 'Essas letras não formam uma palavra da lista.'
-          : last === 'hint' ? 'A letra que está acesa começa uma das palavras.' : <span data-no-translate>{`${last.shown}: ${last.hint}`}</span>}
+          : last === 'hint' ? helped : <span data-no-translate>{`${last.shown}: ${last.hint}`}</span>}
       </GameMessage>
       <button className={cn(stageButton.quiet, 'min-h-11 shrink-0', left.length === 0 && 'invisible')} onClick={help} type="button"><Lightbulb aria-hidden="true" className="size-4" />Dica</button>
     </div>

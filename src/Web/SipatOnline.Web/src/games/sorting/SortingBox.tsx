@@ -19,7 +19,7 @@ export function SortingBox({ place, label, look, kept, closed, answered, isRight
   onChoose: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `box-${place}`, disabled: answered || closed });
-  return <button className={cn('group relative m-0 grid min-w-0 cursor-pointer border-0 bg-transparent p-0 pt-6 text-center transition-[opacity,translate] duration-200 disabled:cursor-default',
+  return <button className={cn('group relative m-0 grid min-w-0 cursor-pointer border-0 bg-transparent p-0 pt-6 text-center transition-[opacity,translate,scale] duration-200 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default',
       'focus-visible:rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-signal',
       closed ? 'opacity-25' : answered && !isRight ? 'opacity-50' : (isOver || isRight) && '-translate-y-1.5')}
     disabled={answered || closed} onClick={onChoose} ref={setNodeRef} type="button">

@@ -14,7 +14,7 @@ export function GapCard({ before, word, after, number, total, open }: {
   const reduced = prefersReducedMotion();
   return <motion.div animate={{ opacity: 1, x: 0 }} initial={reduced ? false : { opacity: 0, x: 32 }} ref={setNodeRef} transition={{ duration: 0.38, ease: easeOut }}
     className={cn('rounded-3xl bg-white p-5 text-forest-deep shadow-[0_24px_48px_-28px_rgb(0_0_0/85%)] transition-shadow @lg:p-7', isOver && 'ring-4 ring-signal')}>
-    <p className="m-0 mb-2 text-xs font-bold tracking-[0.08em] text-ink-quiet uppercase">{`Frase ${number} de ${total}`}</p>
+    <p className="m-0 mb-2 text-sm font-bold tracking-[0.06em] text-ink-quiet uppercase">{`Frase ${number} de ${total}`}</p>
     <h4 className="m-0 font-display text-xl leading-[1.75] font-bold text-pretty @lg:text-2xl @lg:leading-[1.75]" data-no-translate>
       {before}
       <motion.span animate={open || reduced ? { scale: 1 } : { scale: [1, 1.08, 1] }} transition={{ duration: 0.35 }}

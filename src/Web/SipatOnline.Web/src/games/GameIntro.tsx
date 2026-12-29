@@ -28,12 +28,12 @@ export function GameIntro({ module, camera, onStart, onCamera, ranked = false }:
       <Sparkle className="absolute bottom-1 -left-4 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:1100ms]" />
     </motion.span>
     <motion.div className="grid justify-items-center gap-1.5" variants={rise}>
-      <p className="m-0 text-sm text-white/65">Atividade opcional · não bloqueia seu progresso</p>
+      <p className="m-0 text-sm text-white/70">Jogo opcional: se preferir, toque em Pular.</p>
       <p className="m-0 font-display text-3xl leading-tight font-bold tracking-tight text-white">{look.label}</p>
       <div className="mt-1 flex flex-wrap justify-center gap-1.5">
         <LevelBadge level={levelOf(module)} />
-        {ranked && <p className="m-0 inline-flex items-center gap-1.5 rounded-full bg-signal/15 px-3 py-1 text-xs font-bold text-signal ring-1 ring-signal/40 ring-inset">
-          <Trophy aria-hidden="true" className="size-3.5" />Vale pontos no ranking
+        {ranked && <p className="m-0 inline-flex items-center gap-1.5 rounded-full bg-signal/15 px-3 py-1 text-sm font-bold text-signal ring-1 ring-signal/40 ring-inset">
+          <Trophy aria-hidden="true" className="size-4" />Vale pontos no ranking
         </p>}
       </div>
     </motion.div>

@@ -35,9 +35,10 @@ export default function SafeOrRiskyGame({ module, score, camera, onProgress, onF
   const correct = answered && answer === card.safe;
   const isLast = index >= cards.length - 1;
 
-  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: cards.length, label: 'cartas' }); }, [index, answered, cards.length, onProgress]);
-
   const level = levelOf(module);
+  // the card says which one it is, except over the picture of the camera, where there is no room for it
+  useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: cards.length, label: 'cartas', counted: !camera, timed: level === 'Hard' }); }, [index, answered, cards.length, camera, level, onProgress]);
+
   const [timedOut, setTimedOut] = useState(false);
   // the clock waits for who left the picture
   const away = useMissing(camera);
@@ -98,7 +99,7 @@ export default function SafeOrRiskyGame({ module, score, camera, onProgress, onF
     {timer}
     <div className="relative flex h-[clamp(20rem,calc(100dvh-15.5rem),27rem)] flex-col justify-between gap-4 overflow-hidden rounded-3xl px-3 pt-5 pb-3 @lg:px-6 @lg:pb-5">
       <Mirror camera={camera} notice="middle" shade="bg-linear-to-t from-forest-deep/60 to-transparent to-35%" />
-      {answered ? <SafeAnswer card={card} className="relative mx-auto w-full max-w-sm gap-2 p-4" correct={correct} timedOut={timedOut} />
+      {answered ? <SafeAnswer card={card} className="relative mx-auto w-full max-w-sm gap-2 p-4" compact correct={correct} timedOut={timedOut} />
         : <div className="relative mx-auto min-h-28 w-full max-w-sm"><SafeCard key={index} small text={card.text} travel={leanDistance} x={x} /></div>}
       <div className="relative">{controls}</div>
     </div>
@@ -114,7 +115,7 @@ export default function SafeOrRiskyGame({ module, score, camera, onProgress, onF
         key={`behind-${depth}`} style={{ transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.04})`, opacity: 1 - depth * 0.25 }} />)}
       {answered ? <SafeAnswer card={card} className="absolute inset-0" correct={correct} timedOut={timedOut} />
         : <SafeCard key={index} onRelease={release} text={card.text} travel={swipeDistance} x={x}>
-          <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">Carta {index + 1} de {cards.length}</p>
+          <p className="m-0 text-sm font-semibold tracking-[0.06em] text-muted-foreground uppercase">Carta {index + 1} de {cards.length}</p>
         </SafeCard>}
     </div>
     {controls}

@@ -33,7 +33,7 @@ describe('GamePlayer', () => {
     const close = vi.fn();
     render(<GamePlayer module={quiz} onClose={close} />);
     expect(screen.getByRole('heading', { name: 'Quiz de EPI' })).toBeVisible();
-    expect(screen.getByText('Atividade opcional · não bloqueia seu progresso')).toBeVisible();
+    expect(screen.getByText('Jogo opcional: se preferir, toque em Pular.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Pular' }));
     expect(close).toHaveBeenCalledExactlyOnceWith('skipped');
   });
@@ -167,7 +167,9 @@ describe('GamePlayer', () => {
       { text: '   ', safe: true, explanation: null },
     ] } });
     expect(screen.getByRole('heading', { name: 'Subir em escada quebrada' })).toBeVisible();
-    expect(screen.getByText('0 de 2')).toBeInTheDocument();
+    // the card counts for itself: the scoreboard does not say it again
+    expect(screen.getByText('Carta 1 de 2')).toBeVisible();
+    expect(screen.queryByText('0 de 2')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Seguro' }));
     expect(screen.getByRole('status')).toHaveTextContent('Não foi dessa vez. É arriscado.');
     expect(screen.getByRole('status')).toHaveTextContent('Escada danificada sai de uso.');

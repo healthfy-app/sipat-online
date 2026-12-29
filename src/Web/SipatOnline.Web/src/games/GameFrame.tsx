@@ -34,7 +34,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
         <Icon className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="m-0 truncate text-[0.6875rem] leading-tight font-bold tracking-[0.06em] text-mint uppercase @lg:tracking-[0.08em]">{look.label}</p>
+        <p className="m-0 truncate text-sm leading-tight font-semibold text-mint">{look.label}</p>
         <h3 className="m-0 line-clamp-2 font-display text-base leading-[1.15] font-bold text-white @lg:line-clamp-1 @lg:text-xl @lg:leading-tight" data-no-translate id={titleId}>{module.title}</h3>
       </div>
       <div className="flex shrink-0 items-center">
