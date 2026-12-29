@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Check, Pointer, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { stageButton } from '../stageLooks';
+import { CameraAbout } from './CameraAbout';
 import type { CameraUse } from './cameraUses';
+import { GestureDrawing } from './GestureDrawing';
 import { HoldRing } from './HoldRing';
 import { Mirror } from './Mirror';
 import type { CameraSession } from './readings';
@@ -16,14 +19,22 @@ const troubles = {
   slow: { said: 'Este aparelho demora para acompanhar a câmera.', again: false },
 };
 
-/**
- * Between "play with the camera" and the game: asks for the permission, brings what it needs and has the person try the
- * gesture once, before anything counts. Playing by touch is one tap away the whole time.
- */
-export function CameraCheck({ use, practised, onReady, onWithout }: {
+interface CameraCheckProps {
   use: CameraUse; /** Who has just played with it only needs to be seen, not to learn the gestures again. */ practised: boolean;
   onReady: (camera: CameraSession) => void; onWithout: () => void;
-}) {
+}
+
+/**
+ * Between "play with the camera" and the game: says how it is played and what happens to the picture, and only then
+ * asks for the permission, brings what it needs and has the person try the gesture once, before anything counts.
+ * Playing by touch is one tap away the whole time.
+ */
+export function CameraCheck(props: CameraCheckProps) {
+  const [told, setTold] = useState(props.practised);
+  return told ? <CameraTrial {...props} /> : <CameraAbout onGo={() => setTold(true)} onWithout={props.onWithout} use={props.use} />;
+}
+
+function CameraTrial({ use, practised, onReady, onWithout }: CameraCheckProps) {
   const { camera, stage, trouble, share, step, fill, retry } = useCameraCheck(use, practised, onReady);
   const without = (look: string) => <button className={look} onClick={onWithout} type="button"><Pointer aria-hidden="true" className="size-5" />Jogar sem a câmera</button>;
 
@@ -47,6 +58,8 @@ export function CameraCheck({ use, practised, onReady, onWithout }: {
         </span>
         <p className="m-0 text-sm text-white/75">Só demora na primeira vez.</p>
       </div>}
+      {/* what is asked for, drawn: the gesture is copied from it */}
+      {stage === 'trying' && <GestureDrawing className="absolute top-3 left-3 h-20 rounded-2xl bg-forest-deep/80 p-2.5 text-white" shows={step.shows} />}
       {camera && <HoldRing className={cn('absolute right-4 bottom-4 size-16', stage === 'ready' && 'bg-signal text-forest-deep')} fill={fill}>
         {stage === 'ready' && <Check className="size-8" strokeWidth={3} />}
       </HoldRing>}

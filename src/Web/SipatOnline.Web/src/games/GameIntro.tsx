@@ -4,7 +4,6 @@ import type { GameModule } from '@/api';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import type { CameraUse } from './camera/cameraUses';
-import { cameraDownload } from './camera/support';
 import { prefersReducedMotion } from './gameKit';
 import { LevelBadge, levelOf, levelRule } from './difficulty';
 import { gameLooks, howToOf } from './gameTypes';
@@ -20,10 +19,10 @@ export function GameIntro({ module, camera, onStart, onCamera, ranked = false }:
 }) {
   const look = gameLooks[module.gameType];
   const Icon = look.icon;
-  return <motion.div animate="shown" className="my-auto grid justify-items-center gap-5 px-5 pt-2 pb-8 text-center @lg:px-10"
+  return <motion.div animate="shown" className="my-auto grid justify-items-center gap-4 px-5 pt-1 pb-6 text-center @lg:gap-5 @lg:px-10 @lg:pt-2 @lg:pb-8"
     initial={prefersReducedMotion() ? false : 'hidden'} transition={{ staggerChildren: 0.08 }}>
-    <motion.span aria-hidden="true" className="relative grid size-20 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_18px_40px_-14px_--alpha(var(--color-signal)/65%)]" variants={pop}>
-      <Icon className="size-9" strokeWidth={1.75} />
+    <motion.span aria-hidden="true" className="relative grid size-16 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_18px_40px_-14px_--alpha(var(--color-signal)/65%)] @lg:size-20" variants={pop}>
+      <Icon className="size-8 @lg:size-9" strokeWidth={1.75} />
       <Sparkle className="absolute -top-1.5 -right-2.5 size-3.5 text-signal opacity-0 motion-safe:animate-twinkle" />
       <Sparkle className="absolute bottom-1 -left-4 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:1100ms]" />
     </motion.span>
@@ -46,13 +45,13 @@ export function GameIntro({ module, camera, onStart, onCamera, ranked = false }:
     <motion.div variants={rise}>
       <button autoFocus className={cn(stageButton.gold, 'min-w-48')} onClick={() => { play('tap'); onStart(); }} type="button"><Play aria-hidden="true" className="size-4" fill="currentColor" />Começar</button>
     </motion.div>
-    {camera && <motion.button className="m-0 flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl border-0 bg-mint/15 px-3.5 py-3 text-left text-white ring-1 ring-mint/45 transition-colors ring-inset hover:bg-mint/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+    {/* how it works and what happens to the picture is told on the way, before the camera is asked for */}
+    {camera && <motion.button className="m-0 flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl border-0 bg-mint/15 px-3.5 py-3 text-left text-white ring-1 ring-mint/45 transition-[background-color,scale] duration-150 ease-out ring-inset hover:bg-mint/25 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
       onClick={() => { play('tap'); onCamera(); }} type="button" variants={rise}>
       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-mint text-forest-deep"><Camera className="size-5" /></span>
       <span className="grid flex-1 gap-0.5">
         <strong className="font-display text-base leading-tight font-bold">Jogar com a câmera</strong>
         <span className="text-[0.9375rem] leading-snug text-white/90">{camera.offer}</span>
-        <span className="text-sm leading-snug text-white/70">{`A imagem não sai do seu aparelho. Na primeira vez, baixa ${cameraDownload[camera.tracker]} MB.`}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-mint" />
     </motion.button>}
