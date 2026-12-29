@@ -1,132 +1,121 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { Eye, Lock } from 'lucide-react';
-import type { GameModule } from '@/api';
-import { Button } from '@/components/ui/button';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Eye, ImageOff } from 'lucide-react';
+import { usePicture } from '@/lib/usePicture';
 import { cn } from '@/lib/utils';
-import { shuffled, type FinishGame, type useGameScore, type HudProgress } from './gameKit';
-import { GameMessage } from './GameMessage';
+import { CarryArea, type Drop } from './CarryArea';
 import { levelOf } from './difficulty';
+import { resultOf, shuffled, type BoardProps } from './gameKit';
+import { GameMessage } from './GameMessage';
+import { cutPicture, drawLines } from './puzzle/cut';
+import { LoosePiece } from './puzzle/PiecePicture';
+import { PuzzleBoard, type Landed, type Refused } from './puzzle/PuzzleBoard';
+import { PuzzleTray } from './puzzle/PuzzleTray';
+import { play } from './sound';
+import { stageButton } from './stageLooks';
 import { useLastMoment } from './useLastMoment';
 
-/** Fewest swaps that solve a permutation: pieces minus the cycles they form. */
-function fewestSwaps(order: number[]) {
-  const seen = new Set<number>();
-  let cycles = 0;
-  order.forEach((_, start) => {
-    if (seen.has(start)) return;
-    cycles++;
-    for (let at = start; !seen.has(at); at = order[at]) seen.add(at);
-  });
-  return order.length - cycles;
-}
+/** Of the covers of the videos, which most puzzles are made of: what a picture is taken for until it says its own. */
+const usualRatio = 16 / 9;
+/** A very wide or a very tall picture loses its ends, so that its pieces can be held. */
+const holdable = (ratio: number) => Math.min(Math.max(ratio, 0.75), 2);
 
-export default function PuzzleGame({ module, score, onProgress, onFinish }: {
-  module: GameModule; score: ReturnType<typeof useGameScore>;
-  onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
-}) {
+/** A picture to put together again: pieces that fit into each other, taken from the tray to their place. */
+export default function PuzzleGame({ module, score, onProgress, onFinish }: BoardProps) {
   const level = levelOf(module);
   // one row and column less or more than what the game was made with
   const columns = Math.max(2, (module.content?.columns ?? 2) + (level === 'Easy' ? -1 : level === 'Hard' ? 1 : 0));
   const size = columns ** 2;
   const imageUrl = module.content?.imageUrl ?? '';
-  const [order, setOrder] = useState(() => shuffled(size));
-  // of the board as it was dealt
-  const [best] = useState(() => Math.max(1, fewestSwaps(order)));
-  const [selected, setSelected] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [moves, setMoves] = useState(0);
-  const [peek, setPeek] = useState(false);
+  const picture = usePicture(imageUrl);
+  const ratio = holdable(picture.ratio ?? usualRatio);
+  const [lines] = useState(() => drawLines(size));
+  const cut = useMemo(() => cutPicture(columns, ratio, lines), [columns, ratio, lines]);
+  const [pieces] = useState(() => shuffled(size));
+  const [landed, setLanded] = useState<Landed[]>([]);
+  const [refused, setRefused] = useState<Refused | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [carried, setCarried] = useState<{ piece: number; width: number } | null>(null);
+  const [shown, setShown] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'neutral' | 'good' | 'bad' }>({ text: '', tone: 'neutral' });
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const board = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
   const finishLater = useLastMoment();
-  const placed = order.filter((piece, index) => piece === index).length;
-  const solved = placed === size;
+  const whole = landed.length === size;
 
-  useEffect(() => { onProgress({ done: placed, total: size, label: 'peças no lugar' }); }, [placed, size, onProgress]);
+  useEffect(() => { onProgress({ done: landed.length, total: size, label: 'peças no lugar' }); }, [landed.length, size, onProgress]);
 
-  function swap(first: number, second: number) {
-    if (first === second || order[first] === first || order[second] === second) return;
-    const next = [...order];
-    [next[first], next[second]] = [next[second], next[first]];
-    const gained = (next[first] === first ? 1 : 0) + (next[second] === second ? 1 : 0);
-    setOrder(next); setMoves(value => value + 1);
-    if (gained) { score.hit(100 * gained); setMessage({ text: gained === 2 ? 'Duas peças encaixadas!' : 'Peça encaixada!', tone: 'good' }); }
-    else { score.miss(); setMessage({ text: 'Nenhuma peça encaixou nessa troca.', tone: 'bad' }); }
-    if (next.every((piece, index) => piece === index)) {
-      const { score: points, hits, misses } = score.current();
-      const used = moves + 1;
-      const spare = level === 'Easy' ? 1 : 0;
-      const stars = used <= best + spare ? 3 : used <= Math.ceil(best * 1.5) + 1 + spare ? 2 : 1;
-      setMessage({ text: 'Muito bem! A imagem está completa.', tone: 'good' });
-      finishLater(() => onFinish({ score: points, hits, misses, stars }), 700);
+  // played by the keys, the focus goes to the next move: the board with a piece in hand, the tray without one
+  const byKeys = useRef(false);
+  useEffect(() => {
+    if (!byKeys.current) return;
+    byKeys.current = false;
+    (chosen === null ? tray : board).current?.querySelector<HTMLElement>('button:enabled')?.focus();
+  }, [chosen]);
+
+  function put(piece: number, place: number, from: Landed['from']) {
+    if (piece !== place) {
+      score.miss();
+      setRefused(last => ({ place, time: (last?.time ?? 0) + 1 }));
+      setMessage({ text: 'Essa peça não encaixa aí.', tone: 'bad' });
+      return;
     }
+    score.hit(100, 'snap');
+    setLanded([...landed, { piece, from }]); setChosen(null);
+    if (landed.length + 1 < size) { setMessage({ text: 'Peça encaixada!', tone: 'good' }); return; }
+    setMessage({ text: 'A imagem está completa!', tone: 'good' });
+    finishLater(() => onFinish(resultOf(score, level)), 900);
   }
 
-  function pick(index: number) {
-    if (solved || order[index] === index) return;
-    if (selected === null) { setSelected(index); return; }
-    if (selected !== index) swap(selected, index);
-    setSelected(null);
+  function choose(piece: number, keys: boolean) {
+    byKeys.current = keys;
+    if (chosen !== piece) play('tap');
+    setShown(false); setChosen(chosen === piece ? null : piece);
+    setMessage({ text: chosen === piece ? '' : 'Agora toque no lugar dela.', tone: 'neutral' });
   }
 
-  function drop(event: DragEndEvent) {
-    setDragging(null);
-    if (event.over) swap(Number(event.active.id), Number(event.over.id));
+  function place(at: number, keys: boolean) {
+    if (chosen === null) { setMessage({ text: 'Primeiro escolha uma peça.', tone: 'neutral' }); return; }
+    byKeys.current = keys;
+    put(chosen, at, { x: 0, y: 0 });
   }
 
-  const pieceStyle = (piece: number): CSSProperties => ({
-    backgroundImage: `url(${JSON.stringify(imageUrl)})`,
-    backgroundSize: `${columns * 100}% ${columns * 100}%`,
-    backgroundPosition: `${(piece % columns) / (columns - 1) * 100}% ${Math.floor(piece / columns) / (columns - 1) * 100}%`,
-  });
+  function pick(id: string | null) {
+    if (id !== null) { setChosen(null); setShown(false); play('tap'); }
+    setCarried(id === null ? null : { piece: numberOf(id), width: board.current?.getBoundingClientRect().width ?? 0 });
+  }
 
-  return <div className="grid gap-3 p-4 @lg:p-5">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="m-0 text-sm text-muted-foreground">Arraste uma peça sobre outra, ou selecione duas peças para trocar de lugar e reconstruir a imagem.</p>
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium tabular-nums">{moves} {moves === 1 ? 'troca' : 'trocas'}</span>
-        {level !== 'Hard' && <Button aria-pressed={peek} onBlur={() => setPeek(false)} onClick={() => setPeek(value => !value)} size="sm" variant="outline"><Eye className="size-4" />Ver modelo</Button>}
+  function drop({ id, place: at, from }: Drop) {
+    if (at === null) return false;
+    put(numberOf(id), numberOf(at), from);
+    return id.endsWith(at.slice(at.indexOf('-')));
+  }
+
+  // pieces of nothing cannot be told apart: the picture comes first
+  if (picture.isLost) return <div className="grid justify-items-center gap-4 px-5 pt-3 pb-8 text-center" role="alert">
+    <ImageOff aria-hidden="true" className="size-10 text-white/70" />
+    <p className="m-0 max-w-md font-display text-xl leading-snug font-bold text-balance">A imagem deste jogo não abriu.</p>
+    <p className="m-0 text-base text-white/80">Confira a internet e tente de novo.</p>
+    <button className={stageButton.gold} onClick={picture.retry} type="button">Tentar de novo</button>
+  </div>;
+
+  // the piece in the hand has the size it takes on the board
+  const inHand = carried && <div className="absolute top-1/2 left-1/2 -translate-1/2" style={{ width: carried.width / columns * (1 + cut.margin * 2 / cut.width) }}>
+    <LoosePiece cut={cut} imageUrl={imageUrl} piece={carried.piece} />
+  </div>;
+
+  return <CarryArea carried={inHand} onDrop={drop} onPick={pick}>
+    <div className="flex flex-col items-center gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6 @2xl:flex-row @2xl:gap-5" style={{ '--ratio': ratio } as CSSProperties}>
+      <div className="w-[min(100%,max(14rem,(100dvh-25rem)*var(--ratio)))] shrink-0 @2xl:w-[min(60%,max(14rem,(100dvh-15rem)*var(--ratio)))]">
+        <PuzzleBoard choosing={chosen !== null} cut={cut} faint={level === 'Easy'} imageUrl={imageUrl} landed={landed} onPlace={place} ref={board} refused={refused} shown={shown} whole={whole} />
+      </div>
+      <div className="grid w-full min-w-0 content-start gap-3 @2xl:flex-1">
+        <GameMessage onStage tone={message.tone}>{message.text || 'Arraste cada peça para o lugar dela.'}</GameMessage>
+        <PuzzleTray chosen={chosen} cut={cut} imageUrl={imageUrl} onChoose={choose} pieces={pieces} ref={tray} used={landed.map(({ piece }) => piece)} />
+        {level !== 'Hard' && <button aria-pressed={shown} className={cn(stageButton.quiet, 'min-h-11 justify-self-center', shown && 'bg-white/20', whole && 'invisible')}
+          onBlur={() => setShown(false)} onClick={() => setShown(!shown)} type="button"><Eye aria-hidden="true" className="size-4" />Ver imagem</button>}
       </div>
     </div>
-    <DndContext onDragCancel={() => setDragging(null)} onDragEnd={drop} onDragStart={event => { setSelected(null); setDragging(Number(event.active.id)); }} sensors={sensors}>
-      <div className="relative mx-auto w-full max-w-[30rem]">
-        <div className={cn('grid aspect-square w-full rounded-xl bg-foreground/90', solved
-          ? 'gap-0 p-0 shadow-[0_0_0_4px_var(--color-fern-270),0_18px_40px_-12px_--alpha(var(--color-success)/60%)] transition-[gap,padding] duration-400 ease-[ease] motion-reduce:transition-none'
-          : 'gap-1 p-1')}
-          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {order.map((piece, index) => <PuzzlePiece index={index} key={piece} locked={piece === index} onPick={() => pick(index)}
-            piece={piece} selected={selected === index} solved={solved} style={pieceStyle(piece)} />)}
-        </div>
-        {peek && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-cover bg-center opacity-90 ring-4 ring-signal"
-          style={{ backgroundImage: `url(${JSON.stringify(imageUrl)})` }} />}
-      </div>
-      <DragOverlay dropAnimation={{ duration: 180, easing: 'var(--ease-out)' }}>
-        {dragging !== null && <div className="aspect-square rotate-3 rounded-md shadow-overlay ring-4 ring-signal" style={pieceStyle(order[dragging])} />}
-      </DragOverlay>
-    </DndContext>
-    <GameMessage tone={message.tone}>{message.text}</GameMessage>
-  </div>;
+  </CarryArea>;
 }
 
-function PuzzlePiece({ index, piece, locked, selected, solved, style, onPick }: {
-  index: number; piece: number; locked: boolean; selected: boolean; solved: boolean; style: CSSProperties; onPick: () => void;
-}) {
-  const disabled = locked || solved;
-  const drag = useDraggable({ id: String(index), disabled });
-  const dropZone = useDroppable({ id: String(index), disabled });
-  return <button {...drag.attributes} {...drag.listeners}
-    aria-label={`Peça ${piece + 1}, posição ${index + 1}${locked ? ', encaixada' : ''}`} aria-pressed={selected}
-    className={cn('relative min-w-0 touch-none overflow-hidden rounded-md border-0 bg-cover p-0 transition-[transform,box-shadow,filter] duration-160 ease-[ease] motion-reduce:transition-none',
-      'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-signal focus-visible:outline-solid',
-      locked ? 'cursor-default shadow-[inset_0_0_0_2px_--alpha(var(--color-fern-270)/85%)]' : 'cursor-grab active:cursor-grabbing',
-      selected && '[transform:scale(.94)] shadow-[inset_0_0_0_4px_var(--color-signal)]',
-      dropZone.isOver && !drag.isDragging && 'shadow-[inset_0_0_0_4px_var(--color-white)] [filter:brightness(1.15)]',
-      drag.isDragging && 'opacity-30', solved && 'rounded-none shadow-none')}
-    disabled={disabled}
-    onClick={onPick}
-    ref={node => { drag.setNodeRef(node); dropZone.setNodeRef(node); }}
-    style={style} type="button" role={undefined} tabIndex={disabled ? -1 : 0}>
-    {locked && !solved && <span aria-hidden="true" className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-success text-white"><Lock className="size-3" /></span>}
-  </button>;
-}
+const numberOf = (id: string) => Number(id.slice(id.indexOf('-') + 1));

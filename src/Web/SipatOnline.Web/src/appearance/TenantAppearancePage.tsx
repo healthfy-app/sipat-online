@@ -6,7 +6,7 @@ import ColorField from './ColorField';
 import LogoCard from './LogoCard';
 import PublishFooter from './PublishFooter';
 import { useAppearanceDraft } from './useAppearanceDraft';
-import { useImageRatio } from './useImageRatio';
+import { usePicture } from '@/lib/usePicture';
 import { colorContrast, shownPrimary, tenantTheme } from '@/branding';
 import { WarningNote } from '@/components/ui/note';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +25,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
   } = draft;
   const previewLogo = removeLogo ? null : logoBase64 ? `data:${logoType};base64,${logoBase64}` : tenant.logoReference;
   const previewBanner = removeBanner ? null : bannerBase64 ? `data:${bannerType};base64,${bannerBase64}` : tenant.bannerReference ?? null;
-  const bannerRatio = useImageRatio(previewBanner);
+  const { ratio: bannerRatio } = usePicture(previewBanner);
   // the room around a piece that is not square takes the colour of the piece's own edge, as on the login
   const [bannerEdge, setBannerEdge] = useState<string | null>(null);
   const bannerBackdrop = previewBanner && bannerEdge ? { background: bannerEdge } : undefined;
