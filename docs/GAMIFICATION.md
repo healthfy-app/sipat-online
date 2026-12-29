@@ -13,7 +13,7 @@ pessoa pode pular, e o certificado depende só dos vídeos. Todos são em 2D e f
 | Corta o risco | `RiskCut` | As mesmas cartas, com pelo menos uma de cada lado | Corta o que é arriscado e deixa passar o que é seguro | Mão |
 | Separa certo | `Sorting` | De 2 a 4 caixas com as suas cartas | Leva cada carta para a caixa certa | |
 | Complete a frase | `FillGap` | De 2 a 12 frases, com a palavra que falta | Encaixa a palavra na frase | |
-| Jogo da memória | `Memory` | De 2 a 12 pares que se completam | Acha a carta que completa a outra | |
+| Jogo da memória | `Memory` | De 2 a 12 pares que se completam; cada par pode ter uma foto | Acha a carta que completa a outra: texto com texto, ou foto com texto | |
 | Caça-palavras | `WordSearch` | Palavras e o que cada uma quer dizer | Acha as palavras no quadro de letras | |
 | Palavra secreta | `SecretWord` | Palavras e o que cada uma quer dizer | Descobre a palavra pela dica, letra por letra | |
 | Quebra-cabeça | `Puzzle` | Uma imagem | Encaixa as peças no lugar | |
@@ -46,11 +46,29 @@ abertura do jogo, e quem joga tocando na tela ganha os mesmos pontos.
 - **A imagem não sai do aparelho.** Ela é lida ali mesmo, por um modelo do Google MediaPipe servido pelo nosso endereço.
   Nada é gravado nem enviado. A câmera desliga no fim do jogo, ao sair e em "Desligar a câmera".
 - O primeiro uso baixa cerca de 6 MB (cabeça) ou 8 MB (mão), e a tela diz isso antes. Quem não usa a câmera não baixa nada.
-- Antes de valer, a pessoa testa o gesto uma vez. Inclinar a cabeça e mostrar os dedos só contam quando
-  mantidos por um instante, e perder o rosto ou a mão de vista não conta como erro.
+- Antes de o navegador pedir a câmera, uma tela mostra o gesto desenhado, com o que ele responde, e diz o que acontece
+  com a imagem (`CameraAbout.tsx`, `GestureDrawing.tsx`). O texto e os desenhos de cada jogo ficam em `cameraUses.ts`.
+- Antes de valer, a pessoa testa o gesto uma vez, com o desenho dele no canto do quadro. Inclinar a cabeça e mostrar os
+  dedos só contam quando mantidos por um instante, e perder o rosto ou a mão de vista não conta como erro.
 - A câmera só aparece onde funciona: endereço com HTTPS e navegador recente (no iPhone, iOS 17 ou mais novo). Aparelho que
   não acompanha volta para o toque.
 - A biblioteca fica presa na versão 0.10.35; o motivo e a origem dos modelos estão em `src/games/camera/models/README.md`.
+
+## A tela de quem joga
+
+Quem joga é gente simples, no celular, e muitas vezes com a barra do navegador à mostra (360 × 672). Todo tabuleiro segue
+as mesmas regras:
+
+- **A moldura não muda de tamanho.** Ela ocupa a tela do celular do começo ao fim, e o tabuleiro se arruma dentro dela
+  (`flex-1`). O que avança o jogo fica no pé, largo, sempre no mesmo lugar (`boardFoot` e `footButton`, em
+  `stageLooks.ts`).
+- **Tudo à vista sem rolar** em 360 × 672, enquanto o conteúdo deixar: a memória e o quebra-cabeça medem a altura da
+  tela para caber.
+- **Um contador e um relógio por tela.** O tabuleiro que já diz "Pergunta 2 de 5" marca `counted` no progresso, e o que
+  tem relógio próprio marca `timed` (`HudProgress`, em `gameKit.ts`).
+- **Nada escrito com menos de 14 px**, e as instruções em palavras do dia a dia: "vale mais pontos", e não "multiplica"
+  nem "combo".
+- **O que se toca tem pelo menos 44 px** e responde ao toque (`active:scale`).
 
 ## Para criar um tipo novo
 
