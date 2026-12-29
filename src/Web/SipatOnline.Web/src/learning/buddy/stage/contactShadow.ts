@@ -1,11 +1,12 @@
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { keptDrawing } from '../device';
 import { underFeet } from './stageColors';
 
 /** The soft spot under the character's feet: dark where they touch the floor and soon gone. */
 export function contactShadow() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', keptDrawing);
   if (context) {
     const gradient = context.createRadialGradient(64, 64, 2, 64, 64, 62);
     for (const [at, dark] of [[0, 0.42], [0.3, 0.3], [0.55, 0.12], [0.8, 0.03], [1, 0]]) gradient.addColorStop(at, underFeet(dark));

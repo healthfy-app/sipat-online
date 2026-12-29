@@ -1,4 +1,5 @@
 import { insist } from '@/lib/insist';
+import { keptDrawing } from '../device';
 
 /** The logo of the company as points, always in the same size: a drawing (svg) has no points of its own to be cut from. */
 export type Logo = HTMLCanvasElement;
@@ -6,7 +7,7 @@ const across = 1024;
 
 function pointsOf(picture: HTMLImageElement): Logo | null {
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', keptDrawing);
   const scale = across / Math.max(picture.naturalWidth, picture.naturalHeight);
   if (!context || !Number.isFinite(scale)) return null;
   canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale));

@@ -1,5 +1,6 @@
 import type { BuddyBrand } from '@/branding';
 import { colors } from '@/ui/colors';
+import { keptDrawing } from '../device';
 import { brightness, colorOf, lightOf, toLinear, writtenOf } from '../light';
 import type { Logo } from '../pieces/logo';
 import { sipatMark } from './buddyColors';
@@ -127,7 +128,7 @@ export function logoPatch(logo: Logo | null, kind: 'sticker' | 'card', shape: nu
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = Math.max(64, Math.round(512 / shape));
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', keptDrawing);
   if (!context) return canvas;
   const { width: wide, height: tall } = canvas;
   const found = logo ? readLogo(logo) : null;
