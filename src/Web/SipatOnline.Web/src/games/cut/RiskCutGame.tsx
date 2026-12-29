@@ -8,7 +8,7 @@ import { GameMessage } from '../GameMessage';
 import { missedCards } from '../missedCards';
 import { NextButton, secondsToRead } from '../NextButton';
 import { play } from '../sound';
-import { stageButton } from '../stageLooks';
+import { footButton, stageButton } from '../stageLooks';
 import { CutCard, type CardFate } from './CutCard';
 import { halvesOf, type Halves } from './cutting';
 import { HandInAir } from './HandInAir';
@@ -79,8 +79,8 @@ export default function RiskCutGame({ module, score, camera, onProgress, onFinis
 
   const move = (event: PointerEvent) => { if (event.pointerType === 'touch' || event.buttons === 1) blade.moveTo({ x: event.clientX, y: event.clientY }); };
   const missed = fate.is === 'missed';
-  return <div className="grid gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6">
-    <div className={cn('relative grid touch-none content-center justify-items-center gap-3 overflow-hidden rounded-3xl bg-black/20 py-6 select-none', camera ? 'min-h-[clamp(18rem,calc(100dvh-22rem),26rem)] px-9' : 'min-h-72 px-4')}
+  return <div className="flex flex-1 flex-col gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6">
+    <div className={cn('relative grid flex-1 touch-none content-center justify-items-center gap-3 overflow-hidden rounded-3xl bg-black/20 py-6 select-none', camera ? 'min-h-[clamp(18rem,calc(100dvh-22rem),26rem)] px-9' : 'min-h-72 px-4')}
       onPointerCancel={blade.lift} onPointerDown={move} onPointerLeave={blade.lift} onPointerMove={move} onPointerUp={blade.lift}>
       {camera && <HandInAir blade={blade} camera={camera} />}
       <span aria-hidden="true" className={cn(tape, 'top-0')} /><span aria-hidden="true" className={cn(tape, 'bottom-0')} />
@@ -88,18 +88,21 @@ export default function RiskCutGame({ module, score, camera, onProgress, onFinis
       <CutCard fate={fate} key={index} ref={holder} safe={card.safe} text={card.text} />
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"><path className="fill-signal" ref={blade.trail} /></svg>
     </div>
-    {missed ? <div className="flex min-h-14 flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 flex-[1_1_16rem]">
-        <GameMessage onStage tone="bad">{card.safe ? 'Essa era para deixar passar.' : 'Passou um risco!'}</GameMessage>
-        {card.explanation && <p className="m-0 text-base leading-snug text-white/85" data-no-translate>{card.explanation}</p>}
-      </div>
-      <NextButton by={camera && secondsToRead(card.explanation, false)} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima carta'}</NextButton>
-    </div> : <>
-      <div className="text-center"><GameMessage onStage tone={waiting ? 'neutral' : 'good'}>{waiting ? 'É arriscado? Corte. É seguro? Deixe passar.' : fate.is === 'cut' ? 'Risco cortado!' : 'Isso mesmo, é seguro.'}</GameMessage></div>
-      <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-3">
-        <button className={cn(stageButton.quiet, 'px-3 whitespace-nowrap')} disabled={!waiting} onClick={cutAcross} type="button"><Scissors aria-hidden="true" className="size-5" />Cortar</button>
-        <button className={cn(stageButton.quiet, 'px-3 whitespace-nowrap')} disabled={!waiting} onClick={() => judge(null)} type="button"><ArrowUp aria-hidden="true" className="size-5" />Deixar passar</button>
-      </div>
-    </>}
+    {/* the foot keeps its height, so the card does not move when what is under it changes */}
+    <div className="grid min-h-32 content-end gap-3">
+      {missed ? <div className="grid gap-3 @lg:flex @lg:items-center @lg:justify-between">
+        <div className="min-w-0 @lg:flex-[1_1_16rem]">
+          <GameMessage onStage tone="bad">{card.safe ? 'Essa era para deixar passar.' : 'Passou um risco!'}</GameMessage>
+          {card.explanation && <p className="m-0 text-base leading-snug text-white/85" data-no-translate>{card.explanation}</p>}
+        </div>
+        <NextButton by={camera && secondsToRead(card.explanation, false)} className={footButton} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima carta'}</NextButton>
+      </div> : <>
+        <div className="text-center"><GameMessage onStage tone={waiting ? 'neutral' : 'good'}>{waiting ? 'É arriscado? Corte. É seguro? Deixe passar.' : fate.is === 'cut' ? 'Risco cortado!' : 'Isso mesmo, é seguro.'}</GameMessage></div>
+        <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-3">
+          <button className={cn(stageButton.quiet, 'px-3 whitespace-nowrap')} disabled={!waiting} onClick={cutAcross} type="button"><Scissors aria-hidden="true" className="size-5" />Cortar</button>
+          <button className={cn(stageButton.quiet, 'px-3 whitespace-nowrap')} disabled={!waiting} onClick={() => judge(null)} type="button"><ArrowUp aria-hidden="true" className="size-5" />Deixar passar</button>
+        </div>
+      </>}
+    </div>
   </div>;
 }

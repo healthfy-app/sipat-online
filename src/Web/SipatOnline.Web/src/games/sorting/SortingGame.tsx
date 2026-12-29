@@ -47,11 +47,11 @@ export default function SortingGame({ module, score, onProgress, onFinish }: Boa
     setAnswer(group);
     if (isRight) { score.hit(cardPoints, 'snap'); setKept([...kept, group]); }
     else { score.miss(); review.current.push({ asked: card.text, right: groups[card.group].label }); }
-    // a miss stays longer: there is something to read
+    // a miss stays longer: there is something to read, and nobody is hurried through it
     timer.current = window.setTimeout(() => {
       if (index === cards.length - 1) onFinish(resultOf(score, level, { review: review.current }));
       else { setIndex(index + 1); setAnswer(null); }
-    }, isRight ? 650 : 2200);
+    }, isRight ? 650 : 3200);
     return isRight;
   }
   const clock = useAnswerClock(level === 'Hard' ? hardSeconds.card : null, index, !answered, () => choose(timedOut));
@@ -67,14 +67,17 @@ export default function SortingGame({ module, score, onProgress, onFinish }: Boa
 
   return <CarryArea carried={isCarried && <CarriedCard text={card.text} />} onDrop={({ place }) => place !== null && choose(Number(place.slice(place.indexOf('-') + 1)))}
     onPick={id => { setCarried(id !== null); if (id !== null) play('tap'); }}>
-    <div className="grid gap-4 px-4 pb-6 @lg:px-6">
+    <div className="flex flex-1 flex-col gap-4 px-4 pb-6 @lg:px-6">
       {clock !== null && <div className="mx-auto w-full max-w-sm"><AnswerClock left={clock} total={hardSeconds.card} /></div>}
-      <SortingCard behind={cards.length - 1 - index} state={!answered ? 'idle' : right ? 'right' : 'wrong'} text={card.text} turn={index} />
-      <div className="mt-2 text-center">
-        <GameMessage onStage tone={!answered ? 'neutral' : right ? 'good' : 'bad'}>
-          {!answered ? 'Em qual caixa ela vai?' : right ? 'Isso mesmo!'
-            : answer === timedOut ? `O tempo acabou. O certo é: ${groups[card.group].label}` : `O certo é: ${groups[card.group].label}`}
-        </GameMessage>
+      {/* the card in the middle of what is left of the frame, and the boxes at its foot, where the thumb is */}
+      <div className="my-auto grid gap-4">
+        <SortingCard behind={cards.length - 1 - index} state={!answered ? 'idle' : right ? 'right' : 'wrong'} text={card.text} turn={index} />
+        <div className="mt-2 text-center">
+          <GameMessage onStage tone={!answered ? 'neutral' : right ? 'good' : 'bad'}>
+            {!answered ? 'Em qual caixa ela vai?' : right ? 'Isso mesmo!'
+              : answer === timedOut ? `O tempo acabou. O certo é: ${groups[card.group].label}` : `O certo é: ${groups[card.group].label}`}
+          </GameMessage>
+        </div>
       </div>
       <div aria-label="Caixas" className={cn('grid gap-3 @lg:gap-4', groups.length === 3 ? 'grid-cols-3' : groups.length === 4 ? 'grid-cols-2 @lg:grid-cols-4' : 'grid-cols-2')} role="group">
         {groups.map(({ label }, place) => <SortingBox answered={answered} closed={card.closed.includes(place)} isRight={answered && place === card.group} key={place}

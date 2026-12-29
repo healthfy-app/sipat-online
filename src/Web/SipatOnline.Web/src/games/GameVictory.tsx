@@ -43,7 +43,7 @@ export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: 
     setLiked(next);
     onReact?.(next);
   };
-  return <motion.div animate="shown" className="relative grid justify-items-center gap-5 overflow-hidden px-5 pt-2 pb-7 text-center @lg:px-10"
+  return <motion.div animate="shown" className="relative my-auto grid justify-items-center gap-5 overflow-hidden px-5 pt-2 pb-7 text-center @lg:px-10"
     initial={reduced ? false : 'hidden'} role="status" transition={{ delayChildren: 0.75, staggerChildren: 0.09 }}>
     {celebrate && <GameConfetti />}
     <div aria-label={`${result.stars} de 3 estrelas`} className="flex items-end gap-2.5" role="img">

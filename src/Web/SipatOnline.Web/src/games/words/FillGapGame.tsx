@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { CarryArea } from '../CarryArea';
 import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from '../difficulty';
 import { resultOf, type BoardProps, type GameReview } from '../gameKit';
 import { GameMessage } from '../GameMessage';
+import { NextButton } from '../NextButton';
 import { play } from '../sound';
-import { stageButton } from '../stageLooks';
+import { boardFoot, footButton } from '../stageLooks';
 import { GapCard } from './GapCard';
 import { dealGaps, isSameWord } from './gapSentence';
 import { CarriedWord, WordTile } from './WordTile';
@@ -46,18 +47,20 @@ export default function FillGapGame({ module, score, onProgress, onFinish }: Boa
   const wordOf = (id: string) => offered[Number(id.slice(id.indexOf('-') + 1))];
   return <CarryArea carried={carried !== null && <CarriedWord text={carried} />} onDrop={({ id, place }) => place !== null && choose(wordOf(id))}
     onPick={id => { setCarried(id === null ? null : wordOf(id)); if (id !== null) play('tap'); }}>
-    <div className="grid gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6">
+    <div className="flex flex-1 flex-col gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6">
       <AnswerClock left={clock} total={hardSeconds.question} />
       <GapCard after={after} before={before} key={index} number={index + 1} open={!answered} total={rounds.length} word={word} />
+      {/* the question stays by the words it is about; what the answer was worth goes to the foot, with the way forward */}
+      <p className="m-0 text-center text-base font-semibold text-white/85">Qual palavra completa a frase?</p>
       <div aria-label="Palavras" className="flex min-h-14 flex-wrap justify-center gap-2.5" role="group">
         {offered.map((text, place) => <WordTile id={`word-${place}`} key={text} onChoose={() => choose(text)} text={text}
           state={!answered ? 'idle' : right && text === answer ? 'gone' : text === answer ? 'wrong' : 'dim'} />)}
       </div>
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-3">
-        <GameMessage onStage tone={!answered ? 'neutral' : right ? 'good' : 'bad'}>
-          {!answered ? 'Qual palavra completa a frase?' : right ? 'Isso mesmo!' : answer === timedOut ? `O tempo acabou. A palavra certa é: ${word}` : `A palavra certa é: ${word}`}
+      <div className={cn(boardFoot, 'min-h-12')}>
+        <GameMessage onStage tone={right ? 'good' : 'bad'}>
+          {!answered ? '' : right ? 'Isso mesmo!' : answer === timedOut ? `O tempo acabou. A palavra certa é: ${word}` : `A palavra certa é: ${word}`}
         </GameMessage>
-        {answered && <button autoFocus className={stageButton.gold} onClick={next} type="button">{isLast ? 'Ver resultado' : 'Próxima frase'}<ArrowRight aria-hidden="true" className="size-4" /></button>}
+        {answered && <NextButton className={footButton} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima frase'}</NextButton>}
       </div>
     </div>
   </CarryArea>;

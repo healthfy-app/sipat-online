@@ -104,7 +104,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: Boar
   </div>;
 
   return <CarryArea carried={inHand} onDrop={drop} onPick={pick}>
-    <div className="flex flex-col items-center gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6 @2xl:flex-row @2xl:gap-5" style={{ '--ratio': ratio } as CSSProperties}>
+    <div className="my-auto flex flex-col items-center gap-4 px-4 pb-5 @lg:px-6 @lg:pb-6 @2xl:flex-row @2xl:gap-5" style={{ '--ratio': ratio } as CSSProperties}>
       <div className="w-[min(100%,max(14rem,(100dvh-25rem)*var(--ratio)))] shrink-0 @2xl:w-[min(60%,max(14rem,(100dvh-15rem)*var(--ratio)))]">
         <PuzzleBoard choosing={chosen !== null} cut={cut} faint={level === 'Easy'} imageUrl={imageUrl} landed={landed} onPlace={place} ref={board} refused={refused} shown={shown} whole={whole} />
       </div>

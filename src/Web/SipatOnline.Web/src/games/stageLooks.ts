@@ -11,6 +11,13 @@ export const stageButton = {
     'transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal'),
 };
 
+/**
+ * The foot of a board: what the last move was worth and the way forward. It rests at the bottom of the frame, where the
+ * thumb is, and in the same place for every question; on a phone the button is as wide as the screen.
+ */
+export const boardFoot = 'mt-auto grid gap-3 @lg:flex @lg:flex-wrap @lg:items-center @lg:justify-between';
+export const footButton = 'w-full scroll-mb-4 @lg:w-auto';
+
 export const rise: Variants = {
   hidden: { opacity: 0, y: 14 },
   shown: { opacity: 1, y: 0, transition: { duration: 0.45, ease: easeOut } },

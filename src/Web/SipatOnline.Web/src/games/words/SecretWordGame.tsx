@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Lightbulb } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { limits } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import { levelOf } from '../difficulty';
 import { resultOf, type BoardProps, type GameReview } from '../gameKit';
 import { GameMessage } from '../GameMessage';
+import { NextButton } from '../NextButton';
 import { play } from '../sound';
-import { stageButton } from '../stageLooks';
+import { footButton } from '../stageLooks';
 import { boardWord, dealtWords } from './boardWord';
 import { SecretLetters } from './SecretLetters';
 
@@ -59,7 +60,7 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  return <div className="grid grid-cols-1 justify-items-center gap-4 px-3 pb-5 @lg:px-6 @lg:pb-6">
+  return <div className="flex flex-1 flex-col items-center gap-4 px-3 pb-5 @lg:px-6 @lg:pb-6">
     <div className="grid w-full grid-cols-1 gap-3 rounded-3xl bg-white p-5 text-center text-forest-deep shadow-[0_24px_48px_-28px_rgb(0_0_0/85%)] @lg:p-7">
       <p className="m-0 text-xs font-bold tracking-[0.08em] text-ink-quiet uppercase">{`Palavra ${index + 1} de ${words.length}`}</p>
       <h4 className="m-0 font-display text-xl leading-snug font-bold text-balance @lg:text-2xl" data-no-translate>{hint}</h4>
@@ -70,8 +71,9 @@ export default function SecretWordGame({ module, score, onProgress, onFinish }: 
         className={cn('size-7 transition-[color,filter] duration-300', place < lights ? 'text-signal drop-shadow-[0_0_10px_--alpha(var(--color-signal)/70%)]' : 'text-white/25')} />)}
     </div>
     <GameMessage onStage tone={solved ? 'good' : 'bad'}>{solved ? 'Descobriu!' : over ? `As luzes apagaram. A palavra era ${shown}.` : ''}</GameMessage>
-    <div className="grid min-h-40 w-full max-w-xl content-start">
-      {over ? <button autoFocus className={cn(stageButton.gold, 'min-w-52 justify-self-center')} onClick={next} type="button">{isLast ? 'Ver resultado' : 'Próxima palavra'}<ArrowRight aria-hidden="true" className="size-4" /></button>
+    {/* the letters at the foot of the frame, where the thumbs are; the way forward takes their place */}
+    <div className="mt-auto grid min-h-40 w-full max-w-xl content-end">
+      {over ? <NextButton className={cn(footButton, '@lg:min-w-52 @lg:justify-self-center')} onClick={next}>{isLast ? 'Ver resultado' : 'Próxima palavra'}</NextButton>
         : <div aria-label="Letras" className="grid gap-1.5" role="group">
           {keyRows.map(row => <div className="flex justify-center gap-1 @lg:gap-1.5" key={row[0]}>
             {row.map(letter => <LetterKey isIn={word.includes(letter)} key={letter} letter={letter} onPress={() => guess(letter)} used={open.includes(letter)} />)}

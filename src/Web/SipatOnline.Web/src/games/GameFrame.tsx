@@ -24,7 +24,7 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
   const look = gameLooks[module.gameType];
   const Icon = look.icon;
   return <section aria-labelledby={titleId}
-    className={cn(frameType, '@container relative isolate flex min-w-0 flex-col overflow-hidden rounded-3xl bg-forest-deep font-rank text-base leading-normal text-white shadow-overlay', stageTokens)}>
+    className={cn(frameType, '@container relative isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-forest-deep font-rank text-base leading-normal text-white shadow-overlay', stageTokens)}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_85%_at_50%_0%,var(--color-fern-594)_0%,var(--color-forest)_52%,var(--color-forest-deep)_100%)]" />
     <Sparkle className="absolute top-5 right-[24%] -z-10 size-2.5 text-signal/60 motion-safe:animate-twinkle" />
     <Sparkle className="absolute top-[44%] left-2.5 -z-10 size-2 text-mint/50 motion-safe:animate-twinkle [animation-delay:900ms]" />

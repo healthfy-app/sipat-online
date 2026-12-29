@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { shuffled, starsFor, type BoardProps } from './gameKit';
 import { GameMessage } from './GameMessage';
@@ -7,13 +7,25 @@ import { MemoryCard } from './memory/MemoryCard';
 import { play } from './sound';
 import { useLastMoment } from './useLastMoment';
 
-/** The whole table on the screen at once: more cards, narrower ones; and room for the longest text of them. */
-function tableOf(cards: number, longest: number) {
-  if (longest > 70) return 'grid-cols-2 auto-rows-[11rem] @lg:grid-cols-3';
-  if (cards <= 4) return 'grid-cols-2 auto-rows-[9rem] @lg:grid-cols-4';
-  if (cards <= 12) return cn('grid-cols-3 auto-rows-[8rem]', cards === 8 || cards === 12 ? '@lg:grid-cols-4' : cards === 10 ? '@lg:grid-cols-5' : '');
-  return cn(longest > 24 ? 'grid-cols-3 auto-rows-[8rem]' : 'grid-cols-4 auto-rows-[6.75rem]', '@lg:grid-cols-6 @lg:auto-rows-[7rem]');
+/**
+ * The whole table on the screen at once: more cards, narrower ones; and room for the longest text of them. Says the
+ * columns on a phone and on a wide screen, and between which heights, in rem, a row may be.
+ */
+function tableOf(cards: number, longest: number): { look: string; columns: [number, number]; rem: [number, number] } {
+  if (longest > 70) return { look: 'grid-cols-2 @lg:grid-cols-3', columns: [2, 3], rem: [8, 11] };
+  if (cards <= 4) return { look: 'grid-cols-2 @lg:grid-cols-4', columns: [2, 4], rem: [6.5, 9] };
+  if (cards <= 12) {
+    const wide = cards === 8 || cards === 12 ? 4 : cards === 10 ? 5 : 3;
+    return { look: cn('grid-cols-3', wide === 4 && '@lg:grid-cols-4', wide === 5 && '@lg:grid-cols-5'), columns: [3, wide], rem: [5.75, 8] };
+  }
+  return longest > 24 ? { look: 'grid-cols-3 @lg:grid-cols-6', columns: [3, 6], rem: [5.75, 8] } : { look: 'grid-cols-4 @lg:grid-cols-6', columns: [4, 6], rem: [5.25, 7] };
 }
+/**
+ * A row is as tall as the screen leaves for it: on a short phone the rows give up some of their height before anybody
+ * has to scroll to see a card. What is taken from the height of the screen is what the frame has around the table.
+ */
+const rowHeight = cn('auto-rows-[clamp(var(--low),calc((100dvh_-_15.5rem)_/_var(--rows)_-_0.5rem),var(--high))]',
+  '@lg:auto-rows-[clamp(var(--low),calc((100dvh_-_17rem)_/_var(--rows-wide)_-_0.75rem),var(--high))]');
 
 /** Cards turned down, two of each pair: one says what the other completes. */
 export default function MemoryGame({ module, score, onProgress, onFinish }: BoardProps) {
@@ -30,6 +42,8 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: Boar
   const [message, setMessage] = useState<{ text: string; tone: 'neutral' | 'good' | 'bad' }>({ text: '', tone: 'neutral' });
   const finishLater = useLastMoment();
   const level = levelOf(module);
+  const table = tableOf(cards.length, longest);
+  const rows = table.columns.map(columns => Math.ceil(cards.length / columns));
   // the easy level shows every card for a moment before the game starts
   const [peeking, setPeeking] = useState(level === 'Easy');
   useEffect(() => {
@@ -83,13 +97,14 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: Boar
     if (revealedRef.current.length === 2) setMoves(value => value + 1);
   }
 
-  return <div className="grid gap-3 px-4 pb-5 @lg:px-6 @lg:pb-6">
+  return <div className="flex flex-1 flex-col gap-3 px-4 pb-5 @lg:px-6 @lg:pb-6">
     <div className="flex items-start justify-between gap-3">
       <GameMessage onStage tone={message.tone}>{message.text || (peeking ? 'Guarde na memória: as cartas já vão virar.' : pictured ? 'Junte cada foto com o texto dela.' : 'Ache a carta que completa cada uma.')}</GameMessage>
       <p className="m-0 shrink-0 text-base text-white/75 tabular-nums">{moves} {moves === 1 ? 'jogada' : 'jogadas'}</p>
     </div>
     <p className="sr-only">{found.length} de {pairs.length} pares encontrados</p>
-    <div className={cn('grid gap-2 [perspective:1100px] @lg:gap-3', tableOf(cards.length, longest))}>
+    <div className={cn('grid content-start gap-2 [perspective:1100px] @lg:gap-3', table.look, rowHeight)}
+      style={{ '--rows': rows[0], '--rows-wide': rows[1], '--low': `${table.rem[0]}rem`, '--high': `${table.rem[1]}rem` } as CSSProperties}>
       {cards.map((card, position) => {
         const number = Math.floor(card / 2);
         const place = found.indexOf(number);

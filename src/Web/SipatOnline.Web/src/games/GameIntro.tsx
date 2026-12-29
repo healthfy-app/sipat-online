@@ -20,7 +20,7 @@ export function GameIntro({ module, camera, onStart, onCamera, ranked = false }:
 }) {
   const look = gameLooks[module.gameType];
   const Icon = look.icon;
-  return <motion.div animate="shown" className="grid justify-items-center gap-5 px-5 pt-2 pb-8 text-center @lg:px-10"
+  return <motion.div animate="shown" className="my-auto grid justify-items-center gap-5 px-5 pt-2 pb-8 text-center @lg:px-10"
     initial={prefersReducedMotion() ? false : 'hidden'} transition={{ staggerChildren: 0.08 }}>
     <motion.span aria-hidden="true" className="relative grid size-20 place-items-center rounded-full bg-signal text-forest-deep shadow-[0_18px_40px_-14px_--alpha(var(--color-signal)/65%)]" variants={pop}>
       <Icon className="size-9" strokeWidth={1.75} />

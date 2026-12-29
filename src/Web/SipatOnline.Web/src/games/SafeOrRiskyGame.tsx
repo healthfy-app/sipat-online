@@ -94,7 +94,7 @@ export default function SafeOrRiskyGame({ module, score, camera, onProgress, onF
     : <SafeButtons held={head.held} onDecide={safe => void decide(safe)} />;
   const timer: ReactNode = clock !== null && <div className="mx-auto w-full max-w-sm"><AnswerClock left={clock} total={hardSeconds.card} /></div>;
 
-  if (camera) return <div className="grid gap-3 px-3 pb-3 @lg:px-5">
+  if (camera) return <div className="my-auto grid gap-3 px-3 pb-3 @lg:px-5">
     {timer}
     <div className="relative flex h-[clamp(20rem,calc(100dvh-15.5rem),27rem)] flex-col justify-between gap-4 overflow-hidden rounded-3xl px-3 pt-5 pb-3 @lg:px-6 @lg:pb-5">
       <Mirror camera={camera} notice="middle" shade="bg-linear-to-t from-forest-deep/60 to-transparent to-35%" />
@@ -104,9 +104,10 @@ export default function SafeOrRiskyGame({ module, score, camera, onProgress, onF
     </div>
   </div>;
 
-  return <div className="grid gap-4 overflow-hidden p-4 @lg:p-6">
+  return <div className="flex flex-1 flex-col gap-4 overflow-hidden p-4 @lg:p-6">
     {timer}
-    <div className="relative mx-auto grid h-72 w-full max-w-sm @lg:h-80">
+    {/* the card is as tall as the phone lets it be: there is more to read on its other side */}
+    <div className="relative mx-auto my-auto grid max-h-96 min-h-72 w-full max-w-sm flex-1 @lg:max-h-[26rem] @lg:min-h-80">
       {/* the next cards peek from behind, so the deck reads as a stack */}
       {[2, 1].map(depth => index + depth < cards.length && <div aria-hidden="true"
         className="absolute inset-0 rounded-3xl border border-border bg-card shadow-card"

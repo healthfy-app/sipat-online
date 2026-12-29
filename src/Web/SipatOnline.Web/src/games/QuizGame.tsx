@@ -80,7 +80,7 @@ export default function QuizGame({ module, score, camera, onProgress, onFinish }
   }
 
   const reduced = prefersReducedMotion();
-  return <div className="grid gap-3 px-3 pb-4 @lg:gap-4 @lg:px-5 @lg:pb-5" key={index}>
+  return <div className="flex flex-1 flex-col gap-3 px-3 pb-4 @lg:gap-4 @lg:px-5 @lg:pb-5" key={index}>
     <QuizQuestion camera={camera} heading={heading} number={index + 1} reduced={reduced} scenario={scenario} text={question.text} total={questions.length} />
 
     <AnswerClock left={clock} total={hardSeconds.question} />

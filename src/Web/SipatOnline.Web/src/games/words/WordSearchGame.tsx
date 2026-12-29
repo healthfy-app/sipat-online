@@ -49,7 +49,7 @@ export default function WordSearchGame({ module, score, onProgress, onFinish }: 
     setLast('hint');
   }
 
-  return <div className={cn('grid gap-3 px-4 pb-5 @lg:px-6 @lg:pb-6 [grid-template-areas:"words""board""talk"]',
+  return <div className={cn('my-auto grid gap-3 px-4 pb-5 @lg:px-6 @lg:pb-6 [grid-template-areas:"words""board""talk"]',
     '@2xl:grid-cols-[minmax(0,1fr)_17rem] @2xl:grid-rows-[auto_1fr] @2xl:gap-x-5 @2xl:[grid-template-areas:"board_words""board_talk"]')}>
     <div className="grid content-start gap-2 [grid-area:words]">
       {level === 'Hard' && wanted && <WordClue onNext={left.length > 1 ? () => setTurn(turn + 1) : undefined} word={wanted} />}

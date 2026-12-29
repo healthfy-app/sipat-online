@@ -27,7 +27,7 @@ export function CameraCheck({ use, practised, onReady, onWithout }: {
   const { camera, stage, trouble, share, step, fill, retry } = useCameraCheck(use, practised, onReady);
   const without = (look: string) => <button className={look} onClick={onWithout} type="button"><Pointer aria-hidden="true" className="size-5" />Jogar sem a câmera</button>;
 
-  if (trouble) return <div className="grid justify-items-center gap-5 px-5 pt-4 pb-8 text-center" role="alert">
+  if (trouble) return <div className="my-auto grid justify-items-center gap-5 px-5 pt-4 pb-8 text-center" role="alert">
     <p className="m-0 max-w-md font-display text-xl leading-snug font-bold text-balance">{troubles[trouble].said}</p>
     <p className="m-0 max-w-md text-base leading-snug text-white/80">Dá para jogar tocando na tela, e os pontos são os mesmos.</p>
     <div className="flex flex-wrap justify-center gap-3">
@@ -36,7 +36,7 @@ export function CameraCheck({ use, practised, onReady, onWithout }: {
     </div>
   </div>;
 
-  return <div className="grid justify-items-center gap-4 px-4 pt-1 pb-6 text-center">
+  return <div className="my-auto grid justify-items-center gap-4 px-4 pt-1 pb-6 text-center">
     <div className="relative aspect-square max-h-[calc(100dvh-20rem)] min-h-56 w-full max-w-md overflow-hidden rounded-3xl bg-black/25 ring-1 ring-white/15 ring-inset @lg:aspect-4/3">
       {camera && <Mirror camera={camera} notice="middle" shade="bg-linear-to-t from-forest-deep/45 to-transparent to-40%" />}
       {stage === 'asking' && <p className="absolute inset-0 m-0 grid place-items-center px-8 text-lg leading-snug font-semibold text-white/90">Toque em Permitir quando o navegador pedir a câmera.</p>}
