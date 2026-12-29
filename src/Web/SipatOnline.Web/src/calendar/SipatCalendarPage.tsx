@@ -53,9 +53,11 @@ export default function SipatCalendarPage() {
   const openDay = (day: string) => {
     setTyped('');
     go({ month: monthOf(day), day, company: null });
-    // on a phone what the day has is under the calendar: the page goes to it, as far as it takes to be seen
-    const under = side.current;
-    if (under && under.getBoundingClientRect().top > window.innerHeight - 160) under.scrollIntoView({ block: 'center' });
+    // on a phone what the day has is under the calendar: the page goes to it, at once, as drawing the day stops a smooth way there
+    window.requestAnimationFrame(() => {
+      const under = side.current;
+      if (under && under.getBoundingClientRect().top > window.innerHeight - 160) under.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
   };
   /** A company found by its name may have nothing in the month on the screen: the calendar goes to where it has. */
   const findCompany = async (id: string) => {
@@ -94,7 +96,7 @@ export default function SipatCalendarPage() {
           : <div className="@container">
             <div className="grid items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_22rem]">
               <MonthGrid chosen={ask.company ? null : chosen} company={ask.company ? company : null} month={month} onOpen={openDay} onSeek={day => goToMonth(monthOf(day))} today={today} year={ask.company ? null : numbers} />
-              <div className={cn('min-w-0', search && '@max-[860px]:order-first')} ref={side}>{panel()}</div>
+              <div className={cn('min-w-0 scroll-mt-20', search && '@max-[860px]:order-first')} ref={side}>{panel()}</div>
             </div>
           </div>}
       </Page>
