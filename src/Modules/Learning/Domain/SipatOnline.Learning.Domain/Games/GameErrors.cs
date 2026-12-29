@@ -43,8 +43,7 @@ public static class GameErrors
 
     public static DomainError ContentInvalid { get; } =
         new("learning.game_module.content_invalid",
-            "Preencha o conteúdo do jogo: imagem e riscos, imagem e grade, pares, "
-            + $"sequência de {GameLimits.MinimumPieces} a {GameLimits.MaximumPieces} itens ou de {GameLimits.MinimumCards} a {GameLimits.MaximumCards} cartas.");
+            "Preencha o conteúdo que este tipo de jogo pede: imagem, pares, itens, cartas, grupos ou frases.");
 
     public static DomainError ImageSizeInvalid { get; } =
         new("game.image_size_invalid", $"Escolha uma imagem de até {SizeWords.Of(CoverImageRules.MaximumSizeBytes)}.");

@@ -17,7 +17,11 @@ internal static class DemoIds
 
     public static Guid Track(Guid companyId, DemoCourse course) => Of($"demo-track:{companyId:N}:{course.Option}:{course.Title}");
 
+    /// <summary>The one game of its kind that the trainings of the demonstration have.</summary>
     public static Guid Game(GamificationGameType type) => Of($"demo-game:{type}");
+
+    /// <summary>A game that is only in the library, where a kind has more than one.</summary>
+    public static Guid Game(GamificationGameType type, string title) => Of($"demo-game:{type}:{title}");
 
     public static Guid VideoCheckpoint { get; } = Of("demo-video-checkpoint");
 

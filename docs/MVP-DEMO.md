@@ -24,6 +24,7 @@ O certificado incorpora a logo da contratante e preserva essa imagem no momento 
 | --- | --- |
 | Marca padrão | `public/favicon.svg`, arte do repositório, compartilhada pelo app e pela marca da plataforma no PDF. |
 | Capa dos cursos | Seis fotografias locais obtidas de `images.unsplash.com`, sujeitas à [licença Unsplash](https://unsplash.com/license). Identificação individual dos autores não foi registrada nesta etapa. Revise a procedência antes de substituir por material comercial próprio. |
+| Fotos dos jogos | 54 fotografias em `public/game-photos`, do Unsplash, sob a [licença Unsplash](https://unsplash.com/license). A origem e o autor de cada uma estão em [FOTOS-DOS-JOGOS.md](FOTOS-DOS-JOGOS.md). |
 | Imagem de riscos | `public/risk-scene.svg`, ilustração criada para a demonstração, não uma avaliação de risco de ambiente real. |
 | Fonte do PDF | Noto Sans Regular, projeto [Noto Fonts](https://github.com/notofonts/noto-fonts), com licença OFL incluída em `src/Infrastructure/SipatOnline.Infrastructure/Pdf/Assets`. |
 | Vídeo curto | Amostra CC0 de flores publicada pela MDN. Não é palestra do catálogo comercial. |

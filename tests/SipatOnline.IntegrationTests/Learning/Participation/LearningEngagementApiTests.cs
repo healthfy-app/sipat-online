@@ -15,6 +15,7 @@ using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.IntegrationTests.Learning.Participation;
 
@@ -66,7 +67,7 @@ public sealed class LearningEngagementApiTests : LearningEngagementScene
             var editor = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/training-editor/sipats/{sipatId}");
             var editorPath = $"/api/admin/training-editor/courses/{editor.GetProperty("course").GetProperty("id").GetGuid()}";
             var moduleIds = new List<Guid>();
-            foreach (var type in new[] { "Quiz", "Scenario", "Ordering", "Memory", "Puzzle", "RiskSpotting", "SafeOrRisky" })
+            foreach (var type in Enum.GetNames<GamificationGameType>())
             {
                 var module = await Call(platform, "/api/platform/catalog/modules", HttpMethod.Post, new
                 {
@@ -77,7 +78,7 @@ public sealed class LearningEngagementApiTests : LearningEngagementScene
                     {
                         imageUrl = "/risk-scene.svg",
                         columns = 2,
-                        items = new[] { "Planejar", "Executar" },
+                        items = new[] { "[Planejar] a tarefa", "[Executar] com calma" },
                         pairs = new[] { new { first = "EPI", second = "Proteção" }, new { first = "Piso", second = "Sinalização" } },
                         risks = new[] { new { label = "Cabo", x = 10, y = 10, width = 20, height = 20 } },
                         cards = new[]
@@ -85,7 +86,8 @@ public sealed class LearningEngagementApiTests : LearningEngagementScene
                             new { text = "Usar o cinto em altura", safe = true, explanation = (string?)"Evita quedas." },
                             new { text = "Correr na escada", safe = false, explanation = (string?)null },
                             new { text = "Sinalizar o piso molhado", safe = true, explanation = (string?)"Previne escorregões." }
-                        }
+                        },
+                        groups = new[] { new { label = "Mãos", items = new[] { "Luva", "Creme" } }, new { label = "Pés", items = new[] { "Botina" } } }
                     }
                 }, HttpStatusCode.Created);
                 Assert.Equal(type, module.GetProperty("gameType").GetString());
@@ -115,7 +117,7 @@ public sealed class LearningEngagementApiTests : LearningEngagementScene
                 new { items = moduleIds.Take(5).Select(id => new { moduleId = id, afterVideoCount = 0 }) });
             Guid[] placed = [.. moduleIds, moduleIds[0]];
             await Call(admin, $"{editorPath}/videos/{videoId}/checkpoints", HttpMethod.Put,
-                new { items = placed.Skip(5).Select((id, order) => new { moduleId = id, timeMilliseconds = 250 * (order + 1) }) });
+                new { items = placed.Skip(5).Select((id, order) => new { moduleId = id, timeMilliseconds = 100 * (order + 1) }) });
             await LaunchedTraining.LaunchAsync(admin, sipatId);
             var trackId = Assert.Single(await LaunchedTraining.TracksAsync(factory.Services, sipatId));
             await LaunchedTraining.LaunchAsync(admin, sipatId);

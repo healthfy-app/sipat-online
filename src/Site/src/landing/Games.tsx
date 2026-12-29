@@ -1,4 +1,4 @@
-import { Brain, Building2, Gift, Layers, ListOrdered, MessageCircleQuestion, Puzzle, Search, Signpost, Trophy, Users } from 'lucide-react';
+import { Brain, Building2, Gift, Layers, Lightbulb, ListOrdered, MessageCircleQuestion, PackageOpen, Puzzle, Scissors, Search, Signpost, TextCursorInput, TextSearch, Trophy, Users } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { container } from '../components/ui';
 import { cn } from '../lib/cn';
@@ -8,15 +8,20 @@ import { FromPlan, Heading } from './parts';
 import podiumShot from './podio-ranking.webp';
 import { isPerson, Portrait } from './Portrait';
 
-/** The seven kinds of game of the platform (games/gameTypes.ts in src/Web). */
+/** The twelve kinds of game of the platform (games/gameTypes.ts in src/Web), in the order the platform lists them. */
 const kinds = [
   { icon: MessageCircleQuestion, name: 'Quiz', text: 'Perguntas sobre o vídeo que acabou de passar.' },
   { icon: Signpost, name: 'Simulador de cenários', text: 'Uma situação do dia a dia e a decisão certa a tomar.' },
   { icon: Search, name: 'Caça aos riscos', text: 'Encontre os perigos escondidos na cena.' },
-  { icon: Brain, name: 'Jogo da memória', text: 'Pares de EPIs, placas e cuidados.' },
+  { icon: Brain, name: 'Jogo da memória', text: 'A foto do EPI de um lado, o que ele protege do outro.' },
   { icon: Puzzle, name: 'Quebra-cabeça', text: 'Monte a capa do vídeo, peça por peça.' },
   { icon: Layers, name: 'Seguro ou arriscado?', text: 'Situação por situação, decida rápido.' },
   { icon: ListOrdered, name: 'Ordenação', text: 'Coloque os passos na ordem certa.' },
+  { icon: PackageOpen, name: 'Separa certo', text: 'Cada carta vai para a caixa certa, como na coleta seletiva.' },
+  { icon: TextCursorInput, name: 'Complete a frase', text: 'A palavra que falta entra no lugar com um toque.' },
+  { icon: TextSearch, name: 'Caça-palavras', text: 'Cada palavra achada mostra o que ela quer dizer.' },
+  { icon: Lightbulb, name: 'Palavra secreta', text: 'Uma dica e as letras para descobrir a palavra.' },
+  { icon: Scissors, name: 'Corta o risco', text: 'As situações passam na tela: corte as arriscadas.' },
 ];
 
 export function Games() {
@@ -28,15 +33,15 @@ export function Games() {
           lead="Mais de 200 jogos prontos entram entre os vídeos, em três níveis. Cada acerto vale pontos, e o ranking mostra quem está na frente: pessoas, setores e unidades." />
         <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
           {kinds.map((kind, index) => (
-            <Reveal as="li" key={kind.name} delay={index * 60} className="flex flex-col gap-3 rounded-3xl bg-white/[0.04] p-6 ring-1 ring-white/10">
-              <span className="grid size-11 place-items-center rounded-2xl bg-signal/12 text-signal"><kind.icon aria-hidden="true" className="size-[22px]" /></span>
+            <Reveal as="li" key={kind.name} delay={(index % 4) * 60} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-3xl bg-white/[0.04] p-4 ring-1 ring-white/10 sm:grid-cols-1 sm:gap-y-3 sm:p-6">
+              <span className="row-span-2 grid size-11 place-items-center rounded-2xl bg-signal/12 text-signal sm:row-span-1"><kind.icon aria-hidden="true" className="size-[22px]" /></span>
               <span className="text-lg font-extrabold">{kind.name}</span>
               <span className="text-[15px] leading-relaxed text-moss-165">{kind.text}</span>
             </Reveal>
           ))}
-          <Reveal as="li" delay={kinds.length * 60} className="flex flex-col justify-between gap-4 rounded-3xl bg-signal p-6 text-forest-900">
+          <Reveal as="li" delay={240} className="flex flex-col gap-4 rounded-3xl bg-signal p-6 text-forest-900 sm:col-span-2 sm:flex-row sm:items-center sm:gap-6 lg:col-span-4">
             <span className="font-display text-[28px] font-extrabold leading-none tracking-[-0.02em]">Três níveis</span>
-            <span className="text-[15px] font-semibold leading-relaxed">O mesmo assunto, do mais fácil ao mais desafiador.</span>
+            <span className="text-[15px] font-semibold leading-relaxed sm:flex-1">O mesmo assunto, do mais fácil ao mais desafiador.</span>
             <span className="flex flex-wrap gap-1.5 text-[13px] font-extrabold">
               {['Fácil', 'Médio', 'Difícil'].map(level => <span key={level} className="rounded-full bg-forest-900/10 px-3 py-1">{level}</span>)}
             </span>

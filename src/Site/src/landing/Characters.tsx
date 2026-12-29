@@ -19,7 +19,7 @@ import greenTeamPhone from './characters/turma-verde-celular.webp';
 import wineTeam from './characters/turma-vinho.webp';
 import wineTeamPhone from './characters/turma-vinho-celular.webp';
 import { companyColors } from './companyColors';
-import { FromPlan, Heading } from './parts';
+import { cardTitle, FromPlan, Heading } from './parts';
 
 /**
  * The same people in the clothes of four companies. The first is Boa Safra, the example of the whole page; the others
@@ -115,8 +115,6 @@ function Note({ icon: Icon, title, children, className, late = false }: { icon: 
     </div>
   );
 }
-
-const cardTitle = 'font-display text-[clamp(1.75rem,3vw,2.125rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-balance';
 
 /** How a person makes theirs: the app's own screens on the phone, the ones already made and the choices. */
 function MakeCard() {

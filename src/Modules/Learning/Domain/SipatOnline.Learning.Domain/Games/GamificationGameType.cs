@@ -8,5 +8,10 @@ public enum GamificationGameType
     Memory = 3,
     Scenario = 4,
     Ordering = 5,
-    SafeOrRisky = 6
+    SafeOrRisky = 6,
+    Sorting = 7,
+    FillGap = 8,
+    WordSearch = 9,
+    SecretWord = 10,
+    RiskCut = 11
 }

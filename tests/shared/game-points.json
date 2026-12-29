@@ -16,5 +16,15 @@
   { "name": "quebra-cabeça 3x3 no difícil vira 4x4", "gameType": "Puzzle", "difficulty": "Hard", "count": 3, "perfectScore": 6750 },
   { "name": "ordem certa no médio", "gameType": "Ordering", "difficulty": "Medium", "count": 4, "perfectScore": 400 },
   { "name": "ordem certa no fácil", "gameType": "Ordering", "difficulty": "Easy", "count": 5, "perfectScore": 375 },
-  { "name": "ordem certa no difícil", "gameType": "Ordering", "difficulty": "Hard", "count": 3, "perfectScore": 450 }
+  { "name": "ordem certa no difícil", "gameType": "Ordering", "difficulty": "Hard", "count": 3, "perfectScore": 450 },
+  { "name": "separa certo no médio", "gameType": "Sorting", "difficulty": "Medium", "count": 6, "perfectScore": 900 },
+  { "name": "separa certo no difícil dá só 16 cartas de cada vez", "gameType": "Sorting", "difficulty": "Hard", "count": 20, "perfectScore": 4050 },
+  { "name": "frases no médio", "gameType": "FillGap", "difficulty": "Medium", "count": 4, "perfectScore": 900 },
+  { "name": "frases no fácil", "gameType": "FillGap", "difficulty": "Easy", "count": 3, "perfectScore": 450 },
+  { "name": "caça-palavras no médio", "gameType": "WordSearch", "difficulty": "Medium", "count": 3, "perfectScore": 600 },
+  { "name": "caça-palavras no difícil esconde só 8 palavras", "gameType": "WordSearch", "difficulty": "Hard", "count": 10, "perfectScore": 3150 },
+  { "name": "palavra secreta no médio, com as luzes todas acesas", "gameType": "SecretWord", "difficulty": "Medium", "count": 3, "perfectScore": 780 },
+  { "name": "palavra secreta no difícil: 5 palavras e 4 luzes", "gameType": "SecretWord", "difficulty": "Hard", "count": 8, "perfectScore": 2000 },
+  { "name": "corta o risco no médio", "gameType": "RiskCut", "difficulty": "Medium", "count": 4, "perfectScore": 900 },
+  { "name": "corta o risco no fácil", "gameType": "RiskCut", "difficulty": "Easy", "count": 5, "perfectScore": 900 }
 ]
