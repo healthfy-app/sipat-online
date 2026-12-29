@@ -20,7 +20,7 @@ export const eyes: Eyes[] = [
   { id: 'grande', label: 'Grandes' },
   { id: 'pequeno', label: 'Pequenos' },
   { id: 'amendoado', label: 'Amendoados' },
-  { id: 'puxado', label: 'Puxados' },
+  { id: 'puxado', label: 'Alongados' },
   { id: 'caido', label: 'Caídos' },
   { id: 'sereno', label: 'Serenos', lid: 0.3 },
   { id: 'marcante', label: 'Cílios longos' },
