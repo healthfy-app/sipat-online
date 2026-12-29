@@ -27,6 +27,12 @@ public sealed record TrainingStretch
     public IReadOnlyList<CalendarDay> Days { get; }
 
     /// <summary>
+    /// The days the training is held on: its dated days or, when none has a date, its first one. On the others it is only
+    /// open, for who has not done it yet.
+    /// </summary>
+    public IReadOnlyList<DateOnly> Held => Days.Count > 0 ? [.. Days.Select(day => day.Date)] : [First];
+
+    /// <summary>
     /// From when the training starts to the day just before it ends. A day dated outside of that is not shown: the
     /// training's own dates are what every other screen says of it.
     /// </summary>

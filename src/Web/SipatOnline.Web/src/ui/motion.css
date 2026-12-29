@@ -191,6 +191,13 @@
   --animate-ops-rise: ops-rise 320ms var(--ease-out) both;
   @keyframes ops-rise { from { opacity: 0; transform: translateY(8px); } }
 
+  /* the operation's calendar: a month comes from the side it is on, the next from the right and the one before from the
+     left. It starts already half seen, because the months go by one click after the other */
+  --animate-month-next: month-next 240ms var(--ease-out);
+  --animate-month-back: month-back 240ms var(--ease-out);
+  @keyframes month-next { from { opacity: 0.3; transform: translateX(0.75rem); } }
+  @keyframes month-back { from { opacity: 0.3; transform: translateX(-0.75rem); } }
+
   /* the planner board: its columns arrive, a new day grows in, and the "day removed, undo" bar rises */
   --animate-builder-col: builder-col-in 380ms var(--ease-out) both;
   --animate-builder-fade: builder-fade 300ms ease both;

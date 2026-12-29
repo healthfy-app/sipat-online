@@ -1,33 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { askOf, densityOf, limitsOf, paramsOf, spans } from './calendarView';
+import { askOf, paramsOf } from './calendarView';
 
-const ask = (query: string) => askOf(new URLSearchParams(query));
+const read = (query: string) => askOf(new URLSearchParams(query));
 
-describe('what the address asks of the calendar', () => {
-  it('is, with nothing in it, the three months that are coming, drawn', () => {
-    expect(ask('')).toEqual({ month: null, span: 3, list: false });
-    expect(paramsOf({ month: null, span: 3, list: false })).toEqual({});
+describe('the address of the calendar', () => {
+  it('says the month, the day, the company and the list, and comes back the same', () => {
+    const query = 'mes=2026-12&dia=2026-12-07&empresa=aurora&ver=lista';
+    expect(read(query)).toEqual({ month: '2026-12', day: '2026-12-07', company: 'aurora', list: true });
+    expect(new URLSearchParams(paramsOf(read(query))).toString()).toBe(query);
   });
 
-  it('reads the first month, how many months and the list in the place of the drawing', () => {
-    expect(ask('mes=2027-02&meses=12&ver=lista')).toEqual({ month: '2027-02', span: 12, list: true });
-  });
-
-  it('takes what somebody typed wrong as not asked', () => {
-    expect(ask('mes=2027-13&meses=5&ver=tabela')).toEqual({ month: null, span: 3, list: false });
-    expect(ask('mes=amanha&meses=-1')).toEqual({ month: null, span: 3, list: false });
-  });
-
-  it.each(spans)('writes an address that reads back the same, with %i months', span => {
-    const asked = { month: '2027-02', span, list: true };
-    expect(askOf(new URLSearchParams(paramsOf(asked)))).toEqual(asked);
-  });
-});
-
-describe('the room of a day', () => {
-  it('is larger the fewer months are shown, and so is the number of lines that fit', () => {
-    expect(spans.map(densityOf)).toEqual(['roomy', 'cozy', 'compact', 'compact']);
-    expect(limitsOf.roomy.most).toBeGreaterThan(limitsOf.cozy.most);
-    expect(limitsOf.cozy.most).toBeGreaterThan(limitsOf.compact.most);
+  it('is the current month when it says nothing, or something that is not a date', () => {
+    const plain = { month: null, day: null, company: null, list: false };
+    expect(read('')).toEqual(plain);
+    expect(read('mes=2026-13&dia=2026-02-30&meses=12')).toEqual(plain);
+    expect(paramsOf(plain)).toEqual({});
   });
 });

@@ -42,6 +42,12 @@ public sealed record CalendarSpan
         return Result<CalendarSpan>.Success(new CalendarSpan(new DateOnly(day.Year, day.Month, 1), count));
     }
 
+    /// <summary>The twelve months of a year.</summary>
+    public static Result<CalendarSpan> OfYear(int year) =>
+        year is < FirstYear or > LastYear
+            ? CalendarSpanErrors.FromInvalid
+            : Result<CalendarSpan>.Success(new CalendarSpan(new DateOnly(year, 1, 1), 12));
+
     /// <summary>Whether what goes from <paramref name="first"/> to <paramref name="last"/>, both included, has a day in these months.</summary>
     public bool Touches(DateOnly first, DateOnly last) => first <= To && last >= From;
 }

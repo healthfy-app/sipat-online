@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dayLabel, daysUntil } from '@/access/dates';
 import CompanyAvatar from '@/companies/CompanyAvatar';
@@ -10,7 +10,6 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 import { cn } from '@/lib/utils';
 import type { Entry } from './calendarModel';
 import { periodLabel } from './calendarWords';
-import { CompanySwatch } from './DayTip';
 
 type Column = 'company' | 'training' | 'first' | 'last' | 'days' | 'until';
 
@@ -41,20 +40,20 @@ function Standing({ entry, today }: { entry: Entry; today: string }) {
 const under = 'text-xs tabular-nums text-muted-foreground';
 
 /**
- * The calendar as a list: the same trainings of the same months, one per line, for who wants to read, order or copy them
- * and for who does not see the drawing.
+ * The calendar as a list: the trainings of the month, one per line, for who wants to read, order or copy them
+ * and for who does not see the calendar.
  *
  * The columns follow the room the list has, not the window: beside the menu a wide window is a narrow list. The count of
  * days leaves first. In less room the dates go under the title of the training, so the list is read without moving it
  * sideways: first the two days of the training, and on a phone the day the company closes too.
  */
-export function CalendarList({ entries, today, paints }: { entries: Entry[]; today: string; paints: ReadonlyMap<string, CSSProperties> }) {
+export function CalendarList({ entries, today }: { entries: Entry[]; today: string }) {
   const order = useSort<Column>('first');
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
   const sort = { ...order, by: (key: Column) => { order.by(key); setPage(0); } };
 
-  if (entries.length === 0) return <EmptyState description="Mude os meses, ou mostre os rascunhos e as demonstrações." title="Nenhum treinamento nestes meses." />;
+  if (entries.length === 0) return <EmptyState description="Mude o mês ou a busca, ou mostre os rascunhos e as demonstrações." title="Nenhum treinamento neste mês." />;
 
   const turn = order.direction === 'ascending' ? 1 : -1;
   const sorted = [...entries].sort((one, other) => turn * orders[order.key](one, other) || texts(one.training.firstDay, other.training.firstDay));
@@ -77,7 +76,6 @@ export function CalendarList({ entries, today, paints }: { entries: Entry[]; tod
             <TableRow key={entry.training.id}>
               <TableCell>
                 <div className="flex min-w-0 items-center gap-3">
-                  <CompanySwatch className="h-9 w-1.5 rounded-full" draft={!entry.training.isOut} paint={paints.get(entry.company.id)} />
                   <CompanyAvatar className="@max-[48rem]:hidden" logo={entry.company.logoReference} name={entry.company.name} />
                   <div className="grid min-w-28 gap-0.5 @min-[48rem]:min-w-52">
                     <Link aria-label={`Abrir empresa ${entry.company.name}`} className="leading-snug font-extrabold tracking-[-0.01em] text-foreground no-underline hover:underline" to={`/platform/companies/${entry.company.id}`}>
