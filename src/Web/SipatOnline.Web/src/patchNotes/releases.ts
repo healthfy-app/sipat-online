@@ -19,12 +19,15 @@ export const releases: Release[] = [
     version: '1.77.0', date: '29/12/2026', title: 'Jogos novos, e alguns com a câmera',
     changes: [
       { kind: 'novo', text: 'Cinco jogos novos, feitos com o conteúdo do treinamento: Corta o risco, Separa certo, Complete a frase, Caça-palavras e Palavra secreta.' },
-      { kind: 'novo', text: 'Quatro jogos também podem ser jogados com a câmera: inclinando a cabeça em "Seguro ou arriscado?", mostrando os dedos no Quiz e no Simulador de cenários e cortando o ar com a mão em "Corta o risco". A imagem não sai do aparelho, e quem joga tocando na tela ganha os mesmos pontos.' },
+      { kind: 'novo', text: 'Quatro jogos também podem ser jogados com a câmera: inclinando a cabeça em "Seguro ou arriscado?", mostrando os dedos no Quiz e no Simulador de cenários e cortando o ar com a mão em "Corta o risco". Antes de pedir a câmera, o jogo mostra o gesto desenhado e explica como se joga. A imagem não sai do aparelho, e quem joga tocando na tela ganha os mesmos pontos.' },
+      { kind: 'novo', text: 'No jogo da memória, um par pode juntar uma foto com o texto dela. Quem cria o jogo envia a foto de cada par.' },
       { kind: 'novo', text: 'No fim de um jogo, "Vale rever" mostra o que a pessoa errou, com a resposta certa.' },
       { kind: 'novo', text: 'Na biblioteca de jogos, o conteúdo de um jogo pode virar outro: os pares da memória viram um caça-palavras, por exemplo. As listas de pares e de frases podem ser coladas de uma planilha.' },
       { kind: 'melhoria', text: 'O quebra-cabeça tem peças que se encaixam, arrastadas até o lugar, e cada partida corta a imagem de um jeito.' },
       { kind: 'melhoria', text: 'No jogo da memória, cada carta mostra o desenho do assunto, e os pares achados ficam numerados.' },
       { kind: 'melhoria', text: 'Os jogos têm som, com um botão para desligar. O aparelho guarda a escolha.' },
+      { kind: 'melhoria', text: 'Os jogos ficaram mais simples de jogar no celular: a tela não muda de tamanho entre uma pergunta e outra, o botão de avançar fica sempre embaixo, as letras são maiores e as instruções usam palavras do dia a dia.' },
+      { kind: 'melhoria', text: 'Na tela de personalizar, o boneco passou a se chamar avatar.' },
     ],
   },
   {
@@ -36,19 +39,19 @@ export const releases: Release[] = [
   {
     version: '1.75.1', date: '29/12/2026', title: 'A logo da empresa no lugar, também no celular estreito',
     changes: [
-      { kind: 'correcao', text: 'No celular de tela estreita, a logo da empresa não encosta mais na borda no ranking dos jogos e na tela de montar o boneco.' },
+      { kind: 'correcao', text: 'No celular de tela estreita, a logo da empresa não encosta mais na borda no ranking dos jogos e na tela de montar o avatar.' },
     ],
   },
   {
     version: '1.75.0', date: '29/12/2026', title: 'Personagens novos, com a marca da empresa',
     changes: [
-      { kind: 'novo', text: 'Cada pessoa tem um boneco em 3D. São 12 prontos para escolher com um toque, e depois dá para mudar pele, cabelo, rosto, barba, óculos e roupa, com a foto de cada opção.' },
-      { kind: 'novo', text: '"Sortear um boneco" escolhe um na hora, e "Desfazer" volta o que mudou.' },
-      { kind: 'melhoria', text: 'A tela de montar o boneco ficou simples: fotos grandes, poucas palavras e um botão para salvar, no celular e no computador. As escolhas funcionam também pelo teclado, com as setas.' },
+      { kind: 'novo', text: 'Cada pessoa tem um avatar em 3D. São 12 prontos para escolher com um toque, e depois dá para mudar pele, cabelo, rosto, barba, óculos e roupa, com a foto de cada opção.' },
+      { kind: 'novo', text: '"Sortear um avatar" escolhe um na hora, e "Desfazer" volta o que mudou.' },
+      { kind: 'melhoria', text: 'A tela de montar o avatar ficou simples: fotos grandes, poucas palavras e um botão para salvar, no celular e no computador. As escolhas funcionam também pelo teclado, com as setas.' },
       { kind: 'melhoria', text: 'O uniforme vem nas cores da empresa, com a logo no capacete, no peito, nas costas e no crachá.' },
-      { kind: 'melhoria', text: 'Pele, cabelo e roupa ficaram mais naturais. Em um aparelho mais simples, o boneco usa uma versão leve.' },
-      { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os bonecos novos, mais nítidos.' },
-      { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o boneco novo mais parecido e pode mudar quando quiser.' },
+      { kind: 'melhoria', text: 'Pele, cabelo e roupa ficaram mais naturais. Em um aparelho mais simples, o avatar usa uma versão leve.' },
+      { kind: 'melhoria', text: 'O pódio do ranking dos jogos e o Meu perfil mostram os avatares novos, mais nítidos.' },
+      { kind: 'melhoria', text: 'Quem já tinha escolhido um avatar fica com o novo mais parecido e pode mudar quando quiser.' },
       { kind: 'melhoria', text: 'O site mostra os personagens novos no ranking, no sorteio e em uma parte só deles.' },
     ],
   },
