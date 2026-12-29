@@ -65,8 +65,8 @@ function CameraTrial({ use, practised, onReady, onWithout }: CameraCheckProps) {
       </HoldRing>}
     </div>
     <div aria-live="polite" className="grid min-h-16 gap-1">
-      {camera && <p className="m-0 font-display text-2xl leading-tight font-bold">{stage === 'ready' ? 'Isso! Vamos lá.' : step.title}</p>}
-      {stage === 'trying' && <p className="m-0 text-base leading-snug text-white/80">{step.tip}</p>}
+      {camera && <p className="m-0 font-display text-2xl leading-tight font-bold text-balance">{stage === 'ready' ? 'Isso! Vamos lá.' : step.title}</p>}
+      {stage === 'trying' && <p className="m-0 text-base leading-snug text-balance text-white/80">{step.tip}</p>}
       {!camera && <p className="m-0 text-base leading-snug text-white/80">A imagem não sai do seu aparelho: ninguém vê e nada é gravado.</p>}
     </div>
     {without(stageButton.quiet)}
